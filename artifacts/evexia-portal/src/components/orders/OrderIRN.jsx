@@ -120,17 +120,15 @@ function IRNDialog({ order: initial, owner, request, onClose, onSaved, returnFoc
   }
   const close = () => { if (!sending.current && !locked) onClose(); };
   return <ImmDialog title="IRN Number" eyebrow={order.number} className="order-irn-dialog"
-    returnFocusRef={returnFocusRef} onClose={close} testId="dialog-order-irn"
-    description="External reference only. Saving does not issue or verify an e-invoice, or change the Invoice number.">
+    returnFocusRef={returnFocusRef} onClose={close} testId="dialog-order-irn">
     <button type="button" className="admin-icon-button order-irn-dialog__close" aria-label="Close IRN Number"
       disabled={locked} onClick={close} data-testid="button-irn-close-icon"><X size={18} aria-hidden="true" /></button>
     {changedAccount ? <p role="alert">The signed-in account changed. This account cannot view, send or recover the original IRN operation.</p>
       : <form onSubmit={save}>
         {order.irn ? <OrderIRNSummary order={order} /> : <label className="order-irn-dialog__field">
-          IRN Number <span aria-hidden="true">*</span>
+          <span className="order-irn-dialog__label">IRN Number <span aria-hidden="true">*</span></span>
           <input name="irn-number" required value={number} disabled={locked} data-testid="input-order-irn"
-            onChange={(event) => setNumber(event.target.value)} aria-describedby="order-irn-limit" />
-          <small id="order-irn-limit">Required. Up to 256 plain-text characters.</small>
+            onChange={(event) => setNumber(event.target.value)} />
           {number && invalidNumber(number) && <small role="status">Enter 1–256 plain-text characters without controls, line breaks or markup.</small>}
         </label>}
         {savedNotice && <p role="status">IRN saved. This value is read-only.</p>}
