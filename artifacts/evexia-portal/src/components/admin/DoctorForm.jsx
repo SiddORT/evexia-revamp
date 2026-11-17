@@ -144,7 +144,6 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
   const confirm = usePlatformConfirm();
   const savedLocation = LOCATION.map((key) => String(doctor?.[key] ?? ''));
   const locationChanged = LOCATION.some((key, index) => values[key] !== savedLocation[index]);
-  const legacyLocation = Boolean(doctor) && savedLocation.some((value) => !value);
   const locationRequired = !doctor || locationChanged || (!fixedMR && values.mrId !== String(doctor?.mrId ?? ''));
   const locationComplete = LOCATION.every((key) => values[key]);
   async function changeLevel(key, next) {
@@ -373,17 +372,11 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
       </section>
       <section className="doctor-form__section" id="doctor-panel-clinic" role="tabpanel" aria-labelledby="doctor-tab-clinic" tabIndex={0} hidden={activeTab !== 'clinic'}>
         <div className="doctor-form__section-head"><h3 className="doctor-form__section-title">Clinic & assignment</h3></div>
-        <div className="doctor-form__grid">
+        <div className="doctor-form__grid doctor-form__grid--clinic" data-testid="doctor-location">
           {renderField('clinicName', 'Clinic Name', { placeholder: 'Clinic name' })}
-          <div className="doctor-form__field doctor-form__field--wide territory-panel" data-testid="doctor-location">
-            <p className="territory-panel__eyebrow">Exact Doctor location</p>
-            {legacyLocation && !locationChanged && <p className="doctor-form__notice" role="status" data-testid="notice-doctor-legacy-location">This saved Doctor has no complete Zone, HQ and Area. Unrelated edits keep it as is; nothing is derived from the address or assigned MR. Changing the MR requires choosing the full location.</p>}
-            <div className="territory-panel__grid">
-              {renderLevel('zoneId', 'Zone', 'zones', zoneReq, true, doctor?.zoneName, '')}
-              {renderLevel('hqId', 'HQ', 'headquarters', hqReq, Boolean(values.zoneId), doctor?.hqName, 'Choose a Zone first')}
-              {renderLevel('areaId', 'Area', 'areas', areaReq, Boolean(values.hqId), doctor?.areaName, 'Choose an HQ first')}
-            </div>
-          </div>
+          {renderLevel('zoneId', 'Zone', 'zones', zoneReq, true, doctor?.zoneName, '')}
+          {renderLevel('hqId', 'HQ', 'headquarters', hqReq, Boolean(values.zoneId), doctor?.hqName, 'Choose a Zone first')}
+          {renderLevel('areaId', 'Area', 'areas', areaReq, Boolean(values.hqId), doctor?.areaName, 'Choose an HQ first')}
            <div className="doctor-form__field doctor-form__field--assignment">{fixedMR ? <><label className="doctor-form__label" htmlFor="doctor-mrId">Assigned MR</label><input id="doctor-mrId" name="mrId" className="doctor-form__control" value={fixedMR.name} readOnly /><p className="doctor-form__hint">Fixed to your authenticated MR account and kept on save. Choose a location your coverage includes.</p>{locationChanged && <p className="doctor-form__notice" role="status">The server rejects this save if your coverage does not include the chosen Zone, HQ and Area. Ownership is never changed for you.</p>}</> : <DoctorMRSelect labelClassName="doctor-form__label" value={values.mrId} savedName={doctor?.mrName}
             location={{ zoneId: values.zoneId, hqId: values.hqId, areaId: values.areaId }} disabled={saving || blocked}
             onHydrate={(items) => setHydratedMRs((old) => [...items, ...old.filter((row) => !items.some((item) => item.id === row.id))])}
