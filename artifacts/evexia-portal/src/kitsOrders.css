@@ -91,6 +91,8 @@
 /* Listing-owned layout: direct entry must not rely on another order route's CSS. */
 .kits-listing { gap: 16px; }
 .kits-listing .admin-table { table-layout: auto; }
+.kits-listing .admin-table tr.kits-row--parking > td { background: color-mix(in srgb, #39875a 10%, var(--admin-surface)); }
+.kits-listing .admin-table tr.kits-row--parking:hover > td { background: color-mix(in srgb, #39875a 16%, var(--admin-surface)); }
 /* These leading columns are shared by MR/Admin; audit columns are inserted
    after payment, so only Action is addressed from the end. */
 .kits-listing .admin-table :is(th, td):nth-child(2) { width: 1%; white-space: nowrap; }

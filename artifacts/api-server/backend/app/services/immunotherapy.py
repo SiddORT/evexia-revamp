@@ -485,9 +485,8 @@ def listing(db, actor, *, search="", status="", from_date=None, to_date=None, cu
             clauses.append(Order.date >= from_date)
         if to_date:
             clauses.append(Order.date <= to_date)
-        query = select(Order).where(*clauses).order_by(Order.id)
-        if cursor and not complete:
-            query = query.where(Order.id > cursor)
+        from app.services.order_listing_order import ordered_listing
+        query = ordered_listing(select(Order).where(*clauses), Order, cursor if not complete else None)
         cap = MAX_SCAN if complete else 500
         # Stream finite candidates so a large historical directory never requires
         # materializing thousands of encrypted documents before applying limits.

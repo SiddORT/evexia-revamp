@@ -327,9 +327,8 @@ def listing(db, actor, *, search="", status=None, payment_status=None,
             clauses.append(Order.date >= from_date)
         if to_date:
             clauses.append(Order.date <= to_date)
-        query = select(Order).where(*clauses).order_by(Order.id)
-        if cursor and not complete:
-            query = query.where(Order.id > cursor)
+        from app.services.order_listing_order import ordered_listing
+        query = ordered_listing(select(Order).where(*clauses), Order, cursor if not complete else None)
         cap = 10000 if complete else 500
         rows = db.scalars(query.limit(cap + 1).execution_options(yield_per=25))
         found, last, more, size = [], None, False, 0

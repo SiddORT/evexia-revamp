@@ -71,7 +71,8 @@ export default function LupinOrders() {
           {can.add && <Link href={`${BASE}/new`} className="admin-button" data-testid="link-lupin-add"><Plus size={16} aria-hidden="true" />Add Order</Link>}
         </div>
       </div>} />
-    <OrderCountSummary statuses={STATUSES} total={result.total} counts={result.counts} loading={loading} />
+    <OrderCountSummary statuses={STATUSES} total={result.total} counts={result.counts} loading={loading} selectedStatus={applied.status}
+      onStatusChange={(status) => { setDraft((v) => ({ ...v, status })); setApplied((v) => ({ ...v, status })); resetPage(); }} />
     <section className="admin-panel" aria-label="Lupin orders" tabIndex={-1}>
       <OrderListingFilters masterDisclosure disclosureLabel="Additional filters" refreshLabel="Refresh saved orders" onRefresh={refresh} onReset={reset}
         resetTestId="button-lupin-reset" applyTestId="button-lupin-apply"

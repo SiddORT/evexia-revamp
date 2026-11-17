@@ -7,7 +7,7 @@ const STATUS_CARDS = [
   ['In shipping', 'Shipped'], ['Delivered', 'Delivered'],
   ['Rejected', 'Rejected'], ['Returned', 'Returned'],
 ];
-export default function OrderCountSummary({ total, counts, loading, afterAllOrders }) {
+export default function OrderCountSummary({ total, counts, loading, afterAllOrders, selectedStatus = '', onStatusChange }) {
   const available = Number.isSafeInteger(total) && total >= 0
     && counts && typeof counts === 'object' && !Array.isArray(counts)
     && [...STATUS_CARDS.map(([, key]) => key), 'Approved'].every((status) => !Object.hasOwn(counts, status)
@@ -21,12 +21,19 @@ export default function OrderCountSummary({ total, counts, loading, afterAllOrde
     <p className="order-count-summary__state" role="status" aria-live="polite">{state}</p>
     <div className={`order-count-summary__cards${afterAllOrders ? ' order-count-summary__cards--with-action' : ''}`}>
       {cards.map(([label, count], index) => <Fragment key={label}>
-        <div className="order-count-summary__card">
+        <StatusCard onSelect={onStatusChange ? () => onStatusChange(index === 0 ? '' : STATUS_CARDS[index - 1][1]) : undefined}
+          selected={index === 0 ? !selectedStatus : selectedStatus === STATUS_CARDS[index - 1][1]}>
           <strong>{state ? <><span aria-hidden="true">—</span><span className="order-count-summary__hidden">{loading ? 'Loading' : 'Unavailable'}</span></> : count}</strong>
           <span>{label}</span>
-        </div>
+        </StatusCard>
         {index === 0 && afterAllOrders}
       </Fragment>)}
     </div>
   </section>;
+}
+
+function StatusCard({ onSelect, selected, children }) {
+  return onSelect
+    ? <button type="button" className="order-count-summary__card" onClick={onSelect} aria-pressed={selected}>{children}</button>
+    : <div className="order-count-summary__card">{children}</div>;
 }

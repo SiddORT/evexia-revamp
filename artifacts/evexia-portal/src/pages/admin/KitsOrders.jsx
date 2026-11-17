@@ -97,7 +97,8 @@ export default function KitsOrders() {
           {can.add && <Link href={`${BASE}/new`} className="admin-button" data-testid="kits-add"><Plus size={16} aria-hidden="true" />Add Order</Link>}
         </div>
       </div>} />
-    <OrderCountSummary statuses={STATUSES} total={result.total} counts={result.counts} loading={loading} />
+    <OrderCountSummary statuses={STATUSES} total={result.total} counts={result.counts} loading={loading} selectedStatus={applied.status}
+      onStatusChange={(status) => { setDraft((v) => ({ ...v, status })); setApplied((v) => ({ ...v, status })); resetPage(); }} />
     <section className="admin-panel kits-panel kits-listing__panel" aria-label="Kits and consumables orders" tabIndex={-1}>
       <OrderListingFilters masterDisclosure refreshLabel="Refresh saved orders" onRefresh={refresh} onReset={reset}
         onApply={(e) => { e.preventDefault(); setApplied({ ...draft }); resetPage(); }} search={
@@ -113,7 +114,7 @@ export default function KitsOrders() {
       {loading ? <div className="kits-listing__state" role="status"><strong>Loading saved orders…</strong><p>Fetching this server section using the applied filters.</p></div>
         : error ? <div className="kits-listing__state kits-listing__state--error" role="alert"><strong>Orders unavailable</strong><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={refresh}>Retry loading orders</button></div>
         : <>
-          <DataTable columns={columns} rows={result.items} rowOffset={(page - 1) * pageSize} rowKey={(o) => o.id} label="Kits orders (scrolls horizontally)" testIdPrefix="kits"
+          <DataTable columns={columns} rows={result.items} rowClassName={(o) => o.businessParking != null && o.businessParking !== '' ? 'kits-row--parking' : undefined} rowOffset={(page - 1) * pageSize} rowKey={(o) => o.id} label="Kits orders (scrolls horizontally)" testIdPrefix="kits"
             empty={<div className="kits-listing__state"><strong>{result.total === 0 ? 'No saved orders yet' : 'No matching orders in this section'}</strong><p>{result.nextCursor ? 'Continue to the next section to search more saved records, or adjust the filters.' : result.total === 0 ? 'Use Add Order to create a kits and consumables order.' : 'Try a different search or reset the filters to browse saved orders.'}</p></div>} />
           <TablePagination cursorMode sectionCount={result.items.length} page={page} pageCount={page + (result.nextCursor ? 1 : 0)} pageSize={pageSize}
             filtered={result.filtered} total={result.total} label="orders" testId="kits-count" onPageChange={changePage} onPageSizeChange={(size) => { setPageSize(size); resetPage(); }} />
