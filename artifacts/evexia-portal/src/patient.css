@@ -2,6 +2,16 @@
 .patient-master__search-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1 1 375px; min-width: 0; max-width: 500px; }
 .patient-master__search-actions > .admin-button { flex: 0 0 auto; max-width: 100%; white-space: normal; }
 .patient-master__search-actions > .admin-search { flex: 1 1 235px; min-width: 0; }
+/* Patient-only action layout: labels may wrap instead of shrinking or clipping. */
+.patient-master__actions.admin-table__actions { flex-wrap: wrap; gap: 6px; width: 15em; }
+.patient-master__actions.admin-mr-card__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr)); gap: 4px; padding: 6px; }
+.patient-master__actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 100%; height: auto; padding: 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+.patient-master__actions.admin-mr-card__actions > button { border: 0; border-radius: 6px; }
+.patient-master__actions > button > svg { flex-shrink: 0; }
+.patient-master__actions > .patient-master__delete,
+.patient-master__actions > .patient-master__delete:hover,
+.patient-master__actions > .patient-master__delete:focus-visible { color: var(--admin-danger); font-weight: 700; }
+.patient-master__actions > button:disabled { opacity: .5; cursor: not-allowed; }
 .patient-form .patient-form__address-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 16px; align-items: start; }
 .patient-form__address-grid > :is(.patient-form__pincode-row, .patient-form__pin-feedback, .patient-form__pin-choices) { grid-column: 1 / -1; }
 .patient-form__pincode-row > .mr-form__field { max-width: 250px; }

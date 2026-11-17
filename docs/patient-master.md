@@ -45,6 +45,17 @@ commit atomically. Stale changes reject; already-deleted normal targets are
 not found. No automatic replay, local fallback, bulk-delete, trash or restore
 is provided. Cancellation sends no mutation.
 
+Patient list actions show a readable **Delete** label with destructive styling
+on desktop and mobile, only when the current identity has Patient Delete
+permission. Patient-specific action wrapping keeps labels from competing for
+one unbroken row; other masters and permission grants are unchanged. The action
+opens the existing retained-record confirmation and uses the endpoint above.
+Successful removal reloads the list/counts and returns focus to Refresh records.
+These discoverability changes were inspected in source only: no regression or
+release checks, runtime/preview starts or restarts, migrations, live mutations
+or deployments were performed. Runtime, persistence and rendered layout remain
+unverified.
+
 Deleted Patients are absent from ordinary list/search/status/count/detail,
 edit/status and CSV/XLSX exports. Their one-to-one `patients` identity, business
 status, owner active state, assigned MR, object keys and private-file lifecycle
