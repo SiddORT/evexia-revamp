@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { fiscalBounds, salesMoney } from '../services/serverMRSales.js';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { salesMoney } from '../services/serverMRSales.js';
 import { Empty, Head, useDate } from './common.jsx';
 import { useSalesAchievement, useSalesYears } from './useSalesAchievement.js';
 
@@ -55,19 +56,25 @@ export default function Targets() {
   const [period, setPeriod] = useState('all');
   const [offset, setOffset] = useState(0);
   const [yearOffset, setYearOffset] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const report = useSalesAchievement({ year, period, offset });
   const years = useSalesYears(yearOffset);
   const date = useDate();
   const selectedYear = year ?? report.data?.startYear ?? years.data?.currentYear;
   const choices = [...new Set([...(years.data?.items || []), selectedYear].filter((y) => y != null))].sort((a, b) => b - a);
-  const range = selectedYear ? fiscalBounds(selectedYear, period) : null;
   const data = report.data;
   const refresh = () => { report.refresh(); years.refresh(); };
   return <>
     <Head eyebrow="Targets" title="Sales targets and achievement" text="Your saved April–March financial-year target and approved-order sales. Read-only.">
       <button className="admin-button admin-button--secondary" onClick={refresh}>Refresh</button>
     </Head>
-    <div className="mrw-card mrw-stack">
+    <div className="mrw-bar">
+      <button type="button" className="admin-button admin-button--secondary mrw-filter-toggle" onClick={() => setFiltersOpen((value) => !value)}
+        aria-expanded={filtersOpen} aria-controls="mrw-target-filters" data-testid="button-toggle-target-filters">
+        <SlidersHorizontal size={15} aria-hidden="true" />Filters<ChevronDown size={15} aria-hidden="true" />
+      </button>
+    </div>
+    <div id="mrw-target-filters" className="mrw-card mrw-stack mrw-sales-filter-panel" hidden={!filtersOpen} role="region" aria-label="Target filters">
       <div className="mrw-sales-filters">
         <label className="mrw-field">Financial year<select className="admin-select" value={selectedYear ?? ''} disabled={!choices.length}
           onChange={(e) => { setYear(Number(e.target.value)); setOffset(0); }}>
@@ -79,10 +86,6 @@ export default function Targets() {
           {PERIODS.map((p) => <option key={p} value={p}>{p === 'all' ? 'Full year' : p}</option>)}
         </select></label>
       </div>
-      {range && <p className="mrw-notice">Selected period: {date(range[0])} – {date(range[1])}</p>}
-      {selectedYear && <ul className="mrw-sales-ranges" aria-label="Financial quarter date ranges">
-        {PERIODS.slice(1).map((q) => { const [from, to] = fiscalBounds(selectedYear, q); return <li key={q}>{q}: {date(from)} – {date(to)}</li>; })}
-      </ul>}
       {years.loading && <p role="status">Loading available financial years…</p>}
       {years.error && <div><p role="alert">{years.error}</p><button className="admin-button admin-button--secondary" onClick={years.refresh}>Retry financial years</button></div>}
       {(yearOffset > 0 || (years.data && years.data.total > 50)) && <div className="mrw-actions">

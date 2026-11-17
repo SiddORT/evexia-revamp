@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { ArrowRight, BadgeIndianRupee, CircleSlash, ClipboardList, Clock3, FilePlus2, Loader, PackageCheck, Receipt, RefreshCw, Stethoscope, Target, Truck, Undo2, UserRound, Wallet, Scale } from 'lucide-react';
+import { ArrowRight, BadgeIndianRupee, ChevronDown, CircleSlash, ClipboardList, Clock3, FilePlus2, Loader, PackageCheck, Receipt, RefreshCw, SlidersHorizontal, Stethoscope, Target, Truck, Undo2, UserRound, Wallet, Scale } from 'lucide-react';
 import { useAdminSession } from '../auth/AdminBoundary.jsx';
 import { mrDisplayIdentity } from '../auth/displayIdentity.js';
 import { fiscalBounds, salesMoney } from '../services/serverMRSales.js';
@@ -79,6 +79,7 @@ export default function Dashboard() {
   const [year, setYear] = useState(null);
   const [period, setPeriod] = useState('all');
   const [yearOffset, setYearOffset] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [tab, setTab] = useState('overview');
   const [tick, setTick] = useState(0);
   const tabRefs = useRef({});
@@ -120,6 +121,17 @@ export default function Dashboard() {
         <Link href="/mr/orders/immunotherapy/new" className="admin-button mrd-new" data-testid="link-shortcut-order"><FilePlus2 size={15} aria-hidden="true" />New order</Link>
       </div>
       <div className="mrd-controls">
+        <button type="button" className="admin-button admin-button--secondary mrw-filter-toggle" onClick={() => setFiltersOpen((value) => !value)}
+          aria-expanded={filtersOpen} aria-controls="mrd-filters" data-testid="button-toggle-dashboard-filters">
+          <SlidersHorizontal size={15} aria-hidden="true" />Filters<ChevronDown size={15} aria-hidden="true" />
+        </button>
+        <nav className="mrd-shortcuts" aria-label="Shortcuts">
+          <Link href="/mr/doctors" data-testid="link-shortcut-doctors"><Stethoscope size={14} aria-hidden="true" />Doctors</Link>
+          <Link href="/mr/targets" data-testid="link-shortcut-targets"><Target size={14} aria-hidden="true" />Targets</Link>
+          <Link href="/mr/accounts" data-testid="link-shortcut-payment"><Wallet size={14} aria-hidden="true" />Accounts</Link>
+        </nav>
+      </div>
+      <div id="mrd-filters" className="mrd-controls mrw-card mrd-filter-panel" hidden={!filtersOpen} role="region" aria-label="Dashboard filters">
         <label className="mrw-field">Financial year<select className="admin-select" value={selectedYear ?? ''} disabled={!choices.length}
           onChange={(e) => setYear(Number(e.target.value))} data-testid="select-dashboard-year">
           {!choices.length && <option value="">Loading…</option>}
@@ -133,11 +145,6 @@ export default function Dashboard() {
           <button type="button" className="mrd-link" disabled={yearOffset === 0 || years.loading} onClick={() => setYearOffset((n) => Math.max(0, n - 50))}>Newer years</button>
           <button type="button" className="mrd-link" disabled={years.loading || !years.data || yearOffset + 50 >= years.data.total} onClick={() => setYearOffset((n) => n + 50)}>Older years</button>
         </div>}
-        <nav className="mrd-shortcuts" aria-label="Shortcuts">
-          <Link href="/mr/doctors" data-testid="link-shortcut-doctors"><Stethoscope size={14} aria-hidden="true" />Doctors</Link>
-          <Link href="/mr/targets" data-testid="link-shortcut-targets"><Target size={14} aria-hidden="true" />Targets</Link>
-          <Link href="/mr/accounts" data-testid="link-shortcut-payment"><Wallet size={14} aria-hidden="true" />Accounts</Link>
-        </nav>
       </div>
       {years.error && <p className="mrw-notice mrd-head__full" role="alert">{years.error} <button type="button" className="mrd-link" onClick={years.refresh}>Retry years</button></p>}
       <div className="mrd-tabs mrd-head__full" role="tablist" aria-label="Dashboard views" onKeyDown={onTabKey}>
