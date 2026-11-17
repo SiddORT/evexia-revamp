@@ -21,16 +21,20 @@ function MRMappingGroup({ group, selection, children }) {
   const id = useId();
   return <section className="doctor-mapping__group" aria-labelledby={`${id}-title`} data-testid={`group-mr-${group.id}`}>
     <header className="doctor-mapping__group-head">
-      <div className="doctor-mapping__group-heading">
-        <h2><button type="button" id={`${id}-title`} className="doctor-mapping__group-toggle" aria-expanded={expanded} aria-controls={`${id}-doctors`} aria-describedby={`${id}-description`}
-          onClick={() => setExpanded((old) => !old)} data-testid={`button-toggle-mapping-group-${group.id}`}>
-          <span className={group.id === 'missing' ? 'admin-record-missing' : ''}>{group.name}</span><ChevronDown size={18} aria-hidden="true" />
-        </button></h2>
-        <p id={`${id}-description`} className="doctor-mapping__hint">{group.mrStatus ? `MR status: ${group.mrStatus} · ` : ''}HQ: {group.hq || '—'} · Zones: {group.zones.length ? group.zones.join(', ') : '—'} · {group.rows.length} Doctor{group.rows.length === 1 ? '' : 's'} on this page</p>
-      </div>
-      {selection}
+      <h2><button type="button" id={`${id}-title`} className="doctor-mapping__group-toggle" aria-expanded={expanded} aria-controls={`${id}-doctors`}
+        onClick={() => setExpanded((old) => !old)} data-testid={`button-toggle-mapping-group-${group.id}`}>
+        <span className="doctor-mapping__group-summary"><span className={group.id === 'missing' ? 'admin-record-missing' : ''}>{group.name}</span>
+          <span className="doctor-mapping__group-count">{group.rows.length} Doctor{group.rows.length === 1 ? '' : 's'} on this page</span></span>
+        <ChevronDown size={18} aria-hidden="true" />
+      </button></h2>
     </header>
-    <div id={`${id}-doctors`} hidden={!expanded}>{children}</div>
+    <div id={`${id}-doctors`} hidden={!expanded}>
+      <div className="doctor-mapping__group-details">
+        <p className="doctor-mapping__hint">{group.mrStatus ? `MR status: ${group.mrStatus} · ` : ''}HQ: {group.hq || '—'} · Zones: {group.zones.length ? group.zones.join(', ') : '—'}</p>
+        {selection}
+      </div>
+      {children}
+    </div>
   </section>;
 }
 
@@ -191,7 +195,7 @@ export default function DoctorMRMapping() {
                     {groups.map((group) => {
                       const ids = group.rows.map((row) => row.id);
                       const all = ids.every((id) => selected.includes(id));
-                      return <MRMappingGroup key={group.id} group={group} selection={can.edit && <label className="doctor-mapping__inline"><input type="checkbox" checked={all} disabled={locked} aria-label={`Select group on this page: ${group.name}`} onChange={(event) => setSelected((old) => event.target.checked ? [...new Set([...old, ...ids])] : old.filter((id) => !ids.includes(id)))} data-testid={`checkbox-group-${group.id}`} /> Select group on this page</label>}>
+                      return <MRMappingGroup key={group.id} group={group} selection={can.edit && <label className="doctor-mapping__inline"><input type="checkbox" checked={all} disabled={locked} aria-label={`Select all Doctors on this page: ${group.name}`} onChange={(event) => setSelected((old) => event.target.checked ? [...new Set([...old, ...ids])] : old.filter((id) => !ids.includes(id)))} data-testid={`checkbox-group-${group.id}`} /> Select all Doctors on this page</label>}>
                         <ul className="doctor-mapping__group-list">{group.rows.map((row) => <li key={row.id} className="doctor-mapping__group-row">
                           <span>{check(row)}</span>{doctorCell(row)}<span data-label="Doctor Area">{areaCell(row)}</span><StatusBadge status={row.status} id={row.id} kind="mapping-group" />{rowActions(row)}</li>)}</ul>
                       </MRMappingGroup>;

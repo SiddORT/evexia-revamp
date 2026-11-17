@@ -12,6 +12,29 @@ are explicitly page-local, may continue on later pages, and support selecting an
 explicit subset of at most 100 Doctors. No “select every matching Doctor” or
 automatic whole-directory traversal was introduced.
 
+### Simplified MR-wise disclosure and selection
+
+Each MR group starts collapsed. Its full-width heading button contains only the
+MR name, Doctor count on the current filtered page and one chevron. The native
+button supports keyboard activation, exposes `aria-expanded` and `aria-controls`,
+and has an inset theme-token focus outline so the group boundary does not clip it.
+Long names and counts may wrap while the chevron remains aligned at the end.
+
+MR status, HQ and Zones appear only inside the expanded section. For editors,
+that section also contains “Select all Doctors on this page”, with the MR name
+included in the checkbox's accessible label. It selects only that group's loaded
+page rows; it neither toggles expansion nor starts a transfer. Collapsing does not
+clear selection. Individual selection, selected-count/clear controls, permission
+and locked-state guards, pagination resets and the reviewed transfer flow remain
+unchanged. The collapsed section uses native `hidden` to exclude its controls
+from keyboard navigation.
+
+This accordion revision was reviewed from source and diff only. No tests,
+builds, typechecks, runtime/browser probes, release/regression checks, managed
+workflow starts/restarts, migrations or live data changes were performed.
+The earlier presentation evidence below predates this revision and does not
+verify its rendered layout, browser behavior or assistive-technology output.
+
 Doctor Area is a saved `headquarter_areas` reference, nullable for retained legacy
 Doctors and explicit mapping clears. Its selector
 shows the Area code and parent Headquarter. Existing Doctors begin unset; no
