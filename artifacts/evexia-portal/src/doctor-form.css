@@ -55,6 +55,11 @@
 .doctor-form__lookup { grid-column: 1 / -1; display: grid; gap: 8px; padding: 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-canvas); }
 .doctor-form__footer { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 18px 30px; border-top: 1px solid var(--admin-border); background: var(--admin-surface); }
 .doctor-form__actions { display: flex; justify-content: flex-end; gap: 9px; }
+.doctor-form__policy-label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 28px; }
+.doctor-form__policy-refresh { display: inline-grid; place-items: center; flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-surface); color: var(--admin-text-soft); cursor: pointer; }
+.doctor-form__policy-refresh:hover:not(:disabled) { background: var(--admin-state-hover); color: var(--admin-text); }
+.doctor-form__policy-refresh:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.doctor-form__policy-refresh:disabled { opacity: .5; cursor: not-allowed; }
 
 @media (max-width: 1050px) {
   .doctor-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

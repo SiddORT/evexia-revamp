@@ -349,9 +349,9 @@ def mutate(db, actor, record_id, body, operation):
                 if body.expected_area_version is None:
                     raise DoctorError("Review the current Doctor Area before saving its correction.", 409, "doctor_area_stale")
                 doctor_mapping.change_area(db, current, row, edited.areaId, body.areaReason,
-                    body.expected_area_version, destination=edited.mrId)
+                    body.expected_area_version, destination=edited.mrId, require_reason=False)
             if body.mrId != row.mrId:
-                doctor_mapping.transfer(db, current, [row], body.mrId, body.assignmentReason)
+                doctor_mapping.transfer(db, current, [row], body.mrId, body.assignmentReason, require_reason=False)
             for key, value in edited.model_dump(exclude={"daysLimit", "expected_version", "assignmentReason", "expected_area_version", "areaReason", "areaId"}).items():
                 setattr(row, key, value)
         elif operation == "status":

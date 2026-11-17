@@ -18,7 +18,7 @@ export async function allDoctorMRChoices(signal, saved) {
   return result.items;
 }
 export const createDoctor = (body) => doctorRequest('', { body });
-// Exact location corrections carry their separate Area version and reason.
+// Exact location edits carry their separate Area version; no reason is required.
 // Other fields still use the ordinary Doctor version.
 export const editDoctor = (record, body) => {
   return doctorRequest(`/${record.id}/edit`, { body: { ...body, expected_version: record.version } });

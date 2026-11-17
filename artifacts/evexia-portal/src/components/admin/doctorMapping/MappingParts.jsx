@@ -40,11 +40,11 @@ export function ReasonField({ id, value, onChange, error, label = 'Reason for ch
   </div>;
 }
 
-export function TransferEffects() {
+export function TransferEffects({ locationChanged = false }) {
   return <ul className="doctor-mapping__effects" data-testid="text-transfer-effects">
     <li>Linked Patients of each moved Doctor move to the new MR in the same save.</li>
     <li>Saved orders, payments, balances and historical documents keep their original MR and are not changed.</li>
-    <li>Doctor Area is not changed by an MR transfer.</li>
+    <li>{locationChanged ? 'The selected Zone, HQ and Area are saved together with this MR change.' : 'Doctor Area is not changed by an MR transfer.'}</li>
   </ul>;
 }
 

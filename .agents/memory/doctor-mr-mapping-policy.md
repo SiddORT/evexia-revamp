@@ -21,11 +21,12 @@ eligibility rules without treating an Area selection as a coverage grant.
 owned the saved Zone/HQ/Area tuple.
 
 **How to apply:** Area corrections retain consistent parent geography and their
-own concurrency version/reason; preserve legacy unset facts and never infer
-territory or new ownership.
+own concurrency version; preserve legacy unset facts and never infer territory
+or new ownership. Reason requirements depend on the entry point below.
 
-A Doctor has one current MR. Transfers retain the linked-Patient atomic move,
-require a meaningful reason, and do not reassign saved orders or financial facts.
+A Doctor has one current MR. Dedicated mapping and bulk transfers retain the
+linked-Patient atomic move, require a meaningful reason, and do not reassign
+saved orders or financial facts.
 Preexisting mappings are current-state baselines with unknown original assignment
 date/reason, not invented historical assignments.
 
@@ -34,3 +35,14 @@ date/reason, not invented historical assignments.
 **How to apply:** Keep future assignment entry points on the same history-producing
 transactional path; retain historical identity snapshots and original archive
 decryption keys after later renames or deactivation.
+
+Doctor Master edits use a single cascading Zone → HQ → Area group and require
+no location-correction or MR-change reason. MR changes still require explicit
+review of the old/new owner and linked-Patient effects.
+
+**Why:** The user superseded the earlier reason requirement for the Doctor edit
+and review flow only, not dedicated mapping or bulk transfer workflows.
+
+**How to apply:** Keep reason-free editing on the authorized Doctor edit path.
+Record absent explanations honestly without fabricating user-authored text;
+retain actor/time/before-and-after evidence and existing historical reasons.

@@ -86,12 +86,14 @@ def append(db, actor, row, kind, why, previous_mr=None, previous_area=None):
         recorded_at=utcnow(), payload_ciphertext=encrypted.crypto().encrypt_mapping(event_id, payload)))
 
 
-def transfer(db, actor, rows, destination, why):
+def transfer(db, actor, rows, destination, why, *, require_reason=True):
     """Caller holds graph/Doctor locks and checked all optimistic versions."""
     changed = [row for row in rows if row.mrId != destination]
     if not changed:
         return []
-    why = reason(why)
+    # Only the authorized Doctor edit path opts out. Dedicated mapping/bulk
+    # transfers retain their meaningful-reason requirement.
+    why = reason(why) if require_reason or why.strip() else ""
     doctors.assignment(db, destination)
     from app.services.territories import validate_doctor
     for row in changed:
@@ -106,7 +108,7 @@ def transfer(db, actor, rows, destination, why):
     return changed
 
 
-def change_area(db, actor, row, area_id, why, expected, destination=None):
+def change_area(db, actor, row, area_id, why, expected, destination=None, *, require_reason=True):
     if row.areaVersion != expected:
         raise doctors.DoctorError("Doctor Area changed. Review current Area and history before saving.",
                                   409, "doctor_area_stale")
@@ -117,7 +119,7 @@ def change_area(db, actor, row, area_id, why, expected, destination=None):
     next_location = (hq.zone_id if hq else None, hq.id if hq else None, area_id)
     if (row.zoneId, row.hqId, row.areaId) == next_location:
         return False
-    why = reason(why)
+    why = reason(why) if require_reason or why.strip() else ""
     validate_area(db, area_id)
     if area:
         from types import SimpleNamespace

@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import DoctorMRSelect from './DoctorMRSelect.jsx';
 import MRReferenceSelect from './MRReferenceSelect.jsx';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import InfoDisclosure from './InfoDisclosure.jsx';
 import Dialog from './Dialog.jsx';
-import { AreaDialog, MappingReferenceSelect, ReasonField, TransferEffects, person, reasonError } from './doctorMapping/MappingParts.jsx';
+import { TransferEffects, person } from './doctorMapping/MappingParts.jsx';
 import PhoneInput from './PhoneInput.jsx';
 import useAddressSelection from './useAddressSelection.js';
 import { GeographyControl, GeographyLabel, PostalSelection, useAddressCatalogue } from './AddressGeography.jsx';
 import { dialCountry, normalizePhone } from '../../services/phoneCountries.js';
-import { doctorMRChoices, doctorTerritoryChoices, lookupDoctorPIN, setDoctorArea } from '../../services/serverDoctors.js';
+import { doctorMRChoices, doctorTerritoryChoices, lookupDoctorPIN } from '../../services/serverDoctors.js';
 import { discountRate, roundRate } from '../../services/rates.js';
 import { masterNameError, masterLengthErrors, normalizeMasterName, presentMasterFailure } from '../../services/masterValidation.js';
 import '../../doctor-form.css';
@@ -123,6 +124,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
   const [hydratedMRs, setHydratedMRs] = useState([]);
   const [inheritedPolicy, setInheritedPolicy] = useState(null);
   const [policyRevision, setPolicyRevision] = useState(0);
+  const policyLoading = Boolean(values.mrId) && inheritedPolicy?.mrId !== values.mrId;
   useEffect(() => {
     if (!values.mrId) return undefined;
     const controller = new AbortController();
@@ -176,13 +178,6 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [areaReason, setAreaReason] = useState('');
-  const [savedArea, setSavedArea] = useState(() => ({ zoneId: doctor?.zoneId || null, hqId: doctor?.hqId || null, areaId: doctor?.areaId || null, areaName: doctor?.areaName || '', areaHeadquarterName: doctor?.areaHeadquarterName || '', areaVersion: doctor?.areaVersion ?? 0 }));
-  const [areaDialog, setAreaDialog] = useState(false);
-  const [areaDraft, setAreaDraft] = useState({ areaId: '', reason: '' });
-  const [areaPending, setAreaPending] = useState(false);
-  const [areaError, setAreaError] = useState('');
-  const [areaFeedback, setAreaFeedback] = useState('');
   const [mrReview, setMrReview] = useState(null);
   const [reconcileBlocked, setReconcileBlocked] = useState(false);
   useEffect(() => {
@@ -278,28 +273,12 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     </div>;
   }
 
-  async function saveArea() {
-    if (areaPending || reconcileBlocked) return;
-    setAreaPending(true); setAreaError('');
-    try {
-      const result = await setDoctorArea({ id: doctor.id, areaVersion: savedArea.areaVersion }, areaDraft.areaId || null, areaDraft.reason.trim());
-      setSavedArea({ zoneId: result.zoneId || null, hqId: result.hqId || null, areaId: result?.areaId ?? null, areaName: result?.areaName || '', areaHeadquarterName: result?.areaHeadquarterName || '', areaVersion: result?.areaVersion ?? savedArea.areaVersion + 1 });
-      setValues((old) => ({ ...old, areaId: result.areaId || '', hqId: result.hqId || '', zoneId: result.zoneId || '' }));
-      setAreaReason('');
-      setAreaDialog(false); setAreaDraft({ areaId: '', reason: '' }); setAreaFeedback('Doctor Area saved. Postal address and MR are unchanged.');
-    } catch (cause) {
-      if (cause?.ambiguous || !cause?.status || cause?.status === 409) { setReconcileBlocked(true); setAreaDialog(false); }
-      setAreaError(cause?.message || 'Doctor Area could not be saved. Your draft is kept.');
-    } finally { setAreaPending(false); }
-  }
-
-  async function handleSubmit(event, assignmentReason) {
+  async function handleSubmit(event, assignmentConfirmed = false) {
     event?.preventDefault();
     if (saving || blocked || reconcileBlocked) return;
     const cleaned = Object.fromEntries(FIELDS.map((key) => [key, values[key].trim()]));
     cleaned.name = normalizeMasterName(values.name);
     const nextErrors = validate(cleaned);
-    if (doctor && LOCATION.some((key) => cleaned[key] !== (savedArea[key] || '')) && reasonError(areaReason)) nextErrors.areaId = reasonError(areaReason);
     if (address.postal.required) nextErrors.pincode = 'Choose a PIN location or confirm catalogue selection.';
     if (locationRequired) for (const key of LOCATION) if (!cleaned[key]) nextErrors[key] = 'Choose the complete Zone, HQ and Area for this assignment.';
     if (cleaned.mrId && (!selectedMR || selectedMR.deleted || !selectedMR.zoneId || (!selectedMR.usable && cleaned.mrId !== doctor?.mrId))) nextErrors.mrId = 'Select an active server MR with a usable Zone.';
@@ -315,7 +294,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
       return;
     }
     const mrChanged = Boolean(doctor) && cleaned.mrId !== String(doctor.mrId ?? '');
-    if (mrChanged && assignmentReason === undefined) { setMrReview((old) => old || { reason: '', reviewed: false, touched: false }); return; }
+    if (mrChanged && !assignmentConfirmed) { setMrReview((old) => old || { reviewed: false }); return; }
     setSaveError('');
     address.pause();
     setSaving(true);
@@ -329,7 +308,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
         // Compatibility field is ignored by the server; never create an override.
         daysLimit: 0,
         paymentLimit: cleaned.paymentLimit === '' ? '0.00' : roundRate(cleaned.paymentLimit),
-        ...(doctor ? { ...(mrChanged ? { assignmentReason } : {}), expected_area_version: savedArea.areaVersion, areaReason } : {}),
+        ...(doctor ? { expected_area_version: doctor.areaVersion } : {}),
       });
       if (result?.success) setMrReview(null);
       if (!result?.success && (result?.reconcile || result?.ambiguous)) { setReconcileBlocked(true); setMrReview(null); }
@@ -413,15 +392,6 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
             {!fixedMR && !locationComplete && <p className="doctor-form__hint">Choose Zone, HQ and Area to see every active MR responsible for that exact location.</p>}
             {!fixedMR && locationComplete && <p className="doctor-form__hint">Eligible: MRs covering the entire Zone, the entire HQ, or this Area explicitly. No MR is chosen for you.</p>}
           </div>
-          {!fixedMR && doctor && <div className="doctor-form__field doctor-form__field--assignment">
-            <span className="doctor-form__label" id="doctor-area-label">Doctor Area</span>
-            <p className="doctor-form__hint" aria-labelledby="doctor-area-label" data-testid="text-doctor-area">{savedArea.areaName ? `${savedArea.areaName}${savedArea.areaHeadquarterName ? ` · Area HQ: ${savedArea.areaHeadquarterName}` : ''}` : 'Area not set'}</p>
-            <button type="button" className="admin-button admin-button--secondary" disabled={saving || blocked || reconcileBlocked} onClick={() => { setAreaError(''); setAreaFeedback(''); setAreaDraft((old) => old.reason || old.areaId ? old : { areaId: savedArea.areaId || '', reason: '' }); setAreaDialog(true); }} data-testid="button-correct-doctor-area">Correct Doctor Area</button>
-            {areaFeedback && <p className="doctor-form__hint" role="status">{areaFeedback}</p>}
-            {areaError && !areaDialog && <p className="doctor-form__error" role="alert">{areaError}</p>}
-            <p className="doctor-form__hint">Saved separately with a reason. Not the postal address and not MR coverage.</p>
-          </div>}
-          {doctor && LOCATION.some((key) => values[key] !== (savedArea[key] || '')) && <ReasonField id="doctor-area-edit-reason" label="Reason for Doctor Area correction" value={areaReason} onChange={setAreaReason} hint="The selected Area and its parent HQ are saved with this reason in assignment history. MR coverage is not changed." />}
           {renderField('status', 'Status', { selectOptions: [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }] })}
         </div>
       </section>
@@ -433,12 +403,18 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
           {renderField('drugLicenceNumber', 'Drug Licence No.', { placeholder: 'Drug licence number' })}
           {renderField('orderDiscount', 'Order Discount (in %)', { type: 'text', placeholder: '0.00', inputMode: 'decimal' })}
           <div className="doctor-form__field">
-            <label className="doctor-form__label" htmlFor="doctor-daysLimit">Effective Doctor Days Limit</label>
-            <input id="doctor-daysLimit" className="doctor-form__control" readOnly
-              value={inheritedPolicy?.mrId !== values.mrId || inheritedPolicy.days == null ? 'Unavailable — refresh the assigned MR setting' : `${inheritedPolicy.days} days`}
-              aria-describedby="doctor-daysLimit-help" />
-            <p id="doctor-daysLimit-help" className="doctor-form__hint">{FIELD_INFO.daysLimit}</p>
-            <button type="button" className="admin-button admin-button--secondary" disabled={!values.mrId} onClick={() => setPolicyRevision((n) => n + 1)}>Refresh inherited setting</button>
+            <div className="doctor-form__policy-label">
+              <InfoDisclosure id="doctor-daysLimit-help" title="Effective Doctor Days Limit" text={FIELD_INFO.daysLimit} testId="button-doctor-daysLimit-info">
+                <label className="doctor-form__label" htmlFor="doctor-daysLimit">Effective Doctor Days Limit</label>
+              </InfoDisclosure>
+              <button type="button" className="doctor-form__policy-refresh" disabled={!values.mrId || policyLoading}
+                aria-label="Refresh inherited Doctor Days Limit" title="Refresh inherited Doctor Days Limit" aria-busy={policyLoading}
+                onClick={() => { setInheritedPolicy(null); setPolicyRevision((n) => n + 1); }} data-testid="button-refresh-doctor-daysLimit">
+                <RefreshCw size={15} aria-hidden="true" />
+              </button>
+            </div>
+            <input id="doctor-daysLimit" className="doctor-form__control" readOnly aria-busy={policyLoading}
+              value={!values.mrId ? 'Select an MR' : policyLoading ? 'Loading…' : inheritedPolicy.days == null ? 'Unavailable — refresh the assigned MR setting' : `${inheritedPolicy.days} days`} />
           </div>
           {renderField('paymentLimit', 'Payment Limit', { type: 'number', min: '0', step: '0.01', placeholder: '0', inputMode: 'decimal' })}
         </div>
@@ -464,22 +440,19 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
         <button type="submit" className="admin-button" disabled={saving || blocked || reconcileBlocked} data-testid="button-save-doctor">{saving ? 'Saving…' : doctor ? 'Save changes' : 'Add Doctor'}</button>
       </div>
     </div>
-    {areaDialog && doctor && <AreaDialog doctor={{ ...doctor, ...savedArea }} draft={areaDraft} onDraft={setAreaDraft} pending={areaPending} error={areaError} onConfirm={saveArea} onClose={() => { if (!areaPending) { setAreaDialog(false); setAreaError(''); } }} />}
     {mrReview && doctor && (() => {
-      const rError = reasonError(mrReview.reason);
-      const ready = !rError && mrReview.reviewed;
+      const ready = mrReview.reviewed;
       return <Dialog title="Review MR change" eyebrow={`Doctor ${doctor.doctorNumber || ''}`.trim()} onClose={() => { if (!saving) setMrReview(null); }} dismissDisabled={saving}
         description="Changing the MR transfers this Doctor. Confirm the identities below; the server re-checks the record version and destination."
         footer={<><button type="button" className="admin-button admin-button--secondary" disabled={saving} onClick={() => setMrReview(null)} data-testid="button-cancel-mr-review">Back to form</button>
-          <button type="button" className="admin-button" disabled={!ready || saving} onClick={() => handleSubmit(null, mrReview.reason.trim())} data-testid="button-confirm-mr-review">{saving ? 'Saving…' : 'Save with MR change'}</button></>}>
+          <button type="button" className="admin-button" disabled={!ready || saving} onClick={() => handleSubmit(null, true)} data-testid="button-confirm-mr-review">{saving ? 'Saving…' : 'Save with MR change'}</button></>}>
         <div className="doctor-mapping__dialog">
           <dl className="doctor-mapping__event-body">
             <div><dt>Doctor</dt><dd>{person(doctor, 'doctorNumber')}</dd></div>
             <div><dt>Current MR</dt><dd>{doctor.mrName ? `${doctor.mrName}${doctor.mrUserId ? ` (${doctor.mrUserId})` : ''}` : 'Missing MR'}</dd></div>
             <div><dt>New MR</dt><dd>{person(selectedMR, 'userId')}{selectedMR?.zoneName ? ` · Zone ${selectedMR.zoneName}` : ''}</dd></div>
           </dl>
-          <TransferEffects />
-          <ReasonField id="doctor-assignment-reason" value={mrReview.reason} onChange={(reason) => setMrReview((old) => ({ ...old, reason }))} error={mrReview.reason ? rError : ''} />
+          <TransferEffects locationChanged={locationChanged} />
           <label className="doctor-mapping__confirm"><input type="checkbox" checked={mrReview.reviewed} onChange={(event) => setMrReview((old) => ({ ...old, reviewed: event.target.checked }))} data-testid="checkbox-mr-review" /> I reviewed the old and new MR and that linked Patients move with this Doctor.</label>
           {saveError && <div className="admin-feedback admin-feedback--error" role="alert">{saveError}</div>}
         </div>
