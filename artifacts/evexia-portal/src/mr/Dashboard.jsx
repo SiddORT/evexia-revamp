@@ -118,13 +118,13 @@ export default function Dashboard() {
       <div className="mrd-head__actions">
         <button type="button" className="admin-button admin-button--secondary mrd-refresh" onClick={refresh} disabled={report.loading} data-testid="button-dashboard-refresh">
           <RefreshCw size={15} aria-hidden="true" /> Refresh</button>
-        <Link href="/mr/orders/immunotherapy/new" className="admin-button mrd-new" data-testid="link-shortcut-order"><FilePlus2 size={15} aria-hidden="true" />New order</Link>
-      </div>
-      <div className="mrd-controls">
         <button type="button" className="admin-button admin-button--secondary mrw-filter-toggle" onClick={() => setFiltersOpen((value) => !value)}
           aria-expanded={filtersOpen} aria-controls="mrd-filters" data-testid="button-toggle-dashboard-filters">
           <SlidersHorizontal size={15} aria-hidden="true" />Filters<ChevronDown size={15} aria-hidden="true" />
         </button>
+        <Link href="/mr/orders/immunotherapy/new" className="admin-button mrd-new" data-testid="link-shortcut-order"><FilePlus2 size={15} aria-hidden="true" />New order</Link>
+      </div>
+      <div className="mrd-controls">
         <nav className="mrd-shortcuts" aria-label="Shortcuts">
           <Link href="/mr/doctors" data-testid="link-shortcut-doctors"><Stethoscope size={14} aria-hidden="true" />Doctors</Link>
           <Link href="/mr/targets" data-testid="link-shortcut-targets"><Target size={14} aria-hidden="true" />Targets</Link>

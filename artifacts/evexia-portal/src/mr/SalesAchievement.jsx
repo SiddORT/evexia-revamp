@@ -66,14 +66,12 @@ export default function Targets() {
   const refresh = () => { report.refresh(); years.refresh(); };
   return <>
     <Head eyebrow="Targets" title="Sales targets and achievement" text="Your saved April–March financial-year target and approved-order sales. Read-only.">
-      <button className="admin-button admin-button--secondary" onClick={refresh}>Refresh</button>
-    </Head>
-    <div className="mrw-bar">
-      <button type="button" className="admin-button admin-button--secondary mrw-filter-toggle" onClick={() => setFiltersOpen((value) => !value)}
+      <button className="admin-button admin-button--secondary mrw-target-action" onClick={refresh}>Refresh</button>
+      <button type="button" className="admin-button admin-button--secondary mrw-filter-toggle mrw-target-action" onClick={() => setFiltersOpen((value) => !value)}
         aria-expanded={filtersOpen} aria-controls="mrw-target-filters" data-testid="button-toggle-target-filters">
         <SlidersHorizontal size={15} aria-hidden="true" />Filters<ChevronDown size={15} aria-hidden="true" />
       </button>
-    </div>
+    </Head>
     <div id="mrw-target-filters" className="mrw-card mrw-stack mrw-sales-filter-panel" hidden={!filtersOpen} role="region" aria-label="Target filters">
       <div className="mrw-sales-filters">
         <label className="mrw-field">Financial year<select className="admin-select" value={selectedYear ?? ''} disabled={!choices.length}
