@@ -266,7 +266,7 @@ function Form({ draft }) {
                 {({ controls, feedback }) => <>{doctorSelect(controls)}{feedback}</>}
               </EffectiveDoctorDays> : doctorSelect()}
             </div>
-            {portal === 'mr' ? <label className="kits-field" htmlFor="kits-mrId">MR (signed-in account)<input id="kits-mrId" readOnly value={authenticatedMR.name} /></label>
+            {portal === 'mr' ? <div className="kits-field"><label htmlFor="kits-mrId">MR (signed-in account)</label><input id="kits-mrId" readOnly value={authenticatedMR.name} /></div>
               : <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-mrId" kind="mrs" label={`MR${v.orderFor === 'mr' || v.shipping === 'mr' ? '' : ' (optional)'}`} value={v.mrId} onChange={(x) => set({ mrId: x })} onPerson={setMr} />}
             <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-patientId" kind="patients" label="Patient (optional)" value={v.patientId} onChange={(x) => set({ patientId: x })} />
           </div>

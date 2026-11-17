@@ -42,9 +42,9 @@ export default function EffectiveDoctorDays({ doctorId, request, children }) {
     </>;
     return children({
       controls: <InfoDisclosure id={infoId} title="Doctor Days Limit" text={explanation}>
-        <button type="button" className="kits-entry__limit-refresh" aria-label="Refresh Doctor limit"
+        <button type="button" className="kits-entry__limit-refresh" aria-label="Refresh Doctor limit" title="Refresh Doctor limit"
           disabled={!doctorId} onClick={() => setRevision((n) => n + 1)}>
-          <RefreshCw size={14} aria-hidden="true" />Refresh
+          <RefreshCw size={14} aria-hidden="true" />
         </button>
       </InfoDisclosure>,
       feedback: feedback && <div className="kits-entry__limit-feedback" aria-live="polite">{feedback}</div>,
