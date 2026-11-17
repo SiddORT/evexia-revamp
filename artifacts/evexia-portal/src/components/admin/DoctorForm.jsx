@@ -5,7 +5,7 @@ import MRReferenceSelect from './MRReferenceSelect.jsx';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import InfoDisclosure from './InfoDisclosure.jsx';
 import Dialog from './Dialog.jsx';
-import { TransferEffects, person } from './doctorMapping/MappingParts.jsx';
+import { person } from './doctorMapping/MappingParts.jsx';
 import PhoneInput from './PhoneInput.jsx';
 import useAddressSelection from './useAddressSelection.js';
 import { GeographyControl, GeographyLabel, PostalSelection, useAddressCatalogue } from './AddressGeography.jsx';
@@ -435,8 +435,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     </div>
     {mrReview && doctor && (() => {
       const ready = mrReview.reviewed;
-      return <Dialog title="Review MR change" eyebrow={`Doctor ${doctor.doctorNumber || ''}`.trim()} onClose={() => { if (!saving) setMrReview(null); }} dismissDisabled={saving}
-        description="Changing the MR transfers this Doctor. Confirm the identities below; the server re-checks the record version and destination."
+      return <Dialog title="Confirm MR change" eyebrow={`Doctor ${doctor.doctorNumber || ''}`.trim()} onClose={() => { if (!saving) setMrReview(null); }} dismissDisabled={saving}
         footer={<><button type="button" className="admin-button admin-button--secondary" disabled={saving} onClick={() => setMrReview(null)} data-testid="button-cancel-mr-review">Back to form</button>
           <button type="button" className="admin-button" disabled={!ready || saving} onClick={() => handleSubmit(null, true)} data-testid="button-confirm-mr-review">{saving ? 'Saving…' : 'Save with MR change'}</button></>}>
         <div className="doctor-mapping__dialog">
@@ -445,8 +444,8 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
             <div><dt>Current MR</dt><dd>{doctor.mrName ? `${doctor.mrName}${doctor.mrUserId ? ` (${doctor.mrUserId})` : ''}` : 'Missing MR'}</dd></div>
             <div><dt>New MR</dt><dd>{person(selectedMR, 'userId')}{selectedMR?.zoneName ? ` · Zone ${selectedMR.zoneName}` : ''}</dd></div>
           </dl>
-          <TransferEffects locationChanged={locationChanged} />
-          <label className="doctor-mapping__confirm"><input type="checkbox" checked={mrReview.reviewed} onChange={(event) => setMrReview((old) => ({ ...old, reviewed: event.target.checked }))} data-testid="checkbox-mr-review" /> I reviewed the old and new MR and that linked Patients move with this Doctor.</label>
+          <p className="doctor-form__hint">Linked Patients move with this Doctor. Existing orders and payments stay unchanged.</p>
+          <label className="doctor-mapping__confirm"><input type="checkbox" checked={mrReview.reviewed} onChange={(event) => setMrReview((old) => ({ ...old, reviewed: event.target.checked }))} data-testid="checkbox-mr-review" /> I confirm this MR change.</label>
           {saveError && <div className="admin-feedback admin-feedback--error" role="alert">{saveError}</div>}
         </div>
       </Dialog>;
