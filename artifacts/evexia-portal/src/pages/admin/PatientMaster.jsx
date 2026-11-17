@@ -88,7 +88,7 @@ export default function PatientMaster() {
   const columns = [
     { key: 'serial', label: 'Sr No.', render: (_, index) => index + 1 },
     { key: 'id', label: 'Patient ID', render: (r) => r.code },
-    { key: 'details', label: 'Patient details', render: details },
+    { key: 'details', label: 'Patient details', render: (record) => details(record) },
     { key: 'address', label: 'Address', render: address },
     { key: 'reference', label: 'Doctor / MR / Zone', render: reference },
     { key: 'language', label: 'Instructions language', render: (r) => r.instructionsLanguage },
