@@ -78,7 +78,8 @@ function Summary({ order: initialOrder }) {
         </section>}
         <section className="admin-panel kits-panel" aria-labelledby="kits-s-items"><h2 id="kits-s-items">Order details</h2>
           {portal === 'mr' && can.edit && order.mrEditable && <div className="kits-saved__actions"><Link href={`${BASE}/${order.id}/edit`} className="admin-button">Edit order</Link></div>}
-          <OrderApproval kind="kits" order={order} request={request} onApproved={setOrder} />
+          <OrderApproval kind="kits" order={order} request={request} onApproved={setOrder}
+            showReviewHistory={portal !== 'mr'} showSavedViewLink={portal !== 'mr'} />
           <FreeKitAction order={order} onSaved={setOrder} />
           {order.freeKit && <p role="status"><strong>Free kit</strong> · No charge. Permanently locked for ordinary editing and pricing.</p>}
           <dl className="kits-facts" data-testid="kits-summary-items">

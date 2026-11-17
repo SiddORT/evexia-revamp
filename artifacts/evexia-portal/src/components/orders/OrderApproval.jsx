@@ -9,7 +9,7 @@ import OrderReviewStatus from './OrderReviewStatus.jsx';
 import FinancialReview from './FinancialReview.jsx';
 import { OrderIRNSummary } from './OrderIRN.jsx';
 
-export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked = false, onLockChange, proposedValues, editing = false }) {
+export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true }) {
   const can = useOrderActions(kind);
   const { portal } = useOrderPortal();
   const { timestamp } = useAdminDateFormatters();
@@ -95,7 +95,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   }
   return <section className={`order-approval${compact ? ' order-approval--kits' : ''}`} aria-label="Admin order decision" ref={decisionFocus} tabIndex={-1}>
     <OrderIRNSummary order={order} />
-    <OrderReviewStatus order={order} compact={compact} />
+    <OrderReviewStatus order={order} compact={compact} showReviewHistory={showReviewHistory} />
     {(!compact || order.approval || order.rejection) && <p>{order.approval
       ? <>Approved{order.approval.approvedAt ? ` · ${timestamp(order.approval.approvedAt)}` : ''}{order.approval.approvedBy ? ` · ${order.approval.approvedBy}` : ''}</>
       : order.rejection ? <>Rejected{order.rejection.rejectedAt ? ` · ${timestamp(order.rejection.rejectedAt)}` : ''}{order.rejection.rejectedBy ? ` · ${order.rejection.rejectedBy}` : ''}</>
@@ -119,7 +119,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
         <button type="button" className="admin-button admin-button--danger" disabled={busy || blocked || uncertain || !eligible || Boolean(conflict)} onClick={() => { setReason(''); setIgnoreDraft(false); setConfirmReject(true); }}>Reject order</button>
       </div>
     </>}
-    {!busy && !uncertain && (!compact || conflict || error) && <a className="admin-button admin-button--secondary" href={`/${portal}/orders/${kind === 'kits' ? 'kits-consumables' : kind}/${order.id}`} target="_blank" rel="noopener noreferrer">
+    {showSavedViewLink && !busy && !uncertain && (!compact || conflict || error) && <a className="admin-button admin-button--secondary" href={`/${portal}/orders/${kind === 'kits' ? 'kits-consumables' : kind}/${order.id}`} target="_blank" rel="noopener noreferrer">
       Open latest saved view separately
     </a>}
     {portal === 'mr' && order.status === 'Rejected' && !freeKit && <>
