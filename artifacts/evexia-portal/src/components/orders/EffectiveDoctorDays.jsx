@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
+import InfoDisclosure from '../admin/InfoDisclosure.jsx';
 
 /** Current directory policy, not the immutable person snapshot on an old order. */
-export default function EffectiveDoctorDays({ doctorId, request }) {
+export default function EffectiveDoctorDays({ doctorId, request, children }) {
+  const infoId = useId();
   const [result, setResult] = useState(null), [revision, setRevision] = useState(0);
   useEffect(() => {
     if (!doctorId) return undefined;
@@ -24,6 +27,29 @@ export default function EffectiveDoctorDays({ doctorId, request }) {
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, []);
   const current = result?.doctorId === doctorId ? result : null;
+  // Kits entry opts in; other order families retain their existing presentation.
+  if (typeof children === 'function') {
+    const feedback = !doctorId ? <p>Choose a Doctor to see the inherited Doctor Days Limit.</p>
+      : !current ? <p>Loading the current inherited Doctor Days Limit…</p>
+        : current.error ? <p role="alert">{current.error} No unrestricted value is assumed.</p> : null;
+    const explanation = <>
+      {current && !current.error
+        ? <p>Effective Doctor Days Limit: <strong>{current.days} days</strong>{current.days === 0 ? ' · disabled' : ' · prior positive unpaid balances block a new order when this age is reached'}. Inherited from the Doctor’s currently assigned MR, not an independently editable Doctor value.</p>
+        : feedback}
+      {(!current || current.error) && <p>Prior positive unpaid balances block a new order when this age is reached. Zero disables this restriction. Inherited from the Doctor’s currently assigned MR, not an independently editable Doctor value.</p>}
+      {current && !current.error && current.days === 0 && <p>Zero disables this restriction: prior positive unpaid balances block a new order when a positive limit age is reached.</p>}
+      {current && !current.error && current.days !== 0 && <p>Zero disables this restriction.</p>}
+    </>;
+    return children({
+      controls: <InfoDisclosure id={infoId} title="Doctor Days Limit" text={explanation}>
+        <button type="button" className="kits-entry__limit-refresh" aria-label="Refresh Doctor limit"
+          disabled={!doctorId} onClick={() => setRevision((n) => n + 1)}>
+          <RefreshCw size={14} aria-hidden="true" />Refresh
+        </button>
+      </InfoDisclosure>,
+      feedback: feedback && <div className="kits-entry__limit-feedback" aria-live="polite">{feedback}</div>,
+    });
+  }
   return <div className="mrw-notice" aria-live="polite">
     {!doctorId ? <p>Choose a Doctor to see the inherited Doctor Days Limit.</p> : !current ? <p>Loading the current inherited Doctor Days Limit…</p>
       : current.error ? <p role="alert">{current.error} No unrestricted value is assumed.</p>

@@ -2,13 +2,14 @@ import SearchableSelect from './SearchableSelect.jsx';
 import useReferences from '../../hooks/useImmunotherapyReferences.js';
 import { request } from '../../services/serverKits.js';
 
-export default function KitsReferenceSelect({ kind, value, onChange, label, id, onPerson, disabled, requester = request, fieldClass = 'kits-field', showClearAction = true, historicalPerson }) {
+export default function KitsReferenceSelect({ kind, value, onChange, label, id, onPerson, disabled, requester = request, fieldClass = 'kits-field', showClearAction = true, historicalPerson, labelActions }) {
   const source = useReferences(kind, [], value, requester);
   // A reference fetch must not replace the selected saved person's label or
   // historical address. Only the explicit onChange callback changes identity.
   const selected = historicalPerson?.id === value ? historicalPerson : null;
   const items = selected ? [selected, ...source.items.filter((p) => p.id !== selected.id)] : source.items;
-  return <div className={fieldClass}><label htmlFor={id}>{label}</label>
+  const caption = <label htmlFor={id}>{label}</label>;
+  return <div className={fieldClass}>{labelActions ? <div className="kits-entry__doctor-label">{caption}{labelActions}</div> : caption}
     <SearchableSelect viewportMenu id={id} label={label} value={value || ''} disabled={disabled}
       options={items.map((p) => ({ value: p.id, label: p.name }))}
       searchOptions={() => items.map((p) => ({ value: p.id, label: p.name }))}

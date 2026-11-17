@@ -53,9 +53,18 @@
 .kits-entry .kits-main, .kits-entry .kits-side { gap: 16px; }
 .kits-entry .kits-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px; }
 .kits-entry .kits-entry__doctor-field { display: grid; align-content: start; gap: 8px; min-width: 0; text-align: left; }
-.kits-entry .kits-entry__doctor-field > .mrw-notice { display: grid; gap: 8px; min-width: 0; font-size: 12px; line-height: 1.5; color: var(--admin-text-soft); overflow-wrap: anywhere; }
-.kits-entry .kits-entry__doctor-field > .mrw-notice > p { margin: 0; }
-.kits-entry .kits-entry__doctor-field > .mrw-notice > .admin-button { justify-self: start; }
+.kits-entry .kits-entry__doctor-label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.kits-entry .kits-entry__doctor-label .admin-info__row { display: flex; align-items: center; gap: 4px; }
+.kits-entry .kits-entry__limit-refresh { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 32px; padding: 4px 6px; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-surface); color: var(--admin-text-soft); font: inherit; cursor: pointer; }
+.kits-entry .kits-entry__limit-refresh:hover:not(:disabled) { background: var(--admin-state-hover); }
+.kits-entry .kits-entry__limit-refresh:disabled { opacity: .6; cursor: not-allowed; }
+.kits-entry .kits-entry__limit-feedback { min-width: 0; font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--admin-text-soft); overflow-wrap: anywhere; }
+.kits-entry .kits-entry__limit-feedback p { margin: 0; }
+.kits-entry .kits-entry__limit-feedback [role="alert"] { color: var(--admin-danger); }
+.kits-entry .kits-entry__footer { display: grid; gap: 12px; min-width: 0; padding: 16px 18px; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-surface); box-shadow: 0 6px 24px rgba(37,40,43,.035); }
+.kits-entry .kits-entry__footer > p { margin: 0; }
+.kits-entry .kits-entry__footer .kits-actions { align-items: center; }
+.kits-entry .kits-entry__footer .admin-button { min-height: 44px; }
 .kits-entry .kits-radios { min-width: 0; margin: 0; gap: 8px 14px; }
 .kits-entry .kits-radios legend { padding: 0; margin-bottom: 8px; font-size: 11px; font-weight: 700; color: var(--admin-text-soft); }
 .kits-entry .kits-radios label { min-width: 0; font-size: 13px; }
