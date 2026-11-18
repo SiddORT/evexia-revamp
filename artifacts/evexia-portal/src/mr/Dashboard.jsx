@@ -161,18 +161,21 @@ export default function Dashboard() {
       <ReportGate report={report}>{(d) => <>
         <p className="mrd-scope" role="status" aria-live="polite" data-testid="status-dashboard-scope">Orders: {periodLabel} · Directory: current</p>
         <section aria-labelledby="mrd-financial" className="mrd-group">
-          <h2 id="mrd-financial" className="mrd-group__title">Financial summary <small>{fy} · {periodLabel} · Saved order dates</small></h2>
+          <h2 id="mrd-financial" className="mrd-group__title">Financial summary <small>{fy} · {periodLabel} · KIT order dates / SPT payment dates · Due: order dates</small></h2>
           <div className="mrd-grid mrd-grid--financial">
             <FinancialCard icon={BadgeIndianRupee} label="Total Sales" metric={d.financial.totals.totalSales} onRetry={report.refresh} testId="card-total-sales" />
             <FinancialCard icon={Receipt} label="Gross Sales" metric={d.financial.totals.grossSales} onRetry={report.refresh} testId="card-gross-sales" />
             <FinancialCard icon={Scale} label="Actual Sales" metric={d.financial.totals.actualSales} onRetry={report.refresh} testId="card-actual-sales" />
             <FinancialCard icon={Wallet} label="Due Amount" metric={d.financial.totals.dueAmount} onRetry={report.refresh} testId="card-due-amount" />
           </div>
-          <p className="mrw-notice">Configured contributions only, not complete all-order totals. Total Sales uses saved Business Parking;
-            Gross Sales uses saved invoice totals. Actual Sales uses verified payments for eligible KIT orders dated within the
-            selected period, not collections during that period; payment and verification dates do not limit it.
-            Due Amount includes unpaid and received-but-unverified amounts,
-            including payable returned orders. Other order-type financial formulas are not configured.</p>
+          <p className="mrw-notice">KIT + SPT configured subtotals only; IT and Lupin pending, not complete all-order totals.
+            KIT sales use saved order dates: Total Sales uses saved Business Parking, Gross Sales uses saved invoice totals,
+            and Actual Sales uses all-date verified payments for eligible orders.
+            SPT adds the same verified-payment amount to all three sales cards, using saved payment dates within the
+            selected period, regardless of order date. Both date boundaries are inclusive; verification dates do not set the period.
+            Due Amount for KIT and SPT uses saved order dates with complete all-date payment and active-credit history:
+            payable minus verified receipts minus active credits, including unpaid and received-but-unverified amounts
+            and payable returned orders. Unavailable contributions make the affected shared total unavailable.</p>
         </section>
         <section aria-labelledby="mrd-overview" className="mrd-group">
           <h2 id="mrd-overview" className="sr-only">Counts</h2>

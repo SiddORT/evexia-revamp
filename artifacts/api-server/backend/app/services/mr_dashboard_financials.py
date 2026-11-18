@@ -1,4 +1,5 @@
 """Configured contributions to shared dashboard cards; no ledger policy changes."""
+from decimal import Decimal
 from time import monotonic
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
@@ -19,19 +20,12 @@ def metric(amount=None):
                 complete=amount is not None)
 
 
-def financial_cards(db, mr_id, start, end):
+def kit_contribution(db, mr_id, start, end, budget):
     # A caller-owned repeatable-read snapshot and financial authorization lock
     # cover orders, receipt verification, credits and all existing widgets.
     # Savepoints isolate an unavailable financial surface from valid counts and
     # achievement; never swallow a SQL failure in an aborted outer transaction.
     totals = {field: metric() for field in FIELDS}
-    deadline = monotonic() + 15
-
-    def budget():
-        if monotonic() > deadline:
-            raise ImmError("Financial cards exceeded their read budget. Retry.",
-                           503, "mr_dashboard_financial_budget")
-
     try:
         with db.begin_nested(), crypto_scope(db) as keys:
             source = SOURCES["Kit"]
@@ -157,7 +151,33 @@ def financial_cards(db, mr_id, start, end):
         # An incomplete scan cannot publish a truncated configured subtotal.
         totals = {field: metric() for field in FIELDS}
 
+    return totals
+
+
+def financial_cards(db, mr_id, start, end):
+    # Both contributions use the caller's existing snapshot and financial lock.
+    # A failed type/surface must not erase another one's complete evidence.
+    deadline = monotonic() + 15
+
+    def budget():
+        if monotonic() > deadline:
+            raise ImmError("Financial cards exceeded their read budget. Retry.",
+                           503, "mr_dashboard_financial_budget")
+
+    from app.services.mr_dashboard_spt_financials import spt_contribution
+    configured = {
+        "Kit": kit_contribution(db, mr_id, start, end, budget),
+        "SPT": spt_contribution(db, mr_id, start, end, budget),
+    }
+    totals = {}
+    for field in FIELDS:
+        values = [amounts[field] for amounts in configured.values()]
+        # These are already authenticated internal subtotals, which can exceed
+        # the per-order exact() input ceiling after many valid allocations.
+        totals[field] = (metric(sum((Decimal(value["amount"])
+                                     for value in values), settlements.ZERO))
+                         if all(value["complete"] for value in values) else metric())
     return dict(scope="configured-subtotal", totals=totals, contributions=[
-        dict(kind=kind, state="configured" if kind == "Kit" else "unconfigured",
-             totals=totals if kind == "Kit" else None)
+        dict(kind=kind, state="configured" if kind in configured else "unconfigured",
+             totals=configured.get(kind))
         for kind in ("IT", "Kit", "SPT", "Lupin")])

@@ -14,10 +14,10 @@ workflows retain their behavior.
 | Currently Assigned Patients | Current MR-visible active Patient references: active nondeleted Patient Directory and identity owner, active nondeleted assigned Doctor and saved MR ownership |
 | Annual target and four quarterly panels | Entire selected financial year; explicit quarter date ranges |
 | Monthly and quarterly achievement graphs | Entire selected financial year regardless of order-period selection |
-| Total Sales, Gross Sales, Actual Sales, Due Amount | Overview shared cards; selected saved-order-date FY/quarter; KIT configured contribution only; other types explicitly unconfigured |
+| Total Sales, Gross Sales, Actual Sales, Due Amount | Shared KIT + SPT configured subtotals; selected FY/quarter uses KIT order dates, SPT payment dates for sales, and order dates for both Due contributions |
 
 The shared financial cards display configured subtotals, not complete all-order
-totals. Only KIT formulas are authorized; Immunotherapy, SPT and Lupin remain
+totals. KIT and SPT formulas are authorized; Immunotherapy and Lupin remain
 unconfigured, not zero. Missing evidence shows unavailable with retry; a report
 failure shows the dashboard error and retry, never stale amounts.
 Directory counts do not change their meaning with
@@ -103,17 +103,22 @@ not supply any report-wide aggregate.
 
 Overview shows **Total Sales**, **Gross Sales**, **Actual Sales** and **Due Amount**
 in one responsive shared row/grid, not a KIT-only group or filter. Each card
-discloses “KIT included · Other order types pending”. The old pending-only
+discloses “KIT + SPT included · IT / Lupin pending”. The old pending-only
 disclosure has been removed from Doctor payments.
 
 The MR-self response's `financial` member has `scope="configured-subtotal"`,
 four `totals` metrics, and four `contributions` entries in IT/Kit/SPT/Lupin order.
 Each metric contains only decimal-string `amount` (null when incomplete) and
-`complete`. Only Kit is configured and carries amounts; the other entries have
+`complete`. Kit and SPT are configured and carry independent amounts; IT and Lupin have
 `state="unconfigured"` and `totals=null`. These nulls do not suppress the valid
-configured KIT subtotal and are not zero contributions.
+configured subtotals and are not zero contributions. Each shared metric is the
+exact sum of KIT and SPT when both are complete, otherwise null/incomplete.
+Individual contribution completeness survives another type's failure. Readable,
+genuinely empty configured sets contribute `"0.00"`.
 
-For the authenticated MR's saved orders in the selected order-date period:
+### Unchanged KIT contribution
+
+For the authenticated MR's saved KIT orders in the selected order-date period:
 
 - **Total Sales:** exact sum of independently saved `businessParking`.
 - **Gross Sales:** exact sum of saved `pricing.total` invoice payable totals,
@@ -145,6 +150,38 @@ unpaid is ₹700 and dashboard Due Amount is ₹1,000. Verification makes this c
 ₹700 without reposting cash. A fully received, entirely unverified ₹1,000 stays
 ₹1,000 here until verification; it is not a second ledger balance.
 
+### SPT contribution and independent date bases
+
+- **Total Sales, Gross Sales and Actual Sales** each add the **same** exact
+  committed Verified allocation amount. Select by the authoritative settlement
+  batch's saved payment date, inclusive of both FY/quarter boundaries. Do not
+  use order, creation or verification dates to attribute these sales.
+- Only saved SPT orders owned by the authenticated MR and in the existing
+  Approved/In process/Shipped/Delivered lifecycle qualify. Returned, pending,
+  rejected and draft orders do not contribute sales. No current Doctor join or
+  batch-ownership-only authorization is permitted.
+- An old eligible order paid in this period contributes; an in-period order
+  paid only outside it contributes no SPT sales. ₹300 Verified plus ₹200
+  unverified dated in-period contributes ₹300 to **each** sales card. Later
+  verification makes each ₹500 in that **original payment-date period** on a
+  fresh report, not in the verification-date period, without posting cash again.
+- Unverified amounts, legacy payment flags, credits and invoice totals do not
+  add to SPT sales. Saved payable totals and complete all-date payment/credit
+  history still validate financial consistency; they are not sales amounts.
+- **Due Amount** independently selects existing active SPT obligations by
+  inclusive **saved order dates**, including payable returns and pending
+  submissions. All-date history applies regardless of payment dates:
+  payable minus verified receipts minus active credits. For ₹1,000 payable,
+  ₹300 verified, ₹200 unverified and no credits, Due is ₹700 (₹500 unpaid +
+  ₹200 unverified), not ₹500 or ₹900. Entirely unverified ₹1,000 received
+  remains ₹1,000 Due. Missing/pending pricing stays unavailable.
+- Sales and Due have separate bounded reads/savepoints; missing evidence in one
+  does not unnecessarily suppress the other or KIT. In-period batch manifests
+  are checked for missing/duplicate SPT allocations and linked-order ownership.
+  Complete all-date history additionally validates batch ownership, encrypted
+  amount/ID/date agreement, verification pairs and balance consistency. Missing,
+  corrupt, inconsistent or truncated evidence makes affected metrics unavailable.
+
 There is no Doctor join or current-assignment filter: saved MR ownership covers
 Doctor-less supply orders too. Orders, credits, receipt allocations and
 verification are read under the dashboard's existing repeatable-read snapshot
@@ -154,7 +191,7 @@ minimal per-order achievement amount and percentage.
 
 Missing Parking affects Total Sales independently of Gross/Actual. Missing
 invoice evidence makes Gross unavailable independently of valid Parking.
-Actual and Due share one full bounded settlement/credit history read, inside
+KIT Actual and Due share one full bounded settlement/credit history read, inside
 the existing snapshot. The dashboard requests strict evidence checks: counted
 entries must all survive the batch join and bounded read, allocation IDs and
 batch/order allocation keys must not repeat, verification timestamp/actor must
@@ -171,8 +208,9 @@ Pending pricing, inconsistent balances or unreadable settlement/credit evidence
 make Due unavailable, never zero. Per-order failures on non-sales obligations
 affect Due without contributing to Actual. Gross and Actual may independently
 differ in both amount and completeness. Strict client checks validate each
-metric's amount/completeness and its agreement with the KIT contribution,
-without requiring Gross to equal Actual.
+contribution independently, the equal SPT sales metrics, and every shared sum
+and completeness using exact cents. IT/Lupin configuration remains rejected.
+KIT Gross need not equal KIT Actual.
 A fully scanned empty set or cleared known obligation without unverified cash
 may show zero. Financial reads use a
 20,000-order cap, existing 50,000-entry receipt and credit history bounds,
@@ -181,6 +219,18 @@ metrics, not silent truncation. Savepoints keep a failed financial read from
 discarding valid unrelated widgets; a failed history read preserves valid
 Total and Gross Sales, counts and target achievement.
 Existing key/identity/period guards hide old responses during refresh or changes.
+
+### SPT delivery verification boundary
+
+Only source/diff inspection was performed. Inclusive payment boundaries,
+old orders paid now, new orders paid outside the period, later/mixed verification,
+returned obligations, active credits, ownership isolation, independent
+completeness and unchanged KIT arithmetic were reviewed in source, not executed.
+The existing API response shape already permits configured contributions;
+no schema regeneration was required. No tests, builds, typechecks, regression
+or release checks, completion-validation wrappers, browser/runtime probes,
+service starts/restarts, migrations, deployments or live writes were run.
+**Runtime behavior was not verified.**
 
 ## Achievement amount policy
 

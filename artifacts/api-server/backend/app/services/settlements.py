@@ -114,7 +114,7 @@ def people(saved, *, mask_contacts=False):
     return result
 
 
-def history(db, keys, candidates, *, require_complete=False):
+def history(db, keys, candidates, *, require_complete=False, expected_mr_id=None):
     """One financial row per source order, never multiplied by patient joins."""
     class FinancialHistory(defaultdict):
         pass
@@ -149,6 +149,7 @@ def history(db, keys, candidates, *, require_complete=False):
                 allocation = (entry.batch_id, entry.kind, entry.order_id)
                 if (entry.id in seen or allocation in allocations
                         or len(seen) >= expected
+                        or (expected_mr_id is not None and batch.mr_id != expected_mr_id)
                         or (entry.verified_at is None) != (entry.verified_by is None)):
                     fail("Payment history is incomplete or inconsistent.",
                          503, "settlement_history_incomplete")

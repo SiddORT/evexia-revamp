@@ -30,14 +30,34 @@ runtime and persistence were not verified.
 
 ### Separate MR dashboard measure
 
-The MR Overview's shared Due Amount card now includes the configured KIT
-contribution for its selected saved-order-date period: ordinary unpaid balance
+The MR Overview's shared Due Amount card includes independent configured KIT
+and SPT contributions for its selected saved-order-date period: ordinary unpaid balance
 **plus committed unverified allocation amounts**, each once. Equivalently,
 saved payable minus verified receipts minus active credits. A ₹1,000 obligation
 with ₹300 unverified has ₹700 ledger unpaid but ₹1,000 dashboard Due Amount;
 after verification the card is ₹700. A fully received but unverified ₹1,000
 remains ₹1,000 on that card until verification. Mixed receipt verification is
 evaluated per allocation, never by adding an entire order total.
+With ₹300 verified and ₹200 unverified against ₹1,000 payable and no credits,
+SPT contributes ₹700 Due (₹500 unpaid + ₹200 unverified). All-date payments and
+active credits apply even when their dates are outside the selected period.
+
+SPT also contributes the same Verified allocation amount to each shared sales
+card (Total Sales, Gross Sales and Actual Sales), attributed by inclusive saved
+settlement-batch payment dates, regardless of saved order date. An old eligible
+order paid inside the period counts; a new order paid only outside it does not.
+₹300 verified plus ₹200 unverified inside the period adds ₹300 to each sales
+card; later verification adds the ₹200 to that original payment-date period.
+Verification never posts cash again. Returned orders do not contribute sales
+but remain payable obligations. KIT retains its distinct order-date sales rules,
+saved Parking Total Sales, saved invoice Gross Sales and verified-payment Actual
+Sales. IT/Lupin remain unconfigured; each shared total requires complete KIT and
+SPT evidence and equals their exact sum. No financial transactions are changed.
+
+This SPT reporting extension used source/diff inspection only. No tests, builds,
+typechecks, regression/release checks, completion-validation wrappers,
+browser/runtime probes, service starts/restarts, migrations, deployments or live
+business writes were performed. **Runtime behavior was not verified.**
 
 This is a reporting-only definition. Ledger balances, per-Doctor balances,
 posting/verification, credit policy and eligibility retain their existing

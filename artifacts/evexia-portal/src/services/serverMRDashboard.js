@@ -55,16 +55,24 @@ function validateFinancial(financial) {
   validateFinancialAmounts(financial.totals);
   financial.contributions.forEach((row, i) => {
     if (!row || row.kind !== KINDS[i]) fail();
-    if (row.kind !== 'Kit') {
+    if (!['Kit', 'SPT'].includes(row.kind)) {
       if (row.state !== 'unconfigured' || row.totals !== null) fail();
       return;
     }
     if (row.state !== 'configured') fail();
     validateFinancialAmounts(row.totals);
-    FINANCIAL_FIELDS.forEach((key) => {
-      if (row.totals[key].amount !== financial.totals[key].amount
-        || row.totals[key].complete !== financial.totals[key].complete) fail();
-    });
+    if (row.kind === 'SPT') {
+      const sales = FINANCIAL_FIELDS.slice(0, 3).map((key) => row.totals[key]);
+      if (sales.some((value) => value.complete !== sales[0].complete
+        || value.amount !== sales[0].amount)) fail();
+    }
+  });
+  const configured = financial.contributions.filter((row) => row.state === 'configured');
+  FINANCIAL_FIELDS.forEach((key) => {
+    const complete = configured.every((row) => row.totals[key].complete);
+    const amount = complete
+      ? decimal(configured.reduce((sum, row) => sum + cents(row.totals[key].amount), 0n)) : null;
+    if (financial.totals[key].complete !== complete || financial.totals[key].amount !== amount) fail();
   });
 }
 
