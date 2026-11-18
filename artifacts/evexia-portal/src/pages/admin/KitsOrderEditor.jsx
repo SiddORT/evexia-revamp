@@ -7,8 +7,7 @@ import { DownloadOrderFile, OrderFileList } from '../../components/orders/OrderF
 import { KIT_PRODUCTS, blankOrder, orderInput, downloadAttachment, attachmentBlob, updateOrder, request, uploadAttachment, validateAttachments, fileSize, loadKitsGST } from '../../services/serverKits.js';
 import MasterFilePicker from '../../components/admin/MasterFilePicker.jsx';
 import PrescriptionViewer from '../../components/immunotherapy/PrescriptionViewer.jsx';
-import { blankPricing, calculateKitsPricing, calculateKitsContribution, pricingInput, moneyText, normalizeKitsAmount } from '../../services/kitsPricing.js';
-import KitsContributionSummary from '../../components/orders/KitsContributionSummary.jsx';
+import { blankPricing, calculateKitsPricing, pricingInput, moneyText, normalizeKitsAmount } from '../../services/kitsPricing.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import useOrderDraftNavigation from '../../components/orders/useOrderDraftNavigation.jsx';
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
@@ -111,9 +110,6 @@ export default function KitsOrderEditor({ order: initialOrder }) {
   }, [v, pricing, tax, pricingChanged, order.pricing]);
   const snap = calc.snap;
   const L = snap?.lineAmounts || {};
-  const contributionChanged = pricingChanged || parkingChanged;
-  const contribution = contributionChanged
-    ? calculateKitsContribution(parking, order.pricingNeedsReview && !pricingChanged ? null : snap, v.mrId) : order.financialContribution;
 
   const doctorChanged = v.doctorId !== order.doctorId;
   const mrChanged = v.mrId !== (order.mrId || '');
@@ -237,8 +233,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
           <div className="kits-grid">
             <div className="kits-field"><label htmlFor="kito-parking">Business Parking (INR)</label><input id="kito-parking" inputMode="decimal" aria-invalid={Boolean(errors.parking)} aria-describedby="kito-parking-hint" value={parking} onChange={(e) => setParking(e.target.value)} placeholder="Not entered" /></div>
             <div className="kits-field"><label htmlFor="kito-po">PO Number (optional)</label><input id="kito-po" maxLength={200} value={po} onChange={(e) => setPo(e.target.value)} placeholder="Enter PO number" /></div>
-           </div><p id="kito-parking-hint" className="kits-hint">Independently entered contribution basis, never an invoice charge or deduction. Blank means unavailable; 0 is a real amount.</p>
-           <KitsContributionSummary contribution={contribution} preview={contributionChanged} hideSavedNotes={portal === 'admin'} /></section>}
+           </div><p id="kito-parking-hint" className="kits-hint">Independently entered contribution basis, never an invoice charge or deduction. Blank means unavailable; 0 is a real amount.</p></section>}
       </div>
       <div className="kits-side">
         <section className="admin-panel kits-panel"><h2>Doctor details</h2>

@@ -31,7 +31,7 @@ function AdditionalInformation({ order, compact = false }) {
   </section>;
 }
 
-export default function KitsPricingSummary({ order, compact = false, hideSavedContributionNotes = false }) {
+export default function KitsPricingSummary({ order, compact = false, showContribution = true }) {
   if (order?.freeKit?.classification === 'Free kit') return <div className="kpr"><strong>Free kit</strong><p>No charge, invoice or financial contribution. Editing and pricing are permanently locked.</p></div>;
   const p = order?.pricing;
   const k = order?.kit || {};
@@ -39,7 +39,7 @@ export default function KitsPricingSummary({ order, compact = false, hideSavedCo
     <p>{compact ? 'Rates have not been added yet.' : 'Not yet priced. No historical totals have been assumed.'}</p>
     {!compact && <><p>Actual applied GST: unavailable — no saved pricing evidence.</p><CurrentGST /></>}
     <AdditionalInformation order={order} compact={compact} />
-    <KitsContributionSummary contribution={order.financialContribution} hideSavedNotes={hideSavedContributionNotes} /></div>;
+    {showContribution && <KitsContributionSummary contribution={order.financialContribution} />}</div>;
   const L = p.lineAmounts || {};
   const rows = [];
   if (k.product || k.volume || k.quantity) rows.push(['Stallergo Skin Prick Kit', k.product === 'Customized' ? `Customized (${k.custom})` : k.product, k.volume, k.quantity, p.kitRate, L.kit]);
@@ -65,6 +65,6 @@ export default function KitsPricingSummary({ order, compact = false, hideSavedCo
       : 'Policy revision and effective boundary were not saved with this historical price. The saved rate and amounts above are actual order evidence, not inferred from current policy.'}</p>
     <CurrentGST /></>}</section>
     <AdditionalInformation order={order} compact={compact} />
-    <KitsContributionSummary contribution={order.financialContribution} hideSavedNotes={hideSavedContributionNotes} />
+    {showContribution && <KitsContributionSummary contribution={order.financialContribution} />}
   </div>;
 }

@@ -203,12 +203,28 @@ edits, reads, approvals, returns and retries do not upgrade old contribution
 policy or rewrite its association. Corrected item quantities without pricing
 keep the invoice pending explicit review, including after Parking-only saves.
 
-Super Admin alone sees the saved breakdown and unsaved contribution estimate;
-MR/staff responses recursively omit contribution and financial history along
+Admin saved-order views and editors no longer display the legacy six-row
+discount-derived contribution breakdown, unavailable contribution messages or
+unsaved contribution estimates. This supersedes the earlier notes-only hiding.
+The shared contribution renderer remains available without changing MR-facing
+presentation. MR/staff responses recursively omit contribution and financial history along
 with the already protected pricing/Parking fields. The editor can leave Parking
 blank or save Parking without repricing. Saved views render persisted amounts,
 not recalculations using current masters. Existing draft preservation and
 unchanged retry payload/key behavior remain in place.
+
+Admin KIT saved-order views also hide Review history, without deleting stored
+review evidence or changing approval/rejection actions. Editor review history
+and other order families are unchanged. Business Parking and optional PO Number
+remain in the existing protected editor and saved summary; invoice discounts,
+GST and totals remain separate. MR reporting continues to use saved Parking
+directly, not historical deduction-derived contribution results.
+
+This presentation removal was inspected through source and diff only for priced,
+unpriced, available, unavailable and unsaved-edit paths. No executable validation
+was performed: no tests, builds, typechecks, regression/release/completion
+validation commands, runtime/browser probes, service starts/restarts, migrations,
+deployments or live business writes. Runtime and visual behavior remain unverified.
 
 Financial review uses **invoice payable total**, not Parking or either
 contribution, plus other outstanding balances minus this order's committed

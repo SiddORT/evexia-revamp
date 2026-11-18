@@ -21,3 +21,14 @@ historical encrypted facts without recomputing or backfilling them. See
 [shared financial policy](mr-shared-financial-policy.md) for the approved card
 definitions. Approval, saved owner/date and exclusion of returned/rejected
 orders remain separate sales/achievement requirements.
+
+Admin KIT views and editors must omit the obsolete deduction breakdown entirely,
+not just its notes. Admin KIT saved-order views must also hide Review history;
+stored review evidence and approval actions stay intact. MR presentation and
+other order families are outside this presentation change.
+
+**Why:** The user superseded the earlier retained-row presentation because
+current KIT MR reporting uses saved Parking directly.
+
+**How to apply:** Keep this a presentation boundary, not permission to erase
+historical contribution snapshots, change invoice math or alter reporting policy.
