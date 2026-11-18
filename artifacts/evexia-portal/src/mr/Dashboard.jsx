@@ -169,7 +169,9 @@ export default function Dashboard() {
             <FinancialCard icon={Wallet} label="Due Amount" metric={d.financial.totals.dueAmount} onRetry={report.refresh} testId="card-due-amount" />
           </div>
           <p className="mrw-notice">Configured contributions only, not complete all-order totals. Total Sales uses saved Business Parking;
-            Gross and Actual Sales both use saved invoice totals. Due Amount includes unpaid and received-but-unverified amounts,
+            Gross Sales uses saved invoice totals. Actual Sales uses verified payments for eligible KIT orders dated within the
+            selected period, not collections during that period; payment and verification dates do not limit it.
+            Due Amount includes unpaid and received-but-unverified amounts,
             including payable returned orders. Other order-type financial formulas are not configured.</p>
         </section>
         <section aria-labelledby="mrd-overview" className="mrd-group">

@@ -116,11 +116,23 @@ configured KIT subtotal and are not zero contributions.
 For the authenticated MR's saved orders in the selected order-date period:
 
 - **Total Sales:** exact sum of independently saved `businessParking`.
-- **Gross Sales and Actual Sales:** intentionally identical exact sums of saved
-  `pricing.total` invoice payable totals, not pre-discount gross, taxable value,
-  Parking, `mrSales` or `mrAchievement`.
+- **Gross Sales:** exact sum of saved `pricing.total` invoice payable totals,
+  not pre-discount gross, taxable value, Parking, `mrSales` or `mrAchievement`.
+- **Actual Sales:** exact sum of committed payment allocations with authoritative
+  **Verified** status against eligible orders. This supersedes the earlier
+  Gross-equals-Actual definition. The inclusive saved order dates select orders,
+  including both period boundaries; payment posting and verification dates never
+  filter their history. This is **not collections during the period**.
+  An in-period ₹1,000 order with ₹300 verified and ₹200 unverified contributes
+  ₹300 Actual; verifying the ₹200 makes it ₹500 on a fresh report without
+  posting money again. Payments posted/verified outside the period still count
+  for an in-period order; payments posted/verified within it never bring an
+  out-of-period order into scope. Readable empty or unverified-only payment
+  history contributes zero. Legacy payment flags, active credits and Business
+  Parking are not verified cash and never add to Actual Sales.
 - Those three sales cards include only Approved/In process/Shipped/Delivered.
   Drafts, pending submissions, rejected and returned orders do not contribute.
+  Free KITs also remain excluded from all financial cards and completeness.
 - **Due Amount:** existing active obligations, including returned orders and
   pending submissions where applicable, use saved payable minus all committed
   receipts minus active credits, **plus only unverified allocation amounts**.
@@ -141,14 +153,33 @@ contact details are returned. Targets exposes only its already authorized
 minimal per-order achievement amount and percentage.
 
 Missing Parking affects Total Sales independently of Gross/Actual. Missing
-invoice evidence affects Gross/Actual independently of valid Parking.
+invoice evidence makes Gross unavailable independently of valid Parking.
+Actual and Due share one full bounded settlement/credit history read, inside
+the existing snapshot. The dashboard requests strict evidence checks: counted
+entries must all survive the batch join and bounded read, allocation IDs and
+batch/order allocation keys must not repeat, verification timestamp/actor must
+be paired, and each allocation must agree with its committed batch result's
+order and amount (and the batch ID/date). Verification is derived only from
+the authoritative allocation columns, never a legacy flag or batch-wide state.
+Missing, corrupt, inconsistent or truncated payment evidence makes Actual
+unavailable, never an invented zero or partial cash total. Per-order balance
+consistency includes all payments and active credits; credits validate that
+position but do not become cash. Missing invoice evidence with any payments
+or credits prevents a trustworthy balance check and makes Actual unavailable;
+readable empty history can still establish zero Actual independently of Gross.
 Pending pricing, inconsistent balances or unreadable settlement/credit evidence
-make Due unavailable, never zero. A fully scanned empty set or cleared known
-obligation without unverified cash may show zero. Financial reads use a
+make Due unavailable, never zero. Per-order failures on non-sales obligations
+affect Due without contributing to Actual. Gross and Actual may independently
+differ in both amount and completeness. Strict client checks validate each
+metric's amount/completeness and its agreement with the KIT contribution,
+without requiring Gross to equal Actual.
+A fully scanned empty set or cleared known obligation without unverified cash
+may show zero. Financial reads use a
 20,000-order cap, existing 50,000-entry receipt and credit history bounds,
 SQL timeouts and a 15-second application budget. Limits/errors yield unavailable
 metrics, not silent truncation. Savepoints keep a failed financial read from
-discarding valid unrelated widgets; a failed debt read preserves valid sales.
+discarding valid unrelated widgets; a failed history read preserves valid
+Total and Gross Sales, counts and target achievement.
 Existing key/identity/period guards hide old responses during refresh or changes.
 
 ## Achievement amount policy
@@ -221,6 +252,22 @@ not a second token store or an unguarded generic hook. Generated modules are
 also available from the shared library barrels.
 
 ## Delivery verification boundary
+
+### Actual Sales correction
+
+This correction was reviewed through source/diff inspection only. Inspection
+covered the ₹300 verified/₹200 unverified partial-payment example and subsequent
+verification, readable empty and unverified-only history, payment/verification
+dates crossing the selected period, inclusive saved-order-date boundaries,
+MR ownership (including Doctor-less supply orders), sales lifecycle exclusions,
+Free KITs and unavailable evidence. The source retains Total Sales, Gross Sales,
+Due Amount, achievement, snapshot/lock, bounded-read and stale-response policies.
+No tests, builds, typechecks, regression/release/completion checks, code
+generation, browser/runtime probes, screenshots, service starts/restarts,
+migrations, live writes or deployments were performed for this correction.
+Runtime behavior remains **unverified**.
+
+### Earlier dashboard delivery
 
 Source inspection covered authorization/assignment predicates, all four order
 types including Kits-to-MR, draft/status compatibility, exact saved amounts,

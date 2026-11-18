@@ -47,8 +47,6 @@ function validateFinancialAmounts(totals) {
     if (!value || Object.keys(value).length !== 2 || typeof value.complete !== 'boolean'
       || (value.complete ? !money(value.amount) : value.amount !== null)) fail();
   });
-  if (totals.grossSales.amount !== totals.actualSales.amount
-    || totals.grossSales.complete !== totals.actualSales.complete) fail();
 }
 
 function validateFinancial(financial) {

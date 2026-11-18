@@ -69,8 +69,31 @@ polling/focus pattern and explicit Refresh provide the freshness path.
 The four shared cards use the selected FY/quarter saved-order-date period and
 saved MR ownership, including Doctor-less KIT supply orders. They do not use
 the current assigned-Doctor directory above. Total Sales sums saved Business
-Parking. Gross and Actual Sales intentionally both sum saved invoice payable
-totals. These three sales measures require the existing approved-state whitelist.
+Parking. Gross Sales sums saved invoice payable totals. Actual Sales instead
+sums committed **Verified** payment allocations for eligible KIT orders;
+the earlier Gross-equals-Actual rule is superseded. These three sales measures
+require the existing approved-state whitelist (legacy Approved, In process,
+Shipped, Delivered). Free KITs, drafts, pending, rejected and returned orders
+do not contribute to sales.
+
+Actual Sales is not a receipt-date collections report. Both saved order-date
+boundaries are inclusive; payments posted or verified outside the selected
+period still count for orders inside it, and payments posted or verified
+inside it do not bring orders outside it into the report. For a ₹1,000 order
+with ₹300 verified and ₹200 unverified, Actual is ₹300; verification of the
+₹200 changes it to ₹500 on a fresh read, without posting cash again. Readable
+empty or unverified-only history contributes zero. Legacy Paid/Partial flags,
+active credit notes and Business Parking do not add to Actual.
+
+Actual reuses Due's full committed allocation history within the same snapshot,
+not a listing page. Dashboard-scoped checks reject missing/truncated joined
+history, duplicate allocations, incomplete verification pairs and disagreement
+between allocation and committed batch evidence. Per-order balance consistency
+still validates all receipts and credits against saved payable totals. Missing,
+corrupt or inconsistent payment evidence makes Actual unavailable, not zero or
+a partial subtotal; it does not invalidate otherwise valid Total or Gross Sales.
+Gross and Actual have independent amount/completeness validation, while each
+aggregate must still agree with its configured KIT contribution.
 
 Due Amount retains existing obligation lifecycle rules (including payable
 Returned orders). It adds committed unverified allocation amounts to ordinary
@@ -91,13 +114,22 @@ availability, exact arithmetic, bounded snapshot read and privacy boundaries.
 
 ### Financial contribution delivery verification
 
-Only source/diff inspection and narrowly scoped offline OpenAPI/direct dashboard
-client and validator generation were performed for this change. No tests,
+For the Actual Sales correction, only source/diff inspection was performed.
+The partial-payment and verification transition, empty/unverified history,
+cross-period payment and verification dates, inclusive order-date bounds,
+ownership/Doctor-less supply orders, lifecycle/Free KIT exclusions and evidence
+failure paths were inspected, not executed. Other financial definitions,
+achievement and the aggregate-only response shape were retained.
+No code generation, tests,
 regression/release checks, completion-validation wrappers, builds, typechecks,
 browser/runtime probes, migrations, managed service starts/restarts,
 deployments or live business writes were performed. Runtime behavior remains
 **unverified**, including totals, verification transitions, historical evidence,
 authorization, concurrent changes and responsive/keyboard rendering.
+
+The earlier shared-card delivery used narrowly scoped offline OpenAPI/direct
+dashboard client and validator generation; that is historical, not evidence
+of runtime verification for this correction.
 
 ## Earlier organization work: historical verification record
 

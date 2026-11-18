@@ -5,17 +5,24 @@ description: Approved KIT contribution formulas and the dashboard-only unpaid-pl
 
 The four MR Overview cards are shared all-order cards, not KIT-only cards.
 Only KIT contributions are defined so far: Total Sales sums saved Business
-Parking; Gross and Actual Sales intentionally both sum saved invoice payable
-totals. Other type contributions must remain explicitly unconfigured, not zero.
+Parking; Gross Sales sums saved invoice payable totals; Actual Sales sums
+committed Verified payment allocations, not invoice totals. Other type
+contributions must remain explicitly unconfigured, not zero.
 Sales use existing approved-state eligibility and selected saved-order-date
 FY/quarter attribution by saved MR owner, including Doctor-less supply orders.
 
-**Why:** The user approved these exact definitions and deferred formulas for
-Immunotherapy, SPT and Lupin rather than authorizing inferred contributions.
+**Why:** The user explicitly superseded the earlier Gross-equals-Actual rule
+with verified payments, while deferring Immunotherapy, SPT and Lupin formulas
+rather than authorizing inferred contributions.
 
 **How to apply:** Disclose configured-subtotal scope. Keep Parking availability
 independent of invoice availability and expose only minimal authorized amounts.
 Do not reinterpret historical discount-derived contribution snapshots.
+Actual is attributed by inclusive saved order dates, never payment or
+verification dates; it is not collections during the period. Keep Gross and
+Actual independently available. Unreadable/inconsistent/truncated payment
+evidence must not become zero or a partial cash total. Credits, legacy payment
+flags and Parking are not verified cash.
 
 Dashboard Due Amount is ordinary unpaid plus committed unverified allocation
 amounts, once each; equivalently payable minus verified receipts minus active

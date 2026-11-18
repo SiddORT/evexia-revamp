@@ -7,7 +7,6 @@ from app.services.directory_inventory import DirectoryCryptoError
 from app.services.directory_runtime import crypto_scope
 from app.services.immunotherapy import ImmError
 from app.services.order_eligibility import ACTIVE, EXCLUDED
-from app.services.order_financial_review import pending_pricing
 from app.services.shipments import SOURCES
 
 FIELDS = ("totalSales", "grossSales", "actualSales", "dueAmount")
@@ -73,20 +72,19 @@ def financial_cards(db, mr_id, start, end):
                         continue
                     # Keep only minimal monetary evidence for the later debt
                     # pass, not thousands of protected decrypted snapshots.
-                    invoice, pricing_state = None, "unavailable"
+                    invoice = None
                     try:
                         invoice = settlements.saved_total("Kit", saved)
-                        if invoice is not None:
-                            pricing_state = "known"
-                        elif pending_pricing("Kit", saved, row.status):
-                            pricing_state = "pending"
                     except EVIDENCE_ERRORS:
                         pass  # Explicit unavailable evidence, not a zero.
-                    obligations.append((row.id, invoice, pricing_state))
-                    if row.status not in mr_sales.APPROVED:
+                    sales_eligible = row.status in mr_sales.APPROVED
+                    obligations.append((row.id, invoice, sales_eligible))
+                    if not sales_eligible:
                         continue
                     # Read independently: valid Parking needs no invoice, and a
                     # missing Parking must not hide valid Gross/Actual amounts.
+                    # Actual is calculated from committed verified allocations
+                    # in the shared history pass below, never from this invoice.
                     try:
                         parking = mr_sales.achievement_amount("Kit", saved)
                         if parking is None:
@@ -96,24 +94,26 @@ def financial_cards(db, mr_id, start, end):
                     except EVIDENCE_ERRORS:
                         complete["totalSales"] = False
                     if invoice is None:
-                        complete["grossSales"] = complete["actualSales"] = False
+                        complete["grossSales"] = False
                     else:
                         sales["grossSales"] += invoice
-                        sales["actualSales"] += invoice
             finally:
                 rows.close()
-            for field in sales:
+            for field in ("totalSales", "grossSales"):
                 totals[field] = metric(sales[field]) if complete[field] else metric()
 
             # Debt includes pending obligations and Returned, independently of
-            # achievement exclusions. Complete committed history, not a page.
+            # achievement exclusions. Actual uses only sales-eligible orders.
+            # Both reuse complete committed history, not a page or a payment/
+            # verification-date window. Order dates already set the scope.
             try:
                 with db.begin_nested():
                     history = settlements.history(db, keys, {
-                        "Kit": [identity for identity, _, _ in obligations]})
+                        "Kit": [identity for identity, _, _ in obligations]},
+                        require_complete=True)
                     budget()
                     due, due_complete = settlements.ZERO, True
-                    for identity, total, pricing_state in obligations:
+                    for identity, total, sales_eligible in obligations:
                         budget()
                         try:
                             receipts = history[("Kit", identity)]
@@ -121,26 +121,37 @@ def financial_cards(db, mr_id, start, end):
                                        settlements.ZERO)
                             credit = settlements.credited(history, "Kit", identity)
                             settlements.payment_position(total, paid, credit)
+                            if any(r["verification"] not in ("Verified", "Not verified")
+                                   for r in receipts):
+                                raise ValueError("Unreadable verification")
+                            verified = sum((
+                                settlements.exact(r["amount"]) for r in receipts
+                                if r["verification"] == "Verified"), settlements.ZERO)
+                            if sales_eligible:
+                                sales["actualSales"] += verified
                             if total is None:
-                                # Pending pricing is still incomplete, not zero;
-                                # missing/corrupt pricing is never estimated.
-                                if pricing_state != "pending":
-                                    raise ValueError("Unreadable financial evidence")
+                                # Pending/missing/corrupt pricing still makes Due
+                                # incomplete, never zero. The position check has
+                                # already rejected any cash/credits without a
+                                # total; readable empty history can independently
+                                # establish zero Actual even if Gross is unknown.
                                 due_complete = False
                                 continue
                             unverified = sum((
                                 settlements.exact(r["amount"]) for r in receipts
                                 if r["verification"] == "Not verified"), settlements.ZERO)
-                            if any(r["verification"] not in ("Verified", "Not verified")
-                                   for r in receipts):
-                                raise ValueError("Unreadable verification")
                             # Each allocation once, even for mixed verification:
                             # unpaid + unverified = total - verified - credits.
                             due += total - paid - credit + unverified
                         except EVIDENCE_ERRORS:
                             due_complete = False
+                            if sales_eligible:
+                                complete["actualSales"] = False
+                    totals["actualSales"] = (metric(sales["actualSales"])
+                                             if complete["actualSales"] else metric())
                     totals["dueAmount"] = metric(due) if due_complete else metric()
             except (*EVIDENCE_ERRORS, SQLAlchemyError):
+                totals["actualSales"] = metric()
                 totals["dueAmount"] = metric()
     except (*EVIDENCE_ERRORS, SQLAlchemyError):
         # An incomplete scan cannot publish a truncated configured subtotal.

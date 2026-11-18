@@ -114,7 +114,7 @@ def people(saved, *, mask_contacts=False):
     return result
 
 
-def history(db, keys, candidates):
+def history(db, keys, candidates, *, require_complete=False):
     """One financial row per source order, never multiplied by patient joins."""
     class FinancialHistory(defaultdict):
         pass
@@ -126,19 +126,41 @@ def history(db, keys, candidates):
         if not identities:
             continue
         conditions = [Entry.kind == kind, Entry.order_id.in_(identities)]
-        count += db.scalar(select(func.count()).select_from(Entry).where(*conditions))
+        expected = db.scalar(select(func.count()).select_from(Entry).where(*conditions))
+        count += expected
         if count > HISTORY_LIMIT:
             fail("Payment history exceeds the safe search size. Narrow the order dates or order type.",
                  422, "settlement_history_limit")
         rows = db.execute(select(Entry, Batch).join(Batch, Batch.id == Entry.batch_id)
                           .where(*conditions).order_by(Batch.date, Batch.created_at, Entry.id)
                           .limit(HISTORY_LIMIT + 1))
+        seen, allocations = set(), set()
         for entry, batch in rows:
             receipt = unseal(keys, "entries", entry.id, entry.payload_ciphertext)
             data = unseal(keys, "batches", batch.id, batch.payload_ciphertext)
             amount = exact(receipt["amount"])
             if amount <= 0:
                 fail("A saved transaction is unreadable.", 503, "settlement_saved_value")
+            if require_complete:
+                # Dashboard cash must not become zero/partial after a missing
+                # join, repeated allocation or inconsistent verification pair.
+                # Keep this stricter read local to reporting; posting, verifying
+                # and the other settlement projections retain their contracts.
+                allocation = (entry.batch_id, entry.kind, entry.order_id)
+                if (entry.id in seen or allocation in allocations
+                        or len(seen) >= expected
+                        or (entry.verified_at is None) != (entry.verified_by is None)):
+                    fail("Payment history is incomplete or inconsistent.",
+                         503, "settlement_history_incomplete")
+                result = data["result"]
+                matches = [item for item in result["entries"]
+                           if item["kind"] == kind and item["id"] == str(entry.order_id)]
+                if (result["id"] != str(batch.id) or result["date"] != batch.date.isoformat()
+                        or len(matches) != 1 or exact(matches[0]["amount"]) != amount):
+                    fail("Committed payment evidence is inconsistent.",
+                         503, "settlement_history_incomplete")
+                seen.add(entry.id)
+                allocations.add(allocation)
             output[(kind, entry.order_id)].append(dict(
                 id=str(entry.id), batchId=str(batch.id), date=batch.date.isoformat(),
                 mode=data["result"]["mode"], amount=fmt(amount),
@@ -147,6 +169,9 @@ def history(db, keys, candidates):
                 reference=data["result"].get("reference"),
                 verifiedAt=entry.verified_at.isoformat() if entry.verified_at else None,
                 verifiedBy=str(entry.verified_by) if entry.verified_by else None))
+        if require_complete and len(seen) != expected:
+            fail("Payment history is incomplete. No partial cash total is available.",
+                 503, "settlement_history_incomplete")
     return output
 
 
