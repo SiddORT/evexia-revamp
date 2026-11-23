@@ -112,3 +112,31 @@ mtime_ms = 1794481687627
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0/739200fb-a58f-42c3-906d-a0ee8cc396ae/a4c93061-fd76-4d1b-bf40-e96ce5d75da2"
 storage_version_token = "1794481804360448"
 content_type = "image/png"
+
+[[outputs]]
+id = "brCbEJPXara_K45nIFYug"
+uri = "file://generated-artifacts/table-usage-audit/EVEXIA_Database_Table_Usage_Audit.md"
+type = "text"
+title = "EVEXIA Database Table Usage Audit"
+description = "Read-only development audit: reconciled counts, every table’s purpose and consumers, evidence, limitations and recommendations."
+logical_id = "7e43d4ce-a420-41ae-a035-5a85db25915d"
+content_hash = "sha256:a06cc4ae8a88efd7321ca43cda71960ddecba3e00cf6ba43123e55c0b5d94bcc"
+size = 412888
+mtime_ms = 1795414515792
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0/7e43d4ce-a420-41ae-a035-5a85db25915d/842e7b1c-beec-4231-b2c2-08a3e5e2378c"
+storage_version_token = "1795414544689724"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "sYfXxsmidYstH8MOC32Vz"
+uri = "file://generated-artifacts/table-usage-audit/EVEXIA_Database_Table_Usage_Audit.xlsx"
+type = "table"
+title = "EVEXIA Table Usage — Excel Inventory"
+description = "Filterable 13-sheet workbook covering 127 observed tables, 7 source-only tables, relationships, usage statistics and source evidence."
+logical_id = "7331c568-f782-4d89-b072-7d66bcae5208"
+content_hash = "sha256:a3bed1facd7ec39cb32ada4b2958ca0e5deb13ff7fe5ba878fb05a82ce35e756"
+size = 225296
+mtime_ms = 1795414518005
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0/7331c568-f782-4d89-b072-7d66bcae5208/559e381f-c4a0-40fd-a6c8-58a538cc3a51"
+storage_version_token = "1795414546013441"
+content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
