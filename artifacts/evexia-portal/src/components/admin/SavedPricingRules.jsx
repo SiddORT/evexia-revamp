@@ -144,9 +144,6 @@ export default function SavedPricingRules() {
             </select></div></div>
         <MasterFilterReset disabled={locked || (!query && status === 'all')} onClick={() => filter(() => { setQuery(''); setStatus('all'); })} />
       </div>
-      <p className="pricing-rules-note pricing-group-scope">Counts show {query.trim() ? `matching saved combinations for “${query.trim()}”` : 'saved exact-member combinations'}
-        {status === 'all' ? ' across all statuses' : ` with ${status} status`}, not allergen counts or rate revisions.
-        Details uses the same search and status scope. Dosages follow PD, DD, B1–B8; categories use stable saved category identity order.</p>
       {error ? <div className="admin-empty" role="alert"><strong>Pricing Rules could not be loaded</strong><p>{error}</p>
         <button type="button" className="admin-button" disabled={locked} onClick={refresh}>Try again</button></div>
         : <><DataTable columns={columns} rows={result.items} rowKey={(r) => `${r.dosage}-${r.categoryId}`} rowOffset={(page - 1) * pageSize}
