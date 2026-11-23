@@ -151,12 +151,36 @@ html:has(.pricing-rules-page), body:has(.pricing-rules-page) { min-width: 0; }
 /* Replacement combination master: no global form/table overrides. */
 .pricing-saved-panel { min-width: 0; }
 .pricing-saved-panel .admin-table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
-.pricing-saved-panel .admin-table { min-width: 1100px; }
+.pricing-saved-panel .admin-table { min-width: 620px; }
 .pricing-saved-panel .admin-table td { vertical-align: top; }
 .pricing-saved-panel .pricing-combination-members { min-width: 12rem; max-width: 24rem; overflow-wrap: anywhere; }
 .pricing-saved-panel small { display: block; color: var(--admin-text-soft); }
 .pricing-saved-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 12rem; }
 .pricing-saved-panel :is(button, select, input):focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.pricing-saved-panel .pricing-group-scope { padding: 0 18px 14px; }
+.admin-dialog.pricing-group-dialog { box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; width: min(1100px, calc(100vw - 32px)); max-width: 1100px; min-width: 0; max-height: calc(100dvh - 32px); overflow: hidden; color: var(--admin-text); }
+.pricing-group-dialog > .admin-dialog__top { flex: none; gap: 12px; min-width: 0; }
+.pricing-group-dialog .admin-dialog__top > div { min-width: 0; overflow-wrap: anywhere; }
+.pricing-group-dialog .admin-icon-button { flex: none; }
+.pricing-group-content { display: grid; gap: 12px; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: 3px; }
+.pricing-group-content .admin-toolbar { flex-wrap: wrap; gap: 10px; min-width: 0; }
+.pricing-group-content .admin-toolbar > p { flex: 1 1 16rem; min-width: 0; }
+.pricing-group-content .admin-table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior: contain; }
+.pricing-group-content .admin-table { min-width: 1000px; }
+.pricing-group-content .admin-table :is(th, td) { vertical-align: top; overflow-wrap: anywhere; }
+.pricing-group-content .admin-table th { white-space: normal; }
+.pricing-group-content .pricing-combination-members { min-width: 12rem; max-width: 24rem; }
+.pricing-group-content small { display: block; color: var(--admin-text-soft); }
+.pricing-group-content .admin-button { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-family: inherit; }
+.pricing-group-content .admin-pagination { flex-wrap: wrap; gap: 10px; min-width: 0; }
+.pricing-group-content .admin-pagination__controls { flex-wrap: wrap; min-width: 0; }
+.pricing-group-content :is(button, select, [tabindex]):focus-visible,
+.pricing-rules-page h1:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .admin-dialog.pricing-group-dialog { padding: 14px; gap: 10px; }
+  .pricing-group-dialog .admin-dialog__top h2 { font-size: 1.125rem; }
+  .pricing-group-content .admin-pagination__pages { flex-wrap: wrap; }
+}
 .pricing-combination-workspace { gap: 12px; }
 .pricing-combination-controls { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, .7fr) minmax(0, 1fr); gap: 10px 14px; align-items: end; }
 .pricing-combination-controls .mr-form__field,

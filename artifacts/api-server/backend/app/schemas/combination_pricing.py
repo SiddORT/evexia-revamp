@@ -201,6 +201,30 @@ class CombinationSavedPage(Strict):
     limit: int
 
 
+class CombinationSavedGroup(Strict):
+    categoryId: uuid.UUID
+    dosage: Dosage
+    categoryName: str
+    combinationCount: int = Field(ge=1)
+
+
+class CombinationSavedGroupPage(Strict):
+    items: list[CombinationSavedGroup]
+    total: int
+    filtered: int
+    offset: int
+    limit: int
+    query: str
+    status: Literal["all", "active", "inactive"]
+
+
+class CombinationSavedGroupDetails(CombinationSavedPage):
+    categoryId: uuid.UUID
+    dosage: Dosage
+    query: str
+    status: Literal["all", "active", "inactive"]
+
+
 class CombinationStatusInput(Strict):
     status: Literal["active", "inactive"]
     expectedVersion: int = Field(ge=1, strict=True)

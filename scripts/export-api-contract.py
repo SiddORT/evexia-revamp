@@ -145,7 +145,7 @@ def normalize_spec(source: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--scope", choices=["free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns"], help="Merge only the selected contract, retaining unrelated refinements.")
+    parser.add_argument("--scope", choices=["free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns"], help="Merge only the selected contract, retaining unrelated refinements.")
     parser.add_argument("--base-contract", type=Path, help="Existing contract to retain for a scoped export.")
     args = parser.parse_args()
 
@@ -176,6 +176,9 @@ def main() -> None:
                         (path.endswith("/free-kit-settings") or path.endswith("/free-kit-preview") or path.endswith("/mark-free-kit")))
                     or (args.scope == "mr-dashboard" and path in (
                         "/v1/mr/sales-achievement/dashboard", "/v1/mr/sales-achievement/doctor-payments"))
+                    or (args.scope == "combination-groups" and path in (
+                        "/v1/admin/pricing-rules/combinations/groups",
+                        "/v1/admin/pricing-rules/combinations/groups/{category_id}/{dosage}"))
                     or (args.scope == "order-irns" and path.endswith("/irn") and
                         any(path.startswith(f"/v1/admin/{kind}-orders/") for kind in
                             ("kits", "spt", "lupin", "immunotherapy")))

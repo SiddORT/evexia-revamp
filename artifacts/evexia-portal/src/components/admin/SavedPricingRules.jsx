@@ -1,31 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
-import { CirclePower, History, Pencil, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import DataTable from './DataTable.jsx';
 import TablePagination from './TablePagination.jsx';
-import StatusBadge from './StatusBadge.jsx';
+import PricingRuleGroupDetails from './PricingRuleGroupDetails.jsx';
 import MasterFilterReset from './MasterFilterReset.jsx';
 import ConfirmationDialog from './ConfirmationDialog.jsx';
 import CombinationPricingHistory from './CombinationPricingHistory.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
-import { listSavedCombinationRules, changeCombinationRuleStatus } from '../../services/serverCombinationPricing.js';
-import { formatAdminDate, useAdminPreferences } from './adminPreferences.js';
+import { listSavedCombinationGroups, changeCombinationRuleStatus } from '../../services/serverCombinationPricing.js';
 import '../../mr.css';
 
 export default function SavedPricingRules() {
   const [, navigate] = useLocation();
   const session = useAdminSession();
-  const prefs = useAdminPreferences();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [result, setResult] = useState({ items: [], total: 0, filtered: 0 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [response, setResponse] = useState(null);
   const [reload, setReload] = useState(0);
+  const [group, setGroup] = useState(null);
+  const groupTrigger = useRef(null);
+  const heading = useRef(null);
+  const detailRefresh = useRef(null);
+  const statusTrigger = useRef(null);
   const [history, setHistory] = useState(null);
   const historyTrigger = useRef(null);
   const [confirming, setConfirming] = useState(null);
@@ -34,6 +35,11 @@ export default function SavedPricingRules() {
   const [blocked, setBlocked] = useState(false);
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
+  const readKey = JSON.stringify([query, status, page, pageSize, reload]);
+  const current = response?.key === readKey ? response : null;
+  const loading = !current;
+  const error = current?.error || '';
+  const result = current?.value || { items: [], total: 0, filtered: 0 };
   const action = useRef({ busy: false, attempt: null });
   const alive = useRef(true);
   const controller = useRef(null);
@@ -49,24 +55,23 @@ export default function SavedPricingRules() {
   }, []);
   useEffect(() => {
     const ctl = new AbortController(); controller.current = ctl;
-    setLoading(true); setError('');
-    const timer = setTimeout(() => listSavedCombinationRules({
+    const timer = setTimeout(() => listSavedCombinationGroups({
       query: query.trim(), status, offset: (page - 1) * pageSize, limit: pageSize,
-    }, ctl.signal).then((value) => { if (!ctl.signal.aborted) setResult(value); })
-      .catch((cause) => { if (!ctl.signal.aborted) setError(cause.message); })
-      .finally(() => { if (!ctl.signal.aborted) setLoading(false); }), query ? 250 : 0);
+    }, ctl.signal).then((value) => { if (!ctl.signal.aborted) setResponse({ key: readKey, value }); })
+      .catch((cause) => { if (!ctl.signal.aborted) setResponse({ key: readKey, error: cause.message }); }), query ? 250 : 0);
     return () => { clearTimeout(timer); ctl.abort(); };
-  }, [query, status, page, pageSize, reload]);
+  }, [readKey, query, status, page, pageSize]);
   const pageCount = Math.max(1, Math.ceil(result.filtered / pageSize));
+  const clamping = !loading && !error && page > pageCount;
   useEffect(() => { if (!loading && !error && page > pageCount) setPage(pageCount); }, [loading, error, page, pageCount]);
   const locked = pending || Boolean(attempt);
   function refresh() {
     if (action.current.busy || action.current.attempt) return;
-    controller.current?.abort(); setLoading(true); setReload((n) => n + 1);
+    controller.current?.abort(); setReload((n) => n + 1);
   }
   function filter(change) {
     if (action.current.busy || action.current.attempt) return;
-    controller.current?.abort(); setLoading(true); change(); setPage(1);
+    controller.current?.abort(); setResponse(null); change(); setPage(1);
   }
   async function submitStatus() {
     if (action.current.busy || blocked) return;
@@ -82,8 +87,10 @@ export default function SavedPricingRules() {
       await changeCombinationRuleStatus(frozen.record, frozen.body, session.user.id);
       guard(); if (!alive.current) return;
       action.current.attempt = null; setAttempt(null); setConfirming(null);
+      statusTrigger.current = detailRefresh.current;
+      controller.current?.abort();
       setNotice(`Rule ${frozen.body.status === 'active' ? 'activated' : 'deactivated'}. Configuration only; order pricing is unchanged.`);
-      setReload((n) => n + 1); setLoading(true);
+      setReload((n) => n + 1);
     } catch (cause) {
       try { guard(); } catch { return; }
       if (!alive.current) return;
@@ -99,30 +106,27 @@ export default function SavedPricingRules() {
       if (alive.current) setPending(false);
     }
   }
+  function closeGroup() {
+    if (action.current.busy || action.current.attempt) return;
+    if (!groupTrigger.current?.isConnected) groupTrigger.current = heading.current;
+    setGroup(null);
+  }
   const columns = [
     { key: 'serial', label: 'Sr No', render: (_r, i) => i + 1 },
-    { key: 'category', label: 'Product Category', render: (r) => <strong>{r.latest.categoryName}</strong> },
-    { key: 'members', label: 'Allergens', render: (r) => <ul className="pricing-combination-members">{r.latest.members.map((m) =>
-      <li key={m.id}>{m.name}<small>{m.mix ? 'Mix' : 'No Mix'}</small></li>)}</ul> },
-    { key: 'dosage', label: 'Dosage', render: (r) => r.latest.dosage },
-    { key: 'size', label: 'Combination Size', render: (r) => r.latest.memberIds.length },
-    { key: 'mrp', label: 'Latest Recorded MRP', render: (r) => `₹${r.latest.totalMrp}` },
-    { key: 'date', label: 'Effective From', render: (r) => <time dateTime={r.latest.effectiveFrom}>{formatAdminDate(r.latest.effectiveFrom, prefs) || r.latest.effectiveFrom}</time> },
-    { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.latest.id} /> },
-    { key: 'actions', label: 'Actions', render: (r) => <div className="pricing-saved-actions">
+    { key: 'dosage', label: 'Dosage', render: (r) => <strong>{r.dosage}</strong> },
+    { key: 'category', label: 'Product Category', render: (r) => <><strong>{r.categoryName}</strong>
+      <small>Saved snapshot; names may vary by combination</small></> },
+    { key: 'count', label: 'No. of Combinations', render: (r) => <>{r.combinationCount}
+      <small>{query.trim() ? 'Matching saved combinations' : status === 'all' ? 'Saved · all statuses' : `Saved · ${status}`}</small></> },
+    { key: 'details', label: 'Details', render: (r) =>
       <button type="button" className="admin-button admin-button--secondary" disabled={locked || loading}
-        aria-label={`Edit ${r.latest.categoryName}, ${r.latest.dosage}, ${r.latest.members.map((m) => m.name).join(' + ')}`}
-        onClick={() => navigate(`/admin/pricing-rules/${r.latest.id}/edit`)}><Pencil size={15} /> Edit</button>
-      <button type="button" className="admin-button admin-button--secondary" disabled={locked || loading}
-        onClick={() => { setConfirming(r); setActionError(''); setBlocked(false); }}><CirclePower size={15} /> {r.status === 'active' ? 'Deactivate' : 'Activate'}</button>
-      <button type="button" className="admin-button admin-button--secondary" disabled={locked || loading}
-        onClick={(e) => { historyTrigger.current = e.currentTarget; setHistory(r); }}><History size={15} /> History</button>
-    </div> },
+        aria-label={`Details for ${r.dosage}, ${r.categoryName}`}
+        onClick={(e) => { groupTrigger.current = e.currentTarget; setNotice(''); setGroup(r); }}>Details</button> },
   ];
   const verb = confirming?.status === 'active' ? 'Deactivate' : 'Activate';
   return <>
     <div className="admin-page-head pricing-page-head"><div><p className="admin-page-head__eyebrow">Configuration / Pricing</p>
-      <h1>Pricing Rules</h1><p className="admin-page-head__description">Saved combination configuration only. Latest recorded MRP is not necessarily effective today.
+      <h1 ref={heading} tabIndex={-1}>Pricing Rules</h1><p className="admin-page-head__description">Saved rules grouped by dosage and category. Latest recorded MRP is not necessarily effective today.
         Rate and status changes do not change saved orders or current order pricing.</p></div>
       <button type="button" className="admin-button" disabled={locked} onClick={() => navigate('/admin/pricing-rules/new')}><Plus size={16} /> Add Rule</button>
     </div>
@@ -140,21 +144,32 @@ export default function SavedPricingRules() {
             </select></div></div>
         <MasterFilterReset disabled={locked || (!query && status === 'all')} onClick={() => filter(() => { setQuery(''); setStatus('all'); })} />
       </div>
+      <p className="pricing-rules-note pricing-group-scope">Counts show {query.trim() ? `matching saved combinations for “${query.trim()}”` : 'saved exact-member combinations'}
+        {status === 'all' ? ' across all statuses' : ` with ${status} status`}, not allergen counts or rate revisions.
+        Details uses the same search and status scope. Dosages follow PD, DD, B1–B8; categories use stable saved category identity order.</p>
       {error ? <div className="admin-empty" role="alert"><strong>Pricing Rules could not be loaded</strong><p>{error}</p>
         <button type="button" className="admin-button" disabled={locked} onClick={refresh}>Try again</button></div>
-        : <><DataTable columns={columns} rows={result.items} rowKey={(r) => r.latest.id} rowOffset={(page - 1) * pageSize}
-          loading={loading} label="Saved combination pricing rules" testIdPrefix="saved-pricing"
-          empty={<div className="admin-empty"><strong>{result.total ? 'No matching pricing rules' : 'No pricing rules yet'}</strong>
+        : <><DataTable columns={columns} rows={result.items} rowKey={(r) => `${r.dosage}-${r.categoryId}`} rowOffset={(page - 1) * pageSize}
+          loading={loading || clamping} label="Saved dosage and category pricing groups" testIdPrefix="saved-pricing"
+          empty={<div className="admin-empty"><strong>{result.total ? 'No matching pricing groups' : 'No pricing rules yet'}</strong>
             <p>{result.total ? 'Try another category, allergen, dosage or status.' : 'Use Add Rule to configure dated combination rates.'}</p></div>} />
-          {!loading && <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={result.filtered} total={result.total}
-            label="pricing rules" testId="text-pricing-rule-count" onPageChange={(n) => { if (!locked) { setLoading(true); setPage(n); } }}
+          {!loading && !clamping && <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={result.filtered} total={result.total}
+            label="dosage/category groups" disabled={locked || loading} testId="text-pricing-rule-count" onPageChange={(n) => { if (!locked) setPage(n); }}
             onPageSizeChange={(n) => filter(() => setPageSize(n))} />}
         </>}
     </section>
+    {group && <PricingRuleGroupDetails key={`${group.dosage}:${group.categoryId}`} group={group}
+      query={query.trim()} status={status} reload={reload} locked={locked} notice={notice} onClose={closeGroup}
+      returnFocusRef={groupTrigger} refreshRef={detailRefresh} onRefresh={refresh}
+      onEdit={(r) => { if (!action.current.busy && !action.current.attempt) navigate(`/admin/pricing-rules/${r.latest.id}/edit`); }}
+      onStatus={(r, trigger) => { if (action.current.busy || action.current.attempt) return;
+        statusTrigger.current = trigger; setConfirming(r); setActionError(''); setBlocked(false); }}
+      onHistory={(r, trigger) => { if (action.current.busy || action.current.attempt) return;
+        historyTrigger.current = trigger; setHistory(r); }} />}
     {history && <CombinationPricingHistory categoryId={history.latest.categoryId} dosage={history.latest.dosage}
       memberKey={history.latest.memberIds.join(',')} ruleId={history.latest.id}
       returnFocusRef={historyTrigger} onClose={() => setHistory(null)} />}
-    {confirming && <ConfirmationDialog title={`${verb} pricing rule?`}
+    {confirming && <ConfirmationDialog title={`${verb} pricing rule?`} returnFocusRef={statusTrigger} dismissDisabled={locked}
       description={`${verb} ${confirming.latest.categoryName} · ${confirming.latest.dosage} · ${confirming.latest.members.map((m) => m.name).join(' + ')}? This changes configuration status only, not catalogue status, saved orders or current order pricing.`}
       actionLabel={attempt ? 'Retry same submission' : `${verb} rule`} pending={pending} blocked={blocked} error={actionError}
       onConfirm={submitStatus} onClose={() => { if (!action.current.busy && !action.current.attempt) { setConfirming(null); setActionError(''); } }} />}

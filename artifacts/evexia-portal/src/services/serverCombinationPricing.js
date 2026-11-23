@@ -166,6 +166,35 @@ export async function listSavedCombinationRules(params, signal) {
   if (new Set(keys).size !== keys.length) malformed();
   return page;
 }
+function groupedPage(page, params) {
+  if (!Array.isArray(page?.items) || !integer(page.total) || !integer(page.filtered)
+    || page.filtered > page.total || page.offset !== params.offset || page.limit !== params.limit
+    || page.query !== params.query.trim() || page.status !== params.status
+    || page.items.length !== Math.min(params.limit, Math.max(0, page.filtered - params.offset))) malformed();
+}
+export async function listSavedCombinationGroups(params, signal) {
+  const page = await request('/groups', { params, signal });
+  groupedPage(page, params);
+  page.items.forEach((g) => {
+    if (!uuid(g.categoryId) || !DOSAGES.includes(g.dosage) || typeof g.categoryName !== 'string'
+      || !g.categoryName.trim() || !integer(g.combinationCount) || g.combinationCount < 1) malformed();
+  });
+  const keys = page.items.map((g) => `${g.dosage}:${g.categoryId}`);
+  if (new Set(keys).size !== keys.length) malformed();
+  return page;
+}
+export async function getSavedCombinationGroupDetails(categoryId, dosage, params, signal) {
+  const page = await request(`/groups/${categoryId}/${dosage}`, { params, signal });
+  groupedPage(page, params);
+  if (page.categoryId !== categoryId || page.dosage !== dosage) malformed();
+  page.items.forEach((value) => {
+    savedRule(value);
+    if (value.latest.categoryId !== categoryId || value.latest.dosage !== dosage
+      || (params.status !== 'all' && value.status !== params.status)) malformed();
+  });
+  if (new Set(page.items.map((r) => r.latest.memberIds.join(','))).size !== page.items.length) malformed();
+  return page;
+}
 export async function getSavedCombinationRule(id, signal) {
   return savedRule(await request(`/rules/${id}`, { signal }));
 }

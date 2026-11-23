@@ -12,11 +12,30 @@ from app.schemas.combination_pricing import (
     CombinationHistory, CombinationAllergenPage, CombinationCategoryPage,
     CombinationSavedPage, CombinationSavedRule, CombinationStatusInput,
     CombinationStatusResult, CombinationStatusHistory,
+    CombinationSavedGroupPage, CombinationSavedGroupDetails,
 )
 from app.schemas.immunotherapy_extract import Dosage
 
 router = APIRouter(prefix="/admin/pricing-rules", tags=["IT Pricing Rules"])
 manager = require_permissions("admin.access")
+
+
+@router.get("/combinations/groups", response_model=CombinationSavedGroupPage, operation_id="listSavedCombinationGroups")
+def saved_combination_groups(query: str = Query("", max_length=100),
+                             status: Literal["all", "active", "inactive"] = "all",
+                             offset: int = Query(0, ge=0, le=1000000), limit: int = Query(10, ge=1, le=100),
+                             actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return combination_rules.grouped_listing(db, actor, query, status, offset, limit)
+
+
+@router.get("/combinations/groups/{category_id}/{dosage}", response_model=CombinationSavedGroupDetails,
+            operation_id="getSavedCombinationGroupDetails")
+def saved_combination_group_details(category_id: uuid.UUID, dosage: Dosage,
+                                    query: str = Query("", max_length=100),
+                                    status: Literal["all", "active", "inactive"] = "all",
+                                    offset: int = Query(0, ge=0, le=1000000), limit: int = Query(10, ge=1, le=100),
+                                    actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return combination_rules.group_details(db, actor, category_id, dosage, query, status, offset, limit)
 
 
 @router.get("/combinations/rules", response_model=CombinationSavedPage, operation_id="listSavedCombinationRules")

@@ -1099,7 +1099,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const draftKind = draftResource ? resource.split('/')[1] : null;
   const draftSubmission = draftResource && path.endsWith('/submit');
   const combinationOperation = resource === 'pricing-rules'
-    && /^\/combinations\/(?:categories|generate|save|rules(?:\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/(?:status|status-history))?)?|(?:allergens|history)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(path);
+    && /^\/combinations\/(?:categories|generate|save|groups(?:\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:PD|DD|B[1-8]))?|rules(?:\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/(?:status|status-history))?)?|(?:allergens|history)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(path);
   const combinationStatus = combinationOperation && path.endsWith('/status');
   // Submission returns the normal order contract, never a Purchase Order.
   const responseResource = draftSubmission ? `${draftKind}-orders` : resource;

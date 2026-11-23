@@ -762,8 +762,17 @@ Orders. Add Rule opens a dedicated Add Pricing Rule route; Edit opens a separate
 exact-key page. The key is category + canonical dosage + sorted exact allergen
 members (one to three); rates are total suborder MRP, not per ml/per allergen.
 Effective-date revisions are append-only and reject duplicate dates per key.
-The list has bounded saved-record pages, search, complete counts, independent
-All/Active/Inactive status, and Edit, Activate/Deactivate and read-only History.
+The list groups complete saved rules by clinical dosage (PD, DD, B1–B8), then
+stable category identity, before server pagination. Summary counts are unique
+saved exact-member combinations in the selected search/All/Active/Inactive scope.
+Paged Details uses that same scope and exposes exact-rule Edit, Activate/Deactivate
+and read-only History. Rates are latest recorded total combination MRP, including
+zero, possibly future-dated; never per allergen/ml or necessarily today's price.
+Category labels are saved snapshots that may differ between combinations, not
+current-master claims. Encrypted-name search refuses above 20,000 saved rules
+without partial counts; unsearched summary/details decrypt bounded pages only.
+Refresh/status success invalidates both views, clamps pages and isolates stale
+responses. The existing shared dialog/table/theme conventions apply.
 New/existing rules start Active; independent audited status events never reset
 on rate/batch saves. Reactivation revalidates current catalogue eligibility.
 Retain all draft/stale/owner/unknown-outcome protections and exact-body retries.

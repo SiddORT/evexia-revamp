@@ -1,5 +1,74 @@
 # Combination Pricing Master — prepared source only
 
+## Grouped saved directory — source-only listing extension
+
+Pricing Rules now lists one group per saved **dosage + category identity**,
+ordered PD, DD, B1–B8, then by stable category UUID within dosage. Names are
+encrypted historical snapshots and can differ between exact rules belonging to
+one category; ordering/grouping never treats a name as identity. The summary
+label is the most recently recorded snapshot among matching latest rules
+(recorded instant, then revision UUID). Details retains every rule's own saved
+category/member names and Mix flags; no current-master label is substituted.
+
+Protected Super Admin reads:
+
+- `GET /api/v1/admin/pricing-rules/combinations/groups`: bounded summary page;
+  `total` counts all saved groups, `filtered` counts groups with matching latest
+  rules, and each `combinationCount` counts unique exact-member rules in the
+  active search/status scope, not allergens, generated possibilities or revisions.
+- `GET /api/v1/admin/pricing-rules/combinations/groups/{category_id}/{dosage}`:
+  server-enforced exact-group page; `total` counts all saved exact rules in that
+  group before search/status, `filtered` counts matching combinations. Both reads
+  accept `query` (100 characters), `status=all|active|inactive`, `offset`
+  (0–1,000,000) and `limit` (1–100, default 10), and echo search/status scope.
+
+Both readers select the latest **recorded version**, independently of today's
+effective date, and latest independent configuration status before filtering.
+Missing status evidence refuses the directory rather than assuming Active.
+Search matches each latest rule's saved category, dosage or allergen names;
+an allergen match counts only the combinations whose own snapshots match.
+Details uses exactly the same predicate, not the unfiltered group's membership.
+All statuses remain visible by default, including inactive saved rules.
+
+Unsearched grouping/counts run on the server before summary pagination; only
+the summary page's representative names are decrypted. Details fetches only
+its bounded rule page. Encrypted-name search streams batches of 100 and refuses
+the entire search above 20,000 saved exact rules across the directory, even if
+the selected status/group is small. It never returns truncated counts or adds
+a plaintext name index. No whole-directory response is sent to the browser.
+
+The compact Details dialog reuses the portal dialog, table, pagination, status
+badge, buttons and theme tokens. It shows exact members, Individual / 2-allergen /
+3-allergen size, **Rate per Combination (INR)**, applicable starting date and
+status. Rates are the saved total MRP for the exact members, including explicit
+₹0.00, not per-allergen/per-ml rates; latest recorded rates may be future-dated
+and do not claim to be today's applicable prices. Edit, Activate/Deactivate
+and History target individual exact rules only.
+
+Reads are abortable and owned by group, filter, page and refresh generation.
+Loading replaces stale rows/counts; errors offer explicit retry; shrinking
+results clamp the corresponding page. Refresh and confirmed status changes
+invalidate summary and Details together while retaining the selected group and
+scope. Nested History/confirmation dialogs retain exact records and focus return.
+After refreshed rows replace the original trigger, focus returns to the stable
+Details context or page heading rather than a detached node. Existing stale
+guards, owner-bound identical retries and unknown-outcome navigation locks are
+unchanged; an unresolved status submission also blocks Details dismissal.
+
+Existing exact-rule reads/mutations and all order pricing consumers are unchanged.
+There is no schema/data migration, repricing, service restart or deployment.
+The scoped offline OpenAPI export adds only these two paths and three response
+schemas. Additive generated client/Zod modules are isolated from older refined
+contracts; the portal retains its authenticated, identity-bound transport and
+strict response validators.
+
+Verification was **source/diff review only**, including a comparison of offline
+contract source objects. No tests, builds, typechecks, regression/release checks,
+completion-validation wrappers, runtime/browser/visual probes, service starts or
+restarts, migrations, live writes or deployment were run. Offline contract
+export/generation only wrote source files; runtime and visual behavior remain
+unverified.
+
 ## All Categories individual base entry — source-only extension
 
 All Categories retains **Individual / 1 allergen** alongside 2 and 3 allergens.

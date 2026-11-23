@@ -16,6 +16,9 @@ export function pricingReadMessage(path, { status = 0, reason, code, fields } = 
     return `${label} returned an incompatible or invalid response. No rule count or empty catalogue was assumed. Ask an operator to check the API contract, then retry loading. Your draft is retained.`;
   }
   if (status === 429) return `${label} loading is temporarily rate-limited. Wait before retrying. Your draft is retained.`;
+  if (code === 'combination_search_bound') {
+    return 'Saved-name search exceeds the safe 20,000-rule scan limit. Clear search to review paged records; no partial search results or counts are shown.';
+  }
   if (code === 'combination_unreadable') {
     return 'Saved pricing evidence could not be read. Ask an operator to restore access to the saved history, then retry scope loading. No replacement prices were assumed; your draft is retained.';
   }

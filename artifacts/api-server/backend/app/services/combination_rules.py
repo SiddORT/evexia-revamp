@@ -1,6 +1,6 @@
 """Saved-key configuration directory. Never imported by order consumers."""
 import uuid
-from sqlalchemy import select, text, func, and_
+from sqlalchemy import select, text, func, and_, case
 from sqlalchemy.orm import aliased
 from app.core.security import utcnow
 from app.db.models import AuditEvent
@@ -55,6 +55,105 @@ def saved(db, row, crypto):
 def event_view(row):
     return dict(id=str(row.id), status=row.status, version=row.version, actorId=str(row.actor_id),
                 recordedAt=row.recorded_at.isoformat(), revisionId=str(row.revision_id))
+
+
+CLINICAL_DOSAGES = ("PD", "DD", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8")
+
+
+def directory(db):
+    """One latest recorded revision/status per exact key, never today's price."""
+    rates = select(Tariff).distinct(Tariff.category_id, Tariff.dosage, Tariff.member_key).order_by(
+        Tariff.category_id, Tariff.dosage, Tariff.member_key, Tariff.version.desc()).subquery()
+    states = select(Status).distinct(Status.category_id, Status.dosage, Status.member_key).order_by(
+        Status.category_id, Status.dosage, Status.member_key, Status.version.desc()).subquery()
+    rate, state = aliased(Tariff, rates), aliased(Status, states)
+    stmt = select(rate, state.status, state.version).outerjoin(state, and_(
+        rate.category_id == state.category_id, rate.dosage == state.dosage, rate.member_key == state.member_key))
+    if db.scalar(select(func.count()).select_from(stmt.where(state.id.is_(None)).subquery())):
+        fail("Saved configuration status is missing. Reconcile the prepared schema; no partial directory is shown.", "status_missing", 503)
+    return rate, state, stmt
+
+
+def matches_saved(revision, term):
+    return term in " ".join([revision["categoryName"], revision["dosage"],
+                            *[m["name"] for m in revision["members"]]]).casefold()
+
+
+def require_safe_search(db, stmt):
+    if db.scalar(select(func.count()).select_from(stmt.subquery())) > 20000:
+        fail("Saved-name search exceeds the safe 20,000-rule scan limit. Clear search to review paged records; no partial search results are shown.", "search_bound", 422)
+
+
+def grouped_listing(db, actor, query, status, offset, limit):
+    def work(_, crypto):
+        rate, state, base = directory(db)
+        total = db.scalar(select(func.count()).select_from(
+            base.with_only_columns(rate.category_id, rate.dosage).distinct().subquery()))
+        stmt = base if status == "all" else base.where(state.status == status)
+        term = query.strip().casefold()
+        if term:
+            require_safe_search(db, base)
+            groups = {}
+            for row, active, version in db.execute(stmt.execution_options(yield_per=100)):
+                revision = project(row, crypto)
+                if not matches_saved(revision, term):
+                    continue
+                key = (row.dosage, str(row.category_id))
+                group = groups.setdefault(key, dict(categoryId=str(row.category_id), dosage=row.dosage,
+                    categoryName=revision["categoryName"], combinationCount=0,
+                    snapshot=(row.recorded_at, str(row.id))))
+                group["combinationCount"] += 1
+                if (row.recorded_at, str(row.id)) > group["snapshot"]:
+                    group.update(categoryName=revision["categoryName"], snapshot=(row.recorded_at, str(row.id)))
+            ordered = sorted(groups.values(), key=lambda g: (CLINICAL_DOSAGES.index(g["dosage"]), g["categoryId"]))
+            items = [{k: v for k, v in g.items() if k != "snapshot"} for g in ordered[offset:offset + limit]]
+            filtered = len(ordered)
+        else:
+            # Aggregate and select one honest saved name before pagination.
+            # Unfiltered reads decrypt only the bounded summary page.
+            ranked = stmt.with_only_columns(rate.id.label("id"), rate.category_id.label("category_id"),
+                rate.dosage.label("dosage"),
+                func.count().over(partition_by=(rate.category_id, rate.dosage)).label("combination_count"),
+                func.row_number().over(partition_by=(rate.category_id, rate.dosage),
+                    order_by=(rate.recorded_at.desc(), rate.id.desc())).label("position")).subquery()
+            groups = select(ranked).where(ranked.c.position == 1).subquery()
+            filtered = db.scalar(select(func.count()).select_from(groups))
+            order = case({dose: i for i, dose in enumerate(CLINICAL_DOSAGES)}, value=groups.c.dosage)
+            rows = db.execute(select(Tariff, groups.c.combination_count).join(groups, Tariff.id == groups.c.id)
+                              .order_by(order, groups.c.category_id).offset(offset).limit(limit))
+            items = [dict(categoryId=str(row.category_id), dosage=row.dosage,
+                          categoryName=project(row, crypto)["categoryName"], combinationCount=count)
+                     for row, count in rows]
+        return dict(items=items, total=total, filtered=filtered, offset=offset, limit=limit,
+                    query=query.strip(), status=status)
+    return transaction(db, actor, work)
+
+
+def group_details(db, actor, category_id, dosage, query, status, offset, limit):
+    def work(_, crypto):
+        rate, state, base = directory(db)
+        scoped = base.where(rate.category_id == category_id, rate.dosage == dosage)
+        total = db.scalar(select(func.count()).select_from(scoped.subquery()))
+        stmt = scoped if status == "all" else scoped.where(state.status == status)
+        stmt = stmt.order_by(rate.member_key)
+        term = query.strip().casefold()
+        if term:
+            # Same complete-directory refusal as the summary, even for a small group.
+            require_safe_search(db, base)
+            items, filtered = [], 0
+            for row, active, version in db.execute(stmt.execution_options(yield_per=100)):
+                revision = project(row, crypto)
+                if matches_saved(revision, term):
+                    if offset <= filtered < offset + limit:
+                        items.append(dict(latest=revision, status=active, statusVersion=version))
+                    filtered += 1
+        else:
+            filtered = db.scalar(select(func.count()).select_from(stmt.subquery()))
+            items = [dict(latest=project(row, crypto), status=active, statusVersion=version)
+                     for row, active, version in db.execute(stmt.offset(offset).limit(limit))]
+        return dict(items=items, total=total, filtered=filtered, offset=offset, limit=limit,
+                    categoryId=str(category_id), dosage=dosage, query=query.strip(), status=status)
+    return transaction(db, actor, work)
 
 
 def listing(db, actor, query, status, offset, limit):
