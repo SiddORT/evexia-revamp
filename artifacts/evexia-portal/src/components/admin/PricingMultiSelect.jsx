@@ -7,7 +7,8 @@ const caption = (item) => `${item.name}${item.status !== 'active' ? ` (${item.st
 
 // Pricing-only finite membership. Never turns category selection into a wildcard.
 export default function PricingMultiSelect({ id, label, values, onChange, fetchPage, scopeKey = '',
-  categories, disabled, disabledPlaceholder = 'Selection locked while saving', invalid, describedBy, max = 100, onBusyChange }) {
+  categories, disabled, disabledPlaceholder = 'Selection locked while saving', invalid, describedBy, max = 100, onBusyChange,
+  scopeChoices = false }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [rows, setItems] = useState([]);
@@ -84,16 +85,18 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
     input.current?.focus();
     const ctl = new AbortController(); allCtl.current = ctl;
     const seq = generation.current, scope = scopeKey;
-    setAllBusy(true); latest.current.onBusyChange?.(true); setFeedback('Collecting every matching allergen. Selection is unchanged until complete.');
+    setAllBusy(true); latest.current.onBusyChange?.(true); setFeedback(scopeChoices
+      ? 'Collecting every eligible choice across all pages, ignoring search. Selection is unchanged until complete.'
+      : 'Collecting every matching allergen. Selection is unchanged until complete.');
     try {
       const collected = new Map();
       let offset = 0, expected = null, version = null;
       do {
-        const page = await latest.current.fetchPage(query.trim(), offset, ctl.signal);
+        const page = await latest.current.fetchPage(scopeChoices ? '' : query.trim(), offset, ctl.signal);
         if (ctl.signal.aborted || seq !== generation.current || scope !== latest.current.scopeKey || latest.current.disabled) return;
         if (expected !== null && (expected !== page.total || version !== page.catalogueVersion)) throw new Error('The catalogue changed. Retry Select all.');
         expected = page.total; version = page.catalogueVersion;
-        if (expected > max) throw new Error(`More than ${max} allergens match. Narrow the search or categories.`);
+        if (expected > max) throw new Error(`More than ${max} choices are eligible. No incomplete selection can be applied.`);
         page.items.forEach((a) => {
           if (collected.has(a.id)) throw new Error('The catalogue changed. Retry Select all.');
           collected.set(a.id, { ...a, savedCategoryId: a.categoryId });
@@ -102,11 +105,14 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
         if (offset < expected && !page.items.length) throw new Error('Not every match could be loaded.');
       } while (offset < expected);
       if (collected.size !== expected) throw new Error('Not every match could be loaded.');
-      const union = new Map(latest.current.values.map((a) => [a.id, a]));
+      const union = new Map((scopeChoices ? [] : latest.current.values).map((a) => [a.id, a]));
       collected.forEach((a, key) => { if (!union.has(key)) union.set(key, a); });
       if (union.size > max) throw new Error(`This would exceed ${max} selected allergens. Remove selections or narrow the search.`);
-      latest.current.onChange([...union.values()]);
-      setFeedback(`Selected all ${expected} matching active allergens; existing choices retained. Future allergens are not included.`);
+      // Release the collection guard before the parent's guarded scope change.
+      allCtl.current = null; setAllBusy(false); latest.current.onBusyChange?.(false);
+      await latest.current.onChange([...union.values()]);
+      setFeedback(scopeChoices ? `Collected ${expected} current eligible choices. Future records are not included.`
+        : `Selected all ${expected} matching active allergens; existing choices retained. Future allergens are not included.`);
     } catch (cause) {
       if (!ctl.signal.aborted && seq === generation.current) setFeedback(`${cause.message} No partial selection was applied.`);
     } finally {
@@ -124,13 +130,18 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
   const groups = categories
     ? [...new Set(items.map((a) => a.categoryId))].map((cid) => ({ id: cid, name: categories.find((c) => c.id === cid)?.name, items: items.filter((a) => a.categoryId === cid) }))
     : [{ id: 'categories', items }];
-  const summary = `${values.length} selected${categories ? ` / ${max}` : ''}`;
+  const summary = scopeChoices
+    ? values.length ? `${values.length} selected: ${values.slice(0, 3).map((v) => v.name).join(', ')}${values.length > 3 ? ', …' : ''}` : 'None selected'
+    : `${values.length} selected${categories ? ` / ${max}` : ''}`;
   const keyboard = (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault(); setOpen(true); setActive((n) => e.key === 'ArrowDown' ? Math.min(n + 1, items.length - 1) : Math.max(0, n - 1));
-    } else if (e.key === 'Enter' && open) { e.preventDefault(); if (items[Math.max(0, active)]) toggle(items[Math.max(0, active)]); }
+    } else if ((e.key === 'Enter' || (e.key === ' ' && active >= 0)) && open) { e.preventDefault(); if (items[Math.max(0, active)]) toggle(items[Math.max(0, active)]); }
+    else if (open && (e.key === 'Home' || e.key === 'End') && !query) {
+      e.preventDefault(); setActive(e.key === 'Home' ? 0 : items.length - 1);
+    }
   };
-  return <div ref={root} className="pricing-multi" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}
+  return <div ref={root} className={`pricing-multi${scopeChoices ? ' pricing-multi--scope' : ''}`} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}
     onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); input.current?.focus(); close(); } }}>
     <div ref={anchor} className={`searchable-select searchable-select--viewport${open ? ' searchable-select--open' : ''}`}>
       <div className="searchable-select__control">
@@ -138,15 +149,18 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
           aria-autocomplete="list" aria-required="true" aria-invalid={Boolean(invalid)}
           aria-describedby={[`${id}-summary`, describedBy].filter(Boolean).join(' ')}
           aria-activedescendant={open && items[active] ? `${id}-option-${active}` : undefined}
-          autoComplete="off" maxLength={100} disabled={disabled} value={open ? query : ''} placeholder={disabled ? disabledPlaceholder : `Search ${label.toLowerCase()}…`}
+          autoComplete="off" maxLength={100} disabled={disabled} readOnly={allBusy} value={open ? query : ''}
+          placeholder={disabled ? disabledPlaceholder : scopeChoices && !open && values.length ? summary : `Search ${label.toLowerCase()}…`}
           onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onKeyDown={keyboard}
           onChange={(e) => { cancel(); setItems([]); setTotal(0); setState('loading'); setActive(-1); setQuery(e.target.value); setOpen(true); }} />
         <ChevronDown className="searchable-select__chevron" size={16} aria-hidden="true" onClick={() => { if (!disabled) { input.current?.focus(); setOpen(true); } }} />
       </div>
       {open && !disabled && <div ref={menu} className="searchable-select__menu pricing-multi__menu" style={style}>
-        {categories && <div className="pricing-multi__scope"><small>Matching active allergens in selected categories · all pages</small>
+        {(categories || scopeChoices) && <div className="pricing-multi__scope"><small>{scopeChoices ? 'All current eligible choices · search does not limit Select all' : 'Matching active allergens in selected categories · all pages'}</small>
           <div className="pricing-multi__scope-actions">
             <button type="button" className="admin-button admin-button--secondary pricing-multi__scope-action" disabled={allBusy} onClick={selectAll}>{allBusy ? 'Selecting…' : 'Select all'}</button>
+             {scopeChoices && <button type="button" className="admin-button admin-button--secondary pricing-multi__scope-action" disabled={allBusy || !values.length}
+               onClick={() => onChange([])}>Clear selection</button>}
             {allBusy && <button type="button" className="admin-button admin-button--secondary pricing-multi__scope-action" onClick={() => { cancelAll(); setFeedback('Select all cancelled. Selection unchanged.'); }}>Cancel Select all</button>}
           </div>
         </div>}
@@ -168,8 +182,8 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
         {state === 'ready' && items.length < total && <button type="button" className="admin-button admin-button--secondary" data-pricing-more={id} onClick={() => load(items.length)}>Load more</button>}
       </div>}
     </div>
-    <small id={`${id}-summary`} aria-live="polite">{summary}</small>
-    {values.length > 0 && <div className="pricing-multi__selected">
+    <small id={`${id}-summary`} className="pricing-multi__summary" title={summary} aria-live="polite">{summary}</small>
+    {!scopeChoices && values.length > 0 && <div className="pricing-multi__selected">
       <ul className="pricing-rule-row__chips" aria-label={`Selected ${label.toLowerCase()}`}>{values.map((item) => {
         const moved = categories && item.categoryId !== item.savedCategoryId;
         const group = categories?.find((c) => c.id === item.savedCategoryId);

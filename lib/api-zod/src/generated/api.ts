@@ -3117,6 +3117,30 @@ export const markFreeKitResponsePricingOneTrayRateOneMax = 32;
 export const markFreeKitResponsePricingNeedsReviewDefault = false;
 export const markFreeKitResponseRemarksMax = 4000;
 export const markFreeKitResponseTrayMax = 12;
+export const generateBulkCombinationPricingRowsBodyCategoryIdsMax = 500;
+export const generateBulkCombinationPricingRowsBodyDosagesMax = 10;
+export const generateBulkCombinationPricingRowsBodyLimitDefault = 25;
+export const generateBulkCombinationPricingRowsBodyLimitMax = 100;
+export const generateBulkCombinationPricingRowsBodyOffsetDefault = 0;
+export const generateBulkCombinationPricingRowsBodyOffsetMin = 0;
+export const generateBulkCombinationPricingRowsBodyOffsetMax = 1000;
+export const generateBulkCombinationPricingRowsBodyQueryMax = 100;
+export const generateBulkCombinationPricingRowsBodySizeMax = 3;
+export const generateBulkCombinationPricingRowsResponseItemsItemLatestOneTotalMrpMax = 15;
+export const saveBulkCombinationPricingBatchBodyCategoryIdsMax = 500;
+export const saveBulkCombinationPricingBatchBodyCopyRateMax = 15;
+export const saveBulkCombinationPricingBatchBodyDosagesMax = 10;
+export const saveBulkCombinationPricingBatchBodyEditsItemMemberIdsMax = 3;
+export const saveBulkCombinationPricingBatchBodyEditsItemTotalMrpMax = 15;
+export const saveBulkCombinationPricingBatchBodyEditsMax = 0;
+export const saveBulkCombinationPricingBatchBodySizeMax = 3;
+export const saveBulkCombinationPricingBatchResponseSavedItemTotalMrpMax = 15;
+export const listPricingScopeCategoriesQueryQueryMax = 100;
+export const listPricingScopeCategoriesQueryOffsetDefault = 0;
+export const listPricingScopeCategoriesQueryOffsetMin = 0;
+export const listPricingScopeCategoriesQueryOffsetMax = 1000000;
+export const listPricingScopeCategoriesQueryLimitDefault = 100;
+export const listPricingScopeCategoriesQueryLimitMax = 100;
 
 /**
  * @summary <Lambda>
@@ -55745,4 +55769,311 @@ export const MarkFreeKitResponse = zod.object({
     .max(markFreeKitResponseTrayMax)
     .default(markFreeKitResponseTrayDefault),
   version: zod.number().int(),
+});
+
+/**
+ * @summary Bulk Generate
+ */
+
+export const generateBulkCombinationPricingRowsBodyCategoryScopeDefault = `selected`;
+
+export const generateBulkCombinationPricingRowsBodyQueryDefault = ``;
+
+export const GenerateBulkCombinationPricingRowsBody = zod.object({
+  allergenIds: zod.null().optional(),
+  categoryId: zod.null().optional(),
+  categoryIds: zod
+    .array(zod.string().uuid())
+    .min(1)
+    .max(generateBulkCombinationPricingRowsBodyCategoryIdsMax),
+  categoryScope: zod
+    .literal("selected")
+    .default(generateBulkCombinationPricingRowsBodyCategoryScopeDefault),
+  dosage: zod.null().optional(),
+  dosages: zod
+    .array(
+      zod.enum(["PD", "DD", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]),
+    )
+    .min(1)
+    .max(generateBulkCombinationPricingRowsBodyDosagesMax),
+  limit: zod
+    .number()
+    .int()
+    .min(1)
+    .max(generateBulkCombinationPricingRowsBodyLimitMax)
+    .default(generateBulkCombinationPricingRowsBodyLimitDefault),
+  offset: zod
+    .number()
+    .int()
+    .min(generateBulkCombinationPricingRowsBodyOffsetMin)
+    .max(generateBulkCombinationPricingRowsBodyOffsetMax)
+    .default(generateBulkCombinationPricingRowsBodyOffsetDefault),
+  query: zod
+    .string()
+    .max(generateBulkCombinationPricingRowsBodyQueryMax)
+    .default(generateBulkCombinationPricingRowsBodyQueryDefault),
+  size: zod
+    .number()
+    .int()
+    .min(1)
+    .max(generateBulkCombinationPricingRowsBodySizeMax),
+});
+
+export const generateBulkCombinationPricingRowsResponseItemsItemLatestOneTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+
+export const GenerateBulkCombinationPricingRowsResponse = zod.object({
+  categories: zod.array(
+    zod.object({
+      categoryId: zod.string().uuid(),
+      categoryName: zod.string(),
+      eligibleMembers: zod.number().int(),
+      ruleCount: zod.number().int(),
+      skipped: zod.boolean(),
+    }),
+  ),
+  categoryId: zod.union([zod.string().uuid(), zod.null()]),
+  categoryIds: zod.array(zod.string().uuid()),
+  categoryScope: zod.literal("selected"),
+  dosage: zod.null().optional(),
+  dosages: zod.array(
+    zod.enum(["PD", "DD", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]),
+  ),
+  eligibilityVersion: zod.string(),
+  items: zod.array(
+    zod.object({
+      categoryId: zod.string().uuid(),
+      categoryName: zod.string(),
+      dosage: zod.enum([
+        "PD",
+        "DD",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7",
+        "B8",
+      ]),
+      key: zod.string(),
+      latest: zod.union([
+        zod.object({
+          actorId: zod.string().uuid(),
+          categoryId: zod.string().uuid(),
+          categoryName: zod.string(),
+          dosage: zod.enum([
+            "PD",
+            "DD",
+            "B1",
+            "B2",
+            "B3",
+            "B4",
+            "B5",
+            "B6",
+            "B7",
+            "B8",
+          ]),
+          effectiveFrom: zod.coerce.date(),
+          id: zod.string().uuid(),
+          memberIds: zod.array(zod.string().uuid()),
+          members: zod.array(
+            zod.object({
+              id: zod.string().uuid(),
+              mix: zod.boolean(),
+              name: zod.string(),
+              version: zod.number().int(),
+            }),
+          ),
+          recordedAt: zod.coerce.date(),
+          totalMrp: zod
+            .string()
+            .max(
+              generateBulkCombinationPricingRowsResponseItemsItemLatestOneTotalMrpMax,
+            )
+            .regex(
+              generateBulkCombinationPricingRowsResponseItemsItemLatestOneTotalMrpRegExp,
+            ),
+          version: zod.number().int(),
+        }),
+        zod.null(),
+      ]),
+      members: zod.array(
+        zod.object({
+          id: zod.string().uuid(),
+          mix: zod.boolean(),
+          name: zod.string(),
+          version: zod.number().int(),
+        }),
+      ),
+    }),
+  ),
+  limit: zod.number().int(),
+  offset: zod.number().int(),
+  rowVersions: zod.record(zod.string(), zod.number().int()),
+  scopeKeys: zod.array(zod.string()),
+  scopeTotal: zod.number().int(),
+  scopeVersion: zod.string(),
+  size: zod.number().int(),
+  total: zod.number().int(),
+});
+
+/**
+ * @summary Bulk Save
+ */
+
+export const saveBulkCombinationPricingBatchBodyCategoryScopeDefault = `selected`;
+
+export const saveBulkCombinationPricingBatchBodyCopyRateRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$",
+);
+
+export const saveBulkCombinationPricingBatchBodyEditsItemTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+
+export const saveBulkCombinationPricingBatchBodyEligibilityVersionRegExp =
+  new RegExp("^[a-f0-9]{64}$");
+export const saveBulkCombinationPricingBatchBodyScopeVersionRegExp = new RegExp(
+  "^[a-f0-9]{64}$",
+);
+
+export const SaveBulkCombinationPricingBatchBody = zod.object({
+  allergenIds: zod.null().optional(),
+  categoryId: zod.null().optional(),
+  categoryIds: zod
+    .array(zod.string().uuid())
+    .min(1)
+    .max(saveBulkCombinationPricingBatchBodyCategoryIdsMax),
+  categoryScope: zod
+    .literal("selected")
+    .default(saveBulkCombinationPricingBatchBodyCategoryScopeDefault),
+  copyRate: zod
+    .string()
+    .max(saveBulkCombinationPricingBatchBodyCopyRateMax)
+    .regex(saveBulkCombinationPricingBatchBodyCopyRateRegExp),
+  dosage: zod.null().optional(),
+  dosages: zod
+    .array(
+      zod.enum(["PD", "DD", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]),
+    )
+    .min(1)
+    .max(saveBulkCombinationPricingBatchBodyDosagesMax),
+  edits: zod
+    .array(
+      zod.object({
+        memberIds: zod
+          .array(zod.string().uuid())
+          .min(1)
+          .max(saveBulkCombinationPricingBatchBodyEditsItemMemberIdsMax),
+        totalMrp: zod
+          .string()
+          .max(saveBulkCombinationPricingBatchBodyEditsItemTotalMrpMax)
+          .regex(saveBulkCombinationPricingBatchBodyEditsItemTotalMrpRegExp),
+      }),
+    )
+    .max(saveBulkCombinationPricingBatchBodyEditsMax)
+    .optional(),
+  effectiveFrom: zod.coerce.date(),
+  eligibilityVersion: zod
+    .string()
+    .regex(saveBulkCombinationPricingBatchBodyEligibilityVersionRegExp),
+  idempotencyKey: zod.string().uuid(),
+  scopeVersion: zod
+    .string()
+    .regex(saveBulkCombinationPricingBatchBodyScopeVersionRegExp),
+  size: zod
+    .number()
+    .int()
+    .min(1)
+    .max(saveBulkCombinationPricingBatchBodySizeMax),
+});
+
+export const saveBulkCombinationPricingBatchResponseSavedItemTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+
+export const SaveBulkCombinationPricingBatchResponse = zod.object({
+  categoryId: zod.union([zod.string().uuid(), zod.null()]),
+  categoryIds: zod.array(zod.string().uuid()),
+  categoryScope: zod.literal("selected"),
+  dosage: zod.null().optional(),
+  dosages: zod.array(
+    zod.enum(["PD", "DD", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]),
+  ),
+  effectiveFrom: zod.coerce.date(),
+  eligibilityVersion: zod.string(),
+  requestId: zod.string().uuid(),
+  saved: zod.array(
+    zod.object({
+      actorId: zod.string().uuid(),
+      categoryId: zod.string().uuid(),
+      categoryName: zod.string(),
+      dosage: zod.enum([
+        "PD",
+        "DD",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7",
+        "B8",
+      ]),
+      effectiveFrom: zod.coerce.date(),
+      id: zod.string().uuid(),
+      memberIds: zod.array(zod.string().uuid()),
+      members: zod.array(
+        zod.object({
+          id: zod.string().uuid(),
+          mix: zod.boolean(),
+          name: zod.string(),
+          version: zod.number().int(),
+        }),
+      ),
+      recordedAt: zod.coerce.date(),
+      totalMrp: zod
+        .string()
+        .max(saveBulkCombinationPricingBatchResponseSavedItemTotalMrpMax)
+        .regex(saveBulkCombinationPricingBatchResponseSavedItemTotalMrpRegExp),
+      version: zod.number().int(),
+    }),
+  ),
+  scopeVersion: zod.string(),
+});
+
+/**
+ * @summary Scope Categories
+ */
+export const listPricingScopeCategoriesQueryQueryDefault = ``;
+
+export const ListPricingScopeCategoriesQueryParams = zod.object({
+  query: zod.coerce
+    .string()
+    .max(listPricingScopeCategoriesQueryQueryMax)
+    .default(listPricingScopeCategoriesQueryQueryDefault),
+  offset: zod.coerce
+    .number()
+    .int()
+    .min(listPricingScopeCategoriesQueryOffsetMin)
+    .max(listPricingScopeCategoriesQueryOffsetMax)
+    .default(listPricingScopeCategoriesQueryOffsetDefault),
+  limit: zod.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(listPricingScopeCategoriesQueryLimitMax)
+    .default(listPricingScopeCategoriesQueryLimitDefault),
+});
+
+export const ListPricingScopeCategoriesResponse = zod.object({
+  catalogueVersion: zod.string(),
+  items: zod.array(
+    zod.object({
+      id: zod.string().uuid(),
+      name: zod.string(),
+      status: zod.string(),
+    }),
+  ),
+  nextOffset: zod.union([zod.number().int(), zod.null()]),
+  total: zod.number().int(),
 });

@@ -30,7 +30,7 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
     setView({ query: '', offset: 0, limit: 25 });
     return () => { seq.current++; };
   }, [identity]);
-  const scopeId = scope?.categoryScope === 'all' ? 'all' : scope?.categoryId;
+  const scopeId = ['all', 'selected'].includes(scope?.categoryScope) ? scope.categoryScope : scope?.categoryId;
   useEffect(() => {
     if (!scopeId) { active.current = false; setBusy(false); return undefined; }
     const ctl = new AbortController();

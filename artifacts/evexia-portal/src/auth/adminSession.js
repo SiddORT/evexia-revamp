@@ -1103,7 +1103,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const draftKind = draftResource ? resource.split('/')[1] : null;
   const draftSubmission = draftResource && path.endsWith('/submit');
   const combinationOperation = resource === 'pricing-rules'
-    && /^\/combinations\/(?:categories|generate|save|groups(?:\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:PD|DD|B[1-8]))?|rules(?:\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/(?:status|status-history))?)?|(?:allergens|history)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(path);
+    && /^\/combinations\/(?:categories|scope-categories|bulk-generate|bulk-save|generate|save|groups(?:\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:PD|DD|B[1-8]))?|rules(?:\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/(?:status|status-history))?)?|(?:allergens|history)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(path);
   const combinationStatus = combinationOperation && path.endsWith('/status');
   // Submission returns the normal order contract, never a Purchase Order.
   const responseResource = draftSubmission ? `${draftKind}-orders` : resource;
@@ -1184,7 +1184,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   }
   const settlementVerification = resource === 'settlements' && /^\/transactions\/[0-9a-f-]{36}\/verify$/.test(path);
   if (resource === 'pricing-rules' && (file !== undefined || download || method !== undefined
-    || writing !== (combinationStatus || ['/combinations/generate', '/combinations/save'].includes(path)))) {
+    || writing !== (combinationStatus || ['/combinations/generate', '/combinations/save', '/combinations/bulk-generate', '/combinations/bulk-save'].includes(path)))) {
     throw new SessionError('Unsupported Pricing Rules configuration operation.');
   }
   if (resource === 'settlements' && writing !== (path === '/transactions' || settlementVerification)) {
@@ -1203,7 +1203,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const epoch = generation;
   const readScope = contactReadScope();
   const owner = state.user?.id;
-  const mutation = writing && !eligibilityPreview && !(combinationOperation && path === '/combinations/generate')
+  const mutation = writing && !eligibilityPreview && !(combinationOperation && ['/combinations/generate', '/combinations/bulk-generate'].includes(path))
     && !(resource === 'immunotherapy-extract-settings' && path === '/bulk/snapshot')
     && !path.endsWith('/preview') && path !== '/import/review';
   const gstSettingsOperation = resource === 'gst-settings';
@@ -1358,7 +1358,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       : typeof data?.error?.message === 'string' ? data.error.message
       : 'Purchase order fields are invalid. Check dates, quantities and current references.', response.status);
     error.code = data?.error?.code;
-    if (resource === 'pricing-rules' && (combinationStatus || path === '/combinations/save')) {
+    if (resource === 'pricing-rules' && (combinationStatus || ['/combinations/save', '/combinations/bulk-save'].includes(path))) {
       error.terminal = response.status >= 400 && response.status < 500
         && response.headers.get('X-IT-Tariff-Outcome') === 'rejected';
     }

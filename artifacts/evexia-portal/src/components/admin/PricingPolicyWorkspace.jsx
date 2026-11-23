@@ -1,19 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { ArrowLeft } from 'lucide-react';
-import AllergenSearchableSelect from './AllergenSearchableSelect.jsx';
+import PricingMultiSelect from './PricingMultiSelect.jsx';
 import useCombinationPricing from './useCombinationPricing.js';
-import usePricingCategories from './usePricingCategories.js';
 import CombinationPricingHistory from './CombinationPricingHistory.jsx';
 import { formatAdminDate, useAdminPreferences } from './adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
-import { combinationAllergens, DOSAGES } from '../../services/serverCombinationPricing.js';
+import { combinationAllergens, pricingScopeCategories, DOSAGES } from '../../services/serverCombinationPricing.js';
 import '../../mr.css';
 
 const SIZES = ['Individual / 1 allergen', '2 allergens', '3 allergens'];
-const ALL_CATEGORIES = { id: '__all__', name: 'All Categories', status: 'active' };
+const dosageChoices = DOSAGES.map((id) => ({ id, name: id, status: 'active' }));
+async function fetchDosages(query, offset, signal) {
+  signal?.throwIfAborted();
+  const items = dosageChoices.filter((d) => d.name.toLowerCase().includes(query.toLowerCase()));
+  return { items: items.slice(offset, offset + 100), total: items.length, catalogueVersion: DOSAGES.join(',') };
+}
 export default function PricingPolicyWorkspace({ record }) {
   const [, navigate] = useLocation();
   const editing = Boolean(record);
@@ -21,10 +25,13 @@ export default function PricingPolicyWorkspace({ record }) {
   const session = useAdminSession();
   const prefs = useAdminPreferences();
   const confirm = usePlatformConfirm();
-  const choices = usePricingCategories();
-  const [category, setCategory] = useState(() => saved ? { id: saved.categoryId, name: saved.categoryName, status: 'active' } : null);
-  const allCategories = !editing && category?.id === ALL_CATEGORIES.id;
-  const [dosage, setDosage] = useState(saved?.dosage || 'PD');
+  const [categories, setCategories] = useState(() => saved ? [{ id: saved.categoryId, name: saved.categoryName, status: 'active' }] : []);
+  const [dosages, setDosages] = useState(() => dosageChoices.filter((d) => d.id === (saved?.dosage || 'PD')));
+  const allCategories = !editing && (categories.length > 1 || dosages.length > 1);
+  const category = categories.length === 1 ? categories[0] : categories.length
+    ? { id: '__selected__', name: `${categories.length} selected categories`, status: 'active' } : null;
+  const dosage = dosages[0]?.id;
+  const dosageLabel = dosages.map((d) => d.name).join(', ') || 'No dosage selected';
   const [size, setSize] = useState(saved?.memberIds.length || 1);
   const [selection, setSelection] = useState(saved?.memberIds || null);
   const [allergenQuery, setAllergenQuery] = useState('');
@@ -44,11 +51,18 @@ export default function PricingPolicyWorkspace({ record }) {
   const deciding = useRef(false);
   const selectionBusy = useRef(false);
   const [selecting, setSelecting] = useState(false);
+  const scopeBusy = useRef({});
+  const [scopeSelecting, setScopeSelecting] = useState(null);
+  function scopeLoading(name, busy) {
+    scopeBusy.current[name] = busy;
+    setScopeSelecting(Object.keys(scopeBusy.current).find((key) => scopeBusy.current[key]) || null);
+  }
   const sequence = useRef(0);
   const allergenController = useRef(null);
-  const tariff = useCombinationPricing(category?.status === 'active'
-    ? { categoryId: allCategories ? null : category.id, ...(allCategories ? { categoryScope: 'all' } : {}),
-      dosage, size, allergenIds: allCategories ? null : selection } : null, session.user.id,
+  const tariff = useCombinationPricing(category?.status === 'active' && dosages.length
+    ? allCategories ? { categoryScope: 'selected', categoryId: null, dosage: null, size, allergenIds: null,
+      categoryIds: categories.map((c) => c.id).sort(), dosages: dosages.map((d) => d.id).sort() }
+      : { categoryId: category.id, dosage, size, allergenIds: selection } : null, session.user.id,
   () => navigate('/admin/pricing-rules'), mode);
   const seeded = useRef(false);
   useEffect(() => {
@@ -60,7 +74,7 @@ export default function PricingPolicyWorkspace({ record }) {
   const latest = useRef({});
   latest.current = { tariff, category, selection, dosage, size };
   const guard = () => ({ ...latest.current.tariff.getGuardState(),
-    busy: latest.current.tariff.getGuardState().busy || selectionBusy.current });
+    busy: latest.current.tariff.getGuardState().busy || selectionBusy.current || Object.values(scopeBusy.current).some(Boolean) });
   useConfirmedNavigation(guard, 'Discard unsaved combination rates and leave Pricing Rules?');
   useEffect(() => {
     const unload = (event) => {
@@ -84,7 +98,7 @@ export default function PricingPolicyWorkspace({ record }) {
       .catch((cause) => { if (!ctl.signal.aborted) setAllergenError(cause.message); })
       .finally(() => { if (!ctl.signal.aborted) setAllergenBusy(false); }), allergenQuery ? 250 : 0);
     return () => { clearTimeout(timer); ctl.abort(); };
-  }, [editing, category?.id, category?.status, allergenQuery, allergenOffset, allergenRetry]);
+  }, [editing, allCategories, category?.id, category?.status, allergenQuery, allergenOffset, allergenRetry]);
   function changeAllergenView(action) {
     // Isolate stale responses immediately, including during the debounce window.
     allergenController.current?.abort();
@@ -108,16 +122,21 @@ export default function PricingPolicyWorkspace({ record }) {
     pendingFocus.current = trigger;
     action(); setLocalError('');
   }
-  async function chooseCategory(id) {
-    const next = id === ALL_CATEGORIES.id ? ALL_CATEGORIES : choices.items.find((c) => c.id === id) || null;
-    if (id && !next) return;
-    if (id === latest.current.category?.id) return;
+  async function chooseScope(next, kind) {
+    const previous = kind === 'category' ? categories : dosages;
+    if (next.map((v) => v.id).sort().join(',') === previous.map((v) => v.id).sort().join(',')) return;
     await change(() => {
-      allergenController.current?.abort();
-      setCategory(next); setSelection(null); setAllergens(null); setEligibleCount(null);
-      setCombinationMode('all');
-      setAllergenQuery(''); setAllergenOffset(0);
-    }, document.getElementById('combination-category'));
+      if (kind === 'category') setCategories([...next].sort((a, b) => a.id.localeCompare(b.id)));
+      else setDosages([...next].sort((a, b) => DOSAGES.indexOf(a.id) - DOSAGES.indexOf(b.id)));
+      // A single-dosage change keeps the existing category subset and mode,
+      // as before. Entering/leaving bulk scope requires fresh full eligibility.
+      if (kind === 'category' || dosages.length !== 1 || next.length !== 1) {
+        allergenController.current?.abort();
+        setSelection(null); setAllergens(null); setEligibleCount(null);
+        setCombinationMode('all');
+        setAllergenQuery(''); setAllergenOffset(0);
+      }
+    }, document.getElementById(kind === 'category' ? 'combination-category' : 'combination-dosage'));
   }
   async function toggleAllergen(id, checked, trigger) {
     trigger?.focus();
@@ -173,7 +192,7 @@ export default function PricingPolicyWorkspace({ record }) {
     setHistory({ categoryId: category.id, dosage, memberKey: key,
       ruleId: editing && key === saved.memberIds.join(',') ? saved.id : undefined });
   }
-  const disabled = tariff.locked || selecting;
+  const disabled = tariff.locked || selecting || Boolean(scopeSelecting);
   useEffect(() => {
     if (wasWorking.current && !disabled) {
       const target = pendingFocus.current;
@@ -211,25 +230,26 @@ export default function PricingPolicyWorkspace({ record }) {
       </ul>}
       <div className="pricing-combination-controls">
         <div className="mr-form__field pricing-category-field"><label className="mr-form__label" htmlFor="combination-category">Product Category</label>
-          <AllergenSearchableSelect id="combination-category" label="Product Category" testId="combination-category"
-            value={category?.id || ''} selectedLabel={category ? `${category.name}${category.status === 'active' ? '' : ` (${category.status}; history only)`}` : undefined}
-            options={[...(!editing ? [{ value: ALL_CATEGORIES.id, label: ALL_CATEGORIES.name }] : []),
-              ...choices.items.map((c) => ({ value: c.id, label: `${c.name}${c.status === 'active' ? '' : ` (${c.status}; history only)`}` }))]}
-            placeholder="Search and select a category" disabled={disabled || editing} onChange={chooseCategory}
-            onSearch={choices.search} loading={choices.busy} error={choices.error} onRetry={() => choices.search(choices.query, true)}
-            hasMore={choices.nextOffset !== null} onMore={choices.more} moreLabel="Load more categories" searchMaxLength={100} />
+          <PricingMultiSelect id="combination-category" label="Product Category" scopeChoices max={500}
+            values={categories} onChange={(next) => chooseScope(next, 'category')} fetchPage={pricingScopeCategories}
+            disabled={tariff.locked || selecting || editing || scopeSelecting === 'dosage'} disabledPlaceholder={editing ? saved.categoryName : undefined}
+            onBusyChange={(busy) => scopeLoading('category', busy)} />
         </div>
         <div className="mr-form__field"><label className="mr-form__label" htmlFor="combination-dosage">Dosage</label>
-          <select id="combination-dosage" data-testid="select-pricing-dosage" className="mr-form__control" value={dosage} disabled={disabled || editing}
-            onChange={(e) => { const value = e.target.value; void change(() => setDosage(value), e.target); }}>
-            {DOSAGES.map((value) => <option key={value}>{value}</option>)}</select></div>
+          <PricingMultiSelect id="combination-dosage" label="Dosage" scopeChoices max={10}
+            values={dosages} onChange={(next) => chooseScope(next, 'dosage')} fetchPage={fetchDosages}
+            disabled={tariff.locked || selecting || editing || scopeSelecting === 'category'} disabledPlaceholder={editing ? saved.dosage : undefined}
+            onBusyChange={(busy) => scopeLoading('dosage', busy)} /></div>
         <div className="mr-form__field"><label className="mr-form__label" htmlFor="combination-size">Allergens per rule</label>
           <select id="combination-size" data-testid="select-pricing-rule-size" className="mr-form__control" value={size} disabled={disabled || editing}
             onChange={(e) => { const value = Number(e.target.value); void change(() => setSize(value), e.target); }}>
             {SIZES.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}</select></div>
       </div>
       </section>
-      {tariff.loadError && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="pricing-scope-error">
+       {!editing && <p className="pricing-rules-note">Select one or more categories and dosages. Select all captures current eligible choices only, across every page and regardless of search.
+         A save is limited to 500 categories, 500 eligible allergens and 1,000 resulting rules across all selected dosages.</p>}
+       {!dosages.length && <p role="status">Choose at least one dosage before pricing can be saved.</p>}
+       {tariff.loadError && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="pricing-scope-error">
         <p>{tariff.loadError}</p>
         {!tariff.attempt && category?.status === 'active' && <div className="pricing-entry-secondary-actions">{recoveryActions}</div>}
       </div>}
@@ -238,18 +258,19 @@ export default function PricingPolicyWorkspace({ record }) {
       {!category && <p role="status">Choose a Product Category first. All eligible allergens will be selected by default.</p>}
       {category && category.status !== 'active' && <p role="status">This category is history-only. Choose an active category to add pricing rules.</p>}
       {allCategories && <>
-        <p>Includes every active, nondeleted saved category and its eligible active, nondeleted{' '}
+        <p>Includes only the explicitly selected categories and dosages, and their eligible active, nondeleted{' '}
           {size === 1 ? 'Mix and No Mix individual allergens' : 'Mix allergens'}, excluding the bound Dilution material.
           {size === 1 ? ' Each individual allergen receives its own category-specific singleton rule.'
             : ' Pairs and triples stay within each category; No Mix allergens and allergens from different categories are never combined.'}</p>
-        <p>Search and paging only change the review shown, never this complete scope. Subset selection and per-row custom prices require a single category.</p>
+        <p>{categories.length} selected categories × {dosages.length} selected dosages = {categories.length * dosages.length} category/dosage pairs.
+          Search and paging only change the review shown, never this complete scope. Subset selection and per-row custom prices require one category and one dosage.</p>
         {tariff.page && <div className="pricing-all-category-review" aria-label="Complete category scope">
           <p role="status"><strong>{tariff.page.categories.filter((c) => !c.skipped).length} categories with rules ·{' '}
             {tariff.page.categories.filter((c) => c.skipped).length} skipped · {tariff.page.scopeTotal} total rules</strong></p>
           <ul className="pricing-category-scope-list">{tariff.page.categories.map((c) => <li key={c.categoryId}>
             <strong>{c.categoryName}</strong><span>{c.eligibleMembers} eligible {size === 1 ? 'individual allergens (Mix and No Mix)' : 'Mix allergens'} ·{' '}
               {c.skipped ? size === 1 ? 'Skipped: no eligible individual allergens'
-                : `Skipped: fewer than ${size} eligible Mix allergens` : `${c.ruleCount} rules`}</span>
+                : `Skipped: fewer than ${size} eligible Mix allergens` : `${c.ruleCount / dosages.length} rules per dosage × ${dosages.length} dosages = ${c.ruleCount} rules`}</span>
           </li>)}</ul>
           {!tariff.page.categories.length && <p>No active saved categories. This empty scope cannot be saved.</p>}
         </div>}
@@ -343,7 +364,7 @@ export default function PricingPolicyWorkspace({ record }) {
             const chosen = Object.hasOwn(tariff.draft.edits, row.key);
             const name = row.members.map((m) => m.name).join(' + ');
             return <div key={row.key} className="pricing-chosen-row">
-              {allCategories ? <div className="pricing-chosen-members"><span><strong>{row.categoryName}</strong> · {name}{size === 1 && <> · {row.members[0].mix ? 'Mix' : 'No Mix'}</>}</span></div>
+              {allCategories ? <div className="pricing-chosen-members"><span><strong>{row.categoryName}</strong> · {row.dosage} · {name}{size === 1 && <> · {row.members[0].mix ? 'Mix' : 'No Mix'}</>}</span></div>
                 : <label className="pricing-chosen-members"><input type="checkbox" data-testid={`checkbox-pricing-combination-${row.key}`} checked={chosen} disabled={disabled || tariff.blocked}
                   onChange={(e) => toggleCombination(row.key, e.target.checked, e.target)} /><span>{name}</span></label>}
               {chosen && <label className="pricing-chosen-rate"><span>Total MRP (₹)<span className="pricing-sr-only"> for {name}</span></span>
@@ -371,14 +392,14 @@ export default function PricingPolicyWorkspace({ record }) {
       <div className="pricing-entry-footer">
         {tariff.dirty && <p className="pricing-rules-note" role="status">Unsaved changes</p>}
         <p className="pricing-target-summary" role="status" data-testid="pricing-save-summary">
-          {category ? <>{category.name} · {dosage} · {SIZES[size - 1]} per rule.{' '}
+          {category ? <>{category.name} · {dosageLabel} · {SIZES[size - 1]} per rule.{' '}
             {tariff.attempt ? <strong>{affectedCount} pricing rule{affectedCount === 1 ? '' : 's'} in the frozen submission; {tariff.busy ? 'awaiting result' : 'outcome unknown'}.</strong>
               : tariff.page ? <strong>{affectedCount} pricing rule{affectedCount === 1 ? '' : 's'} {tariff.blocked ? 'selected; reload required before saving' : editing ? 'will receive a new dated price' : 'will be saved'}.</strong>
                 : mode === 'choose' ? `${chosenCount} checked combinations retained; eligible rule count unavailable until choices load.`
                   : 'Rule count unavailable until eligible choices load.'}{' '}
             Effective from: {tariff.draft.effectiveFrom ? formatAdminDate(tariff.draft.effectiveFrom, prefs) || tariff.draft.effectiveFrom : 'not entered'}.
             {mode !== 'choose' && <> {allCategories && size === 1 ? 'Base MRP (₹)' : 'Total MRP (₹)'}: {commonMrp.trim() || 'not entered'}{!editing && ' for each rule'}.</>}
-            {allCategories && <> One-time application to the current eligible catalogue for {dosage} and this date only:{' '}
+            {allCategories && <> One-time application to the selected current categories and dosages for this date only:{' '}
               {size === 1 ? 'each Mix and No Mix individual allergen receives this base MRP in its own category-specific rule. Pair and triple prices are unchanged.'
                 : 'each category-local Mix combination receives this explicit total suborder MRP. Individual base prices and other rule sizes are unchanged.'}{' '}
               Future categories, allergens and other dosages are not automatically priced. Saved orders and current order pricing are unchanged.</>}

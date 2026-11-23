@@ -13,11 +13,33 @@ from app.schemas.combination_pricing import (
     CombinationSavedPage, CombinationSavedRule, CombinationStatusInput,
     CombinationStatusResult, CombinationStatusHistory,
     CombinationSavedGroupPage, CombinationSavedGroupDetails,
+    PricingScopeCategories, CombinationBulkGenerate, CombinationBulkSave,
+    CombinationBulkPage, CombinationBulkResult,
 )
 from app.schemas.immunotherapy_extract import Dosage
 
 router = APIRouter(prefix="/admin/pricing-rules", tags=["IT Pricing Rules"])
 manager = require_permissions("admin.access")
+
+
+@router.get("/combinations/scope-categories", response_model=PricingScopeCategories,
+            operation_id="listPricingScopeCategories")
+def scope_categories(query: str = Query("", max_length=100),
+                     offset: int = Query(0, ge=0, le=1000000), limit: int = Query(100, ge=1, le=100),
+                     actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return combination_pricing.scope_categories(db, actor, query, offset, limit)
+
+
+@router.post("/combinations/bulk-generate", response_model=CombinationBulkPage,
+             operation_id="generateBulkCombinationPricingRows")
+def bulk_generate(body: CombinationBulkGenerate, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return combination_pricing.generate(db, actor, body)
+
+
+@router.post("/combinations/bulk-save", response_model=CombinationBulkResult,
+             operation_id="saveBulkCombinationPricingBatch")
+def bulk_save(body: CombinationBulkSave, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return combination_pricing.save(db, actor, body)
 
 
 @router.get("/combinations/groups", response_model=CombinationSavedGroupPage, operation_id="listSavedCombinationGroups")

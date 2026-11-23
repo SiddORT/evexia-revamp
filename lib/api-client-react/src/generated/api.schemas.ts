@@ -15056,6 +15056,213 @@ export interface FreeKitSettingsWrite {
   mrPeriod: FreeKitSettingsWriteMrPeriod;
 }
 
+export type CombinationBulkGenerateDosagesItem =
+  (typeof CombinationBulkGenerateDosagesItem)[keyof typeof CombinationBulkGenerateDosagesItem];
+
+export const CombinationBulkGenerateDosagesItem = {
+  PD: "PD",
+  DD: "DD",
+  B1: "B1",
+  B2: "B2",
+  B3: "B3",
+  B4: "B4",
+  B5: "B5",
+  B6: "B6",
+  B7: "B7",
+  B8: "B8",
+} as const;
+
+export interface CombinationBulkGenerate {
+  /** @nullable */
+  allergenIds?: null;
+  /** @nullable */
+  categoryId?: null;
+  /**
+   * @minItems 1
+   * @maxItems 500
+   */
+  categoryIds: string[];
+  categoryScope?: "selected";
+  /** @nullable */
+  dosage?: null;
+  /**
+   * @minItems 1
+   * @maxItems 10
+   */
+  dosages: CombinationBulkGenerateDosagesItem[];
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * @minimum 0
+   * @maximum 1000
+   */
+  offset?: number;
+  /** @maxLength 100 */
+  query?: string;
+  /**
+   * @minimum 1
+   * @maximum 3
+   */
+  size: number;
+}
+
+export type CombinationBulkPageDosagesItem =
+  (typeof CombinationBulkPageDosagesItem)[keyof typeof CombinationBulkPageDosagesItem];
+
+export const CombinationBulkPageDosagesItem = {
+  PD: "PD",
+  DD: "DD",
+  B1: "B1",
+  B2: "B2",
+  B3: "B3",
+  B4: "B4",
+  B5: "B5",
+  B6: "B6",
+  B7: "B7",
+  B8: "B8",
+} as const;
+
+export type CombinationBulkPageRowVersions = { [key: string]: number };
+
+export type CombinationBulkRowDosage =
+  (typeof CombinationBulkRowDosage)[keyof typeof CombinationBulkRowDosage];
+
+export const CombinationBulkRowDosage = {
+  PD: "PD",
+  DD: "DD",
+  B1: "B1",
+  B2: "B2",
+  B3: "B3",
+  B4: "B4",
+  B5: "B5",
+  B6: "B6",
+  B7: "B7",
+  B8: "B8",
+} as const;
+
+export interface CombinationBulkRow {
+  categoryId: string;
+  categoryName: string;
+  dosage: CombinationBulkRowDosage;
+  key: string;
+  latest: CombinationRevision | null;
+  members: CombinationMember[];
+}
+
+export interface CombinationBulkPage {
+  categories: CombinationCategoryScope[];
+  categoryId: string | null;
+  categoryIds: string[];
+  categoryScope: "selected";
+  /** @nullable */
+  dosage?: null;
+  dosages: CombinationBulkPageDosagesItem[];
+  eligibilityVersion: string;
+  items: CombinationBulkRow[];
+  limit: number;
+  offset: number;
+  rowVersions: CombinationBulkPageRowVersions;
+  scopeKeys: string[];
+  scopeTotal: number;
+  scopeVersion: string;
+  size: number;
+  total: number;
+}
+
+export type CombinationBulkResultDosagesItem =
+  (typeof CombinationBulkResultDosagesItem)[keyof typeof CombinationBulkResultDosagesItem];
+
+export const CombinationBulkResultDosagesItem = {
+  PD: "PD",
+  DD: "DD",
+  B1: "B1",
+  B2: "B2",
+  B3: "B3",
+  B4: "B4",
+  B5: "B5",
+  B6: "B6",
+  B7: "B7",
+  B8: "B8",
+} as const;
+
+export interface CombinationBulkResult {
+  categoryId: string | null;
+  categoryIds: string[];
+  categoryScope: "selected";
+  /** @nullable */
+  dosage?: null;
+  dosages: CombinationBulkResultDosagesItem[];
+  effectiveFrom: string;
+  eligibilityVersion: string;
+  requestId: string;
+  saved: CombinationRevision[];
+  scopeVersion: string;
+}
+
+export type CombinationBulkSaveDosagesItem =
+  (typeof CombinationBulkSaveDosagesItem)[keyof typeof CombinationBulkSaveDosagesItem];
+
+export const CombinationBulkSaveDosagesItem = {
+  PD: "PD",
+  DD: "DD",
+  B1: "B1",
+  B2: "B2",
+  B3: "B3",
+  B4: "B4",
+  B5: "B5",
+  B6: "B6",
+  B7: "B7",
+  B8: "B8",
+} as const;
+
+export interface CombinationBulkSave {
+  /** @nullable */
+  allergenIds?: null;
+  /** @nullable */
+  categoryId?: null;
+  /**
+   * @minItems 1
+   * @maxItems 500
+   */
+  categoryIds: string[];
+  categoryScope?: "selected";
+  /**
+   * @maxLength 15
+   * @pattern ^(?:0|[1-9][0-9]{0,11})\.[0-9]{2}$
+   */
+  copyRate: string;
+  /** @nullable */
+  dosage?: null;
+  /**
+   * @minItems 1
+   * @maxItems 10
+   */
+  dosages: CombinationBulkSaveDosagesItem[];
+  /** @maxItems 0 */
+  edits?: CombinationEdit[];
+  effectiveFrom: string;
+  /** @pattern ^[a-f0-9]{64}$ */
+  eligibilityVersion: string;
+  idempotencyKey: string;
+  /** @pattern ^[a-f0-9]{64}$ */
+  scopeVersion: string;
+  /**
+   * @minimum 1
+   * @maximum 3
+   */
+  size: number;
+}
+
+export interface PricingScopeCategories {
+  catalogueVersion: string;
+  items: ItPricingReference[];
+  nextOffset: number | null;
+  total: number;
+}
+
 export type ListAllergensParams = {
   /**
    * @maxLength 200
@@ -19031,6 +19238,23 @@ export type MrDoctorPaymentsParams = {
   /**
    * @minimum 0
    * @maximum 20000
+   */
+  offset?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+};
+
+export type ListPricingScopeCategoriesParams = {
+  /**
+   * @maxLength 100
+   */
+  query?: string;
+  /**
+   * @minimum 0
+   * @maximum 1000000
    */
   offset?: number;
   /**

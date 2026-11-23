@@ -30,3 +30,14 @@ JSON base preserves unrelated contracts and avoids this formatting-only failure.
 
 **How to apply:** Pass the original JSON base to the scoped offline exporter
 when recovering; do not include the OpenAPI file in a broad Prettier glob.
+
+Preserve historical pricing request canonicalization when adding opt-in bulk
+contracts, including the old omission/default rules.
+
+**Why:** An unresolved save may be retried after the new code is installed.
+Adding default fields to its canonical body would turn an identical retry into
+a request conflict, preventing recovery of its original atomic outcome.
+
+**How to apply:** Keep new bulk contracts distinct from historical single-scope
+requests, and avoid moving unrelated dedicated generated exports into the main
+generated module during regeneration.

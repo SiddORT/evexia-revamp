@@ -36,8 +36,8 @@ to activate these records in current order quotation or reprice saved orders.
 explicit configuration save for new catalogue members. Do not infer quotation
 activation from approval of the bulk-entry workflow.
 
-All Categories **Individual / 1 allergen** base pricing covers both Mix and
-No Mix saved eligible allergens for one selected dosage/effective date. Base
+Category-scope **Individual / 1 allergen** base pricing covers both Mix and
+No Mix saved eligible allergens for the explicitly selected dosages/effective date. Base
 means an explicitly saved common singleton price, not a global fallback.
 Pair/triple prices remain independent explicit totals for category-local Mix
 members only.
@@ -48,6 +48,16 @@ additive formulas or order-consumer activation.
 
 **How to apply:** Never derive combination totals from individual prices or
 expand a singleton save to other dosages, future records or saved orders.
+
+Pricing entry may select several explicit categories and dosages in one atomic
+common-MRP save. Select all captures current choices across the entire eligible
+category directory, never only the displayed page or search matches.
+
+**Why:** The user requested real multi-scope saving, not cosmetic dropdowns or
+automatic coverage of future catalogue records.
+
+**How to apply:** Preserve exact fixed-scope editing and single-scope subset and
+individual-price entry. Never interpret a saved multi-selection as a wildcard.
 
 The user subsequently approved **using new combination pricing for order
 placement** while removing the old pricing APIs and database structure.

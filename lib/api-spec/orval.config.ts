@@ -35,6 +35,15 @@ const titleTransformer: InputTransformerFn = (config) => {
       delete request.content["application/octet-stream"];
     }
   }
+  // These listing contracts have their own generated modules and curated
+  // package exports. Do not duplicate or relocate them during entry codegen.
+  for (const route of [
+    "/v1/admin/pricing-rules/combinations/groups",
+    "/v1/admin/pricing-rules/combinations/groups/{category_id}/{dosage}",
+  ]) delete config.paths?.[route];
+  for (const name of ["CombinationSavedGroup", "CombinationSavedGroupPage", "CombinationSavedGroupDetails"]) {
+    delete config.components?.schemas?.[name];
+  }
   return config;
 };
 

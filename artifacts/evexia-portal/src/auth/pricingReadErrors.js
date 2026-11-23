@@ -1,10 +1,10 @@
 // Read-only pricing failures. Never use these messages to classify a save:
 // an unconfirmed mutation must keep its original frozen-submission safeguards.
 export function pricingReadMessage(path, { status = 0, reason, code, fields } = {}) {
-  const generating = path === '/combinations/generate';
+  const generating = ['/combinations/generate', '/combinations/bulk-generate'].includes(path);
   const label = generating ? 'Eligible pricing scope'
     : path.startsWith('/combinations/allergens') ? 'Allergen choices'
-      : path === '/combinations/categories' ? 'Category choices' : 'Saved pricing history or rules';
+      : ['/combinations/categories', '/combinations/scope-categories'].includes(path) ? 'Category choices' : 'Saved pricing history or rules';
   const retry = generating ? 'Retry scope loading; your draft and intended scope are retained.'
     : 'Retry loading; your selections and draft are retained.';
   if (status === 401) return 'Your session changed. Your draft is retained; sign in again before retrying.';

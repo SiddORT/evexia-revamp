@@ -41,6 +41,10 @@ import type {
   BrowserActivityBatch,
   ChangePasswordRequest,
   CombinationAllergenPage,
+  CombinationBulkGenerate,
+  CombinationBulkPage,
+  CombinationBulkResult,
+  CombinationBulkSave,
   CombinationCategoryPage,
   CombinationGenerate,
   CombinationHistory,
@@ -335,6 +339,7 @@ import type {
   ListPatientDirectoryParams,
   ListPatientDoctorChoicesParams,
   ListPatientLanguageChoicesParams,
+  ListPricingScopeCategoriesParams,
   ListProductCategoriesParams,
   ListPurchaseOrderActivityParams,
   ListPurchaseOrderFilterOptionsParams,
@@ -499,6 +504,7 @@ import type {
   PatientStatus,
   PortalResolution,
   PostalResponse,
+  PricingScopeCategories,
   PrimaryDomainFields,
   ProductCategoryEdit,
   ProductCategoryFields,
@@ -51944,3 +51950,358 @@ export const useMarkFreeKit = <
 > => {
   return useMutation(getMarkFreeKitMutationOptions(options));
 };
+
+export const getGenerateBulkCombinationPricingRowsUrl = () => {
+  return `/api/v1/admin/pricing-rules/combinations/bulk-generate`;
+};
+
+/**
+ * @summary Bulk Generate
+ */
+export const generateBulkCombinationPricingRows = async (
+  combinationBulkGenerate: CombinationBulkGenerate,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<CombinationBulkPage> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return customFetch<CombinationBulkPage>(
+    getGenerateBulkCombinationPricingRowsUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getHeaders(options?.headers),
+      },
+      body: JSON.stringify(combinationBulkGenerate),
+    },
+  );
+};
+
+export const getGenerateBulkCombinationPricingRowsMutationKey = () =>
+  ["generateBulkCombinationPricingRows"] as const;
+
+export const getGenerateBulkCombinationPricingRowsMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateBulkCombinationPricingRows>>,
+    TError,
+    GenerateBulkCombinationPricingRowsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateBulkCombinationPricingRows>>,
+  TError,
+  GenerateBulkCombinationPricingRowsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getGenerateBulkCombinationPricingRowsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateBulkCombinationPricingRows>>,
+    GenerateBulkCombinationPricingRowsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateBulkCombinationPricingRows(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateBulkCombinationPricingRowsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateBulkCombinationPricingRows>>
+>;
+export type GenerateBulkCombinationPricingRowsMutationBody =
+  BodyType<CombinationBulkGenerate>;
+export type GenerateBulkCombinationPricingRowsMutationError =
+  ErrorType<ErrorEnvelope>;
+export type GenerateBulkCombinationPricingRowsMutationVariables = {
+  data: BodyType<CombinationBulkGenerate>;
+};
+
+/**
+ * @summary Bulk Generate
+ */
+export const useGenerateBulkCombinationPricingRows = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateBulkCombinationPricingRows>>,
+    TError,
+    GenerateBulkCombinationPricingRowsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateBulkCombinationPricingRows>>,
+  TError,
+  GenerateBulkCombinationPricingRowsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getGenerateBulkCombinationPricingRowsMutationOptions(options),
+  );
+};
+
+export const getSaveBulkCombinationPricingBatchUrl = () => {
+  return `/api/v1/admin/pricing-rules/combinations/bulk-save`;
+};
+
+/**
+ * @summary Bulk Save
+ */
+export const saveBulkCombinationPricingBatch = async (
+  combinationBulkSave: CombinationBulkSave,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<CombinationBulkResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return customFetch<CombinationBulkResult>(
+    getSaveBulkCombinationPricingBatchUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getHeaders(options?.headers),
+      },
+      body: JSON.stringify(combinationBulkSave),
+    },
+  );
+};
+
+export const getSaveBulkCombinationPricingBatchMutationKey = () =>
+  ["saveBulkCombinationPricingBatch"] as const;
+
+export const getSaveBulkCombinationPricingBatchMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveBulkCombinationPricingBatch>>,
+    TError,
+    SaveBulkCombinationPricingBatchMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveBulkCombinationPricingBatch>>,
+  TError,
+  SaveBulkCombinationPricingBatchMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveBulkCombinationPricingBatchMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveBulkCombinationPricingBatch>>,
+    SaveBulkCombinationPricingBatchMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return saveBulkCombinationPricingBatch(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveBulkCombinationPricingBatchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveBulkCombinationPricingBatch>>
+>;
+export type SaveBulkCombinationPricingBatchMutationBody =
+  BodyType<CombinationBulkSave>;
+export type SaveBulkCombinationPricingBatchMutationError =
+  ErrorType<ErrorEnvelope>;
+export type SaveBulkCombinationPricingBatchMutationVariables = {
+  data: BodyType<CombinationBulkSave>;
+};
+
+/**
+ * @summary Bulk Save
+ */
+export const useSaveBulkCombinationPricingBatch = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveBulkCombinationPricingBatch>>,
+    TError,
+    SaveBulkCombinationPricingBatchMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveBulkCombinationPricingBatch>>,
+  TError,
+  SaveBulkCombinationPricingBatchMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getSaveBulkCombinationPricingBatchMutationOptions(options),
+  );
+};
+
+export const getListPricingScopeCategoriesUrl = (
+  params?: ListPricingScopeCategoriesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/pricing-rules/combinations/scope-categories?${stringifiedParams}`
+    : `/api/v1/admin/pricing-rules/combinations/scope-categories`;
+};
+
+/**
+ * @summary Scope Categories
+ */
+export const listPricingScopeCategories = async (
+  params?: ListPricingScopeCategoriesParams,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<PricingScopeCategories> => {
+  return customFetch<PricingScopeCategories>(
+    getListPricingScopeCategoriesUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListPricingScopeCategoriesQueryKey = (
+  params?: ListPricingScopeCategoriesParams,
+) => {
+  return [
+    `/api/v1/admin/pricing-rules/combinations/scope-categories`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListPricingScopeCategoriesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPricingScopeCategories>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  params?: ListPricingScopeCategoriesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listPricingScopeCategories>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPricingScopeCategoriesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPricingScopeCategories>>
+  > = ({ signal }) =>
+    listPricingScopeCategories(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPricingScopeCategories>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListPricingScopeCategoriesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPricingScopeCategories>>
+>;
+export type ListPricingScopeCategoriesQueryError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Scope Categories
+ */
+
+export function useListPricingScopeCategories<
+  TData = Awaited<ReturnType<typeof listPricingScopeCategories>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  params?: ListPricingScopeCategoriesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listPricingScopeCategories>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListPricingScopeCategoriesQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

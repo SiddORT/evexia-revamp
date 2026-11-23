@@ -178,6 +178,72 @@ class CombinationCategoryPage(Strict):
     nextOffset: int | None
 
 
+class PricingScopeCategories(CombinationCategoryPage):
+    total: int
+    catalogueVersion: str
+
+
+class CombinationBulkScope(Strict):
+    categoryScope: Literal["selected"] = "selected"
+    categoryId: None = None
+    dosage: None = None
+    allergenIds: None = None
+    categoryIds: list[uuid.UUID] = Field(min_length=1, max_length=MAX_MEMBERS)
+    dosages: list[Dosage] = Field(min_length=1, max_length=10)
+    size: int = Field(strict=True, ge=1, le=3)
+
+    @model_validator(mode="after")
+    def explicit_selection(self):
+        if self.categoryIds != sorted(set(self.categoryIds)):
+            raise ValueError("Categories must be distinct and sorted")
+        if self.dosages != sorted(set(self.dosages)):
+            raise ValueError("Dosages must be distinct and sorted")
+        return self
+
+
+class CombinationBulkGenerate(CombinationBulkScope):
+    query: str = Field(default="", max_length=100)
+    offset: int = Field(default=0, ge=0, le=1000, strict=True)
+    limit: int = Field(default=25, ge=1, le=100, strict=True)
+
+
+class CombinationBulkSave(CombinationBulkScope):
+    eligibilityVersion: str = Field(pattern=r"^[a-f0-9]{64}$")
+    scopeVersion: str = Field(pattern=r"^[a-f0-9]{64}$")
+    effectiveFrom: date
+    copyRate: CombinationMoney
+    edits: list[CombinationEdit] = Field(default_factory=list, max_length=0)
+    idempotencyKey: uuid.UUID
+
+    _money = field_validator("copyRate", mode="before")(exact_money)
+
+    @field_validator("effectiveFrom", mode="before")
+    @classmethod
+    def explicit_date(cls, value):
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+            raise ValueError("Enter an explicit YYYY-MM-DD date")
+        return value
+
+
+class CombinationBulkRow(CombinationRow):
+    dosage: Dosage
+
+
+class CombinationBulkPage(CombinationPage):
+    categoryScope: Literal["selected"]
+    dosage: None = None
+    categoryIds: list[uuid.UUID]
+    dosages: list[Dosage]
+    items: list[CombinationBulkRow]
+
+
+class CombinationBulkResult(CombinationResult):
+    categoryScope: Literal["selected"]
+    dosage: None = None
+    categoryIds: list[uuid.UUID]
+    dosages: list[Dosage]
+
+
 class CombinationStatusEvent(Strict):
     id: uuid.UUID
     status: Literal["active", "inactive"]
