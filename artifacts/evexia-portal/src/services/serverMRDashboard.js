@@ -1,5 +1,5 @@
 import { mrSalesRequest } from '../auth/adminSession.js';
-import { cents, fiscalBounds, ratio } from './serverMRSales.js';
+import { achievementComponentsValid, cents, fiscalBounds, ratio } from './serverMRSales.js';
 
 const KINDS = ['IT', 'Kit', 'SPT', 'Lupin'];
 const STATUSES = ['Pending', 'In process', 'Shipped', 'Delivered', 'Rejected', 'Returned'];
@@ -29,14 +29,14 @@ function validateAchievement(row, year, period) {
   if (!row || row.period !== period || row.dateFrom !== dates[0] || row.dateTo !== dates[1]
     || !['active', 'missing', 'inactive', 'deleted'].includes(row.targetState)
     || (row.targetState === 'active' ? !money(row.target) : row.target !== null)
-    || !money(row.knownSales) || !count(row.total) || row.total > 20000
+    || !achievementComponentsValid(row) || !count(row.total) || row.total > 20000
     || !count(row.unavailableOrders) || row.unavailableOrders > row.total
     || typeof row.complete !== 'boolean' || row.complete !== (row.unavailableOrders === 0)) fail();
   const difference = row.target == null ? null : cents(row.target) - cents(row.knownSales);
   const remaining = row.complete && difference != null ? decimal(difference < 0n ? 0n : difference) : null;
   if (row.remaining !== remaining
     || row.percentage !== (row.complete ? ratio(row.knownSales, row.target) : null)) fail();
-  if (row.total === row.unavailableOrders && row.knownSales !== '0.00') fail();
+  if (row.total === row.unavailableOrders && row.portalSales !== '0.00') fail();
 }
 
 const FINANCIAL_FIELDS = ['totalSales', 'grossSales', 'actualSales', 'dueAmount'];
@@ -103,7 +103,9 @@ export async function getMRDashboard({ year, period = 'all', mrId, signal }) {
     if (row.targetState !== data.annual.targetState) fail();
   });
   const sum = (rows, field) => rows.reduce((v, row) => v + cents(row[field]), 0n);
-  if (sum(data.quarters, 'knownSales') !== cents(data.annual.knownSales)
+  if (['portalSales', 'historicalSales', 'historicalReturns', 'historicalNet', 'knownSales'].some(
+    (field) => sum(data.quarters, field) !== cents(data.annual[field]))
+    || data.annual.hasHistory !== data.quarters.some((row) => row.hasHistory)
     || data.quarters.reduce((s, r) => s + r.total, 0) !== data.annual.total
     || data.quarters.reduce((s, r) => s + r.unavailableOrders, 0) !== data.annual.unavailableOrders
     || (data.annual.target !== null && sum(data.quarters, 'target') !== cents(data.annual.target))) fail();
@@ -114,7 +116,7 @@ export async function getMRDashboard({ year, period = 'all', mrId, signal }) {
   });
   data.quarters.forEach((row, i) => {
     const months = data.monthly.slice(i * 3, i * 3 + 3);
-    if (sum(months, 'knownSales') !== cents(row.knownSales)
+    if (sum(months, 'knownSales') !== cents(row.portalSales)
       || months.reduce((s, m) => s + m.unavailableOrders, 0) !== row.unavailableOrders) fail();
   });
   const selected = period === 'all' ? data.annual : data.quarters[Number(period[1]) - 1];

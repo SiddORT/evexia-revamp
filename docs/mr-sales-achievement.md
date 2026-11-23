@@ -8,6 +8,51 @@ See [Free KIT Order Limits](free-kit-limits.md). Runtime remains unverified.
 
 # MR sales achievement
 
+## Additive quarterly achievement history
+
+Administrators may enter historical Sales and Returns in Sales Target Master
+under existing read/edit permissions. These describe business **not already
+recorded in portal orders**, never replacement targets or replacement sales totals.
+For each selected MR/FY/quarter:
+
+**combined achievement = eligible portal-order achievement + historical Sales − historical Returns.**
+
+For example, ₹1,000 portal achievement + ₹500 history Sales − ₹100 history
+Returns = ₹1,400. Annual totals include each quarter once. Returns may exceed
+Sales; net achievement and percentages may be negative. Amounts remain exact.
+Decorative progress widths are bounded to 0–100, while text/accessibility retain
+signed and above-target percentages. Negative quarterly chart values are
+explicitly labeled rather than drawn as positive or silently shown as zero.
+
+Targets and dashboard Overview/Performance share the same history aggregation.
+Their response components are `portalSales`, `historicalSales`,
+`historicalReturns`, `historicalNet` and combined `knownSales`. `hasHistory`
+indicates a saved pair in the selected period, including explicit zero. No-history
+periods preserve the prior order-derived amounts. A history-only period is not
+described as an empty achievement report: its order section simply has no portal
+orders. Order rows, pagination, counts and per-order contribution percentages
+describe only real portal orders.
+
+Quarterly history is **never allocated to months**. Monthly views explicitly
+exclude it; the quarterly history adjustment is shown separately. Dashboard
+Total/Gross/Actual Sales and Due Amount financial cards remain unchanged, as do
+order eligibility, Free KIT exclusions, KIT Business Parking, settlements,
+invoices, stock, clinical evidence and saved financial snapshots.
+
+History cannot make unreadable portal contributions complete. Known combined
+figures remain marked incomplete, with no definitive percentage or remaining
+balance. Missing/inactive/deleted/zero targets keep their existing availability
+semantics. History has independent MR/FY ownership and survives target deletion;
+financial-year choices include the authenticated MR's saved history years.
+Reports remain MR-self only with identity revalidation and no caller-selected MR.
+
+Regression commands (private disposable PostgreSQL/listeners, no live writes):
+
+```sh
+sh scripts/test-api-foundation.sh tests/test_achievement_history.py tests/test_achievement_history_migration.py
+sh scripts/run-authenticated-previews.sh artifacts/evexia-portal/tests/quarterly-achievement-history.preview.spec.mjs
+```
+
 ## KIT achievement authority
 
 Eligible KIT orders now contribute **saved Business Parking directly**, with no
@@ -30,8 +75,9 @@ achievement basis for KIT only, not historical snapshot meanings.
 ## Approved read-only scope
 
 MR Dashboard and Targets now consume MR-self reporting, separate from Admin Sales
-Target CRUD, demo Payments/activity, settlements and eligibility. No new grants,
-schema changes, target-setting UI, exports or order mutations are introduced.
+Target CRUD, demo Payments/activity, settlements and eligibility. MR reporting
+remains read-only: the separate administrative quarterly history extension above
+does not add MR grants, target-setting UI, exports or order mutations.
 The user confirmed that **approved orders**, not placed or delivered-only orders,
 count toward achievement.
 

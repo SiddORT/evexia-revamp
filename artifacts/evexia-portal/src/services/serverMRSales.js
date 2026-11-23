@@ -3,6 +3,7 @@ import { mrSalesRequest } from '../auth/adminSession.js';
 // Totals can exceed both per-order and per-quarter limits. Never use Number
 // for currency, ratios or displayed percentages.
 const MONEY = /^(0|[1-9]\d{0,29})\.\d{2}$/;
+const SIGNED_MONEY = /^-?(0|[1-9]\d{0,29})\.\d{2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const KEY = new RegExp(`^(IT|Kit|SPT|Lupin):${UUID}$`, 'i');
@@ -10,13 +11,30 @@ const validCount = (v) => Number.isSafeInteger(v) && v >= 0;
 const fail = () => { throw new Error('The sales response could not be confirmed. Retry; no estimated achievement is shown.'); };
 export const cents = (value) => BigInt(value.replace('.', ''));
 const decimal = (value) => `${value / 100n}.${String(value % 100n).padStart(2, '0')}`;
-export const ratio = (amount, target) => target == null || cents(target) === 0n ? null
-  : decimal((cents(amount) * 10000n + cents(target) / 2n) / cents(target));
+export const ratio = (amount, target) => {
+  if (target == null || cents(target) === 0n) return null;
+  const value = cents(amount), divisor = cents(target), negative = value < 0n;
+  const magnitude = negative ? -value : value;
+  // Match server ROUND_HALF_UP, including a negative percentage rounding to -0.00.
+  return `${negative ? '-' : ''}${decimal((magnitude * 10000n + divisor / 2n) / divisor)}`;
+};
+export function achievementComponentsValid(row) {
+  if (!row || typeof row.hasHistory !== 'boolean'
+    || ['portalSales', 'historicalSales', 'historicalReturns'].some((key) =>
+      typeof row[key] !== 'string' || !MONEY.test(row[key]))
+    || ['historicalNet', 'knownSales'].some((key) =>
+      typeof row[key] !== 'string' || !SIGNED_MONEY.test(row[key]))) return false;
+  const sales = cents(row.historicalSales), returns = cents(row.historicalReturns);
+  return cents(row.historicalNet) === sales - returns
+    && cents(row.knownSales) === cents(row.portalSales) + sales - returns
+    && (row.hasHistory || (sales === 0n && returns === 0n));
+}
 export const salesMoney = (value) => {
   if (value == null) return 'Unavailable';
-  const [whole, fraction] = value.split('.');
+  const negative = value.startsWith('-');
+  const [whole, fraction] = (negative ? value.slice(1) : value).split('.');
   const tail = whole.slice(-3), head = whole.slice(0, -3);
-  return `₹${head ? `${head.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},` : ''}${tail}.${fraction}`;
+  return `${negative ? '-' : ''}₹${head ? `${head.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},` : ''}${tail}.${fraction}`;
 };
 export function fiscalBounds(year, period) {
   const y = String(year).padStart(4, '0'), next = String(year + 1).padStart(4, '0');
@@ -32,9 +50,10 @@ export async function getMRSales({ year, period, offset, limit, mrId, signal }) 
     || !Array.isArray(page.items) || page.items.length !== Math.min(limit, Math.max(0, page.total - offset))
     || !['active', 'missing', 'inactive', 'deleted'].includes(page.targetState)
     || (page.targetState === 'active' ? typeof page.target !== 'string' || !MONEY.test(page.target) : page.target !== null)
-    || typeof page.knownSales !== 'string' || !MONEY.test(page.knownSales) || typeof page.complete !== 'boolean'
+    || !achievementComponentsValid(page) || typeof page.complete !== 'boolean'
     || !validCount(page.unavailableOrders) || page.unavailableOrders > page.total
     || page.complete !== (page.unavailableOrders === 0)) fail();
+  if (page.total === page.unavailableOrders && cents(page.portalSales) !== 0n) fail();
   const dates = fiscalBounds(page.startYear, period);
   if (page.dateFrom !== dates[0] || page.dateTo !== dates[1]) fail();
   const expectedPercentage = page.complete ? ratio(page.knownSales, page.target) : null;

@@ -19,6 +19,43 @@ async function setup(handler) {
 const reply = (body, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status });
 const payload = { access_token: 'synthetic-memory-token', expires_in: 900, user };
 
+test('quarterly history transport uses existing read/edit grants and never replays an unknown save', async () => {
+  const id = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
+  for (const grants of [[], ['sales_target.view'], ['sales_target.edit']]) {
+    const identity = { ...user, id: 'synthetic-history-staff', identity_kind: 'staff',
+      system_role: null, permissions: ['workspace.access', ...grants] };
+    let writes = 0;
+    let unknown = false;
+    const api = await setup(async (url, options) => {
+      if (url.includes('/admin/sales-targets/')) {
+        assert.ok(url.endsWith(`/${id}/history?`));
+        assert.equal(options.cache, 'no-store');
+        if (options.method === 'POST') {
+          writes++;
+          if (unknown) throw new Error('synthetic lost response');
+          return reply({ version: 1 });
+        }
+        return reply({ version: 0 });
+      }
+      return reply(url.endsWith('/me') ? identity : { ...payload, user: identity });
+    });
+    await api.loginAdmin('synthetic@example.test', 'synthetic-password', false);
+    if (!grants.length) await assert.rejects(api.salesTargetRequest(`/${id}/history`), (e) => e.status === 403);
+    else assert.equal((await api.salesTargetRequest(`/${id}/history`)).version, 0);
+    if (!grants.includes('sales_target.edit')) {
+      await assert.rejects(api.salesTargetRequest(`/${id}/history`, { body: { expected_version: 0 } }), (e) => e.status === 403);
+      assert.equal(writes, 0);
+    } else {
+      await api.salesTargetRequest(`/${id}/history`, { body: { expected_version: 0 } });
+      unknown = true;
+      await assert.rejects(api.salesTargetRequest(`/${id}/history`, { body: { expected_version: 1 } }), (e) => e.ambiguous);
+      assert.equal(writes, 2);
+    }
+    await assert.rejects(api.salesTargetRequest(`/${id}/history`, { params: { mrId: id } }), /Unsupported/);
+    await api.logoutAdmin();
+  }
+});
+
 test('Role URL transport is Super Admin only, versioned and never replays uncertain writes', async () => {
   const calls = [];
   const id = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';

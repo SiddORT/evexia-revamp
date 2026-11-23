@@ -7,6 +7,114 @@
  */
 import * as zod from "zod";
 
+export const listSalesTargetsResponseItemsItemHasHistoryDefault = false;
+
+export const createSalesTargetResponseHasHistoryDefault = false;
+
+export const getSalesTargetResponseHasHistoryDefault = false;
+
+export const deleteSalesTargetResponseHasHistoryDefault = false;
+
+export const editSalesTargetResponseHasHistoryDefault = false;
+
+export const setSalesTargetStatusResponseHasHistoryDefault = false;
+
+export const saveSalesTargetHistoryBodyExpectedVersionMin = 0;
+
+export const saveSalesTargetHistoryBodyStartYearMax = 9998;
+
+export const GetSalesTargetHistoryParams = zod.object({
+  target_id: zod.coerce.string().uuid(),
+});
+
+export const GetSalesTargetHistoryResponse = zod.object({
+  mrId: zod.string().uuid(),
+  quarters: zod.object({
+    q1: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q2: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q3: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q4: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+  }),
+  startYear: zod.number().int(),
+  updatedAt: zod.union([zod.coerce.date(), zod.null()]),
+  updatedBy: zod.union([zod.string(), zod.null()]),
+  version: zod.number().int(),
+});
+
+export const SaveSalesTargetHistoryParams = zod.object({
+  target_id: zod.coerce.string().uuid(),
+});
+
+export const SaveSalesTargetHistoryBody = zod.object({
+  expected_version: zod
+    .number()
+    .int()
+    .min(saveSalesTargetHistoryBodyExpectedVersionMin),
+  mrId: zod.string().uuid(),
+  quarters: zod.object({
+    q1: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q2: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q3: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q4: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+  }),
+  request_id: zod.string().uuid(),
+  startYear: zod
+    .number()
+    .int()
+    .min(1)
+    .max(saveSalesTargetHistoryBodyStartYearMax),
+});
+
+export const SaveSalesTargetHistoryResponse = zod.object({
+  mrId: zod.string().uuid(),
+  quarters: zod.object({
+    q1: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q2: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q3: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q4: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+  }),
+  startYear: zod.number().int(),
+  updatedAt: zod.union([zod.coerce.date(), zod.null()]),
+  updatedBy: zod.union([zod.string(), zod.null()]),
+  version: zod.number().int(),
+});
+
 export const listAllergensQueryQueryMax = 200;
 export const listAllergensQueryMinPriceOneMax = 64;
 export const listAllergensQueryMaxPriceOneMax = 64;
@@ -42107,6 +42215,9 @@ export const ListSalesTargetsResponse = zod.object({
         .int()
         .min(listSalesTargetsResponseItemsItemEndYearMin)
         .max(listSalesTargetsResponseItemsItemEndYearMax),
+      hasHistory: zod
+        .boolean()
+        .default(listSalesTargetsResponseItemsItemHasHistoryDefault),
       headquarterId: zod.union([zod.string().uuid(), zod.null()]),
       headquarterName: zod.string(),
       id: zod.string().uuid(),
@@ -42187,6 +42298,7 @@ export const CreateSalesTargetResponse = zod.object({
     .int()
     .min(createSalesTargetResponseEndYearMin)
     .max(createSalesTargetResponseEndYearMax),
+  hasHistory: zod.boolean().default(createSalesTargetResponseHasHistoryDefault),
   headquarterId: zod.union([zod.string().uuid(), zod.null()]),
   headquarterName: zod.string(),
   id: zod.string().uuid(),
@@ -42428,6 +42540,7 @@ export const GetSalesTargetResponse = zod.object({
     .int()
     .min(getSalesTargetResponseEndYearMin)
     .max(getSalesTargetResponseEndYearMax),
+  hasHistory: zod.boolean().default(getSalesTargetResponseHasHistoryDefault),
   headquarterId: zod.union([zod.string().uuid(), zod.null()]),
   headquarterName: zod.string(),
   id: zod.string().uuid(),
@@ -42472,6 +42585,7 @@ export const DeleteSalesTargetResponse = zod.object({
     .int()
     .min(deleteSalesTargetResponseEndYearMin)
     .max(deleteSalesTargetResponseEndYearMax),
+  hasHistory: zod.boolean().default(deleteSalesTargetResponseHasHistoryDefault),
   headquarterId: zod.union([zod.string().uuid(), zod.null()]),
   headquarterName: zod.string(),
   id: zod.string().uuid(),
@@ -42536,6 +42650,7 @@ export const EditSalesTargetResponse = zod.object({
     .int()
     .min(editSalesTargetResponseEndYearMin)
     .max(editSalesTargetResponseEndYearMax),
+  hasHistory: zod.boolean().default(editSalesTargetResponseHasHistoryDefault),
   headquarterId: zod.union([zod.string().uuid(), zod.null()]),
   headquarterName: zod.string(),
   id: zod.string().uuid(),
@@ -42581,6 +42696,9 @@ export const SetSalesTargetStatusResponse = zod.object({
     .int()
     .min(setSalesTargetStatusResponseEndYearMin)
     .max(setSalesTargetStatusResponseEndYearMax),
+  hasHistory: zod
+    .boolean()
+    .default(setSalesTargetStatusResponseHasHistoryDefault),
   headquarterId: zod.union([zod.string().uuid(), zod.null()]),
   headquarterName: zod.string(),
   id: zod.string().uuid(),
@@ -51714,6 +51832,10 @@ export const MrSalesAchievementResponse = zod.object({
   currentYear: zod.number().int(),
   dateFrom: zod.string(),
   dateTo: zod.string(),
+  hasHistory: zod.boolean(),
+  historicalNet: zod.string(),
+  historicalReturns: zod.string(),
+  historicalSales: zod.string(),
   items: zod.array(
     zod.object({
       amount: zod.union([zod.string(), zod.null()]),
@@ -51734,6 +51856,7 @@ export const MrSalesAchievementResponse = zod.object({
   offset: zod.number().int(),
   percentage: zod.union([zod.string(), zod.null()]),
   period: zod.enum(["all", "Q1", "Q2", "Q3", "Q4"]),
+  portalSales: zod.string(),
   remaining: zod.union([zod.string(), zod.null()]),
   startYear: zod.number().int(),
   target: zod.union([zod.string(), zod.null()]),
@@ -54422,9 +54545,14 @@ export const MrDashboardResponse = zod.object({
     complete: zod.boolean(),
     dateFrom: zod.string(),
     dateTo: zod.string(),
+    hasHistory: zod.boolean(),
+    historicalNet: zod.string(),
+    historicalReturns: zod.string(),
+    historicalSales: zod.string(),
     knownSales: zod.string(),
     percentage: zod.union([zod.string(), zod.null()]),
     period: zod.enum(["all", "Q1", "Q2", "Q3", "Q4"]),
+    portalSales: zod.string(),
     remaining: zod.union([zod.string(), zod.null()]),
     target: zod.union([zod.string(), zod.null()]),
     targetState: zod.enum(["active", "missing", "inactive", "deleted"]),
@@ -54512,9 +54640,14 @@ export const MrDashboardResponse = zod.object({
       complete: zod.boolean(),
       dateFrom: zod.string(),
       dateTo: zod.string(),
+      hasHistory: zod.boolean(),
+      historicalNet: zod.string(),
+      historicalReturns: zod.string(),
+      historicalSales: zod.string(),
       knownSales: zod.string(),
       percentage: zod.union([zod.string(), zod.null()]),
       period: zod.enum(["all", "Q1", "Q2", "Q3", "Q4"]),
+      portalSales: zod.string(),
       remaining: zod.union([zod.string(), zod.null()]),
       target: zod.union([zod.string(), zod.null()]),
       targetState: zod.enum(["active", "missing", "inactive", "deleted"]),

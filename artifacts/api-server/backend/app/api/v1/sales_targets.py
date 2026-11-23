@@ -2,7 +2,7 @@ import uuid
 from typing import Literal
 from fastapi import APIRouter, Depends, Header, Query, Request
 from sqlalchemy.orm import Session
-from app.api.deps import master_router
+from app.api.deps import master_router, require_master
 from app.api.v1.vendors import BINARY_RESPONSES, UPLOAD, release
 from app.api.v1.vendors import read_file as read_vendor_file
 from app.db.session import get_db
@@ -16,6 +16,20 @@ from app.services.downloads import server_record
 
 router = APIRouter(prefix="/admin/sales-targets", tags=["Sales Target Master"])
 manager = master_router("sales_target")
+
+from app.schemas.sales_targets import AchievementHistoryInput, AchievementHistoryResponse
+from app.services import achievement_history
+
+
+@router.get("/{target_id}/history", response_model=AchievementHistoryResponse, operation_id="getSalesTargetHistory")
+def history(target_id: uuid.UUID, actor: Identity = Depends(require_master("sales_target")), db: Session = Depends(get_db)):
+    return achievement_history.read(db, actor, target_id)
+
+
+@router.post("/{target_id}/history", response_model=AchievementHistoryResponse, operation_id="saveSalesTargetHistory")
+def save_history(target_id: uuid.UUID, body: AchievementHistoryInput,
+                 actor: Identity = Depends(require_master("sales_target", "edit")), db: Session = Depends(get_db)):
+    return achievement_history.save(db, actor, target_id, body)
 
 
 def filters(query: str = Query("", max_length=100), status: Literal["all", "active", "inactive"] = "all",

@@ -670,6 +670,216 @@ import type {
 import { customFetch } from "../custom-fetch";
 import type { ErrorType, BodyType } from "../custom-fetch";
 
+import type {
+  AchievementHistoryInput,
+  AchievementHistoryResponse,
+} from "./api.schemas";
+
+export const getGetSalesTargetHistoryUrl = (targetId: string) => {
+  return `/api/v1/admin/sales-targets/${targetId}/history`;
+};
+
+export const getSalesTargetHistory = async (
+  targetId: string,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<AchievementHistoryResponse> => {
+  return customFetch<AchievementHistoryResponse>(
+    getGetSalesTargetHistoryUrl(targetId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetSalesTargetHistoryQueryKey = (targetId: string) => {
+  return [`/api/v1/admin/sales-targets/${targetId}/history`] as const;
+};
+
+export const getGetSalesTargetHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSalesTargetHistory>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  targetId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSalesTargetHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetSalesTargetHistoryQueryKey(targetId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getSalesTargetHistory>>
+  > = ({ signal }) =>
+    getSalesTargetHistory(targetId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: targetId !== null && targetId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSalesTargetHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSalesTargetHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSalesTargetHistory>>
+>;
+
+export type GetSalesTargetHistoryQueryError = ErrorType<ErrorEnvelope>;
+
+export function useGetSalesTargetHistory<
+  TData = Awaited<ReturnType<typeof getSalesTargetHistory>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  targetId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSalesTargetHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSalesTargetHistoryQueryOptions(targetId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSaveSalesTargetHistoryUrl = (targetId: string) => {
+  return `/api/v1/admin/sales-targets/${targetId}/history`;
+};
+
+export const saveSalesTargetHistory = async (
+  targetId: string,
+  achievementHistoryInput: AchievementHistoryInput,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<AchievementHistoryResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return customFetch<AchievementHistoryResponse>(
+    getSaveSalesTargetHistoryUrl(targetId),
+    {
+      ...options,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getHeaders(options?.headers),
+      },
+      body: JSON.stringify(achievementHistoryInput),
+    },
+  );
+};
+
+export const getSaveSalesTargetHistoryMutationKey = () =>
+  ["saveSalesTargetHistory"] as const;
+
+export const getSaveSalesTargetHistoryMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveSalesTargetHistory>>,
+    TError,
+    SaveSalesTargetHistoryMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveSalesTargetHistory>>,
+  TError,
+  SaveSalesTargetHistoryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveSalesTargetHistoryMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveSalesTargetHistory>>,
+    SaveSalesTargetHistoryMutationVariables
+  > = (props) => {
+    const { targetId, data } = props ?? {};
+
+    return saveSalesTargetHistory(targetId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveSalesTargetHistoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveSalesTargetHistory>>
+>;
+
+export type SaveSalesTargetHistoryMutationBody =
+  BodyType<AchievementHistoryInput>;
+
+export type SaveSalesTargetHistoryMutationError = ErrorType<ErrorEnvelope>;
+
+export type SaveSalesTargetHistoryMutationVariables = {
+  targetId: string;
+  data: BodyType<AchievementHistoryInput>;
+};
+
+export const useSaveSalesTargetHistory = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveSalesTargetHistory>>,
+    TError,
+    SaveSalesTargetHistoryMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveSalesTargetHistory>>,
+  TError,
+  SaveSalesTargetHistoryMutationVariables,
+  TContext
+> => {
+  return useMutation(getSaveSalesTargetHistoryMutationOptions(options));
+};
+
 type AwaitedInput<T> = PromiseLike<T> | T;
 
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;

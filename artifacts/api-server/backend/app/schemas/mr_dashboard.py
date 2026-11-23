@@ -16,6 +16,11 @@ class MRDashboardCount(BaseModel):
 
 
 class MRDashboardAchievement(BaseModel):
+    portalSales: str
+    historicalSales: str
+    historicalReturns: str
+    historicalNet: str
+    hasHistory: bool
     period: Literal["all", "Q1", "Q2", "Q3", "Q4"]
     dateFrom: str
     dateTo: str

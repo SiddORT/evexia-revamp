@@ -780,6 +780,9 @@ function masterAllowed(user, resource, path, writing, params = {}) {
     (!writing && (['/mapping', '/mapping/references'].includes(path) || /^\/[0-9a-f-]{36}\/assignment-history$/.test(path)))
     || (writing && /^\/[0-9a-f-]{36}\/area$/.test(path))
   )) return writing ? hasMasterPermission(user, 'doctor', 'edit') : canViewMaster(user, 'doctor');
+  if (resource === 'sales-targets' && /^\/[0-9a-f-]{36}\/history$/.test(path)) {
+    return writing ? hasMasterPermission(user, 'sales_target', 'edit') : canViewMaster(user, 'sales_target');
+  }
   const need = path === '' ? (writing ? 'add' : null)
     : /^\/[0-9a-f-]{36}$/.test(path) ? null
     : /\/(?:edit|status|contact)$/.test(path) || path === '/bulk' ? 'edit'
@@ -824,7 +827,9 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
     (!body && (['/mapping', '/mapping/references'].includes(path) || /^\/[0-9a-f-]{36}\/assignment-history$/.test(path)))
     || (body !== undefined && /^\/[0-9a-f-]{36}\/area$/.test(path))
   );
-  if (!route.test(path) && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !(resource === 'patients' && path === '/language-choices' && body === undefined && file === undefined)
+  const salesTargetHistory = resource === 'sales-targets' && /^\/[0-9a-f-]{36}\/history$/.test(path)
+    && file === undefined && !download && Object.keys(params).length === 0;
+  if (!route.test(path) && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !(resource === 'patients' && path === '/language-choices' && body === undefined && file === undefined)
       && !(resource === 'doctors' && /^\/[0-9a-f-]{36}\/orders$/.test(path) && body === undefined && file === undefined && !download)
       && !(resource === 'headquarters' && path === '/zone-choices' && body === undefined && file === undefined)
       && !(resource === 'storage-locations' && /^\/postal\/[1-9][0-9]{5}$/.test(path))
@@ -870,7 +875,7 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
   });
   let response;
   try {
-    languageWriteDispatched = ['languages', 'hsn', 'doctors'].includes(resource) && writing && path !== '/import/review';
+    languageWriteDispatched = (['languages', 'hsn', 'doctors'].includes(resource) || salesTargetHistory) && writing && path !== '/import/review';
     response = await load();
     languageWriteRejected = response.status >= 400 && response.status < 500;
     if (response.status === 401) {

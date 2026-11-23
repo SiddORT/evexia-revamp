@@ -1,5 +1,9 @@
 export * from "./generated/api";
-export * from "./mr-dashboard-generated/dashboard";
+export * from "./generated/types/achievementHistoryInput";
+export * from "./generated/types/achievementHistoryQuarter";
+export * from "./generated/types/achievementHistoryQuarters";
+export * from "./generated/types/achievementHistoryResponse";
+// Dashboard validators are included in the canonical generated API above.
 export * from "./pricing-groups-generated/groups";
 export * from "./generated/types/creditInput";
 export * from "./generated/types/creditPage";

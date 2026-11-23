@@ -5,6 +5,40 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
+export interface AchievementHistoryQuarter {
+  returns: string | null;
+  sales: string | null;
+}
+
+export interface AchievementHistoryQuarters {
+  q1: AchievementHistoryQuarter;
+  q2: AchievementHistoryQuarter;
+  q3: AchievementHistoryQuarter;
+  q4: AchievementHistoryQuarter;
+}
+
+export interface AchievementHistoryInput {
+  /** @minimum 0 */
+  expected_version: number;
+  mrId: string;
+  quarters: AchievementHistoryQuarters;
+  request_id: string;
+  /**
+   * @minimum 1
+   * @maximum 9998
+   */
+  startYear: number;
+}
+
+export interface AchievementHistoryResponse {
+  mrId: string;
+  quarters: AchievementHistoryQuarters;
+  startYear: number;
+  updatedAt: string | null;
+  updatedBy: string | null;
+  version: number;
+}
+
 export interface LedgerLocation {
   id: string;
   name: string;
@@ -7430,6 +7464,10 @@ export interface MRSalesReport {
   currentYear: number;
   dateFrom: string;
   dateTo: string;
+  hasHistory: boolean;
+  historicalNet: string;
+  historicalReturns: string;
+  historicalSales: string;
   items: MRSalesOrder[];
   knownSales: string;
   limit: number;
@@ -7437,6 +7475,7 @@ export interface MRSalesReport {
   offset: number;
   percentage: string | null;
   period: MRSalesReportPeriod;
+  portalSales: string;
   remaining: string | null;
   startYear: number;
   target: string | null;
@@ -11323,6 +11362,7 @@ export interface SalesTargetResponse {
    * @maximum 9999
    */
   endYear: number;
+  hasHistory?: boolean;
   headquarterId: string | null;
   headquarterName: string;
   id: string;
@@ -14784,9 +14824,14 @@ export interface MRDashboardAchievement {
   complete: boolean;
   dateFrom: string;
   dateTo: string;
+  hasHistory: boolean;
+  historicalNet: string;
+  historicalReturns: string;
+  historicalSales: string;
   knownSales: string;
   percentage: string | null;
   period: MRDashboardAchievementPeriod;
+  portalSales: string;
   remaining: string | null;
   target: string | null;
   targetState: MRDashboardAchievementTargetState;

@@ -134,3 +134,36 @@
 .admin-target-form__total, .admin-target-dialog .admin-feedback, .admin-target-dialog .admin-dialog__actions { grid-column: 1 / -1; }
 @media (max-width: 900px) { .admin-target-form__fields { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (max-width: 650px) { .admin-target-form__fields { grid-template-columns: minmax(0,1fr); } }
+
+/* Quarterly sales history */
+.admin-history-dialog .admin-dialog__body { display: grid; gap: 14px; }
+.admin-history-form { display: grid; gap: 14px; }
+.admin-history-identity { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.admin-history-identity div { display: grid; gap: 2px; }
+.admin-history-identity dt { color: var(--ink-soft); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+.admin-history-identity dd { margin: 0; color: var(--ink); font-weight: 700; }
+.admin-history-warning { margin: 0; padding: 10px 12px; border-left: 3px solid var(--admin-focus, currentColor); background: var(--surface); color: var(--ink); font-size: 13px; line-height: 1.5; }
+.admin-history-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.admin-history-table th, .admin-history-table td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.admin-history-table thead th { color: var(--ink-soft); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.admin-history-table tbody th small { display: block; color: var(--muted); font-weight: 400; }
+.admin-history-table .num { text-align: right; }
+.admin-history-table input { width: 100%; min-width: 0; }
+.admin-history-table tfoot th, .admin-history-table tfoot td { font-weight: 700; border-bottom: 0; }
+.admin-history-net--negative { color: var(--danger, #a3352b); }
+.admin-history-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+@media (max-width: 650px) {
+  .admin-history-table thead { display: none; }
+  .admin-history-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .admin-history-table th, .admin-history-table td { border: 0; padding: 2px 0; }
+  .admin-history-table tbody th, .admin-history-table tfoot th { grid-column: 1 / -1; }
+  .admin-history-table td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-soft); font-size: 10px; text-transform: uppercase; }
+}
+
+/* MR achievement component breakdown (portal + quarterly history net) */
+.mrw-breakdown { display: grid; gap: 8px; }
+.mrw-breakdown__dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 14px; margin: 0; }
+.mrw-breakdown__dl div { display: grid; gap: 2px; }
+.mrw-breakdown__dl dt { font-size: 11px; opacity: .75; }
+.mrw-breakdown__dl dd { margin: 0; font-variant-numeric: tabular-nums; }
+.mrw-breakdown--compact .mrw-breakdown__dl { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 12px; }

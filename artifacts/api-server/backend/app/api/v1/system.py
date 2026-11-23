@@ -32,6 +32,8 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
+        if SCHEMA_REVISION == "0116_achievement_history":
+            accepted.append(["0117_history_staged_merge"])
         if SCHEMA_REVISION == "0114_free_kit_limits":
             accepted.append(["0115_free_kit_staged_merge"])
         if SCHEMA_REVISION == "0041_location_geography":
@@ -72,6 +74,10 @@ def readiness(db: Session = Depends(get_db)):
         # Catalogue-only successor inherits every predecessor readiness probe.
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
+        if revisions in (["0116_achievement_history"], ["0117_history_staged_merge"]):
+            from app.services.achievement_history import ready as history_ready
+            history_ready(db)
+            revisions = ["0115_free_kit_staged_merge"] if revisions == ["0117_history_staged_merge"] else ["0114_free_kit_limits"]
         if revisions in (["0114_free_kit_limits"], ["0115_free_kit_staged_merge"]):
             from app.services.free_kits import ready as free_kits_ready
             free_kits_ready(db)

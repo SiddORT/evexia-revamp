@@ -18,3 +18,17 @@ export const sampleSalesTargets = (format, signal) => salesTargetRequest('/sampl
 export function downloadSalesTargetFile(blob, format, sample = false) {
   downloadServerBlob(blob, `evexia-sales-target-${sample ? 'template' : 'master'}.${format}`);
 }
+
+// Quarterly pre-portal history. Keyed by MR + financial start year on the
+// server; survives target deletion and is not moved by target edits.
+export const getSalesTargetHistory = (id, signal) => salesTargetRequest(`/${id}/history`, { signal });
+// Body is sent exactly as given so an uncertain retry reuses the same request_id.
+export const saveSalesTargetHistory = (id, body) => salesTargetRequest(`/${id}/history`, { body });
+export const SALES_HISTORY_EVENT = 'evexia:sales-history-change';
+export function announceSalesHistoryChange() {
+  window.dispatchEvent(new CustomEvent(SALES_HISTORY_EVENT));
+  if (typeof window.BroadcastChannel === 'function') { const c = new window.BroadcastChannel('evexia-sales-history'); c.postMessage({ type: 'changed' }); c.close(); }
+  // Same-tab and cross-tab readers already refresh on the saved-order mechanisms.
+  window.dispatchEvent(new CustomEvent('evexia:saved-order-change'));
+  if (typeof window.BroadcastChannel === 'function') { const c = new window.BroadcastChannel('evexia-order-refresh'); c.postMessage({ type: 'sales-history' }); c.close(); }
+}

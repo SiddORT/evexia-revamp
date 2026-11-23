@@ -16,7 +16,8 @@ test('private database is forced before initialization, empty and graph checked'
   for (const guard of ['url.database != "evexia_auth_preview_test"',
     'url.host not in (None, "")', 'url.query.get("host") != str(socket)',
     'not socket.is_dir()', 'socket.is_symlink()', 'get_table_names()',
-    'get_heads() != [SCHEMA_REVISION]']) {
+    'get_heads()', 'if heads != [SCHEMA_REVISION] and not history_pair:',
+    'SCHEMA_REVISION == "0116_achievement_history" and heads == ["0117_history_staged_merge"]']) {
     assert.ok(source.includes(guard), guard);
   }
   assert.ok(source.indexOf('get_table_names()') < source.indexOf('command.upgrade'));

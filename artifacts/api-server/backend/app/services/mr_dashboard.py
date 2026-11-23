@@ -146,14 +146,17 @@ def report(db, actor, start_year=None, period="all"):
             target = (target_row.annual_target if name == "all" else getattr(target_row, name.lower())) \
                 if target_state == "active" else None
             a, b = mr_sales.bounds(year, name)
+            components = mr_sales.achievement_history.components(history, name, known)
+            combined = Decimal(components["knownSales"])
             return dict(period=name, dateFrom=a.isoformat(), dateTo=b.isoformat(),
                         targetState=target_state, target=fmt(target) if target is not None else None,
-                        knownSales=fmt(known), complete=unavailable == 0, unavailableOrders=unavailable,
+                        **components, complete=unavailable == 0, unavailableOrders=unavailable,
                         total=sum(row["total"] for row in selected),
-                        remaining=fmt(max(mr_sales.ZERO, target - known))
+                        remaining=fmt(max(mr_sales.ZERO, target - combined))
                         if unavailable == 0 and target is not None else None,
-                        percentage=mr_sales.percentage(known, target) if unavailable == 0 else None)
+                        percentage=mr_sales.percentage(combined, target) if unavailable == 0 else None)
 
+        history = mr_sales.achievement_history.latest(db, mr_id, year)
         from app.services.mr_dashboard_financials import financial_cards
         financial = financial_cards(db, mr_id, start, end)
         return dict(mrId=str(mr_id), startYear=year, currentYear=mr_sales.current_year(), period=period,

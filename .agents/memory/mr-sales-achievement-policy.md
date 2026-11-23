@@ -26,3 +26,16 @@ while preserving historical encrypted contribution snapshots and non-KIT rules.
 Parking contributes ₹900 despite invoice discounts, active credits, receipts or
 verification. Shared dashboard card formulas have a separate narrow approval:
 see [shared financial policy](mr-shared-financial-policy.md).
+
+Historical quarterly Sales and Returns are additive actuals for business not
+already represented by portal orders: eligible portal achievement + historical
+Sales − historical Returns. They are not replacement quarterly totals. Negative
+net achievement is valid. History belongs to the saved MR/FY independently of
+mutable target budgets and must survive target deletion/recreation.
+
+**Why:** The user explicitly confirmed the additive formula and independent
+ownership, excluding invoices, settlements and dashboard financial cards.
+
+**How to apply:** Keep Targets and Overview/Performance consistent, preserve
+incomplete-order and target-availability meanings, and never invent monthly
+allocation or portal order rows/counts from quarterly history.

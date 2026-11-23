@@ -31,10 +31,15 @@ function useSalesRead(kind, { year, period = 'all', offset = 0 } = {}) {
     window.addEventListener('focus', refresh);
     window.addEventListener('pageshow', refresh);
     document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('evexia:sales-history-change', refresh);
+    const historyChannel = typeof window.BroadcastChannel === 'function' ? new window.BroadcastChannel('evexia-sales-history') : null;
+    if (historyChannel) historyChannel.onmessage = refresh;
     return () => {
       window.removeEventListener('focus', refresh);
       window.removeEventListener('pageshow', refresh);
       document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('evexia:sales-history-change', refresh);
+      historyChannel?.close();
     };
   }, []);
   const visible = status === 'authenticated' && result?.key === key ? result : null;

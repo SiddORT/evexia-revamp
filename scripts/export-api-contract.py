@@ -145,7 +145,7 @@ def normalize_spec(source: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--scope", choices=["pricing-scope", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns"], help="Merge only the selected contract, retaining unrelated refinements.")
+    parser.add_argument("--scope", choices=["achievement-history", "pricing-scope", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns"], help="Merge only the selected contract, retaining unrelated refinements.")
     parser.add_argument("--base-contract", type=Path, help="Existing contract to retain for a scoped export.")
     args = parser.parse_args()
 
@@ -177,6 +177,7 @@ def main() -> None:
                         "/v1/admin/pricing-rules/combinations/scope-categories",
                         "/v1/admin/pricing-rules/combinations/bulk-generate",
                         "/v1/admin/pricing-rules/combinations/bulk-save"))
+                    or (args.scope == "achievement-history" and path.startswith("/v1/admin/sales-targets/") and path.endswith("/history"))
                     or (args.scope == "free-kits" and path.startswith("/v1/admin/kits-orders/") and
                         (path.endswith("/free-kit-settings") or path.endswith("/free-kit-preview") or path.endswith("/mark-free-kit")))
                     or (args.scope == "mr-dashboard" and path in (
@@ -254,6 +255,10 @@ def main() -> None:
                 selected[path] = item
         schema_updates = {}
         deferred_fields = {
+            "SalesTargetResponse": ("hasHistory",),
+            "MRSalesReport": ("portalSales", "historicalSales", "historicalReturns", "historicalNet", "hasHistory"),
+            "MRDashboardAchievement": ("portalSales", "historicalSales", "historicalReturns", "historicalNet", "hasHistory"),
+        } if args.scope == "achievement-history" else {
             "KitsRecord": ("freeKit", "ledgerPaymentStatus"),
             "MRSalesOrder": ("classification",),
             "MRDashboardRecentOrder": ("classification",),

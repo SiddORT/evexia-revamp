@@ -30,7 +30,7 @@ export function MonthlyAchievement({ monthly, fy }) {
   const H = 140;
   return <section className="mrw-card mrd-panel" aria-labelledby="mrd-monthly">
     <header className="mrd-panel__head">
-      <div><h2 id="mrd-monthly">Monthly achievement sales</h2><small>Full financial year {fy} · approved saved orders · INR</small></div>
+      <div><h2 id="mrd-monthly">Monthly achievement sales</h2><small>Full financial year {fy} · portal approved orders only · excludes quarterly history · INR</small></div>
       <ViewToggle view={view} setView={setView} id="monthly" />
     </header>
     {view === 'chart' ? <figure className="mrd-figure">
@@ -54,7 +54,7 @@ export function MonthlyAchievement({ monthly, fy }) {
         })}
       </svg>
       <figcaption className="mrw-notice">{max ? `Tallest complete-month bar ${salesMoney(max)}.` : 'No complete-month amounts are available.'}
-        {missing ? ' Outlined months have unavailable saved prices and are not plotted as zero.' : ''}</figcaption>
+        {missing ? ' Outlined months have unavailable saved prices and are not plotted as zero.' : ''} Monthly amounts are portal-only; quarterly history adjustments appear in the quarterly comparison.</figcaption>
     </figure> : <div className="mrw-scroll" role="region" aria-label="Monthly achievement table" tabIndex={0}>
       <table className="mrw-table mrd-table"><thead><tr><th scope="col">Month</th><th scope="col" className="num">Achievement</th><th scope="col" className="num">Known (partial)</th><th scope="col" className="num">Unpriced orders</th></tr></thead>
         <tbody>{monthly.map((m) => <tr key={m.month}><th scope="row">{monthLong(m.month)}</th>
@@ -80,14 +80,16 @@ export function QuarterComparison({ quarters, fy }) {
           <span className="mrd-hbars__q">{q.period}</span>
           <div className="mrd-hbars__tracks">
             <div className="mrd-track">{q.target != null ? <i className="mrd-fill mrd-fill--target" style={{ transform: `scaleX(${share(q.target, max) / 100})` }} /> : <em>No active target</em>}</div>
-            <div className="mrd-track">{q.complete ? <i className="mrd-fill" style={{ transform: `scaleX(${share(q.knownSales, max) / 100})` }} /> : <em>Incomplete · not plotted</em>}</div>
+            <div className="mrd-track">{!q.complete ? <em>Incomplete · not plotted</em> : cents(q.knownSales) < 0n ? <em>Negative {salesMoney(q.knownSales)} · not plotted</em> : <i className="mrd-fill" style={{ transform: `scaleX(${share(q.knownSales, max) / 100})` }} />}</div>
           </div>
         </div>)}
       </div>
-      <figcaption className="mrw-notice">{max ? `Shared scale: full bar ${salesMoney(max)}.` : 'No comparable amounts available.'} Missing targets and incomplete achievement are not plotted. Use Table for exact values.</figcaption>
+      <figcaption className="mrw-notice">{max ? `Shared scale: full bar ${salesMoney(max)}.` : 'No comparable amounts available.'} Missing targets, negative amounts and incomplete achievement are not plotted as positive bars. Achievement bars include quarterly history net; history-adjusted quarters are listed in the table. Use Table for exact signed values.</figcaption>
     </figure> : <div className="mrw-scroll" role="region" aria-label="Quarterly comparison table" tabIndex={0}>
-      <table className="mrw-table mrd-table"><thead><tr><th scope="col">Quarter</th><th scope="col" className="num">Target</th><th scope="col" className="num">Achievement</th><th scope="col" className="num">Percent</th></tr></thead>
+      <table className="mrw-table mrd-table"><thead><tr><th scope="col">Quarter</th><th scope="col" className="num">Target</th><th scope="col" className="num">Portal orders</th><th scope="col" className="num">History adjustment</th><th scope="col" className="num">Achievement</th><th scope="col" className="num">Percent</th></tr></thead>
         <tbody>{quarters.map((q) => <tr key={q.period}><th scope="row">{q.period}</th><td className="num">{salesMoney(q.target)}</td>
+          <td className="num">{'portalSales' in q ? salesMoney(q.portalSales) : '—'}</td>
+          <td className="num">{q.hasHistory ? salesMoney(q.historicalNet) : 'None'}</td>
           <td className="num">{q.complete ? salesMoney(q.knownSales) : `${salesMoney(q.knownSales)} known (incomplete)`}</td>
           <td className="num">{q.percentage == null ? 'Unavailable' : `${q.percentage}%`}</td></tr>)}</tbody></table>
     </div>}

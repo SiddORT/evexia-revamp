@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { ChevronDown, CirclePower, Download, Filter, FolderOpen, Pencil, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { ChevronDown, CirclePower, Download, Filter, FolderOpen, History, Pencil, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
@@ -11,6 +11,7 @@ import DataTable from '../../components/admin/DataTable.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
 import RemoteSelect from '../../components/admin/RemoteSelect.jsx';
 import SalesTargetForm, { fetchMrs, fetchZones } from '../../components/admin/SalesTargetForm.jsx';
+import SalesTargetHistoryForm from '../../components/admin/SalesTargetHistoryForm.jsx';
 import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
@@ -48,6 +49,7 @@ function TargetWorkspace() {
   const { records, total, filtered, partial, scanned, nextCursor, continueSearch, restartSearch, totals, loading, pending, error, feedback, clearFeedback, retry, add, edit, remove, changeStatus } = useSalesTargets(filters, page, pageSize);
   const { years } = useSalesTargetYears([draft.startYear, draft.endYear, applied.startYear, applied.endYear]);
   const [editing, setEditing] = useState(null);
+  const [history, setHistory] = useState(null);
   const [confirming, setConfirming] = useState(null);
   const [actionError, setActionError] = useState('');
   const [blocked, setBlocked] = useState(false);
@@ -57,14 +59,14 @@ function TargetWorkspace() {
   const dialogTrigger = useRef('');
   const [returnFocus, setReturnFocus] = useState('');
   useEffect(() => {
-    if (!returnFocus || loading || editing || confirming) return;
+    if (!returnFocus || loading || editing || confirming || history) return;
     // Refresh replaces the row DOM. Restore to the new matching trigger, or a
     // stable page action when deletion/filter changes removed that row.
     const target = document.querySelector(`[data-testid="${returnFocus}"]`)
       || document.querySelector('[data-testid="button-add-sales-target"]');
     target?.focus();
     setReturnFocus('');
-  }, [returnFocus, loading, editing, confirming]);
+  }, [returnFocus, loading, editing, confirming, history]);
   const exportBusy = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -104,12 +106,14 @@ function TargetWorkspace() {
     } finally { exportBusy.current = false; if (mounted.current) setExporting(false); }
   }
   function actions(record, mobile = false) {
+    const historyLabel = can.edit ? (record.hasHistory ? 'View/Edit History' : 'Add History') : 'View History';
     const toggle = record.status === 'active' ? 'Inactivate' : 'Activate';
     const cls = mobile ? 'admin-vendor-card__action' : 'admin-icon-button';
     const who = `${record.mrName} ${period(record)}`;
     const t = mobile ? 'mobile-' : '';
     return <fieldset disabled={loading || pending} style={{ border: 0, margin: 0, padding: 0 }} className={mobile ? 'admin-zone-card__actions' : 'admin-table__actions'}>
       <button type="button" disabled={!can.edit} className={cls} aria-label={`Edit target for ${who}`} title="Edit" onClick={(event) => { dialogTrigger.current = event.currentTarget.dataset.testid; clearFeedback(); setEditing(record); }} data-testid={`button-edit-sales-target-${t}${record.id}`}><Pencil size={16} aria-hidden="true" />{mobile && <span>Edit</span>}</button>
+      <button type="button" disabled={!can.read} className={cls} aria-label={`${historyLabel} for ${who}`} title={historyLabel} onClick={(event) => { dialogTrigger.current = event.currentTarget.dataset.testid; clearFeedback(); setHistory(record); }} data-testid={`button-history-sales-target-${t}${record.id}`}><History size={16} aria-hidden="true" />{mobile && <span>{historyLabel}</span>}</button>
       <button type="button" disabled={!can.edit} className={cls} aria-label={`${toggle} target for ${who}`} title={toggle} onClick={(event) => requestAction(record, toggle.toLowerCase(), event)} data-testid={`button-toggle-sales-target-${t}${record.id}`}><CirclePower size={16} aria-hidden="true" />{mobile && <span>{toggle}</span>}</button>
       <button type="button" disabled={!can.delete} className={mobile ? `${cls} admin-zone-card__action--danger` : `${cls} admin-icon-button--danger`} aria-label={`Delete target for ${who}`} title="Delete" onClick={(event) => requestAction(record, 'delete', event)} data-testid={`button-delete-sales-target-${t}${record.id}`}><Trash2 size={16} aria-hidden="true" />{mobile && <span>Delete</span>}</button>
     </fieldset>;
@@ -180,6 +184,7 @@ function TargetWorkspace() {
     </section>
     {summary && <Dialog className="admin-target-summary-dialog" eyebrow="Sales Target Master" title="Target Summary" description={partial ? 'Quarterly totals for this search section only—not all matching targets. Export includes every match or fails clearly.' : `Quarterly totals for all ${filtered} ${filtered === 1 ? 'target' : 'targets'} matching the applied filters, not just this page.`} onClose={() => setSummary(false)} footer={<button type="button" className="admin-button admin-button--secondary" onClick={() => setSummary(false)} data-testid="button-close-target-summary">Close</button>}>
       {loading || error ? <p className="admin-empty" role="status" data-testid="status-summary-loading">{error || 'Refreshing totals for the current filters…'}</p> : <div className="admin-target-summary-dialog__rows"><div className="admin-target-summary-dialog__heading"><span>Type</span><span>Amount (in Rs)</span></div>{summaryRows.map((k) => <div key={k}><span>{k === 'total' ? 'Total' : `${k.toUpperCase()} target`}</span><strong data-testid={`text-summary-${k}`}>{formatAmount(totals[k])}</strong></div>)}</div>}</Dialog>}
+    {history && <SalesTargetHistoryForm key={history.id} record={history} canEdit={Boolean(can.edit)} onClose={(changed) => { setReturnFocus(dialogTrigger.current); setHistory(null); if (changed) retry(); }} />}
     {editing && <SalesTargetForm key={editing === 'new' ? 'new' : editing.id} record={editing === 'new' ? null : editing} onSave={save} onClose={() => { setReturnFocus(dialogTrigger.current); setEditing(null); retry(); }} />}
     {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={`${verb} sales target?`} description={`Are you sure you want to ${verb.toLowerCase()} the target for ${confirming.record.mrName} (${period(confirming.record)})?${confirming.type === 'delete' ? ' It will disappear from ordinary lists and exports. Server deletion history is retained; no restore is available here.' : ''}`} actionLabel={`${verb} target`} destructive={confirming.type === 'delete'} onConfirm={confirmAction} onClose={() => { setReturnFocus(dialogTrigger.current); setConfirming(null); retry(); }} error={actionError} />}
   </div></AdminLayout>;

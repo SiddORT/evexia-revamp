@@ -50,6 +50,7 @@ class SalesTargetStatus(SalesTargetVersion):
 
 
 class SalesTargetResponse(SalesTargetFields):
+    hasHistory: bool = False
     mrUserId: str
     id: uuid.UUID
     version: int
@@ -126,3 +127,50 @@ class SalesTargetReview(BaseModel):
 
 class SalesTargetImportResult(BaseModel):
     imported: int
+
+
+class AchievementHistoryQuarter(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sales: str | None
+    returns: str | None
+
+    @field_validator("sales", "returns")
+    @classmethod
+    def money(cls, value):
+        if value is None:
+            return None
+        if not re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,2})?", value):
+            raise ValueError("Use a nonnegative plain rupee amount with up to 12 integer and two fractional digits.")
+        return format(Decimal(value), ".2f")
+
+    @model_validator(mode="after")
+    def paired(self):
+        if (self.sales is None) != (self.returns is None):
+            raise ValueError("Enter both Sales and Returns, using zero where applicable, or leave both blank.")
+        return self
+
+
+class AchievementHistoryQuarters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    q1: AchievementHistoryQuarter
+    q2: AchievementHistoryQuarter
+    q3: AchievementHistoryQuarter
+    q4: AchievementHistoryQuarter
+
+
+class AchievementHistoryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mrId: uuid.UUID
+    startYear: int = Field(ge=1, le=9998, strict=True)
+    expected_version: int = Field(ge=0, strict=True)
+    request_id: uuid.UUID
+    quarters: AchievementHistoryQuarters
+
+
+class AchievementHistoryResponse(BaseModel):
+    mrId: uuid.UUID
+    startYear: int
+    version: int
+    quarters: AchievementHistoryQuarters
+    updatedAt: datetime | None
+    updatedBy: str | None

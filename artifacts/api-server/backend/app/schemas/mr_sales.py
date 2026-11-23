@@ -23,6 +23,11 @@ class MRSalesOrder(BaseModel):
 
 
 class MRSalesReport(BaseModel):
+    portalSales: str
+    historicalSales: str
+    historicalReturns: str
+    historicalNet: str
+    hasHistory: bool
     mrId: str
     startYear: int
     currentYear: int

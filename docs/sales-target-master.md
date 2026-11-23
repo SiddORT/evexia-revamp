@@ -8,14 +8,57 @@ migrates, seeds, mirrors or rewrites those old stores. Their IDs cannot identify
 shared targets. Explicit seven-column CSV backups can be reviewed and imported
 only when Employee Code resolves to a saved server MR.
 
-Only the protected system Super Admin may use these APIs. `admin.access` alone
-is insufficient for a non-protected identity. Sales Target is deliberately not
-an assignable domain in the eight-master staff catalogue. MR self-service,
-achievements, commissions, payroll and broader reports are outside this feature.
+The protected system Super Admin and staff with existing `sales_target` grants
+may use their authorized actions. `admin.access` alone is insufficient.
+Reading uses the existing Sales Target read policy; changing quarterly history
+requires `sales_target.edit`. This feature adds no permissions or MR master access.
 
 The later MR-self achievement extension is explicitly approved and read-only:
 see [MR sales achievement](mr-sales-achievement.md). It does not grant MR access
 to any Admin target CRUD/transfer endpoint or broaden staff permissions.
+
+## Quarterly achievement history
+
+Each saved row offers **Add History**, then **View/Edit History** after a save
+(or read-only **View History** without edit authority). The editor loads current
+shared values first, identifies the saved MR/FY and shows Sales, Returns and
+signed net for Q1 April–June, Q2 July–September, Q3 October–December and Q4
+January–March of the end year. Annual totals are sums of those quarters exactly
+once. **Enter only business not already represented by portal orders.**
+
+Achievement = eligible saved-order achievement + historical Sales − historical
+Returns. These are additive actuals, not replacement quarterly totals or budgets.
+Returns can exceed Sales. Blank quarters send two nulls and contribute nothing;
+explicit zero is a saved value. A partially filled quarter must supply the other
+amount (zero if appropriate). Both amounts use exact nonnegative decimal strings,
+at most 12 integer/two fractional digits; excess precision, nonfinite values,
+negative inputs, floats and oversized amounts fail without rounding.
+
+- `GET /api/v1/admin/sales-targets/{target_id}/history`: one bounded MR/FY
+  snapshot with its version, four pairs, last actor and timestamp.
+- `POST` to the same path: `{mrId,startYear,expected_version,request_id,quarters}`.
+  `expected_version=0` means never saved. An authoritative snapshot replaces the
+  previous current values; corrections do not add another contribution. A repeated
+  request ID with the identical normalized body returns the original receipt.
+  Reusing it for another body or submitting a stale version fails with 409.
+- Failed saves keep the mounted draft. Unknown outcomes lock that exact request
+  for identical retry; a missing read is never treated as proof a delayed write
+  cannot commit. Conflicts show current values and require explicit discard/reload.
+
+Storage is an append-only correction journal keyed by MR, financial start year
+and version, with exact unconstrained NUMERIC checks, actor/timestamp and unique
+request evidence. The latest indexed version alone contributes. There is no
+target foreign key and no cascade: deactivation, deletion, recreation or
+insert-only target import cannot erase history. A target with any saved history,
+even cleared amounts, cannot change MR/FY. Create a separate target instead.
+The service explains the conflict, and a database trigger also protects direct
+budget updates. Target quarterly amounts, status changes and annual budgets
+remain independent.
+
+Migration successors preserve the existing non-staged and optional staged
+ancestries separately. Readiness requires history storage and every inherited
+capability. Fresh-catalog observations and regression migrations were made only
+in disposable PostgreSQL; they are not production deployment or activation evidence.
 
 ## Financial-period and monetary contract
 

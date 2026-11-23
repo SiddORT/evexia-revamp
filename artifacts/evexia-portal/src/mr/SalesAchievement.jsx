@@ -3,37 +3,55 @@ import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { salesMoney } from '../services/serverMRSales.js';
 import { Empty, Head, useDate } from './common.jsx';
 import { useSalesAchievement, useSalesYears } from './useSalesAchievement.js';
+import '../salesTarget.css';
 
 const TARGET_NOTICE = {
-  missing: 'No saved target exists for this financial year. Approved sales are shown independently.',
+  missing: 'No saved target exists for this financial year. Portal achievement and quarterly history are shown independently.',
   inactive: 'The saved target for this financial year is inactive. No active target is available.',
   deleted: 'The target for this financial year was deleted. No active target is available.',
 };
 const KINDS = { IT: 'Immunotherapy', Kit: 'Kits & Consumables', SPT: 'SPT', Lupin: 'Lupin' };
 const PERIODS = ['all', 'Q1', 'Q2', 'Q3', 'Q4'];
 
+// Achievement components. knownSales from the server is already combined:
+// portal approved orders + quarterly history net (sales - returns, may be negative).
+export function AchievementBreakdown({ a, compact = false, testId = 'achievement-breakdown' }) {
+  if (!a || !('portalSales' in a)) return null;
+  const rows = [['Portal approved orders', a.portalSales], ['Quarterly history sales', a.hasHistory ? a.historicalSales : null],
+    ['Quarterly history returns', a.hasHistory ? a.historicalReturns : null], ['Quarterly history net', a.hasHistory ? a.historicalNet : null]];
+  return <div className={`mrw-breakdown${compact ? ' mrw-breakdown--compact' : ''}`} data-testid={testId}>
+    <p className="mrw-notice"><strong>Achievement = portal approved orders + quarterly history net</strong> (history net = history sales − history returns).
+      {a.hasHistory ? '' : ' No quarterly history is recorded for this period.'}</p>
+    <dl className="mrw-breakdown__dl">{rows.map(([label, v]) => <div key={label}><dt>{label}</dt>
+      <dd>{label.startsWith('Quarterly') && !a.hasHistory ? 'None recorded' : salesMoney(v)}</dd></div>)}
+      <div><dt>{a.complete ? 'Combined achievement' : 'Combined known (incomplete)'}</dt><dd><strong>{salesMoney(a.knownSales)}</strong></dd></div></dl>
+  </div>;
+}
+export const signedFill = (p) => (p == null ? 0 : BigInt(p.replace('.', '')) > 10000n ? 100 : Math.max(0, Math.min(100, Number(p))));
+
 export function SalesRules() {
-  return <p className="mrw-notice">Only approved saved orders count, including orders progressed to Shipped or Delivered.
+  return <p className="mrw-notice">The portal-order contribution counts only approved saved orders, including orders progressed to Shipped or Delivered.
     Legacy Approved and In process mean the same approved stage. Attribution uses the saved order date and MR owner,
     not approval date. Drafts (including incomplete drafts), pending submissions, rejected, cancelled/voided and returned
     orders do not count. Each KIT order counts once using saved Business Parking directly, without discount or credit-note
     deductions and without requiring invoice pricing. Other order types retain their saved invoice-total basis.
     Missing Parking is unavailable, not zero. Today’s catalogue prices, payment flags, receipts and verification do not affect achievement.
-    Q1: April–June; Q2: July–September; Q3: October–December; Q4: January–March.</p>;
+    Q1: April–June; Q2: July–September; Q3: October–December; Q4: January–March.
+    Quarterly history entered by an administrator (business recorded outside portal orders) adds its net—sales minus returns, which can be negative—to achievement. Order lists, order counts and monthly amounts remain portal-only.</p>;
 }
 
 export function SalesSummary({ report, percentageTestId = 'text-target-percentage' }) {
   const { data, loading, error, refresh } = report;
-  if (loading) return <div className="mrw-card" role="status">Loading saved target and approved sales…</div>;
+  if (loading) return <div className="mrw-card" role="status">Loading saved target and achievement components…</div>;
   if (error) return <div className="mrw-card"><p role="alert">{error}</p><button className="admin-button" onClick={refresh}>Retry sales report</button></div>;
   const percent = data.percentage;
   // Only this decorative width is converted to Number. Text and accessible
   // percentage retain the exact decimal string, including values over 100%.
-  const fill = percent == null ? 0 : Number(BigInt(percent.replace('.', '')) > 10000n ? '100' : percent);
+  const fill = signedFill(percent);
   return <>
     <section className="mrw-hero" aria-label="Saved sales achievement">
       <p className="mrw-flush"><strong className="mrw-big" data-testid={percentageTestId}>{percent == null ? 'Unavailable' : `${percent}%`}</strong> achievement</p>
-      {percent != null && <div className="mrw-meter" role="progressbar" aria-label="Approved sales achievement"
+      {percent != null && <div className="mrw-meter" role="progressbar" aria-label="Combined sales achievement"
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={fill}
         aria-valuetext={`${percent} percent of selected target${BigInt(percent.replace('.', '')) > 10000n ? ', over target' : ''}`}>
         <div className="mrw-meter__fill" style={{ width: `${fill}%` }} />
@@ -42,10 +60,11 @@ export function SalesSummary({ report, percentageTestId = 'text-target-percentag
       {data.target === '0.00' && <p className="mrw-notice">The active saved target is zero. Achievement and order contribution percentages are unavailable.</p>}
       {!data.complete && <p className="mrw-alert" role="status">{data.unavailableOrders} contributing order(s) have unavailable saved achievement amounts.
         The known sales sum below is incomplete. Definitive achievement and remaining amount are unavailable.</p>}
-      <p className="mrw-notice">{data.total} approved order(s) across the entire selected period—not only the displayed page.</p>
+      <p className="mrw-notice">{data.total} approved portal order(s) across the entire selected period—not only the displayed page. Quarterly history does not add orders.</p>
     </section>
+    <AchievementBreakdown a={data} testId="target-achievement-breakdown" />
     <div className="mrw-grid">
-      {[['Saved target', data.target], [data.complete ? 'Approved sales' : 'Known approved sales (incomplete)', data.knownSales], ['Remaining', data.remaining]].map(([label, value]) =>
+      {[['Saved target', data.target], [data.complete ? 'Achievement (portal + history net)' : 'Known achievement (incomplete)', data.knownSales], ['Remaining', data.remaining]].map(([label, value]) =>
         <div className="mrw-card mrw-stat" key={label}><span>{label}</span><strong>{salesMoney(value)}</strong></div>)}
     </div>
   </>;
@@ -65,7 +84,7 @@ export default function Targets() {
   const data = report.data;
   const refresh = () => { report.refresh(); years.refresh(); };
   return <>
-    <Head eyebrow="Targets" title="Sales targets and achievement" text="Your saved April–March financial-year target and approved-order sales. Read-only.">
+    <Head eyebrow="Targets" title="Sales targets and achievement" text="Your saved April–March target, portal-order achievement and quarterly history adjustment. Read-only.">
       <button className="admin-button admin-button--secondary mrw-target-action" onClick={refresh}>Refresh</button>
       <button type="button" className="admin-button admin-button--secondary mrw-filter-toggle mrw-target-action" onClick={() => setFiltersOpen((value) => !value)}
         aria-expanded={filtersOpen} aria-controls="mrw-target-filters" data-testid="button-toggle-target-filters">
@@ -94,7 +113,10 @@ export default function Targets() {
     <SalesSummary report={report} />
     {data && <section className="mrw-card" aria-labelledby="mr-sales-orders">
       <h2 id="mr-sales-orders">Contributing approved orders</h2>
-      {data.total === 0 ? <Empty title="No approved sales in this period" text="Pending submissions and drafts are not achievement. Approved orders appear here after a refresh." />
+      <p className="mrw-notice">Portal orders only. Quarterly history is shown in the achievement breakdown above, not as orders.</p>
+      {data.total === 0 ? <Empty title="No approved portal orders in this period"
+        text={data.hasHistory ? 'Historical Sales and Returns still contribute to the achievement above; history does not create portal orders.'
+          : 'Pending submissions and drafts are not achievement. Approved portal orders appear here after a refresh.'} />
         : <><div className="mrw-scroll" role="region" aria-label="Approved order contributions" tabIndex={0}>
           <table className="mrw-table mrw-sales-table">
             <caption className="mrw-notice">Order contributions to the selected {period === 'all' ? 'full-year' : period} target.

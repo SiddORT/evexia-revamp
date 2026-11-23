@@ -1,11 +1,11 @@
 from decimal import Decimal
 from datetime import datetime, timezone
-from sqlalchemy import case, func, select, or_
+from sqlalchemy import case, func, select, or_, exists
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import aliased
 from app.core.security import utcnow
 from app.db.models import AuditEvent, User
-from app.db.sales_target_models import SalesTarget
+from app.db.sales_target_models import SalesTarget, SalesAchievementHistory
 from app.db.mr_models import MRDirectory
 from app.db.zone_models import Zone
 from app.db.headquarter_models import Headquarter
@@ -85,6 +85,10 @@ def projection(db, row, related=None):
                        createdBy=label(db, row.created_by), updatedBy=label(db, row.updated_by))
     fields = {field: getattr(row, field) for field in BUSINESS_FIELDS}
     fields.update({key: format(getattr(row, key), ".2f") for key in QUARTERS})
+    if "hasHistory" not in (related or {}):
+        related = {**(related or {}), "hasHistory": bool(db.scalar(select(exists().where(
+                    SalesAchievementHistory.mr_id == row.mrId,
+                    SalesAchievementHistory.start_year == row.startYear))))}
     return dict(id=row.id, **fields, version=row.version, **related,
                 annualTotal=format(row.annual_target, ".2f"),
                 createdAt=row.created_at, updatedAt=row.updated_at)
@@ -99,6 +103,8 @@ def projections(db, query):
     """
     creator, updater = aliased(User), aliased(User)
     query = query.add_columns(
+        exists().where(SalesAchievementHistory.mr_id == SalesTarget.mrId,
+                       SalesAchievementHistory.start_year == SalesTarget.startYear).label("hasHistory"),
         MRDirectory.id.label("_mrAadId"), MRDirectory.name_ciphertext.label("_mrNameCiphertext"),
         MRDirectory.employeeCode.label("employeeCode"),
         MRDirectory.zoneId.label("zoneId"), Zone.name.label("zoneName"),
@@ -275,6 +281,11 @@ def mutate(db, actor, record_id, body, operation):
             reference(db, body.mrId if operation == "edit" else row.mrId, lock=True)
             row.status = body.status
             if operation == "edit":
+                if (body.mrId, body.startYear) != (row.mrId, row.startYear):
+                    from app.services.achievement_history import latest
+                    if latest(db, row.mrId, row.startYear):
+                        raise SalesTargetError("Saved history belongs to this MR and financial year. They cannot be reassigned; create a separate target instead. History will be retained.",
+                                               409, "sales_target_history_owner")
                 for field in BUSINESS_FIELDS:
                     value = getattr(body, field)
                     setattr(row, field, Decimal(value) if field in QUARTERS else value)

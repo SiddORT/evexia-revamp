@@ -7,6 +7,7 @@ import { fiscalBounds, salesMoney } from '../services/serverMRSales.js';
 import { Empty, useDate } from './common.jsx';
 import { useMRDashboard } from './useMRDashboard.js';
 import { useSalesYears } from './useSalesAchievement.js';
+import { AchievementBreakdown } from './SalesAchievement.jsx';
 import { useDoctorPayments, useFinancialRestrictions, useSavedOrderRefresh } from './useDashboardFeeds.js';
 import FinancialRestrictions, { RestrictionSummary } from './FinancialRestrictions.jsx';
 import DoctorPayments from './DoctorPayments.jsx';
@@ -21,6 +22,7 @@ const STATE_NOTICE = { missing: 'No saved target', inactive: 'Target inactive', 
 const TABS = [['overview', 'Overview'], ['payments', 'Doctor payments'], ['performance', 'Performance']];
 const slug = (s) => s.toLowerCase().replace(/\s+/g, '-');
 const over100 = (p) => p != null && BigInt(p.replace('.', '')) > 10000n;
+// Decorative width only: clamped to [0,100]; text keeps the exact signed value.
 const fillOf = (p) => (p == null ? 0 : over100(p) ? 100 : Math.max(0, Math.min(100, Number(p))));
 
 function Progress({ a, label }) {
@@ -51,8 +53,9 @@ function Achievement({ a, date, title, big, testId }) {
       <div><dt>Saved target</dt><dd>{a.target == null ? '—' : salesMoney(a.target)}</dd></div>
       <div><dt>{a.complete ? 'Achievement' : 'Known (incomplete)'}</dt><dd>{salesMoney(a.knownSales)}</dd></div>
       <div><dt>Remaining</dt><dd>{a.remaining == null ? 'Unavailable' : salesMoney(a.remaining)}</dd></div>
-      <div><dt>Approved orders</dt><dd>{a.total}</dd></div>
+      <div><dt>Approved portal orders</dt><dd>{a.total}</dd></div>
     </dl>
+    <AchievementBreakdown a={a} compact testId={`${testId}-breakdown`} />
     {n.length > 0 && <ul className="mrd-ach__notes">{n.map((t) => <li key={t}>{t}</li>)}</ul>}
   </article>;
 }
@@ -201,6 +204,7 @@ export default function Dashboard() {
             <Progress a={d.annual} label={`Annual ${fy} achievement`} />
             <p className="mrd-annual__line"><span>{d.annual.complete ? 'Achieved' : 'Known (incomplete)'} {salesMoney(d.annual.knownSales)}</span>
               <span>Target {d.annual.target == null ? '—' : salesMoney(d.annual.target)}</span></p>
+            <AchievementBreakdown a={d.annual} compact testId="overview-annual-breakdown" />
           </section>
           <section className="mrw-card mrd-panel" aria-labelledby="mrd-recent">
             <header className="mrd-panel__head"><div><h2 id="mrd-recent">Recent orders</h2><small>Latest {d.recentLimit} · {periodLabel}</small></div></header>
@@ -223,7 +227,7 @@ export default function Dashboard() {
     <div {...panel('performance')}>
       <ReportGate report={report}>{(d) => <>
         <section aria-labelledby="mrd-targets" className="mrd-group">
-          <h2 id="mrd-targets" className="mrd-group__title">Target achievement <small>Full {fy} · approved orders</small></h2>
+          <h2 id="mrd-targets" className="mrd-group__title">Target achievement <small>Full {fy} · portal approved orders + quarterly history net</small></h2>
           <div className="mrd-ach-grid">
             <Achievement a={d.annual} date={date} title={`Annual ${fy}`} big testId="panel-annual" />
             {d.quarters.map((q) => <Achievement key={q.period} a={q} date={date} title={q.period} testId={`panel-${q.period.toLowerCase()}`} />)}

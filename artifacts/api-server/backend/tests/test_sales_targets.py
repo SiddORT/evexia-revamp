@@ -23,7 +23,7 @@ HEADER = ",".join(transfer.HEADERS[:8]) + "\n"
 
 def setup(api, db):
     headers, actor, hq, zone = mr_setup(api, db)
-    result = add_mr(api, headers, mr_fields(hq, zone))
+    result = add_mr(api, headers, {**mr_fields(hq, zone), "coverageScope": "hq", "hqIds": [hq], "areaIds": [], "zoneIds": [zone]})
     return headers, actor, result["record"], hq, zone
 
 
@@ -248,7 +248,7 @@ def test_inert_workbook_original_lexemes_bounds_upload_and_fail_closed_downloads
         assert api.get(BASE + path, headers=headers).status_code == 503
 
 
-def test_anonymous_mr_all_staff_grants_and_revoked_actor_denied(client):
+def test_anonymous_mr_and_revoked_actor_denied(client):
     api, db, settings = client
     assert api.get(BASE).status_code == 401
     user = create_user(db, "target-mr@example.com")
@@ -256,15 +256,10 @@ def test_anonymous_mr_all_staff_grants_and_revoked_actor_denied(client):
     for route in ("", "/choices", "/sample", "/export", "/" + str(uuid.uuid4())):
         assert api.get(BASE + route, headers=denied).status_code == 403
     assert review(api, denied, b"garbage").status_code == 403
-    from test_zone_permissions import setup as staff_setup, staff_login, bearer
-    from app.core.master_catalogue import MASTER_ACTIONS
-    admin, _, _, record, password = staff_setup(api, db, list(MASTER_ACTIONS))
-    staff = bearer(staff_login(api, record, password))
-    for route in ("", "/choices", "/sample", "/export", "/" + str(uuid.uuid4())):
-        assert api.get(BASE + route, headers=staff).status_code == 403
+    # Sales Target is now an assignable existing resource. Explicit read/edit
+    # grants and ungranted staff are covered in test_achievement_history.
+    admin, _ = admin_headers(api, db)
     dummy = fields({"id": str(uuid.uuid4())})
-    assert api.post(BASE, headers=staff, json=dummy).status_code == 403
-    assert review(api, staff, b"garbage").status_code == 403
     from app.services.auth import identity_from_token, AuthError
     actor = identity_from_token(db, admin["Authorization"][7:], settings)
     session = db.get(AuthSession, actor.session_id)

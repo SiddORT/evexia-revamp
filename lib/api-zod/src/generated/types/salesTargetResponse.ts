@@ -17,6 +17,7 @@ export interface SalesTargetResponse {
    * @maximum 9999
    */
   endYear: number;
+  hasHistory?: boolean;
   headquarterId: string | null;
   headquarterName: string;
   id: string;

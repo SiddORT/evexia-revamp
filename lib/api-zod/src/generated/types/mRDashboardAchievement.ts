@@ -12,9 +12,14 @@ export interface MRDashboardAchievement {
   complete: boolean;
   dateFrom: string;
   dateTo: string;
+  hasHistory: boolean;
+  historicalNet: string;
+  historicalReturns: string;
+  historicalSales: string;
   knownSales: string;
   percentage: string | null;
   period: MRDashboardAchievementPeriod;
+  portalSales: string;
   remaining: string | null;
   target: string | null;
   targetState: MRDashboardAchievementTargetState;

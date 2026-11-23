@@ -12,6 +12,8 @@ from app.services.immunotherapy import ImmError
 from app.services.order_lifecycle import status
 from app.services.settlements import saved_total, fmt
 from app.services.shipments import SOURCES
+from app.services import achievement_history
+from app.db.sales_target_models import SalesAchievementHistory
 
 SCAN_LIMIT = 20000
 APPROVED = ("Approved", "In process", "Shipped", "Delivered")
@@ -84,7 +86,9 @@ def transaction(db, actor, work):
 def years(db, actor, offset=0, limit=50):
     def work(current):
         selections = [select(literal(current_year()).label("year")),
-                      select(SalesTarget.startYear.label("year")).where(SalesTarget.mrId == current.mr.id)]
+                      select(SalesTarget.startYear.label("year")).where(SalesTarget.mrId == current.mr.id),
+                      select(SalesAchievementHistory.start_year.label("year")).where(
+                          SalesAchievementHistory.mr_id == current.mr.id)]
         for source in SOURCES.values():
             model = source.Order
             year = extract("year", model.date) - case((extract("month", model.date) < 4, 1), else_=0)
@@ -157,11 +161,14 @@ def reporting(db, actor, start_year=None, period="all", offset=0, limit=25):
                                       contribution=percentage(amount, target) if amount is not None else None))
         items.sort(key=lambda item: (item["date"], item["key"]), reverse=True)
         complete = unavailable == 0
+        history = achievement_history.latest(db, current.mr.id, year)
+        components = achievement_history.components(history, period, known)
+        combined = Decimal(components["knownSales"])
         return dict(mrId=str(current.mr.id), startYear=year, currentYear=current_year(), period=period,
                     dateFrom=start.isoformat(), dateTo=end.isoformat(), targetState=target_state,
-                    target=fmt(target) if target is not None else None, knownSales=fmt(known),
+                    target=fmt(target) if target is not None else None, **components,
                     complete=complete, unavailableOrders=unavailable,
-                    remaining=fmt(max(ZERO, target - known)) if complete and target is not None else None,
-                    percentage=percentage(known, target) if complete else None,
+                    remaining=fmt(max(ZERO, target - combined)) if complete and target is not None else None,
+                    percentage=percentage(combined, target) if complete else None,
                     total=len(items), items=items[offset:offset + limit], offset=offset, limit=limit)
     return transaction(db, actor, work)

@@ -14,6 +14,10 @@ export interface MRSalesReport {
   currentYear: number;
   dateFrom: string;
   dateTo: string;
+  hasHistory: boolean;
+  historicalNet: string;
+  historicalReturns: string;
+  historicalSales: string;
   items: MRSalesOrder[];
   knownSales: string;
   limit: number;
@@ -21,6 +25,7 @@ export interface MRSalesReport {
   offset: number;
   percentage: string | null;
   period: MRSalesReportPeriod;
+  portalSales: string;
   remaining: string | null;
   startYear: number;
   target: string | null;
