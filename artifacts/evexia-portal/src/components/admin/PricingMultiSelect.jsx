@@ -172,7 +172,7 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
               return <div id={`${id}-option-${index}`} key={item.id} role="option" aria-selected={selected} aria-disabled={allBusy || (!selected && values.length >= max)}
                 className={`searchable-select__option${index === active ? ' searchable-select__option--active' : ''}`}
                 onMouseDown={(e) => e.preventDefault()} onClick={() => toggle(item)}>
-                <span className="pricing-multi__check" aria-hidden="true">{selected && <Check size={13} />}</span><span>{item.name}</span>
+                <span className="pricing-multi__check" aria-hidden="true">{selected && <Check size={13} />}</span><span className="pricing-multi__option-label">{item.name}</span>
               </div>;
             })}
           </div>)}
