@@ -10,6 +10,7 @@ from app.schemas.pricing_rules import ItPricingReference
 MAX_MEMBERS = 500
 MAX_ROWS = 1000
 CombinationMoney = Annotated[str, Field(pattern=r"^(?:0|[1-9][0-9]{0,11})\.[0-9]{2}$", max_length=15)]
+AllergenType = Literal["both", "mix", "no-mix"]
 
 
 class Strict(BaseModel):
@@ -21,11 +22,14 @@ class CombinationScope(Strict):
     categoryScope: Literal["single", "all"] = "single"
     dosage: Dosage
     size: int = Field(strict=True, ge=1, le=3)
+    allergenType: AllergenType = "both"
     # null means all eligible saved allergens, never the visible search results.
     allergenIds: list[uuid.UUID] | None = Field(default=None, max_length=MAX_MEMBERS)
 
     @model_validator(mode="after")
     def category_scope(self):
+        if self.size > 1 and self.allergenType != "both":
+            raise ValueError("Allergen type targets apply only to individual rules; combinations remain Mix-only")
         if self.categoryScope == "all":
             if self.categoryId is not None or self.allergenIds is not None:
                 raise ValueError("All Categories requires the complete catalogue, without a category or subset")
@@ -139,6 +143,7 @@ class CombinationPage(Strict):
     categories: list[CombinationCategoryScope]
     dosage: Dosage
     size: int
+    allergenType: AllergenType = "both"
     eligibilityVersion: str
     scopeVersion: str
     scopeTotal: int
@@ -152,6 +157,7 @@ class CombinationPage(Strict):
 
 class CombinationResult(Strict):
     requestId: uuid.UUID
+    allergenType: AllergenType = "both"
     categoryId: uuid.UUID | None
     categoryScope: Literal["single", "all"] = "single"
     dosage: Dosage
@@ -191,9 +197,12 @@ class CombinationBulkScope(Strict):
     categoryIds: list[uuid.UUID] = Field(min_length=1, max_length=MAX_MEMBERS)
     dosages: list[Dosage] = Field(min_length=1, max_length=10)
     size: int = Field(strict=True, ge=1, le=3)
+    allergenType: AllergenType = "both"
 
     @model_validator(mode="after")
     def explicit_selection(self):
+        if self.size > 1 and self.allergenType != "both":
+            raise ValueError("Allergen type targets apply only to individual rules; combinations remain Mix-only")
         if self.categoryIds != sorted(set(self.categoryIds)):
             raise ValueError("Categories must be distinct and sorted")
         if self.dosages != sorted(set(self.dosages)):
@@ -282,6 +291,22 @@ class CombinationSavedGroupPage(Strict):
     limit: int
     query: str
     status: Literal["all", "active", "inactive"]
+    dosage: Dosage | None = None
+    categoryId: uuid.UUID | None = None
+
+
+class CombinationSavedCategory(Strict):
+    id: uuid.UUID
+    name: str
+
+
+class CombinationSavedCategories(Strict):
+    items: list[CombinationSavedCategory]
+    total: int
+    offset: int
+    limit: int
+    query: str
+    nextOffset: int | None
 
 
 class CombinationSavedGroupDetails(CombinationSavedPage):

@@ -35598,6 +35598,16 @@
             ],
             "title": "Allergenids"
           },
+          "allergenType": {
+            "default": "both",
+            "enum": [
+              "both",
+              "mix",
+              "no-mix"
+            ],
+            "title": "Allergentype",
+            "type": "string"
+          },
           "categoryId": {
             "anyOf": [
               {
@@ -35766,6 +35776,16 @@
       "CombinationPage": {
         "additionalProperties": false,
         "properties": {
+          "allergenType": {
+            "default": "both",
+            "enum": [
+              "both",
+              "mix",
+              "no-mix"
+            ],
+            "title": "Allergentype",
+            "type": "string"
+          },
           "categories": {
             "items": {
               "$ref": "#/components/schemas/CombinationCategoryScope"
@@ -35881,6 +35901,16 @@
       "CombinationResult": {
         "additionalProperties": false,
         "properties": {
+          "allergenType": {
+            "default": "both",
+            "enum": [
+              "both",
+              "mix",
+              "no-mix"
+            ],
+            "title": "Allergentype",
+            "type": "string"
+          },
           "categoryId": {
             "anyOf": [
               {
@@ -36108,6 +36138,16 @@
               }
             ],
             "title": "Allergenids"
+          },
+          "allergenType": {
+            "default": "both",
+            "enum": [
+              "both",
+              "mix",
+              "no-mix"
+            ],
+            "title": "Allergentype",
+            "type": "string"
           },
           "categoryId": {
             "anyOf": [
@@ -38738,6 +38778,41 @@
       "CombinationSavedGroupPage": {
         "additionalProperties": false,
         "properties": {
+          "categoryId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoryid"
+          },
+          "dosage": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PD",
+                  "DD",
+                  "B1",
+                  "B2",
+                  "B3",
+                  "B4",
+                  "B5",
+                  "B6",
+                  "B7",
+                  "B8"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dosage"
+          },
           "filtered": {
             "title": "Filtered",
             "type": "integer"
@@ -38962,6 +39037,16 @@
             "title": "Allergenids",
             "type": "null"
           },
+          "allergenType": {
+            "default": "both",
+            "enum": [
+              "both",
+              "mix",
+              "no-mix"
+            ],
+            "title": "Allergentype",
+            "type": "string"
+          },
           "categoryId": {
             "title": "Categoryid",
             "type": "null"
@@ -39045,6 +39130,16 @@
       "CombinationBulkPage": {
         "additionalProperties": false,
         "properties": {
+          "allergenType": {
+            "default": "both",
+            "enum": [
+              "both",
+              "mix",
+              "no-mix"
+            ],
+            "title": "Allergentype",
+            "type": "string"
+          },
           "categories": {
             "items": {
               "$ref": "#/components/schemas/CombinationCategoryScope"
@@ -39173,6 +39268,16 @@
       "CombinationBulkResult": {
         "additionalProperties": false,
         "properties": {
+          "allergenType": {
+            "default": "both",
+            "enum": [
+              "both",
+              "mix",
+              "no-mix"
+            ],
+            "title": "Allergentype",
+            "type": "string"
+          },
           "categoryId": {
             "anyOf": [
               {
@@ -39328,6 +39433,16 @@
           "allergenIds": {
             "title": "Allergenids",
             "type": "null"
+          },
+          "allergenType": {
+            "default": "both",
+            "enum": [
+              "both",
+              "mix",
+              "no-mix"
+            ],
+            "title": "Allergentype",
+            "type": "string"
           },
           "categoryId": {
             "title": "Categoryid",
@@ -39614,6 +39729,75 @@
           "updatedBy"
         ],
         "title": "AchievementHistoryResponse",
+        "type": "object"
+      },
+      "CombinationSavedCategories": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CombinationSavedCategory"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "nextOffset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextoffset"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "offset",
+          "limit",
+          "query",
+          "nextOffset"
+        ],
+        "title": "CombinationSavedCategories",
+        "type": "object"
+      },
+      "CombinationSavedCategory": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "CombinationSavedCategory",
         "type": "object"
       }
     },
@@ -171832,6 +172016,33 @@
           },
           {
             "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 3,
+              "minimum": 1,
+              "title": "Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "allergenType",
+            "required": false,
+            "schema": {
+              "default": "both",
+              "enum": [
+                "both",
+                "mix",
+                "no-mix"
+              ],
+              "title": "Allergentype",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
@@ -182297,6 +182508,51 @@
           },
           {
             "in": "query",
+            "name": "dosage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PD",
+                    "DD",
+                    "B1",
+                    "B2",
+                    "B3",
+                    "B4",
+                    "B5",
+                    "B6",
+                    "B7",
+                    "B8"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dosage"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categoryid"
+            }
+          },
+          {
+            "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
@@ -184873,6 +185129,306 @@
         "summary": "Save History",
         "tags": [
           "Sales Target Master"
+        ]
+      }
+    },
+    "/v1/admin/pricing-rules/combinations/saved-categories": {
+      "get": {
+        "operationId": "listSavedPricingCategories",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Query",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombinationSavedCategories"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Timeout",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content Too Large",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Saved Categories",
+        "tags": [
+          "IT Pricing Rules"
         ]
       }
     }

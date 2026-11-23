@@ -16,11 +16,13 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CombinationSavedCategories,
   CombinationSavedGroupDetails,
   CombinationSavedGroupPage,
   ErrorEnvelope,
   GetSavedCombinationGroupDetailsParams,
-  ListSavedCombinationGroupsParams
+  ListSavedCombinationGroupsParams,
+  ListSavedPricingCategoriesParams
 } from './groups.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -216,6 +218,90 @@ export function useGetSavedCombinationGroupDetails<TData = Awaited<ReturnType<ty
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetSavedCombinationGroupDetailsQueryOptions(categoryId,dosage,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListSavedPricingCategoriesUrl = (params?: ListSavedPricingCategoriesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/pricing-rules/combinations/saved-categories?${stringifiedParams}` : `/api/v1/admin/pricing-rules/combinations/saved-categories`
+}
+
+/**
+ * @summary Saved Categories
+ */
+export const listSavedPricingCategories = async (params?: ListSavedPricingCategoriesParams, options?: Parameters<typeof customFetch>[1]): Promise<CombinationSavedCategories> => {
+
+  return customFetch<CombinationSavedCategories>(getListSavedPricingCategoriesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSavedPricingCategoriesQueryKey = (params?: ListSavedPricingCategoriesParams,) => {
+    return [
+    `/api/v1/admin/pricing-rules/combinations/saved-categories`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSavedPricingCategoriesQueryOptions = <TData = Awaited<ReturnType<typeof listSavedPricingCategories>>, TError = ErrorType<ErrorEnvelope>>(params?: ListSavedPricingCategoriesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSavedPricingCategories>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSavedPricingCategoriesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSavedPricingCategories>>> = ({ signal }) => listSavedPricingCategories(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSavedPricingCategories>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSavedPricingCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof listSavedPricingCategories>>>
+export type ListSavedPricingCategoriesQueryError = ErrorType<ErrorEnvelope>
+
+
+/**
+ * @summary Saved Categories
+ */
+
+export function useListSavedPricingCategories<TData = Awaited<ReturnType<typeof listSavedPricingCategories>>, TError = ErrorType<ErrorEnvelope>>(
+ params?: ListSavedPricingCategoriesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSavedPricingCategories>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSavedPricingCategoriesQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

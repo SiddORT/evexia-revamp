@@ -69,9 +69,13 @@ def categories(db, actor, query, offset, limit):
     return transaction(db, actor, work)
 
 
-def allergens(db, actor, category_id, query, offset, limit):
+def allergens(db, actor, category_id, query, offset, limit, size=1, allergen_type="both"):
     def work(_, crypto):
         stmt = eligible(db, category_id)
+        if size > 1 or allergen_type == "mix":
+            stmt = stmt.where(Allergen.mix.is_(True))
+        elif allergen_type == "no-mix":
+            stmt = stmt.where(Allergen.mix.is_(False))
         if query.strip():
             stmt = stmt.where(Allergen.name.icontains(query.strip(), autoescape=True))
         total = db.scalar(select(func.count()).select_from(stmt.subquery()))
@@ -102,7 +106,24 @@ def scope_categories(db, actor, query, offset, limit):
     return transaction(db, actor, work)
 
 
+def target_pool(rows, body):
+    if body.size > 1 or body.allergenType == "mix":
+        return [r for r in rows if r.mix]
+    if body.allergenType == "no-mix":
+        return [r for r in rows if not r.mix]
+    return rows
+
+
 def scope(db, body):
+    cats, groups, token, summaries = resolved_scope(db, body)
+    # Preserve historical Both evidence byte-for-byte. New target types are
+    # bound independently, even for empty or coincidentally identical pools.
+    if body.allergenType != "both":
+        token = digest([token, "allergen-type", body.allergenType])
+    return cats, groups, token, summaries
+
+
+def resolved_scope(db, body):
     # Stop catalogue inserts/moves/deletions during the authoritative scope
     # snapshot as well as locking the chosen rows. Row locks alone miss phantoms.
     # These reads follow the shared policy/configuration/actor lock order.
@@ -122,7 +143,9 @@ def scope(db, body):
         fail(f"This category exceeds {MAX_MEMBERS} eligible allergens. Clear the initial All selection and select a smaller subset using the paged allergen list. Nothing was truncated.", "bound", 422)
     if body.allergenIds is not None and [r.id for r in rows] != body.allergenIds:
         fail("Selected allergens changed category/status or include the bound Dilution material. Review current masters and regenerate.")
-    pool = rows if body.size == 1 else [r for r in rows if r.mix]
+    pool = target_pool(rows, body)
+    if body.size == 1 and body.allergenIds is not None and len(pool) != len(rows):
+        fail("Selected allergens no longer match the chosen Mix type. Clear the subset and regenerate.")
     count = math.comb(len(pool), body.size) if len(pool) >= body.size else 0
     if count > MAX_ROWS:
         fail(f"This scope generates {count} rows; the atomic limit is {MAX_ROWS}. Select a smaller allergen subset. No combinations were generated or saved partially.", "bound", 422)
@@ -157,7 +180,7 @@ def all_category_scope(db, body):
         category_rows = members[category.id]
         # Singletons include Mix and No Mix; combinations remain category-local
         # and Mix-only. Every size retains its own exact saved member-key.
-        pool = category_rows if body.size == 1 else [r for r in category_rows if r.mix]
+        pool = target_pool(category_rows, body)
         count = math.comb(len(pool), body.size) if len(pool) >= body.size else 0
         if len(groups) + count > MAX_ROWS:
             fail(f"All Categories exceeds the {MAX_ROWS}-rule atomic request limit. {instruction}", "bound", 422)
@@ -189,7 +212,7 @@ def selected_scope(db, body):
     groups, summaries, evidence = {}, [], []
     for category in cats:
         category_rows = members[category.id]
-        pool = category_rows if body.size == 1 else [r for r in category_rows if r.mix]
+        pool = target_pool(category_rows, body)
         count = math.comb(len(pool), body.size) if len(pool) >= body.size else 0
         total = count * len(body.dosages)
         if len(groups) + total > MAX_ROWS:
@@ -267,6 +290,7 @@ def generate(db, actor, body):
         return dict(categoryId=str(body.categoryId) if body.categoryId else None,
             **selected_metadata(body),
             categoryScope=body.categoryScope, categories=summaries, dosage=body.dosage, size=body.size,
+            allergenType=body.allergenType,
             eligibilityVersion=token, scopeVersion=version(saved), scopeTotal=len(groups), scopeKeys=list(groups),
             rowVersions={key: saved[key].version if key in saved else 0 for key in groups},
             total=len(matches), offset=body.offset, limit=body.limit,
@@ -295,6 +319,10 @@ def save(db, actor, body):
         # Preserve the canonical body of pre-existing single-category requests.
         # Adding an opt-in scope must not invalidate an unresolved older retry.
         request_body = body.model_dump(mode="json", exclude={"idempotencyKey"})
+        # Explicit Both and omission have identical semantics, including retries
+        # originally recorded before this parameter existed.
+        if body.allergenType == "both":
+            request_body.pop("allergenType")
         if body.categoryScope == "single":
             request_body.pop("categoryScope")
         request = dict(operation="append-combination-prices",
@@ -366,6 +394,7 @@ def save(db, actor, body):
                 revision_id=row.id, actor_id=current.user.id, recorded_at=now))
         db.flush()
         return outcome(response=dict(requestId=str(body.idempotencyKey),
+            allergenType=body.allergenType,
             **selected_metadata(body),
             categoryId=str(body.categoryId) if body.categoryId else None, categoryScope=body.categoryScope,
             dosage=body.dosage, effectiveFrom=body.effectiveFrom.isoformat(), saved=result,

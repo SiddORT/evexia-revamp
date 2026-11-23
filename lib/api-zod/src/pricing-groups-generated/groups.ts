@@ -7,26 +7,49 @@
  */
 import * as zod from 'zod';
 
+export const listSavedCombinationGroupsQueryQueryMax = 100;
+export const listSavedCombinationGroupsQueryOffsetDefault = 0;
+export const listSavedCombinationGroupsQueryOffsetMin = 0;
+export const listSavedCombinationGroupsQueryOffsetMax = 1000000;
+export const listSavedCombinationGroupsQueryLimitDefault = 10;
+export const listSavedCombinationGroupsQueryLimitMax = 100;
+export const getSavedCombinationGroupDetailsQueryQueryMax = 100;
+export const getSavedCombinationGroupDetailsQueryOffsetDefault = 0;
+export const getSavedCombinationGroupDetailsQueryOffsetMin = 0;
+export const getSavedCombinationGroupDetailsQueryOffsetMax = 1000000;
+export const getSavedCombinationGroupDetailsQueryLimitDefault = 10;
+export const getSavedCombinationGroupDetailsQueryLimitMax = 100;
+export const getSavedCombinationGroupDetailsResponseItemsItemLatestTotalMrpMax = 15;
+export const listSavedPricingCategoriesQueryQueryMax = 100;
+export const listSavedPricingCategoriesQueryOffsetDefault = 0;
+export const listSavedPricingCategoriesQueryOffsetMin = 0;
+export const listSavedPricingCategoriesQueryOffsetMax = 1000000;
+export const listSavedPricingCategoriesQueryLimitDefault = 50;
+export const listSavedPricingCategoriesQueryLimitMax = 100;
+
+
 
 /**
  * @summary Saved Combination Groups
  */
 export const listSavedCombinationGroupsQueryQueryDefault = ``;
-export const listSavedCombinationGroupsQueryQueryMax = 100;
+
 
 export const listSavedCombinationGroupsQueryStatusDefault = `all`;
-export const listSavedCombinationGroupsQueryOffsetDefault = 0;
-export const listSavedCombinationGroupsQueryOffsetMin = 0;
-export const listSavedCombinationGroupsQueryOffsetMax = 1000000;
 
-export const listSavedCombinationGroupsQueryLimitDefault = 10;
-export const listSavedCombinationGroupsQueryLimitMax = 100;
+
+
+
+
+
 
 
 
 export const ListSavedCombinationGroupsQueryParams = zod.object({
   "query": zod.string().max(listSavedCombinationGroupsQueryQueryMax).default(listSavedCombinationGroupsQueryQueryDefault),
   "status": zod.enum(['all', 'active', 'inactive']).default(listSavedCombinationGroupsQueryStatusDefault),
+  "dosage": zod.union([zod.enum(['PD', 'DD', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8']),zod.null()]).optional(),
+  "categoryId": zod.union([zod.string().uuid(),zod.null()]).optional(),
   "offset": zod.number().int().min(listSavedCombinationGroupsQueryOffsetMin).max(listSavedCombinationGroupsQueryOffsetMax).default(listSavedCombinationGroupsQueryOffsetDefault),
   "limit": zod.number().int().min(1).max(listSavedCombinationGroupsQueryLimitMax).default(listSavedCombinationGroupsQueryLimitDefault)
 })
@@ -35,6 +58,8 @@ export const ListSavedCombinationGroupsQueryParams = zod.object({
 
 
 export const ListSavedCombinationGroupsResponse = zod.object({
+  "categoryId": zod.union([zod.string().uuid(),zod.null()]).optional(),
+  "dosage": zod.union([zod.enum(['PD', 'DD', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8']),zod.null()]).optional(),
   "filtered": zod.number().int(),
   "items": zod.array(zod.object({
   "categoryId": zod.string().uuid(),
@@ -59,15 +84,15 @@ export const GetSavedCombinationGroupDetailsParams = zod.object({
 })
 
 export const getSavedCombinationGroupDetailsQueryQueryDefault = ``;
-export const getSavedCombinationGroupDetailsQueryQueryMax = 100;
+
 
 export const getSavedCombinationGroupDetailsQueryStatusDefault = `all`;
-export const getSavedCombinationGroupDetailsQueryOffsetDefault = 0;
-export const getSavedCombinationGroupDetailsQueryOffsetMin = 0;
-export const getSavedCombinationGroupDetailsQueryOffsetMax = 1000000;
 
-export const getSavedCombinationGroupDetailsQueryLimitDefault = 10;
-export const getSavedCombinationGroupDetailsQueryLimitMax = 100;
+
+
+
+
+
 
 
 
@@ -78,7 +103,7 @@ export const GetSavedCombinationGroupDetailsQueryParams = zod.object({
   "limit": zod.number().int().min(1).max(getSavedCombinationGroupDetailsQueryLimitMax).default(getSavedCombinationGroupDetailsQueryLimitDefault)
 })
 
-export const getSavedCombinationGroupDetailsResponseItemsItemLatestTotalMrpMax = 15;
+
 
 
 export const getSavedCombinationGroupDetailsResponseItemsItemLatestTotalMrpRegExp = new RegExp('^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$');
@@ -115,6 +140,40 @@ export const GetSavedCombinationGroupDetailsResponse = zod.object({
   "offset": zod.number().int(),
   "query": zod.string(),
   "status": zod.enum(['all', 'active', 'inactive']),
+  "total": zod.number().int()
+})
+
+
+/**
+ * @summary Saved Categories
+ */
+export const listSavedPricingCategoriesQueryQueryDefault = ``;
+
+
+
+
+
+
+
+
+
+
+
+export const ListSavedPricingCategoriesQueryParams = zod.object({
+  "query": zod.string().max(listSavedPricingCategoriesQueryQueryMax).default(listSavedPricingCategoriesQueryQueryDefault),
+  "offset": zod.number().int().min(listSavedPricingCategoriesQueryOffsetMin).max(listSavedPricingCategoriesQueryOffsetMax).default(listSavedPricingCategoriesQueryOffsetDefault),
+  "limit": zod.number().int().min(1).max(listSavedPricingCategoriesQueryLimitMax).default(listSavedPricingCategoriesQueryLimitDefault)
+})
+
+export const ListSavedPricingCategoriesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})),
+  "limit": zod.number().int(),
+  "nextOffset": zod.union([zod.number().int(),zod.null()]),
+  "offset": zod.number().int(),
+  "query": zod.string(),
   "total": zod.number().int()
 })
 

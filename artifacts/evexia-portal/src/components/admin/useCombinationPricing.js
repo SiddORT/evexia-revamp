@@ -16,6 +16,8 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
   const [notice, setNotice] = useState('');
   const [view, setView] = useState({ query: '', offset: 0, limit: 25 });
   const [reload, setReload] = useState(0);
+  const readIdentity = JSON.stringify([identity, view, reload]);
+  const currentPage = Boolean(page && page.readIdentity === readIdentity);
   const baseline = useRef(null);
   const scoped = useRef(identity);
   const seq = useRef(0);
@@ -26,7 +28,7 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
   useEffect(() => {
     scoped.current = identity;
     baseline.current = null;
-    setPage(null); setDraft(blank()); setAttempt(null); setBlocked(false); setLoadError(''); setError(''); setNotice('');
+    setDraft(blank()); setAttempt(null); setBlocked(false); setLoadError(''); setError(''); setNotice('');
     setView({ query: '', offset: 0, limit: 25 });
     return () => { seq.current++; };
   }, [identity]);
@@ -47,13 +49,12 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
           return;
         }
         baseline.current = value;
-        setPage({ ...value, identity });
+        setPage({ ...value, identity, readIdentity });
       } catch (cause) {
         if (!ctl.signal.aborted && sequence === seq.current) {
           // Bounds and service/contract errors are classified by the read
           // adapter. Do not imply a large scope, missing price or date here.
           setLoadError(cause.message);
-          setPage(null);
         }
       } finally {
         if (sequence === seq.current) { active.current = false; setBusy(false); }
@@ -62,20 +63,20 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
     return () => { clearTimeout(timer); ctl.abort(); seq.current++; };
   }, [identity, view.query, view.offset, view.limit, reload]);
   function edit(key, value) {
-    if (active.current || latest.current.attempt || latest.current.blocked) return;
+    if (active.current || scoped.current !== identity || !currentPage || latest.current.attempt || latest.current.blocked) return;
     setDraft((old) => ({ ...old, edits: { ...old.edits, [key]: value } })); setNotice('');
   }
   function date(value) {
-    if (!active.current && !latest.current.attempt && !latest.current.blocked) setDraft((old) => ({ ...old, effectiveFrom: value }));
+    if (!active.current && scoped.current === identity && currentPage && !latest.current.attempt && !latest.current.blocked) setDraft((old) => ({ ...old, effectiveFrom: value }));
   }
   function rate(value) {
-    if (active.current || latest.current.attempt || latest.current.blocked) return;
+    if (active.current || scoped.current !== identity || !currentPage || latest.current.attempt || latest.current.blocked) return;
     if (!['individual', 'all'].includes(latest.current.mode)) return;
     // Keep raw input in the guarded draft; normalize only at the save boundary.
     setDraft((old) => ({ ...old, edits: {}, copyRate: value })); setNotice('');
   }
   function remove(key) {
-    if (active.current || latest.current.attempt || latest.current.blocked) return;
+    if (active.current || scoped.current !== identity || !currentPage || latest.current.attempt || latest.current.blocked) return;
     setDraft((old) => {
       const edits = { ...old.edits };
       delete edits[key];
@@ -84,7 +85,7 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
   }
   function reset() {
     if (active.current || latest.current.attempt) return;
-    baseline.current = null; setDraft(blank()); setBlocked(false); setPage(null); setLoadError(''); setError(''); setNotice('');
+    baseline.current = null; setDraft(blank()); setBlocked(false); setLoadError(''); setError(''); setNotice('');
     setReload((n) => n + 1);
   }
   async function save() {
@@ -92,7 +93,7 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
     const state = latest.current;
     let pending = state.attempt;
     if (!pending) {
-      if (state.blocked || !state.page || state.page.identity !== identity) return;
+      if (state.blocked || !state.page || !currentPage || state.page.identity !== identity) return;
       if (!state.page.scopeTotal) { setError('Select an allergen scope with eligible targets before saving.'); return; }
       if (!validDate(state.draft.effectiveFrom)) { setError('Enter an explicit valid applicable date.'); return; }
       try {
@@ -150,18 +151,24 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
     }
   }
   const dirty = Object.keys(draft.edits).length > 0 || draft.copyRate !== null || Boolean(draft.effectiveFrom);
-  return { page: page?.identity === identity ? page : null, draft, busy, attempt, blocked, loadError, error, notice,
-    locked: busy || Boolean(attempt), dirty, view, edit, date, rate, remove, reset, save,
+  // Retain geometry, never authority: consumers label and disable retained
+  // previews. Saving/editing requires the exact current read identity above.
+  const loading = busy || (Boolean(scopeId) && !currentPage && !loadError && !blocked);
+  return { page, currentPage, draft: scoped.current === identity ? draft : blank(),
+    busy: loading, attempt, blocked, loadError, error, notice,
+    scopeLocked: saving.current || Boolean(attempt),
+    locked: loading || Boolean(attempt), dirty, view, edit, date, rate, remove, reset, save,
     retry: () => { if (!active.current && !latest.current.attempt) setReload((n) => n + 1); },
     changeView: (value) => {
       if (saving.current || latest.current.attempt || latest.current.blocked) return;
+      if (Object.entries(value).every(([key, next]) => latest.current.view[key] === next)) return;
       // Invalidate synchronously, before effect cleanup can run: no late search
       // result may be mistaken for the new filter/page.
       seq.current++;
       active.current = true; setBusy(true);
       setView((old) => ({ ...old, ...value }));
     },
-    getGuardState: () => ({ busy: active.current, uncertain: Boolean(latest.current.attempt),
+    getGuardState: () => ({ busy: saving.current, uncertain: Boolean(latest.current.attempt),
       blocked: Boolean(latest.current.attempt),
       dirty: Object.keys(latest.current.draft.edits).length > 0 || latest.current.draft.copyRate !== null
         || Boolean(latest.current.draft.effectiveFrom) }),

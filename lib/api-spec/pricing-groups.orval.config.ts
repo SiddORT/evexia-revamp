@@ -8,6 +8,7 @@ const contract = JSON.parse(fs.readFileSync(path.join(__dirname, "openapi.yaml")
 const routes = [
   "/v1/admin/pricing-rules/combinations/groups",
   "/v1/admin/pricing-rules/combinations/groups/{category_id}/{dosage}",
+  "/v1/admin/pricing-rules/combinations/saved-categories",
 ];
 const schemas: Record<string, unknown> = {};
 function collect(value: unknown) {

@@ -26,7 +26,7 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
   const pageVersion = useRef(null);
   const latest = useRef(null);
   latest.current = { values, scopeKey, disabled, fetchPage, onChange, onBusyChange };
-  const style = useSelectViewportMenu(open && !disabled, anchor, menu);
+  const style = useSelectViewportMenu(open && !disabled, anchor, menu, true);
   const cancelAll = () => {
     allCtl.current?.abort(); allCtl.current = null; setAllBusy(false); latest.current.onBusyChange?.(false);
   };
@@ -52,7 +52,14 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
-  useEffect(() => { if (open && active >= 0) document.getElementById(`${id}-option-${active}`)?.scrollIntoView({ block: 'nearest' }); }, [active, open, id]);
+  useEffect(() => {
+    const option = open && active >= 0 ? document.getElementById(`${id}-option-${active}`) : null;
+    if (!option || !menu.current) return;
+    // Scroll only the popup, never its page ancestors.
+    const bounds = option.getBoundingClientRect(), parent = menu.current.getBoundingClientRect();
+    if (bounds.top < parent.top) menu.current.scrollTop -= parent.top - bounds.top;
+    else if (bounds.bottom > parent.bottom) menu.current.scrollTop += bounds.bottom - parent.bottom;
+  }, [active, open, id]);
 
   async function load(offset) {
     if (pageBusy.current || latest.current.disabled) return;
@@ -67,7 +74,7 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
         throw new Error('The catalogue changed during paging. Retry choices to load it again; selections are retained.');
       }
       // Keep focus before the last paging button disappears.
-      if (offset && document.activeElement?.dataset.pricingMore === id) input.current?.focus();
+      if (offset && document.activeElement?.dataset.pricingMore === id) input.current?.focus({ preventScroll: true });
       pageVersion.current = page.catalogueVersion;
       setLoadedFor(`${scopeKey}\n${query}`);
       setItems((old) => offset ? [...old, ...page.items] : page.items);
@@ -82,7 +89,7 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
     if (allCtl.current && !allCtl.current.signal.aborted) return;
     // Move within the selector before disabling the focused Select all button.
     // Otherwise a destination-less blur can close the popup and abort this action.
-    input.current?.focus();
+    input.current?.focus({ preventScroll: true });
     const ctl = new AbortController(); allCtl.current = ctl;
     const seq = generation.current, scope = scopeKey;
     setAllBusy(true); latest.current.onBusyChange?.(true); setFeedback(scopeChoices
@@ -142,7 +149,7 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
     }
   };
   return <div ref={root} className={`pricing-multi${scopeChoices ? ' pricing-multi--scope' : ''}`} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}
-    onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); input.current?.focus(); close(); } }}>
+    onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); input.current?.focus({ preventScroll: true }); close(); } }}>
     <div ref={anchor} className={`searchable-select searchable-select--viewport${open ? ' searchable-select--open' : ''}`}>
       <div className="searchable-select__control">
         <input id={id} ref={input} role="combobox" aria-label={label} aria-expanded={open} aria-haspopup="listbox" aria-controls={`${id}-options`}
@@ -153,7 +160,7 @@ export default function PricingMultiSelect({ id, label, values, onChange, fetchP
           placeholder={disabled ? disabledPlaceholder : scopeChoices && !open && values.length ? summary : `Search ${label.toLowerCase()}…`}
           onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onKeyDown={keyboard}
           onChange={(e) => { cancel(); setItems([]); setTotal(0); setState('loading'); setActive(-1); setQuery(e.target.value); setOpen(true); }} />
-        <ChevronDown className="searchable-select__chevron" size={16} aria-hidden="true" onClick={() => { if (!disabled) { input.current?.focus(); setOpen(true); } }} />
+        <ChevronDown className="searchable-select__chevron" size={16} aria-hidden="true" onClick={() => { if (!disabled) { input.current?.focus({ preventScroll: true }); setOpen(true); } }} />
       </div>
       {open && !disabled && <div ref={menu} className="searchable-select__menu pricing-multi__menu" style={style}>
         {(categories || scopeChoices) && <div className="pricing-multi__scope"><small>{scopeChoices ? 'All current eligible choices · search does not limit Select all' : 'Matching active allergens in selected categories · all pages'}</small>

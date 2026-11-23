@@ -757,6 +757,21 @@ Source/diff review only; no checks or service restarts were run for this change.
 
 ## IT Pricing Rules configuration
 
+Singleton Add entry now has Both (default), Mix and No Mix generation/save
+targets, using saved master flags without changing exact-member price identity.
+Separate saves target only that type; Both overlaps the same dated singleton
+timelines, not a fallback. Pair/triple scopes remain Mix-only and exact Edit
+cannot retarget. Omitted/default Both preserves historical request replay;
+nondefault types bind new eligibility/retry evidence. Category/dosage multiselect
+and complete bounded atomic saves remain intact.
+The saved directory has independent clinical Dosage and saved Product Category
+filters, before server grouping/pagination. Saved category choices are bounded,
+searchable and independent of current master status or the current result page;
+labels come from immutable saved snapshots, without new plaintext name indexes.
+Pricing-only loading retains explicitly stale/noninteractive previews and stable
+dependent-region space/pagination. This is a source-level flicker remedy only;
+no runtime diagnosis or visual verification was performed.
+
 Pricing Rules is a protected Super Admin saved-records master directly below
 Orders. Add Rule opens a dedicated Add Pricing Rule route; Edit opens a separate
 exact-key page. The key is category + canonical dosage + sorted exact allergen

@@ -1,5 +1,71 @@
 # Combination Pricing Master — prepared source only
 
+## Singleton targets and saved-directory controls — source-only extension
+
+Add Rule defaults `allergenType` to `both`. For Individual / 1 allergen,
+administrators can choose `mix` or `no-mix` and save each separately. Both
+intentionally targets both sets, not a third price identity or fallback.
+Membership is resolved from saved master flags, active/nondeleted eligibility,
+category membership and the Dilution exclusion. Separate-type saves append only
+their exact singleton targets; Both overlaps those same dated timelines and
+retains duplicate-date conflict rules. Selected-category/dosage and legacy
+all-category entry use the same authoritative target filter. Existing whole
+catalogue/request bounds remain conservative, including nontarget members.
+Explicit subsets containing the wrong singleton type are rejected, not trimmed.
+Pairs/triples remain category-local Mix-only; nondefault singleton type values
+with those sizes are rejected. Exact-rule Edit hides this selector and retains
+its fixed members, category and dosage.
+
+Nondefault types are bound into scope evidence and encrypted request
+canonicalization. Omission and explicit Both retain the historical canonical body
+and eligibility evidence, allowing pre-extension requests to replay. A key used
+for Mix cannot be reused for No Mix or Both. The first submitted body, including
+the target filter, is frozen for uncertain-outcome recovery. No new price
+precedence, identity, schema migration or change to exact order lookup is added.
+Historical rates, status, saved orders and financial snapshots are unchanged.
+
+The saved listing adds independent `dosage` and stable `categoryId` filters to
+`GET .../combinations/groups`, applied before matching counts, grouping and
+pagination. `total` retains the unfiltered directory count; `filtered` reflects
+search, status, dosage and category together. Responses echo both optional filters.
+Dosages use PD, DD, B1–B8 ordering. Reset clears search/status and both new filters;
+each filter change resets the page. Details is already fixed to the selected
+category/dosage and continues the same search/status predicate.
+
+`GET .../combinations/saved-categories` supplies independent searchable pages
+of saved category identities, including categories absent/inactive/deleted in the
+current master. Each label is the most recently recorded immutable category
+snapshot (recorded instant, then revision UUID), not a current-master assertion
+or a label derived from the current summary page. Unsearched reads decrypt only
+the bounded page; search refuses above 20,000 saved categories and never creates
+a plaintext name index or silently truncates results.
+
+Pricing-only dependent regions reserve their prior geometry while loading.
+Previous previews/results are explicitly unavailable and noninteractive; exact
+read identity immediately withdraws save authority. Draft identity includes the
+type, and changing it clears incompatible selections after dirty confirmation.
+Late/aborted requests cannot establish a current save scope. Listing/Details
+pagination remains mounted, page-size/filter controls remain usable during reads,
+and loading feedback is local and accessible. Popup keyboard navigation scrolls
+only its menu; pricing opts into deduplicated viewport placement updates.
+These are source-level remedies for teardown/layout-collapse paths, **not a
+runtime-confirmed diagnosis or a verified fix of the reported flicker**.
+
+The offline contract exporter has a narrow `pricing-controls` scope. The isolated
+`pricing-controls.orval.config.ts` exposes opt-in entry helpers/types under
+`pricingControls` / `pricingControlTypes`, with Zod under `pricingControlsSchemas`.
+Legacy default-Both generated entry clients are intentionally retained for
+backward compatibility; the existing grouped-directory module is regenerated
+for its new filter contract and saved-category endpoint. The portal continues
+to use its authenticated transport and strict scope/member/response checks.
+
+Delivery verification is limited to source/diff review and narrowly scoped
+offline contract export/generation. **No tests, builds, typechecks, regression/
+release checks, completion-validation wrappers, runtime/browser/screenshot
+probes, service starts/restarts, live writes, migrations or deployments were
+performed.** Runtime, accessibility, layout, replay and separate-save behavior
+remain unverified by execution.
+
 ## Grouped saved directory — source-only listing extension
 
 Pricing Rules now lists one group per saved **dosage + category identity**,

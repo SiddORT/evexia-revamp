@@ -84,12 +84,49 @@ def require_safe_search(db, stmt):
         fail("Saved-name search exceeds the safe 20,000-rule scan limit. Clear search to review paged records; no partial search results are shown.", "search_bound", 422)
 
 
-def grouped_listing(db, actor, query, status, offset, limit):
+def saved_categories(db, actor, query, offset, limit):
+    """Saved identities, independent of visible groups and current master status.
+
+    Names come only from the latest immutable saved category snapshot. Search
+    decrypts a bounded category directory; no plaintext name index is created.
+    """
+    def work(_, crypto):
+        ranked = select(Tariff.id.label("id"), Tariff.category_id.label("category_id"),
+            func.row_number().over(partition_by=Tariff.category_id,
+                order_by=(Tariff.recorded_at.desc(), Tariff.id.desc())).label("position")).subquery()
+        representatives = select(ranked).where(ranked.c.position == 1).subquery()
+        stmt = select(Tariff).join(representatives, Tariff.id == representatives.c.id).order_by(Tariff.category_id)
+        term = query.strip().casefold()
+        if term:
+            count = db.scalar(select(func.count()).select_from(representatives))
+            if count > 20000:
+                fail("Saved-category search exceeds the safe 20,000-category scan limit. Clear search to page all choices; no partial results are shown.", "search_bound", 422)
+            items, total = [], 0
+            for row in db.scalars(stmt.execution_options(yield_per=100)):
+                name = project(row, crypto)["categoryName"]
+                if term in name.casefold():
+                    if offset <= total < offset + limit:
+                        items.append(dict(id=str(row.category_id), name=name))
+                    total += 1
+        else:
+            total = db.scalar(select(func.count()).select_from(representatives))
+            items = [dict(id=str(row.category_id), name=project(row, crypto)["categoryName"])
+                     for row in db.scalars(stmt.offset(offset).limit(limit))]
+        return dict(items=items, total=total, query=query.strip(), offset=offset, limit=limit,
+                    nextOffset=offset + limit if offset + limit < total else None)
+    return transaction(db, actor, work)
+
+
+def grouped_listing(db, actor, query, status, offset, limit, dosage=None, category_id=None):
     def work(_, crypto):
         rate, state, base = directory(db)
         total = db.scalar(select(func.count()).select_from(
             base.with_only_columns(rate.category_id, rate.dosage).distinct().subquery()))
         stmt = base if status == "all" else base.where(state.status == status)
+        if dosage is not None:
+            stmt = stmt.where(rate.dosage == dosage)
+        if category_id is not None:
+            stmt = stmt.where(rate.category_id == category_id)
         term = query.strip().casefold()
         if term:
             require_safe_search(db, base)
@@ -125,7 +162,8 @@ def grouped_listing(db, actor, query, status, offset, limit):
                           categoryName=project(row, crypto)["categoryName"], combinationCount=count)
                      for row, count in rows]
         return dict(items=items, total=total, filtered=filtered, offset=offset, limit=limit,
-                    query=query.strip(), status=status)
+                    query=query.strip(), status=status, dosage=dosage,
+                    categoryId=str(category_id) if category_id else None)
     return transaction(db, actor, work)
 
 

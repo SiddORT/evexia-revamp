@@ -318,6 +318,23 @@ html:has(.pricing-rules-page), body:has(.pricing-rules-page) { min-width: 0; }
 .pricing-rule-entry .pricing-entry-section > p { margin: 0; color: var(--admin-text-soft); font-size: .8125rem; line-height: 1.5; }
 .pricing-rule-entry .pricing-entry-section h2 { font-size: 1rem; }
 .pricing-rule-entry .pricing-combination-controls { align-items: start; }
+.pricing-rule-entry .pricing-combination-controls { grid-template-columns: minmax(0, 1.5fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr); }
+.pricing-preview { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+.pricing-stable-region { min-inline-size: 0; min-block-size: 12rem; }
+.pricing-stale { opacity: .55; }
+.pricing-loading-status { min-block-size: 1.5em; margin-block: 6px; color: var(--admin-text-soft); }
+.pricing-allergen-results { min-block-size: 12rem; }
+.pricing-saved-category { flex: 0 1 15rem; min-width: min(100%, 12rem); }
+.pricing-saved-category input { text-overflow: ellipsis; }
+.pricing-saved-panel .admin-toolbar__fields { flex-wrap: wrap; }
+.pricing-saved-category .pricing-multi__scope-actions { padding: 6px; flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .pricing-rule-entry .pricing-combination-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .pricing-rule-entry .pricing-combination-controls { grid-template-columns: minmax(0, 1fr); }
+  .pricing-saved-category { flex-basis: 100%; }
+}
 .pricing-rule-entry .pricing-combination-allergens { position: relative; padding: 0; border: 0; }
 .pricing-rule-entry .pricing-selection-summary strong { color: var(--admin-text); }
 .pricing-rule-entry .pricing-combination-allergens .pricing-policy-controls > .admin-button { min-height: 32px; padding: 5px 10px; }

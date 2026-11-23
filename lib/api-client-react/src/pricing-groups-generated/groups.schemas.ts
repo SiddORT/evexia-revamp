@@ -5,6 +5,22 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
+export type CombinationSavedGroupPageDosage = typeof CombinationSavedGroupPageDosage[keyof typeof CombinationSavedGroupPageDosage] | null;
+
+
+export const CombinationSavedGroupPageDosage = {
+  PD: 'PD',
+  DD: 'DD',
+  B1: 'B1',
+  B2: 'B2',
+  B3: 'B3',
+  B4: 'B4',
+  B5: 'B5',
+  B6: 'B6',
+  B7: 'B7',
+  B8: 'B8',
+} as const;
+
 export type CombinationSavedGroupPageStatus = typeof CombinationSavedGroupPageStatus[keyof typeof CombinationSavedGroupPageStatus];
 
 
@@ -39,6 +55,8 @@ export interface CombinationSavedGroup {
 }
 
 export interface CombinationSavedGroupPage {
+  categoryId?: string | null;
+  dosage?: CombinationSavedGroupPageDosage;
   filtered: number;
   items: CombinationSavedGroup[];
   limit: number;
@@ -157,12 +175,28 @@ export interface CombinationSavedGroupDetails {
   total: number;
 }
 
+export interface CombinationSavedCategory {
+  id: string;
+  name: string;
+}
+
+export interface CombinationSavedCategories {
+  items: CombinationSavedCategory[];
+  limit: number;
+  nextOffset: number | null;
+  offset: number;
+  query: string;
+  total: number;
+}
+
 export type ListSavedCombinationGroupsParams = {
 /**
  * @maxLength 100
  */
 query?: string;
 status?: ListSavedCombinationGroupsStatus;
+dosage?: ListSavedCombinationGroupsDosage;
+categoryId?: string | null;
 /**
  * @minimum 0
  * @maximum 1000000
@@ -182,6 +216,22 @@ export const ListSavedCombinationGroupsStatus = {
   all: 'all',
   active: 'active',
   inactive: 'inactive',
+} as const;
+
+export type ListSavedCombinationGroupsDosage = typeof ListSavedCombinationGroupsDosage[keyof typeof ListSavedCombinationGroupsDosage] | null;
+
+
+export const ListSavedCombinationGroupsDosage = {
+  PD: 'PD',
+  DD: 'DD',
+  B1: 'B1',
+  B2: 'B2',
+  B3: 'B3',
+  B4: 'B4',
+  B5: 'B5',
+  B6: 'B6',
+  B7: 'B7',
+  B8: 'B8',
 } as const;
 
 export type GetSavedCombinationGroupDetailsParams = {
@@ -210,4 +260,21 @@ export const GetSavedCombinationGroupDetailsStatus = {
   active: 'active',
   inactive: 'inactive',
 } as const;
+
+export type ListSavedPricingCategoriesParams = {
+/**
+ * @maxLength 100
+ */
+query?: string;
+/**
+ * @minimum 0
+ * @maximum 1000000
+ */
+offset?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+};
 

@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from 'react';
 
 // Opt-in only: keep the listbox in its combobox's DOM/focus/outside-click
 // boundary, but use the viewport as its containing block to escape card clips.
-export default function useSelectViewportMenu(enabled, rootRef, menuRef) {
+export default function useSelectViewportMenu(enabled, rootRef, menuRef, stablePosition = false) {
   const [style, setStyle] = useState(null);
   useLayoutEffect(() => {
     if (!enabled) { setStyle(null); return undefined; }
@@ -19,7 +19,7 @@ export default function useSelectViewportMenu(enabled, rootRef, menuRef) {
       const above = Math.max(0, rect.top - topEdge - 4);
       const upward = below < Math.min(230, menu.scrollHeight + 2) && above > below;
       const width = Math.min(rect.width, Math.max(0, rightEdge - leftEdge));
-      setStyle({
+      const next = {
         position: 'fixed',
         left: Math.max(leftEdge, Math.min(rect.left, rightEdge - width)),
         right: 'auto',
@@ -28,7 +28,9 @@ export default function useSelectViewportMenu(enabled, rootRef, menuRef) {
         bottom: upward ? window.innerHeight - rect.top + 4 : 'auto',
         maxHeight: Math.min(230, upward ? above : below),
         visibility: rect.bottom <= topEdge || rect.top >= bottomEdge || rect.right <= leftEdge || rect.left >= rightEdge ? 'hidden' : 'visible',
-      });
+      };
+      setStyle((previous) => stablePosition && previous
+        && Object.keys(next).every((key) => previous[key] === next[key]) ? previous : next);
     }
     position();
     const observer = new ResizeObserver(position);
@@ -45,6 +47,6 @@ export default function useSelectViewportMenu(enabled, rootRef, menuRef) {
       viewport?.removeEventListener('resize', position);
       viewport?.removeEventListener('scroll', position);
     };
-  }, [enabled, rootRef, menuRef]);
+  }, [enabled, rootRef, menuRef, stablePosition]);
   return style;
 }

@@ -14,7 +14,7 @@ from app.schemas.combination_pricing import (
     CombinationStatusResult, CombinationStatusHistory,
     CombinationSavedGroupPage, CombinationSavedGroupDetails,
     PricingScopeCategories, CombinationBulkGenerate, CombinationBulkSave,
-    CombinationBulkPage, CombinationBulkResult,
+    CombinationBulkPage, CombinationBulkResult, AllergenType, CombinationSavedCategories,
 )
 from app.schemas.immunotherapy_extract import Dosage
 
@@ -45,9 +45,18 @@ def bulk_save(body: CombinationBulkSave, actor: Identity = Depends(manager), db:
 @router.get("/combinations/groups", response_model=CombinationSavedGroupPage, operation_id="listSavedCombinationGroups")
 def saved_combination_groups(query: str = Query("", max_length=100),
                              status: Literal["all", "active", "inactive"] = "all",
+                             dosage: Dosage | None = None, categoryId: uuid.UUID | None = None,
                              offset: int = Query(0, ge=0, le=1000000), limit: int = Query(10, ge=1, le=100),
                              actor: Identity = Depends(manager), db: Session = Depends(get_db)):
-    return combination_rules.grouped_listing(db, actor, query, status, offset, limit)
+    return combination_rules.grouped_listing(db, actor, query, status, offset, limit, dosage, categoryId)
+
+
+@router.get("/combinations/saved-categories", response_model=CombinationSavedCategories,
+            operation_id="listSavedPricingCategories")
+def saved_categories(query: str = Query("", max_length=100),
+                     offset: int = Query(0, ge=0, le=1000000), limit: int = Query(50, ge=1, le=100),
+                     actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return combination_rules.saved_categories(db, actor, query, offset, limit)
 
 
 @router.get("/combinations/groups/{category_id}/{dosage}", response_model=CombinationSavedGroupDetails,
@@ -98,9 +107,12 @@ def categories(query: str = Query("", max_length=100), offset: int = Query(0, ge
 @router.get("/combinations/allergens", response_model=CombinationAllergenPage, include_in_schema=False)
 @router.get("/combinations/allergens/{category_id}", response_model=CombinationAllergenPage, operation_id="listCombinationPricingAllergens")
 def allergens(category_id: uuid.UUID, query: str = Query("", max_length=100),
+              size: int = Query(1, ge=1, le=3), allergenType: AllergenType = "both",
               offset: int = Query(0, ge=0, le=1000000), limit: int = Query(50, ge=1, le=100),
               actor: Identity = Depends(manager), db: Session = Depends(get_db)):
-    return combination_pricing.allergens(db, actor, category_id, query, offset, limit)
+    if size > 1 and allergenType != "both":
+        combination_pricing.fail("Allergen type targets apply only to individual rules.", "type", 422)
+    return combination_pricing.allergens(db, actor, category_id, query, offset, limit, size, allergenType)
 
 
 @router.post("/combinations/generate", response_model=CombinationPage, operation_id="generateCombinationPricingRows")

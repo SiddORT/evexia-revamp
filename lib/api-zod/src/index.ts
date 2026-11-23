@@ -122,3 +122,4 @@ export * from "./generated/types/combinationStatusHistory";
 export * from "./generated/types/orderIRN";
 export * from "./generated/types/orderIRNInput";
 export * as extractBulkSchemas from "./extract-bulk-generated/bulk";
+export * as pricingControlsSchemas from "./pricing-controls-generated/controls";

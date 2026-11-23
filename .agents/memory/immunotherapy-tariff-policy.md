@@ -49,6 +49,20 @@ additive formulas or order-consumer activation.
 **How to apply:** Never derive combination totals from individual prices or
 expand a singleton save to other dosages, future records or saved orders.
 
+Individual entry also supports an explicit **Both / Mix / No Mix** save target.
+The user chose a target selector and separate saves, not two rates in one form.
+Both remains the default common singleton rate; the filtered choices target the
+same exact-member dated identities, never a new fallback or price precedence.
+
+**Why:** The user requested independent Mix and No Mix singleton configuration
+without changing Allergen Master flags or the existing exact-member price model.
+
+**How to apply:** Preserve fixed-member editing and Mix-only pairs/triples.
+Search/paging must not narrow the complete save, and a changed target must
+invalidate prior authority and incompatible selections. Pricing work remains
+source/diff review and narrowly scoped offline contract generation only unless
+the user explicitly lifts the prohibition on execution checks.
+
 Pricing entry may select several explicit categories and dosages in one atomic
 common-MRP save. Select all captures current choices across the entire eligible
 category directory, never only the displayed page or search matches.

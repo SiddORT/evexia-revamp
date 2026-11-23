@@ -3,6 +3,7 @@ import { CirclePower, History, Pencil, RefreshCw } from 'lucide-react';
 import Dialog from './Dialog.jsx';
 import DataTable from './DataTable.jsx';
 import TablePagination from './TablePagination.jsx';
+import PricingStableRegion from './PricingStableRegion.jsx';
 import StatusBadge from './StatusBadge.jsx';
 import { formatAdminDate, useAdminPreferences } from './adminPreferences.js';
 import { getSavedCombinationGroupDetails } from '../../services/serverCombinationPricing.js';
@@ -20,9 +21,9 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
   const current = response?.key === key ? response : null;
   const loading = !current;
   const error = current?.error;
-  const result = current?.value;
+  const result = current?.value || response?.value;
   const pageCount = Math.max(1, Math.ceil((result?.filtered || 0) / pageSize));
-  const clamping = Boolean(result && page > pageCount);
+  const clamping = Boolean(current?.value && page > pageCount);
   useEffect(() => {
     const ctl = new AbortController();
     getSavedCombinationGroupDetails(group.categoryId, group.dosage, {
@@ -33,8 +34,8 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
     return () => ctl.abort();
   }, [key, group.categoryId, group.dosage, query, status, page, pageSize]);
   useEffect(() => {
-    if (result && page > pageCount) setPage(pageCount);
-  }, [result, page, pageCount]);
+    if (current?.value && page > pageCount) setPage(pageCount);
+  }, [current, page, pageCount]);
   const columns = [
     { key: 'serial', label: 'Sr No', render: (_r, i) => i + 1 },
     { key: 'members', label: 'Allergens', render: (r) => <>
@@ -79,17 +80,23 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
         <button type="button" className="admin-icon-button" title="Refresh records" aria-label="Refresh records"
           disabled={locked || loading} onClick={onRefresh}><RefreshCw size={16} aria-hidden="true" /></button>
       </div>
+      <PricingStableRegion pending={loading || clamping}>
       {error ? <div className="admin-empty" role="alert"><strong>Combinations could not be loaded</strong><p>{error}</p>
         <button type="button" className="admin-button" disabled={locked} onClick={() => setRetry((n) => n + 1)}>Try again</button></div>
-        : <><DataTable columns={columns} rows={result?.items || []} rowKey={(r) => r.latest.id}
-          rowOffset={(page - 1) * pageSize} loading={loading || clamping} skeletonRows={3} label="Saved combinations in selected dosage and category"
+        : <div inert={loading || clamping ? true : undefined} className={loading || clamping ? 'pricing-stale' : undefined}>
+          {loading && <p role="status">Previous Details are not current and cannot be acted on.</p>}
+          <DataTable columns={columns} rows={result?.items || []} rowKey={(r) => r.latest.id}
+          rowOffset={(page - 1) * pageSize} loading={loading && !response?.value} skeletonRows={3} label="Saved combinations in selected dosage and category"
           testIdPrefix="pricing-group-combination"
           empty={<div className="admin-empty"><strong>No saved combinations in this scope</strong>
             <p>The group may have changed. Close Details to change search or status.</p></div>} />
-          {result && !clamping && <TablePagination page={page} pageCount={pageCount} pageSize={pageSize}
-            filtered={result.filtered} total={result.total} label="saved combinations" pageScope="Details"
-            disabled={locked || loading} onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(n); setPage(1); }} />}
-        </>}
+        </div>}
+      </PricingStableRegion>
+      <TablePagination page={page} pageCount={pageCount} pageSize={pageSize}
+        filtered={result?.filtered || 0} total={result?.total || 0} label="saved combinations" pageScope="Details"
+        disabled={locked} pending={loading || clamping || Boolean(error)}
+        onPageChange={(n) => { if (!locked && !loading) setPage(n); }}
+        onPageSizeChange={(n) => { if (!locked) { setPageSize(n); setPage(1); } }} />
     </div>
   </Dialog>;
 }

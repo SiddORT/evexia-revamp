@@ -58,7 +58,10 @@ export function preservePricingUuidKeys(source) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.dirname, 'hoist-generated-zod-constants.mjs')) {
-  const file = path.resolve(import.meta.dirname, '../lib/api-zod/src/generated/api.ts')
+  // Explicit generated module paths keep scoped offline regeneration scoped.
+  const file = process.argv[2]
+    ? path.resolve(process.argv[2])
+    : path.resolve(import.meta.dirname, '../lib/api-zod/src/generated/api.ts')
   const source = fs.readFileSync(file, 'utf8')
   const result = preservePricingUuidKeys(hoistLiteralConstants(source))
   if (result !== source) fs.writeFileSync(file, result)

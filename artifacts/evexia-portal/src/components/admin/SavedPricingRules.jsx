@@ -7,10 +7,12 @@ import PricingRuleGroupDetails from './PricingRuleGroupDetails.jsx';
 import MasterFilterReset from './MasterFilterReset.jsx';
 import ConfirmationDialog from './ConfirmationDialog.jsx';
 import CombinationPricingHistory from './CombinationPricingHistory.jsx';
+import PricingSavedCategoryFilter from './PricingSavedCategoryFilter.jsx';
+import PricingStableRegion from './PricingStableRegion.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
-import { listSavedCombinationGroups, changeCombinationRuleStatus } from '../../services/serverCombinationPricing.js';
+import { listSavedCombinationGroups, changeCombinationRuleStatus, DOSAGES } from '../../services/serverCombinationPricing.js';
 import '../../mr.css';
 
 export default function SavedPricingRules() {
@@ -18,6 +20,8 @@ export default function SavedPricingRules() {
   const session = useAdminSession();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
+  const [dosage, setDosage] = useState('');
+  const [category, setCategory] = useState(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [response, setResponse] = useState(null);
@@ -35,11 +39,11 @@ export default function SavedPricingRules() {
   const [blocked, setBlocked] = useState(false);
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
-  const readKey = JSON.stringify([query, status, page, pageSize, reload]);
+  const readKey = JSON.stringify([query, status, dosage, category?.id, page, pageSize, reload]);
   const current = response?.key === readKey ? response : null;
   const loading = !current;
   const error = current?.error || '';
-  const result = current?.value || { items: [], total: 0, filtered: 0 };
+  const result = current?.value || response?.value || { items: [], total: 0, filtered: 0 };
   const action = useRef({ busy: false, attempt: null });
   const alive = useRef(true);
   const controller = useRef(null);
@@ -56,11 +60,12 @@ export default function SavedPricingRules() {
   useEffect(() => {
     const ctl = new AbortController(); controller.current = ctl;
     const timer = setTimeout(() => listSavedCombinationGroups({
-      query: query.trim(), status, offset: (page - 1) * pageSize, limit: pageSize,
+      query: query.trim(), status, ...(dosage ? { dosage } : {}), ...(category ? { categoryId: category.id } : {}),
+      offset: (page - 1) * pageSize, limit: pageSize,
     }, ctl.signal).then((value) => { if (!ctl.signal.aborted) setResponse({ key: readKey, value }); })
       .catch((cause) => { if (!ctl.signal.aborted) setResponse({ key: readKey, error: cause.message }); }), query ? 250 : 0);
     return () => { clearTimeout(timer); ctl.abort(); };
-  }, [readKey, query, status, page, pageSize]);
+  }, [readKey, query, status, dosage, category?.id, page, pageSize]);
   const pageCount = Math.max(1, Math.ceil(result.filtered / pageSize));
   const clamping = !loading && !error && page > pageCount;
   useEffect(() => { if (!loading && !error && page > pageCount) setPage(pageCount); }, [loading, error, page, pageCount]);
@@ -71,7 +76,7 @@ export default function SavedPricingRules() {
   }
   function filter(change) {
     if (action.current.busy || action.current.attempt) return;
-    controller.current?.abort(); setResponse(null); change(); setPage(1);
+    controller.current?.abort(); change(); setPage(1); setReload((n) => n + 1);
   }
   async function submitStatus() {
     if (action.current.busy || blocked) return;
@@ -138,22 +143,35 @@ export default function SavedPricingRules() {
           <span className="pricing-sr-only">Search saved categories, allergens or dosage</span>
           <input type="search" maxLength={100} value={query} disabled={locked} placeholder="Search category, allergens or dosage"
             onChange={(e) => filter(() => setQuery(e.target.value))} /></label>
-          <div className="admin-filter pricing-status-filter"><label className="pricing-sr-only" htmlFor="pricing-status">Status</label>
+           <div className="admin-filter pricing-status-filter"><label className="pricing-sr-only" htmlFor="pricing-dosage-filter">Dosage</label>
+             <select id="pricing-dosage-filter" className="admin-select" value={dosage} disabled={locked}
+               onChange={(e) => filter(() => setDosage(e.target.value))}>
+               <option value="">All dosages</option>{DOSAGES.map((d) => <option key={d} value={d}>{d}</option>)}
+             </select></div>
+           <PricingSavedCategoryFilter value={category} disabled={locked} onChange={(next) => filter(() => setCategory(next))} />
+           <div className="admin-filter pricing-status-filter"><label className="pricing-sr-only" htmlFor="pricing-status">Status</label>
             <select id="pricing-status" className="admin-select" value={status} disabled={locked} onChange={(e) => filter(() => setStatus(e.target.value))}>
               <option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
             </select></div></div>
-        <MasterFilterReset disabled={locked || (!query && status === 'all')} onClick={() => filter(() => { setQuery(''); setStatus('all'); })} />
+        <MasterFilterReset disabled={locked || (!query && status === 'all' && !dosage && !category)}
+          onClick={() => filter(() => { setQuery(''); setStatus('all'); setDosage(''); setCategory(null); })} />
       </div>
+      <p className="pricing-loading-status" role="status">{loading || clamping
+        ? 'Updating saved groups. Previous rows, if shown, are not current; Details is unavailable.' : ''}</p>
+      <PricingStableRegion pending={loading || clamping}>
       {error ? <div className="admin-empty" role="alert"><strong>Pricing Rules could not be loaded</strong><p>{error}</p>
         <button type="button" className="admin-button" disabled={locked} onClick={refresh}>Try again</button></div>
-        : <><DataTable columns={columns} rows={result.items} rowKey={(r) => `${r.dosage}-${r.categoryId}`} rowOffset={(page - 1) * pageSize}
-          loading={loading || clamping} label="Saved dosage and category pricing groups" testIdPrefix="saved-pricing"
+        : <div inert={loading || clamping ? true : undefined} className={loading || clamping ? 'pricing-stale' : undefined}>
+          <DataTable columns={columns} rows={result.items} rowKey={(r) => `${r.dosage}-${r.categoryId}`} rowOffset={(page - 1) * pageSize}
+          loading={loading && !response?.value} label="Saved dosage and category pricing groups" testIdPrefix="saved-pricing"
           empty={<div className="admin-empty"><strong>{result.total ? 'No matching pricing groups' : 'No pricing rules yet'}</strong>
             <p>{result.total ? 'Try another category, allergen, dosage or status.' : 'Use Add Rule to configure dated combination rates.'}</p></div>} />
-          {!loading && !clamping && <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={result.filtered} total={result.total}
-            label="dosage/category groups" disabled={locked || loading} testId="text-pricing-rule-count" onPageChange={(n) => { if (!locked) setPage(n); }}
-            onPageSizeChange={(n) => filter(() => setPageSize(n))} />}
-        </>}
+        </div>}
+      </PricingStableRegion>
+      <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={result.filtered} total={result.total}
+        label="dosage/category groups" disabled={locked} pending={loading || clamping || Boolean(error)}
+        testId="text-pricing-rule-count" onPageChange={(n) => { if (!locked && !loading) setPage(n); }}
+        onPageSizeChange={(n) => filter(() => setPageSize(n))} />
     </section>
     {group && <PricingRuleGroupDetails key={`${group.dosage}:${group.categoryId}`} group={group}
       query={query.trim()} status={status} reload={reload} locked={locked} notice={notice} onClose={closeGroup}

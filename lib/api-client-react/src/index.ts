@@ -2,10 +2,14 @@ export * from "./generated/api";
 export * from "./generated/api.schemas";
 export { getHealthCheck as healthCheck } from "./generated/api";
 export * from "./pricing-groups-generated/groups";
+export * as pricingControls from "./pricing-controls-generated/controls";
+export * as pricingControlTypes from "./pricing-controls-generated/controls.schemas";
 export type {
   CombinationSavedGroup,
   CombinationSavedGroupPage,
   CombinationSavedGroupDetails,
+  CombinationSavedCategory,
+  CombinationSavedCategories,
 } from "./pricing-groups-generated/groups.schemas";
 export { setBaseUrl, setAuthTokenGetter } from "./custom-fetch";
 export type { AuthTokenGetter } from "./custom-fetch";

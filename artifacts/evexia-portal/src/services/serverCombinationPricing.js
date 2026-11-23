@@ -16,6 +16,8 @@ const scopeKey = (body, categoryId, ids, dosage) => body.categoryScope === 'sele
 const sameList = (a, b) => Array.isArray(a) && Array.isArray(b) && a.join(',') === b.join(',');
 const metadata = (page, body) => body.categoryScope !== 'selected'
   || (sameList(page.categoryIds, body.categoryIds) && sameList(page.dosages, body.dosages));
+const matchesType = (m, body) => (body.allergenType || 'both') === 'both'
+  || m.mix === (body.allergenType === 'mix');
 export function exactCombinationRate(value) {
   const input = String(value).trim();
   if (!/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?$/.test(input)) {
@@ -62,7 +64,8 @@ export async function combinationAllergens(id, params, signal) {
   if (!Array.isArray(page?.items) || !integer(page.total) || page.offset !== params.offset || page.limit !== params.limit
     || page.items.length !== Math.min(params.limit, Math.max(0, page.total - params.offset))) malformed();
   page.items.forEach(member);
-  if (new Set(page.items.map((m) => m.id)).size !== page.items.length) malformed();
+  if (new Set(page.items.map((m) => m.id)).size !== page.items.length
+    || page.items.some((m) => !matchesType(m, params) || (params.size > 1 && !m.mix))) malformed();
   return page;
 }
 export async function generateCombinations(body, signal) {
@@ -86,6 +89,7 @@ async function validatedGeneration(body, signal) {
   // Either Mix flag is valid at size 1; pairs/triples remain Mix-only below.
   if (!page || !metadata(page, body) || page.categoryId !== body.categoryId || page.categoryScope !== (body.categoryScope || 'single')
     || page.dosage !== body.dosage || page.size !== body.size
+    || page.allergenType !== (body.allergenType || 'both')
     || !token(page.eligibilityVersion) || !token(page.scopeVersion) || !integer(page.scopeTotal) || page.scopeTotal > 1000
     || !Array.isArray(page.scopeKeys) || page.scopeKeys.length !== page.scopeTotal
     || new Set(page.scopeKeys).size !== page.scopeKeys.length
@@ -125,6 +129,7 @@ async function validatedGeneration(body, signal) {
       || !page.scopeKeys.includes(row.key)
       || new Set(row.members.map((m) => m.id)).size !== body.size
       || (body.size > 1 && row.members.some((m) => !m.mix))
+       || row.members.some((m) => !matchesType(m, body))
       || (body.allergenIds && row.members.some((m) => !body.allergenIds.includes(m.id)))) malformed();
     if (row.latest ? scopeKey(body, row.categoryId, revision(row.latest, row.categoryId, bulk ? row.dosage : body.dosage).memberIds, row.dosage) !== row.key
       || row.latest.version !== page.rowVersions[row.key] : page.rowVersions[row.key] !== 0) malformed();
@@ -141,13 +146,15 @@ export async function saveCombinationBatch(body, expectedKeys, expectedVersions,
   if (result?.requestId !== body.idempotencyKey || result.categoryId !== body.categoryId || result.dosage !== body.dosage
     || !metadata(result, body) || (result.categoryScope || 'single') !== (body.categoryScope || 'single')
     || result.effectiveFrom !== body.effectiveFrom || result.eligibilityVersion !== body.eligibilityVersion
-    || result.scopeVersion !== body.scopeVersion || !Array.isArray(result.saved) || result.saved.length !== expectedKeys.length) malformed();
+    || result.scopeVersion !== body.scopeVersion || (result.allergenType || 'both') !== (body.allergenType || 'both')
+    || !Array.isArray(result.saved) || result.saved.length !== expectedKeys.length) malformed();
   const edits = new Map(body.edits.map((e) => [memberKey(e.memberIds), e.totalMrp]));
   result.saved.forEach((row) => {
     revision(row, bulk || body.categoryScope === 'all' ? row.categoryId : body.categoryId, bulk ? row.dosage : body.dosage);
     if (!uuid(row.categoryId) || (bulk && (!body.categoryIds.includes(row.categoryId) || !body.dosages.includes(row.dosage)))) malformed();
     const key = scopeKey(body, row.categoryId, row.memberIds, row.dosage);
     if (row.memberIds.length !== body.size || (body.size > 1 && row.members.some((m) => !m.mix))
+      || row.members.some((m) => !matchesType(m, body))
       || (body.allergenIds && row.memberIds.some((id) => !body.allergenIds.includes(id)))
       || !expectedKeys.includes(key)
       || row.version !== expectedVersions[key] + 1 || row.actorId !== owner
@@ -195,12 +202,25 @@ function groupedPage(page, params) {
 export async function listSavedCombinationGroups(params, signal) {
   const page = await request('/groups', { params, signal });
   groupedPage(page, params);
+  if (page.categoryId !== (params.categoryId || null) || page.dosage !== (params.dosage || null)) malformed();
   page.items.forEach((g) => {
     if (!uuid(g.categoryId) || !DOSAGES.includes(g.dosage) || typeof g.categoryName !== 'string'
-      || !g.categoryName.trim() || !integer(g.combinationCount) || g.combinationCount < 1) malformed();
+      || !g.categoryName.trim() || !integer(g.combinationCount) || g.combinationCount < 1
+      || (params.categoryId && g.categoryId !== params.categoryId) || (params.dosage && g.dosage !== params.dosage)) malformed();
   });
   const keys = page.items.map((g) => `${g.dosage}:${g.categoryId}`);
   if (new Set(keys).size !== keys.length) malformed();
+  return page;
+}
+export async function savedPricingCategories(query, offset, signal) {
+  const limit = 50;
+  const page = await request('/saved-categories', { params: { query, offset, limit }, signal });
+  if (!page || !Array.isArray(page.items) || !integer(page.total)
+    || page.offset !== offset || page.limit !== limit || page.query !== query.trim()
+    || page.items.length !== Math.min(limit, Math.max(0, page.total - offset))
+    || page.nextOffset !== (offset + limit < page.total ? offset + limit : null)
+    || page.items.some((r) => !uuid(r.id) || typeof r.name !== 'string' || !r.name.trim())
+    || new Set(page.items.map((r) => r.id)).size !== page.items.length) malformed();
   return page;
 }
 export async function getSavedCombinationGroupDetails(categoryId, dosage, params, signal) {

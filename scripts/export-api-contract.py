@@ -145,7 +145,7 @@ def normalize_spec(source: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--scope", choices=["achievement-history", "pricing-scope", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns"], help="Merge only the selected contract, retaining unrelated refinements.")
+    parser.add_argument("--scope", choices=["achievement-history", "pricing-scope", "pricing-controls", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns"], help="Merge only the selected contract, retaining unrelated refinements.")
     parser.add_argument("--base-contract", type=Path, help="Existing contract to retain for a scoped export.")
     args = parser.parse_args()
 
@@ -172,7 +172,15 @@ def main() -> None:
             args.output.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return
         selected = {path: item for path, item in contract["paths"].items()
-                    if (args.scope == "extract-bulk" and path.startswith("/v1/admin/immunotherapy-extract-settings/"))
+                    if (args.scope == "pricing-controls" and path in (
+                        "/v1/admin/pricing-rules/combinations/generate",
+                        "/v1/admin/pricing-rules/combinations/save",
+                        "/v1/admin/pricing-rules/combinations/bulk-generate",
+                        "/v1/admin/pricing-rules/combinations/bulk-save",
+                        "/v1/admin/pricing-rules/combinations/allergens/{category_id}",
+                        "/v1/admin/pricing-rules/combinations/groups",
+                        "/v1/admin/pricing-rules/combinations/saved-categories"))
+                    or (args.scope == "extract-bulk" and path.startswith("/v1/admin/immunotherapy-extract-settings/"))
                     or (args.scope == "pricing-scope" and path in (
                         "/v1/admin/pricing-rules/combinations/scope-categories",
                         "/v1/admin/pricing-rules/combinations/bulk-generate",
@@ -311,7 +319,7 @@ def main() -> None:
                         else ("Allergen", "Hsn", "DilutionMaterialSetup") if args.scope == "hsn-allergens"
                         else ("MR", "Doctor") if args.scope == "territories"
                         else ("Language",) if args.scope == "languages"
-                        else ("Combination",) if args.scope in ("combination-pricing", "pricing-retirement")
+                        else ("Combination",) if args.scope in ("combination-pricing", "pricing-retirement", "pricing-controls")
                         else ("GST", "Kits") if args.scope == "gst-kits" else ("LowStock",))
             if name.startswith(prefixes) or name not in existing["components"]["schemas"]:
                 schema_updates[name] = contract["components"]["schemas"][name]
