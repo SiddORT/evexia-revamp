@@ -217,7 +217,6 @@ export default function PricingPolicyWorkspace({ record }) {
   return <>
     <div className="admin-page-head pricing-page-head"><div>
       <p className="admin-page-head__eyebrow">Configuration / Pricing / Pricing Rules</p><h1>{editing ? 'Edit Pricing Rule' : 'Add Pricing Rule'}</h1>
-      <p>Configuration only. These prices are not applied to orders or quotations; activation requires separate authorization.</p>
     </div><button type="button" className="admin-button admin-button--secondary" disabled={disabled}
       onClick={() => navigate('/admin/pricing-rules')}><ArrowLeft size={16} /> Back to Pricing Rules</button></div>
     <section className="admin-panel pricing-policy-workspace pricing-combination-workspace pricing-rule-entry" aria-label="Pricing rule entry">
@@ -246,24 +245,16 @@ export default function PricingPolicyWorkspace({ record }) {
             {SIZES.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}</select></div>
       </div>
       </section>
-       {!editing && <p className="pricing-rules-note">Select one or more categories and dosages. Select all captures current eligible choices only, across every page and regardless of search.
-         A save is limited to 500 categories, 500 eligible allergens and 1,000 resulting rules across all selected dosages.</p>}
-       {!dosages.length && <p role="status">Choose at least one dosage before pricing can be saved.</p>}
        {tariff.loadError && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="pricing-scope-error">
         <p>{tariff.loadError}</p>
         {!tariff.attempt && category?.status === 'active' && <div className="pricing-entry-secondary-actions">{recoveryActions}</div>}
       </div>}
       {!editing && <section className="pricing-entry-section" aria-labelledby="pricing-select-allergens">
       <h2 id="pricing-select-allergens">{allCategories ? '2. Review catalogue scope' : '2. Select allergens'}</h2>
-      {!category && <p role="status">Choose a Product Category first. All eligible allergens will be selected by default.</p>}
+      {!category && <p role="status">Select a category to view allergens.</p>}
       {category && category.status !== 'active' && <p role="status">This category is history-only. Choose an active category to add pricing rules.</p>}
       {allCategories && <>
-        <p>Includes only the explicitly selected categories and dosages, and their eligible active, nondeleted{' '}
-          {size === 1 ? 'Mix and No Mix individual allergens' : 'Mix allergens'}, excluding the bound Dilution material.
-          {size === 1 ? ' Each individual allergen receives its own category-specific singleton rule.'
-            : ' Pairs and triples stay within each category; No Mix allergens and allergens from different categories are never combined.'}</p>
-        <p>{categories.length} selected categories × {dosages.length} selected dosages = {categories.length * dosages.length} category/dosage pairs.
-          Search and paging only change the review shown, never this complete scope. Subset selection and per-row custom prices require one category and one dosage.</p>
+        <p>{categories.length} categories · {dosages.length} dosages</p>
         {tariff.page && <div className="pricing-all-category-review" aria-label="Complete category scope">
           <p role="status"><strong>{tariff.page.categories.filter((c) => !c.skipped).length} categories with rules ·{' '}
             {tariff.page.categories.filter((c) => c.skipped).length} skipped · {tariff.page.scopeTotal} total rules</strong></p>
@@ -280,8 +271,7 @@ export default function PricingPolicyWorkspace({ record }) {
         <p className="pricing-selection-summary" role="status" data-testid="status-allergen-selection">
           <strong>{selection === null ? eligibleCount === null ? 'All eligible allergens selected (default)' : `${eligibleCount} allergens selected · all eligible (default)` : `${selection.length} allergens selected across all pages`}</strong>
         </p>
-        <p id="pricing-allergen-search-help">Search changes the choices shown, not your selection. Select all includes every eligible allergen, not just matches.
-          {size > 1 ? ' Only Mix allergens can form combinations.' : ' Each selected allergen gets its own rule.'}</p>
+        <p id="pricing-allergen-search-help" className="pricing-sr-only">Search keeps your selection. Select all includes all eligible allergens.</p>
         <div className="pricing-policy-controls">
           <label className="admin-search"><span className="pricing-sr-only">Search category allergens</span>
             <input type="search" data-testid="input-pricing-allergen-search" value={allergenQuery} maxLength={100} placeholder="Search allergens…" aria-describedby="pricing-allergen-search-help"
@@ -310,10 +300,7 @@ export default function PricingPolicyWorkspace({ record }) {
       <form onSubmit={(e) => { e.preventDefault(); if (!deciding.current && !tariff.attempt) void tariff.save(); }} className="pricing-combination-editor">
       <section className="pricing-entry-section" aria-labelledby="pricing-set-price">
       <h2 id="pricing-set-price">{editing ? 'Append a dated price' : '3. Set price'}</h2>
-      <p id="pricing-mrp-help">{allCategories && size === 1
-        ? 'Base MRP is one common explicitly saved price for each individual allergen, not a global fallback. Pair and triple prices are unchanged.'
-        : 'MRP is the explicit total for each resulting suborder, not per allergen or ml. It is not calculated from individual base prices.'}{' '}
-        Explicit 0 is valid; blank is not zero.</p>
+      <p id="pricing-mrp-help">{allCategories && size === 1 ? 'MRP per individual allergen.' : 'Total MRP per combination.'} Zero is allowed.</p>
       {!editing && !allCategories && size > 1 && category?.status === 'active' && <fieldset className="pricing-entry-modes" disabled={disabled || tariff.blocked}>
         <legend>Pricing mode</legend>
         {['all', 'choose'].map((value) => <label key={value}><input type="radio" name="pricing-entry-mode" data-testid={`radio-pricing-mode-${value}`}
@@ -331,7 +318,6 @@ export default function PricingPolicyWorkspace({ record }) {
         <button type="button" data-testid="button-retry-identical-pricing" className="admin-button" disabled={tariff.busy} onClick={tariff.save}>Retry same submission</button>
       </div>}
       {tariff.notice && <p role="status" className="admin-feedback">{tariff.notice}</p>}
-      {!category && <p>Choose a category and allergens to enter a price.</p>}
       {tariff.page && <>
         {!tariff.page.scopeTotal && <p>No eligible targets in this scope. {allCategories
           ? size === 1 ? 'No eligible Mix or No Mix individual allergens in active saved categories. Nothing can be saved.'
@@ -399,10 +385,7 @@ export default function PricingPolicyWorkspace({ record }) {
                   : 'Rule count unavailable until eligible choices load.'}{' '}
             Effective from: {tariff.draft.effectiveFrom ? formatAdminDate(tariff.draft.effectiveFrom, prefs) || tariff.draft.effectiveFrom : 'not entered'}.
             {mode !== 'choose' && <> {allCategories && size === 1 ? 'Base MRP (₹)' : 'Total MRP (₹)'}: {commonMrp.trim() || 'not entered'}{!editing && ' for each rule'}.</>}
-            {allCategories && <> One-time application to the selected current categories and dosages for this date only:{' '}
-              {size === 1 ? 'each Mix and No Mix individual allergen receives this base MRP in its own category-specific rule. Pair and triple prices are unchanged.'
-                : 'each category-local Mix combination receives this explicit total suborder MRP. Individual base prices and other rule sizes are unchanged.'}{' '}
-              Future categories, allergens and other dosages are not automatically priced. Saved orders and current order pricing are unchanged.</>}
+            {allCategories && <> Applies only to the selected categories and dosages.</>}
           </> : 'Select a category to prepare pricing rules.'}
         </p>
         <div className="pricing-policy-actions"><button type="button" data-testid="button-cancel-pricing" className="admin-button admin-button--secondary" disabled={disabled}

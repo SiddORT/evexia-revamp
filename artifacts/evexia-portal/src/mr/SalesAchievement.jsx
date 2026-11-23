@@ -20,8 +20,8 @@ export function AchievementBreakdown({ a, compact = false, testId = 'achievement
   const rows = [['Portal approved orders', a.portalSales], ['Quarterly history sales', a.hasHistory ? a.historicalSales : null],
     ['Quarterly history returns', a.hasHistory ? a.historicalReturns : null], ['Quarterly history net', a.hasHistory ? a.historicalNet : null]];
   return <div className={`mrw-breakdown${compact ? ' mrw-breakdown--compact' : ''}`} data-testid={testId}>
-    <p className="mrw-notice"><strong>Achievement = portal approved orders + quarterly history net</strong> (history net = history sales − history returns).
-      {a.hasHistory ? '' : ' No quarterly history is recorded for this period.'}</p>
+    {!compact && <p className="mrw-notice"><strong>Achievement = portal approved orders + quarterly history net</strong> (history net = history sales − history returns).
+      {a.hasHistory ? '' : ' No quarterly history is recorded for this period.'}</p>}
     <dl className="mrw-breakdown__dl">{rows.map(([label, v]) => <div key={label}><dt>{label}</dt>
       <dd>{label.startsWith('Quarterly') && !a.hasHistory ? 'None recorded' : salesMoney(v)}</dd></div>)}
       <div><dt>{a.complete ? 'Combined achievement' : 'Combined known (incomplete)'}</dt><dd><strong>{salesMoney(a.knownSales)}</strong></dd></div></dl>
