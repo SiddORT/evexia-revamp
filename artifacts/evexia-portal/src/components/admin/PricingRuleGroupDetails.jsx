@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CirclePower, History, Pencil } from 'lucide-react';
+import { CirclePower, History, Pencil, RefreshCw } from 'lucide-react';
 import Dialog from './Dialog.jsx';
 import DataTable from './DataTable.jsx';
 import TablePagination from './TablePagination.jsx';
@@ -40,29 +40,31 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
     { key: 'members', label: 'Allergens', render: (r) => <>
       <ul className="pricing-combination-members">{r.latest.members.map((m) =>
         <li key={m.id}>{m.name}<small>{m.mix ? 'Mix' : 'No Mix'}</small></li>)}</ul>
-      <small>Saved category: {r.latest.categoryName}</small>
+      <small className="pricing-group-meta">{r.latest.memberIds.length === 1 ? 'Individual' : `${r.latest.memberIds.length}-allergen combination`} · {r.latest.categoryName}</small>
     </> },
-    { key: 'size', label: 'Combination Size', render: (r) =>
-      r.latest.memberIds.length === 1 ? 'Individual' : `${r.latest.memberIds.length}-allergen` },
-    { key: 'rate', label: 'Rate per Combination (INR)', render: (r) =>
+    { key: 'rate', label: 'Rate / combination', render: (r) =>
       <strong className="pricing-table__amount">₹{r.latest.totalMrp}</strong> },
-    { key: 'date', label: 'Applicable From (recorded)', render: (r) =>
+    { key: 'date', label: 'Applicable from', render: (r) =>
       <time dateTime={r.latest.effectiveFrom}>{formatAdminDate(r.latest.effectiveFrom, prefs) || r.latest.effectiveFrom}</time> },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.latest.id} /> },
     { key: 'actions', label: 'Actions', render: (r) => <div className="pricing-saved-actions">
-      <button type="button" className="admin-button admin-button--secondary" disabled={locked || loading}
+      <button type="button" className="admin-icon-button" title="Edit combination" disabled={locked || loading}
         aria-label={`Edit ${r.latest.categoryName}, ${r.latest.dosage}, ${r.latest.members.map((m) => m.name).join(' + ')}`}
-        onClick={() => onEdit(r)}><Pencil size={15} aria-hidden="true" /> Edit</button>
-      <button type="button" className="admin-button admin-button--secondary" disabled={locked || loading}
-        onClick={(e) => onStatus(r, e.currentTarget)}><CirclePower size={15} aria-hidden="true" /> {r.status === 'active' ? 'Deactivate' : 'Activate'}</button>
-      <button type="button" className="admin-button admin-button--secondary" disabled={locked || loading}
-        onClick={(e) => onHistory(r, e.currentTarget)}><History size={15} aria-hidden="true" /> History</button>
+        onClick={() => onEdit(r)}><Pencil size={16} aria-hidden="true" /></button>
+      <button type="button" className="admin-icon-button" disabled={locked || loading}
+        title={r.status === 'active' ? 'Deactivate' : 'Activate'}
+        aria-label={`${r.status === 'active' ? 'Deactivate' : 'Activate'} ${r.latest.members.map((m) => m.name).join(' + ')}`}
+        onClick={(e) => onStatus(r, e.currentTarget)}><CirclePower size={16} aria-hidden="true" /></button>
+      <button type="button" className="admin-icon-button" disabled={locked || loading}
+        title="View history" aria-label={`View history for ${r.latest.members.map((m) => m.name).join(' + ')}`}
+        onClick={(e) => onHistory(r, e.currentTarget)}><History size={16} aria-hidden="true" /></button>
     </div> },
   ];
   return <Dialog title={`${group.dosage} · ${group.categoryName}`} eyebrow="Pricing Rules / Details"
     className="pricing-group-dialog" onClose={onClose} dismissDisabled={locked} returnFocusRef={returnFocusRef}>
     <div className="pricing-group-content">
       {notice && <p role="status" className="admin-feedback">{notice}</p>}
+      <details className="pricing-group-guidance"><summary>About these rates</summary>
       <p className="pricing-rules-note">Category label is a saved snapshot from the summary scope, not the current master.
         Saved category names can differ; each combination shows its own saved name.</p>
       <p className="pricing-rules-note">Latest recorded rates may be future-dated and are not necessarily today’s applicable price.
@@ -70,11 +72,12 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
       <p className="pricing-rules-note">Scope: {status === 'all' ? 'all statuses' : `${status} rules`}
         {query ? ` · search “${query}” · matching combinations only` : ' · all saved combinations in this status scope'}.
         Counts exclude historical rate revisions and generated possibilities.</p>
-      <div className="admin-toolbar" ref={refreshRef} tabIndex={-1}>
+      </details>
+      <div className="admin-toolbar pricing-group-toolbar" ref={refreshRef} tabIndex={-1}>
         <p role="status" className="pricing-rules-note">{loading ? 'Loading saved combination count…' : error ? 'Saved combination count unavailable.' :
-          `${result.filtered} ${query || status !== 'all' ? 'matching ' : ''}saved combinations · ${result.total} saved in this group across all statuses, before search.`}</p>
-        <button type="button" className="admin-button admin-button--secondary"
-          disabled={locked || loading} onClick={onRefresh}>Refresh records</button>
+          `${result.filtered} ${query || status !== 'all' ? 'matching ' : ''}saved combinations${query || status !== 'all' ? ` · ${result.total} total` : ''}`}</p>
+        <button type="button" className="admin-icon-button" title="Refresh records" aria-label="Refresh records"
+          disabled={locked || loading} onClick={onRefresh}><RefreshCw size={16} aria-hidden="true" /></button>
       </div>
       {error ? <div className="admin-empty" role="alert"><strong>Combinations could not be loaded</strong><p>{error}</p>
         <button type="button" className="admin-button" disabled={locked} onClick={() => setRetry((n) => n + 1)}>Try again</button></div>
