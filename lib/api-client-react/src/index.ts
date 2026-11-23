@@ -10,6 +10,8 @@ export type {
 export { setBaseUrl, setAuthTokenGetter } from "./custom-fetch";
 export type { AuthTokenGetter } from "./custom-fetch";
 export * from "./mr-dashboard-generated/dashboard";
+export * as extractBulkApi from "./extract-bulk-generated/bulk";
+export type { ImmExtractSelection, ImmExtractTarget, ImmExtractBulkWrite, ImmExtractBulkView } from "./extract-bulk-generated/bulk.schemas";
 export type {
   MRDashboardReport,
   MRDashboardAchievement,

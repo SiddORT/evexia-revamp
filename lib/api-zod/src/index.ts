@@ -117,3 +117,4 @@ export * from "./generated/types/combinationStatusResult";
 export * from "./generated/types/combinationStatusHistory";
 export * from "./generated/types/orderIRN";
 export * from "./generated/types/orderIRNInput";
+export * as extractBulkSchemas from "./extract-bulk-generated/bulk";

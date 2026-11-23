@@ -83,3 +83,47 @@ class ImmExtractCategory(Strict):
 class ImmExtractCategories(Strict):
     items: list[ImmExtractCategory]
     nextOffset: int | None
+    total: int
+    catalogueVersion: str
+
+
+class ImmExtractSelection(Strict):
+    categoryIds: list[uuid.UUID] = Field(min_length=1, max_length=1000)
+    dosages: list[Dosage] = Field(min_length=1, max_length=10)
+
+    @model_validator(mode="after")
+    def finite_selection(self):
+        if len(set(self.categoryIds)) != len(self.categoryIds) or len(set(self.dosages)) != len(self.dosages):
+            raise ValueError("Duplicate selections are not allowed")
+        if len(self.categoryIds) * len(self.dosages) > 1000:
+            raise ValueError("Choose at most 1000 category–dosage combinations; batches are never split")
+        return self
+
+
+class ImmExtractTarget(Strict):
+    categoryId: uuid.UUID
+    dosage: Dosage
+    expected_version: int = Field(ge=0, le=2147483646, strict=True)
+
+
+class ImmExtractBulkWrite(ImmExtractSelection, ImmExtractRows):
+    policy: Literal["category_dosage_count_rank_v2"]
+    targets: list[ImmExtractTarget] = Field(min_length=1, max_length=1000)
+
+    @model_validator(mode="after")
+    def complete_targets(self):
+        actual = [(t.categoryId, t.dosage) for t in self.targets]
+        expected = {(c, d) for c in self.categoryIds for d in self.dosages}
+        if len(actual) != len(expected) or set(actual) != expected:
+            raise ValueError("Supply exactly one version for every selected combination")
+        from app.schemas.immunotherapy import volume
+        for row in self.rows:
+            for field in ("extract", "dilution"):
+                value = getattr(row, field)
+                if value is not None:
+                    setattr(row, field, volume(value))
+        return self
+
+
+class ImmExtractBulkView(Strict):
+    items: list[ImmExtractView] = Field(min_length=1, max_length=1000)

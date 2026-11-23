@@ -10889,6 +10889,7 @@ export const ListImmunotherapyExtractCategoriesQueryParams = zod.object({
 });
 
 export const ListImmunotherapyExtractCategoriesResponse = zod.object({
+  catalogueVersion: zod.string(),
   items: zod.array(
     zod.object({
       id: zod.string().uuid(),
@@ -10897,6 +10898,7 @@ export const ListImmunotherapyExtractCategoriesResponse = zod.object({
     }),
   ),
   nextOffset: zod.union([zod.number().int(), zod.null()]),
+  total: zod.number().int(),
 });
 
 /**

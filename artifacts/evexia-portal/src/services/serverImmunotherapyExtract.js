@@ -2,6 +2,7 @@ import { purchaseOrderRequest } from '../auth/adminSession.js';
 import { extractSettingsFailure } from '../auth/extractSettingsErrors.js';
 import { DOSES, QTY } from './serverImmunotherapy.js';
 import { EXTRACT_POLICY, EXTRACT_POSITIONS, expectedExtractSaveRows } from './extractSettingsContract.js';
+import { extractSelectionTargets, validExtractBulkReply } from './extractSettingsContract.js';
 export { EXTRACT_POLICY, EXTRACT_POSITIONS } from './extractSettingsContract.js';
 
 const request = (path, options) => purchaseOrderRequest(path, options, 'immunotherapy-extract-settings');
@@ -9,6 +10,9 @@ export const extractCategories = async (params, signal) => {
   const value = await request('/categories', { params, signal });
   if (!Array.isArray(value?.items) || value.items.some((row) =>
     typeof row?.id !== 'string' || typeof row.name !== 'string' || !['active', 'inactive'].includes(row.status))
+      || new Set(value.items.map((row) => row.id)).size !== value.items.length
+      || !Number.isSafeInteger(value.total) || value.total < 0
+      || typeof value.catalogueVersion !== 'string' || !/^[0-9a-f]{64}$/.test(value.catalogueVersion)
       || (value.nextOffset !== null && (!Number.isInteger(value.nextOffset) || value.nextOffset < 1))) {
     throw extractSettingsFailure({ reason: 'response' });
   }
@@ -41,3 +45,18 @@ export const saveExtractSettings = async (id, body) => {
   }
   return value;
 };
+
+function checkedBulk(value, selection, mutation = false) {
+  if (!validExtractBulkReply(value, selection, mutation)) throw extractSettingsFailure({ mutation, reason: 'response' });
+  value.items.forEach((item) => checked(item, item.categoryId, item.dosage, mutation));
+  return value;
+}
+export async function loadExtractBulk(selection) {
+  extractSelectionTargets(selection);
+  return checkedBulk(await request('/bulk/snapshot', { body: selection }), selection);
+}
+export async function saveExtractBulk(body) {
+  extractSelectionTargets(body);
+  expectedExtractSaveRows(body.rows);
+  return checkedBulk(await request('/bulk/save', { body }), body, true);
+}

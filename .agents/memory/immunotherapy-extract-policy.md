@@ -18,3 +18,14 @@ concentration meanings.
 Do not extend the policy to historical/unrestricted Admin compositions, globally
 sort/repack bottle membership, or silently reapply after saved corrections.
 Manual Admin review and explicit approval remain independent.
+
+Bulk configuration uses one entered six-pair table for every explicitly selected
+category–dosage combination, not separate editors. Selecting all categories means
+existing active and inactive selectable categories, never future categories.
+
+**Why:** The user confirmed that the same entered quantities should apply across
+the complete selected Cartesian product; this is configuration convenience, not
+approval to infer or recalculate clinical values.
+
+**How to apply:** Preserve each composition/rank pair's independence and explicit
+blank-versus-zero meaning when extending selection or bulk recovery behavior.

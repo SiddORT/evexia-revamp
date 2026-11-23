@@ -5,7 +5,7 @@ import { privateUploadMessage, privateRequestReference, privateFileId } from './
 import { validOrderDraft } from './orderDraftResponse.js';
 import { extractSettingsFailure } from './extractSettingsErrors.js';
 import { pricingReadMessage } from './pricingReadErrors.js';
-import { EXTRACT_POLICY, expectedExtractSaveRows } from '../services/extractSettingsContract.js';
+import { EXTRACT_POLICY, expectedExtractSaveRows, validExtractBulkReply } from '../services/extractSettingsContract.js';
 const AUTH_URL = '/api/v1/auth';
 const LOCK_NAME = 'evexia-auth-cookie';
 const REPLACED_MESSAGE = 'Your Admin session ended because this account was signed in elsewhere. Please log in again.';
@@ -1118,7 +1118,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     : resource === 'invoice-settings'
     ? /^(?:|\/history|\/qr\/[1-9][0-9]{0,9}|\/requests\/[0-9a-f-]{36}\/reconcile)$/i
     : resource === 'immunotherapy-extract-settings'
-    ? /^\/(?:categories|[0-9a-f-]{36})$/i
+    ? /^\/(?:categories|bulk\/(?:snapshot|save)|[0-9a-f-]{36})$/i
     : resource === 'settlements'
     ? /^(?:|\/transactions(?:\/[0-9a-f-]{36}\/verify)?|\/references\/(?:doctors|mrs|patients)|\/requests\/[0-9a-f-]{36}|\/history\/(?:IT|Kit|SPT|Lupin)\/[0-9a-f-]{36})$/
     : resource === 'in-house-stock'
@@ -1171,6 +1171,10 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     throw new SessionError('Unsupported purchase order operation.');
   }
   const writing = body !== undefined || file !== undefined;
+  if (resource === 'immunotherapy-extract-settings' && (
+    path === '/categories' ? writing : path.startsWith('/bulk/') && !writing)) {
+    throw new SessionError('Unsupported Extract & Dilution operation.');
+  }
   if (resource === 'low-stock-settings' && (file !== undefined || download || method !== undefined
       || (path !== '' && !writing))) throw new SessionError('Unsupported low-stock Settings operation.');
   if (resource === 'invoice-settings' && (file !== undefined || download || method !== undefined
@@ -1200,6 +1204,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const readScope = contactReadScope();
   const owner = state.user?.id;
   const mutation = writing && !eligibilityPreview && !(combinationOperation && path === '/combinations/generate')
+    && !(resource === 'immunotherapy-extract-settings' && path === '/bulk/snapshot')
     && !path.endsWith('/preview') && path !== '/import/review';
   const gstSettingsOperation = resource === 'gst-settings';
   const invoiceSettingsOperation = ['invoice-settings', 'low-stock-settings'].includes(resource);
@@ -1420,6 +1425,8 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     if (data?.configured !== true || data.confirmed_request_id !== body.request_id
       || data.confirmed_version !== body.expected_version + 1
       || !Number.isSafeInteger(data.version) || data.version < data.confirmed_version) throw uncertain();
+  } else if (mutation && extractSettingsOperation && path === '/bulk/save') {
+    if (!validExtractBulkReply(data, body, true)) throw uncertain('response');
   } else if (mutation && extractSettingsOperation) {
     // Object property order is not part of the JSON contract. Pydantic emits
     // inherited extract/dilution fields before compositionSize/rank. Compare

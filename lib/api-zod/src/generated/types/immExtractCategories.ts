@@ -8,6 +8,8 @@
 import type { ImmExtractCategory } from "./immExtractCategory";
 
 export interface ImmExtractCategories {
+  catalogueVersion: string;
   items: ImmExtractCategory[];
   nextOffset: number | null;
+  total: number;
 }

@@ -1,5 +1,7 @@
 """Shared Super Admin configuration, applied only to new governed placement."""
 from copy import deepcopy
+import hashlib
+import json
 from decimal import Decimal
 from uuid import UUID
 from sqlalchemy import select, text
@@ -94,12 +96,15 @@ def transaction(db, actor, work):
 
 def categories(db, actor, query, offset, limit):
     def work(current, keys):
-        statement = select(ProductCategory).where(ProductCategory.deleted_at.is_(None))
-        if query.strip():
-            statement = statement.where(ProductCategory.name.icontains(query.strip(), autoescape=True))
-        rows = list(db.scalars(statement.order_by(ProductCategory.name, ProductCategory.id).offset(offset).limit(limit + 1)))
-        return dict(items=[dict(id=str(row.id), name=row.name, status=row.status) for row in rows[:limit]],
-                    nextOffset=offset + limit if len(rows) > limit else None)
+        # Fingerprint the complete finite selectable directory, including inactive
+        # categories. A search never narrows Select all's membership.
+        rows = list(db.scalars(select(ProductCategory).where(ProductCategory.deleted_at.is_(None))
+                               .order_by(ProductCategory.name, ProductCategory.id)))
+        directory = [dict(id=str(row.id), name=row.name, status=row.status) for row in rows]
+        version = hashlib.sha256(json.dumps(directory, sort_keys=True).encode()).hexdigest()
+        matches = [row for row in directory if query.strip().casefold() in row["name"].casefold()]
+        return dict(items=matches[offset:offset + limit], total=len(matches), catalogueVersion=version,
+                    nextOffset=offset + limit if offset + limit < len(matches) else None)
     return transaction(db, actor, work)
 
 
@@ -132,6 +137,52 @@ def write(db, actor, category_id, body):
             resource_id=category_id, outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
         db.flush()
         return view(db, keys, category_id, body.dosage)
+    return transaction(db, actor, work)
+
+
+def bulk_snapshot(db, actor, body):
+    def work(current, keys):
+        # transaction() holds the same configuration lock as single writes and
+        # placements, including absent settings. No partial snapshot is returned.
+        items = []
+        for category_id in body.categoryIds:
+            category(db, category_id)
+            for dosage in body.dosages:
+                items.append(view(db, keys, category_id, dosage))
+        return dict(items=items)
+    return transaction(db, actor, work)
+
+
+def bulk_write(db, actor, body):
+    def work(current, keys):
+        payloads = {}
+        for category_id in body.categoryIds:
+            category(db, category_id)
+            payloads[category_id] = configuration(db, keys, category_id)
+        # Validate every version and decrypt every category before touching any
+        # row. Any later flush/encryption/acknowledgement error also rolls back.
+        for target in body.targets:
+            block = payloads[target.categoryId]["dosages"][target.dosage]
+            version = block["version"] if block else 0
+            if version != target.expected_version:
+                raise ImmError("Settings changed. Reload all selected values and compare your kept edits.",
+                               409, "imm_extract_stale")
+        normalized = [pair.model_dump() for pair in body.rows]
+        for target in body.targets:
+            payloads[target.categoryId]["dosages"][target.dosage] = dict(
+                version=target.expected_version + 1, rows=deepcopy(normalized))
+        for category_id, payload in payloads.items():
+            row = db.get(Settings, category_id)
+            if row is None:
+                row = Settings(category_id=category_id, version=0)
+                db.add(row)
+            row.version += 1
+            row.payload_ciphertext = seal(keys, "extract-settings", category_id, payload)
+            db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
+                action="immunotherapy_extract_settings_updated", resource_type="product_category",
+                resource_id=category_id, outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
+        db.flush()
+        return dict(items=[view(db, keys, t.categoryId, t.dosage) for t in body.targets])
     return transaction(db, actor, work)
 
 

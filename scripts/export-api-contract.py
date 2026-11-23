@@ -145,7 +145,7 @@ def normalize_spec(source: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--scope", choices=["free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns"], help="Merge only the selected contract, retaining unrelated refinements.")
+    parser.add_argument("--scope", choices=["extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns"], help="Merge only the selected contract, retaining unrelated refinements.")
     parser.add_argument("--base-contract", type=Path, help="Existing contract to retain for a scoped export.")
     args = parser.parse_args()
 
@@ -172,7 +172,8 @@ def main() -> None:
             args.output.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return
         selected = {path: item for path, item in contract["paths"].items()
-                    if (args.scope == "free-kits" and path.startswith("/v1/admin/kits-orders/") and
+                    if (args.scope == "extract-bulk" and path.startswith("/v1/admin/immunotherapy-extract-settings/"))
+                    or (args.scope == "free-kits" and path.startswith("/v1/admin/kits-orders/") and
                         (path.endswith("/free-kit-settings") or path.endswith("/free-kit-preview") or path.endswith("/mark-free-kit")))
                     or (args.scope == "mr-dashboard" and path in (
                         "/v1/mr/sales-achievement/dashboard", "/v1/mr/sales-achievement/doctor-payments"))
@@ -296,7 +297,7 @@ def main() -> None:
                     saved.pop("required", None)
                 schema_updates[name] = saved
                 continue
-            prefixes = (() if args.scope in ("free-kits", "deferred-order-review", "settlement-credits", "order-irns") else ("UnifiedDraft",) if args.scope == "unified-drafts"
+            prefixes = (("ImmExtract",) if args.scope == "extract-bulk" else () if args.scope in ("free-kits", "deferred-order-review", "settlement-credits", "order-irns") else ("UnifiedDraft",) if args.scope == "unified-drafts"
                         else ("ProductCategory", "Allergen", "DilutionMaterialSetup") if args.scope == "catalogue-prices"
                         else ("Allergen", "Hsn", "DilutionMaterialSetup") if args.scope == "hsn-allergens"
                         else ("MR", "Doctor") if args.scope == "territories"
