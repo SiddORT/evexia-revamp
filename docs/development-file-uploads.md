@@ -41,7 +41,9 @@ The scanner supervisor runs:
 bash scripts/start-development-scanner.sh
 ```
 
-The Replit Nix dependencies include `clamav`. The workflow fetches and verifies
+The development runtime must provide `clamd` and `freshclam` (the `clamav` Nix
+package); do not assume they are available merely because the supervisor exists.
+The workflow fetches and verifies
 official signed virus definitions into `.local/clamav/database`, then supervises
 ClamAV and its periodic updater. ClamAV binds only to `127.0.0.1:3310`.
 If either scanner child exits, the supervisor stops the other and reports failure.
@@ -57,7 +59,16 @@ orders or delete previously saved attachments.
 
 Restart the API after changing these development variables. Do not start a second
 scanner manually while the API owns it; a nonblocking supervisor lock rejects that.
-No schema migration or change to existing order ownership is required.
+The upload configuration itself requires no schema migration or ownership change,
+but `scripts/start-development-api.sh` also refreshes schema integrity metadata and
+runs automatic development database synchronization before starting the API.
+Obtain explicit approval for both the API restart and that synchronization before
+activating prepared settings. Do not use the project-wide Run action when release
+checks are prohibited: it starts the configured release workflows.
+Package installation can also restart all workflows; declaring `clamav` in the
+Nix package list is not evidence that its binaries are available to the API.
+If dependency activation cannot be isolated from prohibited workflows, leave it
+pending rather than invoking the package installer or restoring previews.
 Already-uploaded quarantined files must follow the existing authorized recovery
 flow; service activation does not retroactively mark them verified.
 
