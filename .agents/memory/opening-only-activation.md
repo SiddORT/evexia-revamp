@@ -16,3 +16,13 @@ pending ancestry before activation. Preserve future source joins separately
 from the declared development target. Coordinate readiness and offline
 maintenance inventories with the chosen ancestry; never infer compatibility
 from a generic green readiness response or merged route source alone.
+
+Opening editing must remain available on compatible successor schemas, not
+only on the original opening-only revision.
+
+**Why:** An exact historical revision check blocked the editor after later
+development migrations, despite the running API retaining correction support.
+
+**How to apply:** Require explicit running-API support together with readiness;
+do not replace capability evidence with numeric revision comparisons or remove
+the server's downstream-activity and audited-correction restrictions.

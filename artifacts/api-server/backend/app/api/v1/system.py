@@ -16,7 +16,8 @@ def health():
 @router.get("/version")
 def version():
     # Captured when this process loaded, never relabelled from mutable Git/files.
-    return {"api": "v1", "release": LOADED_IDENTITY}
+    return {"api": "v1", "release": LOADED_IDENTITY,
+            "capabilities": {"openingStockEdit": True}}
 
 
 @router.get("/health/readiness")

@@ -995,7 +995,11 @@ export async function openingStockEditAvailability(signal) {
     };
     const version = await fetch('/api/v1/version', options);
     const identity = version.ok ? await version.json() : null;
-    if (identity?.release?.schema !== '0098_opening_corrections') throw unavailable();
+    // Newer coordinated schemas retain opening corrections. Use the running
+    // API's explicit support, then readiness to verify its database capability.
+    // Keep compatibility with the original opening-only API.
+    if (identity?.capabilities?.openingStockEdit !== true
+        && identity?.release?.schema !== '0098_opening_corrections') throw unavailable();
     const readiness = await fetch('/api/v1/health/readiness', options);
     if (!readiness.ok || (await readiness.json())?.status !== 'ready') throw unavailable();
   } catch (error) {
