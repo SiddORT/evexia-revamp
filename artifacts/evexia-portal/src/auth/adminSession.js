@@ -1154,9 +1154,11 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const eligibilityPreview = ['immunotherapy-orders', 'kits-orders', 'spt-orders', 'lupin-orders'].includes(resource) && path === '/eligibility';
   const kitsFinancialRead = resource === 'kits-orders'
     && /^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/financial-review$/i.test(path);
+  const freeKitSettingsOperation = resource === 'kits-orders' && path === '/free-kit-settings';
   // Exact MR-self summary only; never admit payloads, transfers or write methods.
   const mrFinancialSummaryRead = resource === 'spt-orders' && path === '/mr-financial-summary';
-  if ((!allowed.test(path) && !combinationOperation && !eligibilityPreview && !kitsFinancialRead && !mrFinancialSummaryRead)
+  if ((!allowed.test(path) && !combinationOperation && !eligibilityPreview && !kitsFinancialRead && !mrFinancialSummaryRead && !freeKitSettingsOperation)
+      || (freeKitSettingsOperation && (file !== undefined || download || method !== undefined))
       || (mrFinancialSummaryRead && (body !== undefined || file !== undefined
         || (download !== undefined && download !== false) || (method !== undefined && method !== 'GET')))
       || (kitsFinancialRead && (body !== undefined || file !== undefined || download || method !== undefined))
@@ -1230,6 +1232,9 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     }
     if (gstSettingsOperation && !isSuperAdminIdentity(state.user)) {
       throw new SessionError('GST Settings require the protected Super Admin.', 403);
+    }
+    if (freeKitSettingsOperation && !isSuperAdminIdentity(state.user)) {
+      throw new SessionError('Free KIT Settings require the protected Super Admin.', 403);
     }
     if (invoiceSettingsOperation && !isSuperAdminIdentity(state.user)) {
       throw new SessionError(`${sharedSettingsLabel} require the protected Super Admin.`, 403);
@@ -1408,9 +1413,10 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     }
     throw error;
   }
-  if (invoiceSettingsOperation) {
+  if (invoiceSettingsOperation || freeKitSettingsOperation) {
     // The focused Invoice Details adapter validates its own settings/history/QR
-    // contracts. These are never PurchaseOrder records or generic local actions.
+    // contracts. FreeKitSettings also checks its version, caps and save receipt.
+    // These are never PurchaseOrder records or generic local actions.
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw uncertain('response');
     return data;
   }
