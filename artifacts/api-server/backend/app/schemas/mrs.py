@@ -14,6 +14,30 @@ from app.schemas.phone import DialCountry, normalize_phone
 from app.schemas.master_validation import MasterWriteFields
 
 
+def normalize_mr_email(value):
+    value = value.strip().lower()
+    if value:
+        try:
+            return validate_email(value, check_deliverability=False).normalized.lower()
+        except EmailNotValidError:
+            raise ValueError("Invalid email") from None
+    return value
+
+
+class MREmailCandidate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(max_length=320)
+
+    @field_validator("email")
+    @classmethod
+    def email_address(cls, value):
+        return normalize_mr_email(value)
+
+
+class MREmailAvailability(BaseModel):
+    available: bool
+
+
 class MRFields(MasterWriteFields):
     master_names = {"name": ("MR name", True)}
     model_config = ConfigDict(extra="forbid")
@@ -70,12 +94,7 @@ class MRFields(MasterWriteFields):
     @field_validator("email")
     @classmethod
     def email_address(cls, value):
-        if value:
-            try:
-                value = validate_email(value, check_deliverability=False).normalized.lower()
-            except EmailNotValidError:
-                raise ValueError("Invalid email") from None
-        return value
+        return normalize_mr_email(value)
 
     @field_validator("dateOfJoining", mode="before")
     @classmethod

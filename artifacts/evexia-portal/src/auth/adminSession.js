@@ -789,7 +789,7 @@ function masterAllowed(user, resource, path, writing, params = {}) {
     : /\/delete$/.test(path) ? 'delete'
     : path === '/export' ? 'export'
     : path === '/sample' || /^\/import\//.test(path) ? 'import'
-    : path === '/username' ? 'add'
+    : path === '/username' || (resource === 'mrs' && path === '/email-availability') ? 'add'
     : /^\/account\//.test(path) ? 'add'
     : /^\/[0-9a-f-]{36}\/doctors$/.test(path) && resource === 'mrs' ? null
     : /^\/postal\//.test(path) ? (params.action || 'add')
@@ -827,9 +827,13 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
     (!body && (['/mapping', '/mapping/references'].includes(path) || /^\/[0-9a-f-]{36}\/assignment-history$/.test(path)))
     || (body !== undefined && /^\/[0-9a-f-]{36}\/area$/.test(path))
   );
+  const mrEmailAvailability = resource === 'mrs' && path === '/email-availability'
+    && body !== null && typeof body === 'object' && !Array.isArray(body)
+    && Object.keys(body).length === 1 && typeof body.email === 'string'
+    && file === undefined && !download && Object.keys(params).length === 0;
   const salesTargetHistory = resource === 'sales-targets' && /^\/[0-9a-f-]{36}\/history$/.test(path)
     && file === undefined && !download && Object.keys(params).length === 0;
-  if (!route.test(path) && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !(resource === 'patients' && path === '/language-choices' && body === undefined && file === undefined)
+  if (!route.test(path) && !mrEmailAvailability && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !(resource === 'patients' && path === '/language-choices' && body === undefined && file === undefined)
       && !(resource === 'doctors' && /^\/[0-9a-f-]{36}\/orders$/.test(path) && body === undefined && file === undefined && !download)
       && !(resource === 'headquarters' && path === '/zone-choices' && body === undefined && file === undefined)
       && !(resource === 'storage-locations' && /^\/postal\/[1-9][0-9]{5}$/.test(path))
@@ -913,6 +917,10 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
       ? `${label} service is unavailable. Your draft is preserved. Retry later; inspect records first if a save was pending.`
       : data?.error?.message || `${label} request failed. Review the details and retry.`, response.status);
     error.code = data?.error?.code;
+    if (resource === 'mrs' && error.code === 'mr_email_duplicate') {
+      error.message = 'This email is already used by an MR or Doctor. Enter a different email.';
+      error.fields = { email: error.message };
+    }
     if (resource === 'headquarters' && response.status === 422 && data?.error?.fields?.length) {
       error.fields = Object.fromEntries(data.error.fields
         .filter((item) => /^body\.(?:name|state_code|status|zone_id|areas(?:\.\d+\.(?:name|code|id))?)$/.test(item.field))

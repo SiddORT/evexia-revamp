@@ -19,6 +19,12 @@ export const UUID_PATTERN = /^[0-9a-f-]{36}$/i;
 export const listMRs = (params, signal) => mrRequest('', { params: clean(params), signal });
 export const mrAssociatedDoctors = (id, params, signal) => mrRequest(`/${id}/doctors`, { params: clean(params), signal });
 export const getMR = (id, signal) => mrRequest(`/${id}`, { signal });
+export const MR_EMAIL_CONFLICT = 'This email is already used by an MR or Doctor. Enter a different email.';
+export async function checkMREmail(email, signal) {
+  const result = await mrRequest('/email-availability', { body: { email }, signal });
+  if (typeof result?.available !== 'boolean') throw new Error('Email availability could not be confirmed.');
+  return result.available;
+}
 export const resolveMRAccount = (username, signal) => mrRequest(`/account/${username}`, { signal });
 export const resolveCreatedMR = (employeeCode, signal) => mrRequest('/created', { params: { employee_code: employeeCode }, signal });
 export const mrReferences = (kind, { query = '', limit = 100, offset = 0, cursor, includeSaved, activeOnly } = {}, signal) =>

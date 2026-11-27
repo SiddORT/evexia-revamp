@@ -7,7 +7,7 @@ import MRFormCombobox from './MRFormCombobox.jsx';
 import PhoneInput from './PhoneInput.jsx';
 import useAddressSelection from './useAddressSelection.js';
 import { GeographyControl, GeographyLabel, PostalSelection, useAddressCatalogue } from './AddressGeography.jsx';
-import { coverageScopeOf, emptyMRValues, lookupPincode, mrAssignmentWarnings, mrTerritoryChanged, MR_FIELDS as FIELDS, payloadFromValues, savedMRTerritory, validateMRValues } from '../../services/serverMRs.js';
+import { checkMREmail, MR_EMAIL_CONFLICT, coverageScopeOf, emptyMRValues, lookupPincode, mrAssignmentWarnings, mrTerritoryChanged, MR_FIELDS as FIELDS, payloadFromValues, savedMRTerritory, validateMRValues } from '../../services/serverMRs.js';
 import '../../mr.css';
 import { initialCredentials } from '../../services/initialCredentials.js';
 import { presentMasterFailure } from '../../services/masterValidation.js';
@@ -33,12 +33,22 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
   const [saving, setSaving] = useState(false);
   const [coveragePending, setCoveragePending] = useState(false);
   const [activeTab, setActiveTab] = useState('identity');
+  const [emailCheck, setEmailCheck] = useState({ status: 'idle', candidate: '' });
+  const emailWork = useRef({ sequence: 0, timer: null, controller: null });
+  const emailValue = useRef(values.email);
+  const emailConflict = !mr && errors.email === MR_EMAIL_CONFLICT;
   const formRef = useRef(null);
   const tabRefs = useRef([]);
   const pendingFocus = useRef(null);
   const address = useAddressSelection({ values, onChange: patchAddress, lookupPIN: lookupPincode, editing: Boolean(mr), disabled: saving });
   const catalogue = useAddressCatalogue(address);
   function patchAddress(patch) {
+    if ('email' in patch) {
+      // Invalidate synchronously, before an older response or blur can settle.
+      cancelEmailCheck();
+      emailValue.current = patch.email;
+      setEmailCheck({ status: 'idle', candidate: '' });
+    }
     setValues((current) => ({ ...current, ...patch }));
     setErrors((current) => {
       const next = { ...current, ...Object.fromEntries(Object.keys(patch).map((key) => [key, undefined])) };
@@ -51,6 +61,39 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
     });
     setSaveError('');
   }
+
+  function cancelEmailCheck() {
+    emailWork.current.sequence++;
+    clearTimeout(emailWork.current.timer);
+    emailWork.current.controller?.abort();
+  }
+
+  async function validateEmailAvailability() {
+    if (mr) return;
+    const candidate = emailValue.current.trim().toLowerCase();
+    if (!candidate || candidate.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate)) return;
+    cancelEmailCheck();
+    const sequence = emailWork.current.sequence;
+    const controller = new AbortController();
+    emailWork.current.controller = controller;
+    setEmailCheck({ candidate, status: 'checking' });
+    try {
+      const available = await checkMREmail(candidate, controller.signal);
+      if (sequence !== emailWork.current.sequence || controller.signal.aborted) return;
+      setEmailCheck({ candidate, status: available ? 'available' : 'conflict' });
+      if (!available) setErrors((current) => ({ ...current, email: MR_EMAIL_CONFLICT }));
+    } catch {
+      if (sequence !== emailWork.current.sequence || controller.signal.aborted) return;
+      // Advisory failure never establishes availability. Save still performs
+      // the authoritative check and preserves this draft on failure.
+      setEmailCheck({ candidate, status: 'failed' });
+    }
+  }
+
+  useEffect(() => {
+    if (!mr) emailWork.current.timer = setTimeout(() => { void validateEmailAvailability(); }, 450);
+    return cancelEmailCheck;
+  }, [values.email, mr]);
   function patchCoverage(patch) {
     setValues((current) => {
       const next = { ...current, ...patch };
@@ -166,6 +209,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
          readOnly={key === 'userId' && /^MR-\d{3,}$/i.test(mr?.userId || '')}
         value={values[key]}
         onChange={(event) => change(key, event.target.value)}
+        onBlur={key === 'email' && !mr ? () => { void validateEmailAvailability(); } : undefined}
         placeholder={placeholder}
         autoComplete={autoComplete || 'off'}
         inputMode={inputMode}
@@ -173,7 +217,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
         step={step}
         aria-required={required}
         aria-invalid={Boolean(errors[key])}
-         aria-describedby={[errors[key] && errorId, key === 'pincode' && address.postal.message && 'mr-pin-feedback'].filter(Boolean).join(' ') || undefined}
+         aria-describedby={[errors[key] && errorId, key === 'email' && !mr && 'mr-email-feedback', key === 'pincode' && address.postal.message && 'mr-pin-feedback'].filter(Boolean).join(' ') || undefined}
         data-testid={`input-mr-${key}`}
       />
     );
@@ -205,6 +249,11 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
             inputProps={{ ...input.props, disabled: saving }} />
         ) : input}
         {errors[key] && <p id={errorId} className="mr-form__error" role="alert" data-testid={`error-mr-${key}`}>{errors[key]}</p>}
+        {key === 'email' && !mr && <p id="mr-email-feedback" className="mr-form__hint" role="status" aria-live="polite" aria-atomic="true">
+          {emailCheck.status === 'checking' ? 'Checking email…'
+            : emailCheck.status === 'failed' ? 'Email availability could not be confirmed. Leave the field to retry, or save to check again.'
+              : emailCheck.status === 'available' && !emailConflict ? 'No saved MR or Doctor email conflict found. Availability is checked again when saving.' : ''}
+        </p>}
         {key === 'phone' && errors.dialCountry && <p id="mr-dialCountry-error" className="mr-form__error" role="alert">{errors.dialCountry}</p>}
       </div>
     );
@@ -222,6 +271,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
       creating: !mr, password: credentials?.password || '', confirm: credentials?.confirmPassword || '',
     });
     if (address.postal.required) nextErrors.pincode = 'Choose a PIN location or confirm catalogue selection.';
+    if (emailConflict) nextErrors.email = MR_EMAIL_CONFLICT;
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       const first = ORDER.find((key) => nextErrors[key]);
@@ -315,7 +365,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
         <div className="mr-form__footer">
           <div className="mr-form__actions">
             <button type="button" className="admin-button admin-button--secondary" onClick={onClose} disabled={saving} data-testid="button-cancel-mr">Cancel</button>
-            <button type="submit" className="admin-button" disabled={saving || coveragePending} data-testid="button-save-mr">{saving ? 'Saving…' : mr ? 'Save changes' : 'Add MR and create login'}</button>
+            <button type="submit" className="admin-button" disabled={saving || coveragePending || emailConflict} data-testid="button-save-mr">{saving ? 'Saving…' : mr ? 'Save changes' : 'Add MR and create login'}</button>
           </div>
         </div>
       </form>

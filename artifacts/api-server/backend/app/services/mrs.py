@@ -493,7 +493,68 @@ def validate_assignments(db, body, existing=None, batch=None):
             cursor = entry.reportingManagerId
 
 
+MR_EMAIL_CONFLICT = "This email is already used by an MR or Doctor. Enter a different email."
+EMAIL_SCAN_LIMIT = 10000
+
+
+def email_conflicts(db, candidate):
+    """Complete, email-only comparison; never use filtered directory pages.
+
+    Retained/inactive rows and MR account reservations are deliberately included.
+    No plaintext contact index or matched identity is added or returned.
+    """
+    from app.db.doctor_models import DoctorDirectory
+    from app.schemas.mrs import normalize_mr_email
+    candidate = normalize_mr_email(candidate)
+    if not candidate:
+        return False
+    digest = account_encryption.index(db, candidate)
+    if db.scalar(select(User.id).join(MRProfile, MRProfile.user_id == User.id).where(
+            or_(User.email_index == digest, User.username_index == digest)).limit(1)):
+        return True
+    if db.scalar(select(AccountIdentifierReservation.identifier_index).join(
+            MRProfile, MRProfile.user_id == AccountIdentifierReservation.user_id).where(
+                AccountIdentifierReservation.identifier_index == digest).limit(1)):
+        return True
+    current = encrypted.ready(db)
+    started = time.monotonic()
+    for model in (MRDirectory, DoctorDirectory):
+        # Bound each read and the total work. Exceeding the bound is an explicit
+        # unavailable result, never a partial "available" answer.
+        cursor, scanned = None, 0
+        while True:
+            query = select(model.id, model.email_ciphertext).order_by(model.id).limit(PROJECTION_BATCH_SIZE)
+            if cursor is not None:
+                query = query.where(model.id > cursor)
+            rows = db.execute(query).all()
+            for row in rows:
+                scanned += 1
+                if scanned > EMAIL_SCAN_LIMIT or time.monotonic() - started > 5:
+                    raise MRError("Email availability could not be checked completely. Preserve your draft and retry later.",
+                                  503, "mr_email_unavailable")
+                saved = current.decrypt(model.__tablename__, row.id, "email", row.email_ciphertext)
+                if saved.strip().lower() == candidate:
+                    return True
+            if len(rows) < PROJECTION_BATCH_SIZE:
+                break
+            cursor = rows[-1].id
+    return False
+
+
+def email_availability(db, actor, candidate):
+    def work():
+        authorize(db, actor, action="add", lock=False)
+        result = {"available": not email_conflicts(db, candidate)}
+        db.commit()
+        return result
+    return transaction(db, work)
+
+
 def identifiers_available(db, body, exclude_user=None, exclude_record=None):
+    # Creation/import only. Editing retains its existing identifier policy and
+    # cannot reject an MR's own email or historical Doctor/MR overlap.
+    if exclude_record is None and email_conflicts(db, body.email):
+        raise MRError(MR_EMAIL_CONFLICT, 409, "mr_email_duplicate")
     values = [value for value in (body.userId, body.email) if value]
     if SUPER_ADMIN_EMAIL in values or body.userId in ("admin", "superadmin", "super-admin", "administrator", "root"):
         raise MRError("This identifier is reserved.", 409, "mr_identifier_reserved")

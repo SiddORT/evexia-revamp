@@ -10,7 +10,7 @@ from app.db.session import get_db
 from app.schemas.mrs import (
     MRCreate, MREdit, MRVersion, MRStatus, MRContact, MRDirectoryResponse, MRCreated, MRPage,
     MRChoices, MRUsername, MRReview, MRImportResult, PostalResponse,
-    MRDoctorPage,
+    MRDoctorPage, MREmailCandidate, MREmailAvailability,
 )
 from app.services import mrs, mr_transfer, mr_postal
 from app.services.designations import DesignationError
@@ -55,6 +55,15 @@ def references(kind: Literal["zones", "headquarters", "managers", "designations"
                active_only: bool = False,
                actor=Depends(manager), db: Session = Depends(get_db)):
     return mrs.references(db, actor, kind, query, limit, offset, include_saved, cursor, active_only)
+
+
+@router.post("/email-availability", response_model=MREmailAvailability, operation_id="checkMREmailAvailability")
+def email_availability(body: MREmailCandidate, response: Response,
+                       actor=Depends(require_master("mr", "add")), db: Session = Depends(get_db)):
+    # Candidate stays in a POST body, not URLs, access logs or cached queries.
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    return mrs.email_availability(db, actor, body.email)
 
 
 @router.get("/username", response_model=MRUsername, operation_id="generateMRUsername")

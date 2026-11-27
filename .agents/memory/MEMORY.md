@@ -69,6 +69,7 @@
 - [Import navigation ownership](import-navigation-ownership.md) — backend-only import tabs must not require mock templates or weaken authenticated transfers.
 - [Delayed browser route teardown](delayed-route-teardown.md) — await held response handlers before removing their interception; avoid global teardown between late-response scenarios.
 - [MR account boundary](mr-account-boundary.md) — real MR login must not silently promote existing identities or mix browser-local demo relationships.
+- [MR creation email scope](mr-email-uniqueness-policy.md) — compare MR and Doctor contacts for new MRs; retain Doctor write rules and historical MR edit compatibility.
 - [Authenticated navigation evidence](save-navigation-evidence.md) — wait for terminal protected pages before persistence reads or absent-control assertions.
 - [API schema name stability](api-schema-name-stability.md) — unique extension schema names avoid renaming unchanged domain components and breaking handwritten client exports.
 - [Master permission scope](master-permission-scope.md) — eight requested masters only; workflow provisioning is not generic identity administration.
