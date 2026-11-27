@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { request } from '../../services/serverKits.js';
 import { getSession } from '../../auth/adminSession.js';
 import { setNavigationGuard } from '../../auth/navigationGuard.js';
+import './FreeKitSettings.css';
 
 const blank = { mrCap: '', mrPeriod: 'financial_year', doctorCap: '', doctorPeriod: 'month' };
 function checked(value) {
@@ -60,30 +61,44 @@ export default function FreeKitSettings() {
       if (!unknown) pending.current = null;
     } finally { sending.current = false; setBusy(false); }
   }
-  return <section className="admin-panel admin-settings__section" aria-labelledby="free-kit-settings-heading">
+  return <section className="admin-panel admin-settings__section free-kit-settings" aria-labelledby="free-kit-settings-heading">
     <h2 id="free-kit-settings-heading">Free KIT Order Limits</h2>
-    <p>Shared protected settings. Both independent caps must allow another order. Zero allows none; blank is not unlimited.
-      Counts use saved order identities and dates in Asia/Kolkata. Financial years run April–March; months are calendar months.</p>
-    {saved && <p role="status">{saved.configured
+    <p className="free-kit-settings__intro">Set independent free-order limits for each MR and Doctor. Both limits must allow the order.</p>
+    {saved && <p className="free-kit-settings__saved" role="status">{saved.configured
       ? `Saved revision ${saved.version}: Per MR ${saved.caps.mrCap} / ${saved.caps.mrPeriod === 'month' ? 'Month' : 'Financial year'}; Per Doctor ${saved.caps.doctorCap} / ${saved.caps.doctorPeriod === 'month' ? 'Month' : 'Financial year'}.`
       : 'Not configured. Free marking is blocked until both caps and periods are explicitly saved.'}</p>}
     <form onSubmit={save}>
-      <fieldset disabled={busy || uncertain || !saved}><legend>Independent order-count caps</legend>
-        <div className="admin-settings__grid">{[['mr', 'Per MR'], ['doctor', 'Per Doctor']].map(([key, label]) => <div key={key}>
-          <label htmlFor={`free-${key}-cap`}>{label}</label>
+      <fieldset className="free-kit-settings__fieldset" disabled={busy || uncertain || !saved}><legend className="free-kit-settings__sr-only">Independent order-count caps</legend>
+        <div className="free-kit-settings__grid">{[['mr', 'Per MR'], ['doctor', 'Per Doctor']].map(([key, label]) => <div className="free-kit-settings__card" key={key}>
+          <h3>{label}</h3>
+          <div className="free-kit-settings__fields">
+          <div className="free-kit-settings__field">
+          <label htmlFor={`free-${key}-cap`}>Order limit</label>
           <input id={`free-${key}-cap`} type="text" inputMode="numeric" required value={draft[`${key}Cap`]}
+            aria-label={`${label} order limit`} aria-describedby="free-kit-limits-help"
             onChange={(event) => setDraft((v) => ({ ...v, [`${key}Cap`]: event.target.value }))} />
-          <label htmlFor={`free-${key}-period`}>{label} counting period</label>
+          </div>
+          <div className="free-kit-settings__field">
+          <label htmlFor={`free-${key}-period`}>Counting period</label>
           <select id={`free-${key}-period`} value={draft[`${key}Period`]}
+            aria-label={`${label} counting period`}
             onChange={(event) => setDraft((v) => ({ ...v, [`${key}Period`]: event.target.value }))}>
             <option value="financial_year">Financial year</option><option value="month">Month</option>
           </select>
+          </div>
+          </div>
         </div>)}</div>
       </fieldset>
-      <p>Every permanent mark consumes one slot in each applicable period, even after rejection. Lowering a cap never rewrites history or refunds slots.</p>
-      {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
-      <button type="button" className="admin-button admin-button--secondary" disabled={busy || uncertain} onClick={load}>Load saved for comparison</button>
+      <p id="free-kit-limits-help" className="free-kit-settings__help">Zero blocks free orders; both limits are required. Financial years run April–March; calendar months use Asia/Kolkata.</p>
+      <details className="free-kit-settings__guidance"><summary>How limits are counted</summary>
+        <p>Every permanent mark consumes one slot in each applicable period, even after rejection. Lowering a cap never rewrites history or refunds slots.</p>
+      </details>
+      {error && <p className="free-kit-settings__feedback free-kit-settings__feedback--error" role="alert">{error}</p>}
+      {notice && <p className="free-kit-settings__feedback" role="status">{notice}</p>}
+      <div className="free-kit-settings__actions">
+      <button type="button" className="admin-button admin-button--secondary" disabled={busy || uncertain} onClick={load}>Load saved limits</button>
       <button type="submit" className="admin-button" disabled={busy || !saved}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save free-kit limits'}</button>
+      </div>
     </form>
   </section>;
 }

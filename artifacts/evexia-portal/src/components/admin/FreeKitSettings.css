@@ -1,0 +1,29 @@
+.free-kit-settings { min-width: 0; font-family: var(--font-sans); color: var(--admin-text); font-size: 13px; line-height: 1.5; }
+.free-kit-settings > h2 { margin: 0 0 6px; }
+.free-kit-settings__intro { margin: 0 0 18px; color: var(--admin-text-soft); }
+.free-kit-settings__saved { margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-table-head); overflow-wrap: anywhere; }
+.free-kit-settings .free-kit-settings__fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.free-kit-settings__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.free-kit-settings__card { min-width: 0; padding: 16px; border: 1px solid var(--admin-border); border-radius: 10px; }
+.free-kit-settings__card h3 { margin: 0 0 14px; font: inherit; font-weight: 700; }
+.free-kit-settings__fields { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 12px; }
+.free-kit-settings__field { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.free-kit-settings__field label { font-size: 12px; font-weight: 600; }
+.free-kit-settings__field :is(input, select) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 40px; margin: 0; padding: 8px 10px; border: 1px solid var(--admin-border); border-radius: 7px; background: var(--admin-surface); color: var(--admin-text); font: inherit; }
+.free-kit-settings__field :is(input, select):disabled { opacity: .65; cursor: not-allowed; }
+.free-kit-settings :is(input, select, button, summary):focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 3px; }
+.free-kit-settings__help { margin: 12px 0; color: var(--admin-text-soft); font-size: 12px; }
+.free-kit-settings__guidance { margin: 0 0 16px; font-size: 12px; color: var(--admin-text-soft); }
+.free-kit-settings__guidance summary { cursor: pointer; width: fit-content; }
+.free-kit-settings__guidance p { margin: 8px 0; }
+.free-kit-settings__feedback { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 8px; overflow-wrap: anywhere; }
+.free-kit-settings__feedback--error { color: var(--admin-danger); border-inline-start: 3px solid var(--admin-danger); }
+.free-kit-settings__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--admin-border); }
+.free-kit-settings__actions .admin-button { min-width: 0; max-width: 100%; font-family: inherit; }
+.free-kit-settings__sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 1100px) { .free-kit-settings__grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) {
+  .free-kit-settings__fields { grid-template-columns: minmax(0, 1fr); }
+  .free-kit-settings__card { padding: 12px; }
+  .free-kit-settings__actions .admin-button { flex: 1 1 100%; }
+}
