@@ -48,16 +48,18 @@ export default function usePrescriptionSelections({ patientId, attachments, poli
             removeUpload(row.key);
           } else {
             const rejected = result.state === 'rejected' || result.scanner_status === 'infected';
-            const restart = ['pending_delete', 'deleted'].includes(result.state);
+            const scanFailed = result.state === 'quarantined' && ['error', 'unavailable'].includes(result.scanner_status);
+            const restart = ['pending_delete', 'deleted'].includes(result.state) || scanFailed;
             update(row, { id: restart ? undefined : result.id, state: rejected ? 'rejected' : restart ? 'failed' : 'unverified',
-              message: restart ? 'Not attached. The previous upload did not complete. Retry to upload the selected original file again.'
+              message: scanFailed ? 'Not attached. The earlier scan failed. Retry to upload and scan the selected original file again.'
+                : restart ? 'Not attached. The previous upload did not complete. Retry to upload the selected original file again.'
                 : `Not attached: file ${result.state}; scanner ${result.scanner_status}. ${rejected ? 'Choose a different clean file.' : 'Ask the operator to complete scanning, then check availability again.'}` });
           }
         } catch (error) {
           if (!alive.current) return;
           // These failures cannot have published a verified file. Keep the real
           // File, not a dead reservation ID that would trap Retry in metadata GETs.
-          const restart = ['storage_unavailable', 'storage_write_failed', 'upload_read_failed', 'invalid_file', 'file_scan_rejected'].includes(error.code)
+          const restart = ['storage_unavailable', 'storage_write_failed', 'upload_read_failed', 'invalid_file', 'file_scan_rejected', 'scanner_failed', 'scanner_unavailable'].includes(error.code)
             || (recover && error.status === 404);
           update(row, { id: restart ? undefined : error.fileId || row.id, state: [413, 415, 422].includes(error.status) ? 'rejected' : 'failed', message: `Not attached. ${error.message}` });
           try { guard(); } catch {
