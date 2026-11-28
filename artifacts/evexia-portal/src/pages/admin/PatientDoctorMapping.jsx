@@ -45,6 +45,8 @@ function DoctorGroup({ group, children }) {
 export default function PatientDoctorMapping() {
   const can = useMasterActions('patient');
   const [filters, setFilters] = useState(EMPTY);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterPanelId = useId();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState('doctor');
@@ -113,18 +115,21 @@ export default function PatientDoctorMapping() {
     const guard = reportingIdentityGuard();
     try {
       const current = await getPatient(id); guard();
-      setReconcile((old) => old && old.patientId === id ? { ...old, current, name: current.name, reloaded: true, loading: false } : old);
+      setReconcile((old) => old && old.patientId === id ? { ...old, current, name: current.name, code: current.code, reloaded: true, loading: false } : old);
       setRevision((n) => n + 1);
     } catch (cause) {
       setReconcile((old) => old && old.patientId === id ? { ...old, loading: false, error: cause.message || 'The current Patient record could not be loaded.' } : old);
     }
   }
   function startReconcile(row, mode, message) {
-    setReconcile({ patientId: row.id, name: row.name, mode, current: null, reloaded: false, historyReviewed: false, loading: false, error: '' });
+    setReconcile({ patientId: row.id, name: row.name, code: row.code, mode, current: null, reloaded: false, historyReviewed: false, loading: false, error: '' });
     setActionError(`${message} ${RECONCILE}`);
     setDialog(null);
   }
   const pageCount = Math.max(1, Math.ceil(data.filtered / limit));
+  // Preserve loaded-list positions even when Doctor groups reorder the rows.
+  // Bounded search sections have no known global offset.
+  const serialNumbers = new Map(data.items.map((row, index) => [row.id, (data.partial ? 0 : (page - 1) * limit) + index + 1]));
   const groups = useMemo(() => {
     const map = new Map();
     for (const row of data.items) {
@@ -209,7 +214,14 @@ export default function PatientDoctorMapping() {
     <div className="doctor-mapping patient-mapping">
       <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Care network</p><h1 ref={focusFallback} tabIndex={-1}>Doctor Patient Mapping</h1>
         <p className="admin-page-head__description">Each Patient has at most one current Doctor. Mapping or changing a Doctor can move the Patient to that Doctor's MR; unmapping keeps the last MR. Every change is recorded; saved orders stay unchanged.</p></div>
-        <button ref={reloadButton} type="button" className="admin-button admin-button--secondary" disabled={data.loading || pending} onClick={reload} data-testid="button-refresh-patient-mappings"><RefreshCw size={15} aria-hidden="true" /> Reload current records</button></div>
+        <div className="doctor-mapping__head-actions">
+          <button ref={reloadButton} type="button" className="admin-button admin-button--secondary" disabled={data.loading || pending} onClick={reload} data-testid="button-refresh-patient-mappings"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
+          <button type="button" className="admin-button admin-button--secondary doctor-mapping__filter-toggle" onClick={() => setFiltersOpen((old) => !old)} aria-expanded={filtersOpen} aria-controls={filterPanelId} data-testid="button-toggle-patient-mapping-filters">
+            <Filter size={15} aria-hidden="true" /> Filters
+            {activeFilterCount > 0 && <span className="doctor-mapping__filter-count" aria-label={`${activeFilterCount} active ${activeFilterCount === 1 ? 'filter' : 'filters'}`}>{activeFilterCount}</span>}
+            <ChevronDown size={15} aria-hidden="true" />
+          </button>
+        </div></div>
       {feedback && !reconcile && <div className="admin-feedback" role="status" data-testid="status-patient-mapping-feedback">{feedback}</div>}
       {reconcile && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-patient-mapping-reconcile">
         <p>{actionError || RECONCILE}</p>
@@ -219,17 +231,15 @@ export default function PatientDoctorMapping() {
         </ul>
         <div className="doctor-mapping__reconcile">
           <button type="button" className="admin-button admin-button--secondary" disabled={reconcile.loading} onClick={reconcileCurrent} data-testid="button-patient-reconcile-reload">{reconcile.loading ? 'Reloading…' : 'Reload current record'}</button>
-          <button type="button" className="admin-button admin-button--secondary" onClick={(event) => setDialog({ type: 'history', row: { id: reconcile.patientId, name: reconcile.name }, returnRef: focusRef(event.currentTarget) })} data-testid="button-patient-reconcile-history">Open assignment history</button>
+          <button type="button" className="admin-button admin-button--secondary" onClick={(event) => setDialog({ type: 'history', row: { id: reconcile.patientId, name: reconcile.name, code: reconcile.code }, returnRef: focusRef(event.currentTarget) })} data-testid="button-patient-reconcile-history">Open assignment history</button>
         </div>
         {reconcile.error && <p role="alert">{reconcile.error}</p>}
         <p className="doctor-mapping__hint">Once both steps are done, the review reopens with the current record and your kept draft.</p></div>}
       {actionError && !reconcile && !dialog && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-patient-mapping-error">{actionError}</div>}
 
-      <section className="admin-panel doctor-mapping__filters" aria-label="Patient mapping filters">
+      <section id={filterPanelId} className="admin-panel doctor-mapping__filters" hidden={!filtersOpen} aria-label="Patient mapping filters">
         <label className="admin-search patient-mapping__search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search Patient name or ID</span>
           <input placeholder="Search Patient name or ID" value={search} maxLength={200} onChange={(event) => setSearch(event.target.value)} data-testid="input-search-patient-mappings" /></label>
-        <details className="doctor-master__filters">
-          <summary data-testid="button-toggle-patient-mapping-filters"><Filter size={15} aria-hidden="true" /> Filter records{activeFilterCount > 0 && ` · ${activeFilterCount} active`}<ChevronDown size={15} aria-hidden="true" /></summary>
           <div className="doctor-mapping__filter-grid">
             <div className="admin-filter"><label className="doctor-mapping__label" htmlFor="patient-mapping-state">Mapping</label>
               <select id="patient-mapping-state" className="admin-select" value={filters.mapping} onChange={(event) => set({ mapping: event.target.value, doctor: event.target.value === 'unmapped' ? '' : filters.doctor })} data-testid="select-patient-mapping-state">
@@ -242,7 +252,6 @@ export default function PatientDoctorMapping() {
                 placeholder="All Doctors" help={filters.mapping === 'unmapped' ? 'Unmapped Patients have no Doctor.' : 'Includes Doctors unavailable for new assignments.'}
                 testId="select-patient-mapping-doctor-filter" onChange={(doctor) => set({ doctor })} /></div>
           </div>
-        </details>
         <MasterFilterReset disabled={!hasFilters} onClick={() => { setSearch(''); setQuery(''); set(EMPTY); }} testId="button-reset-patient-mapping-filters" />
       </section>
 
@@ -257,15 +266,23 @@ export default function PatientDoctorMapping() {
               : !data.items.length ? <div className="admin-empty" data-testid="status-patient-mapping-empty"><span className="admin-empty__icon"><Waypoints size={21} aria-hidden="true" /></span>
                 <strong>{data.partial ? 'No matches in this search section' : hasFilters ? 'No Patients match these filters' : 'No Patients yet'}</strong>
                 <p>{data.partial ? 'Continue the search to check more records.' : hasFilters ? 'Change or reset the search and filters.' : 'Patients appear here once added in Patient Master.'}</p></div>
-                : tab === 'patient' ? <ul className="patient-mapping__rows" aria-label="Patients">
-                  <li className="patient-mapping__row patient-mapping__row--head" aria-hidden="true"><span>Patient</span><span>Doctor</span><span>MR</span><span>Status</span><span>Actions</span></li>
-                  {data.items.map((row) => <li key={row.id} className="patient-mapping__row" data-testid={`row-patient-mapping-${row.id}`}>
-                    <span>{patientCell(row)}</span><span data-label="Doctor">{doctorCell(row)}</span><span data-label="MR">{mrCell(row)}</span>
-                    <span data-label="Status"><StatusBadge status={row.status} id={row.id} kind="patient-mapping" /></span><span>{rowActions(row)}</span></li>)}</ul>
+                : tab === 'patient' ? <>
+                  {data.partial && <p className="doctor-mapping__hint" role="note">Serial numbers are local to this search section, not global Patient positions.</p>}
+                  <div className="patient-mapping__table-scroll" role="region" aria-label="Patient mappings table, scroll horizontally for all columns" tabIndex={0}>
+                    <table className="patient-mapping__table" aria-label="Patients">
+                      <colgroup><col className="patient-mapping__serial-col" /><col /><col /><col /><col className="patient-mapping__status-col" /><col className="patient-mapping__actions-col" /></colgroup>
+                      <thead><tr><th scope="col">Sr. No.{data.partial && <small>In section</small>}</th><th scope="col">Patient</th><th scope="col">Doctor</th><th scope="col">MR</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+                      <tbody>{data.items.map((row) => <tr key={row.id} data-testid={`row-patient-mapping-${row.id}`}>
+                        <td className="patient-mapping__serial">{serialNumbers.get(row.id)}</td><th scope="row">{patientCell(row)}</th><td>{doctorCell(row)}</td><td>{mrCell(row)}</td>
+                        <td><StatusBadge status={row.status} id={row.id} kind="patient-mapping" /></td><td>{rowActions(row)}</td></tr>)}</tbody>
+                    </table>
+                  </div></>
                   : <div className="doctor-mapping__groups">
                     <p className="doctor-mapping__hint" role="note">Groups show only Patients on this {data.partial ? 'search section' : 'page'}. A Doctor’s group may continue on other {data.partial ? 'sections' : 'pages'}.</p>
+                    {data.partial && <p className="doctor-mapping__hint" role="note">Serial numbers are local to this search section, not global Patient positions.</p>}
                     {groups.map((group) => <DoctorGroup key={group.id} group={group}>
                       <ul className="patient-mapping__group-list">{group.rows.map((row) => <li key={row.id} className="patient-mapping__group-row" data-testid={`group-row-patient-${row.id}`}>
+                        <span className="patient-mapping__serial"><small>Sr. No.{data.partial ? ' (in section)' : ''}</small>{serialNumbers.get(row.id)}</span>
                         {patientCell(row)}<span data-label="MR">{mrCell(row)}</span><StatusBadge status={row.status} id={row.id} kind="patient-mapping-group" />{rowActions(row)}</li>)}</ul>
                     </DoctorGroup>)}</div>}
         </div>
