@@ -27,15 +27,12 @@
 .financial-review dl { margin: 0; display: grid; gap: 12px; }
 .financial-review dt { color: var(--admin-text-soft, #526775); font-size: .8125rem; }
 .financial-review dd { margin: 3px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.financial-review__totals { grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--admin-state-soft, #eaf4f3); border: 1px solid var(--admin-border, #d8e2e7); border-radius: 10px; padding: 16px; }
-.financial-review__totals dd { font-size: 1.5rem; line-height: 1.25; }
 .financial-review__groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .financial-review__groups > section { border: 1px solid var(--admin-border, #d8e2e7); border-radius: 10px; padding: 16px; min-width: 0; }
-.financial-review p.financial-review__note { color: var(--admin-text-soft, #526775); font-size: .8125rem; margin-top: 14px; }
 .financial-review__notice { padding: 14px 16px; border: 1px solid var(--admin-border, #d8e2e7); border-left: 4px solid var(--admin-accent, #176b73); border-radius: 8px; }
 .financial-review__notice--blocked { border-left-color: var(--admin-danger, #b42332); background: var(--admin-highlight-soft, #fff0f1); }
 .financial-review__notice--blocked h3 { color: var(--admin-danger, #b42332); }
-.financial-review__notice--stock { border-left-color: var(--admin-warning, #a56b0a); background: var(--admin-state-warm, #fff7e5); }
+.financial-review p.financial-review__stock-warning { margin: 0; padding: 8px 12px; border-left: 3px solid var(--admin-warning, #a56b0a); border-radius: 4px; background: var(--admin-state-warm, #fff7e5); font-size: .8125rem; }
 .financial-review__notice ul { padding-left: 20px; margin: 8px 0 0; }
 .financial-review__notice li + li { margin-top: 8px; }
 .financial-review__approval { padding: 0 2px; font-size: .8125rem; }
@@ -45,5 +42,5 @@
   .platform-confirm__review { padding: 16px; }
   .platform-confirm--financial .platform-confirm__actions { padding: 12px 16px; gap: 8px; }
   .platform-confirm--financial .platform-confirm__actions button { flex: 1 1 100%; }
-  .financial-review__groups, .financial-review__totals { grid-template-columns: minmax(0, 1fr); }
+  .financial-review__groups { grid-template-columns: minmax(0, 1fr); }
 }
