@@ -238,9 +238,12 @@ export default function PatientDoctorMapping() {
       {actionError && !reconcile && !dialog && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-patient-mapping-error">{actionError}</div>}
 
       <section id={filterPanelId} className="admin-panel doctor-mapping__filters" hidden={!filtersOpen} aria-label="Patient mapping filters">
-        <label className="admin-search patient-mapping__search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search Patient name or ID</span>
-          <input placeholder="Search Patient name or ID" value={search} maxLength={200} onChange={(event) => setSearch(event.target.value)} data-testid="input-search-patient-mappings" /></label>
           <div className="doctor-mapping__filter-grid">
+            <div className="admin-filter">
+              <label className="doctor-mapping__label" htmlFor="patient-mapping-search">Search Patient name or ID</label>
+              <div className="admin-search patient-mapping__search"><Search size={16} aria-hidden="true" />
+                <input id="patient-mapping-search" placeholder="Search Patient name or ID" value={search} maxLength={200} onChange={(event) => setSearch(event.target.value)} data-testid="input-search-patient-mappings" /></div>
+            </div>
             <div className="admin-filter"><label className="doctor-mapping__label" htmlFor="patient-mapping-state">Mapping</label>
               <select id="patient-mapping-state" className="admin-select" value={filters.mapping} onChange={(event) => set({ mapping: event.target.value, doctor: event.target.value === 'unmapped' ? '' : filters.doctor })} data-testid="select-patient-mapping-state">
                 <option value="all">Mapped and unmapped</option><option value="mapped">Mapped only</option><option value="unmapped">Unmapped only</option></select></div>

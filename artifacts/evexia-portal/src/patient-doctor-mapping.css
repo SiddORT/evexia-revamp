@@ -1,5 +1,46 @@
-.patient-mapping__search { margin-bottom: 12px; max-width: 420px; }
-.patient-mapping__doctor-filter { grid-column: span 2; min-width: 0; }
+/* Scope filter normalization here: the shared Doctor selector also serves forms. */
+.patient-mapping { container-type: inline-size; }
+.patient-mapping .doctor-mapping__filters { gap: 8px; padding: 14px 16px; }
+.patient-mapping .doctor-mapping__filter-grid {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .95fr) minmax(0, 1.25fr);
+  gap: 12px;
+  align-items: start;
+}
+.patient-mapping .doctor-mapping__filter-grid > .admin-filter,
+.patient-mapping__doctor-filter > .patient-doctor { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.patient-mapping .doctor-mapping__filter-grid label {
+  min-height: 0;
+  margin: 0;
+  color: var(--admin-text-soft);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.patient-mapping .patient-mapping__search { width: 100%; min-width: 0; max-width: none; flex: none; }
+.patient-mapping__search svg { top: 50%; transform: translateY(-50%); }
+.patient-mapping .doctor-mapping__filter-grid :is(.admin-select, .admin-search input, .searchable-select__control input) {
+  box-sizing: border-box;
+  max-width: 100%;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  padding-block: 10px;
+}
+.patient-mapping .doctor-mapping__filter-grid :is(.admin-select, .admin-search input) { height: auto; min-height: 42px; }
+.patient-mapping .doctor-mapping__filter-grid .searchable-select__control { min-height: 42px; }
+.patient-mapping .doctor-mapping__filter-grid .searchable-select__control input { min-height: 40px; }
+.patient-mapping__doctor-filter { min-width: 0; }
+.patient-mapping__doctor-filter :is(.doctor-master__text-button, .admin-button) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.patient-mapping__doctor-filter .doctor-master__text-button { align-self: start; text-align: left; }
+.patient-mapping .doctor-mapping__filters > .master-filter-actions { margin-left: 0; }
+@container (max-width: 800px) {
+  .patient-mapping .doctor-mapping__filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 480px) {
+  .patient-mapping .doctor-mapping__filter-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .patient-mapping__group-list { list-style: none; margin: 0; padding: 0; }
 .patient-mapping__table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; margin-top: 8px; }
 .patient-mapping__table-scroll:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
@@ -25,7 +66,4 @@
 @media (max-width: 1100px) {
   .patient-mapping__group-row { grid-template-columns: 1fr; }
   .patient-mapping__group-row > span[data-label]::before { content: attr(data-label); display: block; font-size: 0.72rem; color: var(--admin-text-soft); font-weight: 600; }
-}
-@media (max-width: 900px) {
-  .patient-mapping__doctor-filter { grid-column: auto; }
 }
