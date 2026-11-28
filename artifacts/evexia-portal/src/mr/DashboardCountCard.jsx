@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
 import { salesMoney } from '../services/serverMRSales.js';
+import InfoDisclosure from '../components/admin/InfoDisclosure.jsx';
 
 export const KIND_LABELS = { IT: 'Immunotherapy', Kit: 'Kits & Consumables', SPT: 'SPT', Lupin: 'Lupin' };
 export const KIND_ORDER = ['IT', 'Kit', 'SPT', 'Lupin'];
@@ -110,10 +111,12 @@ export function FinancialCard({ icon: Icon, label, metric, onRetry, testId }) {
     <div className="mrd-card__body">
       <h3 id={id}>{label}</h3>
       <strong data-testid={`${testId}-value`}>{metric.complete ? salesMoney(metric.amount) : 'Unavailable'}</strong>
-      <small>KIT + SPT included · IT / Lupin pending</small>
       {!metric.complete && <><small>Incomplete saved evidence · No estimate</small>
         <button type="button" className="mrd-link" onClick={onRetry} aria-label={`Retry ${label}`}>Retry</button></>}
     </div>
+    <InfoDisclosure id={`${id}-scope`} title={label}
+      text="Includes KIT and SPT only. Immunotherapy and Lupin are not included."
+      testId={`button-${testId}-info`} />
   </article>;
 }
 

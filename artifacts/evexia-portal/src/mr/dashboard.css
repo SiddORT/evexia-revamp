@@ -26,7 +26,9 @@
 .mrd-card--financial h3 { margin: 0; font-size: 14px; line-height: 1.5; color: var(--admin-text); }
 .mrd-card--financial .mrd-link { justify-self: start; min-height: 32px; }
 .mrd-card { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 16px 46px 16px 16px; min-width: 0; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 10px; }
-.mrd-card--financial, .mrd-card--directory { padding-right: 16px; }
+.mrd-card--financial { padding-right: 46px; }
+.mrd-card--directory { padding-right: 16px; }
+.mrd-card--financial > .admin-info__row { position: absolute; top: 4px; right: 4px; }
 .mrd-card__icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--admin-state-soft); color: var(--admin-accent); }
 .mrd-card__body { display: grid; align-content: start; gap: 6px; min-width: 0; flex: 1; overflow-wrap: anywhere; line-height: 1.5; }
 .mrd-card__body strong { font-size: 22px; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--admin-text); }

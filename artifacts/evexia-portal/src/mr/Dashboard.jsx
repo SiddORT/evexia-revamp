@@ -181,7 +181,6 @@ export default function Dashboard() {
             <FinancialCard icon={Scale} label="Actual Sales" metric={d.financial.totals.actualSales} onRetry={report.refresh} testId="card-actual-sales" />
             <FinancialCard icon={Wallet} label="Due Amount" metric={d.financial.totals.dueAmount} onRetry={report.refresh} testId="card-due-amount" />
           </div>
-          <p className="mrw-notice">Includes KIT and SPT only. Immunotherapy and Lupin are not included.</p>
         </section>
         <section aria-labelledby="mrd-overview" className="mrd-group">
           <h2 id="mrd-overview" className="mrd-group__title">Orders and directory</h2>
