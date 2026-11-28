@@ -20,7 +20,8 @@ const breakdown = (card) => card.byType.map((row) => ({ type: TYPE_LABELS[row.ki
 function Metric({ icon: Icon, label, value, note, tone = 'business', testId }) {
   return <div className={`dash-card dash-card--${tone}`} data-testid={testId}>
     <span className="dash-card__icon" aria-hidden="true"><Icon size={18} /></span>
-    <div className="dash-card__body"><strong>{value}</strong><span>{label}</span>{note && <small>{note}</small>}</div>
+    <div className="dash-card__body"><strong>{value}</strong><span>{label}</span></div>
+    {note && <InfoDisclosure id={`${testId}-info`} title={label} text={note} testId={`button-${testId}-info`} />}
   </div>;
 }
 
@@ -105,7 +106,7 @@ export default function DashboardContent({ inputs }) {
           </div>
         </section>
         <section aria-labelledby="dash-directory" className="dash-group">
-          <h2 id="dash-directory" className="dash-group__title">Ordinary directory totals <small>nondeleted, active + inactive · independent of filters</small></h2>
+          <h2 id="dash-directory" className="dash-group__title">Ordinary directory totals</h2>
           <div className="dash-grid">
             <Metric tone="directory" icon={Boxes} label="Product Master records" value={formatCount(data.directory.products)} testId="card-total-products" />
             <Metric tone="directory" icon={UserRound} label="Patients" value={formatCount(data.directory.patients)} testId="card-total-patients" />
@@ -148,7 +149,6 @@ export default function DashboardContent({ inputs }) {
                 <tbody>{data.mrDue.items.map((r, i) => <tr key={r.id}><td>{data.mrDue.offset + i + 1}</td><th scope="row">{r.name}</th><td>{money(r.due)}</td></tr>)}</tbody></table>
                 : <p className="dash-panel__empty" role="status">{data.mrDue.search ? 'No outstanding saved MR owners match this search.' : 'No outstanding dashboard Due in the configured scope.'}</p>}
           </div>
-          <p className="dash-panel__foot">{data.mrDue.complete ? `${formatCount(data.mrDue.total)} matching owners. ` : ''}Showing {data.mrDue.search ? `saved search “${data.mrDue.search}”` : 'all saved MR names'}{busy ? ' from the previous snapshot while refreshing' : ''}. Aggregate scoped Due: {money(data.mrDue.aggregate)}. Search never changes this aggregate.</p>
           <div className="dash-panel__foot"><Link href={outstandingLocation(data, report.query.trim())} data-testid="link-mr-outstanding">View more<span className="dash-sr"> MR outstanding</span></Link></div>
         </section>
         <section className="admin-panel dash-panel dash-panel--dose" aria-labelledby="dash-dose">
@@ -157,7 +157,6 @@ export default function DashboardContent({ inputs }) {
             <Metric tone="directory" icon={FlaskConical} label="Primary (saved PD)" value={data.doses.complete ? formatCount(data.doses.primary) : 'Unavailable'} testId="card-primary-dose" />
             <Metric tone="directory" icon={FlaskConical} label="Booster (saved B1–B8)" value={data.doses.complete ? formatCount(data.doses.booster) : 'Unavailable'} testId="card-booster-dose" />
           </div>
-          <p className="dash-panel__foot">{formatCount(data.doses.unclassified)} unclassified (including DD/missing/unsupported labels); {formatCount(data.doses.unavailable)} unreadable or beyond the evidence limit. No prescription/settings or clinical inference.</p>
         </section>
       </div>
       <div className="dash-panels dash-panels--charts">

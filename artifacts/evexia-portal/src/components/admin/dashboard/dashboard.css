@@ -46,6 +46,7 @@
 .dash-card--directory .dash-card__icon { background: var(--admin-info-soft); color: var(--admin-info); }
 .dash-card--alert .dash-card__icon { background: var(--admin-highlight-soft); color: var(--admin-danger); }
 .dash-card__body { display: grid; gap: 2px; min-width: 0; }
+.dash-card > .admin-info__row { flex: none; margin-left: auto; }
 .dash-card__body strong { color: var(--admin-text); font-size: 19px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dash-card__body span { color: var(--admin-text-soft); font-size: 12px; font-weight: 600; }
 .dash-card__body small { color: var(--admin-muted); font-size: 10.5px; line-height: 1.35; }
