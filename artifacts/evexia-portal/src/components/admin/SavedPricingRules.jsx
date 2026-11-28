@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
-import { Plus, Search } from 'lucide-react';
+import { Download, Plus, Search, Upload } from 'lucide-react';
 import DataTable from './DataTable.jsx';
 import TablePagination from './TablePagination.jsx';
 import PricingRuleGroupDetails from './PricingRuleGroupDetails.jsx';
@@ -10,9 +10,10 @@ import CombinationPricingHistory from './CombinationPricingHistory.jsx';
 import PricingSavedCategoryFilter from './PricingSavedCategoryFilter.jsx';
 import PricingStableRegion from './PricingStableRegion.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { reportingIdentityGuard } from '../../auth/adminSession.js';
+import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
 import { listSavedCombinationGroups, changeCombinationRuleStatus, DOSAGES } from '../../services/serverCombinationPricing.js';
+import { pricingTransferExport, downloadPricingTransfer } from '../../services/serverPricingTransfer.js';
 import '../../mr.css';
 
 export default function SavedPricingRules() {
@@ -39,6 +40,9 @@ export default function SavedPricingRules() {
   const [blocked, setBlocked] = useState(false);
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [transferError, setTransferError] = useState('');
+  const exportController = useRef(null);
   const readKey = JSON.stringify([query, status, dosage, category?.id, page, pageSize, reload]);
   const current = response?.key === readKey ? response : null;
   const loading = !current;
@@ -55,7 +59,7 @@ export default function SavedPricingRules() {
       if (action.current.busy || action.current.attempt) { event.preventDefault(); event.returnValue = ''; }
     };
     window.addEventListener('beforeunload', unload);
-    return () => { alive.current = false; window.removeEventListener('beforeunload', unload); };
+    return () => { alive.current = false; exportController.current?.abort(); window.removeEventListener('beforeunload', unload); };
   }, []);
   useEffect(() => {
     const ctl = new AbortController(); controller.current = ctl;
@@ -69,7 +73,30 @@ export default function SavedPricingRules() {
   const pageCount = Math.max(1, Math.ceil(result.filtered / pageSize));
   const clamping = !loading && !error && page > pageCount;
   useEffect(() => { if (!loading && !error && page > pageCount) setPage(pageCount); }, [loading, error, page, pageCount]);
-  const locked = pending || Boolean(attempt);
+  const locked = pending || Boolean(attempt) || exporting;
+  async function exportCSV() {
+    if (action.current.busy || action.current.attempt || loading || error) return;
+    const guard = reportingIdentityGuard();
+    const ctl = new AbortController(); exportController.current = ctl;
+    const unsubscribe = subscribeSession(() => {
+      if (['renewing', 'renewal-error'].includes(getSession().status)) return;
+      try { guard(); } catch { ctl.abort(); }
+    });
+    action.current.busy = true; setExporting(true); setTransferError('');
+    try {
+      const blob = await pricingTransferExport({ query: query.trim(), status,
+        ...(dosage ? { dosage } : {}), ...(category ? { categoryId: category.id } : {}) }, ctl.signal);
+      guard();
+      if (alive.current && !ctl.signal.aborted) downloadPricingTransfer(blob, 'csv');
+    } catch (cause) {
+      try { guard(); } catch { return; }
+      if (alive.current && !ctl.signal.aborted) setTransferError(cause.message);
+    } finally {
+      unsubscribe();
+      action.current.busy = false;
+      if (alive.current) setExporting(false);
+    }
+  }
   function refresh() {
     if (action.current.busy || action.current.attempt) return;
     controller.current?.abort(); setReload((n) => n + 1);
@@ -133,9 +160,16 @@ export default function SavedPricingRules() {
     <div className="admin-page-head pricing-page-head"><div><p className="admin-page-head__eyebrow">Configuration / Pricing</p>
       <h1 ref={heading} tabIndex={-1}>Pricing Rules</h1><p className="admin-page-head__description">Saved rules grouped by dosage and category. Latest recorded MRP is not necessarily effective today.
         Rate and status changes do not change saved orders or current order pricing.</p></div>
-      <button type="button" className="admin-button" disabled={locked} onClick={() => navigate('/admin/pricing-rules/new')}><Plus size={16} /> Add Rule</button>
+      <div className="admin-toolbar__fields">
+        <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => navigate('/admin/masters/import/pricing-rules')}><Upload size={16} aria-hidden="true" /> Import data</button>
+        <button type="button" className="admin-button admin-button--secondary" disabled={locked || loading || Boolean(error)} onClick={exportCSV}><Download size={16} aria-hidden="true" /> {exporting ? 'Exporting…' : 'Export CSV'}</button>
+        <button type="button" className="admin-button" disabled={locked} onClick={() => navigate('/admin/pricing-rules/new')}><Plus size={16} /> Add Rule</button>
+      </div>
     </div>
     {notice && <p role="status" className="admin-feedback">{notice}</p>}
+    {exporting && <p role="status">Preparing all matching exact rules, not just this page…</p>}
+    {transferError && <p role="alert" className="admin-feedback admin-feedback--error">{transferError}</p>}
+    <p className="admin-page-head__description">CSV exports the latest recorded revision and current configuration status of every matching exact combination (up to 1,000), not today’s effective price. Applied search, dosage, category and status filters are included. Create-only import rejects existing exact rules.</p>
     <section className="admin-panel pricing-saved-panel" aria-label="Saved pricing rules">
       <div className="admin-toolbar master-filter-toolbar">
         <button type="button" className="admin-button admin-button--secondary" disabled={loading || locked} onClick={refresh}>Refresh records</button>

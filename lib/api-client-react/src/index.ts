@@ -6,6 +6,8 @@ export { getHealthCheck as healthCheck } from "./generated/api";
 export * from "./pricing-groups-generated/groups";
 export * as pricingControls from "./pricing-controls-generated/controls";
 export * as pricingControlTypes from "./pricing-controls-generated/controls.schemas";
+export * as pricingTransferApi from "./pricing-transfer-generated/transfer";
+export * as pricingTransferTypes from "./pricing-transfer-generated/transfer.schemas";
 export type {
   CombinationSavedGroup,
   CombinationSavedGroupPage,

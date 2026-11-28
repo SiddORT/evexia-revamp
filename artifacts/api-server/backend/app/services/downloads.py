@@ -10,6 +10,7 @@ from app.services.zone_policy import lock_policy
 from app.services.master_policy import MASTERS, master_allowed
 
 MODULES = {
+    "pricing_rules": "Pricing Rules",
     "shipments": "Shipments",
     "in_house_stock": "In-house stock",
     "kits_orders": "Kits & Consumables",
@@ -69,6 +70,7 @@ SERVER["product_category"]["template"] = {"CSV", "XLSX"}
 SERVER["allergen"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
 SERVER["opening_balance"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
 SERVER["private_attachment"] = {"attachment": {"PDF"}, "issuance": {"PDF"}}
+SERVER["pricing_rules"] = {"export": {"CSV"}, "template": {"CSV", "XLSX"}}
 
 
 def label(source, kind):
@@ -94,7 +96,7 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
     except AuthError:
         db.rollback()
         raise HTTPException(401, "Authentication required") from None
-    if source in ("shipments", "in_house_stock"):
+    if source in ("shipments", "in_house_stock", "pricing_rules"):
         from app.services.capability_policy import is_super_admin
         if not is_super_admin(verified):
             db.rollback()

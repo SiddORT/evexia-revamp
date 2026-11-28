@@ -37,6 +37,17 @@ Only `/api/v1/admin/pricing-rules/combinations/*` endpoints remain. Old root
 rule CRUD, reference and `/count-tariffs` endpoints are removed. Obsolete UI
 adapters/disclosures are removed; Extract & Dilution settings remain separate.
 
+Pricing Rules CSV transfer is also exact-key-only: samples, CSV export,
+review, commit and recovery live below `/combinations`. It does not restore
+retired material/count endpoints or add Extract/Dilution price columns. Export
+is a latest-recorded revision/current-status snapshot, not a historical backup
+or necessarily today's effective rate. Imports create new exact keys only and
+never replace price/status history. See `combination-pricing.md` for the file
+contract, atomic confirmation, bounded parsing and durable uncertain-outcome
+recovery. This extension was delivered source-only; runtime behavior, including
+authorization, transaction races and download/import flows, remains unverified.
+It requires no new migration and does not activate startup/post-merge automation.
+
 Saved orders retain their existing money, policy identifiers, component
 evidence, quantity assignments and consumption history. Their immutable
 snapshots can still be read and validated without the retired tables.

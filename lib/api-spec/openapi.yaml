@@ -1,6 +1,40 @@
 {
   "components": {
     "schemas": {
+      "PricingTransferFile": {
+        "type": "object", "required": ["file"], "additionalProperties": false,
+        "properties": {"file": {"type": "string", "format": "binary"}},
+        "description": "One UTF-8 CSV or inert single-sheet XLSX; maximum 2 MiB, 1000 data rows, 500 distinct allergens. Exact headers; create-only."
+      },
+      "PricingTransferRow": {
+        "type": "object", "additionalProperties": false, "required": ["row", "values", "errors"],
+        "properties": {
+          "row": {"type": "integer"},
+          "values": {"type": "array", "minItems": 12, "maxItems": 12, "items": {"type": "string"}},
+          "errors": {"type": "array", "items": {"type": "string"}}
+        }
+      },
+      "PricingTransferReview": {
+        "type": "object", "additionalProperties": false, "required": ["rows", "valid", "digest"],
+        "properties": {
+          "rows": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/components/schemas/PricingTransferRow"}},
+          "valid": {"type": "boolean"},
+          "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }
+      },
+      "PricingTransferResult": {
+        "type": "object", "additionalProperties": false, "required": ["requestId", "outcome", "imported", "message"],
+        "properties": {
+          "requestId": {"type": "string", "format": "uuid"},
+          "outcome": {"type": "string", "enum": ["imported", "rejected", "cancelled"]},
+          "imported": {"type": "integer", "minimum": 0, "maximum": 1000},
+          "message": {"type": "string"}
+        }
+      },
+      "PricingTransferRecovery": {
+        "type": "object", "additionalProperties": false, "required": ["idempotencyKey"],
+        "properties": {"idempotencyKey": {"type": "string", "format": "uuid"}}
+      },
       "AdjustmentChoices": {
         "properties": {
           "asOf": {
@@ -40861,6 +40895,80 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/admin/pricing-rules/combinations/export": {
+      "get": {
+        "operationId": "exportExactPricingRules", "tags": ["IT Pricing Rules"],
+        "summary": "Export a latest-recorded snapshot of every matching exact rule",
+        "description": "Protected Super Admin only. Maximum 1000 matching exact keys; reject rather than truncate. Latest recorded revision is not necessarily effective today. No history restoration or updates.",
+        "parameters": [
+          {"name": "query", "in": "query", "schema": {"type": "string", "maxLength": 100, "default": ""}},
+          {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["all", "active", "inactive"], "default": "all"}},
+          {"name": "dosage", "in": "query", "schema": {"type": "string", "enum": ["PD", "DD", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]}},
+          {"name": "categoryId", "in": "query", "schema": {"type": "string", "format": "uuid"}},
+          {"name": "X-Download-Initiation", "in": "header", "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "responses": {"200": {"description": "Formula-safe BOM UTF-8 CSV. One row per exact key plus latest revision/version and recorded timestamp.",
+          "content": {"text/csv": {"schema": {"type": "string", "format": "binary"}}}}}
+      }
+    },
+    "/v1/admin/pricing-rules/combinations/sample": {
+      "get": {
+        "operationId": "downloadPricingRulesSample", "tags": ["IT Pricing Rules"],
+        "summary": "Download an authenticated Pricing Rules CSV or genuine XLSX sample",
+        "parameters": [
+          {"name": "format", "in": "query", "schema": {"type": "string", "enum": ["csv", "xlsx"], "default": "csv"}},
+          {"name": "X-Download-Initiation", "in": "header", "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "responses": {"200": {"description": "Protected Super Admin sample, with server download evidence",
+          "content": {
+            "text/csv": {"schema": {"type": "string", "format": "binary"}},
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {"schema": {"type": "string", "format": "binary"}}
+          }}}
+      }
+    },
+    "/v1/admin/pricing-rules/combinations/import/review": {
+      "post": {
+        "operationId": "reviewPricingRulesImport", "tags": ["IT Pricing Rules"],
+        "summary": "Review a create-only exact Pricing Rules batch without saving",
+        "description": "Protected Super Admin only. Canonical IDs are authoritative; blank IDs allow unambiguous current catalogue-name resolution. Reject ID/name mismatch, duplicate/existing keys, ineligible members, blank MRP and non-ISO dates. HMAC binds actor, session, bytes, filename and relevant catalogue state.",
+        "parameters": [{"name": "filename", "in": "query", "required": true, "schema": {"type": "string", "minLength": 1, "maxLength": 200}}],
+        "requestBody": {"required": true, "content": {
+          "multipart/form-data": {"schema": {"$ref": "#/components/schemas/PricingTransferFile"}},
+          "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+        }},
+        "responses": {"200": {"description": "Row-level review and catalogue-bound digest; no save",
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PricingTransferReview"}}}}}
+      }
+    },
+    "/v1/admin/pricing-rules/combinations/import/commit": {
+      "post": {
+        "operationId": "commitPricingRulesImport", "tags": ["IT Pricing Rules"],
+        "summary": "Explicitly confirm an entirely valid reviewed exact-rule batch",
+        "description": "Protected Super Admin only. Atomically revalidates and creates prices plus explicit initial status under the existing pricing lock. Existing keys always conflict. Actor-bound durable request outcome; never auto-replay a lost response.",
+        "parameters": [
+          {"name": "filename", "in": "query", "required": true, "schema": {"type": "string", "minLength": 1, "maxLength": 200}},
+          {"name": "digest", "in": "query", "required": true, "schema": {"type": "string", "pattern": "^[a-f0-9]{64}$"}},
+          {"name": "confirm", "in": "query", "required": true, "schema": {"type": "boolean", "enum": [true]}},
+          {"name": "idempotencyKey", "in": "query", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {"required": true, "content": {
+          "multipart/form-data": {"schema": {"$ref": "#/components/schemas/PricingTransferFile"}},
+          "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+        }},
+        "responses": {"200": {"description": "Original durable imported, rejected or cancelled outcome",
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PricingTransferResult"}}}}}
+      }
+    },
+    "/v1/admin/pricing-rules/combinations/import/recover": {
+      "post": {
+        "operationId": "recoverPricingRulesImport", "tags": ["IT Pricing Rules"],
+        "summary": "Recover the original import outcome or durably cancel an absent request",
+        "description": "Protected Super Admin, actor-bound. Uses the same authoritative pricing lock as commit, preventing a delayed original commit after cancellation. Does not resend file bytes or start a new import.",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PricingTransferRecovery"}}}},
+        "responses": {"200": {"description": "Original durable outcome, or durable cancellation",
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PricingTransferResult"}}}}}
+      }
+    },
     "/healthz": {
       "get": {
         "operationId": "getHealthCheck",

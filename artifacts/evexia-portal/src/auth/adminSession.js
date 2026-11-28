@@ -1191,6 +1191,17 @@ export async function openingStockRequest(path = '', { body, params = {}, signal
 }
 export const productMasterRequest = (path, options) => purchaseOrderRequest(path, options, 'products');
 export async function purchaseOrderRequest(path = '', { body, params = {}, signal, method, file, download } = {}, resource = 'purchase-orders') {
+  const pricingTransfer = resource === 'pricing-rules'
+    && ['/combinations/sample', '/combinations/export', '/combinations/import/review',
+      '/combinations/import/commit', '/combinations/import/recover'].includes(path);
+  const pricingTransferFile = pricingTransfer && ['/combinations/import/review', '/combinations/import/commit'].includes(path);
+  const pricingTransferDownload = pricingTransfer && ['/combinations/sample', '/combinations/export'].includes(path);
+  if (pricingTransfer && (method !== undefined
+    || (pricingTransferFile ? file === undefined || body !== undefined || Boolean(download)
+      : pricingTransferDownload ? !download || file !== undefined || body !== undefined
+        : body === undefined || file !== undefined || Boolean(download)))) {
+    throw new SessionError('Unsupported Pricing Rules transfer operation.');
+  }
   const unifiedDraftRead = resource === 'order-drafts' && path === '' && body === undefined && file === undefined
     && (method === undefined || method === 'GET') && !download;
   if (resource === 'order-drafts' && !unifiedDraftRead) throw new SessionError('Unsupported draft listing operation.');
@@ -1247,7 +1258,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const freeKitSettingsOperation = resource === 'kits-orders' && path === '/free-kit-settings';
   // Exact MR-self summary only; never admit payloads, transfers or write methods.
   const mrFinancialSummaryRead = resource === 'spt-orders' && path === '/mr-financial-summary';
-  if ((!allowed.test(path) && !combinationOperation && !eligibilityPreview && !kitsFinancialRead && !mrFinancialSummaryRead && !freeKitSettingsOperation)
+  if ((!allowed.test(path) && !combinationOperation && !pricingTransfer && !eligibilityPreview && !kitsFinancialRead && !mrFinancialSummaryRead && !freeKitSettingsOperation)
       || (freeKitSettingsOperation && (file !== undefined || download || method !== undefined))
       || (mrFinancialSummaryRead && (body !== undefined || file !== undefined
         || (download !== undefined && download !== false) || (method !== undefined && method !== 'GET')))
@@ -1258,8 +1269,8 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     throw new SessionError(resource === 'pricing-rules'
       ? 'Unsupported Pricing Rules configuration operation.' : 'Unsupported purchase order operation.');
   }
-  if ((file !== undefined && (resource !== 'products' || !['/import/review', '/import/commit'].includes(path)))
-      || (download && (resource !== 'products' || !['/sample', '/export'].includes(path)))) {
+  if ((file !== undefined && !pricingTransferFile && (resource !== 'products' || !['/import/review', '/import/commit'].includes(path)))
+      || (download && !pricingTransferDownload && (resource !== 'products' || !['/sample', '/export'].includes(path)))) {
     throw new SessionError('Unsupported product transfer operation.');
   }
   const uid = '[0-9a-f-]{36}';
@@ -1280,7 +1291,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     throw new SessionError('Unsupported Invoice Details operation.');
   }
   const settlementVerification = resource === 'settlements' && /^\/transactions\/[0-9a-f-]{36}\/verify$/.test(path);
-  if (resource === 'pricing-rules' && (file !== undefined || download || method !== undefined
+  if (resource === 'pricing-rules' && !pricingTransfer && (file !== undefined || download || method !== undefined
     || writing !== (combinationStatus || ['/combinations/generate', '/combinations/save', '/combinations/bulk-generate', '/combinations/bulk-save'].includes(path)))) {
     throw new SessionError('Unsupported Pricing Rules configuration operation.');
   }
@@ -1302,7 +1313,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const owner = state.user?.id;
   const mutation = writing && !eligibilityPreview && !(combinationOperation && ['/combinations/generate', '/combinations/bulk-generate'].includes(path))
     && !(resource === 'immunotherapy-extract-settings' && path === '/bulk/snapshot')
-    && !path.endsWith('/preview') && path !== '/import/review';
+    && !path.endsWith('/preview') && path !== '/import/review' && path !== '/combinations/import/review';
   const gstSettingsOperation = resource === 'gst-settings';
   const invoiceSettingsOperation = ['invoice-settings', 'low-stock-settings'].includes(resource);
   const sharedSettingsLabel = resource === 'low-stock-settings' ? 'Cron Jobs' : 'Invoice Details';
@@ -1346,7 +1357,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, mrOrder ? 'mr' : 'admin');
   check();
-  const downloadKey = `products/${path}/${new URLSearchParams(params)}`;
+  const downloadKey = `${resource}/${path}/${new URLSearchParams(params)}`;
   const initiation = download ? (serverInitiations.get(downloadKey) || crypto.randomUUID()) : null;
   if (download) serverInitiations.set(downloadKey, initiation);
   const downloadGuard = download ? reportingIdentityGuard() : null;
@@ -1436,7 +1447,9 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
           ? 'Cron Jobs storage is unavailable. Retry loading, or ask an operator to review approved schema activation. Your edits are preserved; no empty configuration is assumed.'
           : uncertain('service').message
       : resource === 'pricing-rules'
-      ? !mutation ? pricingReadMessage(path, { status: response.status, code: data?.error?.code, fields: data?.error?.fields })
+      ? pricingTransfer ? typeof data?.error?.message === 'string' && /^combination_/.test(data?.error?.code || '')
+          ? data.error.message : 'Pricing Rules transfer failed. Check the file, filters and current session; no partial import or export is provided.'
+        : !mutation ? pricingReadMessage(path, { status: response.status, code: data?.error?.code, fields: data?.error?.fields })
         : response.status === 403 ? 'Pricing Rules require the protected Super Admin.'
         : response.status >= 500 ? uncertain('service').message
         : combinationOperation ? typeof data?.error?.message === 'string' && /^combination_/.test(data?.error?.code || '')
@@ -1516,7 +1529,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     // Callers must still use confirmBatch against the frozen submission, or
     // verifyEntry's record/target-entry validation, before reporting success.
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw uncertain('response');
-  } else if (mutation && combinationOperation) {
+  } else if (mutation && (combinationOperation || pricingTransfer)) {
     // The bounded generation POST is read-only; saves return a batch envelope.
     // The specific service checks every response against its frozen request.
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw uncertain('response');

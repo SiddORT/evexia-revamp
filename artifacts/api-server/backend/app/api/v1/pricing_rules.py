@@ -1,6 +1,6 @@
 """Combination pricing only. Retired material/count endpoints are not exposed."""
 import uuid
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy.orm import Session
 from typing import Literal
 from app.api.deps import require_permissions
@@ -17,9 +17,78 @@ from app.schemas.combination_pricing import (
     CombinationBulkPage, CombinationBulkResult, AllergenType, CombinationSavedCategories,
 )
 from app.schemas.immunotherapy_extract import Dosage
+from app.schemas.pricing_transfer import PricingTransferReview, PricingTransferResult, PricingTransferRecovery
+from app.services import pricing_transfer
+from app.services.downloads import server_record
+from app.api.v1.locations import read_file as read_master_file, UPLOAD
+from app.services.locations import LocationError
 
 router = APIRouter(prefix="/admin/pricing-rules", tags=["IT Pricing Rules"])
 manager = require_permissions("admin.access")
+
+TRANSFER_DOWNLOAD = {200: {"content": {
+    "text/csv": {"schema": {"type": "string", "format": "binary"}},
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+        "schema": {"type": "string", "format": "binary"}}}}}
+
+
+def transfer_download(db, actor, initiation_id, format, operation, data):
+    evidence = server_record(db, actor, initiation_id, "pricing_rules", operation, format.upper())
+    return Response(data, media_type="text/csv; charset=utf-8" if format == "csv" else
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="evexia-pricing-rules-{"latest-recorded" if operation == "export" else "template"}.{format}"',
+                             "X-Download-Log": str(evidence["id"]), "Cache-Control": "no-store",
+                             "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/combinations/export", operation_id="exportExactPricingRules",
+            responses={200: {"description": "Latest recorded revision per exact key, not necessarily effective today. Maximum 1,000 matching rules.",
+                             "content": {"text/csv": {"schema": {"type": "string", "format": "binary"}}}}})
+def export_rules(query: str = Query("", max_length=100),
+                 status: Literal["all", "active", "inactive"] = "all",
+                 dosage: Dosage | None = None, categoryId: uuid.UUID | None = None,
+                 actor: Identity = Depends(manager), db: Session = Depends(get_db),
+                 initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
+    return transfer_download(db, actor, initiation_id, "csv", "export",
+        pricing_transfer.export(db, actor, query, status, dosage, categoryId))
+
+
+@router.get("/combinations/sample", operation_id="downloadPricingRulesSample", responses=TRANSFER_DOWNLOAD)
+def sample_rules(format: Literal["csv", "xlsx"] = "csv",
+                 actor: Identity = Depends(manager), db: Session = Depends(get_db),
+                 initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
+    return transfer_download(db, actor, initiation_id, format, "template", pricing_transfer.sample(db, actor, format))
+
+
+async def transfer_bytes(request):
+    try:
+        return await read_master_file(request)
+    except LocationError as exc:
+        combination_pricing.fail(exc.message, "transfer_file", exc.status)
+
+
+@router.post("/combinations/import/review", response_model=PricingTransferReview,
+             operation_id="reviewPricingRulesImport", openapi_extra=UPLOAD)
+async def review_rules(request: Request, filename: str = Query(min_length=1, max_length=200),
+                       actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return pricing_transfer.transfer(db, actor, await transfer_bytes(request), filename)
+
+
+@router.post("/combinations/import/commit", response_model=PricingTransferResult,
+             operation_id="commitPricingRulesImport", openapi_extra=UPLOAD)
+async def import_rules(request: Request, filename: str = Query(min_length=1, max_length=200),
+                       digest: str = Query(pattern=r"^[a-f0-9]{64}$"), confirm: bool = Query(),
+                       idempotencyKey: uuid.UUID = Query(),
+                       actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    if not confirm:
+        combination_pricing.fail("Explicit confirmation is required.", "transfer_confirmation", 422)
+    return pricing_transfer.transfer(db, actor, await transfer_bytes(request), filename, digest, idempotencyKey)
+
+
+@router.post("/combinations/import/recover", response_model=PricingTransferResult,
+             operation_id="recoverPricingRulesImport")
+def recover_rules(body: PricingTransferRecovery, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return pricing_transfer.recover(db, actor, body.idempotencyKey)
 
 
 @router.get("/combinations/scope-categories", response_model=PricingScopeCategories,

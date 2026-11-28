@@ -6,6 +6,7 @@ export * from "./generated/types/achievementHistoryQuarters";
 export * from "./generated/types/achievementHistoryResponse";
 // Dashboard validators are included in the canonical generated API above.
 export * from "./pricing-groups-generated/groups";
+export * as pricingTransferValidators from "./pricing-transfer-generated/transfer";
 export * from "./generated/types/creditInput";
 export * from "./generated/types/creditPage";
 export * from "./generated/types/creditRecord";

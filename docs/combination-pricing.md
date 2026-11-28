@@ -1,5 +1,134 @@
 # Combination Pricing Master — prepared source only
 
+## Pricing Rules CSV transfers — source-only delivery
+
+The saved listing offers **Import data** and **Export CSV**. The shared Masters
+import route `/admin/masters/import/pricing-rules` has a Super Admin-only selected
+tab and **Back to Pricing Rules**. It uses authenticated samples/review/commit,
+not mock master templates or a new generic master permission.
+
+### File contract
+
+Keep these twelve columns in order:
+
+1. Product Category ID
+2. Product Category Name
+3. Dosage
+4. Allergen 1 ID
+5. Allergen 1 Name
+6. Allergen 2 ID
+7. Allergen 2 Name
+8. Allergen 3 ID
+9. Allergen 3 Name
+10. Total MRP
+11. Effective From
+12. Status
+
+CSV export appends **Latest Recorded Revision** (the exact key's immutable
+revision version) and **Recorded At** (server ISO timestamp). These two columns
+are informational, accepted but ignored on import, never restored. Export
+includes one row for **every matching exact key**, not summary groups or just
+the visible page. Search matches saved category/allergen/dosage snapshots, with
+dosage, category ID and status applied as on the listing. The highest recorded
+revision version is exported, **not necessarily the price effective today**.
+Names are immutable saved snapshots and may differ from today's catalogue.
+Export refuses above 1,000 matching exact rules, rather than truncating.
+Saved-name search remains bounded at 20,000 candidate rules.
+
+Canonical saved UUIDs are authoritative. Names may be blank when IDs are given;
+supplied names must match their current catalogue record after ordinary name
+normalization. With blank IDs, names must resolve unambiguously to nondeleted
+catalogue records (allergens within the chosen category). Current eligibility
+is then checked separately. Deleted, inactive, wrong-category and bound Dilution
+members are rejected, as are Dilution categories, duplicate members and
+non-Mix pairs/triples. One to three explicit distinct members are required;
+there is no broad-selector expansion. Dosage is PD, DD or B1–B8.
+
+Total MRP is the entire combination's nonnegative INR MRP, not a per-allergen
+amount. It is required, up to 999999999999.99 and at most two decimals; no
+rounding or float conversion. Explicit zero is valid, blank is not. Workbook
+numeric MRP is recovered from its original validated XML lexeme; bounded exact
+scientific notation is accepted when its source fractional precision is at most
+two places. Keep long prices as text before entering them into Excel: precision
+already lost by a producer cannot be recovered. Effective From must be a real
+ISO `YYYY-MM-DD` string (not an Excel serial/date-formatted number); Status must
+be explicit lowercase `active` or `inactive`.
+
+Limits: 2 MiB per file, 1,000 data rows, 500 distinct imported allergen IDs,
+200-character catalogue names, 10,000 characters per cell, twelve sample or
+fourteen export columns. XLSX is a genuine single-sheet workbook, with at most
+100 archive members, 8 MiB total expanded and 4 MiB per member. Shared inert
+archive/XML validation rejects formulas, external links, macros, embeddings,
+duplicate ZIP entries and out-of-bound row/cell coordinates. UTF-8 CSV supports
+BOM, quoted commas, quotes and newlines. Text output uses the existing leading
+apostrophe formula escape, including literal apostrophes; imports decode only
+this documented convention for name columns. Sample workbooks store all cells,
+including amounts and ISO dates, as text.
+
+Exports are structurally importable snapshots, **not an update/restore format**.
+Existing exact category/dosage/member keys always conflict, including inactive
+rules and rules with other dated revisions. Historical saved names may also
+fail current-catalogue name matching. No audit identity/time is restored.
+
+### Authorization, atomic confirmation and recovery
+
+All five endpoints are under `/api/v1/admin/pricing-rules/combinations`:
+
+- `GET /sample?format=csv|xlsx`
+- `GET /export?query=...&dosage=...&categoryId=...&status=...` (CSV only)
+- `POST /import/review?filename=...`
+- `POST /import/commit?filename=...&digest=...&confirm=true&idempotencyKey=...`
+- `POST /import/recover`, JSON `{ "idempotencyKey": "<original UUID>" }`
+
+Review and commit accept exactly one multipart `file` or raw octet-stream bytes
+through the existing bounded master-file reader. Downloads use existing
+server-recorded initiation evidence, metadata-only `pricing_rules` source and
+protected browser blob release. No browser-reported pricing download operation
+or general staff permission is added.
+
+The existing policy/configuration/actor/pricing lock boundary revalidates the
+protected Super Admin. Review saves nothing. Its HMAC binds authenticated actor,
+session, exact file bytes, filename and relevant category/member versions/names
+and Dilution binding. Commit resolves and rechecks the whole file under the
+same authoritative locks, including catalogue phantom protection, before any
+tariff writes. Every revision and explicit initial status shares one transaction,
+current actor and server time. Invalid/stale batches save no rule rows.
+
+The encrypted request ledger stores a distinct `pricing-transfer-v1` operation
+and actor-bound durable outcome. Historical save/status request canonicalization
+is untouched. Retrying the original identical commit key returns its original
+outcome, not another import; the UI does not automatically replay it. After any
+unconfirmed commit (including malformed successful replies), file changes,
+another import and navigation are blocked until explicit recovery. Recovery
+returns the stored outcome, or serializes a **durable cancellation** under the
+same pricing lock so a delayed original commit cannot save later. Merely reading
+an empty directory is not recovery. File/session changes invalidate reviews;
+identity changes, including same-user re-login, clear sensitive in-memory state.
+Browser unload uses the native warning; it cannot guarantee a tab remains open.
+If the tab is nevertheless lost, no automatic replay is made; create-only
+exact-key rejection still prevents importing the same rules twice.
+
+### Delivery and unverified behavior
+
+Only source/diff inspection and narrow isolated offline Orval generation were
+performed. No tests, builds, typechecks, regression/release/completion wrappers,
+API/browser/runtime probes, screenshots, workflow starts/restarts, migrations,
+live imports, startup/post-merge automation or deployments were run.
+
+**Runtime remains unverified:** server startup/import compatibility, actual
+authorization and download logging/release, CSV/XLSX parser behavior, exact money,
+all filter/export bounds, catalogue-change/concurrent-key conflicts, rollback of
+an entire failed batch, lost-response/delayed-request recovery, same-user/session
+cleanup, browser navigation/busy handling, accessibility and responsive layout.
+No source changes were made to saved orders, quote selection or financial
+calculations; their runtime behavior was not exercised.
+
+The canonical contract gains only these transfer schemas/paths. Isolated
+`pricing-transfer.orval.config.ts` generates the new client/validator namespaces
+without importing the application lifecycle or changing unrelated refined
+contracts. The multipart projection preserves both server upload media types
+while avoiding invalid generated Blob/object-union serialization.
+
 ## Singleton targets and saved-directory controls — source-only extension
 
 Add Rule defaults `allergenType` to `both`. For Individual / 1 allergen,
