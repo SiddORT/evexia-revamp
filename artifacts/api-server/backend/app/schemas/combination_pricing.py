@@ -121,6 +121,22 @@ class CombinationRevision(Strict):
     recordedAt: datetime
 
 
+class IndividualPriceSource(CombinationRevision):
+    """A real singleton revision and the active status observed at quotation."""
+    status: Literal["active"]
+    statusVersion: int = Field(strict=True, ge=1)
+
+
+class IndividualSumQuote(Strict):
+    """Computed total, deliberately without a fabricated combination revision."""
+    kind: Literal["individual_sum"]
+    categoryId: uuid.UUID
+    dosage: Dosage
+    memberIds: list[uuid.UUID] = Field(min_length=2, max_length=3)
+    individuals: list[IndividualPriceSource] = Field(min_length=2, max_length=3)
+    totalMrp: CombinationMoney
+
+
 class CombinationRow(Strict):
     key: str
     categoryId: uuid.UUID

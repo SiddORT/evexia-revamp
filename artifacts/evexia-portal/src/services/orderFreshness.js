@@ -51,7 +51,7 @@ async function beforePlacement(path, options, resource) {
     if (!Number.isSafeInteger(total) || total < 0) throw eligibilityError('The quoted total is unreadable. Your draft is preserved.');
     const orderAmount = `${Math.floor(total / 100)}.${String(total % 100).padStart(2, '0')}`;
     let totalSuborderMrps = null;
-    if (preview.priceQuote.policy === 'category_count_total_mrp_v1') {
+    if (['category_count_total_mrp_v1', 'configured_combination_mrp_v1'].includes(preview.priceQuote.policy)) {
       const groups = preview.priceQuote.groups;
       if (!Array.isArray(groups) || !groups.length || groups.some((g) =>
         typeof g?.amount !== 'string' || !/^(?:0|[1-9][0-9]{0,11})\.[0-9]{2}$/.test(g.amount))

@@ -80,7 +80,22 @@ This supersedes the earlier configuration-only activation restriction above.
 **Why:** On being told that removing the old structure would otherwise break
 order placement, the user explicitly selected “Use new combination pricing.”
 
-**How to apply:** New quotations require an active, exact category/dosage/member
-combination with a rate applicable on the saved order date. No count, singleton,
-catalogue or per-ml fallback. Preserve historical order financial/quantity
-snapshots and shared retry protection; removal does not authorize repricing them.
+**How to apply:** The initial activation required an active exact combination.
+The subsequent individual-sum approval below supersedes its no-singleton-fallback
+restriction. Preserve historical financial/quantity snapshots and retry protection.
+
+The user subsequently approved summing each exact member's own active,
+order-date-applicable individual MRP when a pair/triple lacks an applicable
+exact combination price, for PD, DD and B1–B8. Exact applicable combinations
+retain priority; explicitly inactive combinations remain blocked.
+
+**Why:** The user explicitly approved the additive fallback, superseding the
+earlier no-singleton-fallback policy. Equal example rates do not authorize
+multiplying one member's rate when actual individual amounts differ.
+
+**How to apply:** Require every exact category/member/dosage individual rate,
+including explicit zero. Do not substitute partial combinations, other dosages,
+catalogue/count/per-ml prices, or unreadable/storage-failed evidence. Preserve
+real per-member revision/status/date provenance and existing clinical quantities.
+Only new quotes or an already-authorized explicit refresh apply this rule;
+never reprice history or rewrite live pricing configuration as part of it.

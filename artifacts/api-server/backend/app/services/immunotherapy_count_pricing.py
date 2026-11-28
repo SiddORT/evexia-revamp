@@ -115,21 +115,18 @@ def validate_saved(data):
     for group, priced in zip(data["groups"], evidence["groups"]):
         validate(group, ImmError)
         tariff = priced["tariff"]
-        uuid.UUID(tariff["id"])
-        uuid.UUID(tariff["actorId"])
         if evidence["policy"] == COMBINATION_POLICY:
-            from app.schemas.combination_pricing import CombinationRevision
-            CombinationRevision.model_validate({k: v for k, v in tariff.items() if k != "statusVersion"})
-            if (tariff["dosage"] != data["dosage"]
-                    or tariff["memberIds"] != sorted(i["allergenId"] for i in group["items"])
-                    or [m["id"] for m in tariff["members"]] != tariff["memberIds"]
-                    or type(tariff.get("statusVersion")) is not int or tariff["statusVersion"] < 1):
-                raise ValueError("Saved combination selection differs")
-        elif tariff["allergenCount"] != len(group["items"]):
-            raise ValueError("Saved count differs")
+            from app.services.combination_order_pricing import validate_quote
+            validate_quote(tariff, group["items"][0]["groupingBasis"]["categoryId"],
+                           data["dosage"], sorted(i["allergenId"] for i in group["items"]), effective_date)
+        else:
+            uuid.UUID(tariff["id"])
+            uuid.UUID(tariff["actorId"])
+            if (tariff["allergenCount"] != len(group["items"])
+                    or type(tariff["version"]) is not int or tariff["version"] < 1
+                    or date.fromisoformat(tariff["effectiveFrom"]) > effective_date):
+                raise ValueError("Saved count tariff differs")
         if (tariff["categoryId"] != group["items"][0]["groupingBasis"]["categoryId"]
-                or type(tariff["version"]) is not int or tariff["version"] < 1
-                or date.fromisoformat(tariff["effectiveFrom"]) > effective_date
                 or rate(tariff["totalMrp"]) != tariff["totalMrp"]
                 or tariff["totalMrp"] != group["mrp"] or priced["amount"] != group["mrp"]):
             raise ValueError("Saved tariff selection differs")
