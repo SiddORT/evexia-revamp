@@ -3,6 +3,7 @@ import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { salesMoney } from '../services/serverMRSales.js';
 import { Empty, Head, useDate } from './common.jsx';
 import { useSalesAchievement, useSalesYears } from './useSalesAchievement.js';
+import ActionStrip from './ActionStrip.jsx';
 import '../salesTarget.css';
 
 const TARGET_NOTICE = {
@@ -63,7 +64,7 @@ export function SalesSummary({ report, percentageTestId = 'text-target-percentag
       <p className="mrw-notice">{data.total} approved portal order(s) across the entire selected period—not only the displayed page. Quarterly history does not add orders.</p>
     </section>
     <AchievementBreakdown a={data} testId="target-achievement-breakdown" />
-    <div className="mrw-grid">
+    <div className="mrw-grid mrw-sales-summary">
       {[['Saved target', data.target], [data.complete ? 'Achievement (portal + history net)' : 'Known achievement (incomplete)', data.knownSales], ['Remaining', data.remaining]].map(([label, value]) =>
         <div className="mrw-card mrw-stat" key={label}><span>{label}</span><strong>{salesMoney(value)}</strong></div>)}
     </div>
@@ -83,13 +84,15 @@ export default function Targets() {
   const choices = [...new Set([...(years.data?.items || []), selectedYear].filter((y) => y != null))].sort((a, b) => b - a);
   const data = report.data;
   const refresh = () => { report.refresh(); years.refresh(); };
-  return <>
+  return <div className="mrw-targets">
     <Head eyebrow="Targets" title="Sales targets and achievement" text="Your saved April–March target, portal-order achievement and quarterly history adjustment. Read-only.">
-      <button className="admin-button admin-button--secondary mrw-target-action" onClick={refresh}>Refresh</button>
-      <button type="button" className="admin-button admin-button--secondary mrw-filter-toggle mrw-target-action" onClick={() => setFiltersOpen((value) => !value)}
-        aria-expanded={filtersOpen} aria-controls="mrw-target-filters" data-testid="button-toggle-target-filters">
-        <SlidersHorizontal size={15} aria-hidden="true" />Filters<ChevronDown size={15} aria-hidden="true" />
-      </button>
+      <ActionStrip label="Targets actions">
+        <button type="button" className="admin-button admin-button--secondary mrw-target-action" onClick={refresh}>Refresh</button>
+        <button type="button" className="admin-button admin-button--secondary mrw-filter-toggle mrw-target-action" onClick={() => setFiltersOpen((value) => !value)}
+          aria-expanded={filtersOpen} aria-controls="mrw-target-filters" data-testid="button-toggle-target-filters">
+          <SlidersHorizontal size={15} aria-hidden="true" />Filters<ChevronDown size={15} aria-hidden="true" />
+        </button>
+      </ActionStrip>
     </Head>
     <div id="mrw-target-filters" className="mrw-card mrw-stack mrw-sales-filter-panel" hidden={!filtersOpen} role="region" aria-label="Target filters">
       <div className="mrw-sales-filters">
@@ -118,15 +121,15 @@ export default function Targets() {
         text={data.hasHistory ? 'Historical Sales and Returns still contribute to the achievement above; history does not create portal orders.'
           : 'Pending submissions and drafts are not achievement. Approved portal orders appear here after a refresh.'} />
         : <><div className="mrw-scroll" role="region" aria-label="Approved order contributions" tabIndex={0}>
-          <table className="mrw-table mrw-sales-table">
+          <table className="mrw-table mrw-sales-table" role="table">
             <caption className="mrw-notice">Order contributions to the selected {period === 'all' ? 'full-year' : period} target.
               {data.target == null || data.target === '0.00' ? ' Percentages are unavailable without a positive active target.' : ''}
               {' KIT uses saved Business Parking; other types use saved invoice totals.'}
               {!data.complete ? ' Unavailable contribution amounts mean the period aggregate is incomplete.' : ''}</caption>
-            <thead><tr>{['Order number', 'Type', 'Saved order date', 'Status', 'Saved sales amount', 'Target contribution'].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
-            <tbody>{data.items.map((row) => <tr key={row.key}>
+            <thead role="rowgroup"><tr role="row">{['Order number', 'Type', 'Saved order date', 'Status', 'Saved sales amount', 'Target contribution'].map((label) => <th role="columnheader" scope="col" key={label}>{label}</th>)}</tr></thead>
+            <tbody role="rowgroup">{data.items.map((row) => <tr role="row" key={row.key}>
               {[row.number, row.classification === 'Free kit' ? 'Free kit' : KINDS[row.kind], date(row.date), row.status, row.classification === 'Free kit' ? 'No charge' : salesMoney(row.amount), row.classification === 'Free kit' ? 'Excluded' : row.contribution == null ? 'Unavailable' : `${row.contribution}%`].map((v, i) =>
-                <td key={i}><span className="mrw-sales-label" aria-hidden="true">{['Order', 'Type', 'Order date', 'Status', 'Sales', 'Contribution'][i]}</span><span>{v}</span></td>)}
+                <td role="cell" key={i}><span className="mrw-sales-label" aria-hidden="true">{['Order', 'Type', 'Order date', 'Status', 'Sales', 'Contribution'][i]}</span><span>{v}</span></td>)}
             </tr>)}</tbody>
           </table>
         </div>
@@ -140,5 +143,5 @@ export default function Targets() {
         </nav></>}
     </section>}
     <div className="mrw-card"><h2>How sales are counted</h2><SalesRules /></div>
-  </>;
+  </div>;
 }

@@ -11,30 +11,27 @@
 .mrd-seg button + button { border-left: 1px solid var(--admin-border); }
 .mrd-seg button[aria-pressed="true"], .mrd-toggle button[aria-pressed="true"] { background: var(--admin-state-soft); color: var(--admin-sidebar-active); box-shadow: inset 0 -3px var(--admin-accent); }
 .mrd-refresh { display: inline-flex; gap: 6px; align-items: center; }
-.mrd-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
-.mrd-shortcuts a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--admin-border); background: var(--admin-state-row); text-decoration: none; font-weight: 700; font-size: 12px; }
-.mrd-shortcuts a:hover { background: var(--admin-state-hover); }
 .mrd-link { border: 0; background: none; color: var(--admin-accent); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; min-height: 32px; }
 .mrd-scope { margin: 0; font-size: 12px; color: var(--admin-text-soft); }
 .mrd-group { display: grid; gap: 10px; min-width: 0; }
-.mrd-group__title { margin: 0; font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--admin-text-soft); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.mrd-group__title { margin: 0; font-size: 14px; line-height: 1.5; color: var(--admin-text); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 .mrd-group__title small { text-transform: none; letter-spacing: 0; font-weight: 400; }
 .mrd-group > .mrw-notice { margin: 0; }
-.mrd-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }
-.mrd-grid--status { grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); }
-.mrd-grid--financial { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.mrd-card--financial { padding-right: 12px; }
+.mrd-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+/* Cap roomy layouts at four financial and three count/status columns.
+   Minimum tracks reduce columns based on this region's space, not viewport width. */
+.mrd-grid--financial { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(16rem, calc((100% - 42px) / 4))), 1fr)); }
+.mrd-grid--live, .mrd-grid--status { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(16rem, calc((100% - 28px) / 3))), 1fr)); }
 .mrd-card--financial .mrd-card__body { flex: 1; overflow-wrap: anywhere; }
-.mrd-card--financial h3 { margin: 0; font-size: 12px; color: var(--admin-text-soft); }
+.mrd-card--financial h3 { margin: 0; font-size: 14px; line-height: 1.5; color: var(--admin-text); }
 .mrd-card--financial .mrd-link { justify-self: start; min-height: 32px; }
-@media (max-width: 1100px) { .mrd-grid--financial { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.mrd-grid--live { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.mrd-card { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 12px 40px 12px 12px; min-width: 0; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 10px; }
+.mrd-card { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 16px 46px 16px 16px; min-width: 0; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 10px; }
+.mrd-card--financial, .mrd-card--directory { padding-right: 16px; }
 .mrd-card__icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--admin-state-soft); color: var(--admin-accent); }
-.mrd-card__body { display: grid; gap: 2px; min-width: 0; }
-.mrd-card__body strong { font-size: 20px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.mrd-card__body span { font-size: 12px; font-weight: 700; color: var(--admin-text-soft); }
-.mrd-card__body small { font-size: 11px; color: var(--admin-muted, var(--admin-text-soft)); }
+.mrd-card__body { display: grid; align-content: start; gap: 6px; min-width: 0; flex: 1; overflow-wrap: anywhere; line-height: 1.5; }
+.mrd-card__body strong { font-size: 22px; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--admin-text); }
+.mrd-card__body span { font-size: 14px; font-weight: 700; color: var(--admin-text); }
+.mrd-card__body small { font-size: 12px; color: var(--admin-text-soft); }
 .mrd-card--primary { border-color: var(--admin-accent); }
 .mrd-card--alert .mrd-card__icon { background: var(--admin-state-warm); color: var(--admin-danger); }
 .mrd-card--pending { border-style: dashed; background: var(--admin-state-row); }
@@ -43,7 +40,7 @@
 .mrd-card--directory .mrd-card__icon { background: var(--admin-badge-success-bg); color: var(--admin-badge-success-text); }
 .mrd-card__info { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--admin-text-soft); cursor: pointer; }
 .mrd-card__info:hover, .mrd-card__info[aria-expanded="true"] { background: var(--admin-state-hover); color: var(--admin-accent); }
-@media (pointer: coarse) { .mrd-card__info { width: 44px; height: 44px; top: 0; right: 0; } .mrd-card { padding-right: 46px; } }
+@media (pointer: coarse) { .mrd-card__info { width: 44px; height: 44px; top: 0; right: 0; } }
 .mrd-breakdown { position: fixed; z-index: 60; width: min(280px, calc(100vw - 16px)); box-sizing: border-box; padding: 12px; background: var(--admin-surface); color: var(--admin-text); border: 1px solid var(--admin-border); border-radius: 10px; box-shadow: 0 14px 36px rgba(0,0,0,.18); font-size: 13px; }
 .mrd-breakdown p { margin: 2px 0 8px; font-size: 11px; color: var(--admin-text-soft); }
 .mrd-breakdown dl { margin: 0; display: grid; gap: 4px; }
@@ -57,24 +54,24 @@
 .mrd-breakdown dd { flex-shrink: 0; }
 .mrd :is(.mrd-grid, .mrd-ach-grid, .mrd-charts, .mrd-head, .mrd-controls, .mrd-recent) > * { min-width: 0; }
 
-.mrd-ach-grid { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.mrd-ach { display: grid; gap: 8px; align-content: start; padding: 14px; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 10px; min-width: 0; }
+.mrd-ach-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(22rem, calc((100% - 14px) / 2))), 1fr)); }
+.mrd-ach { display: grid; gap: 12px; align-content: start; padding: 18px; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 10px; min-width: 0; line-height: 1.5; }
 .mrd-ach--annual { grid-column: 1 / -1; border-left: 4px solid var(--admin-accent); }
 .mrd-ach header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; align-items: baseline; }
 .mrd-ach h3 { margin: 0; font-size: 14px; }
-.mrd-ach header small { font-size: 11px; color: var(--admin-text-soft); }
+.mrd-ach header small { font-size: 13px; color: var(--admin-text-soft); }
 .mrd-ach__pct { margin: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.mrd-ach__pct strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.mrd-ach__pct strong { min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 24px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .mrd-ach--annual .mrd-ach__pct strong { font-size: 28px; }
 .mrd-meter { height: 10px; border-radius: 99px; background: var(--admin-table-head); border: 1px solid var(--admin-border); overflow: hidden; }
 .mrd-meter i { display: block; height: 100%; background: var(--admin-primary); transform-origin: left; transition: transform .35s ease-out; }
 .mrd-meter--off { background: repeating-linear-gradient(135deg, var(--admin-table-head) 0 6px, var(--admin-state-row) 6px 12px); }
-.mrd-ach__dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
-.mrd-ach--annual .mrd-ach__dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.mrd-ach__dl dt { font-size: 11px; font-weight: 700; color: var(--admin-text-soft); }
-.mrd-ach__dl dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mrd-ach__dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 14px; }
+.mrd-ach__dl > div { min-width: 0; }
+.mrd-ach__dl dt { font-size: 13px; line-height: 1.5; font-weight: 700; color: var(--admin-text-soft); }
+.mrd-ach__dl dd { margin: 4px 0 0; font-size: 16px; line-height: 1.5; color: var(--admin-text); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .mrd-ach__notes { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px; }
-.mrd-ach__notes li { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--admin-state-warm); color: var(--admin-danger); }
+.mrd-ach__notes li { min-width: 0; max-width: 100%; box-sizing: border-box; font-size: 13px; line-height: 1.5; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: var(--admin-state-warm); color: var(--admin-danger); }
 
 .mrd-charts { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mrd-panel { padding: 16px; display: grid; gap: 10px; align-content: start; }
@@ -185,26 +182,19 @@
 .mrd-skel__wide { height: 160px; }
 @keyframes mrd-pulse { 50% { opacity: .5; } }
 
-@media (max-width: 1000px) { .mrd-ach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mrd-charts { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 760px) { .mrd-ach--annual .mrd-ach__dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mrd-grid--financial { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .mrd-charts { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) {
-  .mrd-ach-grid { grid-template-columns: minmax(0, 1fr); }
-  .mrd-grid, .mrd-grid--status, .mrd-grid--live { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
-  .mrd-card { flex-wrap: wrap; }
   .mrd-donut { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .mrd-seg { width: 100%; } .mrd-seg button { flex: 1; padding: 0 4px; }
   .mrd-controls > * { flex: 1 1 100%; } .mrd-controls .admin-select { width: 100%; }
-  .mrd-card__body strong { font-size: 18px; }
 }
-@media (max-width: 340px) { .mrd-grid, .mrd-grid--status { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .mrd-meter i, .mrd-skel__card, .mrd-skel__wide { transition: none; animation: none; } }
 
 /* Compact shared header + in-page tabs */
-.mrd-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: center; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 12px; padding: 12px 16px 0; }
+.mrd-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: center; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 12px; padding: 16px 16px 0; }
 .mrd-head h1 { margin: 0; font-size: 20px; line-height: 1.2; }
 .mrd-head__who { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: var(--admin-text-soft); }
 .mrd-head__who strong { color: var(--admin-text); }
-.mrd-head__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .mrd-new { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .mrd-head .mrd-controls, .mrd-head__full { grid-column: 1 / -1; }
 .mrd-years { display: flex; gap: 8px; align-items: end; }
@@ -224,6 +214,7 @@
 .mrd-split { display: grid; gap: 12px; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
 .mrd-split > * { min-width: 0; }
 .mrd-annual__line { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--admin-text-soft); }
+.mrd-annual__line > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; line-height: 1.5; }
 .mrd-panel__head .mrd-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
 
 /* Overview restriction summary */
@@ -262,7 +253,7 @@
 .mrd-defs summary small { font-weight: 400; color: var(--admin-text-soft); margin-left: 6px; }
 .mrd-defs .mrw-notice { margin: 0; }
 .mrd { padding-bottom: env(safe-area-inset-bottom, 0px); }
-.mrd :is(.mrd-head__actions, .mrd-restrictions__pages) > * { max-width: 100%; white-space: normal; }
+.mrd .mrd-restrictions__pages > * { max-width: 100%; white-space: normal; }
 .mrd-view:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 3px; }
 .mrd-rsum > *, .mrd-rsum__dl > * { min-width: 0; }
 .mrd-seg, .mrd-toggle, .mrd-legend { flex-wrap: wrap; }
@@ -271,9 +262,6 @@
 @media (max-width: 900px) { .mrd-split { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
   .mrd-head { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 0; }
-  .mrd-head__actions { justify-content: flex-start; }
-  .mrd-head__actions > * { flex: 1 1 auto; justify-content: center; }
-  .mrd-shortcuts { margin-left: 0; }
   .mrd-tabs { margin: 0 -12px; padding: 0 4px; }
   .mrd-tabs button { flex: 1 0 auto; padding: 0 10px; }
   .mrd-rsum__go { margin-left: 0; flex: 1 1 100%; justify-content: center; }

@@ -8,6 +8,7 @@ import { Empty, useDate } from './common.jsx';
 import { useMRDashboard } from './useMRDashboard.js';
 import { useSalesYears } from './useSalesAchievement.js';
 import { AchievementBreakdown } from './SalesAchievement.jsx';
+import ActionStrip from './ActionStrip.jsx';
 import { useDoctorPayments, useFinancialRestrictions, useSavedOrderRefresh } from './useDashboardFeeds.js';
 import FinancialRestrictions, { RestrictionSummary } from './FinancialRestrictions.jsx';
 import DoctorPayments from './DoctorPayments.jsx';
@@ -118,7 +119,10 @@ export default function Dashboard() {
         <h1 id="mrw-greet" tabIndex={-1} data-testid="heading-mr-page">Hi, {user?.display_name?.trim() || 'there'}</h1>
         <p className="mrd-head__who" data-testid="text-mr-identity"><strong>{id.name}</strong><span>{id.account}</span></p>
       </div>
-      <div className="mrd-head__actions">
+      <ActionStrip label="Dashboard actions">
+        <Link href="/mr/doctors" className="admin-button admin-button--secondary" data-testid="link-shortcut-doctors"><Stethoscope size={15} aria-hidden="true" />Doctors</Link>
+        <Link href="/mr/targets" className="admin-button admin-button--secondary" data-testid="link-shortcut-targets"><Target size={15} aria-hidden="true" />Targets</Link>
+        <Link href="/mr/accounts" className="admin-button admin-button--secondary" data-testid="link-shortcut-payment"><Wallet size={15} aria-hidden="true" />Accounts</Link>
         <button type="button" className="admin-button admin-button--secondary mrd-refresh" onClick={refresh} disabled={report.loading} data-testid="button-dashboard-refresh">
           <RefreshCw size={15} aria-hidden="true" /> Refresh</button>
         <button type="button" className="admin-button admin-button--secondary mrw-filter-toggle" onClick={() => setFiltersOpen((value) => !value)}
@@ -126,14 +130,7 @@ export default function Dashboard() {
           <SlidersHorizontal size={15} aria-hidden="true" />Filters<ChevronDown size={15} aria-hidden="true" />
         </button>
         <Link href="/mr/orders/immunotherapy/new" className="admin-button mrd-new" data-testid="link-shortcut-order"><FilePlus2 size={15} aria-hidden="true" />New order</Link>
-      </div>
-      <div className="mrd-controls">
-        <nav className="mrd-shortcuts" aria-label="Shortcuts">
-          <Link href="/mr/doctors" data-testid="link-shortcut-doctors"><Stethoscope size={14} aria-hidden="true" />Doctors</Link>
-          <Link href="/mr/targets" data-testid="link-shortcut-targets"><Target size={14} aria-hidden="true" />Targets</Link>
-          <Link href="/mr/accounts" data-testid="link-shortcut-payment"><Wallet size={14} aria-hidden="true" />Accounts</Link>
-        </nav>
-      </div>
+      </ActionStrip>
       <div id="mrd-filters" className="mrd-controls mrw-card mrd-filter-panel" hidden={!filtersOpen} role="region" aria-label="Dashboard filters">
         <label className="mrw-field">Financial year<select className="admin-select" value={selectedYear ?? ''} disabled={!choices.length}
           onChange={(e) => setYear(Number(e.target.value))} data-testid="select-dashboard-year">
@@ -174,7 +171,7 @@ export default function Dashboard() {
           <p className="mrw-notice">Includes KIT and SPT only. Immunotherapy and Lupin are not included.</p>
         </section>
         <section aria-labelledby="mrd-overview" className="mrd-group">
-          <h2 id="mrd-overview" className="sr-only">Counts</h2>
+          <h2 id="mrd-overview" className="mrd-group__title">Orders and directory</h2>
           <div className="mrd-grid mrd-grid--live">
             <DashboardCountCard active={tab === 'overview'} icon={ClipboardList} label="Total Orders" total={d.orders.total} byType={d.orders.byType} scope={scope} tone="primary" testId="card-total-orders" />
             <DirectoryCard icon={Stethoscope} label="Assigned Doctors" value={d.directory.doctors} testId="card-total-doctors" />

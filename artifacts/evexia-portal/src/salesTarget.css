@@ -161,9 +161,10 @@
 }
 
 /* MR achievement component breakdown (portal + quarterly history net) */
-.mrw-breakdown { display: grid; gap: 8px; }
-.mrw-breakdown__dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 14px; margin: 0; }
-.mrw-breakdown__dl div { display: grid; gap: 2px; }
-.mrw-breakdown__dl dt { font-size: 11px; opacity: .75; }
-.mrw-breakdown__dl dd { margin: 0; font-variant-numeric: tabular-nums; }
-.mrw-breakdown--compact .mrw-breakdown__dl { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 12px; }
+.mrw-breakdown { display: grid; gap: 12px; min-width: 0; line-height: 1.5; }
+.mrw-breakdown__dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 14px; margin: 0; min-width: 0; }
+.mrw-breakdown__dl div { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-row); }
+.mrw-breakdown__dl dt { min-width: 0; font-size: 13px; font-weight: 700; color: var(--admin-text-soft); overflow-wrap: anywhere; }
+.mrw-breakdown__dl dd { min-width: 0; margin: 0; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--admin-text); overflow-wrap: anywhere; }
+.mrw-breakdown__dl div:last-child { border-left: 3px solid var(--admin-accent); }
+.mrw-breakdown--compact .mrw-breakdown__dl { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 10px; }

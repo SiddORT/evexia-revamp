@@ -1,0 +1,9 @@
+/* Local action regions, not a change to shared page headers or global buttons. */
+.mrw-action-strip { min-width: 0; max-width: 100%; width: 100%; }
+.mrw-action-strip__scroll { min-width: 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-state-row); scrollbar-width: auto; scroll-padding-inline: 8px; }
+.mrw-action-strip__row { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 8px; width: max-content; min-width: 100%; box-sizing: border-box; padding: 8px; }
+.mrw .mrw-action-strip__row > .admin-button { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 6px; min-height: 44px; height: auto; margin: 0; padding: 10px 12px; white-space: nowrap; line-height: 1.4; font-size: 13px; scroll-margin-inline: 8px; }
+.mrw-action-strip__row svg { flex: none; }
+.mrw .mrw-action-strip__row > .mrd-new { margin-left: auto; }
+.mrw-action-strip__hint { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--admin-text-soft); }
+.mrw-action-strip__scroll:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }

@@ -263,7 +263,29 @@ textarea.mrw-input { padding: 10px 12px; min-height: 88px; }
   .mrw-sales-label { display: block; font-size: 12px; font-weight: 700; color: var(--admin-text-soft); }
 }
 @media (max-width: 450px) { .mrw-sales-filters { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 600px) { .mrw-head .mrw-actions > .mrw-target-action { flex: 0 1 auto; } }
+/* Targets only: keep its action pair together without changing other Heads. */
+.mrw-targets { display: grid; gap: 20px; min-width: 0; line-height: 1.5; }
+.mrw-targets .mrw-head > .mrw-actions { flex: 1 1 100%; min-width: 0; }
+.mrw-targets .mrw-head .mrw-actions > .mrw-action-strip { flex: 1 1 100%; }
+.mrw-targets .mrw-sales-summary { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.mrw-targets .mrw-stat { display: grid; align-content: start; gap: 8px; padding: 18px; }
+.mrw-targets .mrw-stat > span { font-size: 14px; color: var(--admin-text); }
+.mrw-targets .mrw-stat > strong { min-width: 0; margin: 0; font-size: 24px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.mrw-targets .mrw-big { display: inline-block; max-width: 100%; font-size: 28px; line-height: 1.5; font-variant-numeric: tabular-nums; vertical-align: baseline; }
+.mrw-targets .mrw-notice { font-size: 13px; line-height: 1.6; }
+.mrw-targets .mrw-scroll { position: relative; min-width: 0; }
+.mrw-targets .mrw-sales-table { font-size: 14px; line-height: 1.5; }
+.mrw-targets .mrw-sales-table th { font-size: 12px; letter-spacing: normal; text-transform: none; }
+.mrw-targets .mrw-sales-table td { vertical-align: top; font-variant-numeric: tabular-nums; }
+.mrw-targets .mrw-sales-table td > span { min-width: 0; overflow-wrap: anywhere; }
+.mrw-targets .mrw-sales-table td:nth-child(n+5) { text-align: right; }
+.mrw-targets .mrw-sales-label { font-size: 13px; }
+@media (max-width: 800px) {
+  .mrw-targets .mrw-sales-table td:nth-child(n+5) { text-align: left; }
+}
+@media (max-width: 450px) {
+  .mrw-targets .mrw-sales-table td { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
 .mrw-do-domains { min-width: 0; margin-top: 12px; table-layout: fixed; }
 .mrw-do-domains caption { text-align: left; font-weight: 700; padding-bottom: 8px; }
 .mrw-do-domains td, .mrw-do-domains th { overflow-wrap: anywhere; }
