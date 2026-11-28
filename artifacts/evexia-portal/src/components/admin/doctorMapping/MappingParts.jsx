@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import MRReferenceSelect from '../MRReferenceSelect.jsx';
 import Dialog from '../Dialog.jsx';
 import DoctorMRSelect from '../DoctorMRSelect.jsx';
@@ -103,43 +103,79 @@ export function AreaDialog({ doctor, draft, onDraft, pending, error, onConfirm, 
 
 const KIND = { baseline: 'Opening baseline', initial: 'Initial assignment', transfer: 'MR transfer', area: 'Doctor Area change' };
 const areaText = (area) => area ? `${area.name}${area.headquarter ? ` · HQ ${area.headquarter}` : ''}` : 'Not set';
+// Compare saved facts only, never hydrate history from today's catalogue.
+const sameArea = (before, after) => (before?.id || null) === (after?.id || null)
+  && (before?.name || '') === (after?.name || '')
+  && (before?.headquarter || '') === (after?.headquarter || '');
 
-export function HistoryDialog({ doctor, onClose }) {
-  const [state, setState] = useState({ items: [], total: 0, loading: true, error: '' });
+function HistoryEvent({ event }) {
+  const d = event.details || {};
+  const baseline = event.kind === 'baseline';
+  const captured = baseline || event.kind === 'initial';
+  const reason = d.reason || '';
+  const actor = d.actor?.name || 'Actor not recorded';
+  return <li className={`doctor-mapping__event doctor-mapping__event--${event.kind}`} data-testid={`history-event-${event.id}`}>
+    <div className="doctor-mapping__event-head"><strong>{KIND[event.kind] || event.kind}</strong>
+      <time dateTime={event.recordedAt}>{baseline ? 'Recorded ' : ''}{formatAdminTimestamp(event.recordedAt)}</time></div>
+    {event.kind !== 'area' && <p className="doctor-mapping__change" data-testid={`text-history-mr-${event.id}`}>
+      {captured ? <><span className="doctor-mapping__metadata">Assigned MR: </span>{person(d.newMR)}</>
+        : <>{d.previousMR ? person(d.previousMR) : 'Not assigned'} <span aria-label="to">→</span> {person(d.newMR)}</>}
+    </p>}
+    {(event.kind === 'area' || (captured ? Boolean(d.newArea) : !sameArea(d.previousArea, d.newArea))) &&
+      <p className="doctor-mapping__change" data-testid={`text-history-area-${event.id}`}>
+        <span className="doctor-mapping__metadata">Area: </span>
+        {captured ? areaText(d.newArea) : <>{areaText(d.previousArea)} <span aria-label="to">→</span> {areaText(d.newArea)}</>}
+      </p>}
+    {baseline && <p className="doctor-mapping__metadata">Original assignment date unknown</p>}
+    <p className="doctor-mapping__metadata" data-testid={`text-history-actor-${event.id}`}>
+      {baseline && !d.actor?.id ? 'Original actor unknown' : <>By {actor}</>}
+    </p>
+    {baseline ? <details className="doctor-mapping__event-details" data-testid={`disclosure-history-baseline-${event.id}`}>
+      <summary>Baseline provenance</summary>
+      <p>Assignment captured when history began; recorded time is not the original assignment date.</p>
+      <p>{actor}</p>
+      {reason.trim() && <p className="doctor-mapping__reason">{reason}</p>}
+    </details> : reason.trim() && (reason.length > 180 || reason.includes('\n')
+      ? <details className="doctor-mapping__event-details" data-testid={`disclosure-history-reason-${event.id}`}>
+        <summary>View reason</summary><p className="doctor-mapping__reason">{reason}</p>
+      </details>
+      : <p className="doctor-mapping__reason" data-testid={`text-history-reason-${event.id}`}>{reason}</p>)}
+  </li>;
+}
+
+// A different Doctor always starts a fresh request, page and disclosure tree.
+export function HistoryDialog(props) {
+  return <HistoryDrawer key={props.doctor.id} {...props} />;
+}
+
+function HistoryDrawer({ doctor, onClose, returnFocusRef }) {
+  const [state, setState] = useState({ items: [], total: 0, loading: true, error: '', requestKey: '' });
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);
   const limit = 20;
-  const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  const requestKey = `${offset}:${revision}`;
+  const loading = state.loading || state.requestKey !== requestKey;
   useEffect(() => {
     const controller = new AbortController();
-    setState((old) => ({ ...old, loading: true, error: '' }));
+    setState((old) => ({ ...old, items: [], loading: true, error: '', requestKey }));
     doctorAssignmentHistory(doctor.id, { limit, offset }, controller.signal)
-      .then((result) => { if (!controller.signal.aborted) setState({ items: result.items || [], total: result.total || 0, loading: false, error: '' }); })
-      .catch((cause) => { if (!controller.signal.aborted) setState({ items: [], total: 0, loading: false, error: cause.message || 'History could not be loaded.' }); });
+      .then((result) => { if (!controller.signal.aborted) setState({ items: result.items || [], total: result.total || 0, loading: false, error: '', requestKey }); })
+      .catch((cause) => { if (!controller.signal.aborted) setState((old) => ({ ...old, items: [], loading: false, error: cause.message || 'History could not be loaded.', requestKey })); });
     return () => controller.abort();
-  }, [doctor.id, offset, revision]);
-  return <Dialog title={`Assignment history · ${doctor.name}`} eyebrow={doctor.doctorNumber ? `Doctor ${doctor.doctorNumber}` : 'Doctor'} className="doctor-mapping__history-dialog"
-    description="Append-only record of MR and Doctor Area changes, newest first. Names are kept as they were when recorded." onClose={onClose}
-    footer={<button type="button" className="admin-button admin-button--secondary" onClick={onClose} data-testid="button-close-history">Close</button>}>
-    {state.loading ? <div className="doctor-mapping__skeleton" role="status" aria-label="Loading history"><span /><span /><span /></div>
+  }, [doctor.id, offset, requestKey]);
+  return <Dialog title="Assignment history" eyebrow={<>{doctor.name}{doctor.doctorNumber && <span className="doctor-mapping__history-number">{doctor.doctorNumber}</span>}</>}
+    className="doctor-mapping__history-drawer" onClose={onClose} returnFocusRef={returnFocusRef}>
+    <div className="doctor-mapping__history-body" key={requestKey} tabIndex={0} role="region" aria-label="Assignment events, newest first" data-testid="region-assignment-history">
+    <p className="doctor-mapping__history-intro">Newest first · Names as recorded</p>
+    {loading ? <div className="doctor-mapping__skeleton" role="status" aria-label="Loading history"><span /><span /><span /></div>
       : state.error ? <div className="admin-feedback admin-feedback--error" role="alert">{state.error} <button type="button" className="doctor-master__text-button" onClick={() => setRevision((n) => n + 1)} data-testid="button-retry-history">Retry</button></div>
         : !state.items.length ? <p className="doctor-mapping__hint" role="status">No assignment events are recorded yet.</p>
-          : <ol className="doctor-mapping__timeline" data-testid="list-assignment-history">{state.items.map((event) => {
-            const d = event.details || {};
-            return <li key={event.id} className={`doctor-mapping__event doctor-mapping__event--${event.kind}`} data-testid={`history-event-${event.id}`}>
-              <div className="doctor-mapping__event-head"><strong>{KIND[event.kind] || event.kind}</strong><time dateTime={event.recordedAt}>{event.kind === 'baseline' ? 'Recorded ' : ''}{formatAdminTimestamp(event.recordedAt)}</time></div>
-              {event.kind === 'baseline' && <p className="doctor-mapping__hint">Current state captured when history began. Original assignment date and reason are unknown; the time shown is when this baseline was recorded.</p>}
-              <dl className="doctor-mapping__event-body">
-                {event.kind !== 'area' && <><div><dt>Previous MR</dt><dd>{d.previousMR ? person(d.previousMR) : event.kind === 'baseline' ? 'Unknown' : 'None'}</dd></div><div><dt>New MR</dt><dd>{person(d.newMR)}</dd></div></>}
-                {(event.kind === 'area' || d.previousArea || d.newArea) && <><div><dt>Previous Doctor Area</dt><dd>{areaText(d.previousArea)}</dd></div><div><dt>New Doctor Area</dt><dd>{areaText(d.newArea)}</dd></div></>}
-                <div><dt>Recorded by</dt><dd>{d.actor?.name || 'System'}</dd></div>
-                <div><dt>Reason</dt><dd>{d.reason || '—'}</dd></div>
-              </dl>
-            </li>;
-          })}</ol>}
-    {state.total > limit && <div className="doctor-mapping__pager"><button type="button" className="admin-button admin-button--secondary" disabled={offset === 0 || state.loading} onClick={() => setOffset(Math.max(0, offset - limit))} data-testid="button-history-newer">Newer</button>
-      <span>{offset + 1}–{Math.min(offset + limit, state.total)} of {state.total}</span>
-      <button type="button" className="admin-button admin-button--secondary" disabled={offset + limit >= state.total || state.loading} onClick={() => setOffset(offset + limit)} data-testid="button-history-older">Older</button></div>}
+          : <ol className="doctor-mapping__timeline" data-testid="list-assignment-history">{state.items.map((event) => <HistoryEvent key={event.id} event={event} />)}</ol>}
+    </div>
+    {(state.total > limit || offset > 0) && <nav className="doctor-mapping__pager" aria-label="Assignment history pages">
+      <button type="button" className="admin-button admin-button--secondary" disabled={offset === 0 || loading} onClick={() => setOffset(Math.max(0, offset - limit))} data-testid="button-history-newer">Newer</button>
+      <span role="status">{loading ? 'Loading…' : state.error ? 'Page unavailable' : state.items.length ? `${offset + 1}–${offset + state.items.length} of ${state.total}` : 'No events on this page'}</span>
+      <button type="button" className="admin-button admin-button--secondary" disabled={offset + limit >= state.total || loading} onClick={() => setOffset(offset + limit)} data-testid="button-history-older">Older</button>
+    </nav>}
   </Dialog>;
 }

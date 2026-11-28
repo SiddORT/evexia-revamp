@@ -57,6 +57,7 @@ export default function DoctorMRMapping() {
   const [reconcile, setReconcile] = useState(false);
   const busy = useRef(false);
   const tabRefs = useRef([]);
+  const historyTriggerRef = useRef(null);
   const limit = Math.min(pageSize, 100);
 
   const params = { area_id: filters.areaUnset ? 'unset' : filters.area, headquarter_id: filters.hq, zone_id: filters.zone, status: filters.status, mr_id: filters.mr, doctor_id: filters.doctor, limit, offset: (page - 1) * limit };
@@ -139,7 +140,7 @@ export default function DoctorMRMapping() {
   const rowActions = (row) => <div className="doctor-mapping__actions">
     {can.edit && <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" disabled={locked} onClick={() => openTransfer([row])} data-testid={`button-transfer-${row.id}`}><Shuffle size={14} aria-hidden="true" /> Change MR</button>}
     {can.edit && <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" disabled={locked} onClick={() => { setActionError(''); setAreaDrafts((old) => old[row.id] ? old : { ...old, [row.id]: { areaId: row.areaId || '', reason: '' } }); setDialog({ type: 'area', row }); }} data-testid={`button-area-${row.id}`}><MapPin size={14} aria-hidden="true" /> Doctor Area</button>}
-    <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" onClick={() => setDialog({ type: 'history', row })} data-testid={`button-history-${row.id}`}><History size={14} aria-hidden="true" /> History</button>
+    <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" onClick={(event) => { historyTriggerRef.current = event.currentTarget; setDialog({ type: 'history', row }); }} data-testid={`button-history-${row.id}`}><History size={14} aria-hidden="true" /> History</button>
   </div>;
   const check = (row) => can.edit && <input type="checkbox" className="doctor-master__check" checked={selected.includes(row.id)} disabled={locked} onChange={(event) => toggle(row.id, event.target.checked)} aria-label={`Select ${row.name}`} data-testid={`checkbox-mapping-${row.id}`} />;
   const doctorCell = (row) => <span className="doctor-mapping__stack"><strong>{row.name}</strong><small>{row.doctorNumber || 'No number'}</small></span>;
@@ -206,7 +207,7 @@ export default function DoctorMRMapping() {
 
       {dialog?.type === 'transfer' && <TransferDialog doctors={dialog.rows} draft={transferDraft} onDraft={setTransferDraft} mrs={mrs} onHydrate={hydrateMRs} pending={pending} error={actionError} onConfirm={transfer} onClose={() => { if (!pending) { setDialog(null); setActionError(''); } }} />}
       {dialog?.type === 'area' && <AreaDialog doctor={dialog.row} draft={areaDrafts[dialog.row.id] || { areaId: '', reason: '' }} onDraft={(draft) => setAreaDrafts((old) => ({ ...old, [dialog.row.id]: draft }))} pending={pending} error={actionError} onConfirm={() => saveArea(dialog.row)} onClose={() => { if (!pending) { setDialog(null); setActionError(''); } }} />}
-      {dialog?.type === 'history' && <HistoryDialog doctor={dialog.row} onClose={() => setDialog(null)} />}
+      {dialog?.type === 'history' && <HistoryDialog doctor={dialog.row} returnFocusRef={historyTriggerRef} onClose={() => setDialog(null)} />}
     </div>
   </AdminLayout>;
 }
