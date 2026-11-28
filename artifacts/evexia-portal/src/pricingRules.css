@@ -162,24 +162,32 @@ html:has(.pricing-rules-page), body:has(.pricing-rules-page) { min-width: 0; }
 .pricing-saved-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 12rem; }
 .pricing-saved-panel :is(button, select, input):focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .pricing-saved-panel .pricing-group-scope { padding: 0 18px 14px; }
-.admin-dialog.pricing-group-dialog { box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; width: min(1100px, calc(100vw - 32px)); max-width: 1100px; min-width: 0; max-height: calc(100dvh - 32px); overflow: hidden; color: var(--admin-text); }
+.admin-dialog.pricing-group-dialog { box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; width: min(1180px, calc(100vw - 32px)); max-width: 1180px; min-width: 0; max-height: calc(100dvh - 32px); padding: 24px; overflow: hidden; color: var(--admin-text); }
 .pricing-group-dialog > .admin-dialog__top { flex: none; gap: 12px; min-width: 0; }
 .pricing-group-dialog .admin-dialog__top > div { min-width: 0; overflow-wrap: anywhere; }
 .pricing-group-dialog .admin-icon-button { flex: none; }
 .pricing-group-content { display: flex; flex-direction: column; flex: 1 1 auto; gap: 12px; min-width: 0; min-height: 0; overflow: hidden; overflow-wrap: anywhere; padding: 3px; }
 .pricing-group-context { flex: 0 1 auto; min-height: 0; max-height: 30dvh; overflow: auto; overscroll-behavior: contain; padding: 3px; }
 .pricing-group-gst { display: grid; justify-items: start; gap: 8px; margin-top: 10px; }
-.pricing-group-table-viewport { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; isolation: isolate; }
+.pricing-group-table-viewport { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; isolation: isolate; border: 1px solid var(--admin-border); border-radius: 10px; }
 /* One two-axis scroll owner, outside the unchanged stale/height reservation wrappers.
    This keeps the horizontal scrollbar reachable and rows separate from the footer. */
 .pricing-group-content .admin-table-scroll { min-width: 0; max-width: none; overflow: visible; }
 .pricing-group-content .admin-toolbar { flex-wrap: wrap; gap: 10px; min-width: 0; }
 .pricing-group-content .admin-toolbar > p { flex: 1 1 16rem; min-width: 0; }
-.pricing-group-content .admin-table { width: max-content; min-width: 0; table-layout: auto; }
-.pricing-group-content .admin-table :is(th, td) { vertical-align: middle; overflow-wrap: normal; white-space: nowrap; padding: 12px 10px; }
-.pricing-group-content .admin-table th { position: sticky; top: 0; z-index: 1; background: var(--admin-table-head); }
-.pricing-group-content .admin-table :is(th, td):first-child { width: auto; text-align: center; }
-.pricing-group-content .pricing-combination-members { min-width: 0; max-width: none; margin: 0 0 5px; }
+.pricing-group-content .admin-table { width: 100%; min-width: 880px; table-layout: fixed; }
+.pricing-group-content .admin-table :is(th, td) { vertical-align: middle; overflow-wrap: normal; white-space: normal; padding: 12px; line-height: 1.5; }
+.pricing-group-content .admin-table th { position: sticky; top: 0; z-index: 1; background: var(--admin-table-head); font-size: 10px; }
+.pricing-group-content .admin-table :is(th, td):first-child { width: 52px; text-align: center; }
+.pricing-group-content .admin-table :is(th, td):nth-child(3) { width: 82px; }
+.pricing-group-content .admin-table :is(th, td):nth-child(4) { width: 150px; text-align: right; }
+.pricing-group-content .admin-table :is(th, td):nth-child(5) { width: 132px; }
+.pricing-group-content .admin-table :is(th, td):nth-child(6) { width: 100px; }
+.pricing-group-content .admin-table :is(th, td):nth-child(7) { width: 132px; }
+.pricing-group-content .admin-table td:nth-child(5) { white-space: nowrap; }
+.pricing-group-content .pricing-combination-members { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: none; margin: 0 0 7px; padding: 0; list-style: none; }
+.pricing-group-content .pricing-combination-members li { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 5px; min-width: 0; max-width: 100%; padding: 4px 8px; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-state-hover); overflow-wrap: anywhere; font-size: 12px; }
+.pricing-group-content .pricing-combination-members li small { display: inline; white-space: nowrap; font-size: 10px; }
 .pricing-group-content .admin-badge { white-space: nowrap; overflow-wrap: normal; }
 .pricing-group-content .admin-badge::before { flex: none; }
 .pricing-group-content .pricing-saved-actions { min-width: 0; display: flex; flex-wrap: nowrap; gap: 6px; }
@@ -192,7 +200,7 @@ html:has(.pricing-rules-page), body:has(.pricing-rules-page) { min-width: 0; }
 .pricing-group-content .pricing-group-toolbar { flex: none; padding: 0 0 12px; border-bottom: 1px solid var(--admin-border); }
 .pricing-group-content small { display: block; color: var(--admin-text-soft); }
 .pricing-group-content .admin-button { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-family: inherit; }
-.pricing-group-content .admin-pagination { flex: none; flex-wrap: wrap; gap: 10px; min-width: 0; max-height: 25dvh; overflow: auto; overscroll-behavior: contain; }
+.pricing-group-content .admin-pagination { flex: none; flex-wrap: wrap; gap: 10px; min-width: 0; max-height: 25dvh; overflow: auto; overscroll-behavior: contain; padding: 12px 0 0; border-top: 1px solid var(--admin-border); }
 .pricing-group-content .admin-pagination__controls { flex-wrap: wrap; min-width: 0; }
 .pricing-group-content :is(button, select, [tabindex]):focus-visible,
 .pricing-rules-page h1:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
