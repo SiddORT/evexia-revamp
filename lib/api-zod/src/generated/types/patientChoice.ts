@@ -9,6 +9,7 @@
 export interface PatientChoice {
   doctorNumber: string;
   id: string;
+  mrId?: string | null;
   mrName: string;
   name: string;
   status: string;

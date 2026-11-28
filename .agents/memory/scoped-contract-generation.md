@@ -28,6 +28,15 @@ with trailing commas and changed the whole document. The scoped exporter reads
 JSON and could no longer consume that output. Regenerating from the original
 JSON base preserves unrelated contracts and avoids this formatting-only failure.
 
+When selectively retaining generated TypeScript declarations, distinguish the
+declaration kind as well as its name.
+
+**Why:** A generated enum can legally have a type alias and a value constant
+with the same name. A name-only merge replaces one with the other.
+
+**How to apply:** Preserve both TypeScript namespaces, and retain unrelated
+reviewed declarations when full generation would omit or relocate them.
+
 **How to apply:** Pass the original JSON base to the scoped offline exporter
 when recovering; do not include the OpenAPI file in a broad Prettier glob.
 

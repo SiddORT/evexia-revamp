@@ -11,8 +11,9 @@ from app.db.session import get_db
 from app.schemas.patients import (
     PatientFields, PatientEdit, PatientStatus, PatientDirectoryResponse, PatientPage, PatientDeletion,
     PatientChoices, PatientReview, PatientImportResult, PatientFilterChoices, PatientLanguageChoices,
+    PatientAssignmentInput, PatientAssignmentHistory,
 )
-from app.services import patients, patient_transfer, mrs
+from app.services import patients, patient_transfer, mrs, patient_mapping
 from app.services.downloads import server_record
 from app.schemas.mrs import PostalResponse
 from app.services import mr_postal
@@ -105,9 +106,33 @@ async def commit(request: Request, filename: str = Query(min_length=1, max_lengt
     return await run_in_threadpool(patient_transfer.transfer, db, actor, data, filename, True, digest)
 
 
+@router.get("/mappings", response_model=PatientPage, operation_id="listPatientDoctorMappings")
+def mappings(query: str = Query("", max_length=200),
+             status: Literal["all", "active", "inactive"] = "all",
+             doctor_id: uuid.UUID | None = None,
+             mapping_state: Literal["all", "mapped", "unmapped"] = "all",
+             limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0, le=1000000),
+             cursor: uuid.UUID | None = None,
+             actor=Depends(manager), db: Session = Depends(get_db)):
+    return patient_mapping.listing(db, actor, query, status, doctor_id, mapping_state, limit, offset, cursor)
+
+
 @router.get("/{patient_id}", response_model=PatientDirectoryResponse, operation_id="getPatientDirectory")
 def detail(patient_id: uuid.UUID, actor=Depends(manager), db: Session = Depends(get_db)):
     return patients.detail(db, actor, patient_id)
+
+
+@router.get("/{patient_id}/assignment-history", response_model=PatientAssignmentHistory, operation_id="getPatientAssignmentHistory")
+def assignment_history(patient_id: uuid.UUID, limit: int = Query(20, ge=1, le=100),
+                       offset: int = Query(0, ge=0, le=1000000),
+                       actor=Depends(manager), db: Session = Depends(get_db)):
+    return patient_mapping.history(db, actor, patient_id, limit, offset)
+
+
+@router.post("/{patient_id}/assignment", response_model=PatientDirectoryResponse, operation_id="setPatientDoctorAssignment")
+def assignment(patient_id: uuid.UUID, body: PatientAssignmentInput,
+               actor=Depends(manager), db: Session = Depends(get_db)):
+    return patient_mapping.assign(db, actor, patient_id, body)
 
 
 @router.post("/{patient_id}/edit", response_model=PatientDirectoryResponse, operation_id="editPatientDirectory")

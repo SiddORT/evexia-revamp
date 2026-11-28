@@ -8,113 +8,13 @@
 import * as zod from "zod";
 
 export const listSalesTargetsResponseItemsItemHasHistoryDefault = false;
-
 export const createSalesTargetResponseHasHistoryDefault = false;
-
 export const getSalesTargetResponseHasHistoryDefault = false;
-
 export const deleteSalesTargetResponseHasHistoryDefault = false;
-
 export const editSalesTargetResponseHasHistoryDefault = false;
-
 export const setSalesTargetStatusResponseHasHistoryDefault = false;
-
 export const saveSalesTargetHistoryBodyExpectedVersionMin = 0;
-
 export const saveSalesTargetHistoryBodyStartYearMax = 9998;
-
-export const GetSalesTargetHistoryParams = zod.object({
-  target_id: zod.coerce.string().uuid(),
-});
-
-export const GetSalesTargetHistoryResponse = zod.object({
-  mrId: zod.string().uuid(),
-  quarters: zod.object({
-    q1: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-    q2: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-    q3: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-    q4: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-  }),
-  startYear: zod.number().int(),
-  updatedAt: zod.union([zod.coerce.date(), zod.null()]),
-  updatedBy: zod.union([zod.string(), zod.null()]),
-  version: zod.number().int(),
-});
-
-export const SaveSalesTargetHistoryParams = zod.object({
-  target_id: zod.coerce.string().uuid(),
-});
-
-export const SaveSalesTargetHistoryBody = zod.object({
-  expected_version: zod
-    .number()
-    .int()
-    .min(saveSalesTargetHistoryBodyExpectedVersionMin),
-  mrId: zod.string().uuid(),
-  quarters: zod.object({
-    q1: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-    q2: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-    q3: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-    q4: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-  }),
-  request_id: zod.string().uuid(),
-  startYear: zod
-    .number()
-    .int()
-    .min(1)
-    .max(saveSalesTargetHistoryBodyStartYearMax),
-});
-
-export const SaveSalesTargetHistoryResponse = zod.object({
-  mrId: zod.string().uuid(),
-  quarters: zod.object({
-    q1: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-    q2: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-    q3: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-    q4: zod.object({
-      returns: zod.union([zod.string(), zod.null()]),
-      sales: zod.union([zod.string(), zod.null()]),
-    }),
-  }),
-  startYear: zod.number().int(),
-  updatedAt: zod.union([zod.coerce.date(), zod.null()]),
-  updatedBy: zod.union([zod.string(), zod.null()]),
-  version: zod.number().int(),
-});
-
 export const listAllergensQueryQueryMax = 200;
 export const listAllergensQueryMinPriceOneMax = 64;
 export const listAllergensQueryMaxPriceOneMax = 64;
@@ -3249,6 +3149,159 @@ export const listPricingScopeCategoriesQueryOffsetMin = 0;
 export const listPricingScopeCategoriesQueryOffsetMax = 1000000;
 export const listPricingScopeCategoriesQueryLimitDefault = 100;
 export const listPricingScopeCategoriesQueryLimitMax = 100;
+export const listPatientDoctorMappingsQueryQueryMax = 200;
+export const listPatientDoctorMappingsQueryLimitDefault = 25;
+export const listPatientDoctorMappingsQueryLimitMax = 100;
+export const listPatientDoctorMappingsQueryOffsetDefault = 0;
+export const listPatientDoctorMappingsQueryOffsetMin = 0;
+export const listPatientDoctorMappingsQueryOffsetMax = 1000000;
+export const listPatientDoctorMappingsResponseItemsItemAddressLine1Max = 300;
+export const listPatientDoctorMappingsResponseItemsItemAddressLine2Max = 300;
+export const listPatientDoctorMappingsResponseItemsItemCityMax = 100;
+export const listPatientDoctorMappingsResponseItemsItemCountryMax = 100;
+export const listPatientDoctorMappingsResponseItemsItemEmailMax = 320;
+export const listPatientDoctorMappingsResponseItemsItemInstructionsLanguageMax = 200;
+export const listPatientDoctorMappingsResponseItemsItemLandmarkMax = 200;
+export const listPatientDoctorMappingsResponseItemsItemNameMax = 200;
+export const listPatientDoctorMappingsResponseItemsItemPhoneMax = 20;
+export const listPatientDoctorMappingsResponseItemsItemPincodeMin = 2;
+export const listPatientDoctorMappingsResponseItemsItemPincodeMax = 12;
+export const listPatientDoctorMappingsResponseItemsItemStateMax = 100;
+export const listPatientDoctorMappingsResponsePartialDefault = false;
+export const listPatientDoctorMappingsResponseScannedDefault = 0;
+export const listPatientDoctorMappingsResponseScannedMin = 0;
+export const listPatientDoctorMappingsResponseScannedMax = 500;
+export const setPatientDoctorAssignmentBodyConfirmUnmapDefault = false;
+export const setPatientDoctorAssignmentBodyReasonMax = 1000;
+export const setPatientDoctorAssignmentResponseAddressLine1Max = 300;
+export const setPatientDoctorAssignmentResponseAddressLine2Max = 300;
+export const setPatientDoctorAssignmentResponseCityMax = 100;
+export const setPatientDoctorAssignmentResponseCountryMax = 100;
+export const setPatientDoctorAssignmentResponseEmailMax = 320;
+export const setPatientDoctorAssignmentResponseInstructionsLanguageMax = 200;
+export const setPatientDoctorAssignmentResponseLandmarkMax = 200;
+export const setPatientDoctorAssignmentResponseNameMax = 200;
+export const setPatientDoctorAssignmentResponsePhoneMax = 20;
+export const setPatientDoctorAssignmentResponsePincodeMin = 2;
+export const setPatientDoctorAssignmentResponsePincodeMax = 12;
+export const setPatientDoctorAssignmentResponseStateMax = 100;
+export const getPatientAssignmentHistoryQueryLimitDefault = 20;
+export const getPatientAssignmentHistoryQueryLimitMax = 100;
+export const getPatientAssignmentHistoryQueryOffsetDefault = 0;
+export const getPatientAssignmentHistoryQueryOffsetMin = 0;
+export const getPatientAssignmentHistoryQueryOffsetMax = 1000000;
+
+export const GetSalesTargetHistoryParams = zod.object({
+  target_id: zod.coerce.string().uuid(),
+});
+
+export const GetSalesTargetHistoryResponse = zod.object({
+  mrId: zod.string().uuid(),
+  quarters: zod.object({
+    q1: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q2: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q3: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q4: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+  }),
+  startYear: zod.number().int(),
+  updatedAt: zod.union([zod.coerce.date(), zod.null()]),
+  updatedBy: zod.union([zod.string(), zod.null()]),
+  version: zod.number().int(),
+});
+
+export const SaveSalesTargetHistoryParams = zod.object({
+  target_id: zod.coerce.string().uuid(),
+});
+
+export const SaveSalesTargetHistoryBody = zod.object({
+  expected_version: zod
+    .number()
+    .int()
+    .min(saveSalesTargetHistoryBodyExpectedVersionMin),
+  mrId: zod.string().uuid(),
+  quarters: zod.object({
+    q1: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q2: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q3: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q4: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+  }),
+  request_id: zod.string().uuid(),
+  startYear: zod
+    .number()
+    .int()
+    .min(1)
+    .max(saveSalesTargetHistoryBodyStartYearMax),
+});
+
+export const SaveSalesTargetHistoryResponse = zod.object({
+  mrId: zod.string().uuid(),
+  quarters: zod.object({
+    q1: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q2: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q3: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+    q4: zod.object({
+      returns: zod.union([zod.string(), zod.null()]),
+      sales: zod.union([zod.string(), zod.null()]),
+    }),
+  }),
+  startYear: zod.number().int(),
+  updatedAt: zod.union([zod.coerce.date(), zod.null()]),
+  updatedBy: zod.union([zod.string(), zod.null()]),
+  version: zod.number().int(),
+});
+
+/**
+ * @summary Register Patient
+ */
+
+/**
+ * @summary Create
+ */
+
+/**
+ * @summary Commit
+ */
+
+/**
+ * @summary Review
+ */
+
+/**
+ * @summary Register
+ */
 
 /**
  * @summary <Lambda>
@@ -12711,10 +12764,6 @@ export const MrOrderPatientLanguagesResponse = zod.object({
   limit: zod.number().int().min(1).max(mrOrderPatientLanguagesResponseLimitMax),
   nextCursor: zod.union([zod.string().uuid(), zod.null()]),
 });
-
-/**
- * @summary Register Patient
- */
 
 export const registerMrOrderPatientBodyAddressLine2Default = ``;
 
@@ -32972,7 +33021,7 @@ export const ListPatientDirectoryResponse = zod.object({
           "ZW",
         ])
         .default(listPatientDirectoryResponseItemsItemDialCountryDefault),
-      doctorId: zod.string().uuid(),
+      doctorId: zod.union([zod.string().uuid(), zod.null()]),
       doctorName: zod.string(),
       doctorNumber: zod.string(),
       doctorRegistrationNumber: zod.string(),
@@ -33031,10 +33080,6 @@ export const ListPatientDirectoryResponse = zod.object({
     .default(listPatientDirectoryResponseScannedDefault),
   total: zod.number().int(),
 });
-
-/**
- * @summary Create
- */
 
 export const createPatientDirectoryBodyAddressLine2Default = ``;
 
@@ -33599,7 +33644,7 @@ export const CreatePatientDirectoryResponse = zod.object({
       "ZW",
     ])
     .default(createPatientDirectoryResponseDialCountryDefault),
-  doctorId: zod.string().uuid(),
+  doctorId: zod.union([zod.string().uuid(), zod.null()]),
   doctorName: zod.string(),
   doctorNumber: zod.string(),
   doctorRegistrationNumber: zod.string(),
@@ -33691,10 +33736,6 @@ export const GetPatientFilterChoicesResponse = zod.object({
   limit: zod.number().int(),
 });
 
-/**
- * @summary Commit
- */
-
 export const commitPatientImportQueryDigestRegExp = new RegExp(
   "^[0-9a-f]{64}$",
 );
@@ -33712,10 +33753,6 @@ export const CommitPatientImportBody = zod.object({
 export const CommitPatientImportResponse = zod.object({
   imported: zod.number().int(),
 });
-
-/**
- * @summary Review
- */
 
 export const ReviewPatientImportQueryParams = zod.object({
   filename: zod.coerce.string().min(1).max(reviewPatientImportQueryFilenameMax),
@@ -33832,6 +33869,7 @@ export const ListPatientDoctorChoicesResponse = zod.object({
     zod.object({
       doctorNumber: zod.string(),
       id: zod.string().uuid(),
+      mrId: zod.union([zod.string().uuid(), zod.null()]).optional(),
       mrName: zod.string(),
       name: zod.string(),
       status: zod.string(),
@@ -34152,7 +34190,7 @@ export const GetPatientDirectoryResponse = zod.object({
       "ZW",
     ])
     .default(getPatientDirectoryResponseDialCountryDefault),
-  doctorId: zod.string().uuid(),
+  doctorId: zod.union([zod.string().uuid(), zod.null()]),
   doctorName: zod.string(),
   doctorNumber: zod.string(),
   doctorRegistrationNumber: zod.string(),
@@ -34472,7 +34510,7 @@ export const DeletePatientDirectoryResponse = zod.object({
       "ZW",
     ])
     .default(deletePatientDirectoryResponseDialCountryDefault),
-  doctorId: zod.string().uuid(),
+  doctorId: zod.union([zod.string().uuid(), zod.null()]),
   doctorName: zod.string(),
   doctorNumber: zod.string(),
   doctorRegistrationNumber: zod.string(),
@@ -34782,11 +34820,12 @@ export const EditPatientDirectoryBody = zod.object({
       "ZW",
     ])
     .default(editPatientDirectoryBodyDialCountryDefault),
-  doctorId: zod.string().uuid(),
+  doctorId: zod.union([zod.string().uuid(), zod.null()]),
   email: zod
     .string()
     .max(editPatientDirectoryBodyEmailMax)
     .default(editPatientDirectoryBodyEmailDefault),
+  expected_mr_id: zod.union([zod.string().uuid(), zod.null()]).optional(),
   expected_version: zod.number().int().min(1),
   gender: zod.enum(["male", "female", "other", "prefer not to say"]),
   instructionsLanguage: zod
@@ -35078,7 +35117,7 @@ export const EditPatientDirectoryResponse = zod.object({
       "ZW",
     ])
     .default(editPatientDirectoryResponseDialCountryDefault),
-  doctorId: zod.string().uuid(),
+  doctorId: zod.union([zod.string().uuid(), zod.null()]),
   doctorName: zod.string(),
   doctorNumber: zod.string(),
   doctorRegistrationNumber: zod.string(),
@@ -35397,7 +35436,7 @@ export const SetPatientDirectoryStatusResponse = zod.object({
       "ZW",
     ])
     .default(setPatientDirectoryStatusResponseDialCountryDefault),
-  doctorId: zod.string().uuid(),
+  doctorId: zod.union([zod.string().uuid(), zod.null()]),
   doctorName: zod.string(),
   doctorNumber: zod.string(),
   doctorRegistrationNumber: zod.string(),
@@ -43911,11 +43950,6 @@ export const CreateSptOrderResponse = zod.object({
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
 });
-
-/**
- * @summary Eligibility
- */
-
 export const previewSptEligibilityBodyValuesOnePatientsItemAmountDefault = ``;
 
 export const previewSptEligibilityBodyValuesOneRemarksDefault = ``;
@@ -44405,10 +44439,6 @@ export const ReviewSptImportResponse = zod.object({
   updates: zod.number().int(),
   valid: zod.boolean(),
 });
-
-/**
- * @summary Register
- */
 
 export const RegisterSptPatientBody = zod.object({
   age: zod
@@ -56208,5 +56238,807 @@ export const ListPricingScopeCategoriesResponse = zod.object({
     }),
   ),
   nextOffset: zod.union([zod.number().int(), zod.null()]),
+  total: zod.number().int(),
+});
+
+/**
+ * @summary Mappings
+ */
+export const listPatientDoctorMappingsQueryQueryDefault = ``;
+
+export const listPatientDoctorMappingsQueryStatusDefault = `all`;
+
+export const listPatientDoctorMappingsQueryMappingStateDefault = `all`;
+
+export const ListPatientDoctorMappingsQueryParams = zod.object({
+  query: zod.coerce
+    .string()
+    .max(listPatientDoctorMappingsQueryQueryMax)
+    .default(listPatientDoctorMappingsQueryQueryDefault),
+  status: zod
+    .enum(["all", "active", "inactive"])
+    .default(listPatientDoctorMappingsQueryStatusDefault),
+  doctor_id: zod.union([zod.coerce.string().uuid(), zod.null()]).optional(),
+  mapping_state: zod
+    .enum(["all", "mapped", "unmapped"])
+    .default(listPatientDoctorMappingsQueryMappingStateDefault),
+  limit: zod.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(listPatientDoctorMappingsQueryLimitMax)
+    .default(listPatientDoctorMappingsQueryLimitDefault),
+  offset: zod.coerce
+    .number()
+    .int()
+    .min(listPatientDoctorMappingsQueryOffsetMin)
+    .max(listPatientDoctorMappingsQueryOffsetMax)
+    .default(listPatientDoctorMappingsQueryOffsetDefault),
+  cursor: zod.union([zod.coerce.string().uuid(), zod.null()]).optional(),
+});
+
+export const listPatientDoctorMappingsResponseItemsItemAddressLine2Default = ``;
+
+export const listPatientDoctorMappingsResponseItemsItemDialCountryDefault = `IN`;
+
+export const listPatientDoctorMappingsResponseItemsItemEmailDefault = ``;
+
+export const listPatientDoctorMappingsResponseItemsItemStatusDefault = `active`;
+
+export const ListPatientDoctorMappingsResponse = zod.object({
+  filtered: zod.union([zod.number().int(), zod.null()]),
+  items: zod.array(
+    zod.object({
+      addressLine1: zod
+        .string()
+        .min(1)
+        .max(listPatientDoctorMappingsResponseItemsItemAddressLine1Max),
+      addressLine2: zod
+        .string()
+        .max(listPatientDoctorMappingsResponseItemsItemAddressLine2Max)
+        .default(listPatientDoctorMappingsResponseItemsItemAddressLine2Default),
+      assignmentWarnings: zod.array(zod.string()),
+      city: zod
+        .string()
+        .min(1)
+        .max(listPatientDoctorMappingsResponseItemsItemCityMax),
+      code: zod.string(),
+      country: zod
+        .string()
+        .min(1)
+        .max(listPatientDoctorMappingsResponseItemsItemCountryMax),
+      createdAt: zod.coerce.date(),
+      createdBy: zod.string(),
+      dateOfBirth: zod.coerce.date(),
+      dialCountry: zod
+        .enum([
+          "AC",
+          "AD",
+          "AE",
+          "AF",
+          "AG",
+          "AI",
+          "AL",
+          "AM",
+          "AO",
+          "AR",
+          "AS",
+          "AT",
+          "AU",
+          "AW",
+          "AX",
+          "AZ",
+          "BA",
+          "BB",
+          "BD",
+          "BE",
+          "BF",
+          "BG",
+          "BH",
+          "BI",
+          "BJ",
+          "BL",
+          "BM",
+          "BN",
+          "BO",
+          "BQ",
+          "BR",
+          "BS",
+          "BT",
+          "BW",
+          "BY",
+          "BZ",
+          "CA",
+          "CC",
+          "CD",
+          "CF",
+          "CG",
+          "CH",
+          "CI",
+          "CK",
+          "CL",
+          "CM",
+          "CN",
+          "CO",
+          "CR",
+          "CU",
+          "CV",
+          "CW",
+          "CX",
+          "CY",
+          "CZ",
+          "DE",
+          "DJ",
+          "DK",
+          "DM",
+          "DO",
+          "DZ",
+          "EC",
+          "EE",
+          "EG",
+          "EH",
+          "ER",
+          "ES",
+          "ET",
+          "FI",
+          "FJ",
+          "FK",
+          "FM",
+          "FO",
+          "FR",
+          "GA",
+          "GB",
+          "GD",
+          "GE",
+          "GF",
+          "GG",
+          "GH",
+          "GI",
+          "GL",
+          "GM",
+          "GN",
+          "GP",
+          "GQ",
+          "GR",
+          "GT",
+          "GU",
+          "GW",
+          "GY",
+          "HK",
+          "HN",
+          "HR",
+          "HT",
+          "HU",
+          "ID",
+          "IE",
+          "IL",
+          "IM",
+          "IN",
+          "IO",
+          "IQ",
+          "IR",
+          "IS",
+          "IT",
+          "JE",
+          "JM",
+          "JO",
+          "JP",
+          "KE",
+          "KG",
+          "KH",
+          "KI",
+          "KM",
+          "KN",
+          "KP",
+          "KR",
+          "KW",
+          "KY",
+          "KZ",
+          "LA",
+          "LB",
+          "LC",
+          "LI",
+          "LK",
+          "LR",
+          "LS",
+          "LT",
+          "LU",
+          "LV",
+          "LY",
+          "MA",
+          "MC",
+          "MD",
+          "ME",
+          "MF",
+          "MG",
+          "MH",
+          "MK",
+          "ML",
+          "MM",
+          "MN",
+          "MO",
+          "MP",
+          "MQ",
+          "MR",
+          "MS",
+          "MT",
+          "MU",
+          "MV",
+          "MW",
+          "MX",
+          "MY",
+          "MZ",
+          "NA",
+          "NC",
+          "NE",
+          "NF",
+          "NG",
+          "NI",
+          "NL",
+          "NO",
+          "NP",
+          "NR",
+          "NU",
+          "NZ",
+          "OM",
+          "PA",
+          "PE",
+          "PF",
+          "PG",
+          "PH",
+          "PK",
+          "PL",
+          "PM",
+          "PR",
+          "PS",
+          "PT",
+          "PW",
+          "PY",
+          "QA",
+          "RE",
+          "RO",
+          "RS",
+          "RU",
+          "RW",
+          "SA",
+          "SB",
+          "SC",
+          "SD",
+          "SE",
+          "SG",
+          "SH",
+          "SI",
+          "SJ",
+          "SK",
+          "SL",
+          "SM",
+          "SN",
+          "SO",
+          "SR",
+          "SS",
+          "ST",
+          "SV",
+          "SX",
+          "SY",
+          "SZ",
+          "TA",
+          "TC",
+          "TD",
+          "TG",
+          "TH",
+          "TJ",
+          "TK",
+          "TL",
+          "TM",
+          "TN",
+          "TO",
+          "TR",
+          "TT",
+          "TV",
+          "TW",
+          "TZ",
+          "UA",
+          "UG",
+          "US",
+          "UY",
+          "UZ",
+          "VA",
+          "VC",
+          "VE",
+          "VG",
+          "VI",
+          "VN",
+          "VU",
+          "WF",
+          "WS",
+          "XK",
+          "YE",
+          "YT",
+          "ZA",
+          "ZM",
+          "ZW",
+        ])
+        .default(listPatientDoctorMappingsResponseItemsItemDialCountryDefault),
+      doctorId: zod.union([zod.string().uuid(), zod.null()]),
+      doctorName: zod.string(),
+      doctorNumber: zod.string(),
+      doctorRegistrationNumber: zod.string(),
+      email: zod
+        .string()
+        .max(listPatientDoctorMappingsResponseItemsItemEmailMax)
+        .default(listPatientDoctorMappingsResponseItemsItemEmailDefault),
+      gender: zod.enum(["male", "female", "other", "prefer not to say"]),
+      id: zod.string().uuid(),
+      instructionsLanguage: zod
+        .string()
+        .min(1)
+        .max(listPatientDoctorMappingsResponseItemsItemInstructionsLanguageMax),
+      landmark: zod
+        .string()
+        .min(1)
+        .max(listPatientDoctorMappingsResponseItemsItemLandmarkMax),
+      mrId: zod.union([zod.string().uuid(), zod.null()]),
+      mrName: zod.string(),
+      mrUserId: zod.string(),
+      name: zod
+        .string()
+        .min(1)
+        .max(listPatientDoctorMappingsResponseItemsItemNameMax),
+      phone: zod
+        .string()
+        .min(1)
+        .max(listPatientDoctorMappingsResponseItemsItemPhoneMax),
+      pincode: zod
+        .string()
+        .min(listPatientDoctorMappingsResponseItemsItemPincodeMin)
+        .max(listPatientDoctorMappingsResponseItemsItemPincodeMax),
+      state: zod
+        .string()
+        .min(1)
+        .max(listPatientDoctorMappingsResponseItemsItemStateMax),
+      status: zod
+        .enum(["active", "inactive"])
+        .default(listPatientDoctorMappingsResponseItemsItemStatusDefault),
+      updatedAt: zod.coerce.date(),
+      updatedBy: zod.string(),
+      version: zod.number().int(),
+      zoneId: zod.union([zod.string().uuid(), zod.null()]),
+      zoneName: zod.string(),
+    }),
+  ),
+  limit: zod.number().int(),
+  nextCursor: zod.union([zod.string(), zod.null()]).optional(),
+  offset: zod.number().int(),
+  partial: zod
+    .boolean()
+    .default(listPatientDoctorMappingsResponsePartialDefault),
+  scanned: zod
+    .number()
+    .int()
+    .min(listPatientDoctorMappingsResponseScannedMin)
+    .max(listPatientDoctorMappingsResponseScannedMax)
+    .default(listPatientDoctorMappingsResponseScannedDefault),
+  total: zod.number().int(),
+});
+
+/**
+ * @summary Assignment
+ */
+export const SetPatientDoctorAssignmentParams = zod.object({
+  patient_id: zod.coerce.string().uuid(),
+});
+
+export const setPatientDoctorAssignmentBodyReasonDefault = ``;
+
+export const SetPatientDoctorAssignmentBody = zod.object({
+  confirm_unmap: zod
+    .boolean()
+    .default(setPatientDoctorAssignmentBodyConfirmUnmapDefault),
+  doctorId: zod.union([zod.string().uuid(), zod.null()]),
+  expected_mr_id: zod.union([zod.string().uuid(), zod.null()]).optional(),
+  expected_version: zod.number().int().min(1),
+  reason: zod
+    .string()
+    .max(setPatientDoctorAssignmentBodyReasonMax)
+    .default(setPatientDoctorAssignmentBodyReasonDefault),
+});
+
+export const setPatientDoctorAssignmentResponseAddressLine2Default = ``;
+
+export const setPatientDoctorAssignmentResponseDialCountryDefault = `IN`;
+
+export const setPatientDoctorAssignmentResponseEmailDefault = ``;
+
+export const setPatientDoctorAssignmentResponseStatusDefault = `active`;
+
+export const SetPatientDoctorAssignmentResponse = zod.object({
+  addressLine1: zod
+    .string()
+    .min(1)
+    .max(setPatientDoctorAssignmentResponseAddressLine1Max),
+  addressLine2: zod
+    .string()
+    .max(setPatientDoctorAssignmentResponseAddressLine2Max)
+    .default(setPatientDoctorAssignmentResponseAddressLine2Default),
+  assignmentWarnings: zod.array(zod.string()),
+  city: zod.string().min(1).max(setPatientDoctorAssignmentResponseCityMax),
+  code: zod.string(),
+  country: zod
+    .string()
+    .min(1)
+    .max(setPatientDoctorAssignmentResponseCountryMax),
+  createdAt: zod.coerce.date(),
+  createdBy: zod.string(),
+  dateOfBirth: zod.coerce.date(),
+  dialCountry: zod
+    .enum([
+      "AC",
+      "AD",
+      "AE",
+      "AF",
+      "AG",
+      "AI",
+      "AL",
+      "AM",
+      "AO",
+      "AR",
+      "AS",
+      "AT",
+      "AU",
+      "AW",
+      "AX",
+      "AZ",
+      "BA",
+      "BB",
+      "BD",
+      "BE",
+      "BF",
+      "BG",
+      "BH",
+      "BI",
+      "BJ",
+      "BL",
+      "BM",
+      "BN",
+      "BO",
+      "BQ",
+      "BR",
+      "BS",
+      "BT",
+      "BW",
+      "BY",
+      "BZ",
+      "CA",
+      "CC",
+      "CD",
+      "CF",
+      "CG",
+      "CH",
+      "CI",
+      "CK",
+      "CL",
+      "CM",
+      "CN",
+      "CO",
+      "CR",
+      "CU",
+      "CV",
+      "CW",
+      "CX",
+      "CY",
+      "CZ",
+      "DE",
+      "DJ",
+      "DK",
+      "DM",
+      "DO",
+      "DZ",
+      "EC",
+      "EE",
+      "EG",
+      "EH",
+      "ER",
+      "ES",
+      "ET",
+      "FI",
+      "FJ",
+      "FK",
+      "FM",
+      "FO",
+      "FR",
+      "GA",
+      "GB",
+      "GD",
+      "GE",
+      "GF",
+      "GG",
+      "GH",
+      "GI",
+      "GL",
+      "GM",
+      "GN",
+      "GP",
+      "GQ",
+      "GR",
+      "GT",
+      "GU",
+      "GW",
+      "GY",
+      "HK",
+      "HN",
+      "HR",
+      "HT",
+      "HU",
+      "ID",
+      "IE",
+      "IL",
+      "IM",
+      "IN",
+      "IO",
+      "IQ",
+      "IR",
+      "IS",
+      "IT",
+      "JE",
+      "JM",
+      "JO",
+      "JP",
+      "KE",
+      "KG",
+      "KH",
+      "KI",
+      "KM",
+      "KN",
+      "KP",
+      "KR",
+      "KW",
+      "KY",
+      "KZ",
+      "LA",
+      "LB",
+      "LC",
+      "LI",
+      "LK",
+      "LR",
+      "LS",
+      "LT",
+      "LU",
+      "LV",
+      "LY",
+      "MA",
+      "MC",
+      "MD",
+      "ME",
+      "MF",
+      "MG",
+      "MH",
+      "MK",
+      "ML",
+      "MM",
+      "MN",
+      "MO",
+      "MP",
+      "MQ",
+      "MR",
+      "MS",
+      "MT",
+      "MU",
+      "MV",
+      "MW",
+      "MX",
+      "MY",
+      "MZ",
+      "NA",
+      "NC",
+      "NE",
+      "NF",
+      "NG",
+      "NI",
+      "NL",
+      "NO",
+      "NP",
+      "NR",
+      "NU",
+      "NZ",
+      "OM",
+      "PA",
+      "PE",
+      "PF",
+      "PG",
+      "PH",
+      "PK",
+      "PL",
+      "PM",
+      "PR",
+      "PS",
+      "PT",
+      "PW",
+      "PY",
+      "QA",
+      "RE",
+      "RO",
+      "RS",
+      "RU",
+      "RW",
+      "SA",
+      "SB",
+      "SC",
+      "SD",
+      "SE",
+      "SG",
+      "SH",
+      "SI",
+      "SJ",
+      "SK",
+      "SL",
+      "SM",
+      "SN",
+      "SO",
+      "SR",
+      "SS",
+      "ST",
+      "SV",
+      "SX",
+      "SY",
+      "SZ",
+      "TA",
+      "TC",
+      "TD",
+      "TG",
+      "TH",
+      "TJ",
+      "TK",
+      "TL",
+      "TM",
+      "TN",
+      "TO",
+      "TR",
+      "TT",
+      "TV",
+      "TW",
+      "TZ",
+      "UA",
+      "UG",
+      "US",
+      "UY",
+      "UZ",
+      "VA",
+      "VC",
+      "VE",
+      "VG",
+      "VI",
+      "VN",
+      "VU",
+      "WF",
+      "WS",
+      "XK",
+      "YE",
+      "YT",
+      "ZA",
+      "ZM",
+      "ZW",
+    ])
+    .default(setPatientDoctorAssignmentResponseDialCountryDefault),
+  doctorId: zod.union([zod.string().uuid(), zod.null()]),
+  doctorName: zod.string(),
+  doctorNumber: zod.string(),
+  doctorRegistrationNumber: zod.string(),
+  email: zod
+    .string()
+    .max(setPatientDoctorAssignmentResponseEmailMax)
+    .default(setPatientDoctorAssignmentResponseEmailDefault),
+  gender: zod.enum(["male", "female", "other", "prefer not to say"]),
+  id: zod.string().uuid(),
+  instructionsLanguage: zod
+    .string()
+    .min(1)
+    .max(setPatientDoctorAssignmentResponseInstructionsLanguageMax),
+  landmark: zod
+    .string()
+    .min(1)
+    .max(setPatientDoctorAssignmentResponseLandmarkMax),
+  mrId: zod.union([zod.string().uuid(), zod.null()]),
+  mrName: zod.string(),
+  mrUserId: zod.string(),
+  name: zod.string().min(1).max(setPatientDoctorAssignmentResponseNameMax),
+  phone: zod.string().min(1).max(setPatientDoctorAssignmentResponsePhoneMax),
+  pincode: zod
+    .string()
+    .min(setPatientDoctorAssignmentResponsePincodeMin)
+    .max(setPatientDoctorAssignmentResponsePincodeMax),
+  state: zod.string().min(1).max(setPatientDoctorAssignmentResponseStateMax),
+  status: zod
+    .enum(["active", "inactive"])
+    .default(setPatientDoctorAssignmentResponseStatusDefault),
+  updatedAt: zod.coerce.date(),
+  updatedBy: zod.string(),
+  version: zod.number().int(),
+  zoneId: zod.union([zod.string().uuid(), zod.null()]),
+  zoneName: zod.string(),
+});
+
+/**
+ * @summary Assignment History
+ */
+export const GetPatientAssignmentHistoryParams = zod.object({
+  patient_id: zod.coerce.string().uuid(),
+});
+
+export const GetPatientAssignmentHistoryQueryParams = zod.object({
+  limit: zod.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(getPatientAssignmentHistoryQueryLimitMax)
+    .default(getPatientAssignmentHistoryQueryLimitDefault),
+  offset: zod.coerce
+    .number()
+    .int()
+    .min(getPatientAssignmentHistoryQueryOffsetMin)
+    .max(getPatientAssignmentHistoryQueryOffsetMax)
+    .default(getPatientAssignmentHistoryQueryOffsetDefault),
+});
+
+export const GetPatientAssignmentHistoryResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      details: zod.object({
+        actor: zod.object({
+          id: zod.union([zod.string().uuid(), zod.null()]),
+          name: zod.string(),
+        }),
+        newDoctor: zod.union([
+          zod.object({
+            id: zod.string().uuid(),
+            name: zod.string(),
+            number: zod.string(),
+          }),
+          zod.null(),
+        ]),
+        newMR: zod.union([
+          zod.object({
+            id: zod.string().uuid(),
+            name: zod.string(),
+            number: zod.string(),
+          }),
+          zod.null(),
+        ]),
+        patient: zod.object({
+          id: zod.string().uuid(),
+          name: zod.string(),
+          number: zod.string(),
+        }),
+        previousDoctor: zod.union([
+          zod.object({
+            id: zod.string().uuid(),
+            name: zod.string(),
+            number: zod.string(),
+          }),
+          zod.null(),
+        ]),
+        previousMR: zod.union([
+          zod.object({
+            id: zod.string().uuid(),
+            name: zod.string(),
+            number: zod.string(),
+          }),
+          zod.null(),
+        ]),
+        reason: zod.string(),
+      }),
+      id: zod.string().uuid(),
+      kind: zod.enum([
+        "baseline",
+        "initial",
+        "map",
+        "change",
+        "unmap",
+        "owner",
+      ]),
+      recordedAt: zod.coerce.date(),
+    }),
+  ),
+  limit: zod.number().int(),
+  offset: zod.number().int(),
   total: zod.number().int(),
 });

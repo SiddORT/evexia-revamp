@@ -214,6 +214,7 @@ export const staffPathAllowed = (path, user) => {
   }
   if (/^\/admin\/masters\/opening-stock\/[0-9a-f-]{36}\/edit$/i.test(path)) return hasCapability(user, 'opening_stock', 'edit');
   if (path === '/admin/masters/doctor-mr-mapping') return canViewMaster(user, 'doctor');
+  if (path === '/admin/masters/doctor-patient-mapping') return canViewMaster(user, 'patient');
   const match = /^\/admin\/masters\/([^/]+)(?:\/([^/]+))?$/.exec(path);
   if (!match) return false;
   const master = MASTER_CATALOGUE.find((item) => item.path === match[1]);

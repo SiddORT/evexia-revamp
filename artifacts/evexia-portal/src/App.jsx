@@ -34,6 +34,7 @@ const MRMaster = lazyRoute(() => import('./pages/admin/MRMaster.jsx'));
 const MRFormPage = lazyRoute(() => import('./pages/admin/MRFormPage.jsx'));
 const DoctorMaster = lazyRoute(() => import('./pages/admin/DoctorMaster.jsx'));
 const DoctorMRMapping = lazyRoute(() => import('./pages/admin/DoctorMRMapping.jsx'));
+const PatientDoctorMapping = lazyRoute(() => import('./pages/admin/PatientDoctorMapping.jsx'));
 const DoctorFormPage = lazyRoute(() => import('./pages/admin/DoctorFormPage.jsx'));
 const DoctorPaymentHistory = lazyRoute(() => import('./pages/admin/LiveDoctorPaymentHistory.jsx'));
 const MasterExcelImportPage = lazyRoute(() => import('./pages/admin/MasterExcelImportPage.jsx'));
@@ -189,6 +190,7 @@ function App() {
       <Route path="/admin/masters/opening-balances" component={OpeningBalanceMaster} />
       <Route path="/admin/masters/opening-balances/new">{() => <OpeningBalanceFormPage />}</Route>
       <Route path="/admin/masters/opening-balances/:id">{(params) => <OpeningBalanceFormPage id={params.id} />}</Route>
+      <Route path="/admin/masters/doctor-patient-mapping" component={PatientDoctorMapping} />
       <Route path="/admin/masters/patients" component={PatientMaster} />
       <Route path="/admin/masters/patients/import" component={PatientImportPage} />
       <Route path="/admin/masters/patients/new">{() => <PatientFormPage />}</Route>

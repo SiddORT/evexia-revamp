@@ -9041,6 +9041,7 @@ export interface PRSource {
 export interface PatientChoice {
   doctorNumber: string;
   id: string;
+  mrId?: string | null;
   mrName: string;
   name: string;
   status: string;
@@ -9363,7 +9364,7 @@ export interface PatientDirectoryResponse {
   createdBy: string;
   dateOfBirth: string;
   dialCountry?: PatientDirectoryResponseDialCountry;
-  doctorId: string;
+  doctorId: string | null;
   doctorName: string;
   doctorNumber: string;
   doctorRegistrationNumber: string;
@@ -9701,9 +9702,10 @@ export interface PatientEdit {
   country: string;
   dateOfBirth: string;
   dialCountry?: PatientEditDialCountry;
-  doctorId: string;
+  doctorId: string | null;
   /** @maxLength 320 */
   email?: string;
+  expected_mr_id?: string | null;
   /** @minimum 1 */
   expected_version: number;
   gender: PatientEditGender;
@@ -19307,4 +19309,113 @@ export type ListPricingScopeCategoriesParams = {
    * @maximum 100
    */
   limit?: number;
+};
+
+export interface PatientAssignmentActor {
+  id: string | null;
+  name: string;
+}
+
+export interface PatientAssignmentPerson {
+  id: string;
+  name: string;
+  number: string;
+}
+
+export interface PatientAssignmentDetails {
+  actor: PatientAssignmentActor;
+  newDoctor: PatientAssignmentPerson | null;
+  newMR: PatientAssignmentPerson | null;
+  patient: PatientAssignmentPerson;
+  previousDoctor: PatientAssignmentPerson | null;
+  previousMR: PatientAssignmentPerson | null;
+  reason: string;
+}
+
+export type PatientAssignmentEvidenceKind =
+  (typeof PatientAssignmentEvidenceKind)[keyof typeof PatientAssignmentEvidenceKind];
+
+export const PatientAssignmentEvidenceKind = {
+  baseline: "baseline",
+  initial: "initial",
+  map: "map",
+  change: "change",
+  unmap: "unmap",
+  owner: "owner",
+} as const;
+
+export interface PatientAssignmentEvidence {
+  details: PatientAssignmentDetails;
+  id: string;
+  kind: PatientAssignmentEvidenceKind;
+  recordedAt: string;
+}
+
+export interface PatientAssignmentHistory {
+  items: PatientAssignmentEvidence[];
+  limit: number;
+  offset: number;
+  total: number;
+}
+
+export interface PatientAssignmentInput {
+  confirm_unmap?: boolean;
+  doctorId: string | null;
+  expected_mr_id?: string | null;
+  /** @minimum 1 */
+  expected_version: number;
+  /** @maxLength 1000 */
+  reason?: string;
+}
+
+export type ListPatientDoctorMappingsParams = {
+  /**
+   * @maxLength 200
+   */
+  query?: string;
+  status?: ListPatientDoctorMappingsStatus;
+  doctor_id?: string | null;
+  mapping_state?: ListPatientDoctorMappingsMappingState;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  offset?: number;
+  cursor?: string | null;
+};
+
+export type ListPatientDoctorMappingsStatus =
+  (typeof ListPatientDoctorMappingsStatus)[keyof typeof ListPatientDoctorMappingsStatus];
+
+export const ListPatientDoctorMappingsStatus = {
+  all: "all",
+  active: "active",
+  inactive: "inactive",
+} as const;
+
+export type ListPatientDoctorMappingsMappingState =
+  (typeof ListPatientDoctorMappingsMappingState)[keyof typeof ListPatientDoctorMappingsMappingState];
+
+export const ListPatientDoctorMappingsMappingState = {
+  all: "all",
+  mapped: "mapped",
+  unmapped: "unmapped",
+} as const;
+
+export type GetPatientAssignmentHistoryParams = {
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  offset?: number;
 };

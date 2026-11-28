@@ -76,7 +76,7 @@ export default function PatientMaster() {
       {can.edit && <button type="button" className={compact ? 'admin-mr-card__action' : 'admin-icon-button'} aria-label={`${record.status === 'active' ? 'Inactivate' : 'Activate'} ${record.name}`} title={record.status === 'active' ? 'Inactivate' : 'Activate'} onClick={() => { setActionError(''); setConfirming(record); }} data-testid={`button-toggle-patient-${record.id}`}><CirclePower size={16} />{compact && (record.status === 'active' ? 'Inactivate' : 'Activate')}</button>}
     </div>;
   }
-  const reference = (record) => <span className="admin-record-fields"><span><span className="admin-record-fields__label">Doctor: </span>{record.doctorName || 'Missing doctor'}{record.doctorNumber && ` · Doctor number: ${record.doctorNumber}`}</span><span><span className="admin-record-fields__label">MR: </span>{record.mrName || 'Missing MR'}{record.mrUserId && ` · User ID: ${record.mrUserId}`}</span><span><span className="admin-record-fields__label">Zone: </span>{record.zoneName || 'Missing zone'}</span></span>;
+  const reference = (record) => <span className="admin-record-fields"><span><span className="admin-record-fields__label">Doctor: </span>{record.doctorId ? (record.doctorName || 'Missing doctor') : 'Unmapped'}{record.doctorNumber && ` · Doctor number: ${record.doctorNumber}`}</span><span><span className="admin-record-fields__label">MR: </span>{record.mrName || 'Missing MR'}{record.mrUserId && ` · User ID: ${record.mrUserId}`}</span><span><span className="admin-record-fields__label">Zone: </span>{record.zoneName || 'Missing zone'}</span></span>;
   const details = (record, showName = true) => <RecordDetails name={record.name} showName={showName} testId={`text-patient-details-${record.id}`} rows={[
     { label: 'Gender and age', value: `${record.gender || 'Not specified'} · ${record.dateOfBirth ? `${patientAge(record.dateOfBirth)} years` : 'Age unavailable'}` },
     { label: 'Phone', icon: 'phone', value: internationalPhone(record), href: `tel:${internationalPhone(record)}`, testId: `link-phone-patient-${record.id}` },
@@ -108,6 +108,8 @@ export default function PatientMaster() {
         {can.add && <button className="admin-button" type="button" disabled={Boolean(error)} onClick={() => navigate(`${base}/new`)} data-testid="button-add-patient"><Plus size={16} /> Add Patient</button>}
       </div>
     </div>
+    {(can.export || can.import) && <p className="admin-feedback patient-master__mapping-note" role="note" data-testid="text-patient-export-import-note">
+      Unmapped Patients export with blank Doctor fields. Import creates new Patients only and needs a current Doctor for each row. It never restores, remaps or unmaps existing Patients; use Doctor Patient Mapping for that.</p>}
     {(feedback || saved) && <div className="admin-feedback" role="status">{feedback || (saved === 'imported' ? 'Patients imported successfully.' : `Patient ${saved === 'added' ? 'added' : 'updated'} successfully.`)}</div>}
     {actionError && !confirming && !deleting && <div className="admin-feedback admin-feedback--error" role="alert">{actionError}</div>}
     <section className="admin-panel" aria-label="Patient list">
@@ -121,7 +123,7 @@ export default function PatientMaster() {
         <div className="admin-filter"><label htmlFor="patient-status">Status</label><select className="admin-select" id="patient-status" value={status} onChange={(e) => { setStatus(e.target.value); pagination.resetPage(); }}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
       </div><MasterFilterReset disabled={!search && !debouncedSearch && mr === 'all' && zone === 'all' && status === 'all'} onClick={() => { setSearch(''); setDebouncedSearch(''); setMR('all'); setZone('all'); setStatus('all'); setPage(1); }} /></div>
       {loading ? <p className="admin-empty" role="status">Loading Patients…</p> : error ? <div className="admin-empty" role="alert"><strong>Patient records could not be loaded</strong><p>{error}</p><button className="admin-button" type="button" onClick={refresh}>Refresh records</button></div> : <>
-        {hasMissing && <div className="admin-feedback admin-feedback--error" role="status">Some patients have missing doctor, MR, or zone assignments. Repair the reference in Doctor or MR Master, or edit the patient assignment.</div>}
+        {hasMissing && <div className="admin-feedback" role="status">Some Patients have assignment notes. Unmapped Patients intentionally retain their MR; review individual notes before changing any references.</div>}
         {visible.length ? <>
           <div className="admin-mr-desktop"><DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(r) => r.id} label="Patient records" testIdPrefix="patient" /></div>
            <div className="admin-mr-mobile" role="list" aria-label="Patient records">{pagination.pageRows.map((r) => <article className="admin-record-card" role="listitem" key={r.id} data-testid={`card-patient-${r.id}`}>

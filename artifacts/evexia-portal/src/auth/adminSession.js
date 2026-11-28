@@ -861,13 +861,17 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
     (!body && (['/mapping', '/mapping/references'].includes(path) || /^\/[0-9a-f-]{36}\/assignment-history$/.test(path)))
     || (body !== undefined && /^\/[0-9a-f-]{36}\/area$/.test(path))
   );
+  const patientMappingRoute = resource === 'patients' && file === undefined && !download && (
+    (body === undefined && (path === '/mappings' || /^\/[0-9a-f-]{36}\/assignment-history$/.test(path)))
+    || (body !== null && typeof body === 'object' && !Array.isArray(body) && /^\/[0-9a-f-]{36}\/assignment$/.test(path))
+  );
   const mrEmailAvailability = resource === 'mrs' && path === '/email-availability'
     && body !== null && typeof body === 'object' && !Array.isArray(body)
     && Object.keys(body).length === 1 && typeof body.email === 'string'
     && file === undefined && !download && Object.keys(params).length === 0;
   const salesTargetHistory = resource === 'sales-targets' && /^\/[0-9a-f-]{36}\/history$/.test(path)
     && file === undefined && !download && Object.keys(params).length === 0;
-  if (!route.test(path) && !mrEmailAvailability && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !(resource === 'patients' && path === '/language-choices' && body === undefined && file === undefined)
+  if (!route.test(path) && !mrEmailAvailability && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !patientMappingRoute && !(resource === 'patients' && path === '/language-choices' && body === undefined && file === undefined)
       && !(resource === 'doctors' && /^\/[0-9a-f-]{36}\/orders$/.test(path) && body === undefined && file === undefined && !download)
       && !(resource === 'headquarters' && path === '/zone-choices' && body === undefined && file === undefined)
       && !(resource === 'storage-locations' && /^\/postal\/[1-9][0-9]{5}$/.test(path))

@@ -29,9 +29,10 @@ export interface PatientEdit {
   country: string;
   dateOfBirth: Date;
   dialCountry?: PatientEditDialCountry;
-  doctorId: string;
+  doctorId: string | null;
   /** @maxLength 320 */
   email?: string;
+  expected_mr_id?: string | null;
   /** @minimum 1 */
   expected_version: number;
   gender: PatientEditGender;

@@ -10,6 +10,7 @@ import { lookupPatientPIN } from '../../services/serverPatients.js';
 import { masterNameError, masterLengthErrors, normalizeMasterName, presentMasterFailure } from '../../services/masterValidation.js';
 import '../../mr.css';
 import '../../patient.css';
+import '../../doctor-mr-mapping.css';
 
 const FIELDS = [
   'name', 'gender', 'phone', 'dialCountry', 'email', 'dateOfBirth', 'doctorId',
@@ -50,7 +51,7 @@ function ageFromDate(value) {
   return validDate(value) && value <= businessToday() ? String(patientAge(value)) : '';
 }
 
-function validate(values) {
+function validate(values, doctorOptional = false) {
   const errors = masterLengthErrors(values, {
     phone: 20, email: 320, instructionsLanguage: 200, addressLine1: 300,
     addressLine2: 300, landmark: 200, pincode: 12, city: 100, state: 100, country: 100,
@@ -58,7 +59,7 @@ function validate(values) {
   const nameError = masterNameError(values.name, 'patient name', { personal: true });
   if (nameError) errors.name = nameError;
   FIELDS.forEach((key) => {
-    if (!OPTIONAL.has(key) && !values[key].trim()) errors[key] = 'This field is required.';
+    if (!OPTIONAL.has(key) && !(key === 'doctorId' && doctorOptional) && !values[key].trim()) errors[key] = 'This field is required.';
   });
   const dial = dialCountry(values.dialCountry);
   if (!dial) errors.dialCountry = 'Choose a supported dialing country.';
@@ -80,7 +81,7 @@ function validate(values) {
   return errors;
 }
 
-export default function PatientForm({ patient, blocked = false, onSave, onClose, onRefresh }) {
+export default function PatientForm({ patient, blocked = false, onSave, onClose, onRefresh, reconciliationEpoch = 0 }) {
   const [values, setValues] = useState(() => initialValues(patient));
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState('');
@@ -89,6 +90,30 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
   const formRef = useRef(null);
   const tabRefs = useRef([]);
   const pendingFocus = useRef(null);
+  // Existing unmapped Patients keep detail-only edits possible without remapping.
+  const unmapped = Boolean(patient) && !patient.doctorId;
+  const doctorChanged = Boolean(patient?.doctorId) && Boolean(values.doctorId) && values.doctorId !== patient.doctorId;
+  const mappedFromForm = unmapped && Boolean(values.doctorId);
+  const genericUnmap = Boolean(patient?.doctorId) && !values.doctorId;
+  const linkChanged = doctorChanged || mappedFromForm;
+  // Fresh destination metadata from the Doctor choices; the save waits for it when the link changes.
+  const [destination, setDestination] = useState(null);
+  const [confirmLink, setConfirmLink] = useState(false);
+  // A rejected/uncertain save while the Doctor link changed needs mapping-history review; the draft is kept.
+  const [linkReconcile, setLinkReconcile] = useState(false);
+  useEffect(() => {
+    setLinkReconcile(false);
+    setConfirmLink(false);
+    setSaveError('');
+  }, [reconciliationEpoch]);
+  const dest = destination && destination.id === values.doctorId ? destination : null;
+  const destReady = Boolean(dest && dest.usable && dest.mrId);
+  function onDestination(item) {
+    setDestination((old) => {
+      if (!old || !item || old.id !== item.id || old.mrId !== item.mrId || old.usable !== item.usable) setConfirmLink(false);
+      return item;
+    });
+  }
 
   const address = useAddressSelection({ values, onChange: patchAddress, lookupPIN: lookupPatientPIN, editing: Boolean(patient), disabled: blocked || saving });
   const catalogue = useAddressCatalogue(address);
@@ -163,11 +188,14 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (saving || blocked) return;
+    if (saving || blocked || linkReconcile) return;
     const cleaned = Object.fromEntries(FIELDS.map((key) => [key, values[key].trim()]));
     cleaned.name = normalizeMasterName(values.name);
-    const nextErrors = validate(cleaned);
+    const nextErrors = validate(cleaned, unmapped);
     if (address.postal.required) nextErrors.pincode = 'Choose a PIN location or confirm catalogue selection.';
+    if (genericUnmap) nextErrors.doctorId = 'Unmapping is not available here. Use Doctor Patient Mapping to review and record an unmap.';
+    else if (linkChanged && !destReady) nextErrors.doctorId = 'The new Doctor\u2019s current MR is not confirmed or the Doctor is unavailable. Choose the Doctor again.';
+    else if (linkChanged && !confirmLink) nextErrors.doctorId = 'Review and confirm the Doctor and MR change below before saving.';
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       const first = FIELDS.find((key) => nextErrors[key]);
@@ -179,9 +207,14 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
     address.pause();
     setSaving(true);
     try {
-      const result = await onSave({ ...cleaned, phone: normalizePhone(cleaned.phone, cleaned.dialCountry, 'patient') });
+      // FIELDS cleaning drops non-field keys, so the reviewed destination MR is added explicitly (edit only, link changed only).
+      const payload = { ...cleaned, phone: normalizePhone(cleaned.phone, cleaned.dialCountry, 'patient') };
+      if (patient && linkChanged) payload.expected_mr_id = dest.mrId;
+      const result = await onSave(payload);
+      if (!result?.success && linkChanged && (result?.status === 409 || result?.status >= 500 || result?.ambiguous || !result?.status)) setLinkReconcile(true);
       if (!result?.success) presentMasterFailure(result, { fields: FIELDS, tabs: TABS, setErrors, setActiveTab, pendingFocus, setMessage: setSaveError, fallback: 'This patient could not be saved. Your draft is preserved.' });
     } catch (error) {
+      if (linkChanged && (error?.status === 409 || error?.status >= 500 || error?.ambiguous || !error?.status)) setLinkReconcile(true);
       presentMasterFailure(error, { fields: FIELDS, tabs: TABS, setErrors, setActiveTab, pendingFocus, setMessage: setSaveError, fallback: 'This patient could not be saved. Your draft is preserved.' });
     } finally {
       setSaving(false);
@@ -242,7 +275,32 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
         <section className="mr-form__section" id="patient-panel-care" role="tabpanel" aria-labelledby="patient-tab-care" tabIndex={0} hidden={activeTab !== 'care'}>
           <div className="mr-form__section-head"><h3 className="mr-form__section-title">Care & assignment</h3></div>
           <div className="mr-form__grid patient-form__care-grid">
-            <PatientDoctorSelect value={values.doctorId} original={patient?.doctorId} savedName={patient?.doctorName} blocked={blocked || saving} error={errors.doctorId} onChange={(value) => change('doctorId', value)} />
+            <div className="mr-form__field--wide patient-form__doctor-block">
+              <PatientDoctorSelect value={values.doctorId} original={patient?.doctorId} savedName={patient?.doctorName} blocked={blocked || saving} error={errors.doctorId}
+                required={!unmapped} placeholder={unmapped ? 'Unmapped — no Doctor' : undefined}
+                help={unmapped && !values.doctorId ? 'This Patient is unmapped. Saving other details keeps it unmapped. Use Doctor Patient Mapping to review and record a Doctor assignment.' : undefined}
+                onChange={(value) => { if (value !== values.doctorId) setConfirmLink(false); change('doctorId', value); }}
+                onSelectItem={onDestination} onResolve={onDestination} />
+              {unmapped && <p className="mr-form__notice" role="note" data-testid="text-patient-unmapped">
+                Unmapped Patient. {patient.mrName ? <>Retained MR: <strong>{patient.mrName}</strong>{patient.mrUserId ? ` (User ID: ${patient.mrUserId})` : ''}. The MR stays recorded as the last owner until a Doctor is mapped.</> : 'No MR is retained for this Patient.'}
+              </p>}
+              {linkChanged && <div className="mr-form__notice" role="alert" data-testid="warning-patient-doctor-change">
+                <p><strong>{mappedFromForm ? 'Mapping this Patient to a Doctor' : 'Changing the assigned Doctor'}</strong></p>
+                <p>Doctor: {unmapped ? 'Unmapped' : `${patient.doctorName || 'Saved Doctor'}${patient.doctorNumber ? ` (${patient.doctorNumber})` : ''}`} {'->'} {dest ? `${dest.name}${dest.doctorNumber ? ` (${dest.doctorNumber})` : ''}` : 'loading current details'}</p>
+                <p data-testid="text-patient-form-mr-outcome">MR: {patient.mrName || 'No MR'} {'->'} {!dest ? 'loading current details' : !dest.mrId ? 'No current MR (cannot save)' : dest.mrId === patient.mrId ? `${dest.mrName} (retained)` : dest.mrName}</p>
+                {dest && !dest.usable && <p>This Doctor is not available for new assignments. Choose another Doctor.</p>}
+                <p>Read access to the Patient and the Patient's documents follows the new Doctor's MR. Saved orders, payments and financial snapshots are not changed. Doctor Patient Mapping supports an optional explanation in history.</p>
+                <label className="doctor-mapping__confirm"><input type="checkbox" checked={confirmLink} disabled={!destReady || blocked || saving} onChange={(event) => setConfirmLink(event.target.checked)} data-testid="checkbox-patient-form-confirm-doctor" />
+                  I reviewed the old and new Doctor and MR.</label>
+              </div>}
+              {linkReconcile && <div className="mr-form__notice mr-form__notice--error" role="alert" data-testid="warning-patient-link-reconcile">
+                <p>The Doctor change was not confirmed: the Patient, the Doctor or the Doctor's MR may have changed, or the result is unknown. Your draft is kept and saving is paused.</p>
+                <p>Use the current-record reload and assignment-history controls above to reconcile without discarding your draft, then review the Doctor and MR again.</p>
+                <a className="doctor-master__text-button" href="/admin/masters/doctor-patient-mapping" target="_blank" rel="noreferrer" data-testid="link-patient-link-reconcile-history">Open Doctor Patient Mapping</a>
+              </div>}
+              {genericUnmap && <p className="mr-form__notice" role="alert">This form cannot unmap a Patient. Use Doctor Patient Mapping.</p>}
+              <a className="doctor-master__text-button" href="/admin/masters/doctor-patient-mapping" target="_blank" rel="noreferrer" data-testid="link-patient-mapping">Open Doctor Patient Mapping</a>
+            </div>
             <PatientLanguageSelect value={values.instructionsLanguage} original={patient?.instructionsLanguage}
               blocked={blocked || saving} error={errors.instructionsLanguage}
               onChange={(value) => change('instructionsLanguage', value)} />
@@ -269,7 +327,7 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
         {patient && <span className="mr-form__footer-note">Saved securely to the shared Patient directory.</span>}
         <div className="mr-form__actions">
           <button type="button" className="admin-button admin-button--secondary" onClick={onClose} disabled={saving} data-testid="button-cancel-patient">Cancel</button>
-          <button type="submit" className="admin-button" disabled={saving || blocked} data-testid="button-save-patient">
+          <button type="submit" className="admin-button" disabled={saving || blocked || linkReconcile || genericUnmap || (linkChanged && (!destReady || !confirmLink))} data-testid="button-save-patient">
             {saving ? 'Saving…' : patient ? 'Save changes' : 'Add patient'}
           </button>
         </div>

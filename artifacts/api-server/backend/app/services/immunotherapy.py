@@ -194,7 +194,7 @@ def person(row, kind):
         today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
         value.update(code=row.code, dateOfBirth=dob.isoformat(), gender=row.gender,
             age=today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day)),
-            doctorId=str(row.doctorId))
+            doctorId=str(row.doctorId) if row.doctorId else None)
     elif kind == "doctors":
         value.update(doctorNumber=row.doctorNumber, registrationNumber=row.registrationNumber, mrId=str(row.mrId))
     else:

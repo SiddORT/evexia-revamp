@@ -151,7 +151,8 @@ config = Config("alembic.ini")
 heads = ScriptDirectory.from_config(config).get_heads()
 # The main history successor deliberately excludes separately staged scheduler
 # ancestry. Test that exact approved pin, not the optional merge's extra tables.
-history_pair = SCHEMA_REVISION == "0116_achievement_history" and heads == ["0117_history_staged_merge"]
+history_pair = ((SCHEMA_REVISION == "0116_achievement_history" and heads == ["0117_history_staged_merge"])
+                or (SCHEMA_REVISION == "0118_patient_doctor_mapping" and heads == ["0119_patient_mapping_merge"]))
 if heads != [SCHEMA_REVISION] and not history_pair:
     raise RuntimeError("Preview application revision must match the single repository head.")
 with create_engine(url, hide_parameters=True).connect() as connection:

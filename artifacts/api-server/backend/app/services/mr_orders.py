@@ -79,8 +79,12 @@ def reference_scope(db, kind):
     if kind == "allergens":
         from app.db.allergen_models import AllergenProduct, ImmunotherapyDilutionMaterial
         return [~AllergenProduct.id.in_(select(ImmunotherapyDilutionMaterial.product_id))]
+    # Retained ownership permits reads/files, NOT a new Doctor-dependent order.
+    # This applies to Admin choices too; do not broaden this predicate for MR
+    # directory reporting. Historical unchanged order snapshots remain separate.
+    patient_clauses = [PatientDirectory.doctorId.is_not(None)] if kind == "patients" else []
     if not identity:
-        return []
+        return patient_clauses
     if kind == "mrs":
         return [MRDirectory.id == identity]
     doctors = select(DoctorDirectory.id).where(
@@ -88,7 +92,7 @@ def reference_scope(db, kind):
         DoctorDirectory.status == "active")
     if kind == "doctors":
         return [DoctorDirectory.id.in_(doctors)]
-    return [PatientDirectory.doctorId.in_(doctors), PatientDirectory.id.in_(
+    return patient_clauses + [PatientDirectory.doctorId.in_(doctors), PatientDirectory.id.in_(
         select(Patient.id).where(Patient.assigned_mr_id == identity, Patient.is_active.is_(True)))]
 
 

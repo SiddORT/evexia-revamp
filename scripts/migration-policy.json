@@ -96,6 +96,8 @@
     "0042_rate_hundredths": "automatic",
     "0043_email_templates": "automatic",
     "0044_purchase_received": "automatic",
-    "0045_pr_batch_numbers": "automatic"
+    "0045_pr_batch_numbers": "automatic",
+    "0118_patient_doctor_mapping": "automatic",
+    "0119_patient_mapping_merge": "automatic"
   }
 }

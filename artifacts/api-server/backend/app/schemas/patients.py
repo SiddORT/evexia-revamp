@@ -61,7 +61,11 @@ class PatientFields(MasterWriteFields):
 
 
 class PatientEdit(PatientFields):
+    # Null only retains an already-unmapped record; explicit unmapping has its
+    # own reviewed operation. Creation/import/order registration stay required.
+    doctorId: uuid.UUID | None
     expected_version: int = Field(ge=1, strict=True)
+    expected_mr_id: uuid.UUID | None = None
 
 
 class PatientStatus(DoctorVersion):
@@ -73,6 +77,7 @@ class PatientDeletion(DoctorVersion):
 
 class PatientDirectoryResponse(PatientFields):
     master_read = True
+    doctorId: uuid.UUID | None
     id: uuid.UUID
     code: str
     version: int
@@ -106,6 +111,7 @@ class PatientChoice(BaseModel):
     status: str
     usable: bool
     mrName: str
+    mrId: uuid.UUID | None = None
     zoneName: str
 
 
@@ -154,3 +160,47 @@ class PatientReview(BaseModel):
 
 class PatientImportResult(BaseModel):
     imported: int
+
+
+class PatientAssignmentInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    doctorId: uuid.UUID | None
+    expected_version: int = Field(ge=1, strict=True)
+    reason: str = Field(default="", max_length=1000)
+    confirm_unmap: bool = False
+    expected_mr_id: uuid.UUID | None = None
+
+
+class PatientAssignmentPerson(BaseModel):
+    id: uuid.UUID
+    name: str
+    number: str
+
+
+class PatientAssignmentActor(BaseModel):
+    id: uuid.UUID | None
+    name: str
+
+
+class PatientAssignmentDetails(BaseModel):
+    patient: PatientAssignmentPerson
+    previousDoctor: PatientAssignmentPerson | None
+    newDoctor: PatientAssignmentPerson | None
+    previousMR: PatientAssignmentPerson | None
+    newMR: PatientAssignmentPerson | None
+    actor: PatientAssignmentActor
+    reason: str
+
+
+class PatientAssignmentEvidence(BaseModel):
+    id: uuid.UUID
+    kind: Literal["baseline", "initial", "map", "change", "unmap", "owner"]
+    recordedAt: datetime
+    details: PatientAssignmentDetails
+
+
+class PatientAssignmentHistory(BaseModel):
+    items: list[PatientAssignmentEvidence]
+    total: int
+    limit: int
+    offset: int

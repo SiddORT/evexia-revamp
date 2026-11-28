@@ -5,6 +5,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from app.db.doctor_models import DoctorDirectory
 from app.db.patient_models import PatientDirectory
+from app.db.models import Patient
 from app.services import doctors, mr_orders, mr_sales
 from app.services.directory_inventory import DirectoryCryptoError
 from app.services.directory_runtime import crypto_scope
@@ -64,12 +65,17 @@ def report(db, actor, start_year=None, period="all"):
         # Doctors), not historical order associations or active order choices.
         doctor_count = db.scalar(select(func.count()).select_from(DoctorDirectory).where(
             *doctors.predicates(), *doctors.owned_clauses(current)))
-        # MR has no generic Patient-master grant. Its Patient directory is the
-        # active order-reference surface: active Patient owner and Directory,
-        # active nondeleted assigned Doctor, and matching saved MR ownership.
+        # Retained MR ownership remains visible when a Patient is intentionally
+        # unmapped, but does not make them eligible for new order references.
+        from sqlalchemy import or_
         patient_count = db.scalar(select(func.count()).select_from(PatientDirectory).where(
             PatientDirectory.deleted_at.is_(None), PatientDirectory.status == "active",
-            *mr_orders.reference_scope(db, "patients")))
+            PatientDirectory.id.in_(select(Patient.id).where(
+                Patient.assigned_mr_id == mr_id, Patient.is_active.is_(True))),
+            or_(PatientDirectory.doctorId.is_(None),
+                PatientDirectory.doctorId.in_(select(DoctorDirectory.id).where(
+                    DoctorDirectory.mrId == mr_id, DoctorDirectory.deleted_at.is_(None),
+                    DoctorDirectory.status == "active")))))
         counts = {kind: 0 for kind in KINDS}
         status_counts = {value: {kind: 0 for kind in KINDS} for value in STATUSES}
         recent = []

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "target": "0118_doctor_invitations",
-  "policy_sha256": "c7a4861c2820f2e46045bd6ed4b657b53741144bd8b0a3857df61545e5dd236b",
+  "target": "0118_patient_doctor_mapping",
+  "policy_sha256": "210e99d5dd0c9ecbd31b6ab648c0f0928ad16c979648c3ec7f1f04fd0519b1f5",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -134,7 +134,9 @@
     "0116_achievement_history": "51082469c897310d0c1591c2c267ecc6d2416fcf2145e1b995eadaef686afc47",
     "0117_history_staged_merge": "9572a3b4c20b4dbda7c5dd4c6599f998942a21d7c69bdedd1f7d9be9a2f0eedc",
     "0118_doctor_invitations": "225c50b82b67c59e64c4c2966af91a3626b2b63c798d14d6f07b29cfffb9639f",
-    "0119_doctor_staged_merge": "ce9dc524387a6ce7dd060e217f6d683d9074d79be4f829eca0af86612b800d69"
+    "0119_doctor_staged_merge": "ce9dc524387a6ce7dd060e217f6d683d9074d79be4f829eca0af86612b800d69",
+    "0118_patient_doctor_mapping": "7b70414a5a1489d30322eb6f435c43cbb8a6fb443dfd4094ae30e4a22aadc964",
+    "0119_patient_mapping_merge": "0b0caa8229001d7eb8a39b83b3d7bf2d4d26705c2884b210b05d4c6f5aca30db"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",

@@ -1,3 +1,14 @@
+# Doctor Patient Mapping — prepared source only
+
+Admin Doctor Patient Mapping and Patient Master assignment reviews now follow
+`docs/doctor-patient-mapping.md`. The forward nullable-Doctor/history migration
+and DDL-free staged join are prepared, not applied. Only source/static
+inspection and scoped offline API/client generation were performed. No
+tests, builds/typechecks, regression/release/startup gates, workflows,
+browser/screenshot probes, migrations, live writes or deployments were run.
+Fresh-install catalog evidence was deliberately not invented for the new
+target; runtime/schema/concurrency/visual/accessibility behavior is unverified.
+
 # Doctor invitations and sessions — prepared source only
 
 Protected Super Admin may explicitly invite a saved active Doctor from Doctor

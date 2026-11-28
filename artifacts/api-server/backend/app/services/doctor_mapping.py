@@ -99,7 +99,7 @@ def transfer(db, actor, rows, destination, why, *, require_reason=True):
     for row in changed:
         validate_doctor(db, row, row, mr_id=destination)
     from app.services.patients import shift_doctors
-    shift_doctors(db, actor, [(row, destination) for row in changed])
+    shift_doctors(db, actor, [(row, destination) for row in changed], reason=why)
     for row in changed:
         old = row.mrId
         row.mrId = destination

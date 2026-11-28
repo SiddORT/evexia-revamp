@@ -43,6 +43,10 @@ def transaction(db, work):
 
 
 def assignment(db, doctor_id, existing=None):
+    if doctor_id is None:
+        if existing is not None and existing.doctorId is None:
+            return None, None, None
+        raise PatientError("Use Doctor Patient Mapping to explicitly unmap a Patient.", 422, "patient_assignment")
     doctor = db.scalar(select(Doctor).where(Doctor.id == doctor_id)
                        .execution_options(populate_existing=True).with_for_update())
     if not doctor:
@@ -83,7 +87,15 @@ def doctor_context(db, ids):
 def projection_context(db, rows):
     context = doctor_context(db, (row.doctorId for row in rows))
     context["owners"] = mrs._bulk(db, (row.id for row in rows), lambda keys: select(
-        Patient.id, Patient.version).where(Patient.id.in_(keys)))
+        Patient.id, Patient.version, Patient.assigned_mr_id).where(Patient.id.in_(keys)))
+    retained = mrs._bulk(db, (owner.assigned_mr_id for owner in context["owners"].values()), lambda keys: select(
+        MRDirectory.id, MRDirectory.name_ciphertext, MRDirectory.status, MRDirectory.deleted_at, MRDirectory.zoneId
+    ).where(MRDirectory.id.in_(keys)))
+    context["mrs"].update({key: SimpleNamespace(**dict(row._mapping), name=encrypted.read_name(row, "mr_directory"))
+                           for key, row in retained.items()})
+    context["zones"].update(mrs._bulk(db, (row.zoneId for row in retained.values()), lambda keys: select(
+        Zone.id, Zone.name, Zone.status, Zone.deleted_at).where(Zone.id.in_(keys))))
+    context["mrLabels"].update(mrs.account_labels(db, retained.keys()))
     authors = mrs._bulk(db, (key for row in rows for key in (row.created_by, row.updated_by)),
                        lambda keys: select(User.id, User.is_protected_system_admin).where(User.id.in_(keys)))
     context["labels"] = {key: "Super Admin" if user.is_protected_system_admin else "Backend user"
@@ -109,13 +121,21 @@ def projection(db, row, context=None):
         raise PatientError("Patient identity is missing. Refresh and repair explicitly.", 409, "patient_identity_missing")
     doctor = context["doctors"].get(row.doctorId)
     mr, zone, warnings = relationship(context, doctor)
+    # The identity's owner is authoritative, including intentionally unmapped
+    # Patients and legacy discrepancies. A missing Doctor grants nobody access.
+    mr = context["mrs"].get(owner.assigned_mr_id)
+    zone = context["zones"].get(mr.zoneId) if mr and not mr.deleted_at else None
+    if row.doctorId is None:
+        warnings = ["Unmapped: previous MR access retained. Remap before placing a Doctor-dependent order."]
+    if owner.assigned_mr_id and (not mr or mr.deleted_at or mr.status != "active"):
+        warnings.append("Saved MR is unavailable or inactive; ownership is retained, not reassigned.")
     return dict(**{key: getattr(row, key) for key in PatientFields.model_fields},
                 id=row.id, code=row.code, version=owner.version,
                 doctorName=doctor.name if doctor else "",
                 doctorNumber=doctor.doctorNumber if doctor else "",
-                mrUserId=context["mrLabels"].get(mr.id, "") if mr and not mr.deleted_at else "",
+                mrUserId=context["mrLabels"].get(owner.assigned_mr_id, ""),
                 doctorRegistrationNumber=doctor.registrationNumber if doctor else "",
-                mrId=mr.id if mr and not mr.deleted_at else None, mrName=mr.name if mr and not mr.deleted_at else "",
+                mrId=owner.assigned_mr_id, mrName=mr.name if mr else "",
                 zoneId=zone.id if zone and not zone.deleted_at else None, zoneName=zone.name if zone and not zone.deleted_at else "",
                 assignmentWarnings=warnings, createdBy=context["labels"].get(row.created_by, "Backend user"),
                 updatedBy=context["labels"].get(row.updated_by, "Backend user"),
@@ -130,15 +150,30 @@ def predicates(query="", status="all", zone_id="", mr_id=""):
         clauses.append(Directory.status == status)
     for key, value in (("mr_id", mr_id), ("zone_id", zone_id)):
         if value:
-            clauses.append(Directory.doctorId.in_(select(Doctor.id).where(
-                *doctors.predicates(retained_assignments=True, **{key: value}))))
+            live_mrs = select(MRDirectory.id).where(MRDirectory.deleted_at.is_(None))
+            if key == "mr_id":
+                condition = or_(Patient.assigned_mr_id.is_(None), Patient.assigned_mr_id.not_in(live_mrs)) if value == "missing" else Patient.assigned_mr_id == value
+            else:
+                usable = live_mrs.where(MRDirectory.zoneId.in_(select(Zone.id).where(Zone.deleted_at.is_(None))))
+                condition = or_(Patient.assigned_mr_id.is_(None), Patient.assigned_mr_id.not_in(usable)) if value == "missing" else Patient.assigned_mr_id.in_(usable.where(MRDirectory.zoneId == value))
+            owners = select(Patient.id).where(condition)
+            clauses.append(Directory.id.in_(owners))
     return clauses
 
 
-def listing(db, actor, query="", status="all", zone_id="", mr_id="", limit=10, offset=0, cursor=None):
+def listing(db, actor, query="", status="all", zone_id="", mr_id="", limit=10, offset=0, cursor=None,
+            *, doctor_id=None, mapping_state="all", mapping=False):
     def work():
-        authorize(db, actor, lock=False)
+        if mapping:
+            from app.services.patient_mapping import admin
+            admin(db, actor)
+        else:
+            authorize(db, actor, lock=False)
         clauses = predicates("", status, zone_id, mr_id)
+        if doctor_id:
+            clauses.append(Directory.doctorId == doctor_id)
+        if mapping_state != "all":
+            clauses.append(Directory.doctorId.is_(None) if mapping_state == "unmapped" else Directory.doctorId.is_not(None))
         meta = {}
         if query.strip():
             rows, meta = encrypted.scan(db, Directory, clauses, lambda row: encrypted.match(query, row.name, row.code),
@@ -191,6 +226,7 @@ def choices(db, actor, query="", limit=100, offset=0, include_saved=None, cursor
             mr, zone, warnings = relationship(context, row)
             items.append(dict(id=row.id, name=row.name, doctorNumber=row.doctorNumber, status=row.status,
                               usable=row.status == "active" and not warnings,
+                              mrId=mr.id if mr else None,
                               mrName=mr.name if mr and not mr.deleted_at else "",
                               zoneName=zone.name if zone and not zone.deleted_at else ""))
         db.commit()
@@ -297,6 +333,8 @@ def _insert(db, actor, body, code=None):
                     created_by=actor.user.id, updated_by=actor.user.id, created_at=now, updated_at=now)
     db.add(row)
     db.flush()
+    from app.services.patient_mapping import append
+    append(db, actor, row, owner, "initial")
     audit(db, actor, row, "create")
     return row
 
@@ -356,6 +394,9 @@ def mutate(db, actor, record_id, body, operation):
         if operation == "edit":
             doctor, mr, _ = assignment(db, body.doctorId, row)
             target = mr.id if mr else db.get(Patient, row.id).assigned_mr_id
+            if body.doctorId != row.doctorId and body.expected_mr_id != target:
+                raise PatientError("The selected Doctor's MR differs from your review. Reload current assignment and history before saving.",
+                                   409, "patient_stale")
         else:
             target = db.get(Patient, row.id).assigned_mr_id
         owner = lock_owner(db, row, target, operation == "edit" and body.doctorId != row.doctorId)
@@ -364,10 +405,10 @@ def mutate(db, actor, record_id, body, operation):
         if operation == "edit":
             validate_language(db, body, row)
             unique(db, body, except_id=row.id)
-            for key, value in body.model_dump(exclude={"expected_version"}).items():
+            from app.services.patient_mapping import change
+            change(db, current, row, owner, body.doctorId, target)
+            for key, value in body.model_dump(exclude={"expected_version", "expected_mr_id"}).items():
                 setattr(row, key, value)
-            if mr:
-                owner.assigned_mr_id = mr.id
         elif operation == "status":
             row.status = body.status
         elif operation == "delete":
@@ -386,7 +427,7 @@ def mutate(db, actor, record_id, body, operation):
     return transaction(db, work)
 
 
-def shift_doctors(db, actor, changes):
+def shift_doctors(db, actor, changes, reason=""):
     """Called inside Doctor transaction before assignment writes. Atomic with files."""
     ids = [row.id for row, _ in changes]
     rows = list(db.scalars(select(Directory).where(Directory.doctorId.in_(ids), Directory.deleted_at.is_(None)).order_by(Directory.id)))
@@ -404,7 +445,8 @@ def shift_doctors(db, actor, changes):
         if owner.assigned_mr_id != snapshots[row.id]:
             raise PatientError("Patient ownership changed. Doctor shift cancelled.", 409, "patient_stale")
         if owner.assigned_mr_id != targets[row.doctorId]:
-            owner.assigned_mr_id = targets[row.doctorId]
+            from app.services.patient_mapping import change
+            change(db, actor, row, owner, row.doctorId, targets[row.doctorId], reason=reason)
             owner.version += 1
             row.updated_at, row.updated_by = utcnow(), actor.user.id
             audit(db, actor, row, "assignment")

@@ -89,6 +89,8 @@ def parse(data, filename):
 
 
 def resolve_doctor(db, reference, registration):
+    if not reference and not registration:
+        invalid("Unmapped exports are read-only backups: select a current Doctor Registration Number before create-only import. Import never remaps saved Patients.")
     direct = None
     try:
         direct = db.get(Doctor, uuid.UUID(reference)) if reference else None

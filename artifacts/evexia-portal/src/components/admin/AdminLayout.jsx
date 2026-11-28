@@ -33,6 +33,7 @@ const MASTER_GROUPS = [
     { label: 'Doctor Master', href: '/admin/masters/doctors', testId: 'link-admin-doctors', Icon: Stethoscope, nested: true },
     { label: 'Doctor MR Mapping', href: '/admin/masters/doctor-mr-mapping', testId: 'link-admin-doctor-mr-mapping', Icon: Waypoints },
     { label: 'Patient Master', href: '/admin/masters/patients', testId: 'link-admin-patients', Icon: HeartPulse, nested: true },
+    { label: 'Doctor Patient Mapping', href: '/admin/masters/doctor-patient-mapping', testId: 'link-admin-doctor-patient-mapping', Icon: Waypoints },
   ] },
   { label: 'Products & Supply', links: [
     { label: 'Product Category', href: '/admin/masters/product-categories', testId: 'link-admin-product-categories', Icon: Boxes, nested: true },
@@ -113,7 +114,7 @@ export default function AdminLayout({ title, children }) {
   const visibleGroups = MASTER_GROUPS.map((group) => ({
     ...group,
     links: group.links.filter((link) => !staff || MASTER_CATALOGUE.some((master) =>
-      (link.href === `/admin/masters/${master.path}` || (master.key === 'doctor' && link.href === '/admin/masters/doctor-mr-mapping') || (master.key === 'language' && link.href === '/admin/languages')) && canViewMaster(user, master.key)))
+      (link.href === `/admin/masters/${master.path}` || (master.key === 'doctor' && link.href === '/admin/masters/doctor-mr-mapping') || (master.key === 'patient' && link.href === '/admin/masters/doctor-patient-mapping') || (master.key === 'language' && link.href === '/admin/languages')) && canViewMaster(user, master.key)))
       .filter((link) => !searching || link.label.toLocaleLowerCase().includes(query)),
   })).filter((group) => group.links.length > 0);
   const showMasters = staff ? visibleGroups.length > 0 : (!searching || showAllMasters || visibleGroups.length > 0);

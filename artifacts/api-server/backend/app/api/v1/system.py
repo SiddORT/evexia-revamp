@@ -34,6 +34,8 @@ def readiness(db: Session = Depends(get_db)):
         accepted = [[SCHEMA_REVISION]]
         if SCHEMA_REVISION == "0118_doctor_invitations":
             accepted.append(["0119_doctor_staged_merge"])
+        if SCHEMA_REVISION == "0118_patient_doctor_mapping":
+            accepted.append(["0119_patient_mapping_merge"])
         if SCHEMA_REVISION == "0116_achievement_history":
             accepted.append(["0117_history_staged_merge"])
         if SCHEMA_REVISION == "0114_free_kit_limits":
@@ -76,6 +78,10 @@ def readiness(db: Session = Depends(get_db)):
         # Catalogue-only successor inherits every predecessor readiness probe.
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
+        if revisions in (["0118_patient_doctor_mapping"], ["0119_patient_mapping_merge"]):
+            from app.services.patient_mapping import ready as patient_mapping_ready
+            patient_mapping_ready(db)
+            revisions = ["0119_doctor_staged_merge"] if revisions == ["0119_patient_mapping_merge"] else ["0118_doctor_invitations"]
         if revisions in (["0118_doctor_invitations"], ["0119_doctor_staged_merge"]):
             from app.services.doctor_accounts import ready as doctor_accounts_ready
             doctor_accounts_ready(db)

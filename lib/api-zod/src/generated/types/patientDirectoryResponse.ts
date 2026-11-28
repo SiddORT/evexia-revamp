@@ -33,7 +33,7 @@ export interface PatientDirectoryResponse {
   createdBy: string;
   dateOfBirth: Date;
   dialCountry?: PatientDirectoryResponseDialCountry;
-  doctorId: string;
+  doctorId: string | null;
   doctorName: string;
   doctorNumber: string;
   doctorRegistrationNumber: string;
