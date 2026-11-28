@@ -205,7 +205,7 @@ search?: string;
 offset?: number;
 /**
  * @minimum 1
- * @maximum 100
+ * @maximum 20000
  */
 limit?: number;
 };

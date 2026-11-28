@@ -138,11 +138,7 @@ export default function DashboardContent() {
                 <tbody>{data.mrDue.items.map((r, i) => <tr key={r.id}><td>{data.mrDue.offset + i + 1}</td><th scope="row">{r.name}</th><td>{money(r.due)}</td></tr>)}</tbody></table>
                 : <p className="dash-panel__empty" role="status">{data.mrDue.search ? 'No outstanding saved MR owners match this search.' : 'No outstanding dashboard Due in the configured scope.'}</p>}
           </div>
-          <div className="dash-filters__actions dash-report-message">
-            <button type="button" className="admin-button admin-button--secondary" disabled={busy || !data.mrDue.complete || !data.mrDue.offset} onClick={() => report.setOffset(Math.max(0, data.mrDue.offset - 25))}>Previous</button>
-            <button type="button" className="admin-button admin-button--secondary" disabled={busy || !data.mrDue.complete || data.mrDue.offset + 25 >= data.mrDue.total} onClick={() => report.setOffset(data.mrDue.offset + 25)}>Next</button>
-          </div>
-          <p className="dash-panel__foot">{data.mrDue.complete ? `${formatCount(data.mrDue.total)} matching owners. ` : ''}Showing {data.mrDue.search ? `saved search “${data.mrDue.search}”` : 'all saved MR names'}{busy ? ' from the previous snapshot while refreshing' : ''}. Aggregate scoped Due: {money(data.mrDue.aggregate)}. Search and paging never change this aggregate.</p>
+          <p className="dash-panel__foot">{data.mrDue.complete ? `${formatCount(data.mrDue.total)} matching owners. ` : ''}Showing {data.mrDue.search ? `saved search “${data.mrDue.search}”` : 'all saved MR names'}{busy ? ' from the previous snapshot while refreshing' : ''}. Aggregate scoped Due: {money(data.mrDue.aggregate)}. Search never changes this aggregate.</p>
         </section>
         <section className="admin-panel dash-panel dash-panel--dose" aria-labelledby="dash-dose">
           <header className="dash-panel__head"><h2 id="dash-dose">Saved Immunotherapy dosage evidence</h2><small>Orders, not suborders or administrations</small></header>

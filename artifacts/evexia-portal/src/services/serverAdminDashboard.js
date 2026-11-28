@@ -33,7 +33,10 @@ function card(value, label) {
 }
 
 export async function getAdminDashboard({ filters, search = '', offset = 0, signal }) {
-  const params = { search, offset, limit: 25 };
+  // Financial evidence is already bounded to 20,000 orders/owners. Retrieve the
+  // complete outstanding list in that same snapshot rather than mix pages.
+  const limit = 20000;
+  const params = { search, offset, limit };
   for (const [from, to] of [['fy', 'start_year'], ['mr', 'mr_id'], ['zone', 'zone_id'], ['type', 'kind'], ['status', 'status']]) {
     if (filters[from]) params[to] = filters[from];
   }
@@ -81,8 +84,8 @@ export async function getAdminDashboard({ filters, search = '', offset = 0, sign
       || dose.primary + dose.booster + dose.unclassified + dose.unavailable !== data.orders.byType[0].count
       || dose.complete !== (dose.unavailable === 0)) fail();
   const due = data.mrDue;
-  if (due.offset !== offset || due.limit !== 25 || due.search !== search || !sameAmount(due.aggregate, data.totals.dueAmount)
-      || (due.complete ? !count(due.total) || due.total > 20000 || due.items.length !== Math.min(25, Math.max(0, due.total - offset))
+  if (due.offset !== offset || due.limit !== limit || due.search !== search || !sameAmount(due.aggregate, data.totals.dueAmount)
+      || (due.complete ? !count(due.total) || due.total > 20000 || due.items.length !== Math.min(limit, Math.max(0, due.total - offset))
         : due.total !== null || due.items.length !== 0)) fail();
   const seen = new Set();
   due.items.forEach((row, i) => {

@@ -18,7 +18,7 @@ def report(response: Response, start_year: int | None = Query(None, ge=1, le=999
            mr_id: UUID | None = None, zone_id: UUID | None = None,
            kind: AdminDashboardKind | None = None, status: AdminDashboardStatus | None = None,
            search: str = Query("", max_length=100), offset: int = Query(0, ge=0, le=20000),
-           limit: int = Query(25, ge=1, le=100),
+           limit: int = Query(25, ge=1, le=20000),
            db: Session = Depends(dashboard_database), actor=Depends(current_identity)):
     # Snapshot dependency intentionally precedes authentication queries on the
     # same cached DB session. Service revalidates protected identity under locks.

@@ -11,15 +11,14 @@ export default function useAdminDashboard() {
   const [draft, setDraft] = useState(INITIAL_FILTERS);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
-  const [offset, setOffset] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(true);
   const scopeKey = JSON.stringify([owner, applied]);
-  const key = JSON.stringify([owner, applied, search, offset]);
+  const key = JSON.stringify([owner, applied, search]);
   useEffect(() => {
-    const timer = setTimeout(() => { setOffset(0); setSearch(query.trim()); }, 300);
+    const timer = setTimeout(() => { setSearch(query.trim()); }, 300);
     return () => clearTimeout(timer);
   }, [query]);
   useEffect(() => {
@@ -27,7 +26,7 @@ export default function useAdminDashboard() {
     let active = true;
     setError(null); setBusy(true);
     if (session.status !== 'authenticated') return () => controller.abort();
-    getAdminDashboard({ filters: applied, search, offset, signal: controller.signal }).then((data) => {
+    getAdminDashboard({ filters: applied, search, signal: controller.signal }).then((data) => {
       if (active && sessionEpoch() === epoch) setResult({ scopeKey, data });
     }).catch((e) => {
       if (active && !controller.signal.aborted && sessionEpoch() === epoch) {
@@ -38,11 +37,11 @@ export default function useAdminDashboard() {
     return () => { active = false; controller.abort(); };
   }, [key, refresh]);
   const reset = () => {
-    setApplied(INITIAL_FILTERS); setDraft(INITIAL_FILTERS); setQuery(''); setSearch(''); setOffset(0);
+    setApplied(INITIAL_FILTERS); setDraft(INITIAL_FILTERS); setQuery(''); setSearch('');
     setRefresh((n) => n + 1);
   };
-  return { draft, setDraft, applied, apply: () => { setOffset(0); setApplied({ ...draft }); },
-    reset, query, setQuery, offset, setOffset, busy, error,
+  return { draft, setDraft, applied, apply: () => { setApplied({ ...draft }); },
+    reset, query, setQuery, busy, error,
     data: result?.scopeKey === scopeKey ? result.data : null,
     reload: () => setRefresh((n) => n + 1), owner };
 }

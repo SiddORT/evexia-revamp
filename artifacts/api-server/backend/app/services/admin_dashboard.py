@@ -17,6 +17,7 @@ from app.services.mr_dashboard_financials import EVIDENCE_ERRORS
 from app.services.shipments import SOURCES
 
 SCOPE = [
+    "Orders linked to deleted MRs, Doctors or master Patients are excluded from all dashboard counts and financial values. Multi-patient orders are excluded in full if any linked master Patient is deleted; saved orders and payments are unchanged.",
     "Zone uses the saved MR owner's CURRENT saved assignments, including legacy multi-Zone assignments. Moving an MR changes historical Zone reporting. Missing attribution remains in All Zones only.",
     "Operational counts and achievement use saved order dates and saved MR ownership; Drafts are excluded.",
     "Sales are the configured Kits + SPT subtotal only. Kits use order dates; SPT verified allocations use original payment dates, including payments on older orders.",
@@ -153,7 +154,7 @@ def options(db, actor, resource, query="", cursor=None, limit=50):
         else:
             import uuid
             model = MRDirectory if resource == "mrs" else Zone
-            statement = select(model).order_by(model.id)
+            statement = select(model).where(model.deleted_at.is_(None)).order_by(model.id)
             if cursor:
                 try:
                     statement = statement.where(model.id > uuid.UUID(cursor))
@@ -168,7 +169,7 @@ def options(db, actor, resource, query="", cursor=None, limit=50):
                     last = row.id
                     name = read_name(row, "mr_directory") if resource == "mrs" else row.name
                     if query.strip().casefold() in name.casefold():
-                        items.append(dict(value=str(row.id), label=name + (" (deleted)" if row.deleted_at else "")))
+                        items.append(dict(value=str(row.id), label=name))
                     if len(items) == limit:
                         break
             next_cursor = str(last) if last and (len(rows) > 500 or last != rows[-1].id) else None
