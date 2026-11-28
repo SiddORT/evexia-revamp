@@ -63,6 +63,21 @@ def achievement_amount(kind, saved):
     return saved_total(kind, saved)
 
 
+def achievement_summary(year, period, target_row, target_state, history, known, unavailable, total):
+    """Internal aggregate projection, independent of actor/record access."""
+    target = (target_row.annual_target if period == "all" else getattr(target_row, period.lower())) \
+        if target_state == "active" else None
+    start, end = bounds(year, period)
+    components = achievement_history.components(history, period, known)
+    combined = Decimal(components["knownSales"])
+    return dict(period=period, dateFrom=start.isoformat(), dateTo=end.isoformat(),
+                targetState=target_state, target=fmt(target) if target is not None else None,
+                **components, complete=unavailable == 0, unavailableOrders=unavailable, total=total,
+                remaining=fmt(max(ZERO, target - combined))
+                if unavailable == 0 and target is not None else None,
+                percentage=percentage(combined, target) if unavailable == 0 else None)
+
+
 def transaction(db, actor, work):
     try:
         # Reuse order identity/graph checks and the shared financial/lifecycle lock.

@@ -203,7 +203,9 @@ def main() -> None:
                     or (args.scope == "free-kits" and path.startswith("/v1/admin/kits-orders/") and
                         (path.endswith("/free-kit-settings") or path.endswith("/free-kit-preview") or path.endswith("/mark-free-kit")))
                     or (args.scope == "mr-dashboard" and path in (
-                        "/v1/mr/sales-achievement/dashboard", "/v1/mr/sales-achievement/doctor-payments"))
+                        "/v1/mr/sales-achievement/dashboard", "/v1/mr/sales-achievement/doctor-payments",
+                        "/v1/mr/sales-achievement/direct-reports",
+                        "/v1/mr/sales-achievement/direct-reports/availability"))
                     or (args.scope == "combination-groups" and path in (
                         "/v1/admin/pricing-rules/combinations/groups",
                         "/v1/admin/pricing-rules/combinations/groups/{category_id}/{dosage}"))

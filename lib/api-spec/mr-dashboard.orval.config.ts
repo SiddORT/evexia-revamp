@@ -6,7 +6,8 @@ import path from "node:path";
 
 const root = path.resolve(__dirname, "../..");
 const contract = JSON.parse(fs.readFileSync(path.join(__dirname, "openapi.yaml"), "utf8"));
-const routes = ["/v1/mr/sales-achievement/dashboard", "/v1/mr/sales-achievement/doctor-payments"];
+const routes = ["/v1/mr/sales-achievement/dashboard", "/v1/mr/sales-achievement/doctor-payments",
+  "/v1/mr/sales-achievement/direct-reports", "/v1/mr/sales-achievement/direct-reports/availability"];
 const schemas: Record<string, unknown> = {};
 function collect(value: unknown) {
   if (Array.isArray(value)) return value.forEach(collect);

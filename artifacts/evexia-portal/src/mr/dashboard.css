@@ -275,3 +275,21 @@
   .mrd-pay__table .num { text-align: left; }
 }
 @media (max-width: 340px) { .mrd-pay__table tr { grid-template-columns: minmax(0, 1fr); } }
+
+/* Reporting MRs */
+.mrd-tabs--reports { flex-wrap: wrap; }
+.mrd-tabs--reports button { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.mrr-defs li { background: var(--admin-state-row); color: var(--admin-text-soft); font-weight: 400; overflow-wrap: anywhere; }
+.mrr-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.mrr-row { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--admin-border); min-width: 0; }
+.mrr-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.mrr-who > * { min-width: 0; overflow-wrap: anywhere; }
+.mrr-who small { font-size: 12px; color: var(--admin-text-soft); }
+.mrr-dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr)); gap: 8px 14px; line-height: 1.5; }
+.mrr-dl > div { min-width: 0; }
+.mrr-dl dt { font-size: 12px; font-weight: 700; color: var(--admin-text-soft); }
+.mrr-dl dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mrr-dl dd small { display: block; font-size: 12px; font-weight: 400; color: var(--admin-text-soft); }
+.mrr-state { margin: 0; font-size: 13px; color: var(--admin-text-soft); overflow-wrap: anywhere; }
+.mrr-state--warn { color: var(--admin-danger); font-weight: 700; }
+@media (max-width: 400px) { .mrr-dl { grid-template-columns: minmax(0, 1fr); } }

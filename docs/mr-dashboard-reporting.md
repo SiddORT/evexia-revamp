@@ -1,5 +1,9 @@
 # Free KIT financial boundary
 
+The separate direct-report **MR** tab retains this boundary. See
+[Reporting MR dashboard summary](mr-direct-report-summary.md) for its narrow
+read-only scope, independent Sales/Achievement formulas and inspection evidence.
+
 Explicit **Free kit** orders remain in operational totals/statuses and are
 labelled in recent orders. They add nothing to financial cards, achievement,
 pending-pricing counts, debt or completeness failures. Normal KIT financial

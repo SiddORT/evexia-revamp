@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { ArrowRight, BadgeIndianRupee, ChevronDown, CircleSlash, ClipboardList, Clock3, FilePlus2, Loader, PackageCheck, Receipt, RefreshCw, SlidersHorizontal, Stethoscope, Target, Truck, Undo2, UserRound, Wallet, Scale } from 'lucide-react';
 import { useAdminSession } from '../auth/AdminBoundary.jsx';
@@ -14,13 +14,15 @@ import FinancialRestrictions, { RestrictionSummary } from './FinancialRestrictio
 import DoctorPayments from './DoctorPayments.jsx';
 import DashboardCountCard, { DirectoryCard, FinancialCard, KIND_LABELS } from './DashboardCountCard.jsx';
 import { MonthlyAchievement, QuarterComparison, TypeDistribution } from './DashboardCharts.jsx';
+import ReportingMRs from './ReportingMRs.jsx';
+import { useReportingAvailability } from './useReportingMRs.js';
 import './dashboard.css';
 
 const PERIODS = [['all', 'Full year'], ['Q1', 'Q1'], ['Q2', 'Q2'], ['Q3', 'Q3'], ['Q4', 'Q4']];
 const STATUSES = [['Pending', Clock3, 'status'], ['In process', Loader, 'status'], ['Shipped', Truck, 'status'], ['Delivered', PackageCheck, 'status'], ['Rejected', CircleSlash, 'alert'], ['Returned', Undo2, 'alert']];
 const ORDER_LINKS = { IT: '/mr/orders/immunotherapy', Kit: '/mr/orders/kits-consumables', SPT: '/mr/orders/spt', Lupin: '/mr/orders/lupin' };
 const STATE_NOTICE = { missing: 'No saved target', inactive: 'Target inactive', deleted: 'Target deleted' };
-const TABS = [['overview', 'Overview'], ['payments', 'Doctor payments'], ['performance', 'Performance']];
+const BASE_TABS = [['overview', 'Overview'], ['payments', 'Doctor payments'], ['performance', 'Performance']];
 const slug = (s) => s.toLowerCase().replace(/\s+/g, '-');
 const over100 = (p) => p != null && BigInt(p.replace('.', '')) > 10000n;
 // Decorative width only: clamped to [0,100]; text keeps the exact signed value.
@@ -93,6 +95,16 @@ export default function Dashboard() {
   const years = useSalesYears(yearOffset);
   const restrictions = useFinancialRestrictions(tick);
   const payments = useDoctorPayments(tick);
+  const availability = useReportingAvailability(tick);
+  const TABS = availability.data?.available ? [...BASE_TABS, ['reports', 'MR']] : BASE_TABS;
+  const tabGone = !TABS.some(([v]) => v === tab);
+  useEffect(() => {
+    if (!tabGone) return;
+    const lost = !document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected;
+    setTab('overview');
+    if (lost) requestAnimationFrame(() => tabRefs.current.overview?.focus());
+  }, [tabGone]);
+  const current = tabGone ? 'overview' : tab;
   const data = report.data;
   const id = mrDisplayIdentity(user);
   const selectedYear = year ?? data?.startYear ?? years.data?.currentYear;
@@ -100,18 +112,18 @@ export default function Dashboard() {
   const fy = selectedYear ? `FY ${selectedYear}–${String(selectedYear + 1).slice(-2)}` : 'Current FY';
   const range = selectedYear ? fiscalBounds(selectedYear, period) : null;
   const periodLabel = `${period === 'all' ? 'Full year' : period}${range ? ` · ${date(range[0])} – ${date(range[1])}` : ''}`;
-  const refresh = () => { report.refresh(); years.refresh(); setTick((n) => n + 1); };
+  const refresh = () => { report.refresh(); years.refresh(); availability.refresh(); setTick((n) => n + 1); };
   const scope = `Selected period · ${periodLabel}`;
 
   const select = (v, focus) => { setTab(v); if (focus) tabRefs.current[v]?.focus(); };
   const onTabKey = (e) => {
-    const i = TABS.findIndex(([v]) => v === tab);
+    const i = TABS.findIndex(([v]) => v === current);
     const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
     if (next == null) return;
     e.preventDefault();
     select(TABS[(next + TABS.length) % TABS.length][0], true);
   };
-  const panel = (v) => ({ role: 'tabpanel', tabIndex: 0, id: `mrd-panel-${v}`, 'aria-labelledby': `mrd-tab-${v}`, hidden: tab !== v, className: 'mrd-view', 'data-testid': `panel-tab-${v}` });
+  const panel = (v) => ({ role: 'tabpanel', tabIndex: 0, id: `mrd-panel-${v}`, 'aria-labelledby': `mrd-tab-${v}`, hidden: current !== v, className: 'mrd-view', 'data-testid': `panel-tab-${v}` });
 
   return <div className="mrd">
     <header className="mrd-head" aria-labelledby="mrw-greet">
@@ -147,13 +159,14 @@ export default function Dashboard() {
         </div>}
       </div>
       {years.error && <p className="mrw-notice mrd-head__full" role="alert">{years.error} <button type="button" className="mrd-link" onClick={years.refresh}>Retry years</button></p>}
-      <div className="mrd-tabs mrd-head__full" role="tablist" aria-label="Dashboard views" onKeyDown={onTabKey}>
+      <div className={`mrd-tabs mrd-head__full${availability.data?.available ? ' mrd-tabs--reports' : ''}`} role="tablist" aria-label="Dashboard views" onKeyDown={onTabKey}>
         {TABS.map(([v, l]) => <button key={v} ref={(el) => { tabRefs.current[v] = el; }} type="button" role="tab" id={`mrd-tab-${v}`}
-          aria-selected={tab === v} aria-controls={`mrd-panel-${v}`} tabIndex={tab === v ? 0 : -1}
+          aria-selected={current === v} aria-controls={`mrd-panel-${v}`} tabIndex={current === v ? 0 : -1}
           onClick={() => select(v)} data-testid={`tab-dashboard-${v}`}>{l}
           {v === 'payments' && restrictions.data?.total > 0 && <span className="mrd-tabs__badge" aria-label={`${restrictions.data.total} blocked`}>{restrictions.data.total}</span>}
         </button>)}
       </div>
+      {availability.error && <p className="mrw-notice mrd-head__full" role="alert" data-testid="status-reports-availability">Reporting MRs could not be checked. <button type="button" className="mrd-link" onClick={availability.refresh} data-testid="button-reports-availability-retry">Retry</button></p>}
     </header>
 
     <div {...panel('overview')}>
@@ -173,7 +186,7 @@ export default function Dashboard() {
         <section aria-labelledby="mrd-overview" className="mrd-group">
           <h2 id="mrd-overview" className="mrd-group__title">Orders and directory</h2>
           <div className="mrd-grid mrd-grid--live">
-            <DashboardCountCard active={tab === 'overview'} icon={ClipboardList} label="Total Orders" total={d.orders.total} byType={d.orders.byType} scope={scope} tone="primary" testId="card-total-orders" />
+            <DashboardCountCard active={current === 'overview'} icon={ClipboardList} label="Total Orders" total={d.orders.total} byType={d.orders.byType} scope={scope} tone="primary" testId="card-total-orders" />
             <DirectoryCard icon={Stethoscope} label="Assigned Doctors" value={d.directory.doctors} testId="card-total-doctors" />
             <DirectoryCard icon={UserRound} label="Assigned Patients" value={d.directory.patients} testId="card-total-patients" />
           </div>
@@ -182,7 +195,7 @@ export default function Dashboard() {
           <h2 id="mrd-status" className="mrd-group__title">Order status <small>{periodLabel}</small></h2>
           <div className="mrd-grid mrd-grid--status">
             {STATUSES.map(([s, Icon, tone]) => { const row = d.statuses.find((r) => r.label === s);
-              return <DashboardCountCard active={tab === 'overview'} key={s} icon={Icon} label={s} tone={tone} total={row.total} byType={row.byType} scope={scope} testId={`card-status-${slug(s)}`} />; })}
+              return <DashboardCountCard active={current === 'overview'} key={s} icon={Icon} label={s} tone={tone} total={row.total} byType={row.byType} scope={scope} testId={`card-status-${slug(s)}`} />; })}
           </div>
         </section>
         <div className="mrd-split">
@@ -230,5 +243,8 @@ export default function Dashboard() {
         </div>
       </>}</ReportGate>
     </div>
+    {TABS.some(([v]) => v === 'reports') && <div {...panel('reports')}>
+      <ReportingMRs year={selectedYear} period={period} refreshKey={tick} active={current === 'reports' && selectedYear != null} periodLabel={`${fy} · ${periodLabel}`} />
+    </div>}
   </div>;
 }

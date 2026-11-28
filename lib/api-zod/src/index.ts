@@ -134,3 +134,4 @@ export * from "./generated/types/orderIRNInput";
 export * as extractBulkSchemas from "./extract-bulk-generated/bulk";
 export * as mrEmailSchemas from "./mr-email-generated/email";
 export * as pricingControlsSchemas from "./pricing-controls-generated/controls";
+export * as mrDirectReportSchemas from "./mr-dashboard-generated/dashboard";

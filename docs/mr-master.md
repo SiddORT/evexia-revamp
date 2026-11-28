@@ -1,5 +1,9 @@
 # MR Master: identity, rollout and transfer contract
 
+Saved MR-to-MR reporting links authorize only the narrow dashboard summary
+described in [Reporting MR dashboard summary](mr-direct-report-summary.md).
+They do not authorize cross-MR workspaces/records or recursive hierarchy access.
+
 ## Current contact, credentials and reporting-manager contract
 
 Live MR and Doctor creates, full edits and imports require **at least one of

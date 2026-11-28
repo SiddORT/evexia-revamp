@@ -1,5 +1,8 @@
 # Live MR dashboard
 
+Direct-report MR tab scope, API boundaries and focused inspection evidence are
+documented in [Reporting MR dashboard summary](mr-direct-report-summary.md).
+
 ## Scope and deferred definitions
 
 The existing `/mr/home` route keeps the MR navigation shell, saved display

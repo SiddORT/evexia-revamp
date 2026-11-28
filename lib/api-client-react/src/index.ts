@@ -21,3 +21,5 @@ export type { MREmailCandidate, MREmailAvailability } from "./mr-email-generated
 export type { ImmExtractSelection, ImmExtractTarget, ImmExtractBulkWrite, ImmExtractBulkView } from "./extract-bulk-generated/bulk.schemas";
 // Dashboard endpoints and types are included in the canonical generated API.
 // Re-exporting their older split copy creates ambiguous exports and stale shapes.
+export { mrDirectReportAvailability, mrDirectReportPerformance } from "./mr-dashboard-generated/dashboard";
+export type { MRDirectReportAvailability, MRDirectReportPage, MRDirectReportPerformance, MrDirectReportPerformanceParams } from "./mr-dashboard-generated/dashboard.schemas";

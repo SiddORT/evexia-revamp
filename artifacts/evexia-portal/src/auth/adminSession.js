@@ -33,9 +33,10 @@ function publish(next) {
 export const getSession = () => state;
 export const subscribeSession = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
 
-// Read-only MR-self reporting. No Admin target permissions or MR selector.
+// Read-only MR reporting. Direct reports are server-derived aggregates only;
+// these exact paths never accept a workspace selector or write method.
 export async function mrSalesRequest(path = '', { params = {}, signal } = {}) {
-  if (!['', '/years', '/dashboard', '/doctor-payments'].includes(path)) throw new SessionError('Unsupported sales report.');
+  if (!['', '/years', '/dashboard', '/doctor-payments', '/direct-reports', '/direct-reports/availability'].includes(path)) throw new SessionError('Unsupported sales report.');
   const epoch = generation;
   const scope = contactReadScope();
   const check = () => {
@@ -67,6 +68,8 @@ export async function mrSalesRequest(path = '', { params = {}, signal } = {}) {
       : response.status === 403 ? 'Sales achievement requires your active saved MR identity.'
       : data?.error?.code === 'mr_sales_limit' ? 'This period exceeds the safe 20,000-order reporting limit. Select a quarter. No partial achievement is shown.'
       : data?.error?.code === 'mr_dashboard_limit' ? 'Full-year achievement exceeds the safe 20,000-order limit. Use Targets for a shorter period. No partial dashboard is shown.'
+      : data?.error?.code === 'mr_reports_limit' ? 'This reporting page exceeds the safe read limit. Select a quarter; no partial totals are shown.'
+      : path.startsWith('/direct-reports') ? 'Reporting MRs are unavailable. Refresh or retry; no estimates are shown.'
       : path === '/dashboard' ? 'Dashboard is unavailable. Refresh or retry; failures are not shown as zero.'
       : 'Sales achievement is unavailable. Refresh or retry; no estimates are shown.', response.status);
   }

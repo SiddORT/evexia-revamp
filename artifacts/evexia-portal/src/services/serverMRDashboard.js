@@ -24,7 +24,7 @@ function validateCard(card, label) {
   if (total !== BigInt(card.total)) fail();
 }
 
-function validateAchievement(row, year, period) {
+export function validateAchievement(row, year, period) {
   const dates = fiscalBounds(year, period);
   if (!row || row.period !== period || row.dateFrom !== dates[0] || row.dateTo !== dates[1]
     || !['active', 'missing', 'inactive', 'deleted'].includes(row.targetState)
