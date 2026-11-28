@@ -14,7 +14,7 @@ class LoginRequest(StrictModel):
     password: str = Field(min_length=1, max_length=128)
     remember_me: bool = False
     # Portal selection constrains issuance; it never grants a role or permission.
-    identity_kind: Literal["admin", "mr"] | None = None
+    identity_kind: Literal["admin", "mr", "doctor"] | None = None
 
     @field_validator("identifier")
     @classmethod
@@ -51,17 +51,19 @@ class RecoveryResponse(BaseModel):
 
 class ResetPasswordResponse(BaseModel):
     message: str
-    identity_kind: Literal["admin", "mr"]
+    identity_kind: Literal["admin", "mr", "doctor"]
 
 
 class CurrentUser(BaseModel):
     id: uuid.UUID
     email: EmailStr | None
     username: str | None
-    system_role: Literal["super_admin", "mr"] | None
+    system_role: Literal["super_admin", "mr", "doctor"] | None
     mr_id: uuid.UUID | None = None
+    doctor_id: uuid.UUID | None = None
+    doctor_number: str | None = None
     permissions: list[str]
-    identity_kind: Literal["super_admin", "mr", "staff"]
+    identity_kind: Literal["super_admin", "mr", "staff", "doctor"]
     display_name: str | None = None
     staff_name: str | None = None
     staff_designation: str | None = None

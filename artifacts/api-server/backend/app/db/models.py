@@ -22,7 +22,7 @@ class Timestamps:
 class User(Timestamps, Base):
     __tablename__ = "users"
     __table_args__ = (
-        CheckConstraint("system_role IS NULL OR system_role IN ('super_admin', 'mr')", name="ck_users_system_role"),
+        CheckConstraint("system_role IS NULL OR system_role IN ('super_admin', 'mr', 'doctor')", name="ck_users_system_role"),
         CheckConstraint("identity_version >= 0", name="ck_users_identity_version"),
         CheckConstraint("(email IS NULL) = (email_index IS NULL) AND (email IS NULL OR email LIKE 'v1:%') "
                         "AND (email_index IS NULL OR email_index ~ '^[0-9a-f]{64}$')",

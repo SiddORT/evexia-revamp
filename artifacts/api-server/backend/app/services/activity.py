@@ -9,14 +9,20 @@ from sqlalchemy.dialects.postgresql import insert
 from app.core.security import utcnow
 from app.db.models import AuditEvent
 from app.repositories import sessions
-from app.services.auth import _effective_session
+from app.services.auth import _effective_session, revalidate_identity
 
 
 def record_activity(db, identity, batch, request_id):
+    identity = revalidate_identity(db, identity, lock=True)
+    if identity.role not in ("super_admin", "doctor"):
+        raise HTTPException(403, "Activity reporting is not available.")
+    if identity.role == "doctor" and any(
+            item.action != "page_view" or item.resource != "doctor_portal" for item in batch.events):
+        raise HTTPException(403, "Doctors may report only portal page visits; preview actions are not server actions.")
     # Serialize with logout/security changes using the established lock order.
     user = sessions.lock_user(db, identity.user.id)
     session = sessions.get_session(db, identity.session_id, lock=True)
-    if (not user or not user.is_active or user.system_role != "super_admin"
+    if (not user or not user.is_active or user.system_role not in ("super_admin", "doctor")
             or not _effective_session(db, session, user, request_id)):
         db.rollback()
         raise HTTPException(401, "Authentication required")

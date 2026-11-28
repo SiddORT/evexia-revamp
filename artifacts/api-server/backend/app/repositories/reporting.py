@@ -4,6 +4,7 @@ import re
 from app.db.models import AuditEvent, AuthSession, MRProfile, User
 from app.db.staff_models import StaffProfile
 from app.db.role_models import CustomRole
+from app.db.doctor_models import DoctorAccount, DoctorDirectory
 from app.repositories.report_labels import BROWSER_ACTIONS, RESOURCE_NAMES
 from app.repositories.sessions import revocation_reason_projection
 from app.services.account_crypto import read, matching_user_ids
@@ -21,9 +22,16 @@ def eligible():
         or_(StaffProfile.custom_role_id.is_(None), exists(select(CustomRole.id).where(
             CustomRole.id == StaffProfile.custom_role_id))),
     ))
+    doctor = exists(select(DoctorAccount.doctor_id).join(
+        DoctorDirectory, DoctorDirectory.id == DoctorAccount.doctor_id
+    ).where(DoctorAccount.user_id == User.id, DoctorDirectory.status == "active",
+            DoctorDirectory.deleted_at.is_(None)))
     return and_(User.is_active.is_(True), or_(
         and_(User.system_role == "super_admin", User.is_protected_system_admin.is_(True)),
         and_(User.system_role == "mr", User.is_protected_system_admin.is_(False), mr),
+        and_(User.system_role == "doctor", User.is_protected_system_admin.is_(False),
+             User.email_index.is_not(None), User.username_index.is_(None),
+             User.password_setup_required.is_(False), doctor),
         and_(User.system_role.is_(None), User.email_index.is_(None), User.username_index.is_not(None),
              User.is_protected_system_admin.is_(False), staff),
     ))
@@ -125,7 +133,7 @@ def filtered(query, user_column, date_column, user_id, start, end):
     return query.order_by(date_column.desc())
 
 
-def sessions(db, now, current_id, limit, offset, user_id, start, end, q="", state=None):
+def sessions(db, now, current_id, limit, offset, user_id, start, end, q="", state=None, account_kind=None):
     query = filtered(session_query(now), AuthSession.user_id, AuthSession.created_at,
                      user_id, start, end).order_by(AuthSession.id.desc())
     if q:
@@ -136,6 +144,8 @@ def sessions(db, now, current_id, limit, offset, user_id, start, end, q="", stat
         ))
     if state:
         query = query.where(effective_state(now) == state)
+    if account_kind:
+        query = query.where(User.system_role == account_kind)
     return bounded_page(db, query, limit, offset, lambda row: public_session(row, current_id))
 
 
@@ -238,17 +248,19 @@ def event_candidates(q, count, user_id, start, end, actor_ids=()):
         for branch in (raw, friendly, actors, unknown)
     ]
     return union(*branches).subquery()
-def events(db, limit, offset, user_id, start, end, q=""):
+def events(db, limit, offset, user_id, start, end, q="", account_kind=None):
     query = select(
         AuditEvent.id, AuditEvent.actor_id, AuditEvent.action, AuditEvent.outcome,
         AuditEvent.reason, AuditEvent.resource_type, AuditEvent.resource_id,
         AuditEvent.session_id, AuditEvent.request_id, AuditEvent.created_at, *user_columns(),
     ).select_from(AuditEvent).outerjoin(User, User.id == AuditEvent.actor_id)
     query = filtered(query, AuditEvent.actor_id, AuditEvent.created_at, user_id, start, end)
+    if account_kind:
+        query = query.where(User.system_role == account_kind)
     actor_ids = matching_user_ids(db, q) if q else []
     # No extractable trigrams: retain the ordered original path rather than
     # walking an entire GIN index for punctuation or very short searches.
-    if q and (re.search(r"[A-Za-z0-9]{3}", q) or impossible_raw_search(q)):
+    if q and not account_kind and (re.search(r"[A-Za-z0-9]{3}", q) or impossible_raw_search(q)):
         candidates = event_candidates(q, offset + limit + 1, user_id, start, end, actor_ids)
         query = query.join(candidates, candidates.c.id == AuditEvent.id)
     elif q:

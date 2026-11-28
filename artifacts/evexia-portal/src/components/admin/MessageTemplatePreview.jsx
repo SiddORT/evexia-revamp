@@ -7,9 +7,9 @@ const tok = (t) => `{{${t}}}`;
 export default function MessageTemplatePreview({ channel, content, eventKey = null, idPrefix = 'mtp' }) {
   const [mode, setMode] = useState('tokens');
   const [values, setValues] = useState({ ...SAMPLE_VALUES,
-    portal_name: eventKey === 'mr_invitation' ? 'MR portal (fictional)' : 'Admin workspace (fictional)',
-    login_id: eventKey === 'mr_invitation' ? 'mr.fictional' : 'staff.fictional',
-    recipient_name: eventKey === 'mr_invitation' ? 'Fictional MR Member' : 'Fictional Staff Member' });
+    portal_name: eventKey === 'doctor_invitation' ? 'Doctor portal (fictional)' : eventKey === 'mr_invitation' ? 'MR portal (fictional)' : 'Admin workspace (fictional)',
+    login_id: eventKey === 'doctor_invitation' ? 'doctor@example.invalid' : eventKey === 'mr_invitation' ? 'mr.fictional' : 'staff.fictional',
+    recipient_name: eventKey === 'doctor_invitation' ? 'Fictional Doctor' : eventKey === 'mr_invitation' ? 'Fictional MR Member' : 'Fictional Staff Member' });
   const email = channel === 'email';
   const variables = emailVariables(eventKey);
   const c = content || {};

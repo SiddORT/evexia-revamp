@@ -1,5 +1,11 @@
 """Explicit UI label aliases for safe activity reporting search."""
 BROWSER_ACTIONS = {
+    "account_invitation": "Account invitation requested",
+    "invitation_password_setup": "Invitation password set",
+    "email_password_setup": "Email invitation setup completed",
+    "login_success": "Signed in", "logout": "Logged out", "session_created": "Session started",
+    "session_refreshed": "Session refreshed", "session_expired": "Session expired",
+    "session_revoked": "Session ended",
     "opening_stock_created": "Opening stock recorded",
     "opening_stock_imported": "Opening stock imported",
     "opening_stock_corrected": "Opening stock corrected",
@@ -34,6 +40,7 @@ BROWSER_ACTIONS = {
     "browser_settings_changed": "Settings changed",
 }
 RESOURCE_NAMES = {
+    "doctor_portal": "Doctor portal",
     "opening_stock": "Opening Stock",
     "product": "Product Master", "product_assembly": "Product Assembly", "inventory_movement": "Move Stocks",
     "dashboard": "Dashboard", "zone": "Zone Master", "language": "Language Master", "courier_partner": "Courier Partner",

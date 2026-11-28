@@ -353,6 +353,10 @@ def mutate(db, actor, record_id, body, operation):
             if body.mrId != row.mrId:
                 doctor_mapping.transfer(db, current, [row], body.mrId, body.assignmentReason, require_reason=False)
             for key, value in edited.model_dump(exclude={"daysLimit", "expected_version", "assignmentReason", "expected_area_version", "areaReason", "areaId"}).items():
+                # Preserve the email envelope when contact is unchanged. A real
+                # email rewrite intentionally invalidates Doctor credentials.
+                if key == "email" and value == row.email:
+                    continue
                 setattr(row, key, value)
         elif operation == "status":
             row.status = body.status

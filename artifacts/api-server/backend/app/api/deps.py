@@ -25,6 +25,7 @@ PERMISSION_ROLES = {
 
 
 def current_identity(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
@@ -34,7 +35,15 @@ def current_identity(
         db.commit()
         raise HTTPException(status_code=401, detail="Authentication required", headers={"WWW-Authenticate": "Bearer"})
     try:
-        return identity_from_token(db, credentials.credentials, settings)
+        identity = identity_from_token(db, credentials.credentials, settings)
+        # Doctor login introduces no business API access, even where a legacy
+        # handler used only current_identity rather than a permission dependency.
+        if identity.role == "doctor" and (request.method, request.url.path) not in {
+            ("GET", "/api/v1/auth/me"), ("GET", "/api/v1/auth/session"),
+            ("POST", "/api/v1/admin/reporting/activity"),
+        }:
+            raise HTTPException(403, "Doctor access is limited to the authenticated portal shell.")
+        return identity
     except AuthError as exc:
         headers = {"WWW-Authenticate": "Bearer", "Cache-Control": "no-store"}
         if isinstance(exc, SessionReplaced):

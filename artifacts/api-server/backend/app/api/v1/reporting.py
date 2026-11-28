@@ -39,11 +39,19 @@ def email_logs(body: EmailLogFilters, identity: Admin, db: Database, response: R
 
 @router.post("/invitations/{kind}/{record_id}", response_model=InvitationResult,
              operation_id="inviteAccount", dependencies=[Depends(require_cookie_origin)])
-def invite_account(kind: Literal["staff", "mr"], record_id: uuid.UUID, body: InvitationRequest,
+def invite_account(kind: Literal["staff", "mr", "doctor"], record_id: uuid.UUID, body: InvitationRequest,
                    identity: Admin, db: Database, response: Response,
                    settings: Settings = Depends(get_settings)):
     response.headers["Cache-Control"] = "no-store"
-    return invitations.invite(db, identity, settings, kind, record_id, body.expected_version)
+    from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+    try:
+        return invitations.invite(db, identity, settings, kind, record_id, body.expected_version)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Saved account ownership conflicts with this invitation. Refresh the record and check Email Logs before sending again.") from None
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(503, "Invitation outcome could not be confirmed. Check Email Logs before explicitly sending again.") from None
 
 
 @router.post("/downloads/initiate", response_model=DownloadEvidence, operation_id="recordDownloadInitiation",
@@ -56,7 +64,8 @@ def initiate_download(body: DownloadInitiation, db: Database,
 
 @router.post("/activity", status_code=204, operation_id="recordBrowserActivity",
              dependencies=[Depends(require_cookie_origin)])
-def activity(body: BrowserActivityBatch, request: Request, identity: Admin, db: Database):
+def activity(body: BrowserActivityBatch, request: Request, db: Database,
+             identity: Identity = Depends(current_identity)):
     """Bounded browser-reported metadata; actor/session are server-derived."""
     record_activity(db, identity, body, request.state.request_id)
     return Response(status_code=204, headers={"Cache-Control": "no-store"})
@@ -105,26 +114,28 @@ def users(identity: Admin, db: Database, pagination=Depends(page),
 @router.get("/sessions", response_model=SessionPage, operation_id="listReportingSessions")
 def sessions(identity: Admin, db: Database, pagination=Depends(page), selection=Depends(filters),
              q: str = Query("", max_length=100),
+             account_kind: Literal["doctor"] | None = None,
              state: Literal["ACTIVE", "EXPIRED", "REVOKED", "INVALIDATED"] | None = None):
     """Creation-time range [start,end), timezone required. Newest timestamp then ID descending."""
-    return reporting.sessions(db, utcnow(), identity.session_id, *pagination, *selection, q, state)
+    return reporting.sessions(db, utcnow(), identity.session_id, *pagination, *selection, q, state, account_kind)
 
 
 @router.get("/events", response_model=EventPage, operation_id="listReportingEvents")
 def events(identity: Admin, db: Database, pagination=Depends(page), selection=Depends(filters),
-           q: str = Query("", max_length=100)):
+           q: str = Query("", max_length=100), account_kind: Literal["doctor"] | None = None):
     """Occurrence-time range [start,end). All recorded categories; missing actors are retained."""
-    return reporting.events(db, *pagination, *selection, q)
+    return reporting.events(db, *pagination, *selection, q, account_kind)
 
 @router.get("/sessions/export", response_model=ReportExport, operation_id="exportReportingSessions")
 def export_sessions(identity: Admin, db: Database, selection=Depends(filters),
                     q: str = Query("", max_length=100),
+                    account_kind: Literal["doctor"] | None = None,
                     state: Literal["ACTIVE", "EXPIRED", "REVOKED", "INVALIDATED"] | None = None):
     """Fresh bounded snapshot; rejects overflow. No raw session or record identifiers."""
-    return report_exports.export_report(db, "sessions", utcnow(), identity.session_id, selection, q, state)
+    return report_exports.export_report(db, "sessions", utcnow(), identity.session_id, selection, q, state, account_kind)
 
 @router.get("/events/export", response_model=ReportExport, operation_id="exportReportingEvents")
 def export_events(identity: Admin, db: Database, selection=Depends(filters),
-                  q: str = Query("", max_length=100)):
+                  q: str = Query("", max_length=100), account_kind: Literal["doctor"] | None = None):
     """Fresh bounded snapshot of safe metadata, preserving observation provenance."""
-    return report_exports.export_report(db, "events", utcnow(), identity.session_id, selection, q)
+    return report_exports.export_report(db, "events", utcnow(), identity.session_id, selection, q, account_kind=account_kind)

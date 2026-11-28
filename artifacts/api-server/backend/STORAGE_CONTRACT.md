@@ -1,5 +1,35 @@
 # Communication configuration storage
 
+## Doctor invitation identity — prepared source only
+
+`0118_doctor_invitations` adds a one-to-one `doctor_accounts` ownership link to
+the existing encrypted User store, permits the Doctor-only system role and
+seeds one protected Doctor invitation template without provisioning any accounts.
+Only protected Super Admin's explicit saved-record invitation may create a link.
+Namespace conflicts, including unresolved Staff aliases, are rejected without
+identity adoption. No Doctor directory assignment, number, verification or
+business history is changed. Existing encrypted account/email-attempt fields
+and AAD/index domains are reused; historical encryption inventories are unchanged.
+
+Doctor email/status/deletion updates permanently invalidate affected links and
+sessions through version increments and recorded `identity_change` revocations.
+Email rewrites additionally require setup; ordinary unchanged-email edits retain
+the envelope. Authentication checks the actual linked active Doctor and current
+recipient on issuance/refresh/use. Doctors have no business permissions: common
+bearer authorization permits only self identity/current-session reads and
+bounded session-bound Doctor-portal page reports. Logout uses existing server
+sessions/cookies. Global logs remain protected Super Admin-only and retain
+Doctor history after inactivation/deletion.
+
+The former Doctor preview modules are unavailable behind the identity-only
+authenticated shell; there is no access to patient/order/clinical/financial
+records. This supersedes older blanket statements that Doctor login does not
+exist, not the separate business authorization boundaries. `0119` is only the
+optional staged-ancestry join. Neither migration was applied. No runtime checks,
+services, emails or activation were run. See
+`docs/doctor-invitations-and-sessions.md` for configuration, source-only evidence
+and required separately authorized operational verification.
+
 ## Language catalogue
 
 Language Master is protected singleton-only and outside assignable Staff

@@ -1,3 +1,15 @@
+# Doctor invitation assignment — prepared source only
+
+The library now has five protected required events and a 104-record bound.
+`doctor_invitation` is the new Doctor-only assignment at
+`e7e80000-0000-4000-8000-000000000005`; it joins the existing recovery, staff,
+MR and MR Immunotherapy placement events. It uses the existing invitation
+variables with a Doctor portal/email-login sample, saved default verified-TLS
+SMTP, and the existing encrypted attempt ledger. The forward migration inserts
+only the Doctor default and preserves every edited existing template/history.
+No real email was sent or activation performed. See
+[Doctor invitations and sessions](doctor-invitations-and-sessions.md).
+
 # Allergen expiry digest template
 
 The expiry migration seeds `inventory_expiry_templates.daily_admin`, a separate

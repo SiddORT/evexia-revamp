@@ -32,6 +32,8 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
+        if SCHEMA_REVISION == "0118_doctor_invitations":
+            accepted.append(["0119_doctor_staged_merge"])
         if SCHEMA_REVISION == "0116_achievement_history":
             accepted.append(["0117_history_staged_merge"])
         if SCHEMA_REVISION == "0114_free_kit_limits":
@@ -74,6 +76,12 @@ def readiness(db: Session = Depends(get_db)):
         # Catalogue-only successor inherits every predecessor readiness probe.
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
+        if revisions in (["0118_doctor_invitations"], ["0119_doctor_staged_merge"]):
+            from app.services.doctor_accounts import ready as doctor_accounts_ready
+            doctor_accounts_ready(db)
+            from app.services.email_templates import resolve_event
+            resolve_event(db, "doctor_invitation")
+            revisions = ["0117_history_staged_merge"] if revisions == ["0119_doctor_staged_merge"] else ["0116_achievement_history"]
         if revisions in (["0116_achievement_history"], ["0117_history_staged_merge"]):
             from app.services.achievement_history import ready as history_ready
             history_ready(db)

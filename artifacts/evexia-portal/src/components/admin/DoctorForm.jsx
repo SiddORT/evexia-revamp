@@ -42,7 +42,7 @@ const FIELD_INFO = {
   gstNumber: 'GST Number is required for GST invoices. For Indian addresses, enter a 15-character GSTIN.',
   pincode: 'A six-digit Indian PIN fills country, state and city when exactly one place matches. Multiple places require selection. District is used as city when no city is returned. Other countries use the geography catalogue.',
 };
-const PASSWORD_INFO = 'Passwords cannot be entered, generated, saved or exported. No doctor login is created.';
+const PASSWORD_INFO = 'Passwords cannot be entered, generated, saved or exported here. After saving, the protected Super Admin can use Invite to portal in Doctor Master. The Doctor sets their own password using a one-use email link. Editing the saved email ends existing Doctor credentials and requires a new invitation.';
 
 function initialValues(doctor) {
   return Object.fromEntries(FIELDS.map((key) => [

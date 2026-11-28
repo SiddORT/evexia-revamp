@@ -23,6 +23,7 @@ class EmailLogFilters(BaseModel):
     start: datetime | None = None
     end: datetime | None = None
     purpose: Purpose | None = None
+    portal: Literal["admin", "mr", "doctor"] | None = None
     status: MailStatus | None = None
     recipient: str = Field(default="", max_length=320)
     limit: int = Field(default=20, ge=1, le=100)
@@ -32,9 +33,10 @@ class EmailLogFilters(BaseModel):
 class EmailLogRecord(BaseModel):
     id: UUID
     created_at: datetime
+    updated_at: datetime
     recipient: str | None
     purpose: Purpose
-    portal: Literal["admin", "mr"]
+    portal: Literal["admin", "mr", "doctor"]
     template_id: UUID | None
     template_version: int | None
     origin: str

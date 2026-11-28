@@ -1,4 +1,13 @@
-# Staff and MR email invitations
+# Staff, MR and Doctor email invitations
+
+Doctor onboarding is now prepared through the same invitation, template,
+encrypted attempt ledger and authentication/session systems. Only explicit
+protected Super Admin action can provision a Doctor-only account; no directory
+create/import/page-load bulk onboarding is enabled. Doctor links use
+`portal=doctor`, the separate `doctor_invitation` template and the existing
+15-minute single-use set-password flow. See
+[Doctor invitations and sessions](doctor-invitations-and-sessions.md) for its
+unapplied migrations, unavailable business modules and unverified runtime status.
 
 ## Eligibility and credentials
 
@@ -32,7 +41,7 @@ change its password, or revoke its sessions before successful acceptance.
 ## Set-password links
 
 The server owns the HTTPS recovery origin/path from `PASSWORD_RECOVERY_URL`.
-Invitation links add only `invitation=1&portal=admin|mr` outside the fragment.
+Invitation links add only `invitation=1&portal=admin|mr|doctor` outside the fragment.
 Their fragment carries a purpose-separated signed credential, bound to account,
 portal, identity version, credential version, recipient and a random nonce.
 The link expires after exactly **15 minutes**. Emails never contain passwords.
@@ -68,7 +77,7 @@ and `mr_invitation` for MR. Both live invitation kinds retain the existing signe
 token/delivery purpose. No hardcoded-content or cross-role fallback is used.
 See [email templates](email-templates.md) and [recovery](password-recovery.md).
 
-`POST /api/v1/admin/reporting/invitations/{staff|mr}/{record-id}` requires the
+`POST /api/v1/admin/reporting/invitations/{staff|mr|doctor}/{record-id}` requires the
 record's `expected_version` and explicit administrator confirmation. It records
 an encrypted attempt before SMTP work. A recent pending/sending attempt blocks
 another send; issuance is bounded to five attempts per account per 15 minutes.
@@ -77,7 +86,7 @@ or uncertain submission. If the browser loses the response, inspect Email Logs
 before explicitly reopening an invitation action.
 
 The profile dropdown's **Email Logs** report uses a POST filter body (not URL
-history) with UTC date range, purpose, status and exact case-insensitive recipient
+history) with UTC date range, purpose, portal, status and exact case-insensitive recipient
 email, plus bounded limit/offset. It displays historical encrypted recipient,
 purpose/portal, template identity/version, actor or self-service origin,
 timestamps, correlation reference and safe failure category. Pagination and

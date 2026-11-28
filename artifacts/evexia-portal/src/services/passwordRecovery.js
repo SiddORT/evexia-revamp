@@ -36,7 +36,7 @@ async function send(path, body) {
     throw new Error(message);
   }
   if (!data || typeof data.message !== 'string'
-      || (['reset-password', 'set-password'].includes(path) && !['admin', 'mr'].includes(data.identity_kind))) {
+      || (['reset-password', 'set-password'].includes(path) && !['admin', 'mr', ...(path === 'set-password' ? ['doctor'] : [])].includes(data.identity_kind))) {
     throw new Error('Password recovery returned an unexpected response. Please try again.');
   }
   return data;

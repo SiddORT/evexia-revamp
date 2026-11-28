@@ -1,4 +1,6 @@
 export * from "./generated/api";
+export * as DoctorAccessApi from "./doctor-access-generated/access";
+export * as DoctorAccessTypes from "./doctor-access-generated/access.schemas";
 export * from "./generated/api.schemas";
 export { getHealthCheck as healthCheck } from "./generated/api";
 export * from "./pricing-groups-generated/groups";

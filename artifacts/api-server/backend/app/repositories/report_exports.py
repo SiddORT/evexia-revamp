@@ -21,11 +21,11 @@ def timestamp(value):
     return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z") if value is not None else ""
 
 
-def export_report(db, resource, now, current_id, selection, q="", state=None):
+def export_report(db, resource, now, current_id, selection, q="", state=None, account_kind=None):
     # One SELECT (limit+1), never stitch shifting offset pages together.
-    result = (reporting.sessions(db, now, current_id, EXPORT_LIMIT, 0, *selection, q, state)
+    result = (reporting.sessions(db, now, current_id, EXPORT_LIMIT, 0, *selection, q, state, account_kind)
               if resource == "sessions"
-              else reporting.events(db, EXPORT_LIMIT, 0, *selection, q))
+              else reporting.events(db, EXPORT_LIMIT, 0, *selection, q, account_kind))
     if result["has_more"]:
         raise HTTPException(409, "Too many rows to export. Narrow the user or UTC date filters.")
     rows = []

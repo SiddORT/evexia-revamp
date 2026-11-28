@@ -1,4 +1,9 @@
 .dr-root { display: block; min-height: 100dvh; color: var(--ink); font-size: 13px; }
+.admin-shell.dr-access-shell { display: block; }
+.dr-access-main { width: 100%; max-width: 1120px; min-width: 0; margin: 0 auto; padding: clamp(16px, 4vw, 40px); }
+.dr-access-head { flex-wrap: wrap; align-items: center; }
+.dr-access-head .brand-mark { width: 150px; }
+.dr-access-shell .admin-profile__identity { overflow-wrap: anywhere; }
 .dr-root *, .dr-root *::before, .dr-root *::after { box-sizing: border-box; }
 .dr-app { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100dvh; }
 .dr-sidebar { position: sticky; top: 0; height: 100dvh; overflow-y: auto; background: var(--admin-sidebar); border-right: 1px solid var(--line); z-index: 40; }

@@ -9,6 +9,10 @@ import { downloadReportingCSV } from '../../services/reportingCSV.js';
 import '../../activityLogs.css';
 
 const browserActions = {
+  account_invitation: 'Account invitation requested', invitation_password_setup: 'Invitation password set',
+  email_password_setup: 'Email invitation setup completed',
+  login_success: 'Signed in', logout: 'Logged out', session_created: 'Session started',
+  session_refreshed: 'Session refreshed', session_expired: 'Session expired', session_revoked: 'Session ended',
   product_create: 'Product combo created', product_edit: 'Product combo recipe or prices updated',
   product_status: 'Product combo status changed', product_delete: 'Product combo deleted',
   product_assembled: 'Product combo assembled', inventory_moved: 'Stock transferred',
@@ -52,6 +56,7 @@ const endingReason = (s) => {
   return '—';
 };
 const resourceNames = {
+  doctor_portal: 'Doctor portal',
   product: 'Product Master', product_assembly: 'Product Assembly', inventory_movement: 'Move Stocks',
   dashboard: 'Dashboard', zone: 'Zone Master', language: 'Language Master', courier_partner: 'Courier Partner',
   storage_location: 'Storage Location', headquarter: 'Headquarter Master', product_category: 'Product Category Master',
@@ -235,7 +240,7 @@ export default function ActivityLogs() {
   const [sum, setSum] = useState({ loading: false, data: null, error: null });
   const [sumTick, setSumTick] = useState(0);
   const checked = range(applied);
-  const params = checked.params || {};
+  const params = { ...(checked.params || {}), ...(applied.account_kind ? { account_kind: applied.account_kind } : {}) };
   useEffect(() => {
     const timer = setTimeout(() => setQuery(search.trim()), 300);
     return () => clearTimeout(timer);
@@ -334,7 +339,7 @@ export default function ActivityLogs() {
           <p className="admin-page-head__description">Counts are global registered backend accounts, including unmapped staff credentials, not browser-local masters, and are unaffected by history filters.</p>
         </div>
         <div className="alog-head-actions">
-          <button type="button" className="admin-button admin-button--secondary alog-filter-button" aria-label={`Filters${[applied.user, applied.start, applied.end, applied.state].filter(Boolean).length ? ` (${[applied.user, applied.start, applied.end, applied.state].filter(Boolean).length} active)` : ''}`} aria-expanded={filterOpen} aria-controls="alog-filter-controls" onClick={() => setFilterOpen((o) => !o)} data-testid="button-activity-filters"><Filter size={16} aria-hidden="true" />{[applied.user, applied.start, applied.end, applied.state].some(Boolean) && <span className="alog-filter-dot" aria-hidden="true" />}</button>
+          <button type="button" className="admin-button admin-button--secondary alog-filter-button" aria-label={`Filters${[applied.user, applied.start, applied.end, applied.state, applied.account_kind].filter(Boolean).length ? ` (${[applied.user, applied.start, applied.end, applied.state, applied.account_kind].filter(Boolean).length} active)` : ''}`} aria-expanded={filterOpen} aria-controls="alog-filter-controls" onClick={() => setFilterOpen((o) => !o)} data-testid="button-activity-filters"><Filter size={16} aria-hidden="true" />{[applied.user, applied.start, applied.end, applied.state, applied.account_kind].some(Boolean) && <span className="alog-filter-dot" aria-hidden="true" />}</button>
           <button type="button" className="admin-button admin-button--secondary" onClick={refreshAll} disabled={!enabled} data-testid="button-activity-refresh"><RefreshCw size={14} aria-hidden="true" /> Refresh report</button>
         </div>
       </div>
@@ -351,6 +356,12 @@ export default function ActivityLogs() {
 
        <div id="alog-filter-controls" className="admin-panel alog-filter-panel" hidden={!filterOpen} data-testid="section-activity-filters">
       <form className="alog-filters" onSubmit={apply} noValidate data-testid="form-activity-filters">
+        <div className="admin-filter"><label htmlFor="alog-account-kind">Account type</label>
+          <select id="alog-account-kind" className="admin-select" value={draft.account_kind || ''}
+            onChange={(event) => setDraft((current) => ({ ...current, account_kind: event.target.value }))}>
+            <option value="">All accounts</option><option value="doctor">Doctors</option>
+          </select>
+        </div>
          <div className="admin-filter"><span id="alog-user-label">User</span><UserPicker value={draft.user} onChange={(u) => setDraft((d) => ({ ...d, user: u }))} enabled={enabled} identity={identity} /></div>
         <div className="admin-filter"><label htmlFor="alog-start">Start date (UTC)</label><input id="alog-start" type="date" className="admin-select" value={draft.start} onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))} data-testid="input-activity-start" /></div>
         <div className="admin-filter"><label htmlFor="alog-end">End date (UTC, inclusive)</label><input id="alog-end" type="date" className="admin-select" value={draft.end} onChange={(e) => setDraft((d) => ({ ...d, end: e.target.value }))} data-testid="input-activity-end" /></div>

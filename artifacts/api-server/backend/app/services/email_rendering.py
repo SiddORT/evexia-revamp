@@ -124,9 +124,9 @@ def validate_template(subject, html, text, event_key):
             if token in html + text and (token not in visible or token not in text):
                 raise ValueError("Placement additions require visible HTML and plain text.")
         return "".join(parsed.output)
-    if event_key not in (None, "password_recovery", "account_invitation", "mr_invitation"):
+    if event_key not in (None, "password_recovery", "account_invitation", "mr_invitation", "doctor_invitation"):
         raise ValueError("Unsupported backend event.")
-    allowed = INVITATION_VARIABLES if event_key in ("account_invitation", "mr_invitation") else VARIABLES
+    allowed = INVITATION_VARIABLES if event_key in ("account_invitation", "mr_invitation", "doctor_invitation") else VARIABLES
     tokens(subject, allowed)
     tokens(html, allowed)
     tokens(text, allowed)
@@ -138,7 +138,7 @@ def validate_template(subject, html, text, event_key):
         if (not parsed.links or "{{reset_url}}" not in visible or "{{reset_url}}" not in text
                 or "{{expiry_minutes}}" not in text or "{{expiry_minutes}}" not in visible):
             raise ValueError("Recovery requires a reset link, visible fallback URL and expiry in both HTML and plain text.")
-        if event_key in ("account_invitation", "mr_invitation") and any(
+        if event_key in ("account_invitation", "mr_invitation", "doctor_invitation") and any(
                 "{{" + field + "}}" not in source
                 for source in (visible, text) for field in ("portal_name", "login_id", "company_name")):
             raise ValueError("Invitation HTML and text require portal, User ID and EVEXIA branding variables.")
@@ -156,10 +156,11 @@ class RenderedEmail:
 
 
 def render_recovery(template, *, recipient_name, reset_url, expiry_minutes, portal_name=None, login_id=None):
-    if template.event_key not in ("password_recovery", "account_invitation", "mr_invitation"):
+    if template.event_key not in ("password_recovery", "account_invitation", "mr_invitation", "doctor_invitation"):
         raise ValueError("Recovery event mapping unavailable.")
     url = urlsplit(reset_url)
     expected_queries = {"account_invitation": ("invitation=1&portal=admin",),
+                        "doctor_invitation": ("invitation=1&portal=doctor",),
                         "mr_invitation": ("invitation=1&portal=mr",)}.get(template.event_key, ("",))
     if (url.scheme != "https" or not url.hostname or url.username or url.password or url.query not in expected_queries
             or url.path.rstrip("/") != "/reset-password"
@@ -184,10 +185,11 @@ def render_test(template):
                              "TEST EMAIL — fictional placement; no order was created.\n\n" + result.text,
                              "<p>TEST EMAIL — fictional placement; no order was created.</p>" + result.html)
     mr = template.event_key == "mr_invitation"
-    rendered = _render(template, recipient_name="Fictional MR Member" if mr else "Fictional Staff Member",
+    doctor = template.event_key == "doctor_invitation"
+    rendered = _render(template, recipient_name="Fictional Doctor" if doctor else "Fictional MR Member" if mr else "Fictional Staff Member",
                        reset_url="https://email-sample.invalid/not-an-account-action",
-                       expiry_minutes="15 (fictional)", portal_name="MR portal" if mr else "Admin workspace",
-                       login_id="mr.fictional" if mr else "staff@example.com")
+                       expiry_minutes="15 (fictional)", portal_name="Doctor portal" if doctor else "MR portal" if mr else "Admin workspace",
+                       login_id="doctor@example.invalid" if doctor else "mr.fictional" if mr else "staff@example.com")
     return RenderedEmail("[TEST — EVEXIA] " + rendered.subject,
                          "TEST EMAIL — fictional samples; links cannot activate or recover an account.\n\n" + rendered.text,
                          '<p style="font-family:Arial,sans-serif;color:#187368">TEST EMAIL — fictional samples; action links are nonfunctional.</p>' + rendered.html)
@@ -199,7 +201,7 @@ def _render(template, *, recipient_name, reset_url, expiry_minutes, portal_name,
     greeting = re.sub(r"[\x00-\x1f\x7f-\x9f]", "", greeting) or "there"
     values = dict(recipient_name=greeting, company_name="EVEXIA LIFE SCIENCES",
                   reset_url=reset_url, expiry_minutes=str(expiry_minutes))
-    if template.event_key in ("account_invitation", "mr_invitation"):
+    if template.event_key in ("account_invitation", "mr_invitation", "doctor_invitation"):
         values.update(portal_name=portal_name, login_id=login_id)
     html = validate_template(template.subject, template.html, template.text, template.event_key)
     def sub(source, html=False):

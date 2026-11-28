@@ -30,12 +30,12 @@ export default function InviteAccountButton({ kind, record, disabled = false, cl
   }
   return <>
     <button type="button" ref={triggerRef} className={className} disabled={disabled}
-      aria-label={`Invite ${record.name} by email`} title="Invite / send again"
+      aria-label={`Invite ${record.name} to ${kind === 'doctor' ? 'Doctor portal' : 'portal'} by email`} title="Invite to portal"
       data-testid={`button-invite-${kind}-${record.id}`}
       onClick={() => { setOpen(true); setResult(null); setError(''); }}><Mail size={16} aria-hidden="true" /></button>
     {/* Stay inside the themed shell, but outside table/fieldset layout and inheritance. */}
-    {open && createPortal(<Dialog className="admin-invitation-dialog" title="Send email invitation?" eyebrow={kind === 'mr' ? 'MR Master' : 'Staff Management'}
-      description={`Send a one-use, 15-minute set-password link to ${record.email || 'the saved email address'} for the ${kind === 'mr' ? 'MR' : 'Admin'} portal? No password is emailed. Existing credentials keep working until the link is accepted; roles and access are unchanged.`}
+    {open && createPortal(<Dialog className="admin-invitation-dialog" title="Send email invitation?" eyebrow={kind === 'doctor' ? 'Doctor Master' : kind === 'mr' ? 'MR Master' : 'Staff Management'}
+      description={`Send a one-use, 15-minute set-password link to ${record.name} (${record.email || 'no saved email address'}) for the ${kind === 'doctor' ? 'Doctor' : kind === 'mr' ? 'MR' : 'Admin'} portal? No password is emailed. ${kind === 'doctor' ? 'This explicitly creates a Doctor-only login if needed. Verification, assignments, directory status and business permissions are unchanged. Live clinical, ordering and financial services remain unavailable.' : 'Existing credentials keep working until the link is accepted; roles and access are unchanged.'}`}
       onClose={() => { if (!gate.current) setOpen(false); }}
       footer={<><button type="button" className="admin-button admin-button--secondary" disabled={busy}
         onClick={() => setOpen(false)}>{result || error || reason ? 'Close' : 'Cancel'}</button>

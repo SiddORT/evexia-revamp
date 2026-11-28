@@ -208,10 +208,15 @@ def ready(db):
         ["0115_free_kit_staged_merge"],
         ["0116_achievement_history"],
         ["0117_history_staged_merge"],
+        ["0118_doctor_invitations"], ["0119_doctor_staged_merge"],
     ):
         raise AccountCryptoError()
     # This exact catalogue-only successor retains the predecessor account
     # anchors and protected identity; it introduces no encryption inventory.
+    if revisions in (["0118_doctor_invitations"], ["0119_doctor_staged_merge"]):
+        from app.services.doctor_accounts import ready as doctor_accounts_ready
+        doctor_accounts_ready(db)
+        revisions = ["0117_history_staged_merge"] if revisions == ["0119_doctor_staged_merge"] else ["0116_achievement_history"]
     if revisions in (["0116_achievement_history"], ["0117_history_staged_merge"]):
         from app.services.achievement_history import ready as history_ready
         history_ready(db)

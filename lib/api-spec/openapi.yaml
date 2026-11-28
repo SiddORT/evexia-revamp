@@ -1979,7 +1979,8 @@
               "settings",
               "roles_permissions",
               "activity_logs",
-              "masters"
+              "masters",
+              "doctor_portal"
             ],
             "title": "Resource",
             "type": "string"
@@ -2638,6 +2639,29 @@
             ],
             "title": "Display Name"
           },
+          "doctor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doctor Id"
+          },
+          "doctor_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doctor Number"
+          },
           "email": {
             "anyOf": [
               {
@@ -2659,7 +2683,8 @@
             "enum": [
               "super_admin",
               "mr",
-              "staff"
+              "staff",
+              "doctor"
             ],
             "title": "Identity Kind",
             "type": "string"
@@ -2721,7 +2746,8 @@
               {
                 "enum": [
                   "super_admin",
-                  "mr"
+                  "mr",
+                  "doctor"
                 ],
                 "type": "string"
               },
@@ -6155,6 +6181,22 @@
             "title": "Offset",
             "type": "integer"
           },
+          "portal": {
+            "anyOf": [
+              {
+                "enum": [
+                  "admin",
+                  "mr",
+                  "doctor"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal"
+          },
           "purpose": {
             "anyOf": [
               {
@@ -6292,7 +6334,8 @@
           "portal": {
             "enum": [
               "admin",
-              "mr"
+              "mr",
+              "doctor"
             ],
             "title": "Portal",
             "type": "string"
@@ -6350,11 +6393,17 @@
               }
             ],
             "title": "Template Version"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "created_at",
+          "updated_at",
           "recipient",
           "purpose",
           "portal",
@@ -6402,7 +6451,8 @@
                   "password_recovery",
                   "account_invitation",
                   "mr_invitation",
-                  "mr_immunotherapy_placed"
+                  "mr_immunotherapy_placed",
+                  "doctor_invitation"
                 ],
                 "type": "string"
               },
@@ -6463,7 +6513,8 @@
                   "password_recovery",
                   "account_invitation",
                   "mr_invitation",
-                  "mr_immunotherapy_placed"
+                  "mr_immunotherapy_placed",
+                  "doctor_invitation"
                 ],
                 "type": "string"
               },
@@ -6521,7 +6572,8 @@
               "password_recovery",
               "account_invitation",
               "mr_invitation",
-              "mr_immunotherapy_placed"
+              "mr_immunotherapy_placed",
+              "doctor_invitation"
             ],
             "title": "Key",
             "type": "string"
@@ -6564,7 +6616,7 @@
             "items": {
               "$ref": "#/components/schemas/EmailTemplateRecord"
             },
-            "maxItems": 103,
+            "maxItems": 104,
             "title": "Items",
             "type": "array"
           }
@@ -6592,7 +6644,8 @@
                   "password_recovery",
                   "account_invitation",
                   "mr_invitation",
-                  "mr_immunotherapy_placed"
+                  "mr_immunotherapy_placed",
+                  "doctor_invitation"
                 ],
                 "type": "string"
               },
@@ -14546,7 +14599,8 @@
               {
                 "enum": [
                   "admin",
-                  "mr"
+                  "mr",
+                  "doctor"
                 ],
                 "type": "string"
               },
@@ -28490,7 +28544,8 @@
           "identity_kind": {
             "enum": [
               "admin",
-              "mr"
+              "mr",
+              "doctor"
             ],
             "title": "Identity Kind",
             "type": "string"
@@ -130765,6 +130820,23 @@
           },
           {
             "in": "query",
+            "name": "account_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "doctor",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Kind"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -131117,6 +131189,23 @@
           },
           {
             "in": "query",
+            "name": "account_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "doctor",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Kind"
+            }
+          },
+          {
+            "in": "query",
             "name": "user_id",
             "required": false,
             "schema": {
@@ -131438,7 +131527,8 @@
             "schema": {
               "enum": [
                 "staff",
-                "mr"
+                "mr",
+                "doctor"
               ],
               "title": "Kind",
               "type": "string"
@@ -131739,6 +131829,23 @@
               "maxLength": 100,
               "title": "Q",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "account_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "doctor",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Kind"
             }
           },
           {
@@ -132113,6 +132220,23 @@
               "maxLength": 100,
               "title": "Q",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "account_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "doctor",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Kind"
             }
           },
           {

@@ -1,4 +1,5 @@
 export * from "./generated/api";
+export * as DoctorAccessValidators from "./doctor-access-generated/access";
 export * from "./generated/types/achievementHistoryInput";
 export * from "./generated/types/achievementHistoryQuarter";
 export * from "./generated/types/achievementHistoryQuarters";

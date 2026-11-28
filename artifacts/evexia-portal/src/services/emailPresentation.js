@@ -5,6 +5,7 @@ const TITLES = {
   password_recovery: 'Reset your password',
   account_invitation: 'Welcome to the Admin workspace',
   mr_invitation: 'Welcome to the MR portal',
+  doctor_invitation: 'Welcome to the Doctor portal',
   mr_immunotherapy_placed: 'Immunotherapy order placed',
   order_placed: 'Order placed',
   order_confirmed: 'Order confirmed',

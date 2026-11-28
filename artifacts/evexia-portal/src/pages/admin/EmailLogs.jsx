@@ -12,7 +12,7 @@ import '../../activityLogs.css';
 const PAGE = 25;
 const MAX_OFFSET = 10000;
 const DAY = 86400000;
-const EMPTY = { start: '', end: '', purpose: '', status: '', recipient: '' };
+const EMPTY = { start: '', end: '', purpose: '', portal: '', status: '', recipient: '' };
 const PURPOSE = { password_recovery: 'Password recovery', account_invitation: 'Account invitation', template_test: 'Template test email' };
 const STATUS = { pending: 'Pending', sending: 'Sending', smtp_accepted: 'SMTP accepted', failed: 'Failed', unknown: 'Unknown / interrupted' };
 // Fixed, public guidance only; never render SMTP exceptions or saved field values.
@@ -50,6 +50,7 @@ function buildFilters(f) {
   if (f.start) p.start = `${f.start}T00:00:00Z`;
   if (f.end) p.end = new Date(Date.parse(`${f.end}T00:00:00Z`) + DAY).toISOString().replace('.000Z', 'Z');
   if (f.purpose) p.purpose = f.purpose;
+  if (f.portal) p.portal = f.portal;
   if (f.status) p.status = f.status;
   if (r) p.recipient = r;
   return { filters: p };
@@ -112,9 +113,9 @@ function Report({ sessionId }) {
   const counts = data?.counts || {};
 
   const columns = [
-    { key: 'time', label: 'Time', render: (r) => when(r.created_at) },
+    { key: 'time', label: 'Time', render: (r) => <>{when(r.created_at)}<br /><small>Updated: {when(r.updated_at)}</small></> },
     { key: 'recipient', label: 'Recipient', render: (r) => dash(r.recipient) },
-    { key: 'purpose', label: 'Purpose / portal', render: (r) => <><span className="admin-table__name">{PURPOSE[r.purpose] || dash(r.purpose)}</span><br /><small>{r.portal === 'mr' ? 'MR portal' : r.portal === 'admin' ? 'Admin portal' : dash(r.portal)}</small></> },
+    { key: 'purpose', label: 'Purpose / portal', render: (r) => <><span className="admin-table__name">{r.portal === 'doctor' && r.purpose === 'account_invitation' ? 'Doctor invitation' : PURPOSE[r.purpose] || dash(r.purpose)}</span><br /><small>{r.portal === 'doctor' ? 'Doctor portal' : r.portal === 'mr' ? 'MR portal' : r.portal === 'admin' ? 'Admin portal' : dash(r.portal)}</small></> },
     { key: 'template', label: 'Template', render: (r) => <>{dash(r.template_id)}<br /><small>{r.template_version == null ? '—' : `Version ${r.template_version}`}</small></> },
     { key: 'origin', label: 'Origin / actor', render: (r) => <>{dash(r.origin)}<br /><small>{r.origin === 'Self-service' ? 'Self-service' : dash(r.actor_id)}</small></> },
     { key: 'status', label: 'Status', render: (r) => <span className="admin-badge">{STATUS[r.status] || dash(r.status)}</span> },
@@ -146,6 +147,12 @@ function Report({ sessionId }) {
 
       <div className="admin-panel alog-filter-panel" data-testid="section-email-filters">
         <form className="alog-filters" onSubmit={apply} noValidate data-testid="form-email-filters">
+          <div className="admin-filter"><label htmlFor="elog-portal">Portal</label>
+            <select id="elog-portal" className="admin-select" value={draft.portal} onChange={set('portal')}>
+              <option value="">All portals</option><option value="doctor">Doctor portal</option>
+              <option value="mr">MR portal</option><option value="admin">Admin workspace</option>
+            </select>
+          </div>
           <div className="admin-filter"><label htmlFor="elog-start">Start date (UTC)</label><input id="elog-start" type="date" className="admin-select" value={draft.start} onChange={set('start')} /></div>
           <div className="admin-filter"><label htmlFor="elog-end">End date (UTC, inclusive)</label><input id="elog-end" type="date" className="admin-select" value={draft.end} onChange={set('end')} /></div>
           <div className="admin-filter"><label htmlFor="elog-purpose">Purpose</label><select id="elog-purpose" className="admin-select" value={draft.purpose} onChange={set('purpose')}><option value="">All purposes</option>{Object.entries(PURPOSE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>

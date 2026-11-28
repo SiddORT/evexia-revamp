@@ -6,7 +6,7 @@ def modern_html(event):
     if event == "mr_immunotherapy_placed":
         from app.services.immunotherapy_placement_notification import EMAIL_HTML
         return presentation(EMAIL_HTML, title=ACCOUNT_TITLES[event])
-    invitation = event in ("account_invitation", "mr_invitation")
+    invitation = event in ("account_invitation", "mr_invitation", "doctor_invitation")
     title = ACCOUNT_TITLES.get(event, "A message from EVEXIA")
     intro = ('You are invited to the EVEXIA {{portal_name}}. Your User ID is <strong>{{login_id}}</strong>.'
              if invitation else "A password reset was requested for your EVEXIA account.")

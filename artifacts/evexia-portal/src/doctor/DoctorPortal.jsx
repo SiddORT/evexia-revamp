@@ -1,220 +1,100 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'wouter';
-import { Menu, X, LayoutDashboard, Users, FlaskConical, Pill, ShoppingCart, CreditCard, UserRound, FileText, MessageSquare, ChevronDown, Info } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLocation, Link } from 'wouter';
+import { ChevronDown } from 'lucide-react';
 import BrandMark from '../components/BrandMark.jsx';
-import Dialog from '../components/admin/Dialog.jsx';
-import { ADMIN_APPEARANCES, ADMIN_THEMES } from '../components/admin/adminTheme.js';
-import { setAdminPreference, useAdminPreferences } from '../components/admin/adminPreferences.js';
-import { resetDemo, doctor } from './doctorStore.js';
-import { continueNavigation, setNavigationGuard } from '../auth/navigationGuard.js';
+import { getSession, subscribeSession, verifySession, logoutAdmin, sessionEpoch } from '../auth/adminSession.js';
+import { flushActivityBeforeExit, recordPageVisit } from '../activity/activityTracker.js';
+import { resetDemo } from './doctorStore.js';
+import { useAdminPreferences } from '../components/admin/adminPreferences.js';
 import { usePlatformConfirm } from '../components/PlatformConfirmation.jsx';
+import { Login } from './Entry.jsx';
 import '../admin.css';
-import { A, GuardContext } from './ui.jsx';
-import { Forgot, Login } from './Entry.jsx';
-import { Dashboard, DoseDetail, DoseForm, Doses, PatientDetail, PatientForm, Patients, TestDetail, TestForm, Tests } from './Care.jsx';
-import { MyMR, OrderDetail, OrderForm, Orders, Payments } from './Commerce.jsx';
-import { Feedback, Reports } from './Insight.jsx';
 import './doctor.css';
 
-const NAV = [
-  ['Overview', [['Dashboard', '/doctor/home', LayoutDashboard]]],
-  ['Care', [['Patients', '/doctor/patients', Users], ['Allergy Tests', '/doctor/tests', FlaskConical], ['Dosage & Reminders', '/doctor/doses', Pill]]],
-  ['Commerce', [['Orders', '/doctor/orders', ShoppingCart], ['Payments', '/doctor/payments', CreditCard], ['My MR', '/doctor/mr', UserRound]]],
-  ['Insight', [['Reports', '/doctor/reports', FileText], ['Feedback', '/doctor/feedback', MessageSquare]]],
-];
-const flat = NAV.flatMap(([, items]) => items);
-
-function resolve(path) {
-  const parts = path.replace(/\/+$/, '').split('/').filter(Boolean).slice(1);
-  const [a, b] = parts;
-  const section = a || '';
-  const out = { section, id: null, mode: 'list', ok: true };
-  if (parts.length > 2) return { ...out, ok: false };
-  if (b) { if (b === 'new') out.mode = 'new'; else out.mode = 'detail'; out.id = b; }
-  const multi = ['patients', 'tests', 'doses', 'orders'];
-  if (!multi.includes(a) && b) out.ok = false;
-  if (!['', 'forgot-password', 'home', 'patients', 'tests', 'doses', 'orders', 'payments', 'mr', 'reports', 'feedback'].includes(section)) out.ok = false;
-  return out;
+function Frame({ prefs, children }) {
+  return <div className="admin-shell dr-root dr-access-shell" data-admin-theme={prefs.theme}
+    data-admin-appearance={prefs.appearance}>{children}</div>;
 }
 
-function Screen({ r, go }) {
-  const { section: s, mode, id } = r;
-  if (s === 'home') return <Dashboard />;
-  if (s === 'patients') return mode === 'new' ? <PatientForm go={go} /> : mode === 'detail' ? <PatientDetail id={id} /> : <Patients />;
-  if (s === 'tests') return mode === 'new' ? <TestForm go={go} /> : mode === 'detail' ? <TestDetail id={id} /> : <Tests />;
-  if (s === 'doses') return mode === 'new' ? <DoseForm go={go} /> : mode === 'detail' ? <DoseDetail id={id} /> : <Doses />;
-  if (s === 'orders') return mode === 'new' ? <OrderForm go={go} /> : mode === 'detail' ? <OrderDetail id={id} /> : <Orders />;
-  if (s === 'payments') return <Payments />;
-  if (s === 'mr') return <MyMR />;
-  if (s === 'reports') return <Reports />;
-  return <Feedback />;
-}
-
-function Profile({ prefs, onExit }) {
+function Profile({ user, onLogout, busy }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
-    const down = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
-    const key = (e) => { if (e.key === 'Escape') { setOpen(false); ref.current?.querySelector('button')?.focus(); } };
-    document.addEventListener('pointerdown', down); document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); };
+    const outside = (event) => { if (!ref.current?.contains(event.target)) setOpen(false); };
+    const escape = (event) => {
+      if (event.key === 'Escape') { setOpen(false); ref.current?.querySelector('button')?.focus(); }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
   }, [open]);
-  const set = (k, v) => setAdminPreference(k, v, { recordActivity: false });
-  return (
-    <div className="admin-profile dr-profile" ref={ref}>
-      <button type="button" className="admin-profile__trigger" aria-label="Doctor profile and appearance" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
-        <span className="admin-profile__avatar" aria-hidden="true">MS</span><span className="admin-profile__name dr-hide-sm">{doctor.name}</span><ChevronDown size={14} aria-hidden="true" />
-      </button>
-      {open && <div className="admin-dropdown__menu admin-profile__menu dr-menu" data-admin-theme={prefs.theme} data-admin-appearance={prefs.appearance}>
-        <div className="admin-profile__identity"><strong>{doctor.name}</strong><span>{doctor.clinic}</span><span>{doctor.specialty}</span></div>
-        <div className="admin-dropdown__separator" />
-        <fieldset className="dr-pref"><legend>Theme</legend>{Object.entries(ADMIN_THEMES).map(([k, l]) => <label key={k}><input type="radio" name="dr-theme" checked={prefs.theme === k} onChange={() => set('theme', k)} /> {typeof l === 'string' ? l : l.label || k}</label>)}</fieldset>
-        <fieldset className="dr-pref"><legend>Appearance</legend>{Object.entries(ADMIN_APPEARANCES).map(([k, l]) => <label key={k}><input type="radio" name="dr-app" checked={prefs.appearance === k} onChange={() => set('appearance', k)} /> {l}</label>)}</fieldset>
-        <p className="dr-fine">Appearance is saved in this browser and shared with other EVEXIA portal screens here. Nothing else is stored.</p>
-        <div className="admin-dropdown__separator" />
-        <button type="button" className="admin-dropdown__item admin-dropdown__item--danger" onClick={() => { setOpen(false); onExit(); }}>Exit demo</button>
-      </div>}
-    </div>
-  );
+  return <div className="admin-profile dr-profile" ref={ref}>
+    <button type="button" className="admin-profile__trigger" aria-label="Doctor profile" aria-expanded={open}
+      aria-haspopup="true" onClick={() => setOpen(!open)}>
+      <span className="admin-profile__name">{user.display_name}</span><ChevronDown size={14} aria-hidden="true" />
+    </button>
+    {open && <div className="admin-dropdown__menu admin-profile__menu dr-menu">
+      <div className="admin-profile__identity"><strong>{user.display_name}</strong><span>{user.doctor_number}</span><span>{user.email}</span></div>
+      <button type="button" className="admin-dropdown__item admin-dropdown__item--danger"
+        disabled={busy} onClick={onLogout}>{busy ? 'Logging out…' : 'Log out'}</button>
+    </div>}
+  </div>;
 }
 
 export default function DoctorPortal() {
-  const [path, setLoc] = useLocation();
+  const [path, navigate] = useLocation();
+  const session = useSyncExternalStore(subscribeSession, getSession, getSession);
   const prefs = useAdminPreferences();
-  const dirtyRef = useRef(false);
-  const confirmDraft = usePlatformConfirm();
-  const layeredConfirmRef = useRef(false);
-  const [pending, setPending] = useState(null);
-  const [navOpen, setNavOpen] = useState(false);
-  const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 860px)').matches);
-  const navRef = useRef(null);
-  const menuRef = useRef(null);
-  const locRef = useRef(setLoc);
-  locRef.current = setLoc;
-  const guard = useMemo(() => ({
-    dirtyRef,
-    layeredConfirmRef,
-    async go(to, force) {
-      if (!force && dirtyRef.current) {
-        if (!layeredConfirmRef.current) { setPending((current) => current || { to }); return; }
-        if (!await confirmDraft('Discard this unsaved demo payment draft?')) return;
-      }
-      dirtyRef.current = false; locRef.current(to);
-    },
-    async run(action) {
-      if (dirtyRef.current) {
-        if (!layeredConfirmRef.current) { setPending((current) => current || { action }); return; }
-        if (!await confirmDraft('Discard this unsaved demo payment draft?')) return;
-        dirtyRef.current = false;
-      }
-      action();
-    },
-  }), [confirmDraft]);
-  const go = (to) => guard.go(to, true);
-
+  const [busy, setBusy] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  const confirm = usePlatformConfirm();
+  const epoch = sessionEpoch();
+  const authorized = session.status === 'authenticated' && session.user?.identity_kind === 'doctor';
+  useEffect(() => { void verifySession(false, 'doctor'); }, [path]);
+  // Old fictional clinical/financial modules are deliberately not mounted.
+  // Reset their in-memory state at every actor boundary, never migrate it.
+  useEffect(() => { resetDemo(); setLogoutError(''); }, [session.user?.id, epoch]);
   useEffect(() => {
-    // The shared navigation infrastructure installs its history listener before
-    // Wouter. It contains no authentication or business data.
-    const release = setNavigationGuard((request) => {
-      if (!dirtyRef.current) return false;
-      // Payment editors keep their own dialog mounted under the topmost choice.
-      if (layeredConfirmRef.current) {
-        void confirmDraft('Discard this unsaved demo payment draft?').then((accepted) => {
-          if (!accepted) return;
-          dirtyRef.current = false;
-          continueNavigation(request, locRef.current);
-        });
-        return true;
-      }
-      setPending((current) => current || { request }); return true;
-    });
-    return release;
-  }, [path, confirmDraft]);
-
-  useEffect(() => {
-    setNavOpen(false);
-    window.scrollTo?.(0, 0);
-    document.getElementById('dr-main')?.focus({ preventScroll: true });
-    document.title = 'IMMUNO PORTAL · EVEXIA demo';
-  }, [path]);
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 860px)');
-    const change = () => { setCompact(media.matches); setNavOpen(false); };
-    media.addEventListener('change', change);
-    return () => media.removeEventListener('change', change);
-  }, []);
-  useEffect(() => {
-    if (!navOpen || !compact) return undefined;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    navRef.current?.querySelector('button')?.focus();
-    const key = (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault(); setNavOpen(false);
-        // The trigger's workspace is inert until React commits the close.
-        requestAnimationFrame(() => menuRef.current?.focus());
-      }
-      if (event.key === 'Tab') {
-        const controls = [...navRef.current.querySelectorAll('button,a[href]')].filter((node) => node.getClientRects().length);
-        const first = controls[0], last = controls.at(-1);
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-      }
-    };
-    document.addEventListener('keydown', key);
-    return () => { document.body.style.overflow = previous; document.removeEventListener('keydown', key); };
-  }, [navOpen, compact]);
-
-  const r = resolve(path);
-  const exit = () => guard.run(() => { resetDemo(); guard.go('/doctor', true); });
-  const isEntry = r.section === '' || r.section === 'forgot-password';
-  const current = flat.find(([, to]) => path.startsWith(to));
-  const wrap = (children) => (
-    <GuardContext.Provider value={guard}>
-      <div className="admin-shell dr-root" data-admin-theme={prefs.theme} data-admin-appearance={prefs.appearance}>
-        {children}
-        {pending && <Dialog eyebrow="Unsaved changes" title="Discard this draft?" description="You have entered information that has not been saved. Leaving will discard it." onClose={() => setPending(null)}
-          footer={<><button type="button" className="admin-button admin-button--secondary" onClick={() => setPending(null)}>Keep editing</button>
-            <button type="button" className="admin-button admin-button--danger" onClick={() => {
-              const next = pending; setPending(null); dirtyRef.current = false;
-              if (next.action) next.action();
-              else if (next.request) continueNavigation(next.request, setLoc);
-              else setLoc(next.to);
-            }}>Discard and leave</button></>}><span /></Dialog>}
-      </div>
-    </GuardContext.Provider>
-  );
-
-  if (isEntry && r.ok) return wrap(r.section === '' ? <Login go={go} /> : <Forgot />);
-
-  return wrap(
-    <div className="dr-app">
-      <a href="#dr-main" className="dr-skip">Skip to content</a>
-      <aside ref={navRef} className={`dr-sidebar dr-noprint${navOpen ? ' is-open' : ''}`} id="dr-nav" aria-label="Doctor navigation panel" role={compact && navOpen ? 'dialog' : undefined} aria-modal={compact && navOpen ? true : undefined} inert={compact && !navOpen ? true : undefined}>
-        <div className="dr-sidebar__brand"><BrandMark /><button type="button" className="admin-icon-button dr-close" aria-label="Close navigation" onClick={() => { setNavOpen(false); requestAnimationFrame(() => menuRef.current?.focus()); }}><X size={18} /></button></div>
-        <p className="dr-sidebar__title">IMMUNO PORTAL</p>
-        <nav aria-label="Doctor navigation" className="admin-nav">
-          {NAV.map(([group, items]) => <div className="admin-nav__group" key={group}><p className="admin-nav__group-heading">{group}</p>
-            {items.map(([label, to, Icon]) => { const active = path.startsWith(to); return <A key={to} to={to} className={`admin-nav__item${active ? ' admin-nav__item--active' : ''}`} aria-current={active ? 'page' : undefined}><Icon size={17} aria-hidden="true" /><span className="admin-nav__label">{label}</span></A>; })}</div>)}
-        </nav>
-      </aside>
-      {navOpen && <div className="dr-scrim dr-noprint" onClick={() => { setNavOpen(false); requestAnimationFrame(() => menuRef.current?.focus()); }} />}
-      <div className="admin-workspace" inert={compact && navOpen ? true : undefined}>
-        <header className="admin-header dr-chrome dr-noprint">
-          <div className="admin-header__left">
-            <button ref={menuRef} type="button" className="admin-header__menu dr-menu-btn" aria-label="Open navigation" aria-expanded={navOpen} aria-controls="dr-nav" onClick={() => setNavOpen(true)}><Menu size={20} /></button>
-            <span className="admin-header__label dr-hide-sm">IMMUNO PORTAL</span><span className="admin-header__divider dr-hide-sm" />
-            <nav aria-label="Breadcrumb" className="admin-header__page">{current ? current[0] : 'Not found'}{r.mode === 'new' ? ' / New' : r.mode === 'detail' ? ' / Record' : ''}</nav>
-          </div>
-          <div className="admin-header__actions"><Profile prefs={prefs} onExit={exit} /></div>
-        </header>
-        <main className="admin-content" id="dr-main" tabIndex={-1}>
-          <p className="admin-preview-notice dr-notice-bar dr-noprint"><Info size={13} aria-hidden="true" /> Local demo: all names and records are fictional and held in memory. They reset when you reload or exit. Nothing is sent or saved on a server.</p>
-          {r.ok ? <Screen key={path} r={r} go={go} /> : (
-            <div className="admin-panel"><div className="admin-empty" role="status"><strong>Page not found</strong><p>This demo page does not exist.</p><p><A to="/doctor/home" className="admin-button">Go to dashboard</A></p></div></div>)}
-        </main>
-      </div>
-    </div>
-  );
+    if (authorized) {
+      if (path === '/doctor' || path === '/doctor/') navigate('/doctor/home', { replace: true });
+      recordPageVisit(path);
+    } else if (session.status === 'anonymous' && path !== '/doctor') navigate('/doctor', { replace: true });
+  }, [authorized, path, session.status, navigate]);
+  async function logout() {
+    if (busy || !await confirm('Log out of the Doctor portal? Any unsaved local draft will be discarded.')) return;
+    setBusy(true); setLogoutError('');
+    try {
+      const revoked = await logoutAdmin({ beforeRevoke: flushActivityBeforeExit() });
+      if (!revoked) throw new Error('Logout unconfirmed');
+      resetDemo(); navigate('/doctor', { replace: true });
+    } catch {
+      setLogoutError('Local access ended, but server logout could not be confirmed. Retry logout before signing in again.');
+    } finally { setBusy(false); }
+  }
+  if (!authorized) {
+    if (['idle', 'checking', 'renewing'].includes(session.status)) return <Frame prefs={prefs}><main className="dr-entry dr-entry--single" role="status">Checking Doctor session…</main></Frame>;
+    if (['error', 'renewal-error'].includes(session.status)) return <Frame prefs={prefs}><main className="dr-entry dr-entry--single"><section>
+      <p role="alert">{session.message || 'Doctor session could not be verified.'}</p>
+      <button type="button" className="admin-button" onClick={() => verifySession(false, 'doctor')}>Retry session check</button>
+    </section></main></Frame>;
+    return <Frame prefs={prefs}><Login go={navigate} message={session.message} />{logoutError && <section role="alert">
+      <p>{logoutError}</p><button type="button" disabled={busy} onClick={logout}>Retry log out</button>
+    </section>}</Frame>;
+  }
+  return <Frame prefs={prefs}>
+    <main className="dr-access-main">
+      <header className="admin-page-head dr-access-head"><BrandMark /><h1>Doctor portal</h1>
+        <Profile user={session.user} onLogout={logout} busy={busy} />
+      </header>
+      <section className="admin-panel">
+        <h2>{path === '/doctor/home' ? `Welcome, ${session.user.display_name}` : 'Service unavailable'}</h2>
+        <p>Your Doctor login is active. This page shows your saved Doctor identity only.</p>
+        <p>Patients, allergy tests, dosage, orders, payments, MR details, reports and feedback are not live Doctor services.
+          Fictional preview records and actions are unavailable here. No clinical or financial records have been linked to this account.</p>
+        {path !== '/doctor/home' && <Link href="/doctor/home">Return to Doctor home</Link>}
+      </section>
+      {logoutError && <p role="alert">{logoutError}</p>}
+    </main>
+  </Frame>;
 }

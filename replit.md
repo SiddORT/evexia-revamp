@@ -1,3 +1,31 @@
+# Doctor invitations and sessions — prepared source only
+
+Protected Super Admin may explicitly invite a saved active Doctor from Doctor
+Master. This alone may provision an encrypted Doctor-only account with immutable
+one-to-one ownership; no bulk/import/load provisioning or Staff/MR adoption.
+The existing saved-SMTP invitation/template/Email Logs and authentication/session
+systems are extended, not replaced. Doctor links remain purpose/recipient/version
+bound, one-use and 15 minutes. Doctor email/status/deletion changes invalidate
+old credentials. Profile logout is server-backed and global session/activity
+reports retain Doctor history with an explicit Doctor filter.
+
+Doctor entry is real authentication, but the workspace is an identity-only shell.
+Old fictional clinical/financial/order modules are unmounted and unavailable,
+including deep links. Do not treat login enablement as approval for live Doctor
+business services, broader recovery or Doctor self-service reporting.
+Forward `0118_doctor_invitations` and optional DDL-free
+`0119_doctor_staged_merge` are prepared, not applied. Source schema pins were
+coordinated; operational schema-review evidence was not refreshed.
+
+Only source/diff inspection and narrowly scoped offline OpenAPI/client/validator
+generation were performed. No tests, builds, typechecks, regression/release or
+completion-validation wrappers, runtime/browser/API probes, screenshots,
+managed workflows, migrations, real email sends, deployments or startup/
+post-merge automation were run. Runtime/schema/security/concurrency/browser/
+accessibility behavior is unverified. See
+`docs/doctor-invitations-and-sessions.md` before any separately authorized
+activation or operational verification.
+
 # Approved order IRNs — save only
 
 Kits & Consumables, SPT, Lupin and Immunotherapy listings now have a record-once

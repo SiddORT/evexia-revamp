@@ -92,11 +92,11 @@ def dispatch(db, settings, attempt_id, recipient, render, *, event=None, snapsho
             if (row.template_id, row.template_version) != (template_id, version):
                 raise ValueError("Test snapshot mismatch.")
         else:
-            if snapshot is not None or event not in ("password_recovery", "account_invitation", "mr_invitation"):
+            if snapshot is not None or event not in ("password_recovery", "account_invitation", "mr_invitation", "doctor_invitation"):
                 raise ValueError("Verified event required.")
             if (row.purpose == "password_recovery" and event != "password_recovery"
                     or row.purpose == "account_invitation" and event != (
-                        "mr_invitation" if row.portal == "mr" else "account_invitation")):
+                         "doctor_invitation" if row.portal == "doctor" else "mr_invitation" if row.portal == "mr" else "account_invitation")):
                 raise ValueError("Invitation event mismatch.")
             template, template_id, version = email_templates.resolve_event(db, event)
         row.template_id, row.template_version = template_id, version
@@ -128,7 +128,7 @@ def dispatch(db, settings, attempt_id, recipient, render, *, event=None, snapsho
     outcome(db, attempt_id, "smtp_accepted")
 
 
-def report(db, actor, settings, *, start=None, end=None, purpose=None, status=None,
+def report(db, actor, settings, *, start=None, end=None, purpose=None, portal=None, status=None,
            recipient="", limit=20, offset=0):
     current = auth.revalidate_identity(db, actor)
     if current.role != "super_admin" or "admin.access" not in current.permissions:
@@ -144,6 +144,7 @@ def report(db, actor, settings, *, start=None, end=None, purpose=None, status=No
     if start: clauses.append(EmailAttempt.created_at >= start)
     if end: clauses.append(EmailAttempt.created_at < end)
     if purpose: clauses.append(EmailAttempt.purpose == purpose)
+    if portal: clauses.append(EmailAttempt.portal == portal)
     if status: clauses.append(effective == status)
     crypto = MailCrypto(settings)
     if recipient.strip():
@@ -167,7 +168,7 @@ def report(db, actor, settings, *, start=None, end=None, purpose=None, status=No
         row.created_at = datetime.fromisoformat(row.created_at)
         row.updated_at = datetime.fromisoformat(row.updated_at)
         stale = row.status in ("pending", "sending") and row.updated_at < utcnow() - timedelta(minutes=2)
-        items.append(dict(id=row.id, created_at=row.created_at,
+        items.append(dict(id=row.id, created_at=row.created_at, updated_at=row.updated_at,
             recipient=crypto.decrypt(row.id, "email", row.recipient_ciphertext) if row.recipient_ciphertext else None,
             purpose=row.purpose, portal=row.portal, template_id=row.template_id, template_version=row.template_version,
             origin="Administrator" if row.actor_id else "Self-service", actor_id=row.actor_id,

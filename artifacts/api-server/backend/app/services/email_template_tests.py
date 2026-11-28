@@ -28,7 +28,7 @@ def send_test(db, actor, settings, template_id, body):
                       action="email_template_test", resource_type="email_template", resource_id=row.id,
                       outcome="success", request_id=db.info.get("request_id")))
     attempt_id = email_delivery.record(db, settings, "template_test",
-        "mr" if source.event_key == "mr_invitation" else "admin", actor_id=current.user.id,
+        "doctor" if source.event_key == "doctor_invitation" else "mr" if source.event_key == "mr_invitation" else "admin", actor_id=current.user.id,
         recipient=str(body.recipient), template_id=row.id, template_version=row.version)
     try:
         email_delivery.dispatch(db, settings, attempt_id, str(body.recipient), render_test, snapshot=snapshot)

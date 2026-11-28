@@ -62,3 +62,10 @@ class DoctorAssignmentEvent(Base):
     actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     payload_ciphertext: Mapped[str] = mapped_column(Text)
+
+
+class DoctorAccount(Base):
+    """Explicit one-to-one ownership; no name/email identity adoption."""
+    __tablename__ = "doctor_accounts"
+    doctor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("doctor_directory.id"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False, unique=True)

@@ -147,7 +147,7 @@ async function request(path, body, bearer) {
   catch { throw new SessionError('The sign-in service returned an invalid response.'); }
 }
 
-const portalOf = (user) => (user?.identity_kind === 'mr' ? 'mr' : 'admin');
+const portalOf = (user) => (['mr', 'doctor'].includes(user?.identity_kind) ? user.identity_kind : 'admin');
 
 // Verified MR identity from the database /me response: never admin, staff or permissions.
 function safeMr(user) {
@@ -158,7 +158,19 @@ function safeMr(user) {
   }
   throw new SessionError('This account does not have MR access.', 403);
 }
-const safeFor = (user, portal) => (portal === 'mr' ? safeMr(user) : safeAdmin(user));
+function safeDoctor(user) {
+  if (user && typeof user.id === 'string' && user.identity_kind === 'doctor' && user.system_role === 'doctor'
+      && typeof user.doctor_id === 'string' && /^[0-9a-f-]{36}$/i.test(user.doctor_id)
+      && typeof user.email === 'string' && typeof user.display_name === 'string'
+      && typeof user.doctor_number === 'string' && user.username == null && user.mr_id == null
+      && Array.isArray(user.permissions) && user.permissions.length === 0) {
+    return Object.freeze({ id: user.id, doctor_id: user.doctor_id, doctor_number: user.doctor_number,
+      email: user.email, display_name: user.display_name, system_role: 'doctor',
+      identity_kind: 'doctor', permissions: Object.freeze([]) });
+  }
+  throw new SessionError('This account does not have Doctor access. Use the matching portal.', 403);
+}
+const safeFor = (user, portal) => (portal === 'doctor' ? safeDoctor(user) : portal === 'mr' ? safeMr(user) : safeAdmin(user));
 // Presentation-only values: never participate in permissions or routing.
 const displayDetail = (value) => typeof value === 'string' && value.trim() ? value.trim() : null;
 
@@ -243,6 +255,28 @@ export async function loginMr(identifier, password, remember) {
   }
 }
 
+export async function loginDoctor(identifier, password, remember = false) {
+  restorationAllowed = true;
+  clear();
+  const epoch = generation;
+  publish({ status: 'checking', user: null, message: '' });
+  try {
+    await cookieLock(async () => {
+      if (epoch !== generation) return;
+      const payload = await request('/login', { identifier, password, remember_me: remember, identity_kind: 'doctor' });
+      try { await accept(payload, epoch, 'doctor'); }
+      catch (error) {
+        if (error.status === 403) await request('/logout', {});
+        throw error;
+      }
+    });
+    if (epoch === generation && state.status === 'authenticated') channel?.postMessage({ type: 'identity-changed' });
+  } catch (error) {
+    if (epoch === generation) clear(error.message);
+    throw error;
+  }
+}
+
 // Change-own-password for a verified MR. Revokes sessions server-side, so end locally too.
 export async function changeMrPassword(currentPassword, newPassword) {
   if (state.status !== 'authenticated' || state.user?.identity_kind !== 'mr' || !token) throw new SessionError('Your session changed. Please sign in again.', 401);
@@ -304,8 +338,8 @@ export function verifySession(forceRefresh = false, portalArg) {
       clearTimeout(expiryTimer);
       if (error.status === 401 || error.status === 403) {
         restorationAllowed = false;
-        clear(previousUser && error.replaced ? (previousUser.identity_kind === 'mr'
-          ? REPLACED_MESSAGE.replace('Admin', 'MR') : REPLACED_MESSAGE) : '');
+        clear(previousUser && error.replaced ? REPLACED_MESSAGE.replace('Admin',
+          previousUser.identity_kind === 'doctor' ? 'Doctor' : previousUser.identity_kind === 'mr' ? 'MR' : 'Admin') : '');
       }
       else publish({ status: previousUser ? 'renewal-error' : 'error', user: previousUser, message: error.message });
     } finally { pending = null; }
@@ -1589,13 +1623,14 @@ export async function immunotherapyFileRequest(path = '', { file, patientId, sig
   return data;
 }
 export async function reportingRequest(resource, params = {}, { signal } = {}) {
-  const invitation = /^invitations\/(staff|mr)\/[0-9a-f-]{36}$/i.test(resource);
+  const invitation = /^invitations\/(staff|mr|doctor)\/[0-9a-f-]{36}$/i.test(resource);
   if (!invitation && !['emails', 'summary', 'users', 'sessions', 'events', 'activity', 'sessions/export', 'events/export', 'downloads', 'downloads/initiate'].includes(resource)) {
     throw new SessionError('Unsupported report.');
   }
   const mrKitsDownload = state.user?.identity_kind === 'mr' && resource === 'downloads/initiate'
     && ['kits_orders', 'spt_orders', 'lupin_orders'].includes(params.source) && ['template', 'export'].includes(params.kind) && ['CSV', 'XLSX'].includes(params.format);
   if (state.user?.identity_kind === 'mr' && !mrKitsDownload) throw new SessionError('Reporting access denied.', 403);
+  if (state.user?.identity_kind === 'doctor' && resource !== 'activity') throw new SessionError('Reporting access denied.', 403);
   if (state.user?.identity_kind === 'staff') {
     const sourceResource = ({ storage_location: 'location', kits_orders: 'kits', spt_orders: 'spt', lupin_orders: 'lupin',
       po_invoice: 'purchase_order', pr_receipt: 'purchase_received' })[params.source] || params.source;
@@ -1621,15 +1656,15 @@ export async function reportingRequest(resource, params = {}, { signal } = {}) {
   check();
   const query = new URLSearchParams();
   const writing = invitation || resource === 'emails' || resource === 'activity' || resource === 'downloads/initiate';
-  const keys = invitation ? ['expected_version'] : resource === 'emails' ? ['start', 'end', 'purpose', 'status', 'recipient', 'limit', 'offset']
+  const keys = invitation ? ['expected_version'] : resource === 'emails' ? ['start', 'end', 'purpose', 'portal', 'status', 'recipient', 'limit', 'offset']
     : resource === 'downloads/initiate' ? ['initiation_id', 'source', 'kind', 'format']
     : resource === 'downloads' ? ['q', 'user_id', 'start', 'end', 'format', 'limit', 'offset']
     : writing ? ['events'] : resource === 'users' ? ['q', 'limit', 'offset']
     : resource === 'summary' ? [] : resource === 'sessions/export'
-      ? ['user_id', 'start', 'end', 'state', 'q']
-       : resource === 'events/export' ? ['user_id', 'start', 'end', 'q'] : resource === 'sessions'
-      ? ['user_id', 'start', 'end', 'state', 'q', 'limit', 'offset']
-       : ['user_id', 'start', 'end', 'q', 'limit', 'offset'];
+      ? ['user_id', 'start', 'end', 'state', 'q', 'account_kind']
+       : resource === 'events/export' ? ['user_id', 'start', 'end', 'q', 'account_kind'] : resource === 'sessions'
+      ? ['user_id', 'start', 'end', 'state', 'q', 'account_kind', 'limit', 'offset']
+       : ['user_id', 'start', 'end', 'q', 'account_kind', 'limit', 'offset'];
   for (const [key, value] of Object.entries(params)) {
     if (!keys.includes(key)) throw new SessionError('Unsupported report filter.');
     if (!writing && value !== undefined && value !== null && value !== '') query.set(key, String(value));

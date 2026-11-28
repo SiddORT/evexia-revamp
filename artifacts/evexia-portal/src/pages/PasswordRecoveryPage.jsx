@@ -22,7 +22,8 @@ export default function PasswordRecoveryPage({ reset = false }) {
   const [token, setToken] = useState(() => reset ? recoveryToken(window.location.hash) : '');
   const generation = useRef(0);
   const [kind, setKind] = useState(() =>
-    new URLSearchParams(window.location.search).get('portal') === 'mr' ? 'mr' : 'admin');
+    (reset ? ['mr', 'doctor'] : ['mr']).includes(new URLSearchParams(window.location.search).get('portal'))
+      ? new URLSearchParams(window.location.search).get('portal') : 'admin');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -92,7 +93,7 @@ export default function PasswordRecoveryPage({ reset = false }) {
   return (
     <main className="auth-page app-shell entry-theme recovery-page" data-admin-theme={theme}>
       <img className="recovery-background"
-        src={`${import.meta.env.BASE_URL}images/${kind === 'mr' ? 'mr' : 'admin'}-role.jpg`}
+        src={`${import.meta.env.BASE_URL}images/${['mr', 'doctor'].includes(kind) ? kind : 'admin'}-role.jpg`}
         alt="" aria-hidden="true" />
       <section className="recovery-card" aria-labelledby="recovery-title">
         <BrandMark />
@@ -161,7 +162,7 @@ export default function PasswordRecoveryPage({ reset = false }) {
             onClick={() => { setDone(false); setMessage(''); }}>Request another link</button>}
           {reset && !invitation && <Link className="auth-back" href={`/forgot-password?portal=${kind}`}>Request a new recovery link</Link>}
           {invitation && <p className="recovery-note">Need another invitation? Ask your administrator to send a new link.</p>}
-          <Link className="auth-back" href={kind === 'mr' ? '/mr' : '/admin/login'}>Back to sign in</Link>
+          <Link className="auth-back" href={kind === 'doctor' ? '/doctor' : kind === 'mr' ? '/mr' : '/admin/login'}>Back to sign in</Link>
         </nav>
       </section>
     </main>

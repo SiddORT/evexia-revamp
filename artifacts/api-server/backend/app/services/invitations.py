@@ -15,13 +15,17 @@ def invite(db, actor, settings, kind, record_id, version):
     current = auth.revalidate_identity(db, actor, lock=True)
     if current.role != "super_admin" or "admin.access" not in current.permissions:
         raise HTTPException(403, "Invitations are restricted to Super Admin.")
-    model = StaffProfile if kind == "staff" else MRDirectory
-    saved = db.get(model, record_id)
-    if not saved or saved.deleted_at:
-        raise HTTPException(404, "Record is missing or deleted. Refresh the directory.")
-    owner_id = saved.user_id if kind == "staff" else db.get(MRProfile, record_id).user_id
-    user = lock_user(db, owner_id)
-    saved = db.get(model, record_id, populate_existing=True, with_for_update=True)
+    if kind == "doctor":
+        from app.services.doctor_accounts import provision
+        saved, user = provision(db, settings, record_id, version)
+    else:
+        model = StaffProfile if kind == "staff" else MRDirectory
+        saved = db.get(model, record_id)
+        if not saved or saved.deleted_at:
+            raise HTTPException(404, "Record is missing or deleted. Refresh the directory.")
+        owner_id = saved.user_id if kind == "staff" else db.get(MRProfile, record_id).user_id
+        user = lock_user(db, owner_id)
+        saved = db.get(model, record_id, populate_existing=True, with_for_update=True)
     if saved.version != version:
         raise HTTPException(409, "Record changed. Refresh before inviting.")
     if saved.deleted_at or saved.status != "active" or not user or not user.is_active:
@@ -30,7 +34,9 @@ def invite(db, actor, settings, kind, record_id, version):
         raise HTTPException(409, "Set up staff workspace access and choose a custom role first. Inviting does not grant access.")
     try:
         identity = auth._load_identity(db, user, lock=True, allow_password_setup=True)
-        if not password_recovery._eligible(identity) or ((identity.staff is not None) != (kind == "staff")):
+        if (not password_recovery._eligible(identity)
+                or ((identity.staff is not None) != (kind == "staff"))
+                or ((identity.doctor is not None) != (kind == "doctor"))):
             raise auth.AuthError()
         recipient = password_recovery._recipient(identity, settings)
     except auth.AuthError:
