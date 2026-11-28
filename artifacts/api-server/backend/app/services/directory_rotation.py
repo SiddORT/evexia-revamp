@@ -56,9 +56,9 @@ def _maintenance_revision(db):
     # Preserve exactly 0096's locks, fields and retained order inventories.
     # Do not admit the staged merge or arbitrary later schemas.
     revision = db.scalar(text("SELECT version_num FROM alembic_version"))
-    if revision in ("0112_settlement_credits", "0114_free_kit_limits", "0116_achievement_history", "0118_doctor_invitations", "0118_patient_doctor_mapping"):
+    if revision in ("0112_settlement_credits", "0114_free_kit_limits", "0116_achievement_history", "0118_doctor_invitations", "0118_patient_doctor_mapping", "0120_doctor_email_release"):
         return "0096_hsn_master"
-    if revision in ("0113_credits_staged_merge", "0115_free_kit_staged_merge", "0117_history_staged_merge", "0119_doctor_staged_merge", "0119_patient_mapping_merge"):
+    if revision in ("0113_credits_staged_merge", "0115_free_kit_staged_merge", "0117_history_staged_merge", "0119_doctor_staged_merge", "0119_patient_mapping_merge", "0121_doctor_release_merge"):
         return "0097_hsn_staged_merge"
     if revision in ("0105_combination_staged_merge", "0107_combination_status_merge", "0107_territory_staged_merge", "0109_mapping_staged_merge"):
         return "0097_hsn_staged_merge"
@@ -114,6 +114,11 @@ def _lock(db, exclusive=False):
     db.execute(text(f"LOCK TABLE directory_crypto_stage, doctor_directory, mr_directory, "
                     f"patient_directory, patients IN {mode} MODE NOWAIT"))
     revisions = list(db.scalars(text("SELECT version_num FROM alembic_version")))
+    if revisions in (["0120_doctor_email_release"], ["0121_doctor_release_merge"]):
+        from app.services.doctor_email_release import ready as release_ready
+        release_ready(db)
+        db.execute(text(f"LOCK TABLE doctor_staff_email_releases IN {mode} MODE NOWAIT"))
+        revisions = ["0119_patient_mapping_merge"] if revisions == ["0121_doctor_release_merge"] else ["0118_patient_doctor_mapping"]
     if revisions in (["0118_patient_doctor_mapping"], ["0119_patient_mapping_merge"]):
         from app.services.patient_mapping import ready as patient_mapping_ready
         patient_mapping_ready(db)
@@ -405,7 +410,35 @@ def _inventory(db, crypto, digest_key):
             cursor = rows[-1]["id"]
         counts[name] = count
     patient = tables["patient_directory"]
-    if db.scalar(text("SELECT version_num FROM alembic_version")) in ("0118_patient_doctor_mapping", "0119_patient_mapping_merge"):
+    if db.scalar(text("SELECT version_num FROM alembic_version")) in ("0120_doctor_email_release", "0121_doctor_release_merge"):
+        # Immutable release evidence is authenticated and key usage is counted,
+        # never rewritten by directory rotation or historical field inventories.
+        from app.services.doctor_email_release import ReleaseCrypto
+        # This operation already validated the directory keyring, including
+        # offline source/target settings. Never reload process-global keys here.
+        release_crypto = ReleaseCrypto.__new__(ReleaseCrypto)
+        release_crypto.keys = crypto.keys
+        cursor, count = None, 0
+        while True:
+            staging._deadline(start, 120)
+            rows = list(db.execute(text("""SELECT * FROM doctor_staff_email_releases
+                WHERE CAST(:cursor AS uuid) IS NULL OR id > CAST(:cursor AS uuid)
+                ORDER BY id LIMIT 200"""), {"cursor": str(cursor) if cursor else None}).mappings())
+            if not rows:
+                break
+            for row in rows:
+                logical = dict(row)
+                stored = logical.pop("evidence_ciphertext")
+                usage[stored.split(":")[1]] += 1
+                logical["evidence"] = json.loads(release_crypto.decrypt(row["id"], "evidence", stored))
+                for digest, payload in ((mac, logical), (raw, dict(row))):
+                    encoded = canonical(["doctor_staff_email_releases", _encoded(payload)])
+                    digest.update(len(encoded).to_bytes(8, "big"))
+                    digest.update(encoded)
+            count += len(rows)
+            cursor = rows[-1]["id"]
+        counts["doctor_staff_email_releases"] = count
+    if db.scalar(text("SELECT version_num FROM alembic_version")) in ("0118_patient_doctor_mapping", "0119_patient_mapping_merge", "0120_doctor_email_release", "0121_doctor_release_merge"):
         # Authenticate immutable archives and retain original decryption keys.
         # Never rewrite these through the mutable-directory rotation inventory.
         cursor, count = None, 0
@@ -431,7 +464,7 @@ def _inventory(db, crypto, digest_key):
             count += len(rows)
             cursor = rows[-1]["id"]
         counts["patient_assignment_events"] = count
-    if db.scalar(text("SELECT version_num FROM alembic_version")) in ("0108_doctor_mr_mapping", "0109_mapping_staged_merge", "0110_retire_legacy_pricing", "0111_pricing_retirement_merge", "0112_settlement_credits", "0113_credits_staged_merge", "0114_free_kit_limits", "0115_free_kit_staged_merge", "0116_achievement_history", "0117_history_staged_merge", "0118_doctor_invitations", "0119_doctor_staged_merge", "0118_patient_doctor_mapping", "0119_patient_mapping_merge"):
+    if db.scalar(text("SELECT version_num FROM alembic_version")) in ("0108_doctor_mr_mapping", "0109_mapping_staged_merge", "0110_retire_legacy_pricing", "0111_pricing_retirement_merge", "0112_settlement_credits", "0113_credits_staged_merge", "0114_free_kit_limits", "0115_free_kit_staged_merge", "0116_achievement_history", "0117_history_staged_merge", "0118_doctor_invitations", "0119_doctor_staged_merge", "0118_patient_doctor_mapping", "0119_patient_mapping_merge", "0120_doctor_email_release", "0121_doctor_release_merge"):
         # Immutable archive: authenticate and report original-key usage, but do
         # not include it in mutable rotation batches or historical field lists.
         cursor, count = None, 0

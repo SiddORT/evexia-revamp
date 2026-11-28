@@ -25,7 +25,7 @@ from app.schemas.downloads import DownloadInitiation, DownloadEvidence, Download
 from app.services import downloads as download_service
 from app.repositories import downloads as download_reporting
 from app.core.config import get_settings, Settings
-from app.schemas.email_delivery import EmailLogPage, EmailLogFilters, InvitationRequest, InvitationResult, Purpose, MailStatus
+from app.schemas.email_delivery import EmailLogPage, EmailLogFilters, InvitationRequest, AccountInvitationResult, Purpose, MailStatus
 from app.services import email_delivery, invitations
 
 
@@ -38,15 +38,23 @@ def email_logs(body: EmailLogFilters, identity: Admin, db: Database, response: R
     return email_delivery.report(db, identity, settings, **body.model_dump())
 
 
-@router.post("/invitations/{kind}/{record_id}", response_model=InvitationResult,
+@router.post("/invitations/{kind}/{record_id}", response_model=AccountInvitationResult,
              operation_id="inviteAccount", dependencies=[Depends(require_cookie_origin)])
 def invite_account(kind: Literal["staff", "mr", "doctor"], record_id: uuid.UUID, body: InvitationRequest,
                    identity: Admin, db: Database, response: Response,
                    settings: Settings = Depends(get_settings)):
     response.headers["Cache-Control"] = "no-store"
     from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+    from app.services.doctor_email_release import ReleaseReview
     try:
-        return invitations.invite(db, identity, settings, kind, record_id, body.expected_version)
+        return invitations.invite(db, identity, settings, kind, record_id, body.expected_version,
+                                  body.deleted_staff_release)
+    except ReleaseReview as review:
+        db.rollback()  # review never commits ownership or queues email
+        return review.result
+    except HTTPException:
+        db.rollback()
+        raise
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "Saved account ownership conflicts with this invitation. Refresh the record and check Email Logs before sending again.") from None

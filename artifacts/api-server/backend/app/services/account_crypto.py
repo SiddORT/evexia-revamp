@@ -211,10 +211,16 @@ def ready(db):
         ["0118_doctor_invitations"], ["0119_doctor_staged_merge"],
         ["0118_patient_doctor_mapping"],
         ["0119_patient_mapping_merge"],
+        ["0120_doctor_email_release"], ["0121_doctor_release_merge"],
     ):
         raise AccountCryptoError()
-    # This exact catalogue-only successor retains the predecessor account
-    # anchors and protected identity; it introduces no encryption inventory.
+    # Reviewed release evidence has an independent AAD and inherits all account
+    # and directory predecessor probes; no future schema is inferred safe.
+    if revisions in (["0120_doctor_email_release"], ["0121_doctor_release_merge"]):
+        from app.services.doctor_email_release import ready as release_ready
+        release_ready(db)
+        revisions = ["0119_patient_mapping_merge"] if revisions == ["0121_doctor_release_merge"] else ["0118_patient_doctor_mapping"]
+    # Catalogue-only mapping successors retain predecessor account anchors.
     if revisions in (["0118_patient_doctor_mapping"], ["0119_patient_mapping_merge"]):
         from app.services.patient_mapping import ready as patient_mapping_ready
         patient_mapping_ready(db)

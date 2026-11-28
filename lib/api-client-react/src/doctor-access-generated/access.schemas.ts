@@ -418,6 +418,22 @@ export interface ReportExport {
 export interface InvitationRequest {
   /** @minimum 1 */
   expected_version: number;
+  deleted_staff_release?: DeletedStaffReleaseConfirmation | null;
+}
+
+export interface DeletedStaffReleaseConfirmation {
+  /** @minLength 1 @maxLength 30000 */
+  token: string;
+  /** @minLength 10 @maxLength 500 */
+  reason: string;
+}
+
+export interface AccountInvitationResult {
+  id: string | null;
+  message: string;
+  status: InvitationResultStatus | 'release_required';
+  confirmation_token?: string | null;
+  former_staff_code?: string | null;
 }
 
 export type ReportSessionRevocationReason = typeof ReportSessionRevocationReason[keyof typeof ReportSessionRevocationReason] | null;

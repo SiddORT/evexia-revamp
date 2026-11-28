@@ -11348,9 +11348,37 @@
         "title": "InventoryStockRow",
         "type": "object"
       },
+      "DeletedStaffReleaseConfirmation": {
+        "additionalProperties": false,
+        "properties": {
+          "token": { "minLength": 1, "maxLength": 30000, "title": "Token", "type": "string" },
+          "reason": { "minLength": 10, "maxLength": 500, "title": "Reason", "type": "string" }
+        },
+        "required": ["token", "reason"],
+        "title": "DeletedStaffReleaseConfirmation",
+        "type": "object"
+      },
+      "AccountInvitationResult": {
+        "properties": {
+          "id": { "anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}], "title": "Id" },
+          "message": { "title": "Message", "type": "string" },
+          "status": {
+            "enum": ["pending", "sending", "smtp_accepted", "failed", "unknown", "release_required"],
+            "title": "Status", "type": "string"
+          },
+          "confirmation_token": { "anyOf": [{"type": "string"}, {"type": "null"}], "default": null, "title": "Confirmation Token" },
+          "former_staff_code": { "anyOf": [{"type": "string"}, {"type": "null"}], "default": null, "title": "Former Staff Code" }
+        },
+        "required": ["id", "status", "message"],
+        "title": "AccountInvitationResult", "type": "object"
+      },
       "InvitationRequest": {
         "additionalProperties": false,
         "properties": {
+          "deleted_staff_release": {
+            "anyOf": [{"$ref": "#/components/schemas/DeletedStaffReleaseConfirmation"}, {"type": "null"}],
+            "default": null
+          },
           "expected_version": {
             "minimum": 1.0,
             "title": "Expected Version",
@@ -132503,7 +132531,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvitationResult"
+                  "$ref": "#/components/schemas/AccountInvitationResult"
                 }
               }
             },

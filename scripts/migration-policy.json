@@ -2,6 +2,8 @@
   "version": 2,
   "default": "automatic",
   "revisions": {
+    "0120_doctor_email_release": "operator_only",
+    "0121_doctor_release_merge": "operator_only",
     "0116_achievement_history": "automatic",
     "0117_history_staged_merge": "automatic",
     "0114_free_kit_limits": "automatic",

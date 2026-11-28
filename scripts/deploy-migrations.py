@@ -122,7 +122,9 @@ def load_policy(path):
                 or data.get("default") != "automatic"
                 or not isinstance(data.get("revisions"), dict)):
             raise PolicyError("INVALID_POLICY")
-        if any(value != "automatic" for value in data["revisions"].values()):
+        # The automatic default does not authorize explicitly held source-only
+        # successors. Preserve narrow per-revision operator activation gates.
+        if any(value not in ("automatic", "operator_only") for value in data["revisions"].values()):
             raise PolicyError("INVALID_POLICY_CLASSIFICATION")
         return AutomaticPolicy(data["revisions"])
     if (data["version"] != 1 or set(data) != {"version", "revisions"}

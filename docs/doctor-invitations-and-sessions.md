@@ -1,4 +1,96 @@
+# Deleted Staff email conflicts — source-only handoff
+
+The invitation flow now has a **separate explicit release confirmation** for an
+email owned exclusively by one deleted ordinary Staff identity. The first
+request returns `release_required`, not an email attempt. Super Admin sees the
+saved Doctor name/email and former employee code, enters a reason (10–500
+characters), checks an explicit confirmation, then chooses **Release email and
+send invitation**. Closing/reopening, expired consent (five minutes), a changed
+Doctor/version, changed former ownership or changed actor/session cannot release
+anything. A consumed confirmation cannot become a resend.
+
+This is not a Staff conversion or restoration. It creates a separate Doctor-only
+User and leaves the historical Staff profile, User UUID/account label, employee
+code and its ownership, contact history, assignments, roles and activity intact.
+Only the confirmed email's current reservation and login alias are transferred/
+detached. The reservation is encrypted again with the new User's owner-bound AAD.
+Immutable protected evidence retains its exact previous ciphertext, digest,
+field and owner together with Staff contact/deletion/version evidence, the new
+Doctor/User, actor, time and encrypted reason.
+
+The former User stays disabled, loses its current email (if present), and has
+identity/token versions incremented and all persistent sessions revoked. Old
+passwords, session/refresh credentials and setup/recovery links cannot grant
+access. The original employee-code alias/reservation stays with that disabled
+User. Database guards prohibit restoration/re-enablement and re-creation of the
+released email alias. An exact archived release is required to exempt the
+retained contact from this Doctor's later explicit invitation requests.
+
+All other conflicts stay fail-closed: nondeleted Staff (even inactive),
+employee-code matches, protected identities, MR/other ownership, missing or
+inconsistent reservation/alias evidence, additional MR/Doctor links and ambiguous
+Staff matches. No unrelated retained email is released. Existing Doctor status,
+verification, assignments and business permissions are unchanged; live clinical,
+ordering and financial services remain unavailable.
+
+Lock order is administrative policy → actor/session → directory graph →
+existing linked Doctor User/Doctor row → namespace → former User/Staff row →
+reservation/session rows. Staff writes take the same policy lock before their
+User/profile/namespace locks. No ownership mutation occurs on review. On
+confirmation, fresh eligibility, exact snapshot and recipient pending-send/
+15-minute throttle checks precede transfer. The new identity/link, archive,
+release audit and ordinary pending invitation attempt commit together before
+SMTP. Any failed precondition rolls back provisioning/release. SMTP failure
+leaves the committed release and directory record intact; normal explicit resend
+is then available. Accepted/failed/unknown messages retain Email Logs guidance,
+and a lost response must never trigger automatic replay.
+
+## Prepared activation changes
+
+- **Unapplied**: `0120_doctor_email_release`, following
+  `0118_patient_doctor_mapping`; no existing email is released by migration.
+- **Unapplied optional join**: `0121_doctor_release_merge`, joining `0120` with
+  `0119_patient_mapping_merge`; not permission to activate staged branches.
+- Both new revisions are `operator_only`; development contract/source schema
+  targets `0120`. The operational schema review manifest remains unchanged and
+  is not evidence of reviewed/applied activation.
+  The version-two migration policy loader now honors explicit `operator_only`
+  entries while keeping its automatic default for all other revisions. No
+  migration planner, loader or wrapper was executed.
+- Account readiness, system readiness and final-schema maintenance explicitly
+  recognize these successors and continue through all predecessor probes.
+  Immutable release archives use a separate AAD and are authenticated/countable
+  without changing historical migration inventories. Retain original directory/
+  account and Staff keys; the embedded historical envelopes are not rekeyed.
+- OpenAPI, request/response models and the dedicated Doctor client/validator
+  sources were aligned by source edits only. Existing template-test result and
+  unrelated generated contracts remain unchanged. No generation command ran;
+  a separately authorized later pass should regenerate the scoped contract.
+
+## Verification deliberately not performed
+
+Only source and diff inspection was performed for this change. **No tests,
+regression or release checks, builds, typechecks, completion-validation commands,
+browser/runtime/API probes, screenshots, workflow starts/restarts, application
+imports, migrations, real email tests, invitation sends or deployments ran.**
+Actual migration compatibility/constraints, encrypted round trips, concurrency/
+rollback, stale confirmations, login/link invalidation, SMTP outcomes and
+desktop/mobile accessibility remain **runtime-unverified**, not passing.
+
+Before activation, obtain separate operator authorization to review/apply the
+appropriate migration ancestry and refresh the operational manifest, and separate
+permission for any disposable-data verification or controlled email exercise.
+Do not start services, post-merge setup, schema automation or release/completion
+wrappers as a substitute for that approval. No actual invitation for the reported
+Doctor was sent during implementation.
+
+---
+
 # Doctor invitations and sessions — prepared source only
+
+The following describes the earlier Doctor-onboarding baseline. Its migration
+pin and generation evidence are historical; the current release-conflict
+activation boundary and source-only evidence are specified above.
 
 ## Authorized scope
 
@@ -139,7 +231,7 @@ Stale pending/sending attempts project unknown; no worker replays them.
   `0116_achievement_history`. It creates no Doctor accounts.
 - `0119_doctor_staged_merge` is a DDL-free join with the existing optional staged
   ancestry, not permission to activate other staged features.
-- The source schema pin and development contract target `0118`; account,
+- The original source schema pin and development contract targeted `0118`; account,
   readiness and directory-maintenance compatibility explicitly name `0118/0119`
   and inherit predecessor probes/inventories. No new encrypted field/AAD is
   introduced. Historical encryption migration inventories remain untouched.
@@ -156,7 +248,8 @@ Stale pending/sending attempts project unknown; no worker replays them.
 
 ## Evidence and unverified behavior
 
-Performed: source/diff inspection and these offline generation commands only:
+The earlier onboarding handoff recorded source/diff inspection and these offline
+generation commands. **None were executed for the deleted-Staff release change.**
 
 ```text
 python3 -B scripts/export-api-contract.py --scope doctor-invitations

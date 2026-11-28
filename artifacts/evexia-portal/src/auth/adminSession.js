@@ -1704,7 +1704,7 @@ export async function reportingRequest(resource, params = {}, { signal } = {}) {
   check();
   const query = new URLSearchParams();
   const writing = invitation || resource === 'emails' || resource === 'activity' || resource === 'downloads/initiate';
-  const keys = invitation ? ['expected_version'] : resource === 'emails' ? ['start', 'end', 'purpose', 'portal', 'status', 'recipient', 'limit', 'offset']
+  const keys = invitation ? ['expected_version', 'deleted_staff_release'] : resource === 'emails' ? ['start', 'end', 'purpose', 'portal', 'status', 'recipient', 'limit', 'offset']
     : resource === 'downloads/initiate' ? ['initiation_id', 'source', 'kind', 'format']
     : resource === 'downloads' ? ['q', 'user_id', 'start', 'end', 'format', 'limit', 'offset']
     : writing ? ['events'] : resource === 'users' ? ['q', 'account_kind', 'limit', 'offset']

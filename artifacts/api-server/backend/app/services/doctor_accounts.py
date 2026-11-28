@@ -4,7 +4,7 @@ import uuid
 
 from fastapi import HTTPException
 from pydantic import EmailStr, TypeAdapter
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import text
 
 from app.core.security import hash_password
 from app.db.doctor_models import DoctorAccount, DoctorDirectory
@@ -13,7 +13,7 @@ from app.repositories.sessions import lock_user
 from app.services import account_crypto, mrs
 
 
-def provision(db, settings, record_id, version):
+def provision(db, settings, record_id, version, actor, confirmation=None):
     # Shared directory graph lock serializes edits, bulk actions and invitations.
     mrs.graph_lock(db)
     link = db.get(DoctorAccount, record_id)
@@ -32,16 +32,10 @@ def provision(db, settings, record_id, version):
     crypto = account_crypto.ready(db)
     # Same lock and reservations as Staff/MR/account writers; no email-based adoption.
     db.execute(text("SELECT pg_advisory_xact_lock(73182451)"))
-    # Unresolved historical Staff contacts may not yet have an active alias in
-    # the account reservation table. Do not take their identifier while review
-    # is pending, including retained/deleted Staff history.
-    from app.db.staff_models import StaffProfile
-    from app.services.staff_crypto import StaffCrypto
-    staff_crypto = StaffCrypto(settings)
-    if db.scalar(select(StaffProfile.id).where(or_(
-            StaffProfile.email_index == staff_crypto.email_index(recipient),
-            func.lower(StaffProfile.employee_code) == recipient)).limit(1)):
-        raise HTTPException(409, "This email conflicts with a retained Staff identifier. Resolve ownership before inviting; no account was converted.")
+    from app.services.doctor_email_release import review_or_release
+    released_user = review_or_release(db, settings, actor, saved, link, recipient, crypto, confirmation)
+    if released_user is not None:
+        return saved, released_user
     owner = db.scalar(text(
         "SELECT user_id FROM account_identifier_reservations WHERE identifier_index=:digest"
     ), {"digest": crypto.lookup_index(recipient)})

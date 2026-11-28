@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AccountInvitationResult,
   BrowserActivityBatch,
   CurrentUser,
   EmailLogFilters,
@@ -1101,7 +1102,7 @@ export const getInviteAccountUrl = (kind: 'staff' | 'mr' | 'doctor',
  */
 export const inviteAccount = async (kind: 'staff' | 'mr' | 'doctor',
     recordId: string,
-    invitationRequest: InvitationRequest, options?: Parameters<typeof customFetch>[1]): Promise<InvitationResult> => {
+    invitationRequest: InvitationRequest, options?: Parameters<typeof customFetch>[1]): Promise<AccountInvitationResult> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -1117,7 +1118,7 @@ export const inviteAccount = async (kind: 'staff' | 'mr' | 'doctor',
     }
     return headers;
   };
-return customFetch<InvitationResult>(getInviteAccountUrl(kind,recordId),
+return customFetch<AccountInvitationResult>(getInviteAccountUrl(kind,recordId),
   {
     ...options,
     method: 'POST',

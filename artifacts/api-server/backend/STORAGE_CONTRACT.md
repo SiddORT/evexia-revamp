@@ -2,6 +2,52 @@
 
 ## Doctor invitation identity — prepared source only
 
+### Confirmed deleted Staff email release — prepared, not applied
+
+`0120_doctor_email_release` follows the patient-mapping main path;
+`0121_doctor_release_merge` is its optional DDL-free staged join. Both are
+classified `operator_only`. The development contract/source schema pin names
+`0120`, but the operational review manifest has **not** been refreshed.
+No schema synchronization, migration or email delivery was performed.
+
+`doctor_staff_email_releases` is append-only, protected ownership provenance.
+It retains the account lookup digest, former Staff/User IDs, saved Doctor/new
+User IDs, confirming Super Admin ID and timestamp. `evidence_ciphertext` uses
+the validated directory/account keyring with the separate AAD
+`evexia:doctor-email-release:v1:{release UUID}:evidence`. Its authenticated JSON
+contains the exact former encrypted reservation/owner/field, original User email
+and account-label evidence, original Staff contact envelope/index/deletion/version,
+email-alias evidence and administrator reason. The short-lived confirmation uses
+the distinct `:confirmation` AAD bound to the saved Doctor UUID, actor/session,
+Doctor/version, former Staff/User/version and exact reviewed ownership snapshot.
+It stays in request bodies and component memory, never URLs or ordinary logs.
+
+Only that exact archived release exempts the retained Staff email from Doctor
+resend conflict scans. Other historical aliases, employee codes, active or merely
+inactive Staff, protected or mixed identities and ambiguous ownership remain
+blocked. The original Staff profile, account ID/username, employee-code
+reservation/alias, assignments, role and activity records are retained. The
+former User is permanently disabled, its approved current email cleared, email
+alias removed and token/identity versions incremented; sessions are revoked.
+The reservation is re-encrypted for a separate Doctor-only User in the same
+transaction as the Doctor link, immutable archive and normal pending email attempt.
+Failed preconditions roll back all preparation; committed SMTP failures never
+reverse ownership. Consent is never inferred from reopening, retrying or closing.
+
+Database guards prevent history deletion/rewriting, former-account activation,
+Staff restoration and released-email alias reclamation. Deferred integrity
+requires complete new Doctor ownership before commit. Release evidence is
+authenticated/counted by final-schema directory maintenance, never rewritten
+through mutable or historical inventories. Retain old directory/account and
+Staff decryption keys for the immutable original envelopes. Historical staging
+and retirement inventories are unchanged. No general identifier recycling or
+live Doctor business access is authorized.
+
+The request/response source contracts and scoped Doctor clients were aligned
+manually, without executing export/codegen, checks or application imports.
+See `docs/doctor-invitations-and-sessions.md` for the source-only handoff and
+separately authorized activation requirements.
+
 `0118_doctor_invitations` adds a one-to-one `doctor_accounts` ownership link to
 the existing encrypted User store, permits the Doctor-only system role and
 seeds one protected Doctor invitation template without provisioning any accounts.

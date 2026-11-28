@@ -9,6 +9,15 @@ def save_identifiers(db, profile, email, employee_code, staff_crypto):
     current = ready(db)
     # All account writers use this same transaction lock in the namespace trigger.
     db.execute(text("SELECT pg_advisory_xact_lock(73182451)"))
+    # Retained Staff contacts are not current authentication ownership. The
+    # Doctor-only release guard also rejects restoration/alias reclamation at
+    # the database boundary; never rebuild aliases for that former owner.
+    revision = db.scalar(text("SELECT version_num FROM alembic_version"))
+    if revision in ("0120_doctor_email_release", "0121_doctor_release_merge") and db.scalar(text(
+            "SELECT 1 FROM doctor_staff_email_releases WHERE former_user_id=:owner LIMIT 1"),
+            {"owner": profile.user_id}):
+        raise StaffError("This deleted Staff identity has a protected email release and cannot be restored or reassigned.",
+                         409, "staff_released_identity")
     # Include unresolved/deleted legacy codes; don't let a clean new save take
     # ownership of an identifier that an administrator still needs to correct.
     for field, value in (("email", email), ("employeeCode", employee_code)):
@@ -54,6 +63,9 @@ def save_identifiers(db, profile, email, employee_code, staff_crypto):
 
 def resolve(db, identifier):
     current = ready(db)
+    # A released email alias is physically removed atomically and cannot be
+    # recreated by the release-specific database guard. Its retained employee
+    # code still resolves to the disabled former account, never to the Doctor.
     return db.scalar(text("""
         SELECT a.user_id FROM staff_login_identifiers a
         JOIN account_identifier_reservations r ON r.identifier_index=a.identifier_index AND r.user_id=a.user_id

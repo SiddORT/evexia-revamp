@@ -16,6 +16,18 @@ consistent. Directory encryption keys are reused with account-specific domains,
 but directory-only key rotation does not rekey accounts/history: retain their
 old decryption keys until separately reviewed account rekeying is implemented.
 
+The deleted ordinary Staff email exception is approved only for an explicitly
+confirmed saved Doctor invitation, not general identifier recycling. Preserve
+the former Staff identity/history and employee code; never convert or restore
+that account or treat its retained contact as current login ownership.
+
+**Why:** The user requested a separate Doctor-only identity while preserving the
+former Staff history, and explicitly excluded broader identifier reuse.
+
+**How to apply:** Keep the exception limited to its exact protected ownership
+evidence. Source delivery is not activation approval: obtain separate permission
+before applying this feature's prepared migrations or exercising delivery.
+
 Do not treat a generic account-encryption failure as evidence that secret keys
 need replacement. Distinguish schema compatibility, logging, and configuration
 failures before proposing any key change.

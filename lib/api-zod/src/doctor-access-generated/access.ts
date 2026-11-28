@@ -543,13 +543,19 @@ export const InviteAccountParams = zod.object({
 
 
 export const InviteAccountBody = zod.object({
-  "expected_version": zod.number().int().min(1)
+  "expected_version": zod.number().int().min(1),
+  "deleted_staff_release": zod.union([zod.object({
+    "token": zod.string().min(1).max(30000),
+    "reason": zod.string().min(10).max(500)
+  }).strict(), zod.null()]).optional()
 })
 
 export const InviteAccountResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.union([zod.string().uuid(), zod.null()]),
   "message": zod.string(),
-  "status": zod.enum(['pending', 'sending', 'smtp_accepted', 'failed', 'unknown'])
+  "status": zod.enum(['pending', 'sending', 'smtp_accepted', 'failed', 'unknown', 'release_required']),
+  "confirmation_token": zod.union([zod.string(), zod.null()]).optional(),
+  "former_staff_code": zod.union([zod.string(), zod.null()]).optional()
 })
 
 

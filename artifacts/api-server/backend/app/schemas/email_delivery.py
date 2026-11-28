@@ -7,15 +7,30 @@ Purpose = Literal["password_recovery", "account_invitation", "template_test"]
 MailStatus = Literal["pending", "sending", "smtp_accepted", "failed", "unknown"]
 
 
+class DeletedStaffReleaseConfirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    token: str = Field(min_length=1, max_length=30000)
+    reason: str = Field(min_length=10, max_length=500)
+
+
 class InvitationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_version: int = Field(ge=1, strict=True)
+    deleted_staff_release: DeletedStaffReleaseConfirmation | None = None
 
 
 class InvitationResult(BaseModel):
     id: UUID
     status: MailStatus
     message: str
+
+
+class AccountInvitationResult(BaseModel):
+    id: UUID | None
+    status: Literal["pending", "sending", "smtp_accepted", "failed", "unknown", "release_required"]
+    message: str
+    confirmation_token: str | None = None
+    former_staff_code: str | None = None
 
 
 class EmailLogFilters(BaseModel):

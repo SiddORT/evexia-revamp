@@ -11,14 +11,19 @@ from app.repositories.sessions import lock_user
 from app.services import auth, password_recovery, email_delivery, template_test_mail
 
 
-def invite(db, actor, settings, kind, record_id, version):
+def invite(db, actor, settings, kind, record_id, version, confirmation=None):
+    # Match Staff/directory writers: policy -> actor -> graph -> target User.
+    from app.services.zone_policy import lock_policy
+    lock_policy(db)
     current = auth.revalidate_identity(db, actor, lock=True)
     if current.role != "super_admin" or "admin.access" not in current.permissions:
         raise HTTPException(403, "Invitations are restricted to Super Admin.")
     if kind == "doctor":
         from app.services.doctor_accounts import provision
-        saved, user = provision(db, settings, record_id, version)
+        saved, user = provision(db, settings, record_id, version, current, confirmation)
     else:
+        if confirmation is not None:
+            raise HTTPException(422, "Email release is available only for a saved Doctor.")
         model = StaffProfile if kind == "staff" else MRDirectory
         saved = db.get(model, record_id)
         if not saved or saved.deleted_at:
@@ -69,4 +74,6 @@ def invite(db, actor, settings, kind, record_id, version):
                 if row.status == "failed" else None)
     message = (guidance + " Check Email Logs before explicitly sending again."
                if guidance else messages.get(row.status, "Invitation recorded. Check Email Logs."))
+    if confirmation is not None:
+        message = "Email ownership release was saved; the former Staff account remains disabled. " + message
     return dict(id=attempt_id, status=row.status, message=message)
