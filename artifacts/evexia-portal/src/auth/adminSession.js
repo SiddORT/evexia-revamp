@@ -1663,7 +1663,7 @@ export async function reportingRequest(resource, params = {}, { signal } = {}) {
   const keys = invitation ? ['expected_version'] : resource === 'emails' ? ['start', 'end', 'purpose', 'portal', 'status', 'recipient', 'limit', 'offset']
     : resource === 'downloads/initiate' ? ['initiation_id', 'source', 'kind', 'format']
     : resource === 'downloads' ? ['q', 'user_id', 'start', 'end', 'format', 'limit', 'offset']
-    : writing ? ['events'] : resource === 'users' ? ['q', 'limit', 'offset']
+    : writing ? ['events'] : resource === 'users' ? ['q', 'account_kind', 'limit', 'offset']
     : resource === 'summary' ? [] : resource === 'sessions/export'
       ? ['user_id', 'start', 'end', 'state', 'q', 'account_kind']
        : resource === 'events/export' ? ['user_id', 'start', 'end', 'q', 'account_kind'] : resource === 'sessions'

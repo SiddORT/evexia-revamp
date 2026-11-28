@@ -462,6 +462,13 @@ export interface SessionPage {
   offset: number;
 }
 
+export interface UserPage {
+  has_more: boolean;
+  items: ReportUser[];
+  limit: number;
+  offset: number;
+}
+
 export type LoginRequestIdentityKind = typeof LoginRequestIdentityKind[keyof typeof LoginRequestIdentityKind] | null;
 
 
@@ -560,7 +567,7 @@ export type ListReportingEventsParams = {
  * @maxLength 100
  */
 q?: string;
-account_kind?: 'doctor' | null;
+account_kind?: ListReportingEventsAccountKind;
 /**
  * @minimum 1
  * @maximum 100
@@ -576,23 +583,41 @@ start?: string | null;
 end?: string | null;
 };
 
+export type ListReportingEventsAccountKind = typeof ListReportingEventsAccountKind[keyof typeof ListReportingEventsAccountKind] | null;
+
+
+export const ListReportingEventsAccountKind = {
+  admin: 'admin',
+  mr: 'mr',
+  doctor: 'doctor',
+} as const;
+
 export type ExportReportingEventsParams = {
 /**
  * @maxLength 100
  */
 q?: string;
-account_kind?: 'doctor' | null;
+account_kind?: ExportReportingEventsAccountKind;
 user_id?: string | null;
 start?: string | null;
 end?: string | null;
 };
+
+export type ExportReportingEventsAccountKind = typeof ExportReportingEventsAccountKind[keyof typeof ExportReportingEventsAccountKind] | null;
+
+
+export const ExportReportingEventsAccountKind = {
+  admin: 'admin',
+  mr: 'mr',
+  doctor: 'doctor',
+} as const;
 
 export type ListReportingSessionsParams = {
 /**
  * @maxLength 100
  */
 q?: string;
-account_kind?: 'doctor' | null;
+account_kind?: ListReportingSessionsAccountKind;
 state?: ListReportingSessionsState;
 /**
  * @minimum 1
@@ -609,6 +634,15 @@ start?: string | null;
 end?: string | null;
 };
 
+export type ListReportingSessionsAccountKind = typeof ListReportingSessionsAccountKind[keyof typeof ListReportingSessionsAccountKind] | null;
+
+
+export const ListReportingSessionsAccountKind = {
+  admin: 'admin',
+  mr: 'mr',
+  doctor: 'doctor',
+} as const;
+
 export type ListReportingSessionsState = typeof ListReportingSessionsState[keyof typeof ListReportingSessionsState] | null;
 
 
@@ -624,12 +658,21 @@ export type ExportReportingSessionsParams = {
  * @maxLength 100
  */
 q?: string;
-account_kind?: 'doctor' | null;
+account_kind?: ExportReportingSessionsAccountKind;
 state?: ExportReportingSessionsState;
 user_id?: string | null;
 start?: string | null;
 end?: string | null;
 };
+
+export type ExportReportingSessionsAccountKind = typeof ExportReportingSessionsAccountKind[keyof typeof ExportReportingSessionsAccountKind] | null;
+
+
+export const ExportReportingSessionsAccountKind = {
+  admin: 'admin',
+  mr: 'mr',
+  doctor: 'doctor',
+} as const;
 
 export type ExportReportingSessionsState = typeof ExportReportingSessionsState[keyof typeof ExportReportingSessionsState] | null;
 
@@ -639,5 +682,32 @@ export const ExportReportingSessionsState = {
   EXPIRED: 'EXPIRED',
   REVOKED: 'REVOKED',
   INVALIDATED: 'INVALIDATED',
+} as const;
+
+export type ListReportingUsersParams = {
+/**
+ * @maxLength 100
+ */
+q?: string;
+account_kind?: ListReportingUsersAccountKind;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+/**
+ * @minimum 0
+ * @maximum 10000
+ */
+offset?: number;
+};
+
+export type ListReportingUsersAccountKind = typeof ListReportingUsersAccountKind[keyof typeof ListReportingUsersAccountKind] | null;
+
+
+export const ListReportingUsersAccountKind = {
+  admin: 'admin',
+  mr: 'mr',
+  doctor: 'doctor',
 } as const;
 

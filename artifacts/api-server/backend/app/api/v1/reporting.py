@@ -19,6 +19,7 @@ from app.api.deps import require_cookie_origin
 router = APIRouter(prefix="/admin/reporting", tags=["admin-reporting"])
 Admin = Annotated[Identity, Depends(require_permissions("admin.access"))]
 Database = Annotated[Session, Depends(get_db)]
+AccountKind = Literal["admin", "mr", "doctor"]
 
 from app.schemas.downloads import DownloadInitiation, DownloadEvidence, DownloadPage
 from app.services import downloads as download_service
@@ -106,15 +107,15 @@ def summary(identity: Admin, db: Database):
 
 @router.get("/users", response_model=UserPage, operation_id="listReportingUsers")
 def users(identity: Admin, db: Database, pagination=Depends(page),
-          q: str = Query("", max_length=100)):
+          q: str = Query("", max_length=100), account_kind: AccountKind | None = None):
     """Bounded search of registered backend accounts, including disabled/unmapped accounts."""
-    return reporting.users(db, *pagination, q)
+    return reporting.users(db, *pagination, q, account_kind)
 
 
 @router.get("/sessions", response_model=SessionPage, operation_id="listReportingSessions")
 def sessions(identity: Admin, db: Database, pagination=Depends(page), selection=Depends(filters),
              q: str = Query("", max_length=100),
-             account_kind: Literal["doctor"] | None = None,
+             account_kind: AccountKind | None = None,
              state: Literal["ACTIVE", "EXPIRED", "REVOKED", "INVALIDATED"] | None = None):
     """Creation-time range [start,end), timezone required. Newest timestamp then ID descending."""
     return reporting.sessions(db, utcnow(), identity.session_id, *pagination, *selection, q, state, account_kind)
@@ -122,20 +123,20 @@ def sessions(identity: Admin, db: Database, pagination=Depends(page), selection=
 
 @router.get("/events", response_model=EventPage, operation_id="listReportingEvents")
 def events(identity: Admin, db: Database, pagination=Depends(page), selection=Depends(filters),
-           q: str = Query("", max_length=100), account_kind: Literal["doctor"] | None = None):
+           q: str = Query("", max_length=100), account_kind: AccountKind | None = None):
     """Occurrence-time range [start,end). All recorded categories; missing actors are retained."""
     return reporting.events(db, *pagination, *selection, q, account_kind)
 
 @router.get("/sessions/export", response_model=ReportExport, operation_id="exportReportingSessions")
 def export_sessions(identity: Admin, db: Database, selection=Depends(filters),
                     q: str = Query("", max_length=100),
-                    account_kind: Literal["doctor"] | None = None,
+                    account_kind: AccountKind | None = None,
                     state: Literal["ACTIVE", "EXPIRED", "REVOKED", "INVALIDATED"] | None = None):
     """Fresh bounded snapshot; rejects overflow. No raw session or record identifiers."""
     return report_exports.export_report(db, "sessions", utcnow(), identity.session_id, selection, q, state, account_kind)
 
 @router.get("/events/export", response_model=ReportExport, operation_id="exportReportingEvents")
 def export_events(identity: Admin, db: Database, selection=Depends(filters),
-                  q: str = Query("", max_length=100), account_kind: Literal["doctor"] | None = None):
+                  q: str = Query("", max_length=100), account_kind: AccountKind | None = None):
     """Fresh bounded snapshot of safe metadata, preserving observation provenance."""
     return report_exports.export_report(db, "events", utcnow(), identity.session_id, selection, q, account_kind=account_kind)

@@ -71,6 +71,12 @@ export const listReportingSessionsQueryOffsetDefault = 0;
 export const listReportingSessionsQueryOffsetMin = 0;
 export const listReportingSessionsQueryOffsetMax = 10000;
 export const exportReportingSessionsQueryQMax = 100;
+export const listReportingUsersQueryQMax = 100;
+export const listReportingUsersQueryLimitDefault = 20;
+export const listReportingUsersQueryLimitMax = 100;
+export const listReportingUsersQueryOffsetDefault = 0;
+export const listReportingUsersQueryOffsetMin = 0;
+export const listReportingUsersQueryOffsetMax = 10000;
 export const loginBodyIdentifierMax = 320;
 export const loginBodyPasswordMax = 128;
 export const loginBodyRememberMeDefault = false;
@@ -467,7 +473,7 @@ export const listReportingEventsQueryQDefault = ``;
 
 export const ListReportingEventsQueryParams = zod.object({
   "q": zod.string().max(listReportingEventsQueryQMax).default(listReportingEventsQueryQDefault),
-  "account_kind": zod.union([zod.literal("doctor"),zod.null()]).optional(),
+  "account_kind": zod.union([zod.enum(['admin', 'mr', 'doctor']),zod.null()]).optional(),
   "limit": zod.number().int().min(1).max(listReportingEventsQueryLimitMax).default(listReportingEventsQueryLimitDefault),
   "offset": zod.number().int().min(listReportingEventsQueryOffsetMin).max(listReportingEventsQueryOffsetMax).default(listReportingEventsQueryOffsetDefault),
   "user_id": zod.union([zod.string().uuid(),zod.null()]).optional(),
@@ -511,7 +517,7 @@ export const exportReportingEventsQueryQDefault = ``;
 
 export const ExportReportingEventsQueryParams = zod.object({
   "q": zod.string().max(exportReportingEventsQueryQMax).default(exportReportingEventsQueryQDefault),
-  "account_kind": zod.union([zod.literal("doctor"),zod.null()]).optional(),
+  "account_kind": zod.union([zod.enum(['admin', 'mr', 'doctor']),zod.null()]).optional(),
   "user_id": zod.union([zod.string().uuid(),zod.null()]).optional(),
   "start": zod.union([zod.string().datetime({"offset":true}),zod.null()]).optional(),
   "end": zod.union([zod.string().datetime({"offset":true}),zod.null()]).optional()
@@ -565,7 +571,7 @@ export const listReportingSessionsQueryQDefault = ``;
 
 export const ListReportingSessionsQueryParams = zod.object({
   "q": zod.string().max(listReportingSessionsQueryQMax).default(listReportingSessionsQueryQDefault),
-  "account_kind": zod.union([zod.literal("doctor"),zod.null()]).optional(),
+  "account_kind": zod.union([zod.enum(['admin', 'mr', 'doctor']),zod.null()]).optional(),
   "state": zod.union([zod.enum(['ACTIVE', 'EXPIRED', 'REVOKED', 'INVALIDATED']),zod.null()]).optional(),
   "limit": zod.number().int().min(1).max(listReportingSessionsQueryLimitMax).default(listReportingSessionsQueryLimitDefault),
   "offset": zod.number().int().min(listReportingSessionsQueryOffsetMin).max(listReportingSessionsQueryOffsetMax).default(listReportingSessionsQueryOffsetDefault),
@@ -609,7 +615,7 @@ export const exportReportingSessionsQueryQDefault = ``;
 
 export const ExportReportingSessionsQueryParams = zod.object({
   "q": zod.string().max(exportReportingSessionsQueryQMax).default(exportReportingSessionsQueryQDefault),
-  "account_kind": zod.union([zod.literal("doctor"),zod.null()]).optional(),
+  "account_kind": zod.union([zod.enum(['admin', 'mr', 'doctor']),zod.null()]).optional(),
   "state": zod.union([zod.enum(['ACTIVE', 'EXPIRED', 'REVOKED', 'INVALIDATED']),zod.null()]).optional(),
   "user_id": zod.union([zod.string().uuid(),zod.null()]).optional(),
   "start": zod.union([zod.string().datetime({"offset":true}),zod.null()]).optional(),
@@ -621,6 +627,42 @@ export const ExportReportingSessionsResponse = zod.object({
   "limit": zod.number().int(),
   "row_count": zod.number().int(),
   "rows": zod.array(zod.array(zod.string()))
+})
+
+
+/**
+ * Bounded search of registered backend accounts, including disabled/unmapped accounts.
+ * @summary Users
+ */
+export const listReportingUsersQueryQDefault = ``;
+
+
+
+
+
+
+
+
+
+
+
+export const ListReportingUsersQueryParams = zod.object({
+  "q": zod.string().max(listReportingUsersQueryQMax).default(listReportingUsersQueryQDefault),
+  "account_kind": zod.union([zod.enum(['admin', 'mr', 'doctor']),zod.null()]).optional(),
+  "limit": zod.number().int().min(1).max(listReportingUsersQueryLimitMax).default(listReportingUsersQueryLimitDefault),
+  "offset": zod.number().int().min(listReportingUsersQueryOffsetMin).max(listReportingUsersQueryOffsetMax).default(listReportingUsersQueryOffsetDefault)
+})
+
+export const ListReportingUsersResponse = zod.object({
+  "has_more": zod.boolean(),
+  "items": zod.array(zod.object({
+  "account_state": zod.enum(['enabled', 'disabled', 'unmapped', 'ineligible']),
+  "id": zod.string().uuid(),
+  "label": zod.string(),
+  "role": zod.union([zod.string(),zod.null()])
+})),
+  "limit": zod.number().int(),
+  "offset": zod.number().int()
 })
 
 

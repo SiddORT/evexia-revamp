@@ -8,7 +8,8 @@ const contract = JSON.parse(fs.readFileSync(path.join(__dirname, "openapi.yaml")
 const routes = Object.keys(contract.paths).filter((route) =>
   ["/v1/auth/login", "/v1/auth/me", "/v1/auth/refresh", "/v1/auth/set-password",
    "/v1/admin/reporting/invitations/{kind}/{record_id}", "/v1/admin/reporting/activity",
-   "/v1/admin/reporting/emails", "/v1/admin/reporting/sessions", "/v1/admin/reporting/events",
+   "/v1/admin/reporting/emails", "/v1/admin/reporting/users",
+   "/v1/admin/reporting/sessions", "/v1/admin/reporting/events",
    "/v1/admin/reporting/sessions/export", "/v1/admin/reporting/events/export"].includes(route)
   || route === "/v1/admin/email-templates" || route.startsWith("/v1/admin/email-templates/"));
 const schemas: Record<string, unknown> = {};

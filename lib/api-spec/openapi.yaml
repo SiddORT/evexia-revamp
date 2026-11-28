@@ -131097,7 +131097,11 @@
             "schema": {
               "anyOf": [
                 {
-                  "const": "doctor",
+                  "enum": [
+                    "admin",
+                    "mr",
+                    "doctor"
+                  ],
                   "type": "string"
                 },
                 {
@@ -131466,7 +131470,11 @@
             "schema": {
               "anyOf": [
                 {
-                  "const": "doctor",
+                  "enum": [
+                    "admin",
+                    "mr",
+                    "doctor"
+                  ],
                   "type": "string"
                 },
                 {
@@ -132110,7 +132118,11 @@
             "schema": {
               "anyOf": [
                 {
-                  "const": "doctor",
+                  "enum": [
+                    "admin",
+                    "mr",
+                    "doctor"
+                  ],
                   "type": "string"
                 },
                 {
@@ -132501,7 +132513,11 @@
             "schema": {
               "anyOf": [
                 {
-                  "const": "doctor",
+                  "enum": [
+                    "admin",
+                    "mr",
+                    "doctor"
+                  ],
                   "type": "string"
                 },
                 {
@@ -133123,6 +133139,27 @@
               "maxLength": 100,
               "title": "Q",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "account_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "admin",
+                    "mr",
+                    "doctor"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Kind"
             }
           },
           {

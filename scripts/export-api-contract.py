@@ -145,7 +145,7 @@ def normalize_spec(source: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--scope", choices=["patient-mapping", "doctor-invitations", "achievement-history", "pricing-scope", "pricing-controls", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns", "mr-email"], help="Merge only the selected contract, retaining unrelated refinements.")
+    parser.add_argument("--scope", choices=["reporting-accounts", "patient-mapping", "doctor-invitations", "achievement-history", "pricing-scope", "pricing-controls", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns", "mr-email"], help="Merge only the selected contract, retaining unrelated refinements.")
     parser.add_argument("--base-contract", type=Path, help="Existing contract to retain for a scoped export.")
     args = parser.parse_args()
 
@@ -172,7 +172,11 @@ def main() -> None:
             args.output.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return
         selected = {path: item for path, item in contract["paths"].items()
-                     if (args.scope == "doctor-invitations" and (
+                     if (args.scope == "reporting-accounts" and path in (
+                         "/v1/admin/reporting/users", "/v1/admin/reporting/sessions",
+                         "/v1/admin/reporting/events", "/v1/admin/reporting/sessions/export",
+                         "/v1/admin/reporting/events/export"))
+                    or (args.scope == "doctor-invitations" and (
                          path in ("/v1/auth/login", "/v1/auth/me", "/v1/auth/refresh", "/v1/auth/set-password",
                                   "/v1/admin/reporting/invitations/{kind}/{record_id}",
                                   "/v1/admin/reporting/activity", "/v1/admin/reporting/emails",

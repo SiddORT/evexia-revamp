@@ -1,3 +1,18 @@
+# Account-filtered activity reporting — prepared source only
+
+Sessions & Activity Logs uses one shared reporting-category predicate for Admin,
+MR and Doctor across sessions, events, bounded user search and both CSV exports.
+Classification uses durable identity evidence, not login eligibility. Unknown/
+system and otherwise unclassifiable actors stay under All accounts; null role
+alone is not Admin. Global summaries, access controls and session lifecycle
+calculations are unchanged. See `docs/reporting-account-filters.md`.
+
+Only source/diff inspection and narrowly scoped offline contract/client generation
+were performed. Runtime behavior was not verified. No tests, builds, typechecks,
+regression/release checks, completion-validation wrappers, browser/runtime/API
+probes, managed workflows, service starts/restarts, migrations, deployments,
+startup or post-merge automation were run.
+
 # Doctor Patient Mapping — prepared source only
 
 Admin Doctor Patient Mapping and Patient Master assignment reviews now follow

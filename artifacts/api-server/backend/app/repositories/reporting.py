@@ -11,6 +11,29 @@ from app.services.account_crypto import read, matching_user_ids
 from sqlalchemy import String, and_, case, cast, exists, func, literal, or_, select, union
 
 
+def account_category(kind):
+    """Reporting identity, deliberately independent of current login eligibility."""
+    if kind in ("mr", "doctor"):
+        # Role survives directory deactivation, unlinking and soft deletion.
+        return User.system_role == kind
+    if kind == "admin":
+        staff = exists(select(StaffProfile.id).where(StaffProfile.user_id == User.id))
+        return or_(
+            and_(User.system_role == "super_admin", User.is_protected_system_admin.is_(True)),
+            and_(
+                User.system_role.is_(None), User.is_protected_system_admin.is_(False),
+                or_(
+                    staff,
+                    # Username-only credentials identify the Admin portal even
+                    # if their staff link is no longer available. A null role
+                    # alone (including an unknown actor) is not Admin evidence.
+                    and_(User.username_index.is_not(None), User.email_index.is_(None)),
+                ),
+            ),
+        )
+    raise ValueError("Unsupported reporting account category")
+
+
 def eligible():
     # Same eligibility as auth._load_identity; legacy memberships grant nothing.
     mr = exists(select(MRProfile.id).where(
@@ -115,8 +138,10 @@ def bounded_page(db, query, limit, offset, convert):
             "limit": limit, "offset": offset, "has_more": len(rows) > limit}
 
 
-def users(db, limit, offset, q):
+def users(db, limit, offset, q, account_kind=None):
     query = select(*user_columns()).select_from(User)
+    if account_kind:
+        query = query.where(account_category(account_kind))
     if q:
         query = query.where(User.id.in_(matching_user_ids(db, q)))
     return bounded_page(db, query.order_by(User.created_at.desc(), User.id.desc()),
@@ -145,7 +170,7 @@ def sessions(db, now, current_id, limit, offset, user_id, start, end, q="", stat
     if state:
         query = query.where(effective_state(now) == state)
     if account_kind:
-        query = query.where(User.system_role == account_kind)
+        query = query.where(account_category(account_kind))
     return bounded_page(db, query, limit, offset, lambda row: public_session(row, current_id))
 
 
@@ -256,7 +281,7 @@ def events(db, limit, offset, user_id, start, end, q="", account_kind=None):
     ).select_from(AuditEvent).outerjoin(User, User.id == AuditEvent.actor_id)
     query = filtered(query, AuditEvent.actor_id, AuditEvent.created_at, user_id, start, end)
     if account_kind:
-        query = query.where(User.system_role == account_kind)
+        query = query.where(account_category(account_kind))
     actor_ids = matching_user_ids(db, q) if q else []
     # No extractable trigrams: retain the ordered original path rather than
     # walking an entire GIN index for punctuation or very short searches.

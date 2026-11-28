@@ -133,36 +133,41 @@ function useReport(resource, params, enabled, identity) {
   return { ...visible, offset, setOffset, reload };
 }
 
-function UserPicker({ value, onChange, enabled, identity }) {
+function UserPicker({ value, onChange, enabled, identity, accountKind }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  const [off, setOff] = useState(0);
-  const [s, setS] = useState({ loading: false, data: null, error: false });
+  const [paging, setPaging] = useState({ q, offset: 0 });
+  const off = paging.q === q ? paging.offset : 0;
+  const setOff = (offset) => setPaging({ q, offset });
+  const [result, setS] = useState({ loading: false, data: null, error: false, requestKey: null });
   const [tick, setTick] = useState(0);
-  useEffect(() => { setOff(0); }, [q]);
+  const requestKey = JSON.stringify([q, off, tick, identity, accountKind, enabled, open]);
+  const s = open && enabled && result.requestKey === requestKey
+    ? result : { loading: open && enabled, data: null, error: false };
   useEffect(() => {
     if (!open || !enabled) return undefined;
     const ctl = new AbortController();
-    setS({ loading: true, data: null, error: false });
+    setS({ loading: true, data: null, error: false, requestKey });
     const t = setTimeout(() => {
       const params = { limit: USER_PAGE, offset: off };
+      if (accountKind) params.account_kind = accountKind;
       if (q.trim()) params.q = q.trim().slice(0, 100);
       reportingRequest('users', params, { signal: ctl.signal })
-        .then((data) => { if (!ctl.signal.aborted) setS({ loading: false, data, error: false }); })
-        .catch((e) => { if (errInfo(e) && !ctl.signal.aborted) setS({ loading: false, data: null, error: true }); });
+        .then((data) => { if (!ctl.signal.aborted) setS({ loading: false, data, error: false, requestKey }); })
+        .catch((e) => { if (errInfo(e) && !ctl.signal.aborted) setS({ loading: false, data: null, error: true, requestKey }); });
     }, 250);
     return () => { clearTimeout(t); ctl.abort(); };
-  }, [open, q, off, enabled, tick, identity]);
-  useEffect(() => { if (!enabled) { setOpen(false); setQ(''); setOff(0); setS({ loading: false, data: null, error: false }); } }, [enabled, identity]);
+  }, [open, q, off, enabled, tick, identity, accountKind, requestKey]);
+  useEffect(() => { if (!enabled) { setOpen(false); setQ(''); setPaging({ q: '', offset: 0 }); setS({ loading: false, data: null, error: false }); } }, [enabled]);
   return (
     <div className="alog-picker">
-      <button type="button" className="admin-select alog-picker__btn" aria-labelledby="alog-user-label" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="button-activity-user">
+      <button type="button" className="admin-select alog-picker__btn" aria-labelledby="alog-user-label" aria-expanded={open} onClick={() => { setTick((t) => t + 1); setOpen((o) => !o); }} data-testid="button-activity-user">
         {value ? value.label : 'All users'}
       </button>
       {open && (
         <div className="alog-picker__pop" data-testid="panel-activity-users">
           <div className="admin-search"><Search size={15} aria-hidden="true" />
-            <input type="search" aria-label="Search users" placeholder="Search users" maxLength={100} value={q} onChange={(e) => setQ(e.target.value)} data-testid="input-activity-user-search" />
+            <input type="search" aria-label="Search users" placeholder="Search users" maxLength={100} value={q} onChange={(e) => { setQ(e.target.value); setPaging({ q: e.target.value, offset: 0 }); }} data-testid="input-activity-user-search" />
           </div>
           <ul className="alog-picker__list" aria-label="User results">
             <li><button type="button" onClick={() => { onChange(null); setOpen(false); }}>All users</button></li>
@@ -223,13 +228,19 @@ function State({ r, empty, children, cols }) {
 }
 
 export default function ActivityLogs() {
+  const session = useAdminSession();
+  const identity = session.user?.id || session.user?.email || '';
+  // Remount account-owned filters, pages and async state before rendering a
+  // different signed-in account, rather than clearing them in a later effect.
+  return <ActivityLogsReport key={identity} session={session} identity={identity} />;
+}
+
+function ActivityLogsReport({ session, identity }) {
   const { timestamp } = useAdminDateFormatters();
   const fmt = (value) => timestamp(value, true);
-  const session = useAdminSession();
   const enabled = session.status === 'authenticated';
-  const identity = session.user?.id || session.user?.email || '';
-  const [draft, setDraft] = useState({ user: null, start: '', end: '', state: '' });
-  const [applied, setApplied] = useState({ user: null, start: '', end: '', state: '' });
+  const [draft, setDraft] = useState({ user: null, start: '', end: '', state: '', account_kind: '' });
+  const [applied, setApplied] = useState({ user: null, start: '', end: '', state: '', account_kind: '' });
   const [filterOpen, setFilterOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -259,23 +270,24 @@ export default function ActivityLogs() {
   const eventReport = useReport('events', eventParams, enabled && view === 'events' && !eventPending, identity);
   const sessions = sessionPending ? { ...sessionReport, loading: true, data: null, error: null } : sessionReport;
   const events = eventPending ? { ...eventReport, loading: true, data: null, error: null } : eventReport;
-  const idRef = useRef(identity);
   const exportController = useRef(null);
-  const [exportState, setExportState] = useState({ busy: false, error: false, message: '' });
-  const exportKey = JSON.stringify(exportParams);
+  const [exportResult, setExportState] = useState({ busy: false, error: false, message: '', key: null });
+  const exportKey = JSON.stringify([enabled, identity, view, exportParams]);
+  const exportState = exportResult.key === exportKey
+    ? exportResult : { busy: false, error: false, message: '' };
   const cancelExport = () => {
     if (!exportController.current) return;
     exportController.current.abort();
     exportController.current = null;
-    setExportState({ busy: false, error: true, message: 'Export cancelled because the search, filters, tab or session changed. No file was downloaded.' });
+    setExportState({ busy: false, error: true, message: 'Export cancelled because the search, filters, tab or session changed. No file was downloaded.', key: exportKey });
   };
 
   useEffect(() => {
     if (exportController.current) {
       exportController.current.abort();
       exportController.current = null;
-      setExportState({ busy: false, error: true, message: 'Export cancelled because the search, filters, tab or session changed. No file was downloaded.' });
-    } else setExportState({ busy: false, error: false, message: '' });
+      setExportState({ busy: false, error: true, message: 'Export cancelled because the search, filters, tab or session changed. No file was downloaded.', key: exportKey });
+    } else setExportState({ busy: false, error: false, message: '', key: exportKey });
     return () => { exportController.current?.abort(); };
   }, [enabled, identity, view, exportKey]);
 
@@ -283,24 +295,16 @@ export default function ActivityLogs() {
     if (exportController.current || !enabled || checked.error || searchPending) return;
     const ctl = new AbortController();
     exportController.current = ctl;
-    setExportState({ busy: true, error: false, message: 'Preparing fresh filtered CSV…' });
+    setExportState({ busy: true, error: false, message: 'Preparing fresh filtered CSV…', key: exportKey });
     try {
       const count = await downloadReportingCSV(view, exportParams, ctl.signal);
-      if (!ctl.signal.aborted) setExportState({ busy: false, error: false, message: `CSV download started: ${count} rows matching the applied filters.` });
+      if (!ctl.signal.aborted) setExportState({ busy: false, error: false, message: `CSV download started: ${count} rows matching the applied filters.`, key: exportKey });
     } catch (error) {
-      if (!ctl.signal.aborted) setExportState({ busy: false, error: true, message: error.message || 'Export failed. No file was downloaded. Retry.' });
+      if (!ctl.signal.aborted) setExportState({ busy: false, error: true, message: error.message || 'Export failed. No file was downloaded. Retry.', key: exportKey });
     } finally {
       if (exportController.current === ctl) exportController.current = null;
     }
   };
-
-  useEffect(() => {
-    if (idRef.current !== identity) {
-      idRef.current = identity;
-      setDraft({ user: null, start: '', end: '', state: '' }); setApplied({ user: null, start: '', end: '', state: '' }); setFormError('');
-      setSearch(''); setQuery(''); setEventSearch(''); setEventQuery(''); setFilterOpen(false);
-    }
-  }, [identity]);
 
   useEffect(() => {
     if (!enabled) { setSum({ loading: false, data: null, error: null }); return undefined; }
@@ -319,7 +323,7 @@ export default function ActivityLogs() {
     cancelExport();
     setFormError(''); setApplied(draft);
   };
-  const reset = () => { cancelExport(); const z = { user: null, start: '', end: '', state: '' }; setDraft(z); setApplied(z); setFormError(''); };
+  const reset = () => { cancelExport(); const z = { user: null, start: '', end: '', state: '', account_kind: '' }; setDraft(z); setApplied(z); setFormError(''); };
   const refreshAll = () => { setSumTick((t) => t + 1); sessions.reload(); events.reload(); };
   const active = view === 'sessions' ? sessions : events;
   useEffect(() => {
@@ -358,11 +362,11 @@ export default function ActivityLogs() {
       <form className="alog-filters" onSubmit={apply} noValidate data-testid="form-activity-filters">
         <div className="admin-filter"><label htmlFor="alog-account-kind">Account type</label>
           <select id="alog-account-kind" className="admin-select" value={draft.account_kind || ''}
-            onChange={(event) => setDraft((current) => ({ ...current, account_kind: event.target.value }))}>
-            <option value="">All accounts</option><option value="doctor">Doctors</option>
+            onChange={(event) => setDraft((current) => ({ ...current, account_kind: event.target.value, user: null }))}>
+            <option value="">All accounts</option><option value="admin">Admin</option><option value="mr">MR</option><option value="doctor">Doctor</option>
           </select>
         </div>
-         <div className="admin-filter"><span id="alog-user-label">User</span><UserPicker value={draft.user} onChange={(u) => setDraft((d) => ({ ...d, user: u }))} enabled={enabled} identity={identity} /></div>
+         <div className="admin-filter"><span id="alog-user-label">User</span><UserPicker key={draft.account_kind} accountKind={draft.account_kind} value={draft.user} onChange={(u) => setDraft((d) => ({ ...d, user: u }))} enabled={enabled} identity={identity} /></div>
         <div className="admin-filter"><label htmlFor="alog-start">Start date (UTC)</label><input id="alog-start" type="date" className="admin-select" value={draft.start} onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))} data-testid="input-activity-start" /></div>
         <div className="admin-filter"><label htmlFor="alog-end">End date (UTC, inclusive)</label><input id="alog-end" type="date" className="admin-select" value={draft.end} onChange={(e) => setDraft((d) => ({ ...d, end: e.target.value }))} data-testid="input-activity-end" /></div>
          {view === 'sessions' && <div className="admin-filter"><label htmlFor="alog-state">Session state</label><select id="alog-state" className="admin-select" value={draft.state} onChange={(e) => setDraft((d) => ({ ...d, state: e.target.value }))} data-testid="select-activity-state"><option value="">All states</option>{['ACTIVE', 'EXPIRED', 'REVOKED', 'INVALIDATED'].map((state) => <option key={state} value={state}>{state[0] + state.slice(1).toLowerCase()}</option>)}</select></div>}

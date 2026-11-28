@@ -40,12 +40,14 @@ import type {
   InvitationResult,
   ListReportingEventsParams,
   ListReportingSessionsParams,
+  ListReportingUsersParams,
   LoginRequest,
   ReportExport,
   ResetPasswordRequest,
   ResetPasswordResponse,
   SessionPage,
-  TokenResponse
+  TokenResponse,
+  UserPage
 } from './access.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1334,6 +1336,91 @@ export function useExportReportingSessions<TData = Awaited<ReturnType<typeof exp
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getExportReportingSessionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListReportingUsersUrl = (params?: ListReportingUsersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/reporting/users?${stringifiedParams}` : `/api/v1/admin/reporting/users`
+}
+
+/**
+ * Bounded search of registered backend accounts, including disabled/unmapped accounts.
+ * @summary Users
+ */
+export const listReportingUsers = async (params?: ListReportingUsersParams, options?: Parameters<typeof customFetch>[1]): Promise<UserPage> => {
+
+  return customFetch<UserPage>(getListReportingUsersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReportingUsersQueryKey = (params?: ListReportingUsersParams,) => {
+    return [
+    `/api/v1/admin/reporting/users`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListReportingUsersQueryOptions = <TData = Awaited<ReturnType<typeof listReportingUsers>>, TError = ErrorType<ErrorEnvelope>>(params?: ListReportingUsersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReportingUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReportingUsersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReportingUsers>>> = ({ signal }) => listReportingUsers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReportingUsers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListReportingUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listReportingUsers>>>
+export type ListReportingUsersQueryError = ErrorType<ErrorEnvelope>
+
+
+/**
+ * @summary Users
+ */
+
+export function useListReportingUsers<TData = Awaited<ReturnType<typeof listReportingUsers>>, TError = ErrorType<ErrorEnvelope>>(
+ params?: ListReportingUsersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReportingUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListReportingUsersQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
