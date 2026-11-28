@@ -41,7 +41,7 @@ function validPeriods(periods) {
       && (!i || periods[i - 1].applicable_from < p.applicable_from));
 }
 
-export const loadGSTSettings = async () => checked(await purchaseOrderRequest('', {}, 'gst-settings'));
+export const loadGSTSettings = async (signal) => checked(await purchaseOrderRequest('', { signal }, 'gst-settings'));
 export async function saveGSTSettings(body) {
   const saved = checked(await purchaseOrderRequest('', { body }, 'gst-settings'));
   const normalized = (rate) => {

@@ -7,14 +7,34 @@ import PricingStableRegion from './PricingStableRegion.jsx';
 import StatusBadge from './StatusBadge.jsx';
 import { formatAdminDate, useAdminPreferences } from './adminPreferences.js';
 import { getSavedCombinationGroupDetails } from '../../services/serverCombinationPricing.js';
+import { loadGSTSettings } from '../../services/serverGSTSettings.js';
+import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 
 export default function PricingRuleGroupDetails({ group, query, status, reload, locked, notice, onClose,
   onEdit, onStatus, onHistory, onRefresh, returnFocusRef, refreshRef }) {
   const prefs = useAdminPreferences();
+  const owner = useAdminSession().user?.id;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [retry, setRetry] = useState(0);
   const [response, setResponse] = useState(null);
+  const [gstResponse, setGSTResponse] = useState(null);
+  const [gstRetry, setGSTRetry] = useState(0);
+  // GST belongs to this dialog/owner/refresh, not to an individual row or page.
+  // Do not retain an old percentage while a new policy read is pending or failed.
+  const gstKey = JSON.stringify([owner, group.categoryId, group.dosage, reload, gstRetry]);
+  const gstCurrent = gstResponse?.key === gstKey ? gstResponse : null;
+  const gst = gstCurrent?.value;
+  const gstLoading = !gstCurrent;
+  const gstLabel = gstLoading ? 'Loading…' : gstCurrent.error ? 'Unavailable'
+    : gst.requires_confirmation ? 'Unconfirmed' : `${gst.current.rate}%`;
+  useEffect(() => {
+    const ctl = new AbortController();
+    loadGSTSettings(ctl.signal)
+      .then((value) => { if (!ctl.signal.aborted) setGSTResponse({ key: gstKey, value }); })
+      .catch(() => { if (!ctl.signal.aborted) setGSTResponse({ key: gstKey, error: true }); });
+    return () => ctl.abort();
+  }, [gstKey]);
   // Ownership includes every input and refresh generation. Old responses cannot
   // render even in the interval before effect cleanup aborts the prior request.
   const key = JSON.stringify([group.categoryId, group.dosage, query, status, page, pageSize, reload, retry]);
@@ -43,6 +63,7 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
         <li key={m.id}>{m.name}<small>{m.mix ? 'Mix' : 'No Mix'}</small></li>)}</ul>
       <small className="pricing-group-meta">{r.latest.memberIds.length === 1 ? 'Individual' : `${r.latest.memberIds.length}-allergen combination`} · {r.latest.categoryName}</small>
     </> },
+    { key: 'gst', label: 'GST (%)', render: () => gstLabel },
     { key: 'rate', label: 'Rate / combination', render: (r) =>
       <strong className="pricing-table__amount">₹{r.latest.totalMrp}</strong> },
     { key: 'date', label: 'Applicable from', render: (r) =>
@@ -64,6 +85,7 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
   return <Dialog title={`${group.dosage} · ${group.categoryName}`} eyebrow="Pricing Rules / Details"
     className="pricing-group-dialog" onClose={onClose} dismissDisabled={locked} returnFocusRef={returnFocusRef}>
     <div className="pricing-group-content">
+      <div className="pricing-group-context">
       {notice && <p role="status" className="admin-feedback">{notice}</p>}
       <details className="pricing-group-guidance"><summary>About these rates</summary>
       <p className="pricing-rules-note">Category label is a saved snapshot from the summary scope, not the current master.
@@ -74,12 +96,27 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
         {query ? ` · search “${query}” · matching combinations only` : ' · all saved combinations in this status scope'}.
         Counts exclude historical rate revisions and generated possibilities.</p>
       </details>
+      <div className="pricing-group-gst">
+        <p className="pricing-rules-note" role="status">
+          {gstLoading ? 'Loading shared GST Settings; no percentage is confirmed yet.'
+            : gstCurrent.error ? 'Shared GST Settings unavailable; no percentage is shown.'
+              : <>Shared GST Settings as of <time dateTime={gst.business_date}>{gst.business_date}</time> (Asia/Kolkata):
+                {' '}{gst.requires_confirmation ? 'unconfirmed; confirm the policy in GST Settings before a percentage can be shown.' : `${gst.current.rate}% for all allergens.`}</>}
+          {' '}Display only, not a historical applied-tax snapshot; nothing is added to saved MRP.
+          {' '}Future GST periods are not current, and saved pricing may be future-dated.
+        </p>
+        {!gstLoading && (gstCurrent.error || gst?.requires_confirmation) &&
+          <button type="button" className="admin-button admin-button--secondary" disabled={locked}
+            onClick={() => setGSTRetry((n) => n + 1)}>Retry GST Settings</button>}
+      </div>
+      </div>
       <div className="admin-toolbar pricing-group-toolbar" ref={refreshRef} tabIndex={-1}>
         <p role="status" className="pricing-rules-note">{loading ? 'Loading saved combination count…' : error ? 'Saved combination count unavailable.' :
           `${result.filtered} ${query || status !== 'all' ? 'matching ' : ''}saved combinations${query || status !== 'all' ? ` · ${result.total} total` : ''}`}</p>
         <button type="button" className="admin-icon-button" title="Refresh records" aria-label="Refresh records"
           disabled={locked || loading} onClick={onRefresh}><RefreshCw size={16} aria-hidden="true" /></button>
       </div>
+      <div className="pricing-group-table-viewport" role="region" aria-label="Pricing Details table scroll area" tabIndex={0}>
       <PricingStableRegion pending={loading || clamping}>
       {error ? <div className="admin-empty" role="alert"><strong>Combinations could not be loaded</strong><p>{error}</p>
         <button type="button" className="admin-button" disabled={locked} onClick={() => setRetry((n) => n + 1)}>Try again</button></div>
@@ -92,6 +129,7 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
             <p>The group may have changed. Close Details to change search or status.</p></div>} />
         </div>}
       </PricingStableRegion>
+      </div>
       <TablePagination page={page} pageCount={pageCount} pageSize={pageSize}
         filtered={result?.filtered || 0} total={result?.total || 0} label="saved combinations" pageScope="Details"
         disabled={locked} pending={loading || clamping || Boolean(error)}

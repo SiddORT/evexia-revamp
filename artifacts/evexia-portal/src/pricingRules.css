@@ -166,32 +166,33 @@ html:has(.pricing-rules-page), body:has(.pricing-rules-page) { min-width: 0; }
 .pricing-group-dialog > .admin-dialog__top { flex: none; gap: 12px; min-width: 0; }
 .pricing-group-dialog .admin-dialog__top > div { min-width: 0; overflow-wrap: anywhere; }
 .pricing-group-dialog .admin-icon-button { flex: none; }
-.pricing-group-content { display: grid; gap: 12px; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: 3px; }
+.pricing-group-content { display: flex; flex-direction: column; flex: 1 1 auto; gap: 12px; min-width: 0; min-height: 0; overflow: hidden; overflow-wrap: anywhere; padding: 3px; }
+.pricing-group-context { flex: 0 1 auto; min-height: 0; max-height: 30dvh; overflow: auto; overscroll-behavior: contain; padding: 3px; }
+.pricing-group-gst { display: grid; justify-items: start; gap: 8px; margin-top: 10px; }
+.pricing-group-table-viewport { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; isolation: isolate; }
+/* One two-axis scroll owner, outside the unchanged stale/height reservation wrappers.
+   This keeps the horizontal scrollbar reachable and rows separate from the footer. */
+.pricing-group-content .admin-table-scroll { min-width: 0; max-width: none; overflow: visible; }
 .pricing-group-content .admin-toolbar { flex-wrap: wrap; gap: 10px; min-width: 0; }
 .pricing-group-content .admin-toolbar > p { flex: 1 1 16rem; min-width: 0; }
-.pricing-group-content .admin-table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior: contain; }
-.pricing-group-content .admin-table { width: 100%; min-width: 740px; table-layout: fixed; }
-.pricing-group-content .admin-table :is(th, td) { vertical-align: middle; overflow-wrap: anywhere; padding: 12px 10px; }
-.pricing-group-content .admin-table th { white-space: normal; }
-.pricing-group-content .admin-table :is(th, td):nth-child(1) { width: 48px; text-align: center; }
-.pricing-group-content .admin-table :is(th, td):nth-child(3) { width: 130px; }
-.pricing-group-content .admin-table :is(th, td):nth-child(4) { width: 128px; }
-.pricing-group-content .admin-table :is(th, td):nth-child(5) { width: 94px; }
-.pricing-group-content .admin-table :is(th, td):nth-child(6) { width: 132px; }
+.pricing-group-content .admin-table { width: max-content; min-width: 0; table-layout: auto; }
+.pricing-group-content .admin-table :is(th, td) { vertical-align: middle; overflow-wrap: normal; white-space: nowrap; padding: 12px 10px; }
+.pricing-group-content .admin-table th { position: sticky; top: 0; z-index: 1; background: var(--admin-table-head); }
+.pricing-group-content .admin-table :is(th, td):first-child { width: auto; text-align: center; }
 .pricing-group-content .pricing-combination-members { min-width: 0; max-width: none; margin: 0 0 5px; }
 .pricing-group-content .admin-badge { white-space: nowrap; overflow-wrap: normal; }
 .pricing-group-content .admin-badge::before { flex: none; }
 .pricing-group-content .pricing-saved-actions { min-width: 0; display: flex; flex-wrap: nowrap; gap: 6px; }
 .pricing-group-content .pricing-saved-actions .admin-icon-button { width: 32px; height: 32px; padding: 0; border: 1px solid var(--admin-border); border-radius: 7px; }
 .pricing-group-content .pricing-table__amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pricing-group-content .pricing-group-meta { font-size: 11px; line-height: 1.5; }
+.pricing-group-content .pricing-group-meta { max-width: 34rem; white-space: normal; overflow-wrap: anywhere; font-size: 11px; line-height: 1.5; }
 .pricing-group-guidance { padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-hover); font-size: 12px; }
 .pricing-group-guidance summary { cursor: pointer; font-weight: 600; }
 .pricing-group-guidance .pricing-rules-note { margin: 8px 0 0; }
-.pricing-group-content .pricing-group-toolbar { padding: 0 0 12px; border-bottom: 1px solid var(--admin-border); }
+.pricing-group-content .pricing-group-toolbar { flex: none; padding: 0 0 12px; border-bottom: 1px solid var(--admin-border); }
 .pricing-group-content small { display: block; color: var(--admin-text-soft); }
 .pricing-group-content .admin-button { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-family: inherit; }
-.pricing-group-content .admin-pagination { flex-wrap: wrap; gap: 10px; min-width: 0; }
+.pricing-group-content .admin-pagination { flex: none; flex-wrap: wrap; gap: 10px; min-width: 0; max-height: 25dvh; overflow: auto; overscroll-behavior: contain; }
 .pricing-group-content .admin-pagination__controls { flex-wrap: wrap; min-width: 0; }
 .pricing-group-content :is(button, select, [tabindex]):focus-visible,
 .pricing-rules-page h1:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }

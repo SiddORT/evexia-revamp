@@ -16,3 +16,16 @@ Preserve actual saved GST and amounts; ordinary explicit pricing edits retain
 their saved rate. Missing historical evidence stays unavailable. Do not infer
 new Immunotherapy, Lupin or SPT taxes, override PO line taxes, backfill financial
 history, or activate unrelated staged features under this permission.
+
+Pricing Rules Details may display the shared GST Settings percentage for all
+allergens, explicitly as of the server's Asia/Kolkata business date. This is
+display-only policy context, not the GST historically applied to a saved rate.
+Never add it to saved MRP or substitute individual Allergen Master GST.
+
+**Why:** The user clarified that GST Settings applies to all allergens and
+authorized this table presentation without authorizing new tax calculations.
+
+**How to apply:** Keep future GST periods separate from the current policy,
+and preserve the distinction between current GST and possibly future-dated
+saved combination prices. Unavailable or confirmation-required policy must
+not supply an inferred percentage.
