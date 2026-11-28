@@ -1,4 +1,5 @@
 """MR-self dashboard: current directories, selected orders, full-year achievement."""
+from decimal import Decimal
 from time import monotonic
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
