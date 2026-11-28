@@ -28,6 +28,7 @@ const PricingRules = lazyRoute(() => import('./pages/admin/PricingRules.jsx'));
 const PricingRuleFormPage = lazyRoute(() => import('./pages/admin/PricingRuleFormPage.jsx'));
 const Shipments = lazyRoute(() => import('./pages/admin/Shipments.jsx'));
 const AccountsSettlements = lazyRoute(() => import('./pages/admin/AccountsSettlements.jsx'));
+const MROutstanding = lazyRoute(() => import('./pages/admin/MROutstanding.jsx'));
 const AccountsCreditNotes = lazyRoute(() => import('./pages/admin/AccountsCreditNotes.jsx'));
 const CourierPartnerMaster = lazyRoute(() => import('./pages/admin/CourierPartnerMaster.jsx'));
 const MRMaster = lazyRoute(() => import('./pages/admin/MRMaster.jsx'));
@@ -96,6 +97,7 @@ function App() {
     <PortalHostBoundary><AdminBoundary><RouteLoadingBoundary><Switch>
       <Route path="/" component={PortalSelection} />
       <Route path="/admin" component={Dashboard} />
+      <Route path="/admin/mr-outstanding" component={MROutstanding} />
       <Route path="/admin/settings" component={AdminSettings} />
       <Route path="/admin/activity-logs" component={ActivityLogs} />
       <Route path="/admin/download-logs" component={DownloadLogs} />

@@ -7,7 +7,17 @@
 .dash-option-status button:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .dash-chips li { overflow-wrap: anywhere; min-width: 0; }
 .dash-head { flex-wrap: wrap; margin-bottom: 0; }
-.dash-notice { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px dashed var(--admin-secondary); border-radius: 50px; background: var(--admin-state-warm); color: var(--admin-text); font-size: 11px; font-weight: 700; }
+.dash-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.dash-financial-help { display: flex; justify-content: flex-end; }
+.dash .admin-info__row { display: flex; align-items: center; gap: 4px; }
+.dash .admin-info__row label { margin: 0; }
+.dash-pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 14px; }
+.dash-pagination p { margin: 0; font-size: 12px; color: var(--admin-text-soft); }
+.dash-outstanding-scope { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; font-size: 12px; color: var(--admin-text-soft); }
+.dash-outstanding-scope div { min-width: 0; overflow-wrap: anywhere; }
+.dash-outstanding-scope dt { font-weight: 700; }
+.dash-outstanding-scope dd { margin: 3px 0 0; }
+.dash-outstanding-summary { padding: 14px; display: grid; gap: 12px; }
 .dash-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .dash-filters { overflow: visible; }
 .dash-filters__bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; }

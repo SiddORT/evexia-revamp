@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { BadgeIndianRupee, Boxes, CheckCircle2, ChevronDown, CircleSlash, ClipboardList, FlaskConical, Info, Loader, PackageCheck, RotateCcw, Search, Stethoscope, Truck, Undo2, UserRound, Users, Wallet, Receipt, SearchX } from 'lucide-react';
+import { BadgeIndianRupee, Boxes, CheckCircle2, ChevronDown, CircleSlash, ClipboardList, FlaskConical, Loader, PackageCheck, RotateCcw, Search, Stethoscope, Truck, Undo2, UserRound, Users, Wallet, Receipt, SearchX } from 'lucide-react';
+import { Link } from 'wouter';
+import InfoDisclosure from '../InfoDisclosure.jsx';
 import SearchableSelect from '../SearchableSelect.jsx';
 import { OrderTypeDonut, MonthlyTrend } from './DashboardCharts.jsx';
 import OrderCountCard from './OrderCountCard.jsx';
 import DashboardRemoteSelect from './DashboardRemoteSelect.jsx';
 import useAdminDashboard from './useAdminDashboard.js';
 import { formatCount, formatINR, KINDS, STATUSES, TYPE_LABELS } from '../../../services/serverAdminDashboard.js';
+import { outstandingLocation } from '../../../services/adminOutstandingReport.js';
 import './dashboard.css';
 
 const STATUS_ICONS = { Pending: CheckCircle2, 'In process': Loader, Shipped: Truck, Delivered: PackageCheck, Rejected: CircleSlash, Returned: Undo2 };
@@ -21,8 +24,8 @@ function Metric({ icon: Icon, label, value, note, tone = 'business', testId }) {
   </div>;
 }
 
-export default function DashboardContent() {
-  const report = useAdminDashboard();
+export default function DashboardContent({ inputs }) {
+  const report = useAdminDashboard(inputs);
   const { data, draft, setDraft, applied, busy, error } = report;
   const [open, setOpen] = useState(false);
   const dirty = JSON.stringify(draft) !== JSON.stringify(applied);
@@ -31,7 +34,7 @@ export default function DashboardContent() {
   // Applied chips always describe the returned snapshot, never an unanswered
   // request or draft controls. Changed-scope reports are hidden while loading.
   const descriptions = scope ? [`FY ${scope.startYear}-${String(scope.startYear + 1).slice(-2)}`,
-    scope.mrId ? `MR ${scope.mrId}` : 'All saved MR owners',
+    scope.mrId ? `MR ${scope.mrId}` : 'All MRs',
     scope.zoneId ? `Current Zone ${scope.zoneId}` : 'All Zones',
     scope.kind ? TYPE_LABELS[scope.kind] : 'All order types', scope.status || 'All statuses'] : [];
   const byType = data?.byType.map((row) => ({ ...row, type: TYPE_LABELS[row.kind] })) || [];
@@ -39,22 +42,27 @@ export default function DashboardContent() {
     <div className="admin-page-head dash-head">
       <div><p className="admin-page-head__eyebrow">Super Admin overview</p><h1>Dashboard</h1>
         <p className="admin-page-head__description">Saved orders, configured sales and dashboard Due from one authorized snapshot.</p></div>
-      <span className="dash-notice" role="note"><Info size={14} aria-hidden="true" />Saved business data · Read only</span>
+      <div className="dash-header-actions">
       <button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={report.reload} data-testid="button-refresh-dashboard">
         <RotateCcw size={14} aria-hidden="true" />{busy && data ? 'Refreshing…' : 'Refresh'}
       </button>
+      <button type="button" className="dash-filters__toggle" aria-expanded={open} aria-controls="dash-filter-body" onClick={() => setOpen((v) => !v)} data-testid="button-toggle-filters">
+        <ChevronDown size={16} aria-hidden="true" className={open ? 'dash-rot' : ''} /> Filters
+      </button>
+      </div>
     </div>
     <section className="admin-panel dash-filters" aria-label="Dashboard filters">
       <div className="dash-filters__bar">
-        <button type="button" className="dash-filters__toggle" aria-expanded={open} aria-controls="dash-filter-body" onClick={() => setOpen((v) => !v)} data-testid="button-toggle-filters">
-          <ChevronDown size={16} aria-hidden="true" className={open ? 'dash-rot' : ''} /> Filters
-        </button>
         <ul className="dash-chips" aria-label="Applied report filters" data-testid="text-applied-filters">{descriptions.map((t) => <li key={t}>{t}</li>)}</ul>
       </div>
       <div id="dash-filter-body" hidden={!open} className="dash-filters__body">
         <div className="dash-filters__grid">
-          {[['fy', 'Financial year', 'years', 'Current financial year'], ['mr', 'MR', 'mrs', 'All saved MR owners'], ['zone', 'Current MR Zone', 'zones', 'All Zones']].map(([key, label, resource, placeholder]) =>
-            <div className="admin-filter" key={key}><label htmlFor={`dash-${resource}`}>{label}</label>
+          {[['fy', 'Financial year', 'years', 'Current financial year'], ['mr', 'MR', 'mrs', 'All MRs'], ['zone', 'Current MR Zone', 'zones', 'All Zones']].map(([key, label, resource, placeholder]) =>
+            <div className="admin-filter" key={key}>
+              {key === 'zone' ? <InfoDisclosure id="dash-zone-help" title="Current MR Zone" testId="button-dashboard-zone-info"
+                text="Zone uses each saved order owner's current saved assignment, not order-time geography. Moving an MR changes historical Zone reporting. Missing attribution is included only in All Zones.">
+                <label htmlFor={`dash-${resource}`}>{label}</label>
+              </InfoDisclosure> : <label htmlFor={`dash-${resource}`}>{label}</label>}
               <DashboardRemoteSelect key={`${resource}/${report.owner}`} resource={resource} label={label} value={draft[key]} onChange={set(key)} placeholder={placeholder} owner={report.owner} />
             </div>)}
           {[['type', 'Order type', TYPE_OPTIONS, 'All order types'], ['status', 'Status', STATUS_OPTIONS, 'All statuses']].map(([key, label, options, placeholder]) =>
@@ -62,7 +70,6 @@ export default function DashboardContent() {
               <SearchableSelect id={`dash-${key}`} label={label} value={draft[key]} options={options} onChange={set(key)} placeholder={placeholder} />
             </div>)}
         </div>
-        <p className="dash-scope">Zone means each saved order owner's current saved assignment, not order-time geography. Moving an MR changes historical Zone reporting. Missing attribution is included only in All Zones.</p>
         <div className="dash-filters__actions">
           <button type="button" className="admin-button admin-button--secondary" onClick={report.reset} data-testid="button-reset-filters"><RotateCcw size={14} aria-hidden="true" />Reset</button>
           <button type="button" className="admin-button" disabled={!dirty} onClick={report.apply} data-testid="button-apply-filters">Apply filters</button>
@@ -76,9 +83,6 @@ export default function DashboardContent() {
     </section>}
     {busy && <p role="status" className="dash-scope">{data ? 'Refreshing the same applied scope. Previous snapshot remains below.' : 'Loading the requested saved-data report…'}</p>}
     {data && <>
-      <p className="dash-scope" role="status" data-testid="status-dashboard-scope">
-        {formatCount(data.orders.total)} submitted orders · {data.dateFrom} to {data.dateTo} · As of {new Date(data.asOf).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.
-      </p>
       {data.warnings.map((warning) => <p className="dash-scope" role="note" key={warning}>{warning}</p>)}
       {data.orders.total === 0 && <div className="admin-panel admin-empty" role="status" data-testid="status-dashboard-empty">
         <div className="admin-empty__icon"><SearchX size={20} aria-hidden="true" /></div>
@@ -88,7 +92,11 @@ export default function DashboardContent() {
       </div>}
       <div className="dash-groups">
         <section aria-labelledby="dash-money" className="dash-group">
-          <h2 id="dash-money" className="dash-group__title">Configured Kits + SPT subtotal <small>Immunotherapy / Lupin financial contributions are unconfigured</small></h2>
+          <div className="dash-financial-help">
+            <h2 id="dash-money" className="dash-sr">Financial overview</h2>
+            <InfoDisclosure id="dash-money-help" title="financial scope" testId="button-dashboard-financial-info"
+              text="Financial cards show the configured Kits + SPT subtotal only. Immunotherapy / Lupin financial contributions are unconfigured, not zero. These are not fully configured all-family totals." />
+          </div>
           <div className="dash-grid">
             <Metric icon={BadgeIndianRupee} label="Total Sales" value={money(data.totals.totalSales)} note="Kits saved Parking + SPT verified payment-date allocations" testId="card-total-sales" />
             <Metric icon={Receipt} label="Gross Sales" value={money(data.totals.grossSales)} note="Kits saved payable invoices + SPT verified payment-date allocations" testId="card-gross-amount" />
@@ -116,7 +124,10 @@ export default function DashboardContent() {
       </div>
       <div className="dash-panels">
         <section className="admin-panel dash-panel" aria-labelledby="dash-sales">
-          <header className="dash-panel__head"><h2 id="dash-sales">Sales by order type</h2><small>Exact saved amounts · INR</small></header>
+          <header className="dash-panel__head"><InfoDisclosure id="dash-sales-help" title="Sales and Achieved" testId="button-dashboard-sales-info"
+            text="Sales matches Total Sales above. Achieved uses approved saved order dates/owners: Kits Parking; other types' saved invoices. Free Kits excluded. Achieved is not verified collections or a new sales formula.">
+            <h2 id="dash-sales">Sales by order type</h2>
+          </InfoDisclosure><small>Exact saved amounts · INR</small></header>
           <div className="admin-table-scroll" role="region" tabIndex={0} aria-label="Sales and achievement table">
             <table className="dash-table" data-testid="table-sales">
               <thead><tr><th scope="col">Order type</th><th scope="col">Orders</th><th scope="col">Sales</th><th scope="col">Achieved</th></tr></thead>
@@ -126,7 +137,6 @@ export default function DashboardContent() {
               <tfoot><tr><th scope="row">Configured Sales / scoped Achieved</th><td>{formatCount(data.orders.total)}</td><td>{money(data.totals.totalSales)}</td><td>{money(data.achieved)}</td></tr></tfoot>
             </table>
           </div>
-          <p className="dash-panel__foot">Sales matches Total Sales above. Achieved uses approved saved order dates/owners: Kits Parking; other types' saved invoices. Free Kits excluded. Achieved is not verified collections or a new sales formula.</p>
         </section>
         <section className="admin-panel dash-panel" aria-labelledby="dash-mr">
           <header className="dash-panel__head"><h2 id="dash-mr">MR outstanding · dashboard Due</h2><small>Highest Due first · not ledger balance</small></header>
@@ -139,6 +149,7 @@ export default function DashboardContent() {
                 : <p className="dash-panel__empty" role="status">{data.mrDue.search ? 'No outstanding saved MR owners match this search.' : 'No outstanding dashboard Due in the configured scope.'}</p>}
           </div>
           <p className="dash-panel__foot">{data.mrDue.complete ? `${formatCount(data.mrDue.total)} matching owners. ` : ''}Showing {data.mrDue.search ? `saved search “${data.mrDue.search}”` : 'all saved MR names'}{busy ? ' from the previous snapshot while refreshing' : ''}. Aggregate scoped Due: {money(data.mrDue.aggregate)}. Search never changes this aggregate.</p>
+          <div className="dash-panel__foot"><Link href={outstandingLocation(data, report.query.trim())} data-testid="link-mr-outstanding">View more<span className="dash-sr"> MR outstanding</span></Link></div>
         </section>
         <section className="admin-panel dash-panel dash-panel--dose" aria-labelledby="dash-dose">
           <header className="dash-panel__head"><h2 id="dash-dose">Saved Immunotherapy dosage evidence</h2><small>Orders, not suborders or administrations</small></header>
