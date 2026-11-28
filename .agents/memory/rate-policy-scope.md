@@ -51,3 +51,12 @@ cost, not an unknown cost or an inferred catalogue price.
 
 **How to apply:** Keep this choice scoped to manual opening entry; do not extend
 it to imports, other cost forms or historical records.
+
+Pricing Rules Details displays saved MRP as the base and adds the current
+confirmed shared GST to show a separate GST amount and Total Rate.
+
+**Why:** The user explicitly chose “Add GST to MRP” for these table columns.
+
+**How to apply:** Keep this display-only and per combination. Use exact
+two-decimal half-up tax calculations; unavailable/unconfirmed GST must not
+produce a numeric total. Do not change saved rules, invoices or historical tax.

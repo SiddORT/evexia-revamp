@@ -8,6 +8,7 @@ import StatusBadge from './StatusBadge.jsx';
 import { formatAdminDate, useAdminPreferences } from './adminPreferences.js';
 import { getSavedCombinationGroupDetails } from '../../services/serverCombinationPricing.js';
 import { loadGSTSettings } from '../../services/serverGSTSettings.js';
+import { pricingRuleDisplay } from '../../services/pricingRuleDisplay.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 
 export default function PricingRuleGroupDetails({ group, query, status, reload, locked, notice, onClose,
@@ -63,9 +64,14 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
         <li key={m.id}>{m.name}<small>{m.mix ? 'Mix' : 'No Mix'}</small></li>)}</ul>
       <small className="pricing-group-meta">{r.latest.memberIds.length === 1 ? 'Individual' : `${r.latest.memberIds.length}-allergen combination`} · {r.latest.categoryName}</small>
     </> },
-    { key: 'gst', label: 'GST (%)', render: () => gstLabel },
-    { key: 'rate', label: 'Rate / combination', render: (r) =>
+    { key: 'rate', label: 'MRP', render: (r) =>
       <strong className="pricing-table__amount">₹{r.latest.totalMrp}</strong> },
+    { key: 'gst', label: 'GST', render: (r) => !gstLoading && !gstCurrent.error && !gst.requires_confirmation
+      ? <><span className="pricing-table__amount">₹{pricingRuleDisplay(r.latest.totalMrp, gst.current.rate).gst}</span><small>{gstLabel}</small></>
+      : gstLabel },
+    { key: 'total', label: 'Total Rate', render: (r) => !gstLoading && !gstCurrent.error && !gst.requires_confirmation
+      ? <strong className="pricing-table__amount">₹{pricingRuleDisplay(r.latest.totalMrp, gst.current.rate).total}</strong>
+      : gstLabel },
     { key: 'date', label: 'Applicable from', render: (r) =>
       <time dateTime={r.latest.effectiveFrom}>{formatAdminDate(r.latest.effectiveFrom, prefs) || r.latest.effectiveFrom}</time> },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.latest.id} /> },
@@ -102,7 +108,7 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
             : gstCurrent.error ? 'Shared GST Settings unavailable; no percentage is shown.'
               : <>Shared GST Settings as of <time dateTime={gst.business_date}>{gst.business_date}</time> (Asia/Kolkata):
                 {' '}{gst.requires_confirmation ? 'unconfirmed; confirm the policy in GST Settings before a percentage can be shown.' : `${gst.current.rate}% for all allergens.`}</>}
-          {' '}Display only, not a historical applied-tax snapshot; nothing is added to saved MRP.
+          {' '}Total Rate = MRP + GST, per combination. Display only, not a historical applied-tax snapshot; saved MRP and invoices are unchanged.
           {' '}Future GST periods are not current, and saved pricing may be future-dated.
         </p>
         {!gstLoading && (gstCurrent.error || gst?.requires_confirmation) &&

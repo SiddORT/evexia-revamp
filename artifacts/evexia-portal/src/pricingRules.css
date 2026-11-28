@@ -175,16 +175,17 @@ html:has(.pricing-rules-page), body:has(.pricing-rules-page) { min-width: 0; }
 .pricing-group-content .admin-table-scroll { min-width: 0; max-width: none; overflow: visible; }
 .pricing-group-content .admin-toolbar { flex-wrap: wrap; gap: 10px; min-width: 0; }
 .pricing-group-content .admin-toolbar > p { flex: 1 1 16rem; min-width: 0; }
-.pricing-group-content .admin-table { width: 100%; min-width: 880px; table-layout: fixed; }
+.pricing-group-content .admin-table { width: 100%; min-width: 1020px; table-layout: fixed; }
 .pricing-group-content .admin-table :is(th, td) { vertical-align: middle; overflow-wrap: normal; white-space: normal; padding: 12px; line-height: 1.5; }
 .pricing-group-content .admin-table th { position: sticky; top: 0; z-index: 1; background: var(--admin-table-head); font-size: 10px; }
 .pricing-group-content .admin-table :is(th, td):first-child { width: 52px; text-align: center; }
-.pricing-group-content .admin-table :is(th, td):nth-child(3) { width: 82px; }
-.pricing-group-content .admin-table :is(th, td):nth-child(4) { width: 150px; text-align: right; }
-.pricing-group-content .admin-table :is(th, td):nth-child(5) { width: 132px; }
-.pricing-group-content .admin-table :is(th, td):nth-child(6) { width: 100px; }
-.pricing-group-content .admin-table :is(th, td):nth-child(7) { width: 132px; }
-.pricing-group-content .admin-table td:nth-child(5) { white-space: nowrap; }
+.pricing-group-content .admin-table :is(th, td):nth-child(3) { width: 128px; text-align: right; }
+.pricing-group-content .admin-table :is(th, td):nth-child(4) { width: 116px; text-align: right; }
+.pricing-group-content .admin-table :is(th, td):nth-child(5) { width: 136px; text-align: right; }
+.pricing-group-content .admin-table :is(th, td):nth-child(6) { width: 128px; }
+.pricing-group-content .admin-table :is(th, td):nth-child(7) { width: 100px; }
+.pricing-group-content .admin-table :is(th, td):nth-child(8) { width: 132px; }
+.pricing-group-content .admin-table td:nth-child(6) { white-space: nowrap; }
 .pricing-group-content .pricing-combination-members { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: none; margin: 0 0 7px; padding: 0; list-style: none; }
 .pricing-group-content .pricing-combination-members li { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 5px; min-width: 0; max-width: 100%; padding: 4px 8px; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-state-hover); overflow-wrap: anywhere; font-size: 12px; }
 .pricing-group-content .pricing-combination-members li small { display: inline; white-space: nowrap; font-size: 10px; }
