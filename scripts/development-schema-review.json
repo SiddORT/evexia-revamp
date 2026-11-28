@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "target": "0118_patient_doctor_mapping",
-  "policy_sha256": "210e99d5dd0c9ecbd31b6ab648c0f0928ad16c979648c3ec7f1f04fd0519b1f5",
+  "target": "0120_doctor_email_release",
+  "policy_sha256": "f30f9147e97b350344a4dd3c9cd15638cddc0cdc537b995294d2b5a8a3b43a8f",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -136,12 +136,14 @@
     "0118_doctor_invitations": "225c50b82b67c59e64c4c2966af91a3626b2b63c798d14d6f07b29cfffb9639f",
     "0118_patient_doctor_mapping": "7b70414a5a1489d30322eb6f435c43cbb8a6fb443dfd4094ae30e4a22aadc964",
     "0119_doctor_staged_merge": "ce9dc524387a6ce7dd060e217f6d683d9074d79be4f829eca0af86612b800d69",
-    "0119_patient_mapping_merge": "0b0caa8229001d7eb8a39b83b3d7bf2d4d26705c2884b210b05d4c6f5aca30db"
+    "0119_patient_mapping_merge": "0b0caa8229001d7eb8a39b83b3d7bf2d4d26705c2884b210b05d4c6f5aca30db",
+    "0120_doctor_email_release": "2c9058eba55b1d61e9403c900938cd5e097f419ce73bb4bbfdc20e15d9cf3583",
+    "0121_doctor_release_merge": "b71b1c6ebb58ca78dc36abca556e8cf773a8ee8890e93f58691271c3bda01f65"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",
     "scripts/development-sync.py": "a4a421a58120fd7efba5b738d8848ecfd8b7778d8a8137e559960a757f1d0d7f",
-    "scripts/deploy-migrations.py": "44d404c3f367b96150db76092ad150545f784b6010526edb5c38d59e44776995",
+    "scripts/deploy-migrations.py": "720e8bcae3216c92c47ae1ca94fa7f70eb48769d642cd9a11b05179bda6c10b4",
     "scripts/development-database.json": "32817cf58e25993a0abfd65f90f73c86a3304f180a55e2925ab775a229e388c1",
     "artifacts/api-server/backend/alembic/env.py": "53ebac96cb7e80536bb993f17652dfc65a3e5c68b9efbcecc343571fd544e354"
   }
