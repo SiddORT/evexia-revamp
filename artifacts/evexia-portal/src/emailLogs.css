@@ -1,0 +1,46 @@
+/* Email Logs only: shared reporting tables and typography stay unchanged. */
+.admin-shell[data-admin-page="Email Logs"] .admin-page-head > div { min-width: 0; }
+.admin-shell[data-admin-page="Email Logs"] .alog-head-actions { flex-wrap: wrap; flex-shrink: 0; max-width: 100%; }
+.admin-shell[data-admin-page="Email Logs"] .alog-head-actions .admin-button { max-width: 100%; white-space: normal; padding-top: 8px; padding-bottom: 8px; }
+.admin-shell[data-admin-page="Email Logs"] .alog-filters .admin-filter { min-width: 0; max-width: 100%; }
+.admin-shell[data-admin-page="Email Logs"] .alog-filters .admin-select { min-width: 0; max-width: 100%; }
+.admin-shell[data-admin-page="Email Logs"] .alog-filters__actions { flex-wrap: wrap; }
+.admin-shell[data-admin-page="Email Logs"] .alog-muted { overflow-wrap: anywhere; }
+.elog-filter-count { color: var(--admin-accent); }
+
+.elog-history { min-width: 0; max-width: 100%; }
+.elog-history .admin-table { table-layout: fixed; min-width: 1674px; }
+.elog-history .admin-table th,
+.elog-history .admin-table td { box-sizing: border-box; padding: 7px 10px; line-height: 1.35; }
+.elog-history .admin-table td { vertical-align: top; overflow-wrap: anywhere; }
+.elog-history .admin-table th:nth-child(1) { width: 64px; }
+.elog-history .admin-table th:nth-child(2) { width: 260px; }
+.elog-history .admin-table th:nth-child(3) { width: 230px; }
+.elog-history .admin-table th:nth-child(4) { width: 170px; }
+.elog-history .admin-table th:nth-child(5) { width: 180px; }
+.elog-history .admin-table th:nth-child(6) { width: 190px; }
+.elog-history .admin-table th:nth-child(7) { width: 160px; }
+.elog-history .admin-table th:nth-child(8) { width: 210px; }
+.elog-history .admin-table th:nth-child(9) { width: 210px; }
+.elog-history .admin-table small,
+.elog-history .elog-secondary { font-size: 11px; color: var(--ink-soft); line-height: 1.35; }
+.elog-history .elog-secondary { display: block; margin-top: 2px; }
+.elog-history .admin-table__name { font-size: inherit; }
+.elog-history .admin-badge { padding: 3px 7px; gap: 5px; max-width: 100%; }
+.elog-history .admin-badge::before { flex-shrink: 0; }
+.elog-history .elog-timestamp { display: block; white-space: nowrap; overflow-wrap: normal; }
+.elog-value { display: block; }
+.elog-history code,
+.elog-preview--mono { font-family: ui-monospace, monospace; font-size: 11px; }
+.elog-disclosure { min-width: 0; }
+.elog-disclosure summary { cursor: pointer; border-radius: 3px; color: var(--ink-soft); }
+.elog-disclosure summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.elog-preview { color: var(--ink); }
+.elog-disclosure__hint { margin-left: 5px; font-size: 10px; color: var(--admin-accent); text-decoration: underline; }
+.elog-disclosure:not([open]) summary { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.elog-disclosure[open] .elog-preview,
+.elog-disclosure[open] .elog-disclosure__hint { display: none; }
+.elog-disclosure[open] summary::after { content: 'Full value'; }
+.elog-guidance { margin-top: 2px; font-size: 11px; }
+.elog-guidance[open] summary::after { content: none; }
+.elog-disclosure__body { margin: 5px 0 0; white-space: normal; overflow-wrap: anywhere; user-select: text; }

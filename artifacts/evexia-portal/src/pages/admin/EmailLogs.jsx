@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Mail, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Filter, Mail, RefreshCw, ShieldAlert } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
@@ -8,6 +8,7 @@ import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import { loadEmailLogs } from '../../services/emailDelivery.js';
 import '../../activityLogs.css';
+import '../../emailLogs.css';
 
 const PAGE = 25;
 const MAX_OFFSET = 10000;
@@ -26,6 +27,21 @@ const SMTP_GUIDANCE = {
 };
 const dash = (v) => (v === null || v === undefined || v === '' ? '—' : String(v));
 const sessionKey = (s) => (s.status === 'authenticated' && s.user?.id ? s.user.id : '');
+
+function CompactValue({ value, label, limit = 28, mono = false }) {
+  const text = dash(value);
+  const content = mono ? <code>{text}</code> : text;
+  if (text.length <= limit) return <span className="elog-value">{content}</span>;
+  return (
+    <details className="elog-disclosure">
+      <summary aria-label={`Show full ${label}`}>
+        <span className={mono ? 'elog-preview elog-preview--mono' : 'elog-preview'} aria-hidden="true">{text.slice(0, limit)}…</span>
+        <span className="elog-disclosure__hint" aria-hidden="true">Full value</span>
+      </summary>
+      <div className="elog-disclosure__body">{content}</div>
+    </details>
+  );
+}
 
 function useSessionKey() {
   const [key, setKey] = useState(() => sessionKey(getSession()));
@@ -61,6 +77,7 @@ function Report({ sessionId }) {
   const [draft, setDraft] = useState(EMPTY);
   const [applied, setApplied] = useState(EMPTY);
   const [formError, setFormError] = useState('');
+  const [filterOpen, setFilterOpen] = useState(false);
   const [offset, setOffset] = useState(0);
   const [pageSize, setPageSize] = useState(PAGE);
   const [tick, setTick] = useState(0);
@@ -111,16 +128,18 @@ function Report({ sessionId }) {
   const page = Math.floor(offset / pageSize) + 1;
   const when = (v) => formatAdminTimestamp(v, prefs, true);
   const counts = data?.counts || {};
+  const activeFilterCount = Object.values(applied).filter(Boolean).length;
 
   const columns = [
-    { key: 'time', label: 'Time', render: (r) => <>{when(r.created_at)}<br /><small>Updated: {when(r.updated_at)}</small></> },
-    { key: 'recipient', label: 'Recipient', render: (r) => dash(r.recipient) },
+    { key: 'serial', label: 'Sr No', render: (_, index) => <span className="admin-table__serial">{index + 1}</span> },
+    { key: 'time', label: 'Time', render: (r) => <><span className="elog-timestamp">{when(r.created_at)}</span><small className="elog-timestamp elog-secondary">Updated: {when(r.updated_at)}</small></> },
+    { key: 'recipient', label: 'Recipient', render: (r) => <CompactValue value={r.recipient} label="recipient address" /> },
     { key: 'purpose', label: 'Purpose / portal', render: (r) => <><span className="admin-table__name">{r.portal === 'doctor' && r.purpose === 'account_invitation' ? 'Doctor invitation' : PURPOSE[r.purpose] || dash(r.purpose)}</span><br /><small>{r.portal === 'doctor' ? 'Doctor portal' : r.portal === 'mr' ? 'MR portal' : r.portal === 'admin' ? 'Admin portal' : dash(r.portal)}</small></> },
-    { key: 'template', label: 'Template', render: (r) => <>{dash(r.template_id)}<br /><small>{r.template_version == null ? '—' : `Version ${r.template_version}`}</small></> },
-    { key: 'origin', label: 'Origin / actor', render: (r) => <>{dash(r.origin)}<br /><small>{r.origin === 'Self-service' ? 'Self-service' : dash(r.actor_id)}</small></> },
+    { key: 'template', label: 'Template', render: (r) => <><CompactValue value={r.template_id} label="template identifier" limit={22} /><small className="elog-secondary">{r.template_version == null ? '—' : `Version ${r.template_version}`}</small></> },
+    { key: 'origin', label: 'Origin / actor', render: (r) => <><CompactValue value={r.origin} label="origin" limit={24} /><div className="elog-secondary">{r.origin === 'Self-service' ? 'Self-service' : <CompactValue value={r.actor_id} label="actor identifier" limit={24} />}</div></> },
     { key: 'status', label: 'Status', render: (r) => <span className="admin-badge">{STATUS[r.status] || dash(r.status)}</span> },
-    { key: 'category', label: 'Failure category', render: (r) => <>{dash(r.failure_category)}{r.status === 'failed' && Object.hasOwn(SMTP_GUIDANCE, r.failure_category) && <><br /><small>{SMTP_GUIDANCE[r.failure_category]}</small></>}</> },
-    { key: 'id', label: 'Correlation ID', render: (r) => <code>{dash(r.id)}</code> },
+    { key: 'category', label: 'Failure category', render: (r) => <><CompactValue value={r.failure_category} label="failure category" limit={24} />{r.status === 'failed' && Object.hasOwn(SMTP_GUIDANCE, r.failure_category) && <details className="elog-disclosure elog-guidance"><summary>SMTP guidance</summary><p className="elog-disclosure__body">{SMTP_GUIDANCE[r.failure_category]}</p></details>}</> },
+    { key: 'id', label: 'Correlation ID', render: (r) => <CompactValue value={r.id} label="correlation identifier" limit={24} mono /> },
   ];
   const emptyView = error ? (
     <div className="admin-empty" role="alert"><div className="admin-empty__icon"><ShieldAlert size={20} /></div><strong>{error.denied ? 'Access denied' : 'Could not load'}</strong><p>{error.message}</p>
@@ -141,11 +160,14 @@ function Report({ sessionId }) {
           <p className="admin-page-head__description">“SMTP accepted” means the mail server accepted the message. It does not confirm inbox delivery. “Unknown / interrupted” means the outcome could not be confirmed; check the log before sending again. Messages cannot be replayed from this page.</p>
         </div>
         <div className="alog-head-actions">
+          <button type="button" className="admin-button admin-button--secondary" aria-expanded={filterOpen} aria-controls="elog-filter-controls" onClick={() => setFilterOpen((open) => !open)} data-testid="button-email-filters">
+            <Filter size={14} aria-hidden="true" /> Filters{activeFilterCount > 0 && <span className="elog-filter-count">({activeFilterCount} active)</span>}
+          </button>
           <button type="button" className="admin-button admin-button--secondary" onClick={() => setTick((t) => t + 1)} data-testid="button-email-refresh"><RefreshCw size={14} aria-hidden="true" /> Refresh report</button>
         </div>
       </div>
 
-      <div className="admin-panel alog-filter-panel" data-testid="section-email-filters">
+      <div id="elog-filter-controls" className="admin-panel alog-filter-panel" hidden={!filterOpen} data-testid="section-email-filters">
         <form className="alog-filters" onSubmit={apply} noValidate data-testid="form-email-filters">
           <div className="admin-filter"><label htmlFor="elog-portal">Portal</label>
             <select id="elog-portal" className="admin-select" value={draft.portal} onChange={set('portal')}>
@@ -170,8 +192,8 @@ function Report({ sessionId }) {
         {data ? `${total} matching · ${Object.entries(STATUS).map(([k, v]) => `${v}: ${counts[k] ?? 0}`).join(' · ')}` : loading ? 'Loading summary…' : 'Summary unavailable'}
       </p>
 
-      <section className="admin-panel" aria-label="Email delivery history" data-testid="panel-email-logs">
-        <DataTable columns={columns} rows={data?.items || []} rowKey={(r) => r.id} label="Email delivery history" testIdPrefix="email" loading={loading} loadingLabel="Loading email logs…" skeletonRows={8} empty={emptyView} />
+      <section className="admin-panel elog-history" aria-label="Email delivery history" data-testid="panel-email-logs">
+        <DataTable columns={columns} rows={data?.items || []} rowKey={(r) => r.id} rowOffset={offset} label="Email delivery history" testIdPrefix="email" loading={loading} loadingLabel="Loading email logs…" skeletonRows={8} empty={emptyView} />
         <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={total} total={total} label="emails" testId="text-email-pagination"
           onPageChange={(p) => { if (!loading && p >= 1 && p <= pageCount) setOffset((p - 1) * pageSize); }}
           onPageSizeChange={(size) => { setPageSize(size); setOffset(0); }} />

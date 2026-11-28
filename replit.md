@@ -1,3 +1,16 @@
+# Compact Email Logs — prepared source only
+
+Email Logs has offset-based serial numbers, initially collapsed persistent
+filters with an applied-filter count, and page-scoped compact table widths.
+Long addresses/identifiers and fixed allowlisted SMTP guidance use native
+keyboard-accessible disclosures. Shared tables, access controls, saved IDs,
+ordering, report requests and delivery behavior are unchanged.
+
+Only source/diff inspection was performed. No tests, builds, typechecks,
+regression/release checks, completion-validation wrappers, browser/runtime/API
+probes, workflow starts/restarts, migrations, deployments or startup/post-merge
+automation were run. Runtime appearance and interaction remain unverified.
+
 # Account-filtered activity reporting — prepared source only
 
 Sessions & Activity Logs uses one shared reporting-category predicate for Admin,
