@@ -226,7 +226,7 @@ export default function PricingPolicyWorkspace({ record }) {
       onClick={() => navigate('/admin/pricing-rules')}><ArrowLeft size={16} /> Back to Pricing Rules</button></div>
     <section className="admin-panel pricing-policy-workspace pricing-combination-workspace pricing-rule-entry" aria-label="Pricing rule entry">
       <section className="pricing-entry-section" aria-labelledby="pricing-rule-details">
-      <h2 id="pricing-rule-details">{editing ? 'Exact saved rule' : '1. Rule details'}</h2>
+      <h2 id="pricing-rule-details">{editing ? 'Exact saved rule' : <><span className="pricing-step-num" aria-hidden="true">1</span>Choose scope</>}</h2>
       {editing && <p>This rule is {record.status}. Saving a rate does not change its status. Category, dosage and exact membership cannot be changed here.
         Ineligible master records remain history-only until their eligibility is resolved separately.</p>}
       {editing && <ul className="pricing-combination-members" aria-label="Exact saved allergen membership">
@@ -260,8 +260,8 @@ export default function PricingPolicyWorkspace({ record }) {
             }, e.target); }}>
             <option value="both">Both</option><option value="mix">Mix</option><option value="no-mix">No Mix</option>
           </select><small id="pricing-type-help">{size === 1
-            ? 'Target saved master flags only. Both applies one rate to both types; separate saves can price each type independently.'
-            : 'Pairs and triples are always category-local Mix-only.'}</small></div>}
+            ? 'Both applies one rate to Mix and No Mix. Save separately to price each type.'
+            : 'Pairs and triples use Mix allergens only.'}</small></div>}
       </div>
       </section>
        {tariff.loadError && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="pricing-scope-error">
@@ -270,7 +270,7 @@ export default function PricingPolicyWorkspace({ record }) {
       </div>}
       {!editing && <section className="pricing-entry-section" aria-labelledby="pricing-select-allergens">
       <PricingStableRegion pending={tariff.busy || allergenBusy}>
-      <h2 id="pricing-select-allergens">{allCategories ? '2. Review catalogue scope' : '2. Select allergens'}</h2>
+      <h2 id="pricing-select-allergens"><span className="pricing-step-num" aria-hidden="true">2</span>{allCategories ? 'Review catalogue scope' : 'Select allergens'}</h2>
       {!category && <p role="status">Select a category to view allergens.</p>}
       {category && category.status !== 'active' && <p role="status">This category is history-only. Choose an active category to add pricing rules.</p>}
       {allCategories && <>
@@ -326,8 +326,11 @@ export default function PricingPolicyWorkspace({ record }) {
       </section>}
       <form onSubmit={(e) => { e.preventDefault(); if (!deciding.current && !tariff.attempt) void tariff.save(); }} className="pricing-combination-editor">
       <section className="pricing-entry-section" aria-labelledby="pricing-set-price">
-      <h2 id="pricing-set-price">{editing ? 'Append a dated price' : '3. Set price'}</h2>
-      <p id="pricing-mrp-help">{allCategories && size === 1 ? 'MRP per individual allergen.' : 'Total MRP per combination.'} Zero is allowed.</p>
+      <h2 id="pricing-set-price">{editing ? 'Append a dated price' : <><span className="pricing-step-num" aria-hidden="true">3</span>Set price and date</>}</h2>
+      <p id="pricing-mrp-help" className="pricing-step-hint">{allCategories && size === 1 ? 'MRP per individual allergen.' : 'Total MRP per combination.'} Zero is allowed.</p>
+      {!tariff.page && !tariff.busy && !tariff.attempt && <p className="pricing-entry-placeholder">
+        {!category || !dosages.length ? 'Choose a category and dosage above to continue.' : 'Price fields appear once the selected pricing scope loads.'}
+      </p>}
       {!editing && !allCategories && size > 1 && category?.status === 'active' && <fieldset className="pricing-entry-modes" disabled={disabled || tariff.blocked}>
         <legend>Pricing mode</legend>
         {['all', 'choose'].map((value) => <label key={value}><input type="radio" name="pricing-entry-mode" data-testid={`radio-pricing-mode-${value}`}
@@ -365,8 +368,8 @@ export default function PricingPolicyWorkspace({ record }) {
             <input id="combination-effective" data-testid="input-pricing-effective-from" className="mr-form__control" type="date" required value={tariff.draft.effectiveFrom}
               aria-describedby="pricing-date-help" disabled={disabled || !tariff.currentPage || tariff.blocked} onChange={(e) => tariff.date(e.target.value)} /></div>
         </div>
-        <p id="pricing-date-help" className="pricing-rules-note">{editing ? 'Enter a new date for this exact rule. ' : 'The date applies to every rule in this save. '}
-          Saving appends dated prices; a date already used by any target rule is rejected, never overwritten.</p>
+        <p id="pricing-date-help" className="pricing-rules-note">{editing ? 'Use a new date for this rule. ' : 'One date for every rule in this save. '}
+          Prices are appended; an already-used date is rejected, never overwritten.</p>
         {(mode === 'choose' || allCategories) && <>
         <p id="pricing-combination-search-help" role="status" data-testid="status-combination-selection">{allCategories
           ? <strong>Review only: every one of the {tariff.page.scopeTotal} rules will receive the common MRP, regardless of search or page.</strong>
@@ -406,7 +409,7 @@ export default function PricingPolicyWorkspace({ record }) {
       </fieldset>}
       </PricingStableRegion>
       </section>
-      <div className="pricing-entry-footer">
+      <div className="pricing-entry-footer" aria-label="Review and save">
         {tariff.dirty && <p className="pricing-rules-note" role="status">Unsaved changes</p>}
         <p className="pricing-target-summary" role="status" data-testid="pricing-save-summary">
           {category ? <>{category.name} · {dosageLabel} · {SIZES[size - 1]} per rule · {size === 1 && !editing ? typeLabel : 'fixed master membership'}.{' '}

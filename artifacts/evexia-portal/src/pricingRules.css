@@ -359,3 +359,26 @@ html:has(.pricing-rules-page), body:has(.pricing-rules-page) { min-width: 0; }
   .pricing-chosen-row > .admin-button { justify-self: start; }
   .pricing-combination-allergens .admin-search { max-width: none; flex-basis: 100%; }
 }
+/* Add/Edit rule clarity pass: numbered steps, tighter rhythm, sticky review bar. */
+.pricing-rule-entry { gap: 0; padding: 0; overflow: visible; }
+.pricing-rule-entry .pricing-entry-section { gap: 10px; padding: 16px 18px; }
+.pricing-rule-entry .pricing-entry-section h2 { display: flex; align-items: center; gap: 10px; font-size: 1rem; letter-spacing: -.01em; }
+.pricing-rule-entry .pricing-step-num { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--admin-accent); color: var(--admin-surface); font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pricing-rule-entry .pricing-entry-section > .pricing-step-hint { margin-top: -4px; padding-left: 34px; }
+.pricing-rule-entry .pricing-combination-controls small { display: block; margin-top: 2px; color: var(--admin-text-soft); font-size: .75rem; line-height: 1.45; }
+.pricing-rule-entry .pricing-stable-region { min-block-size: 0; }
+.pricing-rule-entry .pricing-allergen-results { min-block-size: 0; }
+.pricing-rule-entry .pricing-loading-status:empty { display: none; }
+.pricing-rule-entry .pricing-combination-editor { gap: 0; }
+.pricing-rule-entry .pricing-selection-summary { padding: 8px 10px; border-radius: 8px; background: var(--admin-state-soft); }
+.pricing-rule-entry .pricing-combination-choices { max-height: 260px; padding: 6px; border: 1px solid var(--admin-border); border-radius: 9px; }
+.pricing-rule-entry .pricing-combination-choices:empty { display: none; }
+.pricing-rule-entry .pricing-entry-footer { position: sticky; bottom: 0; z-index: 5; padding: 14px 18px; border-top: 1px solid var(--admin-border); background: var(--admin-surface); border-radius: 0 0 12px 12px; box-shadow: 0 -6px 16px rgb(0 0 0 / .05); grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.pricing-rule-entry .pricing-entry-footer > p:first-child[role="status"]:not(.pricing-target-summary) { grid-column: 1 / -1; margin: 0; color: var(--admin-accent); font-weight: 600; }
+.pricing-rule-entry .pricing-entry-footer .pricing-target-summary { padding: 8px 12px; }
+.pricing-rule-entry > .pricing-entry-more, .pricing-rule-entry > .admin-feedback { margin: 12px 18px; }
+@media (max-width: 700px) {
+  .pricing-rule-entry .pricing-entry-footer { grid-template-columns: minmax(0, 1fr); position: static; }
+  .pricing-rule-entry .pricing-entry-section { padding: 14px; }
+  .pricing-rule-entry .pricing-entry-section > .pricing-step-hint { padding-left: 0; }
+}
