@@ -41,6 +41,8 @@ function MRMappingGroup({ group, selection, children }) {
 export default function DoctorMRMapping() {
   const can = useMasterActions('doctor');
   const [filters, setFilters] = useState(EMPTY);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterPanelId = useId();
   const [tab, setTab] = useState('doctor');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -151,14 +153,19 @@ export default function DoctorMRMapping() {
     <div className="doctor-mapping">
       <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Care network</p><h1>Doctor MR Mapping</h1>
         <p className="admin-page-head__description">Each Doctor has one current MR. Transfers move linked Patients and are recorded with a reason; saved orders and financial records stay unchanged.</p></div>
-        <button type="button" className="admin-button admin-button--secondary" disabled={data.loading || pending} onClick={reload} data-testid="button-refresh-mappings"><RefreshCw size={15} aria-hidden="true" /> Reload current records</button></div>
+        <div className="doctor-mapping__head-actions">
+          <button type="button" className="admin-button admin-button--secondary" disabled={data.loading || pending} onClick={reload} data-testid="button-refresh-mappings"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
+          <button type="button" className="admin-button admin-button--secondary doctor-mapping__filter-toggle" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} aria-controls={filterPanelId} data-testid="button-toggle-mapping-filters">
+            <Filter size={15} aria-hidden="true" /> Filters
+            {hasFilters && <span className="doctor-mapping__filter-count" aria-label={`${activeFilterCount} active ${activeFilterCount === 1 ? 'filter' : 'filters'}`}>{activeFilterCount}</span>}
+            <ChevronDown size={15} aria-hidden="true" />
+          </button>
+        </div></div>
       {feedback && !reconcile && <div className="admin-feedback" role="status" data-testid="status-mapping-feedback">{feedback}</div>}
       {actionError && !dialog && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-mapping-error">{actionError}
         {reconcile && <div className="doctor-mapping__reconcile"><button type="button" className="admin-button admin-button--secondary" onClick={reload} data-testid="button-reconcile">I will review — reload current records</button></div>}</div>}
 
-      <section className="admin-panel doctor-mapping__filters" aria-label="Mapping filters">
-        <details className="doctor-master__filters">
-          <summary data-testid="button-toggle-mapping-filters"><Filter size={15} aria-hidden="true" /> Filter records{hasFilters && ` · ${activeFilterCount} active`}<ChevronDown size={15} aria-hidden="true" /></summary>
+      <section id={filterPanelId} className="admin-panel doctor-mapping__filters" hidden={!filtersOpen} aria-label="Mapping filters">
         <div className="doctor-mapping__filter-grid">
           <div className="admin-filter"><MappingReferenceSelect refKind="area" id="mapping-filter-area" label="Doctor Area" value={filters.area} onChange={(area) => set({ area, areaUnset: false })} />
             <label className="doctor-mapping__inline"><input type="checkbox" checked={filters.areaUnset} onChange={(event) => set({ areaUnset: event.target.checked, area: '' })} data-testid="checkbox-filter-area-unset" /> Only Doctors with Area not set</label></div>
@@ -169,7 +176,6 @@ export default function DoctorMRMapping() {
           <div className="admin-filter"><DoctorMRSelect id="mapping-filter-mr" label="Current MR" labelClassName="doctor-mapping__label" required={false} value={filters.mr} onHydrate={hydrateMRs} onChange={(mr) => set({ mr })} testId="select-mapping-mr" /></div>
           <div className="admin-filter"><MappingReferenceSelect refKind="doctor" id="mapping-filter-doctor" label="Doctor" value={filters.doctor} onChange={(doctor) => set({ doctor })} /></div>
         </div>
-        </details>
         <MasterFilterReset disabled={!hasFilters} onClick={() => set(EMPTY)} testId="button-reset-mapping-filters" />
       </section>
 
