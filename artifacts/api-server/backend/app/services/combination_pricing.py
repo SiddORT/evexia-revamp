@@ -7,7 +7,7 @@ from itertools import combinations
 from sqlalchemy import select, func, text, or_, tuple_
 from app.core.security import utcnow
 from app.db.allergen_models import AllergenProduct as Allergen, ImmunotherapyDilutionMaterial
-from app.db.product_category_models import ProductCategory
+from app.db.product_category_models import ProductCategory, normalized_name
 from app.db.pricing_rule_models import CombinationTariff as Tariff, CombinationRequest, CombinationRuleStatus
 from app.db.models import AuditEvent
 from app.schemas.combination_pricing import MAX_MEMBERS, MAX_ROWS, CombinationRevision
@@ -87,15 +87,16 @@ def allergens(db, actor, category_id, query, offset, limit, size=1, allergen_typ
 def scope_categories(db, actor, query, offset, limit):
     def work(_, crypto):
         db.execute(text("LOCK TABLE product_categories IN SHARE MODE"))
-        # A catalogue change detector, not authorization/eligibility evidence.
-        # Aggregate in PostgreSQL instead of materializing an unbounded directory.
-        stamp = db.execute(text("""
-            SELECT count(*), md5(coalesce(string_agg(
-                id::text || ':' || version::text || ':' || name, ',' ORDER BY id), ''))
-            FROM product_categories WHERE deleted_at IS NULL AND status = 'active'
-        """)).one()
+        # Entry choices only: retain Dilution in saved rules and other directories.
         stmt = select(ProductCategory).where(
-            ProductCategory.deleted_at.is_(None), ProductCategory.status == "active")
+            ProductCategory.deleted_at.is_(None), ProductCategory.status == "active",
+            normalized_name(ProductCategory.name) != "dilution")
+        # A catalogue change detector, not authorization/eligibility evidence.
+        # Hash the same selectable directory before search, without materializing it.
+        stamp = db.execute(select(text("""
+            count(*), md5(coalesce(string_agg(
+                id::text || ':' || version::text || ':' || name, ',' ORDER BY id), ''))
+        """)).select_from(stmt.subquery())).one()
         if query.strip():
             stmt = stmt.where(ProductCategory.name.icontains(query.strip(), autoescape=True))
         total = db.scalar(select(func.count()).select_from(stmt.subquery()))
