@@ -4,7 +4,7 @@ import json
 import math
 import uuid
 from itertools import combinations
-from sqlalchemy import select, func, text, or_, tuple_
+from sqlalchemy import select, func, text, literal_column, or_, tuple_
 from app.core.security import utcnow
 from app.db.allergen_models import AllergenProduct as Allergen, ImmunotherapyDilutionMaterial
 from app.db.product_category_models import ProductCategory, normalized_name
@@ -93,8 +93,8 @@ def scope_categories(db, actor, query, offset, limit):
             normalized_name(ProductCategory.name) != "dilution")
         # A catalogue change detector, not authorization/eligibility evidence.
         # Hash the same selectable directory before search, without materializing it.
-        stamp = db.execute(select(text("""
-            count(*), md5(coalesce(string_agg(
+        stamp = db.execute(select(func.count(), literal_column("""
+            md5(coalesce(string_agg(
                 id::text || ':' || version::text || ':' || name, ',' ORDER BY id), ''))
         """)).select_from(stmt.subquery())).one()
         if query.strip():
