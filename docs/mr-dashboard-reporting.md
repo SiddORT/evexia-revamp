@@ -1,3 +1,9 @@
+# Super Admin reporting boundary
+
+Global dashboard reporting has its own protected read-only API; see
+`admin-dashboard-mock.md`. MR-self authorization and the approved Kits/SPT
+financial definitions in this document remain unchanged.
+
 # Free KIT financial boundary
 
 The separate direct-report **MR** tab retains this boundary. See

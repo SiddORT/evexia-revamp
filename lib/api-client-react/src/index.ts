@@ -14,6 +14,8 @@ export type {
   CombinationSavedCategories,
 } from "./pricing-groups-generated/groups.schemas";
 export { setBaseUrl, setAuthTokenGetter } from "./custom-fetch";
+export * as adminDashboardApi from "./admin-dashboard-generated/dashboard";
+export * as adminDashboardTypes from "./admin-dashboard-generated/dashboard.schemas";
 export type { AuthTokenGetter } from "./custom-fetch";
 export * as extractBulkApi from "./extract-bulk-generated/bulk";
 export * as mrEmailApi from "./mr-email-generated/email";

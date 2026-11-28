@@ -3,6 +3,10 @@
 Direct-report MR tab scope, API boundaries and focused inspection evidence are
 documented in [Reporting MR dashboard summary](mr-direct-report-summary.md).
 
+The dedicated global Super Admin report is documented in
+`admin-dashboard-mock.md`. It does not reuse or broaden the MR-self endpoints
+below, and does not impersonate an MR.
+
 ## Scope and deferred definitions
 
 The existing `/mr/home` route keeps the MR navigation shell, saved display

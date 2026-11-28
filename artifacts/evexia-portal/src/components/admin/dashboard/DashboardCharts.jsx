@@ -1,4 +1,5 @@
-import { formatCount, formatINR } from './dashboardFixtures.js';
+import { formatCount, formatINR } from '../../../services/serverAdminDashboard.js';
+import { cents } from '../../../services/serverMRSales.js';
 
 const TYPE_COLORS = ['var(--admin-primary)', 'var(--admin-secondary)', 'var(--admin-highlight)', 'var(--admin-muted)'];
 
@@ -8,7 +9,7 @@ export function OrderTypeDonut({ byType }) {
   let offset = 0;
   const share = (n) => (total ? ((n / total) * 100).toFixed(1) : '0.0');
   return <div className="dash-donut">
-    <svg viewBox="0 0 140 140" className="dash-donut__svg" role="img" aria-label={`Order type share of ${formatCount(total)} sample orders`}>
+    <svg viewBox="0 0 140 140" className="dash-donut__svg" role="img" aria-label={`Order type share of ${formatCount(total)} saved orders`}>
       <circle cx="70" cy="70" r={r} fill="none" stroke="var(--admin-border)" strokeWidth="18" />
       {total > 0 && byType.map((t, i) => {
         const len = (t.orders / total) * c;
@@ -31,29 +32,34 @@ export function OrderTypeDonut({ byType }) {
 }
 
 export function MonthlyTrend({ monthly }) {
-  const max = Math.max(...monthly.map((m) => m.sales), 1);
+  const complete = monthly.every((m) => m.sales.complete);
+  const max = monthly.reduce((v, m) => m.sales.complete && cents(m.sales.amount) > v ? cents(m.sales.amount) : v, 1n);
+  const label = (m) => new Date(`${m.month}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const shortLabel = (m) => new Date(`${m.month}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+  const decimal = (v) => `${v / 100n}.${String(v % 100n).padStart(2, '0')}`;
   const w = 480; const h = 190; const left = 76; const right = 16; const top = 16; const bottom = 32;
   const baseline = h - bottom; const plotHeight = baseline - top;
-  const step = (w - left - right) / (monthly.length - 1);
-  const pts = monthly.map((m, i) => [left + i * step, baseline - (m.sales / max) * plotHeight]);
+  const step = (w - left - right) / Math.max(1, monthly.length - 1);
+  // Convert only a bounded geometry ratio to Number, never monetary totals.
+  const pts = complete ? monthly.map((m, i) => [left + i * step, baseline - Number(cents(m.sales.amount) * 1000000n / max) / 1000000 * plotHeight]) : [];
   const line = pts.map((p) => p.join(',')).join(' ');
   const area = `${left},${baseline} ${line} ${w - right},${baseline}`;
   return <div className="dash-trend">
-    <svg viewBox={`0 0 ${w} ${h}`} className="dash-trend__svg" aria-hidden="true">
+    {complete ? <svg viewBox={`0 0 ${w} ${h}`} className="dash-trend__svg" aria-hidden="true">
       {[0, 0.5, 1].map((f) => <g key={f}>
         <line x1={left} x2={w - right} y1={baseline - f * plotHeight} y2={baseline - f * plotHeight} className="dash-trend__grid" />
-        <text x={left - 8} y={baseline - f * plotHeight + 3} textAnchor="end" className="dash-trend__label">{formatINR(Math.round(max * f))}</text>
+        <text x={left - 8} y={baseline - f * plotHeight + 3} textAnchor="end" className="dash-trend__label">{formatINR(decimal(max * BigInt(f * 2) / 2n))}</text>
       </g>)}
       <polygon points={area} className="dash-trend__area" />
       <polyline points={line} className="dash-trend__line" />
-      {pts.map(([x, y], i) => <circle key={monthly[i].label} cx={x} cy={y} r="3" className="dash-trend__dot"><title>{monthly[i].label}: {formatINR(monthly[i].sales)}</title></circle>)}
-      {monthly.map((m, i) => (monthly.length <= 12 || i % 6 === 0 || i === monthly.length - 1) && <text key={m.label} x={left + i * step} y={h - 9} textAnchor="middle" className="dash-trend__label">{m.shortLabel}</text>)}
-    </svg>
+      {pts.map(([x, y], i) => <circle key={monthly[i].month} cx={x} cy={y} r="3" className="dash-trend__dot"><title>{label(monthly[i])}: {formatINR(monthly[i].sales.amount)}</title></circle>)}
+      {monthly.map((m, i) => (monthly.length <= 12 || i % 6 === 0 || i === monthly.length - 1) && <text key={m.month} x={left + i * step} y={h - 9} textAnchor="middle" className="dash-trend__label">{shortLabel(m)}</text>)}
+    </svg> : <p className="dash-panel__empty">The complete trend is unavailable. No missing month is plotted as zero. Available monthly amounts remain in the text view.</p>}
     <details className="dash-alt">
       <summary data-testid="button-trend-table">View monthly values as text</summary>
-      <table className="dash-mini-table"><caption className="dash-sr">Monthly demo sales</caption>
-        <thead><tr><th scope="col">Month</th><th scope="col">Demo sales</th></tr></thead>
-        <tbody>{monthly.map((m) => <tr key={m.label}><th scope="row">{m.label}</th><td>{formatINR(m.sales)}</td></tr>)}</tbody>
+      <table className="dash-mini-table"><caption className="dash-sr">Monthly configured Total Sales</caption>
+        <thead><tr><th scope="col">Month</th><th scope="col">Configured Total Sales</th></tr></thead>
+        <tbody>{monthly.map((m) => <tr key={m.month}><th scope="row">{label(m)}</th><td>{m.sales.complete ? formatINR(m.sales.amount) : 'Unavailable'}</td></tr>)}</tbody>
       </table>
     </details>
   </div>;

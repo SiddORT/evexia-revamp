@@ -76,6 +76,47 @@ export async function mrSalesRequest(path = '', { params = {}, signal } = {}) {
   return data;
 }
 
+// GET-only global reporting. Keep separate from both MR-self requests and the
+// mutation-capable master clients; generation guards cover same-user re-login.
+export async function adminDashboardRequest(path, { params = {}, signal } = {}) {
+  if (!['/report', '/options'].includes(path)) throw new SessionError('Unsupported dashboard report.');
+  const epoch = generation;
+  const owner = state.user?.id;
+  const scope = contactReadScope();
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || state.user?.id !== owner
+        || scope !== contactReadScope() || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your session changed. Sign in again before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  check();
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/admin/dashboard${path}?${new URLSearchParams(params)}`, {
+      credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000),
+    });
+    data = await response.json();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new SessionError('Dashboard could not be loaded. Retry; no estimates are shown.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'admin');
+    throw new SessionError(response.status === 403 ? 'Dashboard reporting is restricted to the active protected Super Admin.'
+      : response.status === 401 ? 'Session checked. Retry explicitly.'
+      : response.status === 422 ? 'These reporting filters could not be accepted. Review them and retry.'
+      : data?.error?.code === 'mr_dashboard_status' ? 'An order has an unsupported saved status. No incomplete counts are shown.'
+      : 'Dashboard is unavailable. Retry; failures are not shown as zero.', response.status);
+  }
+  return data;
+}
+
 // A user ID alone does not distinguish privileged reads from MR-scoped reads.
 export const contactReadScope = (user = state.user) => JSON.stringify([
   user?.id ?? null, user?.identity_kind ?? null, user?.mr_id ?? null,

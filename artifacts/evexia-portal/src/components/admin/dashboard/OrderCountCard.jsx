@@ -1,9 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
-import { formatCount } from './dashboardFixtures.js';
+import { formatCount } from '../../../services/serverAdminDashboard.js';
 
-// Presentation-only disclosure; all counts come from the applied sample scope.
+// Presentation-only disclosure; all counts come from the authorized report.
 export default function OrderCountCard({ icon: Icon, label, total, breakdown, tone = 'status', testId }) {
   const id = useId();
   const card = useRef(null);
@@ -88,7 +88,7 @@ export default function OrderCountCard({ icon: Icon, label, total, breakdown, to
       style={{ left: position?.left ?? 8, top: position?.top ?? 8, visibility: position ? 'visible' : 'hidden' }}
       onPointerEnter={cancelClose} onPointerLeave={leave}>
       <strong>{label} · {formatCount(total)}</strong>
-      <p>Sample orders by type</p>
+       <p>Saved orders by type</p>
       <dl>{breakdown.map(({ type, count, percentage }) => <div key={type}>
         <dt>{type}</dt><dd>{formatCount(count)} <span>({percentage.toFixed(1)}%)</span></dd>
       </div>)}</dl>
