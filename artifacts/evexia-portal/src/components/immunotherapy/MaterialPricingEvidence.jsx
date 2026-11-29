@@ -3,6 +3,9 @@ import { displayQuantity as qty } from '../../services/quantities.js';
 
 export default function MaterialPricingEvidence({ order, mr = false }) {
   const evidence = order.pricingEvidence;
+  // Saved JSON totals are numeric minor units; money expects exact BigInt units.
+  const savedTotalMinor = Number.isSafeInteger(evidence?.totalMinor) && evidence.totalMinor >= 0
+    ? BigInt(evidence.totalMinor) : null;
   const consumption = order.materialConsumption;
   const countPrice = evidence?.policy === 'category_count_total_mrp_v1';
   const combinationPrice = evidence?.policy === 'configured_combination_mrp_v1';
@@ -10,7 +13,7 @@ export default function MaterialPricingEvidence({ order, mr = false }) {
   return <section className="admin-panel kits-panel" aria-label="Saved material pricing and consumption">
     <h2>Saved pricing and material consumption</h2>
     {!evidence ? <p>Historical/manual pricing. No configured material-price snapshot or retrospective consumption is inferred.</p> : <>
-      <p>Effective order date: {evidence.orderDate}. Saved total: {money(evidence.totalMinor)}. {totalPrice ? 'Each Total Suborder MRP is applied once. Extract and Dilution ml are inventory quantities, not extra charges.' : 'Quantities are ml; each charge is rounded half-up to two decimal places.'}</p>
+      <p>Effective order date: {evidence.orderDate}. Saved total: {money(savedTotalMinor)}. {totalPrice ? 'Each Total Suborder MRP is applied once. Extract and Dilution ml are inventory quantities, not extra charges.' : 'Quantities are ml; each charge is rounded half-up to two decimal places.'}</p>
       {!mr && evidence.groups.map((group, index) => <div key={index}>
         <h3>{order.groups[index]?.id || `Saved bottle ${index + 1}`} — ₹{group.amount}</h3>
         {countPrice && <p>Total Suborder MRP: ₹{group.amount}. {group.categoryName}; {group.tariff.allergenCount} clinical allergens.
