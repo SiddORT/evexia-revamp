@@ -60,3 +60,13 @@ confirmed shared GST to show a separate GST amount and Total Rate.
 **How to apply:** Keep this display-only and per combination. Use exact
 two-decimal half-up tax calculations; unavailable/unconfirmed GST must not
 produce a numeric total. Do not change saved rules, invoices or historical tax.
+
+The saved Admin Immunotherapy order view may likewise add current GST for
+display-only suborder and order totals. This does not create saved tax evidence.
+
+**Why:** When told IT orders have no saved GST amount, the user explicitly chose
+“Use current GST for display.”
+
+**How to apply:** Label the current-GST display basis concisely. Preserve saved
+MRPs and clinical assignments; do not reprice orders or invoices. Add the
+rounded suborder tax amounts for a consistent displayed order tax total.

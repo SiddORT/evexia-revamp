@@ -11,6 +11,7 @@ import { MR_GROUPING_POLICY } from '../../services/immunotherapyGrouping.js';
 import ClinicalAssignment from './ClinicalAssignment.jsx';
 import MaterialPricingEvidence from './MaterialPricingEvidence.jsx';
 import { displayQuantity } from '../../services/quantities.js';
+import AdminSavedSuborders from './AdminSavedSuborders.jsx';
 import '../../kitsOrders.css';
 import './immunotherapyOrderSummary.css';
 
@@ -48,7 +49,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
   return <AdminLayout title="IMMUNOTHERAPY"><div className="kits imm-saved-order">
     <div className="admin-page-head">
       <div><p className="admin-page-head__eyebrow">Orders / Immunotherapy</p><h1>Order {order.number}</h1>
-        <p className="admin-page-head__description">Read-only saved order with historical clinical, shipping and personal details.</p></div>
+        {mrPortal && <p className="admin-page-head__description">Read-only saved order with historical clinical, shipping and personal details.</p>}</div>
       <div className="imm-saved-order__actions">
         <Link href={BASE} className="admin-button admin-button--secondary" data-testid="button-imm-back"><ArrowLeft size={15} aria-hidden="true" />Back</Link>
         {can.edit && !orderLocked(order) && (!mrPortal || mrEditable(order)) && <Link href={`${BASE}/${order.id}/edit`} className="admin-button" data-testid="link-imm-to-edit"><Pencil size={15} aria-hidden="true" />Edit</Link>}
@@ -56,6 +57,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
     </div>
     {mrPortal && !mrEditable(order) && <p className="kits-boundary">This order has been reviewed or closed and is read-only for MR.</p>}
     <OrderApproval kind="immunotherapy" order={order} request={request} onApproved={setOrder} />
+    {mrPortal ? <>
     <div className="kits-layout">
       <div className="kits-main">
         <MaterialPricingEvidence order={order} mr={mrPortal} />
@@ -123,6 +125,53 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
         </section>}
       </div>
     </div>
+    </> : <>
+    <div className="kits-layout imm-admin">
+      <div className="kits-main">
+        <section className="admin-panel kits-panel" aria-labelledby="imm-s-order"><h2 id="imm-s-order">Order details</h2>
+          <Facts compact rows={[
+            ['Order number', order.number], ['Date', order.date ? date(order.date) : null], ['Status', order.status],
+            ['Order Batch No', orderBatchLabel(order)], ['Dosage', order.dosage],
+            ['Histamine (mm)', order.histamine], ['Saline (mm)', order.saline],
+            ['Patient', order.patient?.name], ['Doctor', order.doctor?.name], ['MR', order.mr?.name],
+            ['PO number', order.poNumber],
+            ['Review outcome', order.reviewDecision || (order.status === 'Confirmed' ? 'Awaiting Admin review' : 'Not recorded')],
+          ]} />
+        </section>
+        <AdminSavedSuborders order={order} />
+        <section className="admin-panel kits-panel" aria-labelledby="imm-s-more"><h2 id="imm-s-more">Remarks and prescriptions</h2>
+          <Facts rows={[['Remarks', order.remarks || 'None']]} />
+          <h3>Private prescription files</h3>
+          <OrderFileList label="Saved prescription files" empty="No prescription files recorded for this historical order.">
+            {(order.attachments || []).map((file) => <DownloadOrderFile key={file.id} file={file} allowed={can.read_attachment}
+              download={downloadPrescription} status="Saved prescription"
+              actions={can.read_attachment && !file.restricted && file.state === 'verified'
+                ? <button type="button" className="admin-button admin-button--secondary" onClick={(event) => { viewerOpener.current = event.currentTarget; setViewing(file); }} aria-label={`View ${file.name}`}><Eye size={15} aria-hidden="true" />View</button>
+                : null} />)}
+          </OrderFileList>
+        </section>
+        <details className="imm-history imm-audit"><summary>Pricing, material and clinical history</summary>
+          <MaterialPricingEvidence order={order} mr={false} />
+          {groups.some((g) => (g.items || []).some((i) => i.clinicalAssignment)) && <section className="imm-audit__block"><h3>Placement assignment evidence</h3>
+            <ul>{groups.flatMap((g, gi) => (g.items || []).map((item, ii) => item.clinicalAssignment ? <li key={`${gi}-${ii}`}><strong>{g.id || `Group ${gi + 1}`} / {item.allergen?.name || 'Not recorded'}:</strong> <ClinicalAssignment item={item} /></li> : null))}</ul>
+          </section>}
+          {groups.some((g) => g.compositionPolicy === MR_GROUPING_POLICY) && <p className="kits-hint">Saved MR category/Mix grouping; membership and SUB identity do not change when masters change.</p>}
+          {canonical && order.historicalGroups?.length > 0 && <section className="imm-audit__block">
+            <h3>Original grouping</h3>
+            <p>Original pricing basis: {order.historicalPricingBasis || 'Not recorded'}. Original total: {money(order.historicalTotalMinor == null ? null : BigInt(order.historicalTotalMinor))}.</p>
+            {order.historicalGroups.map((g) => <div key={g.id}><h3>Original group {g.id}</h3><p>Original bottle MRP: {g.mrp ?? 'Not recorded'}</p><ul>{g.items.map((i, n) => <li key={n}>{i.suborderId || 'Not assigned'} — {i.allergen?.name || 'Not recorded'}; original result {i.result ?? 'Not recorded'} mm; original rate INR {i.rate ?? 'Not recorded'}</li>)}</ul></div>)}
+          </section>}
+          <p className="kits-hint">Pricing basis: {legacy ? 'Legacy bottle MRP' : canonical ? 'Suborder MRP' : 'Allergen rates'}. Saved order facts only; status is not evidence of treatment administration.</p>
+        </details>
+      </div>
+      <div className="kits-side">
+        <section className="admin-panel kits-panel"><h2>Shipping ({order.shipping === 'patient' ? 'Patient' : order.shipping === 'doctor' ? 'Doctor' : 'Not recorded'})</h2><Person person={order.recipient} /></section>
+        <section className="admin-panel kits-panel"><h2>Patient (historical)</h2><Person person={order.patient} patient /></section>
+        <section className="admin-panel kits-panel"><h2>Billing doctor (historical)</h2><Person person={order.doctor} /></section>
+        <section className="admin-panel kits-panel"><h2>MR (historical)</h2><Person person={order.mr} /></section>
+      </div>
+    </div>
+    </>}
     {viewing && <PrescriptionViewer file={viewing} load={prescriptionBlob} download={downloadPrescription} allowed={can.read_attachment} returnFocusRef={viewerOpener} onClose={() => setViewing(null)} />}
   </div></AdminLayout>;
 }
