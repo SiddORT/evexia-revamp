@@ -3,13 +3,13 @@ import { achievementComponentsValid, cents, fiscalBounds, ratio } from './server
 
 const KINDS = ['IT', 'Kit', 'SPT', 'Lupin'];
 const STATUSES = ['Pending', 'In process', 'Shipped', 'Delivered', 'Rejected', 'Returned'];
-const MONEY = /^(0|[1-9]\d{0,29})\.\d{2}$/;
+const MONEY = /^-?(0|[1-9]\d{0,29})\.\d{2}$/;
 const KEY = /^(IT|Kit|SPT|Lupin):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const count = (v) => Number.isSafeInteger(v) && v >= 0;
 const money = (v) => typeof v === 'string' && MONEY.test(v);
 const fail = () => { throw new Error('The dashboard response could not be confirmed. Retry; no estimated figures are shown.'); };
-const decimal = (v) => `${v / 100n}.${String(v % 100n).padStart(2, '0')}`;
+const decimal = (v) => `${v < 0n ? '-' : ''}${(v < 0n ? -v : v) / 100n}.${String((v < 0n ? -v : v) % 100n).padStart(2, '0')}`;
 const countRatio = (a, b) => b === 0 ? '0.00' : ratio(`${a}.00`, `${b}.00`);
 
 function validateCard(card, label) {
@@ -28,7 +28,7 @@ export function validateAchievement(row, year, period) {
   const dates = fiscalBounds(year, period);
   if (!row || row.period !== period || row.dateFrom !== dates[0] || row.dateTo !== dates[1]
     || !['active', 'missing', 'inactive', 'deleted'].includes(row.targetState)
-    || (row.targetState === 'active' ? !money(row.target) : row.target !== null)
+    || (row.targetState === 'active' ? !money(row.target) || cents(row.target) < 0n : row.target !== null)
     || !achievementComponentsValid(row) || !count(row.total) || row.total > 20000
     || !count(row.unavailableOrders) || row.unavailableOrders > row.total
     || typeof row.complete !== 'boolean' || row.complete !== (row.unavailableOrders === 0)) fail();
@@ -55,10 +55,6 @@ function validateFinancial(financial) {
   validateFinancialAmounts(financial.totals);
   financial.contributions.forEach((row, i) => {
     if (!row || row.kind !== KINDS[i]) fail();
-    if (!['Kit', 'SPT'].includes(row.kind)) {
-      if (row.state !== 'unconfigured' || row.totals !== null) fail();
-      return;
-    }
     if (row.state !== 'configured') fail();
     validateFinancialAmounts(row.totals);
     if (row.kind === 'SPT') {
@@ -106,8 +102,12 @@ export async function getMRDashboard({ year, period = 'all', mrId, signal }) {
   if (['portalSales', 'historicalSales', 'historicalReturns', 'historicalNet', 'knownSales'].some(
     (field) => sum(data.quarters, field) !== cents(data.annual[field]))
     || data.annual.hasHistory !== data.quarters.some((row) => row.hasHistory)
-    || data.quarters.reduce((s, r) => s + r.total, 0) !== data.annual.total
-    || data.quarters.reduce((s, r) => s + r.unavailableOrders, 0) !== data.annual.unavailableOrders
+    // SPT can contribute to several payment/credit quarters; unique order
+    // counts overlap, but exact monetary components must still add up.
+    || data.quarters.some((r) => r.total > data.annual.total)
+    || data.quarters.reduce((s, r) => s + r.total, 0) < data.annual.total
+    || data.quarters.some((r) => r.unavailableOrders > data.annual.unavailableOrders)
+    || data.quarters.reduce((s, r) => s + r.unavailableOrders, 0) < data.annual.unavailableOrders
     || (data.annual.target !== null && sum(data.quarters, 'target') !== cents(data.annual.target))) fail();
   data.monthly.forEach((row, i) => {
     const expected = `${String(data.startYear + (i >= 9 ? 1 : 0)).padStart(4, '0')}-${String((i + 3) % 12 + 1).padStart(2, '0')}`;
@@ -117,11 +117,11 @@ export async function getMRDashboard({ year, period = 'all', mrId, signal }) {
   data.quarters.forEach((row, i) => {
     const months = data.monthly.slice(i * 3, i * 3 + 3);
     if (sum(months, 'knownSales') !== cents(row.portalSales)
-      || months.reduce((s, m) => s + m.unavailableOrders, 0) !== row.unavailableOrders) fail();
+      || months.some((m) => m.unavailableOrders > row.unavailableOrders)
+      || months.reduce((s, m) => s + m.unavailableOrders, 0) < row.unavailableOrders) fail();
   });
-  const selected = period === 'all' ? data.annual : data.quarters[Number(period[1]) - 1];
-  const eligible = data.statuses.filter((r) => ['In process', 'Shipped', 'Delivered'].includes(r.label));
-  if (eligible.reduce((s, r) => s + BigInt(r.total), 0n) !== BigInt(selected.total)) fail();
+  // Operational counts include free Kits and use order dates; achievement
+  // excludes free Kits and discovers SPT payment/credit-only periods.
   if (data.recentLimit !== 6 || !Array.isArray(data.recent)
     || data.recent.length !== Math.min(data.orders.total, data.recentLimit)) fail();
   const seen = new Set();

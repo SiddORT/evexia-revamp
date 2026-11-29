@@ -146,7 +146,7 @@
 - [Order approval notes](order-approval-note-policy.md) — Kits, SPT and Lupin notes are optional; rejection reasons and other approval safeguards remain mandatory.
 - [MR dashboard reporting](mr-dashboard-reporting-policy.md) — all-date own-Doctor balances include both unpaid age and remaining days; reporting does not change financial policy.
 - [Order IRN scope](order-irn-scope.md) — save-only metadata for four approved sales families; live invoice actions and issued-invoice display remain deferred.
-- [Shared MR financial cards](mr-shared-financial-policy.md) — KIT order-date and SPT payment-date sales; both use order-date Due, unpaid plus unverified rather than ledger balance.
+- [Shared financial reporting](mr-shared-financial-policy.md) — four-order matrix, net active credits, SPT payment/issue dates and IT/KIT/SPT-only unpaid-plus-unverified Due.
 - [Free KIT policy](free-kit-policy.md) — permanent protected saved-order classification; independent MR/Doctor count periods and no financial contribution or quota refund.
 - [Development catalog statistics](development-catalog-statistics.md) — zero live-row/scan counters can disagree with planner estimates; unknown reset windows cannot prove inactivity.
 - [Admin dashboard reporting](admin-dashboard-reporting-policy.md) — confirmed current saved MR Zone attribution; global reporting stays separate from MR-self access.

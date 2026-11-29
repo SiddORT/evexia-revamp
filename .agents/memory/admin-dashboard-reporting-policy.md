@@ -41,5 +41,5 @@ from that configured sales/Due subtotal.
 access or introducing new financial definitions.
 
 **How to apply:** Keep server-level global denial independent of dashboard
-visibility, and keep unconfigured Immunotherapy/Lupin financial contributions
-explicit rather than representing them as zero.
+visibility. The later four-order reporting approval configures IT/Lupin as
+well; unavailable saved components remain explicitly unavailable, not zero.

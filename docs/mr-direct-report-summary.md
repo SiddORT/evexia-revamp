@@ -1,5 +1,9 @@
 # Reporting MR dashboard summary
 
+Current formulas follow [Unified order financial reporting](order-financial-reporting.md),
+superseding older KIT/SPT-only and invoice-based achievement descriptions below.
+The direct-link authorization and minimal aggregate-only disclosure remain unchanged.
+
 The **MR** tab at `/mr/home` appears only after the server confirms at least one
 nondeleted, saved direct MR reporting link. Inactive direct reports remain
 listed. No link is inferred from designation, staff management, Zone, geography

@@ -60,6 +60,12 @@ def achievement_amount(kind, saved):
         from app.services.settlements import exact
         parking = saved.get("businessParking")
         return None if parking is None else exact(parking)
+    if kind == "IT":
+        # totalMinor is saved MRP, not evidence of separate GST and discount.
+        # Never subtract twice from a payable which already deducted discount.
+        return None
+    if kind == "SPT":
+        return None  # Requires verified payment-date and issue-date credit history.
     return saved_total(kind, saved)
 
 
@@ -108,6 +114,17 @@ def years(db, actor, offset=0, limit=50):
             model = source.Order
             year = extract("year", model.date) - case((extract("month", model.date) < 4, 1), else_=0)
             selections.append(select(year.label("year")).where(model.mr_id == current.mr.id))
+        from app.db.settlement_models import SettlementBatch
+        from app.db.credit_note_models import CreditNote
+        for model in (SettlementBatch, CreditNote):
+            year = extract("year", model.date) - case((extract("month", model.date) < 4, 1), else_=0)
+            # Linked-order ownership, not credit issue-time ownership, controls exposure.
+            if model is CreditNote:
+                spt = SOURCES["SPT"].Order
+                selections.append(select(year.label("year")).join(spt, spt.id == model.order_id)
+                    .where(model.kind == "SPT", spt.mr_id == current.mr.id))
+            else:
+                selections.append(select(year.label("year")).where(model.mr_id == current.mr.id))
         # At most 9,998 possible financial years, grouped in SQL; no order
         # documents or other MRs' historical periods are downloaded.
         choices = union(*selections).subquery()
@@ -128,53 +145,12 @@ def reporting(db, actor, start_year=None, period="all", offset=0, limit=25):
         target = None
         if target_state == "active":
             target = target_row.annual_target if period == "all" else getattr(target_row, period.lower())
-        sources, scanned = [], 0
-        from sqlalchemy import func
-        for kind, source in SOURCES.items():
-            model = source.Order
-            clauses = (model.mr_id == current.mr.id, model.date >= start, model.date <= end,
-                       model.status.in_(APPROVED))
-            if kind == "Kit":
-                from app.services.free_kits import chargeable_clause
-                clauses += (chargeable_clause(model),)
-            scanned += db.scalar(select(func.count()).select_from(model).where(*clauses))
-            if scanned > SCAN_LIMIT:
-                raise ImmError("This period exceeds the safe 20,000-order reporting limit. Select a quarter; no partial achievement is shown.",
-                               422, "mr_sales_limit")
-            # One row per order, never joined to patients, bottles or SUBs.
-            sources.append((kind, source, clauses))
-        items, known, unavailable = [], ZERO, 0
-        with crypto_scope(db) as keys:
-            for kind, source, clauses in sources:
-                model = source.Order
-                # Bounded batches avoid retaining thousands of encrypted/private
-                # documents. Only the minimal financial projection survives.
-                rows = db.scalars(select(model).where(*clauses)
-                                  .order_by(model.date.desc(), model.id.desc()).limit(SCAN_LIMIT + 1)
-                                  .execution_options(yield_per=200))
-                for row in rows:
-                    if len(items) >= SCAN_LIMIT:
-                        raise ImmError("This period exceeds the safe reporting limit. Select a quarter.",
-                                       422, "mr_sales_limit")
-                    free = False
-                    try:
-                        saved = source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
-                        from app.services.free_kits import is_free
-                        free = kind == "Kit" and is_free(saved)
-                        amount = achievement_amount(kind, saved)
-                    except (DirectoryCryptoError, ImmError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError):
-                        # Per-order unreadable prices stay visible, never zero.
-                        amount = None
-                    if amount is None:
-                        unavailable += 1
-                    else:
-                        known += amount
-                    items.append(dict(key=f"{kind}:{row.id}", number=row.number, kind=kind,
-                                      classification="Free kit" if free else None,
-                                      date=row.date.isoformat(), status=status(row.status),
-                                      amount=fmt(amount) if amount is not None else None,
-                                      contribution=percentage(amount, target) if amount is not None else None))
-        items.sort(key=lambda item: (item["date"], item["key"]), reverse=True)
+        from app.services.order_reporting import project, achievement_rows
+        projection = project(db, start, end, mr_ids=[current.mr.id])
+        items, known, unavailable = achievement_rows(projection, start, end)
+        items = [{k: v for k, v in item.items() if k != "owner"} | dict(
+            contribution=percentage(Decimal(item["amount"]), target) if item["amount"] is not None else None)
+            for item in items]
         complete = unavailable == 0
         history = achievement_history.latest(db, current.mr.id, year)
         components = achievement_history.components(history, period, known)

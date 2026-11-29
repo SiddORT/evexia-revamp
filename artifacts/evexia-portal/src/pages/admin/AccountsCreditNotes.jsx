@@ -4,6 +4,7 @@ import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import KitsReferenceSelect from '../../components/admin/KitsReferenceSelect.jsx';
+import LupinCreditOrders from '../../components/accounts/LupinCreditOrders.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { isSuperAdminIdentity } from '../../auth/capabilities.js';
 import { contactReadScope, reportingIdentityGuard } from '../../auth/adminSession.js';
@@ -112,6 +113,10 @@ function CreditNotesView({ date }) {
       <div className="settle-top"><button ref={refreshRef} type="button" className="admin-button admin-button--secondary" onClick={() => setRevision((n) => n + 1)} data-testid="button-refresh-credits"><RefreshCw size={15} aria-hidden="true" />Refresh</button></div>
     </div>
     {notice && <div className="admin-feedback admin-feedback--success" role="status" data-testid="status-credit-notice">{notice}</div>}
+    <LupinCreditOrders date={date} onCommitted={(note) => {
+      setNotice(`Credit ${note.number} saved. This is not a cash receipt.`);
+      setRevision((n) => n + 1);
+    }} />
     <section className="admin-panel settle-panel" aria-label="Credit notes">
       <form className="credit-filters" noValidate onSubmit={apply}>
         <div className="kits-field"><span>Search</span><div className="settle-search"><Search size={15} aria-hidden="true" />

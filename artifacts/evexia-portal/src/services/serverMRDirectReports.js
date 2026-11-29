@@ -3,7 +3,7 @@ import { validateAchievement } from './serverMRDashboard.js';
 import { fiscalBounds } from './serverMRSales.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MONEY = /^(0|[1-9]\d{0,29})\.\d{2}$/;
+const MONEY = /^-?(0|[1-9]\d{0,29})\.\d{2}$/;
 const PERIODS = ['all', 'Q1', 'Q2', 'Q3', 'Q4'];
 export const REPORT_LIMIT = 5;
 const count = (v) => Number.isSafeInteger(v) && v >= 0;

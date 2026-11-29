@@ -1,54 +1,42 @@
 ---
-name: Shared MR dashboard financial policy
-description: Approved KIT/SPT contributions, distinct date bases and dashboard-only unpaid-plus-unverified measure.
+name: Shared four-order financial reporting policy
+description: Confirmed sales, achievement, credit dates, Due and Lupin noncash boundary.
 ---
 
-The four MR Overview cards are shared all-order cards, not KIT-only cards.
-KIT Total Sales sums saved Business
-Parking; Gross Sales sums saved invoice payable totals; Actual Sales sums
-committed Verified payment allocations, not invoice totals. IT and Lupin
-contributions must remain explicitly unconfigured, not zero.
-KIT sales use existing approved-state eligibility and selected saved-order-date
-FY/quarter attribution by saved MR owner, including Doctor-less supply orders.
+All four order families are configured for reporting. IT/KIT/Lupin use saved
+order dates; SPT sales and achievement use verified allocations' saved payment
+dates, never verification dates. Approval is required, including later Shipped
+and Delivered. Returned orders have no sales/achievement; do not deduct their
+credits again. Free KIT orders contribute no financial amounts.
 
-**Why:** The user explicitly superseded the earlier Gross-equals-Actual rule
-with verified payments, while deferring Immunotherapy and Lupin formulas
-rather than authorizing inferred contributions.
+Before active credits: KIT Total Sales and achievement use Business Parking
+without any discount deduction. IT achievement is (saved pre-discount order
+amount + GST) minus twice saved discount, never two further deductions from a
+total already discounted. Lupin achievement/Gross/Actual use saved final total
+without any cash prerequisite. IT/Lupin Total Sales require saved taxable
+amounts; Gross requires saved order + GST − discount. IT/KIT Actual uses verified
+allocations against orders in the selected order-date range, regardless of
+payment date. SPT uses verified payment-period allocations for all sales metrics
+and achievement.
 
-**How to apply:** Disclose configured-subtotal scope. Keep Parking availability
-independent of invoice availability and expose only minimal authorized amounts.
-Do not reinterpret historical discount-derived contribution snapshots.
-KIT Actual is attributed by inclusive saved order dates, never payment or
-verification dates; it is not collections during the period. Keep Gross and
-Actual independently available. Unreadable/inconsistent/truncated payment
-evidence must not become zero or a partial cash total. Credits, legacy payment
-flags and Parking are not verified cash.
+Subtract each Active credit once from each sales metric and achievement.
+IT/KIT/Lupin credit attribution follows the original order-date period; SPT
+follows credit issue dates independently of payments. Reverted notes do not
+count. Credit-only periods can be negative; never clamp net reporting to zero.
 
-SPT contributes the same committed Verified allocation amount to all three
-sales cards, using inclusive saved payment dates, irrespective of order date.
-Later verification updates the original payment-date period on fresh reporting,
-not the verification-date period. SPT Due independently uses saved order dates
-with full all-date payment and active-credit history. Shared totals add KIT and
-SPT only when both contributions are complete; retain independent completeness.
+Due is IT/KIT/SPT only, never Lupin: saved payable minus all-date verified
+allocations minus active credits (unpaid plus unverified once). Preserve
+Returned payable obligations and existing saved ledger/enforcement definitions.
+Credits are noncash, not verified receipts.
 
-**Why:** The user explicitly confirmed SPT payment-date sales and order-date Due
-without changing KIT, achievement, transactions or Doctor reporting.
+**Why:** The user explicitly superseded the older KIT/SPT-only configuration,
+credit-neutral achievement and SPT invoice/order-date achievement. The same
+matrix must hold on Admin, MR-self, direct-report and Targets surfaces.
 
-**How to apply:** Validate linked saved SPT order ownership and existing sales
-lifecycle eligibility, not current Doctor assignment or batch ownership alone.
-Returned orders remain excluded from sales but retain payable obligations.
-Do not use invoice totals, credits, legacy flags or unverified cash as SPT sales.
-
-Dashboard Due Amount is ordinary unpaid plus committed unverified allocation
-amounts, once each; equivalently payable minus verified receipts minus active
-credits. ₹1,000 payable with ₹300 unverified means ₹700 unpaid plus ₹300
-unverified = ₹1,000 Due; verification changes the card to ₹700. Fully received
-but entirely unverified ₹1,000 remains ₹1,000 on this card.
-
-**Why:** The user's latest clarification superseded subtracting all receipts for
-this dashboard card only, not the existing ledger balance.
-
-**How to apply:** Use allocation-level verification and existing obligation
-lifecycle rules, including returned payable orders and complete receipt/credit
-history. Keep ledger, Doctor balances, posting, enforcement and achievement
-separate; never add whole order totals because some cash is unverified.
+**How to apply:** Keep inclusive dates, saved ownership, financial locks,
+bounded complete scans, privacy, Admin Zone/deleted-master exclusions and
+independent metric availability. Missing financial components are unavailable,
+not zero, inferred tax/discount, current-catalogue pricing or a partial complete
+subtotal. Do not add new input workflows to manufacture historical evidence.
+Remove Lupin from cash entry/listings and reject new direct cash posts, while
+preserving historical receipts and the separate protected credit-note workflow.

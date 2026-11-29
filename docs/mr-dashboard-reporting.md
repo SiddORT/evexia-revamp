@@ -1,5 +1,9 @@
 # Super Admin reporting boundary
 
+The current four-type formula matrix, SPT payment/credit dates and unavailable
+IT/Lupin components are defined in [Unified order financial reporting](order-financial-reporting.md).
+That policy supersedes the older KIT/SPT-only financial descriptions below.
+
 Global dashboard reporting has its own protected read-only API; see
 `admin-dashboard-mock.md`. MR-self authorization and the approved Kits/SPT
 financial definitions in this document remain unchanged.

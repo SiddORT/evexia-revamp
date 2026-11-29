@@ -1,5 +1,10 @@
 # Explicit free KIT exclusion
 
+Current reporting and Lupin cash boundaries are defined in
+[Unified order financial reporting](order-financial-reporting.md). Lupin is absent
+from cash listings/entry and new direct posts are rejected. Historical receipts
+and the separate protected noncash credit-note workflow remain intact.
+
 Orders permanently classified **Free kit** have no payable obligation and do
 not enter Accounts, receipt allocation, credits, invoice references/IRNs,
 pending-pricing exposure or Doctor balances. No money or historical flag is

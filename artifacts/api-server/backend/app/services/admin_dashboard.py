@@ -19,10 +19,12 @@ from app.services.shipments import SOURCES
 SCOPE = [
     "Orders linked to deleted MRs, Doctors or master Patients are excluded from all dashboard counts and financial values. Multi-patient orders are excluded in full if any linked master Patient is deleted; saved orders and payments are unchanged.",
     "Zone uses the saved MR owner's CURRENT saved assignments, including legacy multi-Zone assignments. Moving an MR changes historical Zone reporting. Missing attribution remains in All Zones only.",
-    "Operational counts and achievement use saved order dates and saved MR ownership; Drafts are excluded.",
-    "Sales are the configured Kits + SPT subtotal only. Kits use order dates; SPT verified allocations use original payment dates, including payments on older orders.",
-    "Due uses order dates and all-date receipts, verification and active credits: unpaid plus unverified once. It is not ledger balance.",
-    "Achieved is approved saved-order achievement (Kits Parking; other saved invoices), not verified collections or manually entered historical target adjustments.",
+    "Operational counts use saved order dates and saved MR ownership; Drafts are excluded. Financial sales and achievement require approval; Returned orders contribute neither.",
+    "All four types are configured. IT/Lupin Total Sales need a saved taxable base; KIT uses saved Parking. Gross uses saved final totals, never inferred GST/discount. Missing financial components remain unavailable.",
+    "Actual uses verified allocations for IT/KIT orders in the order-date period, saved final totals for Lupin, and verified payment-date allocations for SPT.",
+    "Due includes IT/KIT/SPT only, using order dates and all-date history: payable minus verified allocations minus active credits. Returned payable obligations remain. Lupin never contributes Due.",
+    "Achievement: IT (order amount + GST) minus twice saved discount; KIT Parking without discount deduction; Lupin saved final total; SPT verified payment-date allocations. IT MRP alone cannot establish GST/discount.",
+    "Each active credit reduces every sales metric and achievement once. IT/KIT/Lupin use original order dates; SPT uses credit issue dates independently of payments. Reverted notes and Returned sales are excluded. Historical manual achievement remains separate.",
 ]
 
 
@@ -131,10 +133,11 @@ def report(db, actor, year=None, mr_id=None, zone_id=None, kind=None, status=Non
 def options(db, actor, resource, query="", cursor=None, limit=50):
     def work():
         from app.db.settlement_models import SettlementBatch
+        from app.db.credit_note_models import CreditNote
         current = mr_sales.current_year()
         if resource == "years":
             selections = [select(literal(current).label("year"))]
-            for model in [s.Order for s in SOURCES.values()] + [SettlementBatch]:
+            for model in [s.Order for s in SOURCES.values()] + [SettlementBatch, CreditNote]:
                 year = extract("year", model.date) - case(
                     (extract("month", model.date) < 4, 1), else_=0)
                 selections.append(select(year.label("year")))

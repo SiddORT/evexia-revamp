@@ -2,8 +2,8 @@ import { purchaseOrderRequest } from '../auth/adminSession.js';
 
 export const request = (path, options) => purchaseOrderRequest(path, options, 'settlements');
 export const VERIFICATION = ['All', 'No transactions', 'Not verified', 'Verified'];
-export const KINDS = [['All', 'All types'], ['IT', 'Immunotherapy'], ['Kit', 'Kits & Consumables'], ['SPT', 'SPT'], ['Lupin', 'Lupin']];
-export const KIND_LABEL = Object.fromEntries(KINDS);
+export const KINDS = [['All', 'All types'], ['IT', 'Immunotherapy'], ['Kit', 'Kits & Consumables'], ['SPT', 'SPT']];
+export const KIND_LABEL = { ...Object.fromEntries(KINDS), Lupin: 'Lupin' };
 export const MODES = ['Cash', 'UPI', 'Bank transfer', 'Cheque', 'Card', 'Other'];
 export const EMPTY_FILTERS = { search: '', order_from: '', order_to: '', payment_from: '', payment_to: '', doctor_id: '', mr_id: '', patient_id: '', verification: 'All', kind: 'All', order_status: 'All', payment_status: 'All' };
 export const AMOUNT = /^(0|[1-9]\d{0,11})(\.\d{1,2})?$/;
@@ -111,7 +111,8 @@ export async function listSettlements(filters, { offset, limit, signal }) {
   const keys = new Set();
   for (const r of page.items) {
     validateRecord(r);
-    if (keys.has(r.key) || (filters.payable_only && !r.payable)) failure();
+    if (keys.has(r.key) || (filters.payable_only && !r.payable)
+      || (filters.credit_candidates ? r.kind !== 'Lupin' : r.kind === 'Lupin')) failure();
     keys.add(r.key);
   }
   return page;

@@ -46,7 +46,7 @@ export default function ReportingMRs({ year, period, refreshKey, active, periodL
   return <section className="mrw-card mrd-panel" aria-labelledby="mrr-h" data-testid="panel-reporting-mrs">
     <header className="mrd-panel__head"><div><h2 id="mrr-h">Reporting MRs</h2><small>{periodLabel}</small></div></header>
     <ul className="mrd-ach__notes mrr-defs">
-      <li>Sales: KIT order date · Parking + SPT verified payment date · IT/Lupin unconfigured</li>
+      <li>Sales: all four types, net of active credits. KIT uses order-date Parking; SPT uses payment-date verified allocations less issue-date credits. IT/Lupin taxable bases remain unavailable where not saved.</li>
       <li>Achievement: approved portal + quarterly history net · free KIT excluded</li>
     </ul>
     {r.error ? <div className="mrd-error" role="alert"><strong>Reporting MRs unavailable.</strong><span>{r.error}</span>

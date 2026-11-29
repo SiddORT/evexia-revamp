@@ -1,5 +1,9 @@
 # Free KIT achievement exclusion
 
+Current policy: [Unified order financial reporting](order-financial-reporting.md)
+supersedes older credit-neutral KIT and invoice-based IT/SPT achievement below.
+Free KIT exclusion and independent additive historical Sales minus Returns remain.
+
 Explicitly classified **Free kit** orders contribute nothing to achievement.
 Normal approved KIT orders continue to use saved **Business Parking**, not
 invoice totals or discount-derived contribution snapshots. Operational rows

@@ -96,13 +96,13 @@ export default function DashboardContent({ inputs }) {
           <div className="dash-financial-help">
             <h2 id="dash-money" className="dash-sr">Financial overview</h2>
             <InfoDisclosure id="dash-money-help" title="financial scope" testId="button-dashboard-financial-info"
-              text="Financial cards show the configured Kits + SPT subtotal only. Immunotherapy / Lupin financial contributions are unconfigured, not zero. These are not fully configured all-family totals." />
+              text="All four types are configured. Missing saved components remain unavailable, not zero: IT lacks separate GST/discount evidence; Lupin lacks a separate taxable base. Active credits reduce each sales measure once; returned orders do not sell." />
           </div>
           <div className="dash-grid">
-            <Metric icon={BadgeIndianRupee} label="Total Sales" value={money(data.totals.totalSales)} note="Kits saved Parking + SPT verified payment-date allocations" testId="card-total-sales" />
-            <Metric icon={Receipt} label="Gross Sales" value={money(data.totals.grossSales)} note="Kits saved payable invoices + SPT verified payment-date allocations" testId="card-gross-amount" />
-            <Metric icon={Wallet} label="Actual Sales" value={money(data.totals.actualSales)} note="Committed verified allocations: Kits order dates; SPT payment dates" testId="card-actual-sales" />
-            <Metric icon={ClipboardList} label="Dashboard Due Amount" value={money(data.totals.dueAmount)} note="Order-date unpaid + unverified once; not ledger balance" testId="card-due-amount" />
+            <Metric icon={BadgeIndianRupee} label="Total Sales" value={money(data.totals.totalSales)} note="Taxable IT/Lupin + KIT Parking + SPT verified payments; net credits" testId="card-total-sales" />
+            <Metric icon={Receipt} label="Gross Sales" value={money(data.totals.grossSales)} note="Saved final IT/KIT/Lupin totals + SPT verified payments; net credits" testId="card-gross-amount" />
+            <Metric icon={Wallet} label="Actual Sales" value={money(data.totals.actualSales)} note="Verified IT/KIT + saved Lupin total + payment-date SPT; net credits" testId="card-actual-sales" />
+            <Metric icon={ClipboardList} label="Dashboard Due Amount" value={money(data.totals.dueAmount)} note="IT/KIT/SPT order-date unpaid + unverified once; excludes Lupin" testId="card-due-amount" />
           </div>
         </section>
         <section aria-labelledby="dash-directory" className="dash-group">
@@ -126,7 +126,7 @@ export default function DashboardContent({ inputs }) {
       <div className="dash-panels">
         <section className="admin-panel dash-panel" aria-labelledby="dash-sales">
           <header className="dash-panel__head"><InfoDisclosure id="dash-sales-help" title="Sales and Achieved" testId="button-dashboard-sales-info"
-            text="Sales matches Total Sales above. Achieved uses approved saved order dates/owners: Kits Parking; other types' saved invoices. Free Kits excluded. Achieved is not verified collections or a new sales formula.">
+            text="Sales matches Total Sales above. Achievement: IT (order + GST) − twice discount; KIT Parking without discount deduction; Lupin saved final total; SPT verified payment-date allocations. Active credits reduce each once: original order dates except SPT credit issue dates. Returned/free Kits excluded. Missing components stay unavailable.">
             <h2 id="dash-sales">Sales by order type</h2>
           </InfoDisclosure><small>Exact saved amounts · INR</small></header>
           <div className="admin-table-scroll" role="region" tabIndex={0} aria-label="Sales and achievement table">
@@ -165,7 +165,7 @@ export default function DashboardContent({ inputs }) {
           <OrderTypeDonut byType={byType} />
         </section>
         <section className="admin-panel dash-panel" aria-labelledby="dash-trend">
-          <header className="dash-panel__head"><h2 id="dash-trend">Monthly configured Total Sales</h2><small>Kits order dates + SPT payment dates · INR</small></header>
+          <header className="dash-panel__head"><h2 id="dash-trend">Monthly configured Total Sales</h2><small>IT/KIT/Lupin order dates · SPT payment / credit issue dates · INR</small></header>
           <MonthlyTrend monthly={data.monthly} />
         </section>
       </div>

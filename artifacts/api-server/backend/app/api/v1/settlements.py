@@ -59,13 +59,14 @@ def listing(kind: Literal["All", "IT", "Kit", "SPT", "Lupin"] = "All",
                                   "Delivered", "Returned", "Rejected", "Cancelled"] = "All",
             payment_status: Literal["All", "Unpaid", "Part paid", "Paid", "Unavailable", "Pending pricing"] = "All",
             payable_only: bool = False,
+            credit_candidates: bool = Query(False, description="Protected Super Admin Lupin noncash credit candidates only; ordinary cash listings exclude Lupin."),
             offset: int = Query(0, ge=0, le=20000), limit: int = Query(25, ge=1, le=100),
             actor=Depends(current_identity), db: Session = Depends(get_db)):
     return service.listing(db, actor, kind=kind, order_from=order_from, order_to=order_to,
                            payment_from=payment_from, payment_to=payment_to, doctor_id=doctor_id,
                            mr_id=mr_id, patient_id=patient_id, verification=verification,
                            search=search, order_status=order_status, payment_status=payment_status,
-                           payable_only=payable_only,
+                           payable_only=payable_only, credit_candidates=credit_candidates,
                            offset=offset, limit=limit)
 
 

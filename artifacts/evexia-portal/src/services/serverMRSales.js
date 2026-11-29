@@ -20,9 +20,9 @@ export const ratio = (amount, target) => {
 };
 export function achievementComponentsValid(row) {
   if (!row || typeof row.hasHistory !== 'boolean'
-    || ['portalSales', 'historicalSales', 'historicalReturns'].some((key) =>
+    || ['historicalSales', 'historicalReturns'].some((key) =>
       typeof row[key] !== 'string' || !MONEY.test(row[key]))
-    || ['historicalNet', 'knownSales'].some((key) =>
+    || ['portalSales', 'historicalNet', 'knownSales'].some((key) =>
       typeof row[key] !== 'string' || !SIGNED_MONEY.test(row[key]))) return false;
   const sales = cents(row.historicalSales), returns = cents(row.historicalReturns);
   return cents(row.historicalNet) === sales - returns
@@ -67,7 +67,7 @@ export async function getMRSales({ year, period, offset, limit, mrId, signal }) 
       || !DAY.test(row.date) || row.date < dates[0] || row.date > dates[1]
       || !['In process', 'Shipped', 'Delivered'].includes(row.status)
       || (row.classification != null && (row.classification !== 'Free kit' || row.kind !== 'Kit' || row.amount !== '0.00'))
-      || !(row.amount === null || (typeof row.amount === 'string' && MONEY.test(row.amount)))
+      || !(row.amount === null || (typeof row.amount === 'string' && SIGNED_MONEY.test(row.amount)))
       || row.contribution !== (row.amount == null ? null : ratio(row.amount, page.target))) fail();
     seen.add(row.key);
   }

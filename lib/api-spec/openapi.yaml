@@ -40608,7 +40608,7 @@
           "amount": {
             "anyOf": [
               {
-                "pattern": "^(0|[1-9]\\d{0,29})\\.\\d{2}$",
+                "pattern": "^-?(0|[1-9]\\d{0,29})\\.\\d{2}$",
                 "type": "string"
               },
               {
@@ -141299,6 +141299,17 @@
               "title": "Payable Only",
               "type": "boolean"
             }
+          },
+          {
+            "in": "query",
+            "name": "credit_candidates",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Credit Candidates",
+              "type": "boolean"
+            },
+            "description": "Protected Super Admin Lupin noncash credit candidates only; ordinary cash listings exclude Lupin."
           },
           {
             "in": "query",

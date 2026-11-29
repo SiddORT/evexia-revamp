@@ -49,19 +49,19 @@ export const AdminDashboardReportQueryParams = zod.object({
   "limit": zod.number().int().min(1).max(adminDashboardReportQueryLimitMax).default(adminDashboardReportQueryLimitDefault)
 })
 
-export const adminDashboardReportResponseAchievedAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseByTypeItemAchievedAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseByTypeItemTotalsOneActualSalesAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseByTypeItemTotalsOneDueAmountAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseByTypeItemTotalsOneGrossSalesAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseByTypeItemTotalsOneTotalSalesAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseMonthlyItemSalesAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseMrDueAggregateAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseMrDueItemsItemDueAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseTotalsActualSalesAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseTotalsDueAmountAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseTotalsGrossSalesAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
-export const adminDashboardReportResponseTotalsTotalSalesAmountOneRegExp = new RegExp('^(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseAchievedAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseByTypeItemAchievedAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseByTypeItemTotalsOneActualSalesAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseByTypeItemTotalsOneDueAmountAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseByTypeItemTotalsOneGrossSalesAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseByTypeItemTotalsOneTotalSalesAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseMonthlyItemSalesAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseMrDueAggregateAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseMrDueItemsItemDueAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseTotalsActualSalesAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseTotalsDueAmountAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseTotalsGrossSalesAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
+export const adminDashboardReportResponseTotalsTotalSalesAmountOneRegExp = new RegExp('^-?(0|[1-9]\\d{0,29})\\.\\d{2}$');
 
 
 export const AdminDashboardReportResponse = zod.object({

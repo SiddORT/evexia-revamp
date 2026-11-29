@@ -176,10 +176,10 @@ export default function Dashboard() {
         <section aria-labelledby="mrd-financial" className="mrd-group">
           <h2 id="mrd-financial" className="mrd-group__title">Financial summary <small>{fy} · {periodLabel}</small></h2>
           <div className="mrd-grid mrd-grid--financial">
-            <FinancialCard icon={BadgeIndianRupee} label="Total Sales" metric={d.financial.totals.totalSales} onRetry={report.refresh} testId="card-total-sales" />
-            <FinancialCard icon={Receipt} label="Gross Sales" metric={d.financial.totals.grossSales} onRetry={report.refresh} testId="card-gross-sales" />
-            <FinancialCard icon={Scale} label="Actual Sales" metric={d.financial.totals.actualSales} onRetry={report.refresh} testId="card-actual-sales" />
-            <FinancialCard icon={Wallet} label="Due Amount" metric={d.financial.totals.dueAmount} onRetry={report.refresh} testId="card-due-amount" />
+            <FinancialCard icon={BadgeIndianRupee} label="Total Sales" field="totalSales" contributions={d.financial.contributions} metric={d.financial.totals.totalSales} onRetry={report.refresh} testId="card-total-sales" />
+            <FinancialCard icon={Receipt} label="Gross Sales" field="grossSales" contributions={d.financial.contributions} metric={d.financial.totals.grossSales} onRetry={report.refresh} testId="card-gross-sales" />
+            <FinancialCard icon={Scale} label="Actual Sales" field="actualSales" contributions={d.financial.contributions} metric={d.financial.totals.actualSales} onRetry={report.refresh} testId="card-actual-sales" />
+            <FinancialCard icon={Wallet} label="Due Amount" field="dueAmount" contributions={d.financial.contributions} metric={d.financial.totals.dueAmount} onRetry={report.refresh} testId="card-due-amount" />
           </div>
         </section>
         <section aria-labelledby="mrd-overview" className="mrd-group">

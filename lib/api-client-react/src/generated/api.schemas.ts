@@ -18194,6 +18194,8 @@ export type ListSettlementsParams = {
   order_status?: ListSettlementsOrderStatus;
   payment_status?: ListSettlementsPaymentStatus;
   payable_only?: boolean;
+  /** Protected Super Admin Lupin noncash credit candidates only. */
+  credit_candidates?: boolean;
   /**
    * @minimum 0
    * @maximum 20000

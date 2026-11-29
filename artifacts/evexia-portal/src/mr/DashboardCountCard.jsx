@@ -104,7 +104,7 @@ export default function DashboardCountCard({ icon: Icon, label, total, byType, t
 }
 
 /** Shared card displaying only the explicitly configured type contributions. */
-export function FinancialCard({ icon: Icon, label, metric, onRetry, testId }) {
+export function FinancialCard({ icon: Icon, label, metric, contributions, field, onRetry, testId }) {
   const id = useId();
   return <article className="mrd-card mrd-card--financial" data-testid={testId} aria-labelledby={id}>
     <span className="mrd-card__icon" aria-hidden="true"><Icon size={17} /></span>
@@ -115,7 +115,7 @@ export function FinancialCard({ icon: Icon, label, metric, onRetry, testId }) {
         <button type="button" className="mrd-link" onClick={onRetry} aria-label={`Retry ${label}`}>Retry</button></>}
     </div>
     <InfoDisclosure id={`${id}-scope`} title={label}
-      text="Includes KIT and SPT only. Immunotherapy and Lupin are not included."
+      text={`All four order types are configured. Active credits reduce sales once; Returned and free Kits do not sell. Due includes IT/KIT/SPT only, including returned payable obligations. IT has no separately saved GST/discount evidence; Lupin has no separate taxable base. Missing evidence is unavailable, not zero. ${contributions.map((row) => `${KIND_LABELS[row.kind]}: ${row.totals[field].complete ? salesMoney(row.totals[field].amount) : 'Unavailable'}`).join('; ')}.`}
       testId={`button-${testId}-info`} />
   </article>;
 }

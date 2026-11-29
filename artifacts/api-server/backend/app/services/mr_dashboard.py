@@ -105,52 +105,29 @@ def report(db, actor, start_year=None, period="all"):
         months = [dict(month=f"{year + (i >= 9):04d}-{(i + 3) % 12 + 1:02d}",
                        known=mr_sales.ZERO, unavailable=0, total=0) for i in range(12)]
         by_month = {row["month"]: row for row in months}
-        sources, scanned = [], 0
-        for kind in KINDS:
-            source = SOURCES[kind]
-            model = source.Order
-            clauses = (model.mr_id == mr_id, model.date >= full_start, model.date <= full_end,
-                       model.status.in_(mr_sales.APPROVED))
-            if kind == "Kit":
-                from app.services.free_kits import chargeable_clause
-                clauses += (chargeable_clause(model),)
-            scanned += db.scalar(select(func.count()).select_from(model).where(*clauses))
-            if scanned > mr_sales.SCAN_LIMIT:
-                raise ImmError("Full-year achievement exceeds the safe 20,000-order limit. "
-                               "The dashboard is unavailable; use the Targets page for a shorter period. "
-                               "No partial dashboard totals are shown.", 422, "mr_dashboard_limit")
-            sources.append((kind, source, clauses))
-        deadline = monotonic() + 15
-        with crypto_scope(db) as keys:
-            for kind, source, clauses in sources:
-                model = source.Order
-                rows = db.execute(select(model.id, model.date, model.snapshot_ciphertext).where(
-                    *clauses).order_by(model.id).execution_options(yield_per=200))
-                try:
-                    for row in rows:
-                        if monotonic() > deadline:
-                            raise ImmError("Dashboard achievement exceeded its read budget. Retry later; "
-                                           "no partial dashboard is shown.", 503, "mr_dashboard_budget")
-                        month = by_month[row.date.isoformat()[:7]]
-                        try:
-                            saved = source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
-                            amount = mr_sales.achievement_amount(kind, saved)
-                        except (DirectoryCryptoError, ImmError, ValueError, KeyError, TypeError,
-                                AttributeError, ArithmeticError):
-                            amount = None
-                        month["total"] += 1
-                        if amount is None:
-                            month["unavailable"] += 1
-                        else:
-                            month["known"] += amount
-                finally:
-                    rows.close()
+        from app.services.order_reporting import project, achievement_rows
+        projection = project(db, full_start, full_end, mr_ids=[mr_id])
+        achievement_rows(projection, full_start, full_end)  # Reject unlocated scan failures.
+        for family in projection.values():
+            for event in family["events"]:
+                month = by_month[event["date"][:7]]
+                # Count contributing orders separately below, not allocations.
+                if event["amount"] is None:
+                    month["unavailable"] += 1
+                else:
+                    month["known"] += event["amount"]
+            for row in family["items"]:
+                by_month[row["date"][:7]]["total"] += 1
 
         def achievement(name, selected):
             known = sum((row["known"] for row in selected), mr_sales.ZERO)
-            unavailable = sum(row["unavailable"] for row in selected)
+            selected_months = {row["month"] for row in selected}
+            order_keys = {e["key"] for p in projection.values() for e in p["events"]
+                          if e["date"][:7] in selected_months}
+            unavailable = len({e["key"] for p in projection.values() for e in p["events"]
+                               if e["date"][:7] in selected_months and e["amount"] is None})
             return mr_sales.achievement_summary(year, name, target_row, target_state, history,
-                known, unavailable, sum(row["total"] for row in selected))
+                known, unavailable, len(order_keys))
 
         history = mr_sales.achievement_history.latest(db, mr_id, year)
         from app.services.mr_dashboard_financials import financial_cards

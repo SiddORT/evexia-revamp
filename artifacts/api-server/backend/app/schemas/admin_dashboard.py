@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 AdminDashboardKind = Literal["IT", "Kit", "SPT", "Lupin"]
 AdminDashboardStatus = Literal["Pending", "In process", "Shipped", "Delivered", "Rejected", "Returned"]
-AdminDashboardMoney = Annotated[str, Field(pattern=r"^(0|[1-9]\d{0,29})\.\d{2}$")]
+AdminDashboardMoney = Annotated[str, Field(pattern=r"^-?(0|[1-9]\d{0,29})\.\d{2}$")]
 
 
 class AdminDashboardMetric(BaseModel):

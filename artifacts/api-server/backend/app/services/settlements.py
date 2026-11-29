@@ -218,9 +218,11 @@ def projection(kind, row, saved, receipts, *, credits, mr_scope=False):
 
 
 def candidate_orders(db, *, kind="All", order_from=None, order_to=None, all_saved=False,
-                     payable_only=False, order_status="All"):
+                      payable_only=False, order_status="All", cash_only=True):
     candidates, scanned = [], 0
     for label, source in SOURCES.items():
+        if cash_only and label == "Lupin":
+            continue
         if kind != "All" and label != kind:
             continue
         model = source.Order
@@ -256,17 +258,22 @@ def candidate_orders(db, *, kind="All", order_from=None, order_to=None, all_save
 def listing(db, actor, *, kind="All", order_from=None, order_to=None,
             payment_from=None, payment_to=None, doctor_id=None, mr_id=None, patient_id=None,
             verification="All", search="", order_status="All", payment_status="All",
-            payable_only=False, offset=0, limit=25):
+            payable_only=False, offset=0, limit=25, credit_candidates=False):
     for label, start, end in (("Order", order_from, order_to), ("Payment", payment_from, payment_to)):
         if start and end and start > end:
             fail(f"{label}-date From must be on or before To.", 422, "settlement_dates")
 
     def work(current, keys):
+        if credit_candidates:
+            from app.services.credit_notes import protect
+            protect(current)
+            if kind != "Lupin":
+                fail("This protected candidate view is for Lupin noncash credits only.", 422, "invalid_request")
         if current.role == "mr" and mr_id and mr_id != current.mr.id:
             fail("The MR filter is fixed to your signed-in identity.", 403, "access_denied")
         candidates = candidate_orders(db, kind=kind, order_from=order_from, order_to=order_to,
                                       all_saved=True, payable_only=payable_only,
-                                      order_status=order_status)
+                                      order_status=order_status, cash_only=not credit_candidates)
         scoped = defaultdict(list)
         for label, _, row in candidates:
             scoped[label].append(row.id)
@@ -314,7 +321,9 @@ def references(db, actor, kind, *, search="", offset=0, limit=25):
         # No independent directory traversal: selectors are saved associations
         # of non-draft orders in precisely the caller's authorized scope.
         found = {}
-        for label, source, row in candidate_orders(db, all_saved=True):
+        # Shared with the protected credit-note MR filter. Saved reference
+        # labels do not make Lupin a cash candidate or authorize a posting.
+        for label, source, row in candidate_orders(db, all_saved=True, cash_only=False):
             saved = source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
             values = people(saved) if kind == "patients" else [person(saved.get("doctor" if kind == "doctors" else "mr"))]
             for value in values:
@@ -433,6 +442,8 @@ def post(db, actor, body):
             fail("Transaction date cannot be in the future.", 422, "settlement_dates")
         chosen = []
         for item in sorted(body.entries, key=lambda v: (v.kind, str(v.id))):
+            if item.kind == "Lupin":
+                fail("Lupin orders do not accept cash settlements.", 422, "settlement_non_cash")
             source, row = owned_order(db, item.kind, item.id, lock=True)
             if row.status not in PAYABLE_STAGES:
                 fail("Only approved orders and their fulfillment stages may receive payments.",

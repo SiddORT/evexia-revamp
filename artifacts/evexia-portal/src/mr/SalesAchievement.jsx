@@ -32,11 +32,16 @@ export const signedFill = (p) => (p == null ? 0 : BigInt(p.replace('.', '')) > 1
 
 export function SalesRules() {
   return <p className="mrw-notice">The portal-order contribution counts only approved saved orders, including orders progressed to Shipped or Delivered.
-    Legacy Approved and In process mean the same approved stage. Attribution uses the saved order date and MR owner,
-    not approval date. Drafts (including incomplete drafts), pending submissions, rejected, cancelled/voided and returned
-    orders do not count. Each KIT order counts once using saved Business Parking directly, without discount or credit-note
-    deductions and without requiring invoice pricing. Other order types retain their saved invoice-total basis.
-    Missing Parking is unavailable, not zero. Today’s catalogue prices, payment flags, receipts and verification do not affect achievement.
+    Legacy Approved and In process mean the same approved stage. Saved MR ownership applies.
+    Drafts, pending submissions, rejected, cancelled/voided, returned and free KIT orders do not count.
+    IT achievement is (saved order amount + GST) − 2 × saved discount. Saved IT MRP alone cannot establish
+    those components, so affected IT achievement is unavailable; GST and discount are never assumed zero.
+    KIT uses saved Business Parking, without discount deduction or invoice prerequisite.
+    Lupin uses its saved final total, without payment evidence. These three use saved order dates, not approval dates.
+    SPT uses verified allocations by saved payment date, including payments on older orders.
+    Every active credit reduces achievement once: original order dates for IT/KIT/Lupin; issue dates for SPT,
+    independently of payment activity. Reverted credits do not count. Credit-only periods may be negative.
+    Today’s catalogue settings and legacy payment flags never replace saved evidence.
     Q1: April–June; Q2: July–September; Q3: October–December; Q4: January–March.
     Quarterly history entered by an administrator (business recorded outside portal orders) adds its net—sales minus returns, which can be negative—to achievement. Order lists, order counts and monthly amounts remain portal-only.</p>;
 }
@@ -124,9 +129,10 @@ export default function Targets() {
           <table className="mrw-table mrw-sales-table" role="table">
             <caption className="mrw-notice">Order contributions to the selected {period === 'all' ? 'full-year' : period} target.
               {data.target == null || data.target === '0.00' ? ' Percentages are unavailable without a positive active target.' : ''}
-              {' KIT uses saved Business Parking; other types use saved invoice totals.'}
+              {' KIT uses Parking; IT requires explicit GST/discount; Lupin uses saved total; SPT uses verified payments less issue-date credits.'}
+              {' SPT reporting date is the latest relevant payment or credit date; each row nets all eligible events in this period.'}
               {!data.complete ? ' Unavailable contribution amounts mean the period aggregate is incomplete.' : ''}</caption>
-            <thead role="rowgroup"><tr role="row">{['Order number', 'Type', 'Saved order date', 'Status', 'Saved sales amount', 'Target contribution'].map((label) => <th role="columnheader" scope="col" key={label}>{label}</th>)}</tr></thead>
+            <thead role="rowgroup"><tr role="row">{['Order number', 'Type', 'Reporting date', 'Status', 'Net achievement amount', 'Target contribution'].map((label) => <th role="columnheader" scope="col" key={label}>{label}</th>)}</tr></thead>
             <tbody role="rowgroup">{data.items.map((row) => <tr role="row" key={row.key}>
               {[row.number, row.classification === 'Free kit' ? 'Free kit' : KINDS[row.kind], date(row.date), row.status, row.classification === 'Free kit' ? 'No charge' : salesMoney(row.amount), row.classification === 'Free kit' ? 'Excluded' : row.contribution == null ? 'Unavailable' : `${row.contribution}%`].map((v, i) =>
                 <td role="cell" key={i}><span className="mrw-sales-label" aria-hidden="true">{['Order', 'Type', 'Order date', 'Status', 'Sales', 'Contribution'][i]}</span><span>{v}</span></td>)}

@@ -1,5 +1,12 @@
 # Settlement credit notes
 
+[Unified order financial reporting](order-financial-reporting.md) defines the
+current sales/achievement deductions and dates. All active credits count once;
+reverted notes do not count. SPT uses credit issue dates independently of order
+and payment dates. Lupin noncash candidates remain on the Credit notes page,
+separate from cash transactions. Credit authority and saved ledger definitions
+below are unchanged.
+
 ## Authority and meaning
 
 Only the authenticated, revalidated protected Super Admin creates/reverts credit

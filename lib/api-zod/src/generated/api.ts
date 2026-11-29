@@ -42818,6 +42818,7 @@ export const ListSettlementsQueryParams = zod.object({
   payable_only: zod.coerce
     .boolean()
     .default(listSettlementsQueryPayableOnlyDefault),
+  credit_candidates: zod.coerce.boolean().default(false),
   offset: zod.coerce
     .number()
     .int()

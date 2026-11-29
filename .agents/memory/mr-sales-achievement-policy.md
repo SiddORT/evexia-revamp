@@ -2,29 +2,30 @@
 name: MR sales achievement policy
 description: User-approved achievement accounting basis and separation from collections.
 ---
-Only approved orders count toward MR sales achievement. Use the saved order date
-and saved MR ownership under the April–March financial year, not approval date,
-placement alone, payment flags or settlements. Progressing an approved order to
+Only approved orders count toward MR sales achievement. Use saved MR ownership
+under the April–March financial year. IT/KIT/Lupin use saved order dates; SPT
+uses verified allocations by saved payment date and active credits by issue
+date. Never use approval date, placement alone or payment flags. Progressing an approved order to
 Shipped or Delivered must not remove its contribution; returned orders do not
 contribute.
 
 **Why:** The user explicitly confirmed approved orders as the achievement basis.
 
-**How to apply:** Preserve this rule when extending MR reporting. Do not turn
-achievement into collections, delivered-only accounting or target administration.
+**How to apply:** Preserve each family's confirmed date and formula policy when
+extending reporting; do not impose delivered-only accounting or change targets.
 
-KIT achievement uses saved Business Parking directly, without discount or
-credit-note deductions. Missing Parking is unavailable; explicit zero is valid.
+KIT achievement uses saved Business Parking without discount deductions, then
+subtracts active credits once. Missing Parking is unavailable; explicit zero is valid.
 Do not require invoice pricing or substitute invoice totals or stored
-discount-derived contribution facts. Other order types retain their prior
-achievement formulas.
+discount-derived contribution facts. IT/Lupin/SPT follow the latest shared
+four-order matrix in [shared financial policy](mr-shared-financial-policy.md).
 
 **Why:** The user explicitly superseded the KIT invoice-total achievement basis,
-while preserving historical encrypted contribution snapshots and non-KIT rules.
+and later confirmed active-credit deductions without changing historical snapshots.
 
 **How to apply:** Keep Overview, Performance and Targets consistent. A ₹900
-Parking contributes ₹900 despite invoice discounts, active credits, receipts or
-verification. Shared dashboard card formulas have a separate narrow approval:
+Parking contributes ₹900 before active credits, independently of invoice
+discounts, receipts or verification. Shared formulas:
 see [shared financial policy](mr-shared-financial-policy.md).
 
 Historical quarterly Sales and Returns are additive actuals for business not

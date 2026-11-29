@@ -1,5 +1,9 @@
 # Live MR dashboard
 
+Current financial formulas and evidence limitations are defined in
+[Unified order financial reporting](order-financial-reporting.md). Its four-type,
+credit-net and SPT payment-date rules supersede older descriptions below.
+
 Direct-report MR tab scope, API boundaries and focused inspection evidence are
 documented in [Reporting MR dashboard summary](mr-direct-report-summary.md).
 

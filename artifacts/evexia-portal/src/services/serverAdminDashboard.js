@@ -8,7 +8,7 @@ export const STATUSES = ['Pending', 'In process', 'Shipped', 'Delivered', 'Rejec
 export const INITIAL_FILTERS = { fy: '', mr: '', zone: '', type: '', status: '' };
 export const formatINR = salesMoney;
 export const formatCount = (v) => new Intl.NumberFormat('en-IN').format(v);
-const MONEY = /^(0|[1-9]\d{0,29})\.\d{2}$/;
+const MONEY = /^-?(0|[1-9]\d{0,29})\.\d{2}$/;
 const count = (v) => Number.isSafeInteger(v) && v >= 0;
 const fail = () => { throw new Error('The dashboard response could not be confirmed. Retry; no estimates are shown.'); };
 const sameAmount = (a, b) => a.complete === b.complete && a.amount === b.amount;
@@ -64,10 +64,8 @@ export async function getAdminDashboard({ filters, search = '', offset = 0, sign
   if (data.byType.length !== 4) fail();
   data.byType.forEach((row, i) => {
     if (row.kind !== KINDS[i] || row.orders !== data.orders.byType[i].count || !metric(row.achieved)) fail();
-    if (['Kit', 'SPT'].includes(row.kind)) {
-      if (row.state !== 'configured' || !row.totals || fields.some((k) => !metric(row.totals[k]))) fail();
-      if (row.kind === 'SPT' && fields.slice(0, 3).some((k) => !sameAmount(row.totals[k], row.totals.totalSales))) fail();
-    } else if (row.state !== 'unconfigured' || row.totals !== null) fail();
+    if (row.state !== 'configured' || !row.totals || fields.some((k) => !metric(row.totals[k]))) fail();
+    if (row.kind === 'SPT' && fields.slice(0, 3).some((k) => !sameAmount(row.totals[k], row.totals.totalSales))) fail();
   });
   const selected = data.byType.filter((row) => !f.kind || row.kind === f.kind);
   const configured = selected.filter((r) => r.state === 'configured');
