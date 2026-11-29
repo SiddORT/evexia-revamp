@@ -7,7 +7,7 @@ import { MR_GROUPING_POLICY, mrCompositionError } from '../../services/immunothe
 import ClinicalAssignment from './ClinicalAssignment.jsx';
 
 // Canonical suborder cards: header SUB id + MRP, expandable rows. No bottle UI.
-export default function SuborderCards({ groups, savedGroups = [], onChange, errors, disabled, readOnly, admin, allergenOptions, allergens, allergenList, dosage, entries, setEntries, onUpdate, hideSuborders = false }) {
+export default function SuborderCards({ groups, savedGroups = [], onChange, errors, disabled, readOnly, admin, allergenOptions, allergens, allergenList, dosage, entries, setEntries, onUpdate, hideSuborders = false, compactAdminEdit = false }) {
   const [open, setOpen] = useState(() => new Set(groups.slice(0, 1).map((g) => g.id)));
   const confirm = usePlatformConfirm();
   const [msg, setMsg] = useState({});
@@ -53,7 +53,7 @@ export default function SuborderCards({ groups, savedGroups = [], onChange, erro
         </div>}
         {errors[`mrp-${g.id}`] && <p className="imm-error" id={`imm-mrp-error-${gi}`} role="alert">{errors[`mrp-${g.id}`]}</p>}
         {isOpen && <div className="imm-sub__body" id={`imm-sub-body-${gi}`}>
-          {!hideSuborders && g.compositionPolicy === MR_GROUPING_POLICY && <p className="imm-hint">Saved MR grouping: up to three Mix allergens from one category; No Mix stays alone. Existing children retain their placement basis, even if masters change. Edits never repack or renumber saved SUBs.</p>}
+          {!compactAdminEdit && !hideSuborders && g.compositionPolicy === MR_GROUPING_POLICY && <p className="imm-hint">Saved MR grouping: up to three Mix allergens from one category; No Mix stays alone. Existing children retain their placement basis, even if masters change. Edits never repack or renumber saved SUBs.</p>}
           <div className="imm-sub__table" role="table" aria-label={hideSuborders ? 'Allergen details' : `Allergens in suborder ${g.id}`}>
             <div className={`imm-sub__row imm-sub__row--head${hideSuborders && gi > 0 ? ' imm-sub__row--continuation' : ''}`} role="row">{['Sr. No.', 'Allergen Name', 'Skin Test Result (mm)', 'Available quantity', 'Extract (ml)', 'Dilution (ml)', 'Action'].map((h) => <span role="columnheader" key={h}>{h}</span>)}</div>
             {g.items.map((it, ii) => { const k = `${g.id}-${it.allergenId}`; const rk = `result-${k}`;
@@ -63,7 +63,7 @@ export default function SuborderCards({ groups, savedGroups = [], onChange, erro
                 <span role="cell" data-label="Sr. No.">{ii + 1 + (hideSuborders ? groups.slice(0, gi).reduce((count, group) => count + group.items.length, 0) : 0)}</span>
                 <span role="cell" data-label="Allergen" className="imm-sub__name">{it.allergen?.name || a?.name || 'Saved allergen'}
                   {concentration.trim() && <span className="imm-cell-sub">Concentration: {concentration}</span>}
-                  {admin && <ClinicalAssignment item={it} />}</span>
+                  {admin && !compactAdminEdit && <ClinicalAssignment item={it} />}</span>
                 <span data-label="Skin Test Result (mm)">{disabled || readOnly ? it.result : <input inputMode="decimal" id={`imm-r-${gi}-${ii}`} aria-label={`Skin test result in mm for ${it.allergen?.name || 'allergen'} in ${g.id}`} value={it.result} aria-invalid={Boolean(errors[rk])} onChange={(ev) => updItem(g.id, it.allergenId, { result: ev.target.value })} />}{errors[rk] && <em className="imm-error" role="alert">{errors[rk]}</em>}</span>
                 <span data-label="Available quantity">Unavailable</span>
                 {['extract', 'dilution'].map((f) => <span data-label={f === 'extract' ? 'Extract (ml)' : 'Dilution (ml)'} key={f}>{admin ? <>
@@ -80,7 +80,7 @@ export default function SuborderCards({ groups, savedGroups = [], onChange, erro
             <button type="button" className="admin-button" disabled={!dosage} onClick={() => add(g)} data-testid={`button-imm-add-allergen-${gi}`}><Plus size={15} aria-hidden="true" />Add Allergen</button>
             {(e.allergenId || e.result) && <button type="button" className="imm-link-btn" onClick={() => setEntries((s) => ({ ...s, [g.id]: { allergenId: '', result: '' } }))}>Clear entry</button>}
           </div>}
-          {admin && !readOnly && <div className="imm-sub__update"><p className="imm-hint">Update saves this SUB’s MRP and all other pending order edits together, without a separate pricing approval. Extract and dilution may remain blank in a draft. Changes are saved only after the server confirms success; order status stays unchanged.</p><button type="button" className="admin-button" disabled={disabled} onClick={onUpdate} aria-label={`Update ${g.id} and all pending order edits`}>Update</button></div>}
+          {admin && !readOnly && <div className="imm-sub__update"><p className="imm-hint">{compactAdminEdit ? 'Update saves all pending order edits, not only this SUB.' : 'Update saves this SUB’s MRP and all other pending order edits together, without a separate pricing approval. Extract and dilution may remain blank in a draft. Changes are saved only after the server confirms success; order status stays unchanged.'}</p><button type="button" className="admin-button" disabled={disabled} onClick={onUpdate} aria-label={`Update ${g.id} and all pending order edits`}>Update</button></div>}
           {msg[g.id] && <p className="imm-error" role="alert">{msg[g.id]}</p>}
           {errors[`group-${g.id}`] && <p className="imm-error" role="alert">{errors[`group-${g.id}`]}</p>}
         </div>}

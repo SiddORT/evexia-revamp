@@ -1,0 +1,45 @@
+/* Opt-in Admin saved editing only; View, MR and new-order entry stay unchanged. */
+.imm-admin-edit { container: imm-admin-edit / inline-size; display: grid; gap: 12px; color: var(--admin-text); }
+.imm-admin-edit .admin-page-head { margin-bottom: 0; }
+.imm-admin-edit .imm-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.imm-admin-edit .imm-main, .imm-admin-edit .imm-aside { gap: 12px; }
+.imm-admin-edit .imm-aside { position: static; order: 0; }
+.imm-admin-edit .imm-section { padding: 14px; }
+.imm-admin-edit .imm-section > h2 { margin-bottom: 8px; overflow-wrap: anywhere; }
+.imm-admin-edit .imm-section > .imm-hint { margin-bottom: 8px; }
+.imm-admin-edit .imm-boundary, .imm-admin-edit .imm-errors { margin-bottom: 0; }
+.imm-admin-edit .imm-grid { gap: 10px 12px; }
+.imm-admin-edit .imm-edit-order-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 8px 16px; margin: 0; }
+.imm-admin-edit .imm-edit-order-facts > div { min-width: 0; }
+.imm-admin-edit .imm-edit-order-facts dt { font-size: 12px; color: var(--admin-muted); }
+.imm-admin-edit .imm-edit-order-facts dd { margin: 0; overflow-wrap: anywhere; }
+.imm-admin-edit .imm-edit-person-facts { display: grid; margin: 10px 0 0; gap: 0; }
+.imm-admin-edit .imm-edit-person-facts > div { display: grid; grid-template-columns: minmax(0, 110px) minmax(0, 1fr); gap: 8px; padding-block: 4px; border-bottom: 1px dashed var(--admin-border); line-height: 1.45; }
+.imm-admin-edit .imm-edit-person-facts > div:last-child { border: 0; }
+.imm-admin-edit .imm-edit-person-facts dt { color: var(--admin-muted); }
+.imm-admin-edit .imm-edit-person-facts dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.imm-admin-edit .imm-shipping-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.imm-admin-edit .imm-edit-quote { display: block; padding: 12px 14px; border: 1px solid var(--admin-border); border-left: 3px solid var(--admin-secondary); border-radius: 8px; background: var(--admin-state-link); margin: 0; }
+.imm-admin-edit .imm-edit-history { min-width: 0; border: 1px solid var(--admin-border); border-radius: 8px; padding: 10px 14px; overflow-wrap: anywhere; }
+.imm-admin-edit .imm-edit-history > summary { cursor: pointer; font-weight: 600; }
+.imm-admin-edit .imm-edit-history > summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.imm-admin-edit .imm-edit-history .admin-panel { margin-top: 10px; padding: 12px; box-shadow: none; }
+.imm-admin-edit h3 { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.imm-admin-edit .imm-sub__head { padding: 8px 12px; background: var(--admin-state-link); border-radius: 8px 8px 0 0; }
+.imm-admin-edit .imm-sub__body { padding: 8px 12px 12px; }
+/* The main column is intentionally narrower than the full page, as in View. */
+.imm-admin-edit .imm-sub__row { grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--admin-border); }
+.imm-admin-edit .imm-sub__row--head { display: none; }
+.imm-admin-edit .imm-sub__row > span::before { content: attr(data-label) ": "; font-weight: 600; }
+.imm-admin-edit .imm-sub__row > span { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 4px 10px; }
+.imm-admin-edit .imm-sub__row > .imm-sub__name { display: block; }
+.imm-admin-edit .imm-sub__row .imm-error { grid-column: 1 / -1; }
+.imm-admin-edit .imm-sub__row .admin-icon-button { justify-self: start; }
+.imm-admin-edit .imm-sub__row .imm-cell-sub { font-weight: 400; }
+@container imm-admin-edit (min-width: 60rem) {
+  .imm-admin-edit .imm-layout { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+}
+@container imm-admin-edit (max-width: 26rem) {
+  .imm-admin-edit .imm-edit-person-facts > div,
+  .imm-admin-edit .imm-sub__row > span { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
