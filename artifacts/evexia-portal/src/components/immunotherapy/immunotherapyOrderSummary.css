@@ -24,6 +24,12 @@
 }
 
 /* Admin saved-order view: dense, numeric, scannable. */
+.imm-admin .imm-stock-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-block: 8px; }
+.imm-admin .imm-stock-toolbar > .imm-muted { display: inline-flex; align-items: center; gap: 4px; }
+.imm-admin .imm-dilution-stock { padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-link); }
+.imm-admin .imm-dilution-stock h3 { margin: 0 0 6px; font-size: 12px; }
+.imm-admin .imm-dilution-stock > div { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; font-size: 12px; overflow-wrap: anywhere; }
+.imm-admin .imm-dilution-stock > div + div { margin-top: 8px; }
 .imm-admin .imm-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .imm-admin .imm-na { color: var(--admin-muted); font-style: italic; }
 .imm-admin .imm-muted { color: var(--admin-muted); font-size: 12px; margin: 2px 0 0; }

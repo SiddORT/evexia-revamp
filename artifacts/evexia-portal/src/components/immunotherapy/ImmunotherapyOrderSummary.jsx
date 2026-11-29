@@ -56,7 +56,9 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
       </div>
     </div>
     {mrPortal && !mrEditable(order) && <p className="kits-boundary">This order has been reviewed or closed and is read-only for MR.</p>}
-    <OrderApproval kind="immunotherapy" order={order} request={request} onApproved={setOrder} />
+    <OrderApproval kind="immunotherapy" order={order} request={request} onApproved={setOrder}
+      showSavedViewLink={mrPortal}
+      pendingReviewLabel={mrPortal ? undefined : 'Confirmed - awaiting Admin approval to move in process'} />
     {mrPortal ? <>
     <div className="kits-layout">
       <div className="kits-main">

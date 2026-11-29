@@ -5,6 +5,7 @@ import { money } from '../../services/serverImmunotherapy.js';
 import { displayQuantity } from '../../services/quantities.js';
 import InfoDisclosure from '../admin/InfoDisclosure.jsx';
 import { projectOrder } from './immunotherapyOrderDisplay.js';
+import useOrderMaterialStock, { stockQuantity } from './useOrderMaterialStock.js';
 
 const qty = (value) => {
   if (value === null) return <span className="imm-na">Not recorded</span>;
@@ -39,7 +40,13 @@ function Rate({ rate }) {
   return <span className={rate.kind === 'missing' ? 'imm-na' : 'imm-muted'}>{rate.label}</span>;
 }
 
-export function SavedSubordersView({ order, gst }) {
+function AvailableStock({ stock, materialId }) {
+  if (stock?.state === 'loading') return <span className="imm-na">Loading…</span>;
+  const quantity = stockQuantity(stock, materialId);
+  return quantity === null ? <span className="imm-na">Unavailable</span> : <span className="imm-num">{qty(quantity)}</span>;
+}
+
+export function SavedSubordersView({ order, gst, stock }) {
   const view = useMemo(() => projectOrder(order, gst), [order, gst]);
   const taxCell = (minor, fallback = 'Awaiting pricing') => gst.state !== 'ready' ? <span className="imm-na">{unknown(gst)}</span>
     : minor === null ? <span className="imm-na">{fallback}</span> : <span className="imm-num">{money(minor)}</span>;
@@ -56,6 +63,23 @@ export function SavedSubordersView({ order, gst }) {
             className="admin-button admin-button--secondary" onClick={gst.retry}>Retry GST</button>}
         </div>
       </div>
+      <div className="imm-stock-toolbar">
+        <div className="imm-muted">Current usable stock
+          <InfoDisclosure id="imm-stock-note" title="Available stock" testId="button-imm-stock-info"
+            text="Usable stock across locations, including Unallocated. Excludes expired stock, unknown-expiry stock and reserves. Stock is not reserved here; approval rechecks allocated usable stock." />
+        </div>
+        {stock?.refresh && <button type="button" className="admin-button admin-button--secondary"
+          onClick={stock.refresh} disabled={stock.state === 'loading'}>{stock.state === 'loading' ? 'Loading stock…' : 'Refresh stock'}</button>}
+      </div>
+      {stock?.state === 'error' && <p className="kits-boundary" role="status">Current stock could not be loaded. Retry with Refresh stock.</p>}
+      {stock?.dilutions?.length > 0 && <div className="imm-dilution-stock" aria-label="Dilution quantities">
+        <h3>Dilution</h3>
+        {stock.dilutions.map((material) => <div key={material.id || 'unrecorded'}>
+          <strong>{material.name}</strong>
+          <span>Required: {qty(material.required)}</span>
+          <span>Available: <AvailableStock stock={stock} materialId={material.id} /></span>
+        </div>)}
+      </div>}
       {view.groups.length ? view.groups.map((g) => <article key={`${g.id}-${g.originalIndex}`} className="imm-sub" data-testid={`card-imm-suborder-${g.originalIndex}`}>
         <header className="imm-sub__head">
           <div><h3>{g.label}</h3>
@@ -68,7 +92,7 @@ export function SavedSubordersView({ order, gst }) {
         </header>
         {g.rows.length ? <div className="imm-table-wrap" role="region" tabIndex={0}
           aria-label={`Allergens in ${g.label}`}><table className="imm-table">
-          <thead><tr><th scope="col">Allergen</th><th scope="col" className="r">Result (mm)</th><th scope="col" className="r">Rate</th><th scope="col" className="r">Extract</th><th scope="col" className="r">Dilution</th></tr></thead>
+          <thead><tr><th scope="col">Allergen</th><th scope="col" className="r">Result (mm)</th><th scope="col" className="r">Rate</th><th scope="col" className="r">Extract</th><th scope="col" className="r">Dilution</th><th scope="col" className="r">Available</th></tr></thead>
           <tbody>{g.rows.map((row) => <tr key={`${row.item.allergenId}-${row.originalIndex}`}>
             <td data-label="Allergen"><strong>{row.item.allergen?.name || 'Not recorded'}</strong>
               {(row.item.allergen?.concentration || (g.rows.length && row.item.suborderId && row.item.suborderId !== g.id)) && <span className="imm-muted imm-sub-line">
@@ -77,6 +101,7 @@ export function SavedSubordersView({ order, gst }) {
             <td data-label="Rate" className="r"><Rate rate={row.rate} /></td>
             <td data-label="Extract" className="r">{qty(row.extract)}</td>
             <td data-label="Dilution" className="r">{qty(row.dilution)}</td>
+             <td data-label="Available" className="r"><AvailableStock stock={stock} materialId={row.item.allergenId} /></td>
           </tr>)}</tbody>
         </table></div> : <p className="kits-unavailable">No saved allergen details recorded.</p>}
         {g.groupDilution !== null && <p className="imm-muted imm-sub__note">Dilution total: {qty(g.groupDilution)}</p>}
@@ -97,5 +122,6 @@ export function SavedSubordersView({ order, gst }) {
 
 export default function AdminSavedSuborders({ order }) {
   const gst = useCurrentGST(order);
-  return <SavedSubordersView order={order} gst={gst} />;
+  const stock = useOrderMaterialStock(order);
+  return <SavedSubordersView order={order} gst={gst} stock={stock} />;
 }

@@ -9,9 +9,9 @@ export function reviewLabel(order) {
   return `${order.freeKit?.classification === 'Free kit' ? 'Free kit · ' : ''}${lifecycleLabel(order)}`;
 }
 
-export default function OrderReviewStatus({ order, compact = false, showReviewHistory = true }) {
+export default function OrderReviewStatus({ order, compact = false, showReviewHistory = true, statusLabel }) {
   return <div className="order-review-status">
-    <p role="status">{reviewLabel(order)}</p>
+    <p role="status">{statusLabel || reviewLabel(order)}</p>
     {!compact && order.pricingState === 'Pending pricing' && <p>Pending pricing · amount not recorded. Not a payment or approval.</p>}
     {order.status === 'Rejected' && <div>
       <strong>Rejection reason</strong>

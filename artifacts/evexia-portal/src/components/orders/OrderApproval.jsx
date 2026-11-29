@@ -9,7 +9,7 @@ import OrderReviewStatus from './OrderReviewStatus.jsx';
 import FinancialReview from './FinancialReview.jsx';
 import { OrderIRNSummary } from './OrderIRN.jsx';
 
-export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true }) {
+export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel }) {
   const can = useOrderActions(kind);
   const { portal } = useOrderPortal();
   const { timestamp } = useAdminDateFormatters();
@@ -30,6 +30,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   const permitted = portal !== 'mr' && (['kits', 'lupin'].includes(kind) ? can.protected : can.edit);
   const eligibility = order.decisionEligibility;
   const eligible = Boolean(eligibility?.canReject);
+  const pendingReview = Boolean(pendingReviewLabel && order.status === 'Confirmed' && !order.approval && !order.rejection);
   const pricingReady = freeKit || !compact || Boolean(order.pricing && eligibility?.canApprove);
   const currentFinancial = !compact ? financial
     : financial?.orderId === order.id && financial?.version === order.version
@@ -95,8 +96,9 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   }
   return <section className={`order-approval${compact ? ' order-approval--kits' : ''}`} aria-label="Admin order decision" ref={decisionFocus} tabIndex={-1}>
     <OrderIRNSummary order={order} />
-    <OrderReviewStatus order={order} compact={compact} showReviewHistory={showReviewHistory} />
-    {(!compact || order.approval || order.rejection) && <p>{order.approval
+    <OrderReviewStatus order={order} compact={compact} showReviewHistory={showReviewHistory}
+      statusLabel={pendingReview ? pendingReviewLabel : undefined} />
+    {!pendingReview && (!compact || order.approval || order.rejection) && <p>{order.approval
       ? <>Approved{order.approval.approvedAt ? ` · ${timestamp(order.approval.approvedAt)}` : ''}{order.approval.approvedBy ? ` · ${order.approval.approvedBy}` : ''}</>
       : order.rejection ? <>Rejected{order.rejection.rejectedAt ? ` · ${timestamp(order.rejection.rejectedAt)}` : ''}{order.rejection.rejectedBy ? ` · ${order.rejection.rejectedBy}` : ''}</>
         : order.status === 'Draft' ? 'Draft · not submitted'
