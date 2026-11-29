@@ -42,6 +42,21 @@ not execution authority.
 approved context, or obtain a genuinely separate target review and tooling scope.
 Never replace the expected workspace with the runtime identity to unblock it.
 
+PostgreSQL connection metadata alone may not expose the application-to-database
+TCP route in this runtime.
+
+**Why:** The original preview API had active TCP database connections, while
+PostgreSQL reported NULL server addresses/ports and Unix-socket client ports.
+The database service proxies those connections; missing TCP metadata did not
+establish that a different database was being queried.
+
+**How to apply:** Independently bind the original workspace and preview to the
+loaded local API, compare that process's database peer with the canonical
+application database configuration, and retain the reviewed database, cluster
+and database-OID checks. Never substitute mutable or self-derived target approval
+for these checks, or treat a partial connection-metadata mismatch as permission
+to change the approved target.
+
 Source merge readiness and original-development live acceptance are separate
 for forked schema work. Submit verified source with an explicit activation/
 initialization handoff; the main workspace owns automatic migration, restart and
