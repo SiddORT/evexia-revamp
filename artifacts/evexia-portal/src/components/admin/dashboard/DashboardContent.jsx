@@ -169,7 +169,6 @@ export default function DashboardContent({ inputs }) {
           <MonthlyTrend monthly={data.monthly} />
         </section>
       </div>
-      <details className="dash-alt"><summary>Scope and completeness</summary><ul>{data.scope.map((text) => <li key={text}>{text}</li>)}</ul><p>{data.directory.scope}</p></details>
     </>}
   </div>;
 }

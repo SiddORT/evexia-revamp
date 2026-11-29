@@ -200,13 +200,14 @@ export default function Dashboard() {
         <div className="mrd-split">
           <section className="mrw-card mrd-panel mrd-annual" aria-labelledby="mrd-annual-h" data-testid="panel-annual-compact">
             <header className="mrd-panel__head"><div><h2 id="mrd-annual-h">Annual target</h2><small>Full {fy}</small></div>
-              <button type="button" className="mrd-link" onClick={() => select('performance', true)} data-testid="button-open-performance">Performance <ArrowRight size={13} aria-hidden="true" /></button></header>
+              <button type="button" className="mrd-link" onClick={() => select('performance', true)} data-testid="button-open-performance">View details <ArrowRight size={13} aria-hidden="true" /></button></header>
+            <div className="mrd-annual__summary">
             <p className="mrd-ach__pct"><strong>{d.annual.percentage == null ? 'Unavailable' : `${d.annual.percentage}%`}</strong>
               {over100(d.annual.percentage) && <span className="mrw-pill mrw-pill--ok">Over target</span>}</p>
-            <Progress a={d.annual} label={`Annual ${fy} achievement`} />
             <p className="mrd-annual__line"><span>{d.annual.complete ? 'Achieved' : 'Known (incomplete)'} {salesMoney(d.annual.knownSales)}</span>
               <span>Target {d.annual.target == null ? '—' : salesMoney(d.annual.target)}</span></p>
-            <AchievementBreakdown a={d.annual} compact testId="overview-annual-breakdown" />
+            </div>
+            <Progress a={d.annual} label={`Annual ${fy} achievement`} />
           </section>
           <section className="mrw-card mrd-panel" aria-labelledby="mrd-recent">
             <header className="mrd-panel__head"><div><h2 id="mrd-recent">Recent orders</h2><small>Latest {d.recentLimit} · {periodLabel}</small></div></header>

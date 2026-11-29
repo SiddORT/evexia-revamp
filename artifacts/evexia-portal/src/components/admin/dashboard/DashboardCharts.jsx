@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import { formatCount, formatINR } from '../../../services/serverAdminDashboard.js';
 import { cents } from '../../../services/serverMRSales.js';
 
@@ -32,6 +33,8 @@ export function OrderTypeDonut({ byType }) {
 }
 
 export function MonthlyTrend({ monthly }) {
+  const [view, setView] = useState('chart');
+  const viewId = useId();
   const complete = monthly.every((m) => m.sales.complete);
   const max = monthly.reduce((v, m) => m.sales.complete && cents(m.sales.amount) > v ? cents(m.sales.amount) : v, 1n);
   const label = (m) => new Date(`${m.month}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -45,7 +48,15 @@ export function MonthlyTrend({ monthly }) {
   const line = pts.map((p) => p.join(',')).join(' ');
   const area = `${left},${baseline} ${line} ${w - right},${baseline}`;
   return <div className="dash-trend">
-    {complete ? <svg viewBox={`0 0 ${w} ${h}`} className="dash-trend__svg" aria-hidden="true">
+    <div className="dash-trend__toggle" role="group" aria-label="Monthly sales view">
+      <button type="button" aria-pressed={view === 'chart'} aria-controls={viewId}
+        onClick={() => setView('chart')} data-testid="button-trend-chart">Chart</button>
+      <button type="button" aria-pressed={view === 'table'} aria-controls={viewId}
+        onClick={() => setView('table')} data-testid="button-trend-table">Table</button>
+    </div>
+    <div id={viewId} className={`dash-trend__view dash-trend__view--${view}`} role="region"
+      aria-label={`Monthly sales ${view}`} tabIndex={view === 'table' ? 0 : undefined}>
+    {view === 'chart' ? (complete ? <svg viewBox={`0 0 ${w} ${h}`} className="dash-trend__svg" aria-hidden="true">
       {[0, 0.5, 1].map((f) => <g key={f}>
         <line x1={left} x2={w - right} y1={baseline - f * plotHeight} y2={baseline - f * plotHeight} className="dash-trend__grid" />
         <text x={left - 8} y={baseline - f * plotHeight + 3} textAnchor="end" className="dash-trend__label">{formatINR(decimal(max * BigInt(f * 2) / 2n))}</text>
@@ -54,13 +65,11 @@ export function MonthlyTrend({ monthly }) {
       <polyline points={line} className="dash-trend__line" />
       {pts.map(([x, y], i) => <circle key={monthly[i].month} cx={x} cy={y} r="3" className="dash-trend__dot"><title>{label(monthly[i])}: {formatINR(monthly[i].sales.amount)}</title></circle>)}
       {monthly.map((m, i) => (monthly.length <= 12 || i % 6 === 0 || i === monthly.length - 1) && <text key={m.month} x={left + i * step} y={h - 9} textAnchor="middle" className="dash-trend__label">{shortLabel(m)}</text>)}
-    </svg> : <p className="dash-panel__empty">The complete trend is unavailable. No missing month is plotted as zero. Available monthly amounts remain in the text view.</p>}
-    <details className="dash-alt">
-      <summary data-testid="button-trend-table">View monthly values as text</summary>
+    </svg> : <p className="dash-panel__empty">The complete trend is unavailable. No missing month is plotted as zero. Available monthly amounts remain in Table view.</p>) :
       <table className="dash-mini-table"><caption className="dash-sr">Monthly configured Total Sales</caption>
         <thead><tr><th scope="col">Month</th><th scope="col">Configured Total Sales</th></tr></thead>
         <tbody>{monthly.map((m) => <tr key={m.month}><th scope="row">{label(m)}</th><td>{m.sales.complete ? formatINR(m.sales.amount) : 'Unavailable'}</td></tr>)}</tbody>
-      </table>
-    </details>
+      </table>}
+    </div>
   </div>;
 }

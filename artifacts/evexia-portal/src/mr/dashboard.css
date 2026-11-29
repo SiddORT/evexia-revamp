@@ -215,7 +215,11 @@
 .mrd-scopetag { display: block; font-size: 12px; color: var(--admin-text-soft); font-weight: 400; }
 .mrd-split { display: grid; gap: 12px; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
 .mrd-split > * { min-width: 0; }
-.mrd-annual__line { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--admin-text-soft); }
+.mrd-annual { padding: 12px; gap: 8px; }
+.mrd-annual__summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
+.mrd-annual .mrd-ach__pct strong { font-size: 22px; }
+.mrd-annual .mrd-meter { height: 6px; }
+.mrd-annual__line { margin: 0; display: grid; gap: 2px; min-width: 0; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--admin-text-soft); }
 .mrd-annual__line > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; line-height: 1.5; }
 .mrd-panel__head .mrd-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
 

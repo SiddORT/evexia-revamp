@@ -82,7 +82,16 @@
 .dash-legend strong { font-variant-numeric: tabular-nums; }
 .dash-legend small { color: var(--admin-text-soft); text-align: right; font-variant-numeric: tabular-nums; }
 .dash-trend { position: relative; padding: 12px 14px 14px; }
-.dash-trend__svg { width: 100%; height: auto; display: block; }
+.dash-trend__toggle { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 10px; }
+.dash-trend__toggle button { min-height: 36px; padding: 6px 12px; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-surface); color: var(--admin-text-soft); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.dash-trend__toggle button[aria-pressed="true"] { background: var(--admin-state-soft); color: var(--admin-accent); border-color: var(--admin-accent); }
+.dash-trend__toggle button:hover { background: var(--admin-state-hover); }
+.dash-trend__toggle button:focus-visible, .dash-trend__view:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
+.dash-trend__view { height: 240px; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.dash-trend__view .dash-mini-table { margin-top: 0; }
+.dash-trend__view .dash-mini-table thead th { position: sticky; top: 0; background: var(--admin-table-head); z-index: 1; }
+.dash-trend__view .dash-mini-table :is(th, td) { padding: 10px 12px; white-space: nowrap; }
+.dash-trend__svg { width: 100%; height: 100%; display: block; }
 .dash-trend__grid { stroke: var(--admin-border); stroke-dasharray: 3 4; }
 .dash-trend__area { fill: var(--admin-primary); opacity: .1; }
 .dash-trend__line { fill: none; stroke: var(--admin-primary); stroke-width: 2.2; stroke-linejoin: round; }
