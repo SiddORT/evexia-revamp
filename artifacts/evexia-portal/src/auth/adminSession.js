@@ -128,13 +128,13 @@ export function forgetSessionAfterPasswordReset() {
   channel?.postMessage({ type: 'identity-changed' });
 }
 
-function clear(message = '') {
+function clear(message = '', notice = null) {
   generation += 1;
   serverInitiations.clear();
   token = null;
   expiresAt = 0;
   clearTimeout(expiryTimer);
-  publish({ status: 'anonymous', user: null, message });
+  publish({ status: 'anonymous', user: null, message, notice });
 }
 
 if (channel) channel.onmessage = ({ data }) => {
@@ -382,8 +382,11 @@ export function verifySession(forceRefresh = false, portalArg) {
       clearTimeout(expiryTimer);
       if (error.status === 401 || error.status === 403) {
         restorationAllowed = false;
-        clear(previousUser && error.replaced ? REPLACED_MESSAGE.replace('Admin',
-          previousUser.identity_kind === 'doctor' ? 'Doctor' : previousUser.identity_kind === 'mr' ? 'MR' : 'Admin') : '');
+        const notice = previousUser ? (error.status === 403 ? 'denied' : error.replaced ? 'replaced' : 'expired') : null;
+        clear(notice === 'replaced' ? REPLACED_MESSAGE.replace('Admin',
+          previousUser.identity_kind === 'doctor' ? 'Doctor' : previousUser.identity_kind === 'mr' ? 'MR' : 'Admin')
+          : notice === 'denied' ? 'This account no longer has access to this workspace. Sign in again after access is restored.'
+          : notice === 'expired' ? 'Your session has expired. Please sign in again to continue.' : '', notice);
       }
       else publish({ status: previousUser ? 'renewal-error' : 'error', user: previousUser, message: error.message });
     } finally { pending = null; }

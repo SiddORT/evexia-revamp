@@ -1,0 +1,142 @@
+/* Own the dependency: even a cold protected route needs the Admin palette. */
+@import '../entryTheme.css';
+
+.session-recovery-page {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: clamp(16px, 4vw, 48px);
+  background: var(--admin-canvas);
+  color: var(--admin-text);
+}
+.session-recovery-card {
+  width: min(100%, 480px);
+  min-width: 0;
+  padding: clamp(22px, 5vw, 40px);
+  border: 1px solid var(--admin-border);
+  border-top: 4px solid var(--admin-primary);
+  border-radius: 18px;
+  background: var(--admin-surface);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+.session-recovery-card .brand-mark { width: 144px; max-width: 100%; margin-bottom: 24px; }
+.session-recovery-page[data-admin-appearance="dark"] .brand-mark {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff;
+}
+.session-recovery-card__eyebrow {
+  margin: 0 0 10px;
+  color: var(--admin-text-soft);
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.session-recovery-card h1 {
+  margin: 0 0 12px;
+  color: var(--admin-text);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 5vw, 2.1rem);
+  font-weight: 600;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+.session-recovery-page[data-admin-theme="modern"] h1 { font-family: var(--font-sans); }
+.session-recovery-card__intro {
+  margin: 0 0 26px;
+  color: var(--admin-text-soft);
+  font-size: .95rem;
+  line-height: 1.6;
+}
+.session-recovery-form { display: grid; gap: 18px; }
+.session-recovery-field { display: grid; gap: 8px; min-width: 0; }
+.session-recovery-field label { color: var(--admin-text); font-size: .85rem; font-weight: 700; line-height: 1.5; }
+.session-recovery-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.session-recovery-actions { display: grid; gap: 12px; }
+.session-recovery-action {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  padding: 13px 16px;
+  border: 1px solid var(--admin-primary);
+  border-radius: 9px;
+  background: var(--admin-primary);
+  color: var(--admin-primary-ink);
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: normal;
+  cursor: pointer;
+}
+.session-recovery-action:hover:not(:disabled) { background: var(--admin-primary-hover); }
+.session-recovery-action--secondary { background: var(--admin-surface); color: var(--admin-text); border-color: var(--admin-border); }
+.session-recovery-action--secondary:hover:not(:disabled) { background: var(--admin-state-hover); }
+.session-recovery-card :is(input, button, h1):focus-visible {
+  outline: 3px solid var(--admin-focus);
+  outline-offset: 3px;
+}
+.session-recovery-field input:disabled { background: var(--admin-canvas); color: var(--admin-text-soft); cursor: wait; }
+.session-recovery-action:disabled { background: var(--admin-state-hover); color: var(--admin-text-soft); border-color: var(--admin-border); cursor: wait; }
+.session-recovery-error {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--admin-danger);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--admin-state-warm);
+  color: var(--admin-text);
+  font-size: .9rem;
+  line-height: 1.55;
+}
+.session-recovery-form > div[aria-live]:empty,
+.session-recovery-status:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.session-recovery-status { color: var(--admin-text-soft); font-size: .85rem; line-height: 1.5; }
+.session-recovery-guidance {
+  margin: 24px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--admin-border);
+  color: var(--admin-text-soft);
+  font-size: .8rem;
+  line-height: 1.6;
+}
+.session-recovery-guidance strong { color: var(--admin-text); font-weight: 700; }
+.session-recovery-guidance p { margin: 8px 0 0; }
+.session-recovery-guidance + .session-recovery-actions,
+.session-recovery-guidance + .session-recovery-action { margin-top: 22px; }
+
+/* Existing branded login, not another sign-in flow. */
+.auth-form .session-ended-notice {
+  padding: 14px 16px;
+  border: 1px solid var(--admin-border, var(--line));
+  border-left: 4px solid var(--admin-primary, var(--accent));
+  border-radius: 8px;
+  background: var(--admin-state-link, var(--canvas));
+  color: var(--admin-text, var(--ink));
+  font-size: .9rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.auth-form .session-ended-notice strong { display: block; margin-bottom: 4px; }
+.auth-form .session-ended-notice p { margin: 0; }

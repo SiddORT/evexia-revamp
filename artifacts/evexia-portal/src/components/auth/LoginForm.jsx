@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import Field from './Field.jsx';
 import '../../recovery.css';
 import { useLocation } from 'wouter';
 import { getSession, loginAdmin, loginMr, logoutAdmin, safeAdminReturn } from '../../auth/adminSession.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { sessionEndedNotice } from '../../auth/sessionPresentation.js';
+import '../../auth/sessionRecovery.css';
 
 export default function LoginForm({ role }) {
   const [, navigate] = useLocation();
@@ -16,6 +18,8 @@ export default function LoginForm({ role }) {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
+  const submitting = useRef(false);
+  const endedNotice = role.short !== 'DOCTOR' && session.notice ? sessionEndedNotice(session) : null;
 
   function validate() {
     const nextErrors = {};
@@ -27,8 +31,10 @@ export default function LoginForm({ role }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (submitting.current) return;
     setMessage('');
     if (!validate()) return;
+    submitting.current = true;
     setIsLoading(true);
     if (role.short === 'ADMIN') {
       try {
@@ -37,7 +43,7 @@ export default function LoginForm({ role }) {
           navigate(safeAdminReturn(new URLSearchParams(window.location.search).get('returnTo')));
         }
       } catch (error) { setMessage(error.message); }
-      finally { setPassword(''); setIsLoading(false); }
+      finally { setPassword(''); setIsLoading(false); submitting.current = false; }
       return;
     }
     if (role.short === 'MR') {
@@ -45,11 +51,12 @@ export default function LoginForm({ role }) {
         await loginMr(email.trim(), password, remember);
         if (getSession().status === 'authenticated') navigate('/mr/home');
       } catch (error) { setMessage(error.message); }
-      finally { setPassword(''); setIsLoading(false); }
+      finally { setPassword(''); setIsLoading(false); submitting.current = false; }
       return;
     }
     window.setTimeout(() => {
       setIsLoading(false);
+      submitting.current = false;
       setMessage('Authentication is not connected in this preview. No credentials were sent.');
     }, 900);
   }
@@ -65,7 +72,11 @@ export default function LoginForm({ role }) {
   }
 
   return (
-    <form className={`auth-form${role.short === 'ADMIN' ? ' auth-form--admin' : ''}`} onSubmit={handleSubmit} noValidate data-testid={`form-login-${role.short.toLowerCase()}`}>
+    <form className={`auth-form${role.short === 'ADMIN' ? ' auth-form--admin' : ''}`} onSubmit={handleSubmit} aria-busy={isLoading} noValidate data-testid={`form-login-${role.short.toLowerCase()}`}>
+      {endedNotice && !message && <div className="session-ended-notice" role="status" data-testid="status-session-ended">
+        <strong>{endedNotice.title}</strong>
+        <p>{endedNotice.message}</p>
+      </div>}
       <Field
         id="email"
         label={role.short === 'ADMIN' ? 'Email or Employee Code' : 'Email or username'}
@@ -109,7 +120,7 @@ export default function LoginForm({ role }) {
           Forgot password?
         </button>
       </div>
-      {(message || (role.short !== 'DOCTOR' && session.message)) && <div className="form-message" role="status" data-testid="status-auth-message">{message || session.message}
+      {(message || (!endedNotice && role.short !== 'DOCTOR' && session.message)) && <div className="form-message" role={message ? 'alert' : 'status'} data-testid="status-auth-message">{message || session.message}
         {role.short !== 'DOCTOR' && session.message.includes('revocation') && <button type="button" onClick={() => void logoutAdmin()}>Retry Sign Out</button>}
       </div>}
       <button className="submit-button" type="submit" disabled={isLoading} data-testid="button-submit-login">

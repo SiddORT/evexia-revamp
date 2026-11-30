@@ -6,6 +6,7 @@ import PortalLoader from '../components/PortalLoader.jsx';
 import { useAdminPreferences } from '../components/admin/adminPreferences.js';
 import MasterRecordAccess from './MasterRecordAccess.jsx';
 import DraftSignIn from './DraftSignIn.jsx';
+import SessionRecoveryCard from './SessionRecoveryCard.jsx';
 
 export function useAdminSession() {
   return useSyncExternalStore(subscribeSession, getSession, getSession);
@@ -50,13 +51,25 @@ export default function AdminBoundary({ children }) {
       <div hidden={!authorized || staffBlocked} inert={!authorized || staffBlocked ? true : undefined} data-testid="admin-session-content">
          {keepMounted && (!staffBlocked || preservingDraft) ? <MasterRecordAccess key={`${path}/${mountedUser?.id}`} path={path} user={mountedUser}>{children}</MasterRecordAccess> : null}
       </div>
-       {authorized && staffBlocked && <main className="portal-loading-page" data-admin-theme={theme} data-admin-appearance={appearance}><section className="portal-verification-error"><h1>Access is not available</h1><p role="alert">Your current saved role does not allow this page.{preservingDraft ? ' Your mounted draft is preserved while this page is hidden. Do not reload or leave if you need to recover it after access is restored.' : ''}</p><button onClick={() => void verifySession(false, 'admin')}>Check saved access</button><button onClick={() => navigate('/admin')}>Go to allowed workspace</button></section></main>}
+      {authorized && staffBlocked && (
+        <main className="entry-theme session-recovery-page" data-admin-theme={theme} data-admin-appearance={appearance}>
+          <SessionRecoveryCard title="Access is not available" message="Your current saved role does not allow this page.">
+            {preservingDraft && <p className="session-recovery-guidance">Your previous workspace remains hidden and locked in this tab. It can return only after access is restored. Reloading or leaving discards it.</p>}
+            <div className="session-recovery-actions">
+              <button className="session-recovery-action" onClick={() => void verifySession(false, 'admin')}>Check saved access</button>
+              <button className="session-recovery-action session-recovery-action--secondary" onClick={() => navigate('/admin')}>Go to allowed workspace</button>
+            </div>
+          </SessionRecoveryCard>
+        </main>
+      )}
       {!authorized && (
-        <main className="portal-loading-page" data-admin-theme={theme} data-admin-appearance={appearance}>
-           {preservingDraft && session.status === 'anonymous' ? <DraftSignIn message={session.message} /> : failed ? <section className="portal-verification-error">
-            <div role="alert">{session.message}</div>
-            <button onClick={() => void verifySession(false, 'admin')}>Retry session verification</button>
-          </section> : <PortalLoader label={session.status === 'renewing' ? 'Renewing Admin access…' : 'Checking Admin access…'} />}
+        <main className="entry-theme session-recovery-page" data-admin-theme={theme} data-admin-appearance={appearance}>
+          {preservingDraft && ['anonymous', 'checking'].includes(session.status) ? <DraftSignIn session={session} /> : failed ? (
+            <SessionRecoveryCard title="Unable to verify access" message={session.message || 'Session verification is temporarily unavailable. Please try again.'}>
+              {preservingDraft && <p className="session-recovery-guidance">Your workspace remains hidden and locked in this tab while access is unconfirmed. Avoid reloading or leaving if you have unsaved work.</p>}
+              <button className="session-recovery-action" onClick={() => void verifySession(false, 'admin')}>Retry session verification</button>
+            </SessionRecoveryCard>
+          ) : <PortalLoader label={session.status === 'renewing' ? 'Renewing Admin access…' : 'Checking Admin access…'} />}
         </main>
       )}
     </>

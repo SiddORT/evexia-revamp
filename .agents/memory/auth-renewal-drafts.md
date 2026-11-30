@@ -28,6 +28,15 @@ preserve an editor that its parent closes merely because the user is temporarily
 null. Distinguish owner changes from loss of current authorization; fetched
 directories and one-time credentials can be cleared without closing the draft.
 
+Recovery guidance must describe a retained workspace, not assume every protected
+page contains an unsaved draft.
+
+**Why:** A mounted listing page and an editor share the same recovery boundary;
+mounting alone is not evidence that there is unsaved work.
+
+**How to apply:** Explain same-account authorization and tab-only retention
+without promising that a particular page has recoverable edits.
+
 Private cross-user reporting is not an editor draft: discard fetched history
 when authorization is temporarily unavailable and reload it after verification,
 while retaining already-mounted browser-local editors elsewhere.

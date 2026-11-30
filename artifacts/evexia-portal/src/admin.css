@@ -494,7 +494,8 @@
 /* Dark appearance is scoped to Admin; the public portal and login retain their own colors. */
 .admin-shell[data-admin-appearance="dark"],
 .admin-dropdown__menu[data-admin-appearance="dark"],
-.admin-theme__menu[data-admin-appearance="dark"] {
+.admin-theme__menu[data-admin-appearance="dark"],
+.session-recovery-page[data-admin-appearance="dark"] {
   color-scheme: dark;
   --admin-primary: #ec826f;
   --admin-primary-hover: #f49c8b;
@@ -541,7 +542,8 @@
 
 .admin-shell[data-admin-theme="modern"][data-admin-appearance="dark"],
 .admin-dropdown__menu[data-admin-theme="modern"][data-admin-appearance="dark"],
-.admin-theme__menu[data-admin-theme="modern"][data-admin-appearance="dark"] {
+.admin-theme__menu[data-admin-theme="modern"][data-admin-appearance="dark"],
+.session-recovery-page[data-admin-theme="modern"][data-admin-appearance="dark"] {
   /* Match the refined Modern identity: sea green actions, lavender framing, red accents. */
   --admin-primary: #75cabb;
   --admin-primary-hover: #9adfd3;
