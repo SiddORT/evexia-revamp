@@ -21,6 +21,7 @@ import MaterialPricingEvidence from '../../components/immunotherapy/MaterialPric
 import AdminEditorHistory from '../../components/immunotherapy/AdminEditorHistory.jsx';
 import ImmunotherapyConflictDetails from '../../components/immunotherapy/ImmunotherapyConflictDetails.jsx';
 import SuborderCards from '../../components/immunotherapy/SuborderCards.jsx';
+import useOrderMaterialStock, { stockQuantity } from '../../components/immunotherapy/useOrderMaterialStock.js';
 import MRPlacementAllergens from '../../components/immunotherapy/MRPlacementAllergens.jsx';
 import { arrangeMRSelections } from '../../services/immunotherapyGrouping.js';
 import { DraftEntry, usePersistentOrderDraft } from '../../components/orders/PersistentOrderDraft.jsx';
@@ -123,6 +124,14 @@ function Editor({ order, mode, draft }) {
   const mutation = useRef(null);
   const busy = useRef(false);
   const owner = useRef(getSession().user?.id);
+  const stockOrder = useMemo(() => order ? { id: order.id, version: order.version, groups: v.groups } : null,
+    [order?.id, order?.version, v.groups]);
+  const editorStock = useOrderMaterialStock(stockOrder, {
+    enabled: compactAdminEdit && v.pricingBasis === SUBORDER_BASIS,
+    allergensOnly: true, ownerId: owner.current,
+  });
+  const stockMissing = editorStock.state === 'ready'
+    && v.groups.some((group) => group.items.some((item) => stockQuantity(editorStock, item.allergenId) === null));
   const alive = useRef(true);
   const dosageSuggestion = usePreviousOrderDosage({
     patientId: v.patientId, enabled: isNew && !readOnly,
@@ -557,6 +566,19 @@ function Editor({ order, mode, draft }) {
         </section>
 
         <section className="admin-panel imm-section" aria-labelledby="imm-h-allergens"><h2 id="imm-h-allergens" tabIndex={-1}>Allergen Details</h2>
+          {compactAdminEdit && canonical && <>
+            <p className="imm-hint">Available quantity matches the saved summary: current usable stock across locations, including Unallocated.
+              Physical stock can also include unknown-expiry openings; those cannot be consumed. Displayed quantities do not authorize use of Unallocated stock or reserve stock for this order.</p>
+            <div className="imm-stock-toolbar">
+              <p className="imm-hint" role="status">{editorStock.state === 'loading' ? 'Loading current stock…'
+                : editorStock.state === 'error' ? 'Current stock is unavailable. Retry the stock read; your pending edits are retained.'
+                : stockMissing ? 'Stock is unavailable for some allergens. Missing quantities are not zero.'
+                : 'Current stock loaded. Quantities are not reserved.'}</p>
+              <button type="button" className="admin-button admin-button--secondary" onClick={editorStock.refresh}
+                disabled={editorStock.state === 'loading'}>{editorStock.state === 'loading' ? 'Loading stock…'
+                  : editorStock.state === 'error' || stockMissing ? 'Retry stock' : 'Refresh stock'}</button>
+            </div>
+          </>}
           {!readOnly && canonical && <p className="imm-hint">MRP and each child’s Extract/Dilution are order-specific values. Zero is explicit; blank is not zero.
             {isNew && <button type="button" className="imm-link-btn" disabled={dis || hasAllergenEntry} onClick={loadDefaults}>Load missing standard defaults</button>}
           </p>}
@@ -575,7 +597,7 @@ function Editor({ order, mode, draft }) {
           {mrPortal && isNew ? <MRPlacementAllergens groups={v.groups} onChange={(groups) => setV((current) => ({ ...current,
             groups: typeof groups === 'function' ? groups(current.groups) : groups }))} entries={allergenEntries} setEntries={setAllergenEntries}
             allergens={allergens} disabled={dis} dosage={v.dosage} errors={errors} />
-          : canonical ? <SuborderCards compactAdminEdit={compactAdminEdit} groups={v.groups} savedGroups={order?.groups} standards={order?.pricingEvidence?.groups} onChange={(groups) => set({ groups })} errors={errors} disabled={dis} readOnly={readOnly} admin={adminReview} hideSuborders={false}
+          : canonical ? <SuborderCards compactAdminEdit={compactAdminEdit} stock={compactAdminEdit ? editorStock : undefined} groups={v.groups} savedGroups={order?.groups} standards={order?.pricingEvidence?.groups} onChange={(groups) => set({ groups })} errors={errors} disabled={dis} readOnly={readOnly} admin={adminReview} hideSuborders={false}
             allergenOptions={allergenOptions} allergens={allergens} allergenList={ALLERGENS} dosage={v.dosage}
             entries={allergenEntries} setEntries={setAllergenEntries} onUpdate={() => save()} />
           : <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>

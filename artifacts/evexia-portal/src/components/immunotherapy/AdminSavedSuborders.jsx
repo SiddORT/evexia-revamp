@@ -5,7 +5,8 @@ import { money } from '../../services/serverImmunotherapy.js';
 import { displayQuantity } from '../../services/quantities.js';
 import InfoDisclosure from '../admin/InfoDisclosure.jsx';
 import { projectOrder } from './immunotherapyOrderDisplay.js';
-import useOrderMaterialStock, { stockQuantity } from './useOrderMaterialStock.js';
+import useOrderMaterialStock from './useOrderMaterialStock.js';
+import AvailableStock from './AvailableStock.jsx';
 
 const qty = (value) => {
   if (value === null) return <span className="imm-na">Not recorded</span>;
@@ -38,12 +39,6 @@ function useCurrentGST(order) {
 function Rate({ rate }) {
   if (rate.kind === 'amount') return <span className="imm-num">{money(rate.minor)}</span>;
   return <span className={rate.kind === 'missing' ? 'imm-na' : 'imm-muted'}>{rate.label}</span>;
-}
-
-function AvailableStock({ stock, materialId }) {
-  if (stock?.state === 'loading') return <span className="imm-na">Loading…</span>;
-  const quantity = stockQuantity(stock, materialId);
-  return quantity === null ? <span className="imm-na">Unavailable</span> : <span className="imm-num">{qty(quantity)}</span>;
 }
 
 export function SavedSubordersView({ order, gst, stock }) {
