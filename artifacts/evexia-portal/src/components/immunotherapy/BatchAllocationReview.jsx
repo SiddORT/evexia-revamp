@@ -83,11 +83,10 @@ export default function BatchAllocationReview({ order, request, disabled, onEvid
   }, [order.id, order.version, request, revision, refreshKey, onEvidence, accountKey]);
   return <section className="imm-batch-review" aria-label="Approval batch review" aria-busy={loading}>
     <h3>Supplying batches</h3>
-    <p>Prefer expiry strictly beyond six calendar months from today in Asia/Kolkata, earliest expiry first within each group. Other usable unexpired stock may supply the remainder.</p>
     {loading && <p role="status">Loading saved requirements and current eligible batches…</p>}
-    {error && <p role="alert">{error} A failed read does not mean no suitable stock.</p>}
+    {error && <p role="alert">Batch review unavailable: {error}</p>}
     {result && <>
-      <p>Business date: {date(result.businessDate)}. Preferred expiry strictly after {date(result.cutoffDate)}; expiry on the cutoff is fallback.</p>
+      <p>Business date: {date(result.businessDate)}. Preferred expiry strictly after {date(result.cutoffDate)}.</p>
       <p role="status">{result.message}</p>
       {result.warnings.length > 0 && <div className="imm-batch-review__warning" role="status">
         <strong>Shorter-life stock warning — approval remains allowed if total usable stock is sufficient.</strong>

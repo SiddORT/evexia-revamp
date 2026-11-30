@@ -114,7 +114,8 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
     <OrderIRNSummary order={order} />
     <OrderReviewStatus order={order} compact={compact} showReviewHistory={showReviewHistory}
       statusLabel={pendingReview ? pendingReviewLabel : undefined} />
-    {!pendingReview && (!compact || order.approval || order.rejection) && <p>{order.approval
+    {!pendingReview && (!compact || order.approval || order.rejection)
+      && (kind !== 'immunotherapy' || order.approval || order.rejection || order.status === 'Draft' || !eligible) && <p>{order.approval
       ? <>Approved{order.approval.approvedAt ? ` · ${timestamp(order.approval.approvedAt)}` : ''}{order.approval.approvedBy ? ` · ${order.approval.approvedBy}` : ''}</>
       : order.rejection ? <>Rejected{order.rejection.rejectedAt ? ` · ${timestamp(order.rejection.rejectedAt)}` : ''}{order.rejection.rejectedBy ? ` · ${order.rejection.rejectedBy}` : ''}</>
         : order.status === 'Draft' ? 'Draft · not submitted'
@@ -141,7 +142,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
         <button type="button" className="admin-button admin-button--danger" disabled={busy || blocked || uncertain || !eligible || Boolean(conflict)} onClick={() => { setReason(''); setIgnoreDraft(false); setConfirmReject(true); }}>Reject order</button>
       </div>
     </>}
-    {showSavedViewLink && !busy && !uncertain && (!compact || conflict || error) && <a className="admin-button admin-button--secondary" href={`/${portal}/orders/${kind === 'kits' ? 'kits-consumables' : kind}/${order.id}`} target="_blank" rel="noopener noreferrer">
+    {kind !== 'immunotherapy' && showSavedViewLink && !busy && !uncertain && (!compact || conflict || error) && <a className="admin-button admin-button--secondary" href={`/${portal}/orders/${kind === 'kits' ? 'kits-consumables' : kind}/${order.id}`} target="_blank" rel="noopener noreferrer">
       Open latest saved view separately
     </a>}
     {portal === 'mr' && order.status === 'Rejected' && !freeKit && <>
