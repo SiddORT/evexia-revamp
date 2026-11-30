@@ -1441,7 +1441,14 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       error.ambiguous = mutation;
       throw error;
     }
-    const error = new SessionError(invoiceSettingsOperation
+    // Only the generic router 404 means endpoint availability is in question.
+    // Preserve imm_not_found, authorization, stale-order and other domain errors.
+    const missingBatchEndpoint = immBatchRead && response.status === 404
+      && ((data?.error?.code === 'not_found' && data.error.message === 'Not Found')
+        || (!data?.error && data?.detail === 'Not Found'));
+    const error = new SessionError(missingBatchEndpoint
+      ? 'The batch-review endpoint could not be found. Ask an operator to confirm the running API version and routing with separate authorization, then retry. Stock availability is unknown; approval still requires a successful review.'
+      : invoiceSettingsOperation
       ? response.status === 403 ? `${sharedSettingsLabel} require the protected Super Admin.`
         : response.status === 409 ? `${sharedSettingsLabel} changed or this save identity was closed. Load saved values and compare your kept edits.`
         : response.status === 422 ? resource === 'low-stock-settings'

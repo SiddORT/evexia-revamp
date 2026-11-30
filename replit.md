@@ -1,3 +1,22 @@
+# Saved Admin IT pricing clarification — prepared source only
+
+The saved Admin Immunotherapy editor shows its existing pre-tax Order amount,
+current shared GST percentage, exact once-rounded illustrative GST and an
+inclusive estimate. These are display-only: no saved total, payable balance,
+pricing rule, approval payload or invoice is changed. Missing/unconfirmed policy
+never becomes zero tax. See `docs/immunotherapy-pricing-display.md`.
+
+The batch-review request and registered API route match in source. Generic
+missing-endpoint responses now give availability guidance, not stock-shortage
+claims. An older running API or routing mismatch remains an unconfirmed
+hypothesis. Confirming or activating the running API requires separately
+authorized operational work; see `docs/immunotherapy-batch-approval.md`.
+
+Only source/diff inspection was performed. No tests, builds, typechecks,
+regression/release or completion-validation automation, browser/API probes,
+workflows, service starts/restarts, migrations, deployments or startup/post-merge
+automation were run. Runtime behavior and service availability are unverified.
+
 # Longer-life IT approval batches — prepared source only
 
 Saved IT Admin approval now reviews order-specific batch allocations and uses

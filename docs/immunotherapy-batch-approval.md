@@ -74,6 +74,32 @@ uncertain decision body or its retry identity.
 
 ## Source-only inspection record
 
+### Reported generic “Not Found” response
+
+Source tracing confirms the frontend's `BatchAllocationReview` requests
+`/{order.id}/batch-review` with `expected_version`; `serverImmunotherapy`
+selects `immunotherapy-orders`, and the authenticated transport constructs
+`GET /api/v1/admin/immunotherapy-orders/{id}/batch-review?expected_version=N`.
+Its dedicated allowlist accepts that read only, with a valid version and no MR
+identity. The backend router declares the identical path and query parameter,
+and `main.py` registers that router under `/api/v1`. No source route mismatch
+was established, so no endpoint, permission or allocation rule was changed.
+
+The transport now recognizes only a 404 with the generic `not_found` /
+`Not Found` envelope (or the default `detail: "Not Found"` envelope) for this
+specific read and supplies endpoint-availability guidance. Real
+`imm_not_found` (“Order not found.”), authorization and stale-order failures
+retain their existing meanings. Failed reads still clear review evidence,
+remain explicitly retryable and do not indicate zero stock or authorize
+approval.
+
+An older running API or routing mismatch is plausible, **not confirmed**.
+The earlier batch feature was delivered as source without service activation.
+No running version, route availability or restored service has been verified.
+Confirming the running API or activating a compatible service requires
+**separately authorized operational work**; do not start or restart services
+as an implicit follow-on to this source-only change.
+
 The following branches and wiring were inspected, **not executed**:
 
 | Scenario | Source behavior inspected |

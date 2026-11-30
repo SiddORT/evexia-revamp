@@ -676,8 +676,8 @@ function Editor({ order, mode, draft }) {
             {canonical ? v.groups.map((g) => <div key={g.id}><span>{g.id}</span><span>{money(parseAmount(g.mrp))}</span></div>)
               : legacy ? v.groups.map((g) => <div key={g.id}><span>{g.id} (historical)</span><span>{money(parseAmount(g.mrp))}</span></div>)
                 : v.groups.flatMap((g) => g.items.map((i) => <div key={`${g.id}-${i.allergenId}`}><span>{i.suborderId || 'Pending save'}</span><span>{money(parseAmount(i.rate))}</span></div>))}
-            {compactAdminEdit && <AdminPricingGST ownerId={owner.current} />}
-            <div className="imm-total"><span>Total{dirty ? ' (draft)' : ''}</span><span data-testid="text-imm-total">{money(total)}</span></div>
+            {compactAdminEdit ? <AdminPricingGST ownerId={owner.current} subtotal={total} draft={dirty} />
+              : <div className="imm-total"><span>Total{dirty ? ' (draft)' : ''}</span><span data-testid="text-imm-total">{money(total)}</span></div>}
           </div>
           <p className="imm-hint">{compactAdminEdit ? 'Missing prices mean Awaiting pricing, not zero.' : 'A missing MRP means Awaiting pricing, not zero. No tax, payment, invoice or stock movement is inferred.'}</p>
         </div>}
