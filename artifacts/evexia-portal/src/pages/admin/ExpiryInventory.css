@@ -1,4 +1,35 @@
 .expiry-page { --expiry-alarm: 8 62% 44%; --expiry-amber: 36 78% 40%; }
+/* These schemas have no serial column. Keep their widths/alignment independent
+   of Stock Status and contain wide tables in DataTable's labelled region. */
+.expiry-page :is(.expiry-group, .expiry-table, .expiry-table .admin-table-scroll) { min-width: 0; max-width: 100%; }
+.expiry-page .expiry-table .admin-table { table-layout: fixed; }
+.expiry-page .expiry-table .admin-table :is(th, td) { padding: 10px; line-height: 1.4; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.expiry-page .expiry-table .admin-table__name { display: block; }
+.expiry-page .expiry-table :is(.inv-mono, .expiry-date) { display: inline-block; max-width: 100%; font-variant-numeric: tabular-nums; }
+.expiry-page .expiry-table .expiry-tag { max-width: 100%; box-sizing: border-box; }
+/* Product, Batch, Location, Expiry/status, Quantity, Unit cost, Value, Actions. */
+.expiry-page .expiry-table--batches .admin-table { min-width: 1280px; }
+.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(1) { width: 24%; }
+.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(2) { width: 10%; }
+.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(3) { width: 11%; }
+.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(4) { width: 15%; }
+.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(5) { width: 10%; text-align: right; }
+.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(6) { width: 11%; text-align: right; }
+.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(7) { width: 9%; text-align: right; }
+.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(8) { width: 10%; text-align: center; }
+.expiry-page .expiry-table--batches .stock-row-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-width: 0; }
+.expiry-page .expiry-table--batches .stock-row-actions .admin-button { min-width: 0; max-width: 100%; height: auto; min-height: 34px; padding: 7px 9px; white-space: normal; overflow-wrap: anywhere; }
+.expiry-page .expiry-table--batches .stock-row-actions .admin-button > svg { flex: none; }
+/* Disposed/actor, Product, Batch, Location, Expiry, Quantity, Reason, Cost. */
+.expiry-page .expiry-table--history .admin-table { min-width: 1440px; }
+.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(1) { width: 15%; }
+.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(2) { width: 20%; }
+.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(3) { width: 9%; }
+.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(4) { width: 10%; }
+.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(5) { width: 13%; }
+.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(6) { width: 9%; text-align: right; }
+.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(7) { width: 14%; }
+.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(8) { width: 10%; text-align: right; }
 .expiry-ledger { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 1px; margin: 0 0 16px; border: 1px solid var(--admin-border, rgba(60, 70, 80, .16)); border-radius: 10px; overflow: hidden; background: var(--admin-border, rgba(60, 70, 80, .16)); }
 .expiry-ledger__cell { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; background: var(--admin-surface, #fbfaf7); min-width: 0; }
 .expiry-ledger__cell span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .72; }

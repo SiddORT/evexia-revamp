@@ -147,19 +147,13 @@ export default function StockStatus() {
   const disabled = loading || silent || Boolean(loadError) || !snap || unavailable || !filtersCurrent;
   return <AdminLayout title="Stock Status"><div className="stock-page">
     <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Stock</p><h1>Stock status</h1><p className="admin-page-head__description">Current stock from accepted receipts, assemblies, opening stock and committed transfers. Unallocated opening stock is shown separately.</p></div>
-      <div className="stock-actions">
-        {isSuperAdmin() && <><Link href="/admin/inventory/expiring" className="admin-button admin-button--secondary" data-testid="link-expiring-stock"><CalendarClock size={15} /> Expiring soon</Link>
-        <Link href="/admin/inventory/expired" className="admin-button admin-button--secondary" data-testid="link-expired-stock"><AlertTriangle size={15} /> Expired and disposal</Link></>}
-        {can.protected && <Link href={`${STOCK_STATUS_PATH}/consumption`} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
-        <button type="button" className="admin-button admin-button--secondary" onClick={exportCsv} disabled={!can.export || disabled} data-testid="button-export-stock"><FileDown size={15} /> Export</button>
-        <button type="button" className="admin-button" onClick={openReport} disabled={!can.export || disabled} data-testid="button-inventory-report"><FileText size={15} /> Inventory Report</button>
-      </div></div>
+    </div>
     {notice && <div className="admin-feedback" role="status" data-testid="status-stock-notice">{notice}</div>}
     {error && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-stock-error">{error}</div>}
     {loadError && <div className="admin-feedback admin-feedback--error inv-banner" role="alert"><p>{loadError}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => load()}>Retry</button></div>}
     {unavailable && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-stock-unavailable"><strong>Inventory unavailable.</strong> {snap.coverage.pendingReceipts} server receipt{snap.coverage.pendingReceipts === 1 ? ' has' : 's have'} not been initialized into inventory. No quantity is shown, because zero would be misleading.</div>}
     <section className="admin-panel stock-panel">
-      <div className="stock-toolbar">
+      <div className="stock-toolbar stock-toolbar--listing">
         <div className="master-filter-toolbar">
           <div className="stock-search-group">
             <button type="button" className="admin-button admin-button--secondary" onClick={refresh} disabled={loading || silent} data-testid="button-refresh-stock"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
@@ -167,7 +161,14 @@ export default function StockStatus() {
               <input id="stock-search" type="search" aria-label="Search stock" maxLength={200} value={search} placeholder="Name, concentration, ID or category"
                 onChange={(event) => changeFilter(setSearch, event.target.value)} /></div></div>
           </div>
-          <MasterFilterReset disabled={!hasFilters} onClick={resetFilters} testId="button-reset-stock-filters" />
+          <div className="stock-toolbar-actions">
+            {isSuperAdmin() && <><Link href="/admin/inventory/expiring" className="admin-button admin-button--secondary" data-testid="link-expiring-stock"><CalendarClock size={15} /> Expiring soon</Link>
+            <Link href="/admin/inventory/expired" className="admin-button admin-button--secondary" data-testid="link-expired-stock"><AlertTriangle size={15} /> Expired and disposal</Link></>}
+            {can.protected && <Link href={`${STOCK_STATUS_PATH}/consumption`} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
+            <button type="button" className="admin-button admin-button--secondary" onClick={exportCsv} disabled={!can.export || disabled} data-testid="button-export-stock"><FileDown size={15} /> Export</button>
+            <button type="button" className="admin-button" onClick={openReport} disabled={!can.export || disabled} data-testid="button-inventory-report"><FileText size={15} /> Inventory Report</button>
+            <MasterFilterReset disabled={!hasFilters} onClick={resetFilters} testId="button-reset-stock-filters" />
+          </div>
         </div>
         <details className="stock-filter-disclosure">
           <summary><Filter size={15} aria-hidden="true" /> Filter records{activeFilters.length > 0 && ` · ${activeFilters.length} active`}<ChevronDown size={15} aria-hidden="true" /></summary>

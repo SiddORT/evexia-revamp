@@ -4,6 +4,12 @@
 .stock-actions { display: flex; gap: 9px; flex-wrap: wrap; padding-top: 4px; }
 .stock-panel { overflow: visible; }
 .stock-toolbar { display: grid; gap: 16px; padding: 16px; min-width: 0; }
+/* Stock Status only: keep each wrapped action row against the right edge.
+   Do not reuse heading actions, whose mobile buttons grow to fill the row. */
+.stock-toolbar--listing .stock-toolbar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 9px; flex: 1 1 640px; margin-left: auto; min-width: 0; max-width: 100%; }
+.stock-toolbar--listing .stock-toolbar-actions .master-filter-actions { margin-left: 0; flex: 0 1 auto; }
+.stock-toolbar--listing .stock-toolbar-actions .admin-button { flex: 0 1 auto; max-width: 100%; min-width: 0; min-height: 40px; height: auto; padding: 9px 12px; white-space: normal; overflow-wrap: anywhere; }
+.stock-toolbar--listing .stock-toolbar-actions .admin-button > svg { flex: none; }
 .stock-search-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; flex: 1 1 420px; max-width: 620px; min-width: 0; }
 .stock-search-group > .admin-button { min-height: 40px; flex: 0 1 auto; max-width: 100%; white-space: normal; }
 .stock-search { flex: 1 1 240px; }

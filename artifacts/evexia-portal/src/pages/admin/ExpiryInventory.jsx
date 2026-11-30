@@ -102,7 +102,7 @@ function ExpiryWorkspace({ kind }) {
     { key: 'p', label: 'Product', render: (r) => <><strong className="admin-table__name">{r.productName}</strong><span className="stock-sub">{r.category || 'Uncategorised'} · {r.sourceKind === 'reserve' ? 'In-house reserve' : 'Stock lot'}</span></> },
     { key: 'b', label: 'Batch', render: (r) => <span className="inv-mono">{r.batchNo || 'No batch'}</span> },
     { key: 'l', label: 'Location', render: (r) => r.locationName || 'No location' },
-    { key: 'e', label: 'Expiry', render: (r) => <><span>{r.expiryDate ? date(r.expiryDate) : 'Unknown'}</span><span className={`expiry-tag expiry-tag--${r.status}`}>{STATUS_LABEL[r.status] || r.status}</span></> },
+    { key: 'e', label: 'Expiry', render: (r) => <><span className="expiry-date">{r.expiryDate ? date(r.expiryDate) : 'Unknown'}</span><span className={`expiry-tag expiry-tag--${r.status}`}>{STATUS_LABEL[r.status] || r.status}</span></> },
     { key: 'q', label: 'Quantity', render: (r) => <strong className="inv-mono">{r.quantity} {r.unit}</strong> },
     { key: 'c', label: 'Unit cost', render: (r) => r.unitCost == null ? <span className="expiry-uncosted">Cost unavailable</span> : <><span className="inv-mono">{inr(r.unitCost)}</span><span className="stock-sub">{provenanceLabel(r.costProvenance)}</span></> },
     { key: 'v', label: 'Value', render: (r) => r.expiredValue == null ? <span className="expiry-uncosted">Not valued</span> : <strong className="inv-mono">{inr(r.expiredValue)}</strong> },
@@ -112,7 +112,7 @@ function ExpiryWorkspace({ kind }) {
     {actionable(r) && <button type="button" className="admin-button admin-button--secondary stock-view expiry-dispose" disabled={actionsOff} onClick={() => { setNotice(''); setDispose(r); }} data-testid={`button-dispose-${r.batchId}`}><Trash2 size={14} /> Dispose</button>}
   </div> };
   const historyCols = [
-    { key: 'at', label: 'Disposed', render: (r) => <><span>{timestamp(r.at)}</span><span className="stock-sub">by {r.actor || 'Unknown actor'}</span></> },
+    { key: 'at', label: 'Disposed', render: (r) => <><span className="expiry-date">{timestamp(r.at)}</span><span className="stock-sub">by {r.actor || 'Unknown actor'}</span></> },
     ...baseCols.slice(0, 5),
     { key: 'r', label: 'Reason', render: (r) => <span className="expiry-reason">{r.reason}</span> },
     { key: 'cs', label: 'Cost at disposal', render: (r) => { const unit = r.costSnapshot?.unitCost ?? r.unitCost; const prov = r.costSnapshot?.provenance ?? r.costSnapshot?.costProvenance ?? r.costProvenance;
@@ -187,10 +187,10 @@ function ExpiryWorkspace({ kind }) {
         : loadError || !data ? null
         : items.length === 0 ? <div className="admin-empty" role="status"><strong>{view === 'history' ? 'No disposals recorded' : view === 'soon' ? 'Nothing expires in the next 15 days' : 'No expired batches awaiting disposal'}</strong><p>{hasFilters ? 'Change the search or window to widen the scope.' : 'Records appear here as soon as the server reports them.'}</p></div>
         : view === 'soon' && group === 'all' ? <>
-          {todayRows.length > 0 && <div className="expiry-group expiry-group--today"><h2>Expires today <span>Already unusable</span></h2><div className="stock-list-table"><DataTable columns={columns} rows={todayRows} rowOffset={0} rowKey={rowKey} label="Expiring today" testIdPrefix="expiry-today" /></div></div>}
-          {laterRows.length > 0 && <div className="expiry-group"><h2>Tomorrow to day 15</h2><div className="stock-list-table"><DataTable columns={columns} rows={laterRows} rowOffset={0} rowKey={rowKey} label="Expiring tomorrow to day 15" testIdPrefix="expiry-next15" /></div></div>}
+          {todayRows.length > 0 && <div className="expiry-group expiry-group--today"><h2>Expires today <span>Already unusable</span></h2><div className="expiry-table expiry-table--batches"><DataTable columns={columns} rows={todayRows} rowOffset={0} rowKey={rowKey} label="Expiring today" testIdPrefix="expiry-today" /></div></div>}
+          {laterRows.length > 0 && <div className="expiry-group"><h2>Tomorrow to day 15</h2><div className="expiry-table expiry-table--batches"><DataTable columns={columns} rows={laterRows} rowOffset={0} rowKey={rowKey} label="Expiring tomorrow to day 15" testIdPrefix="expiry-next15" /></div></div>}
         </>
-        : <div className="stock-list-table" aria-busy={loading}><DataTable columns={columns} rows={items} rowOffset={offset} rowKey={rowKey} label={view === 'history' ? 'Disposal history' : 'Expiry records'} testIdPrefix={`expiry-${view}`} /></div>}
+        : <div className={`expiry-table expiry-table--${view === 'history' ? 'history' : 'batches'}`} aria-busy={loading}><DataTable columns={columns} rows={items} rowOffset={offset} rowKey={rowKey} label={view === 'history' ? 'Disposal history' : 'Expiry records'} testIdPrefix={`expiry-${view}`} /></div>}
       {data && <div className="expiry-pager" data-testid="text-expiry-count">
         <span>{filtered === 0 ? 'No records' : `${offset + 1}-${Math.min(offset + EXPIRY_LIMIT, filtered)} of ${filtered}`}</span>
         <div><button type="button" className="admin-button admin-button--secondary" disabled={loading || offset === 0} onClick={() => setOffset(Math.max(0, offset - EXPIRY_LIMIT))} aria-label="Previous page" data-testid="button-expiry-prev"><ChevronLeft size={15} /></button>
