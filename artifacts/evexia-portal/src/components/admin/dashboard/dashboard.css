@@ -30,7 +30,18 @@
 .dash-chips li { padding: 4px 9px; border-radius: 50px; background: var(--admin-state-soft); color: var(--admin-text-soft); font-size: 11px; font-weight: 600; }
 .dash-filters__body { border-top: 1px solid var(--admin-border); padding: 14px; display: grid; gap: 12px; }
 .dash-filters__body[hidden] { display: none; }
-.dash-filters__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+.dash-filters__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); align-items: start; gap: 12px; }
+/* Match the Zone disclosure's label height without stretching fields to fit
+   neighboring remote-choice status messages. Keep controls at their natural size. */
+.dash-filters__grid > .admin-filter { min-width: 0; grid-template-rows: minmax(28px, auto) auto; align-content: start; }
+.dash-filters__grid > .admin-filter > label,
+.dash-filters__grid > .admin-filter > .admin-info > .admin-info__row { display: flex; align-items: center; min-height: 28px; }
+.dash-filters__grid > .admin-filter label { min-width: 0; margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.dash-filters__grid > .admin-filter .admin-info__button { flex: none; }
+.dash-filters__grid > .admin-filter > div { min-width: 0; }
+.dash-filters__grid .dash-option-status { min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.dash-filters__grid .dash-option-status > * { min-width: 0; max-width: 100%; }
+.dash-filters__grid .dash-option-status button { white-space: normal; overflow-wrap: anywhere; }
 .dash-filters__actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .dash-empty-btn { margin-top: 16px; }
 .dash-groups { display: grid; gap: 16px; }
