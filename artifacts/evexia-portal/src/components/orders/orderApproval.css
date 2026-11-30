@@ -16,3 +16,15 @@
 .order-approval__financial dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 16px; margin: 10px 0; }
 .order-approval__financial dt { font-size: .85em; color: var(--admin-text-soft); }
 .order-approval__financial dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+
+/* Admin Immunotherapy only: history/attribution, consumption, messages and
+   decisions each occupy a row. Do not change shared approval or MR layouts. */
+.order-approval--immunotherapy { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 10px; }
+.order-approval--immunotherapy > p { flex: none; color: var(--admin-text-soft); font-size: .8125rem; line-height: 1.5; }
+.order-approval--immunotherapy > [role="status"],
+.order-approval--immunotherapy > [role="alert"] { padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-link); }
+.order-approval--immunotherapy > [role="alert"] { color: var(--admin-danger); border-inline-start: 3px solid var(--admin-danger); }
+.order-approval--immunotherapy > .order-review-status { font-size: .8125rem; line-height: 1.5; }
+.order-approval--immunotherapy > .order-review-status details { margin-top: 4px; }
+.order-approval--immunotherapy > .order-review-status ol { margin-block: 8px 0; padding-inline-start: 20px; }
+.order-approval--immunotherapy > .order-approval__actions { padding-top: 12px; border-top: 1px solid var(--admin-border); }

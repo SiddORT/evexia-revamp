@@ -17,7 +17,7 @@ export function BatchAllocations({ materials, allocations, actual = false }) {
           <td>{allocation.batchNo || 'Not recorded'}{allocation.inHouseDiluted === true
             && <span className="imm-batch-review__badge">In-house diluted</span>}</td><td>{allocation.expiryDate ? date(allocation.expiryDate) : 'Not recorded'}</td>
           <td>{allocation.locationName || 'Not recorded'}</td><td>{allocation.quantityMl}</td>
-          <td>{allocation.fallback === true ? 'Shorter-life' : allocation.fallback === false ? '> 6 months' : 'Not recorded'}</td>
+          <td><span className={`imm-batch-review__preference${allocation.fallback === true ? ' imm-batch-review__preference--fallback' : ''}`}>{allocation.fallback === true ? 'Shorter-life' : allocation.fallback === false ? '> 6 months' : 'Not recorded'}</span></td>
         </tr>) : <tr key={material.materialId}><th scope="row">{material.name}</th><td>{material.quantityMl}</td>
           <td colSpan={5}>{material.quantityMl === '0.00' ? 'No quantity required' : 'No usable allocation proposed'}</td></tr>;
       })}</tbody>
@@ -29,13 +29,13 @@ export function SavedBatchConsumption({ consumption }) {
   const { date } = useAdminDateFormatters();
   if (!consumption) return null;
   const preference = consumption.preference;
-  return <section className="imm-batch-review" aria-label="Saved actual batch consumption">
+  return <section className="imm-batch-review imm-batch-review--saved" aria-label="Saved actual batch consumption">
     <h3>Actual batches consumed on approval</h3>
     <p>Immutable saved consumption, not today’s proposal. Returns do not automatically restock materials.</p>
-    {preference ? <p>Asia/Kolkata approval business date: {date(preference.businessDate)}. Preferred expiry strictly after {date(preference.cutoffDate)}.</p>
-      : <p>Historical consumption: six-month preference evidence was not recorded.</p>}
-    {preference?.warnings?.map((warning, index) => <p key={index}>{warning.message}</p>)}
-    {consumption.finishedUses?.map((u) => <p key={u.unitId}>Committed finished product use: {u.unitId} → {u.suborderId}. No raw ingredients were deducted for this suborder.</p>)}
+    {preference ? <p className="imm-batch-review__meta"><span>Approval business date · {date(preference.businessDate)} (Asia/Kolkata)</span><span>Preferred expiry strictly after {date(preference.cutoffDate)}</span></p>
+      : <p className="imm-batch-review__meta">Historical consumption: six-month preference evidence was not recorded.</p>}
+    {preference?.warnings?.map((warning, index) => <p className="imm-batch-review__notice imm-batch-review__warning" key={index}>{warning.message}</p>)}
+    {consumption.finishedUses?.map((u) => <p className="imm-batch-review__notice" key={u.unitId}>Committed finished product use: {u.unitId} → {u.suborderId}. No raw ingredients were deducted for this suborder.</p>)}
     <BatchAllocations actual materials={consumption.materials || []} allocations={consumption.allocations || []} />
   </section>;
 }
@@ -101,19 +101,19 @@ export default function BatchAllocationReview({ order, request, disabled, onEvid
     {open && <ImmDialog title="Batch review" eyebrow={order.number} onClose={() => setOpen(false)}
       returnFocusRef={trigger} className="imm-batch-review__dialog">
     <div className="imm-batch-review__body" aria-busy={loading}>
-    {loading && <p role="status">Loading batches…</p>}
-    {error && <p role="alert">Batch review unavailable: {error}</p>}
+    {loading && <p className="imm-batch-review__notice" role="status">Loading batches…</p>}
+    {error && <p className="imm-batch-review__notice imm-batch-review__error" role="alert">Batch review unavailable: {error}</p>}
     {result && <>
-      <p className="imm-batch-review__meta">Kolkata {date(result.businessDate)} · Preferred expiry after {date(result.cutoffDate)}</p>
-      {result.state === 'not_applicable' && <p role="status">No saved material recipe. No inventory deduction.</p>}
-      {result.finishedUses?.length > 0 && <div role="status"><strong>Proposed returned bottles · no raw deduction</strong>
+      <p className="imm-batch-review__meta"><span>Business date · {date(result.businessDate)} (Kolkata)</span><span>Preferred expiry after {date(result.cutoffDate)}</span></p>
+      {result.state === 'not_applicable' && <p className="imm-batch-review__notice" role="status">No saved material recipe. No inventory deduction.</p>}
+      {result.finishedUses?.length > 0 && <div className="imm-batch-review__notice" role="status"><strong>Proposed returned bottles · no raw deduction</strong>
         {result.finishedUses.map((u) => <p key={u.unitId}>{u.suborderId} → {u.unitId} · cutoff {date(u.expiryDate)}</p>)}
         <p>Rechecked on approval; unavailable selections block.</p></div>}
-      {result.warnings.length > 0 && <div className="imm-batch-review__warning" role="status">
+      {result.warnings.length > 0 && <div className="imm-batch-review__notice imm-batch-review__warning" role="status">
         <strong>Shorter-life stock · nonblocking</strong>
         <ul>{result.warnings.map((warning) => <li key={warning.materialId}>{warning.name}: {warning.fallbackMl} ml fallback</li>)}</ul>
       </div>}
-      {result.shortages.length > 0 && <div role="alert"><strong>Stock shortage · approval blocked</strong>
+      {result.shortages.length > 0 && <div className="imm-batch-review__notice imm-batch-review__error" role="alert"><strong>Stock shortage · approval blocked</strong>
         <ul>{result.shortages.map((shortage) => <li key={shortage.materialId}>{shortage.name}: short {shortage.quantityMl} ml</li>)}</ul></div>}
       {result.materials.length > 0 && <BatchAllocations materials={result.materials} allocations={result.allocations} />}
     </>}

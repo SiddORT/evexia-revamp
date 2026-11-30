@@ -110,7 +110,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
       }
     } finally { sending.current = false; if (alive.current) setBusy(false); }
   }
-  return <section className={`order-approval${compact ? ' order-approval--kits' : ''}`} aria-label="Admin order decision" ref={decisionFocus} tabIndex={-1}>
+  return <section className={`order-approval${compact ? ' order-approval--kits' : ''}${batchesRequired && portal !== 'mr' ? ' order-approval--immunotherapy' : ''}`} aria-label="Admin order decision" ref={decisionFocus} tabIndex={-1}>
     <OrderIRNSummary order={order} />
     <OrderReviewStatus order={order} compact={compact} showReviewHistory={showReviewHistory}
       statusLabel={pendingReview ? pendingReviewLabel : undefined} />

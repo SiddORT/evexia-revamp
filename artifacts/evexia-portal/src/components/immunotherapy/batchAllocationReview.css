@@ -1,25 +1,48 @@
-.imm-batch-review { min-width: 0; margin-block: 1rem; }
-.imm-batch-review__scroll { max-width: 100%; overflow-x: auto; }
-.imm-batch-review__scroll:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.imm-batch-review__table { width: 100%; border-collapse: collapse; font-size: .875rem; }
-.imm-batch-review__table caption { text-align: left; padding-block: .5rem; }
+.imm-batch-review { min-width: 0; margin-block: 1rem; color: var(--admin-text); }
+.imm-batch-review__scroll { min-width: 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); }
+.imm-batch-review__scroll:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
+.imm-batch-review__table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: .8125rem; line-height: 1.5; }
+.imm-batch-review__table caption { text-align: left; padding: 10px 12px; color: var(--admin-text-soft); font-size: .75rem; font-weight: 600; border-bottom: 1px solid var(--admin-border); }
 .imm-batch-review__table th,
-.imm-batch-review__table td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid var(--admin-border, #d1d5db); overflow-wrap: anywhere; }
+.imm-batch-review__table td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--admin-border); overflow-wrap: anywhere; }
 .imm-batch-review__table th { font-weight: 600; }
-.imm-batch-review__warning { border: 1px solid currentColor; border-inline-start-width: 4px; padding: .75rem; margin-block: .75rem; }
+.imm-batch-review__table thead th { background: var(--admin-table-head); color: var(--admin-text-soft); font-size: .75rem; }
+.imm-batch-review__table tbody th { min-width: 9rem; }
+.imm-batch-review__table tbody tr:nth-child(even) { background: var(--admin-state-row); }
+.imm-batch-review__table tbody tr:last-child > * { border-bottom: 0; }
+.imm-batch-review__table tr > :nth-child(2),
+.imm-batch-review__table tr > :nth-child(6) { text-align: right; font-variant-numeric: tabular-nums; }
+.imm-batch-review__table tbody tr > :nth-child(2),
+.imm-batch-review__table tbody tr > :nth-child(6) { white-space: nowrap; }
+.imm-batch-review__badge,
+.imm-batch-review__preference { display: inline-block; max-width: 100%; border: 1px solid var(--admin-border); border-radius: 5px; padding: 2px 6px; background: var(--admin-state-link); color: var(--admin-text-soft); font-size: .75rem; line-height: 1.4; }
+.imm-batch-review__badge { display: block; width: fit-content; margin-top: 4px; }
+.imm-batch-review__preference--fallback { background: var(--admin-state-warm); color: var(--admin-text); }
+.imm-batch-review__notice { padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-link); font-size: .8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+.imm-batch-review__notice ul { margin: 6px 0 0; padding-inline-start: 20px; }
+.imm-batch-review__warning { border-inline-start: 3px solid var(--admin-warning); background: var(--admin-state-warm); }
+.imm-batch-review__error { border-inline-start: 3px solid var(--admin-danger); color: var(--admin-danger); }
 .imm-batch-review--compact { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
-.imm-batch-review--compact > [role="status"] { font-size: .875rem; }
-.admin-dialog.imm-batch-review__dialog { box-sizing: border-box; width: min(960px, 100%); min-width: 0; display: flex; flex-direction: column; gap: .75rem; padding: 1.25rem; overflow: hidden; }
-.imm-batch-review__dialog > h2 { margin: 0; flex: none; }
-.imm-batch-review__dialog > .admin-dialog__eyebrow { margin: 0; overflow-wrap: anywhere; }
-.imm-batch-review__body { min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; }
-.imm-batch-review__body p { margin-block: .5rem; overflow-wrap: anywhere; }
-.imm-batch-review__meta { font-size: .8125rem; color: var(--admin-muted, inherit); }
-.imm-batch-review__badge { display: inline-block; margin-inline-start: .4rem; border: 1px solid currentColor; border-radius: .3rem; padding: .1rem .3rem; font-size: .75rem; }
-.imm-batch-review__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; flex: none; }
-.imm-batch-review__dialog .imm-batch-review__table { min-width: 680px; }
+.imm-batch-review--compact > [role="status"] { font-size: .8125rem; color: var(--admin-text-soft); }
+.order-approval--immunotherapy > .imm-batch-review { margin: 4px 0; }
+.order-approval--immunotherapy > .imm-batch-review--saved { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface); }
+.order-approval--immunotherapy > .imm-batch-review--saved h3 { margin: 0; font-size: .9375rem; font-weight: 600; line-height: 1.4; }
+.order-approval--immunotherapy > .imm-batch-review--saved p { flex: none; font-size: .8125rem; line-height: 1.5; }
+.order-approval--immunotherapy > .imm-batch-review--saved > p:not(.imm-batch-review__notice) { color: var(--admin-text-soft); }
+.admin-dialog.imm-batch-review__dialog { box-sizing: border-box; width: min(1040px, 100%); max-height: calc(100dvh - 32px); min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 20px; overflow: hidden; color: var(--admin-text); }
+.imm-batch-review__dialog > h2 { margin: 0 0 8px; flex: none; overflow-wrap: anywhere; }
+/* Override the enclosing .order-approval p flex basis on this header only. */
+.imm-batch-review__dialog > .admin-dialog__eyebrow { flex: none; margin: 0; color: var(--admin-accent); overflow-wrap: anywhere; }
+.imm-batch-review__body { flex: 0 1 auto; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; overflow: auto; overscroll-behavior: contain; }
+.imm-batch-review__body p { margin: 0; overflow-wrap: anywhere; }
+.imm-batch-review__notice p { margin-top: 6px; }
+.imm-batch-review__meta { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .8125rem; line-height: 1.5; color: var(--admin-text-soft); }
+.imm-batch-review__meta > span { min-width: 0; overflow-wrap: anywhere; }
+.imm-batch-review__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--admin-border); }
 @media (max-width: 540px) {
-  .admin-dialog.imm-batch-review__dialog { padding: .875rem; }
-  .imm-batch-review__dialog .imm-batch-review__table th,
-  .imm-batch-review__dialog .imm-batch-review__table td { padding: .375rem; }
+  .admin-dialog.imm-batch-review__dialog { padding: 14px; }
+  .order-approval--immunotherapy > .imm-batch-review--saved { padding: 12px; }
+  .imm-batch-review__table th,
+  .imm-batch-review__table td { padding: 8px 10px; }
+  .imm-batch-review__actions > .admin-button { flex: 1 1 100px; }
 }
