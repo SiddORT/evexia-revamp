@@ -11,6 +11,7 @@ import InHouseAccessDenied from './InHouseAccessDenied.jsx';
 import { EXPIRY_PENDING_EVENT, listFinished, getFinished, pendingExpiry, expiryRequestOutcome, forgetExpiry, inr } from '../../services/serverInventory.js';
 import '../../inventoryServer.css';
 import '../../stockStatus.css';
+import './FinishedFloor.css';
 
 export default function FinishedFloor() {
   const { user } = useAdminSession();
@@ -71,21 +72,24 @@ function Floor() {
       {r.status === 'available' && r.expired && <button type="button" className="admin-button admin-button--secondary" disabled={blocked} onClick={() => setAction(r)}>Push to Disposal</button>}
     </div> },
   ];
-  return <AdminLayout title="Finished Floor"><div className="stock-page">
+  return <AdminLayout title="Finished Floor"><div className="stock-page finished-floor-page">
     <header className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory</p><h1>Finished Floor</h1>
-      <p className="admin-page-head__description">Individual returned IT bottles. Original ingredients remain provenance, never restored raw stock. A software match is not a clinical, sterility or storage certification.</p></div>
-      <Link className="admin-button admin-button--secondary" href="/admin/inventory/disposal?product_type=finished">Disposal</Link></header>
+      <p className="admin-page-head__description">Individual returned IT bottles. Original ingredients remain provenance, never restored raw stock. A software match is not a clinical, sterility or storage certification.</p></div></header>
     {message && <p role="status" className="admin-feedback">{message}</p>}
     {journalError && <p role="alert" className="admin-feedback admin-feedback--error">{journalError}</p>}
     {pending && <div role="alert" className="admin-feedback admin-feedback--error">An earlier inventory action is unresolved. <button type="button" className="admin-button" onClick={recover}>Check outcome</button></div>}
-    <section className="admin-panel"><div className="stock-toolbar"><label>State <select className="admin-select" value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0); }}>
+    <section className="admin-panel stock-panel finished-floor-panel"><div className="finished-floor-toolbar">
+      <button type="button" className="admin-button admin-button--secondary" disabled={state.loading} onClick={() => refresh((n) => n + 1)}>Refresh</button>
+      <div className="admin-filter finished-floor-filter"><label htmlFor="finished-floor-state">State</label><select id="finished-floor-state" className="admin-select" value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0); }}>
       {[['', 'All bottles'], ['available', 'Available'], ['expired', 'Expired unused'], ['used', 'Used'], ['disposal', 'Pending disposal'], ['disposed', 'Disposed'], ['unavailable', 'Unavailable return evidence']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-    </select></label><button type="button" className="admin-button admin-button--secondary" disabled={state.loading} onClick={() => refresh((n) => n + 1)}>Refresh</button></div>
+      </select></div>
+      <Link className="admin-button admin-button--secondary finished-floor-disposal" href="/admin/inventory/disposal?product_type=finished">Disposal</Link>
+    </div>
       {state.loading ? <p role="status">Loading finished bottles…</p> : state.error ? <div role="alert"><p>{state.error}</p><button type="button" className="admin-button" onClick={() => refresh((n) => n + 1)}>Retry</button></div>
         : !state.data?.items.length ? <p className="admin-empty">No records in this scope. Historical returns are not silently backfilled.</p>
-        : <div className="stock-list-table"><DataTable columns={cols} rows={state.data.items} rowKey={(r) => r.id || `${r.orderId}:${r.returnVersion}`} rowOffset={offset} label="Finished bottles" /></div>}
-      {state.data && <div className="stock-toolbar"><span>{state.data.filtered} records</span><button type="button" className="admin-button admin-button--secondary" disabled={offset === 0} onClick={() => setOffset((n) => Math.max(0, n - 25))}>Previous</button>
-        <button type="button" className="admin-button admin-button--secondary" disabled={offset + 25 >= state.data.filtered} onClick={() => setOffset((n) => n + 25)}>Next</button></div>}
+        : <div className={`finished-floor-table finished-floor-table--${status === 'unavailable' ? 'evidence' : 'bottles'}`}><DataTable columns={cols} rows={state.data.items} rowKey={(r) => r.id || `${r.orderId}:${r.returnVersion}`} rowOffset={offset} label={status === 'unavailable' ? 'Unavailable return evidence' : 'Finished bottles'} /></div>}
+      {state.data && <footer className="finished-floor-footer"><span>{state.data.filtered} records</span><div className="finished-floor-pagination"><button type="button" className="admin-button admin-button--secondary" disabled={offset === 0} onClick={() => setOffset((n) => Math.max(0, n - 25))}>Previous</button>
+        <button type="button" className="admin-button admin-button--secondary" disabled={offset + 25 >= state.data.filtered} onClick={() => setOffset((n) => n + 25)}>Next</button></div></footer>}
     </section>
     {action && <FinishedDisposalAction row={action} operation="push" blocked={blocked} onClose={() => setAction(null)}
       onDone={() => { setAction(null); refresh((n) => n + 1); setMessage('Bottle pushed to pending Disposal. Loss has not been counted a second time.'); }}

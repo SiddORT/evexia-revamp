@@ -1,0 +1,41 @@
+.finished-floor-page .admin-page-head { margin-bottom: 12px; }
+.finished-floor-page .admin-page-head > div { min-width: 0; max-width: 100%; }
+.finished-floor-page .admin-page-head h1 { font-size: 28px; overflow-wrap: anywhere; }
+.finished-floor-page .admin-page-head__eyebrow { margin-bottom: 5px; }
+.finished-floor-page .admin-page-head__description { margin-top: 6px; overflow-wrap: anywhere; }
+.finished-floor-page .finished-floor-panel { min-width: 0; max-width: 100%; }
+.finished-floor-page .finished-floor-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 12px; min-width: 0; }
+.finished-floor-page .finished-floor-filter { flex: 0 1 260px; min-width: 0; max-width: 100%; }
+.finished-floor-page .finished-floor-filter .admin-select { width: 100%; min-width: 0; max-width: 100%; height: auto; min-height: 40px; white-space: normal; }
+.finished-floor-page .finished-floor-disposal { margin-left: auto; }
+.finished-floor-page :is(.finished-floor-toolbar, .finished-floor-footer) .admin-button { flex: 0 1 auto; min-width: 0; max-width: 100%; height: auto; min-height: 40px; padding: 9px 12px; white-space: normal; overflow-wrap: anywhere; }
+.finished-floor-page .finished-floor-panel > :is(p, div[role="alert"]) { margin: 12px; overflow-wrap: anywhere; }
+
+/* Neither schema has Stock Status's serial column. Keep both independent of
+   stock-list-table and contain their minimum widths in the labelled region. */
+.finished-floor-page :is(.finished-floor-table, .finished-floor-table .admin-table-scroll) { min-width: 0; max-width: 100%; }
+.finished-floor-page .finished-floor-table .admin-table { table-layout: fixed; }
+.finished-floor-page .finished-floor-table .admin-table :is(th, td) { padding: 10px; line-height: 1.4; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.finished-floor-page .finished-floor-table .stock-sub { overflow-wrap: anywhere; }
+/* Original bottle, Returned, Eligibility cutoff, State, Last committed
+   destination, Actual cost, Actions: one complete seven-column allocation. */
+.finished-floor-page .finished-floor-table--bottles .admin-table { min-width: 1240px; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td):nth-child(1) { width: 22%; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td):nth-child(2) { width: 12%; font-variant-numeric: tabular-nums; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td):nth-child(3) { width: 17%; font-variant-numeric: tabular-nums; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td):nth-child(4) { width: 10%; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td):nth-child(5) { width: 16%; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td):nth-child(6) { width: 10%; text-align: right; font-variant-numeric: tabular-nums; }
+.finished-floor-page .finished-floor-table--bottles .admin-table :is(th, td):nth-child(7) { width: 13%; text-align: center; }
+.finished-floor-page .finished-floor-table .stock-row-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-width: 0; }
+.finished-floor-page .finished-floor-table .stock-row-actions .admin-button { min-width: 0; max-width: 100%; height: auto; min-height: 34px; padding: 7px 9px; white-space: normal; overflow-wrap: anywhere; }
+/* Returned order and Reconciliation required: a separate two-column schema. */
+.finished-floor-page .finished-floor-table--evidence .admin-table { min-width: 640px; }
+.finished-floor-page .finished-floor-table--evidence .admin-table :is(th, td):nth-child(1) { width: 32%; }
+.finished-floor-page .finished-floor-table--evidence .admin-table :is(th, td):nth-child(2) { width: 68%; }
+.finished-floor-page .finished-floor-table--evidence td p { margin: 0; }
+.finished-floor-page .finished-floor-table--evidence td p + p { margin-top: 8px; }
+
+.finished-floor-page .finished-floor-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-top: 1px solid var(--admin-border); font-size: 12px; }
+.finished-floor-page .finished-floor-footer > span { min-width: 0; overflow-wrap: anywhere; }
+.finished-floor-page .finished-floor-pagination { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; max-width: 100%; margin-left: auto; }
