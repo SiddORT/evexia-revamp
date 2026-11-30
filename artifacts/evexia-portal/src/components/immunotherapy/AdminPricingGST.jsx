@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { getSession, sessionEpoch } from '../../auth/adminSession.js';
-import { useAdminDateFormatters } from '../admin/adminPreferences.js';
 import { loadGSTSettings } from '../../services/serverGSTSettings.js';
 import { money } from '../../services/serverImmunotherapy.js';
 
@@ -11,7 +10,6 @@ export default function AdminPricingGST({ ownerId, subtotal, draft = false }) {
   const session = useAdminSession();
   const owner = session.user?.id;
   const epoch = sessionEpoch();
-  const { date } = useAdminDateFormatters();
   const [attempt, setAttempt] = useState(0);
   const [response, setResponse] = useState(null);
   const key = owner && owner === ownerId && session.status === 'authenticated'
@@ -54,17 +52,8 @@ export default function AdminPricingGST({ ownerId, subtotal, draft = false }) {
     <div><span>GST amount{draftLabel}</span><span data-testid="text-imm-gst-amount">{tax === null ? estimateLabel : money(tax)}</span></div>
     <div className="imm-total"><span>Total order amount including GST{draftLabel}</span>
       <span data-testid="text-imm-total-including-gst">{tax === null ? estimateLabel : money(subtotal + tax)}</span></div>
-    <p className="imm-hint" data-testid="text-imm-pricing-gst-context">
-      {gst ? <>Shared GST Settings: server business date <time dateTime={gst.business_date}>{date(gst.business_date)}</time> (Asia/Kolkata).
-        {gst.requires_confirmation && ' Confirm the policy in GST Settings before a percentage can be shown.'}</>
-        : loading ? 'Loading shared GST Settings; no percentage is confirmed yet.'
-          : 'Shared GST Settings unavailable; no percentage is shown.'}
-      {' '}GST amount and tax-inclusive total are display-only estimates, not saved or applied tax and not added to the saved payable balance.
-      {draft && ' Draft estimates use the displayed Order amount; saved figures remain unchanged.'}
-      {!loading && key && (current?.error || gst?.requires_confirmation) && <>
-        {' '}<button type="button" className="imm-link-btn" data-testid="button-imm-retry-gst"
-          onClick={() => setAttempt((n) => n + 1)}>Retry GST Settings</button>
-      </>}
-    </p>
+    {!loading && key && (current?.error || gst?.requires_confirmation) &&
+      <button type="button" className="imm-link-btn" data-testid="button-imm-retry-gst"
+        onClick={() => setAttempt((n) => n + 1)}>Retry GST Settings</button>}
   </>;
 }

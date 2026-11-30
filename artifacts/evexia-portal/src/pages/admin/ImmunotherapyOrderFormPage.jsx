@@ -679,7 +679,7 @@ function Editor({ order, mode, draft }) {
             {compactAdminEdit ? <AdminPricingGST ownerId={owner.current} subtotal={total} draft={dirty} />
               : <div className="imm-total"><span>Total{dirty ? ' (draft)' : ''}</span><span data-testid="text-imm-total">{money(total)}</span></div>}
           </div>
-          <p className="imm-hint">{compactAdminEdit ? 'Missing prices mean Awaiting pricing, not zero.' : 'A missing MRP means Awaiting pricing, not zero. No tax, payment, invoice or stock movement is inferred.'}</p>
+          {!compactAdminEdit && <p className="imm-hint">A missing MRP means Awaiting pricing, not zero. No tax, payment, invoice or stock movement is inferred.</p>}
         </div>}
         {adminReview && order && <><ReviewPerson title="Patient (historical)" person={order.patient} patient compact={compactAdminEdit} /><ReviewPerson title="Billing doctor (historical)" person={order.doctor} compact={compactAdminEdit} />{compactAdminEdit && <ReviewPerson title="MR (historical)" person={order.mr} compact />}</>}
       </aside>
