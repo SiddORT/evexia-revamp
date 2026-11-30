@@ -15,6 +15,7 @@ export function hoistLiteralConstants(source) {
     && (() => {
       const value = statement.declarationList.declarations[0].initializer
       return value && (ts.isNumericLiteral(value) || ts.isStringLiteral(value)
+        || ts.isNoSubstitutionTemplateLiteral(value)
         || value.kind === ts.SyntaxKind.TrueKeyword || value.kind === ts.SyntaxKind.FalseKeyword
         || (ts.isNewExpression(value) && value.expression.getText(tree) === 'RegExp'
           && value.arguments?.length > 0 && value.arguments.length <= 2

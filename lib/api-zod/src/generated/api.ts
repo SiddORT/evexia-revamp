@@ -7,6 +7,9 @@
  */
 import * as zod from "zod";
 
+export const listInventoryExpiryQueryProductTypeDefault = `all`;
+export const refreshInventoryExpiryQueryProductTypeDefault = `all`;
+
 export const listSalesTargetsResponseItemsItemHasHistoryDefault = false;
 export const createSalesTargetResponseHasHistoryDefault = false;
 export const getSalesTargetResponseHasHistoryDefault = false;
@@ -57228,10 +57231,6 @@ export const GetPatientAssignmentHistoryResponse = zod.object({
   offset: zod.number().int(),
   total: zod.number().int(),
 });
-
-export const listInventoryExpiryQueryProductTypeDefault = `all`;
-
-export const refreshInventoryExpiryQueryProductTypeDefault = `all`;
 
 export const MatchReturnedImmunotherapyQueryParams = zod.object({
   offset: zod.coerce

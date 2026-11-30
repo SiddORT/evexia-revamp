@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { hoistLiteralConstants, preservePricingUuidKeys } from './hoist-generated-zod-constants.mjs';
 const root = process.cwd();
 const stage = path.join(root, 'generated-artifacts/finished-codegen');
 const operations = /FinishedInventory|FinishedDisposal|ReturnedImmunotherapy|NearExpiry/i;
@@ -44,7 +45,10 @@ function merge(from, to, select, imports = false) {
     }
     if (needed.length) output = `import type { ${needed.join(', ')} } from "./api.schemas";\n${output}`;
   }
-  fs.writeFileSync(to, output + (additions.length ? `\n\n${additions.join('\n\n')}\n` : ''));
+  const merged = output + (additions.length ? `\n\n${additions.join('\n\n')}\n` : '');
+  // Appended defaults must precede schemas that already exist in the target.
+  fs.writeFileSync(to, to === path.join(root, 'lib/api-zod/src/generated/api.ts')
+    ? preservePricingUuidKeys(hoistLiteralConstants(merged)) : merged);
 }
 merge(`${stage}/react/api.ts`, `${root}/lib/api-client-react/src/generated/api.ts`, (n) => operations.test(n.name), true);
 const schemaSelect = (n) => modified.has(n.name) || types.test(n.name);
