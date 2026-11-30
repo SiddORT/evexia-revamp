@@ -101,7 +101,8 @@ def record_decision(snapshot, actor, decision, version, reason=None):
 def export_safe(value):
     """Reasons/history are private detail data, never implicit transfer fields."""
     result = {k: v for k, v in value.items() if k not in {
-        "rejection", "reviewHistory", "correctionSaved", "pricingNeedsReview", "irn", "irnCanRecord"}}
+        "rejection", "reviewHistory", "correctionSaved", "pricingNeedsReview",
+        "irn", "irnCanRecord", "irnCanCorrect", "irnCorrection"}}
     if isinstance(result.get("approval"), dict):
         result["approval"] = {key: item for key, item in result["approval"].items() if key != "reason"}
     return result

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { ImmOrderIRNSchema } from "../order-irn";
 
 export const listInventoryExpiryQueryProductTypeDefault = `all`;
 export const refreshInventoryExpiryQueryProductTypeDefault = `all`;
@@ -12163,17 +12164,8 @@ export const ListImmunotherapyOrdersResponse = zod.object({
         .union([zod.number().int(), zod.null()])
         .optional(),
       id: zod.string().uuid(),
-      irn: zod
-        .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
-          zod.null(),
-        ])
-        .optional(),
+      irn: ImmOrderIRNSchema.nullable().optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(listImmunotherapyOrdersResponseItemsItemIrnCanRecordDefault),
@@ -12426,17 +12418,8 @@ export const CreateImmunotherapyOrderResponse = zod.object({
   historicalPricingBasis: zod.union([zod.string(), zod.null()]).optional(),
   historicalTotalMinor: zod.union([zod.number().int(), zod.null()]).optional(),
   id: zod.string().uuid(),
-  irn: zod
-    .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
-      zod.null(),
-    ])
-    .optional(),
+  irn: ImmOrderIRNSchema.nullable().optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(createImmunotherapyOrderResponseIrnCanRecordDefault),
@@ -12850,17 +12833,8 @@ export const ExportImmunotherapyOrdersResponse = zod.object({
         .union([zod.number().int(), zod.null()])
         .optional(),
       id: zod.string().uuid(),
-      irn: zod
-        .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
-          zod.null(),
-        ])
-        .optional(),
+      irn: ImmOrderIRNSchema.nullable().optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(exportImmunotherapyOrdersResponseItemsItemIrnCanRecordDefault),
@@ -13164,17 +13138,8 @@ export const CommitImmunotherapyImportResponse = zod.object({
         .union([zod.number().int(), zod.null()])
         .optional(),
       id: zod.string().uuid(),
-      irn: zod
-        .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
-          zod.null(),
-        ])
-        .optional(),
+      irn: ImmOrderIRNSchema.nullable().optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(
@@ -13966,17 +13931,8 @@ export const GetImmunotherapyOrderResponse = zod.object({
   historicalPricingBasis: zod.union([zod.string(), zod.null()]).optional(),
   historicalTotalMinor: zod.union([zod.number().int(), zod.null()]).optional(),
   id: zod.string().uuid(),
-  irn: zod
-    .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
-      zod.null(),
-    ])
-    .optional(),
+  irn: ImmOrderIRNSchema.nullable().optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(getImmunotherapyOrderResponseIrnCanRecordDefault),
@@ -14089,17 +14045,8 @@ export const ApproveImmunotherapyOrderResponse = zod.object({
   historicalPricingBasis: zod.union([zod.string(), zod.null()]).optional(),
   historicalTotalMinor: zod.union([zod.number().int(), zod.null()]).optional(),
   id: zod.string().uuid(),
-  irn: zod
-    .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
-      zod.null(),
-    ])
-    .optional(),
+  irn: ImmOrderIRNSchema.nullable().optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(approveImmunotherapyOrderResponseIrnCanRecordDefault),
@@ -14344,17 +14291,8 @@ export const EditImmunotherapyOrderResponse = zod.object({
   historicalPricingBasis: zod.union([zod.string(), zod.null()]).optional(),
   historicalTotalMinor: zod.union([zod.number().int(), zod.null()]).optional(),
   id: zod.string().uuid(),
-  irn: zod
-    .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
-      zod.null(),
-    ])
-    .optional(),
+  irn: ImmOrderIRNSchema.nullable().optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(editImmunotherapyOrderResponseIrnCanRecordDefault),
@@ -14454,17 +14392,8 @@ export const RejectImmunotherapyOrderResponse = zod.object({
   historicalPricingBasis: zod.union([zod.string(), zod.null()]).optional(),
   historicalTotalMinor: zod.union([zod.number().int(), zod.null()]).optional(),
   id: zod.string().uuid(),
-  irn: zod
-    .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
-      zod.null(),
-    ])
-    .optional(),
+  irn: ImmOrderIRNSchema.nullable().optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(rejectImmunotherapyOrderResponseIrnCanRecordDefault),
@@ -14571,17 +14500,8 @@ export const ResubmitImmunotherapyOrderResponse = zod.object({
   historicalPricingBasis: zod.union([zod.string(), zod.null()]).optional(),
   historicalTotalMinor: zod.union([zod.number().int(), zod.null()]).optional(),
   id: zod.string().uuid(),
-  irn: zod
-    .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
-      zod.null(),
-    ])
-    .optional(),
+  irn: ImmOrderIRNSchema.nullable().optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(resubmitImmunotherapyOrderResponseIrnCanRecordDefault),
@@ -55025,17 +54945,8 @@ export const RecordImmunotherapyIRNResponse = zod.object({
   historicalPricingBasis: zod.union([zod.string(), zod.null()]).optional(),
   historicalTotalMinor: zod.union([zod.number().int(), zod.null()]).optional(),
   id: zod.string().uuid(),
-  irn: zod
-    .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
-      zod.null(),
-    ])
-    .optional(),
+  irn: ImmOrderIRNSchema.nullable().optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(recordImmunotherapyIRNResponseIrnCanRecordDefault),

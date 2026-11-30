@@ -30,9 +30,13 @@ def eligible(row, saved):
     return status(row.status) in stages and status(saved.get("status")) == status(row.status)
 
 
-def projection(row, saved):
+def projection(row, saved, *, kind=None):
     # Internal projection only. Authorization is re-evaluated before transport.
-    return {"irnCanRecord": eligible(row, saved) and "irn" not in saved}
+    result = {"irnCanRecord": eligible(row, saved) and "irn" not in saved}
+    if kind == "immunotherapy":
+        from app.services.immunotherapy_irn import can_correct
+        result["irnCanCorrect"] = can_correct(row, saved)
+    return result
 
 
 def expose(actor, kind, value):
@@ -42,12 +46,20 @@ def expose(actor, kind, value):
     if not isinstance(value, dict):
         return value
     result = {key: expose(actor, kind, child) for key, child in value.items()
-              if key not in {"irn", "irnCanRecord"}}
+              if key not in {"irn", "irnCanRecord", "irnCanCorrect", "irnCorrection"}}
     if {"id", "number", "version", "status"}.issubset(value) and permitted(actor, kind):
         result["irnCanRecord"] = value.get("irnCanRecord", False)
         if value.get("irn"):
             result["irn"] = {key: value["irn"][key]
                              for key in ("number", "recordedAt", "recordedBy", "recordVersion")}
+        if kind == "immunotherapy":
+            result["irnCanCorrect"] = value.get("irnCanCorrect", False)
+            if result.get("irn"):
+                for key in ("correctedAt", "correctedBy", "correctionVersion"):
+                    if key in value["irn"]:
+                        result["irn"][key] = value["irn"][key]
+            if value.get("irnCorrection"):
+                result["irnCorrection"] = value["irnCorrection"]
     return result
 
 

@@ -8801,6 +8801,48 @@
         "title": "ImmPreviousOrderSource",
         "type": "object"
       },
+      "ImmIRNCorrectionInput": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_version", "idempotencyKey", "number"],
+        "properties": {
+          "expected_version": {"type": "integer", "minimum": 1},
+          "idempotencyKey": {"type": "string", "format": "uuid"},
+          "number": {"type": "string", "minLength": 1, "maxLength": 256}
+        },
+        "description": "Immunotherapy-only correction. Same required trimmed plain-text validation as initial recording; clearing is forbidden."
+      },
+      "ImmOrderIRN": {
+        "allOf": [
+          {"$ref": "#/components/schemas/OrderIRN"},
+          {"type": "object", "properties": {
+            "correctedAt": {"type": ["string", "null"]},
+            "correctedBy": {"type": ["string", "null"], "format": "uuid"},
+            "correctionVersion": {"type": ["integer", "null"]}
+          }}
+        ],
+        "description": "recordedAt/recordedBy/recordVersion always describe the initial recording. Correction attribution describes the current number; prior numbers stay encrypted and are not transported."
+      },
+      "ImmIRNCorrectionReceipt": {
+        "type": "object",
+        "required": ["operationId", "number", "correctedAt", "correctedBy", "correctionVersion"],
+        "properties": {
+          "operationId": {"type": "string", "format": "uuid"},
+          "number": {"type": "string"},
+          "correctedAt": {"type": "string"},
+          "correctedBy": {"type": "string", "format": "uuid"},
+          "correctionVersion": {"type": "integer"}
+        }
+      },
+      "ImmIRNCorrectionRecord": {
+        "allOf": [
+          {"$ref": "#/components/schemas/ImmRecord"},
+          {"type": "object", "required": ["irnCorrection"], "properties": {
+            "irnCorrection": {"$ref": "#/components/schemas/ImmIRNCorrectionReceipt"}
+          }}
+        ],
+        "description": "Current authorized saved order plus immutable receipt of this exact operation, including when recovered after a later correction or shipment."
+      },
       "ImmRecord": {
         "properties": {
           "approval": {
@@ -8935,7 +8977,7 @@
           "irn": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/OrderIRN"
+                "$ref": "#/components/schemas/ImmOrderIRN"
               },
               {
                 "type": "null"
@@ -8946,6 +8988,11 @@
             "default": false,
             "title": "Irncanrecord",
             "type": "boolean"
+          },
+          "irnCanCorrect": {
+            "default": false,
+            "type": "boolean",
+            "description": "Server-derived, permission-filtered Immunotherapy-only never-shipped correction capability. Missing or contradictory lifecycle evidence denies correction."
           },
           "materialConsumption": {
             "anyOf": [
@@ -182544,6 +182591,42 @@
         "tags": [
           "mr-sales-achievement"
         ]
+      }
+    },
+    "/v1/admin/immunotherapy-orders/{record_id}/irn/correct": {
+      "post": {
+        "operationId": "correctImmunotherapyIRN",
+        "summary": "Correct Immunotherapy IRN before any shipment",
+        "description": "Existing staff Edit/approval authority only; never MR. Revalidates current approval, exact version, current lifecycle and retained shipment/audit evidence under shared policy/identity/order locks. Rejects clearing, unchanged values and stale/ineligible corrections. Actor/payload-bound exact retries return the original receipt without duplicate writes. No invoice, financial, stock or notification effects.",
+        "tags": ["immunotherapy"],
+        "security": [{"HTTPBearer": []}],
+        "parameters": [{
+          "in": "path", "name": "record_id", "required": true,
+          "schema": {"type": "string", "format": "uuid"}
+        }],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ImmIRNCorrectionInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Current saved order and immutable original correction receipt",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ImmIRNCorrectionRecord"}}}
+          },
+          "403": {
+            "description": "Existing approval authority required",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}
+          },
+          "409": {
+            "description": "Stale, unchanged, ineligible or mismatched retry. X-Immunotherapy-Outcome: rejected is present only after a durable rejection tombstone commits.",
+            "headers": {"X-Immunotherapy-Outcome": {"schema": {"type": "string", "enum": ["rejected"]}}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}
+          },
+          "422": {
+            "description": "Required nonempty plain-text input is invalid",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}
+          }
+        }
       }
     },
     "/v1/admin/immunotherapy-orders/{record_id}/irn": {

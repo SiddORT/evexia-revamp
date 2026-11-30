@@ -51,7 +51,12 @@ export default function ImmunotherapyOrders() {
   const rows = result.items;
   const filters = { search, status: status === 'All' ? '' : status, from_date: from, to_date: to };
   const resetPage = () => { setPage(1); setCursors([null]); setSelected(new Set()); setKnown({}); };
-  const irn = useOrderIRN('immunotherapy', request, () => { resetPage(); setRevision((n) => n + 1); });
+  const irn = useOrderIRN('immunotherapy', request, (saved) => {
+    // Reopening a row before the finite-page refresh finishes must not reuse
+    // its preceding IRN. The mounted dialog keeps its own draft independently.
+    setResult((current) => ({ ...current, items: current.items.map((order) => order.id === saved.id ? saved : order) }));
+    resetPage(); setRevision((n) => n + 1);
+  });
   useOrderListFreshness('immunotherapy', () => { resetPage(); setRevision((n) => n + 1); });
   useEffect(() => {
     const controller = new AbortController();

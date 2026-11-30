@@ -1,0 +1,138 @@
+"""Narrow, version-bound corrections; no ordinary order or fulfillment writes."""
+import uuid
+from datetime import datetime
+from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.orm import object_session
+from app.core.security import utcnow
+from app.db.models import AuditEvent
+from app.schemas.order_irn import ImmOrderIRN, ImmIRNCorrectionReceipt, OrderIRNInput
+from app.services import immunotherapy as source
+from app.services.order_irn import eligible, permitted
+
+
+def can_correct(row, saved):
+    """Positive modern approval evidence; never infer never-shipped from status."""
+    if (not eligible(row, saved) or row.status != "In process"
+            or saved.get("status") != "In process" or saved.get("reviewDecision") != "Approved"
+            or any(key in saved for key in ("shipment", "shipmentHistory", "finishedPreparation", "finishedReturn"))):
+        # Even null/malformed retained shipment fields require manual review.
+        return False
+    try:
+        irn = ImmOrderIRN.model_validate(saved["irn"])
+        if (OrderIRNInput.plain_number(irn.number) != irn.number or len(irn.number) > 256
+                or type(saved["irn"]["recordVersion"]) is not int
+                or not 1 <= irn.recordVersion <= row.version
+                or datetime.fromisoformat(irn.recordedAt.replace("Z", "+00:00")).tzinfo is None):
+            return False
+        corrections = saved["irn"].get("corrections", [])
+        if not isinstance(corrections, list):
+            return False
+        version = irn.recordVersion
+        for index, entry in enumerate(corrections):
+            correction = ImmIRNCorrectionReceipt.model_validate(entry)
+            OrderIRNInput.plain_number(entry["previousNumber"])
+            OrderIRNInput.plain_number(correction.number)
+            if (not version < correction.correctionVersion <= row.version
+                    or entry["previousVersion"] != correction.correctionVersion - 1
+                    or correction.number == entry["previousNumber"]
+                    or datetime.fromisoformat(correction.correctedAt.replace("Z", "+00:00")).tzinfo is None
+                    or (index and entry["previousNumber"] != corrections[index - 1]["number"])):
+                return False
+            version = correction.correctionVersion
+        if corrections:
+            last_correction = corrections[-1]
+            if (last_correction["number"] != irn.number
+                    or any(saved["irn"].get(key) != last_correction[key]
+                           for key in ("correctedAt", "correctedBy", "correctionVersion"))):
+                return False
+        elif any(saved["irn"].get(key) is not None for key in ("correctedAt", "correctedBy", "correctionVersion")):
+            return False
+        history = saved["reviewHistory"]
+        if not isinstance(history, list) or not history:
+            return False
+        prior_version = 0
+        for entry in history:
+            if (entry["decision"] not in {"approve", "reject", "resubmit"}
+                    or type(entry["version"]) is not int or not prior_version < entry["version"] <= row.version):
+                return False
+            uuid.UUID(entry["actor"])
+            if datetime.fromisoformat(entry["at"].replace("Z", "+00:00")).tzinfo is None:
+                return False
+            prior_version = entry["version"]
+        last = history[-1]
+        approval = saved["approval"]
+        if (last["decision"] != "approve" or last["actor"] != approval["approvedBy"]
+                or last["at"] != approval["approvedAt"] or last["version"] > irn.recordVersion):
+            return False
+        uuid.UUID(last["actor"])
+        if datetime.fromisoformat(last["at"].replace("Z", "+00:00")).tzinfo is None:
+            return False
+    except (KeyError, TypeError, ValueError, AttributeError, ValidationError):
+        return False
+    db = object_session(row)
+    if db is None:
+        return False
+    # Retained server audit evidence independently vetoes correction, even if an
+    # inconsistent historical snapshot has lost its shipment fields.
+    shipped = db.scalar(select(AuditEvent.id).where(
+        AuditEvent.resource_id == row.id,
+        AuditEvent.resource_type.in_(("it_order", "immunotherapy_order")),
+        AuditEvent.action.in_(("shipment_ship", "shipment_delivery", "shipment_return")),
+        AuditEvent.outcome == "success").limit(1))
+    return shipped is None
+
+
+def correct(db, actor, identity, body):
+    from app.schemas.immunotherapy import ImmIRNCorrectionRecord
+
+    def work(current, keys):
+        if not permitted(current, "immunotherapy"):
+            raise source.ImmError("Order approval access is required.", 403, "access_denied")
+
+        def write():
+            row = source.find(db, identity)  # Same order lock as shipments.
+            saved = source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+            if row.version != body.expected_version:
+                raise source.ImmError("The saved order changed. Refresh before correcting its IRN.",
+                                      409, "order_irn_stale")
+            if not can_correct(row, saved):
+                raise source.ImmError("Only an approved order with verified never-shipped history accepts an IRN correction.",
+                                      409, "order_irn_ineligible")
+            previous = saved["irn"]
+            if previous["number"] == body.number:
+                raise source.ImmError("The IRN is unchanged. Cancel or enter a corrected value.",
+                                      409, "order_irn_unchanged")
+            now = utcnow()
+            receipt = dict(operationId=str(body.idempotencyKey), number=body.number,
+                           correctedBy=str(current.user.id), correctedAt=now.isoformat(),
+                           correctionVersion=row.version + 1)
+            # Entire preceding authority, including earlier corrections, remains
+            # encrypted. Do not put old/new text in ordinary audit metadata.
+            saved["irn"] = {
+                **previous, "number": body.number,
+                **{key: receipt[key] for key in ("correctedBy", "correctedAt", "correctionVersion")},
+                "corrections": [*previous.get("corrections", []), {
+                    **receipt, "previousNumber": previous["number"],
+                    "previousVersion": row.version,
+                }],
+            }
+            row.version += 1
+            row.updated_by, row.updated_at = current.user.id, now
+            row.snapshot_ciphertext = source.seal(keys, "orders", row.id, saved)
+            db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
+                action="immunotherapy_irn_corrected", resource_type="immunotherapy_order",
+                resource_id=row.id, outcome="success",
+                request_id=db.info.get("request_id"), created_at=now))
+            db.flush()
+            return {**source.project(keys, row), "irnCorrection": receipt}
+
+        # Recover the ORIGINAL correction receipt with the CURRENT saved order.
+        # Later corrections/shipping cannot trap an exact retry as ambiguous or
+        # make it overwrite subsequent work. Rejections commit a retry tombstone.
+        return source.idempotent(db, current, keys, body.idempotencyKey,
+            dict(operation="correct_irn", id=str(identity), body=body.model_dump(mode="json")),
+            write, terminal_rejections=True,
+            replay=lambda original, latest: {**latest, "irnCorrection": original["irnCorrection"]})
+
+    return source.transaction(db, actor, work, action="edit", response_model=ImmIRNCorrectionRecord)

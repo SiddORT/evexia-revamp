@@ -126,13 +126,14 @@ class ImmImport(Strict):
     confirmUpdates: bool = False
 
 
-from app.schemas.order_irn import OrderIRN
+from app.schemas.order_irn import ImmOrderIRN, ImmIRNCorrectionReceipt
 
 
 class ImmRecord(BaseModel):
     finishedSelections: list[dict] = Field(default_factory=list)
-    irn: OrderIRN | None = None
+    irn: ImmOrderIRN | None = None
     irnCanRecord: bool = False
+    irnCanCorrect: bool = False
     pricingPolicy: str | None = None
     pricingEvidence: dict | None = None
     materialConsumption: dict | None = None
@@ -172,6 +173,10 @@ class ImmRecord(BaseModel):
     audit: dict | None = None
     poNumber: str | None = None
     reviewDecision: Literal["Approved", "Rejected"] | None = None
+
+
+class ImmIRNCorrectionRecord(ImmRecord):
+    irnCorrection: ImmIRNCorrectionReceipt
 
 
 class ImmPage(BaseModel):

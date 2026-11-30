@@ -1,4 +1,5 @@
 export * from "./generated/api";
+export * from "./irn-correction";
 export * as DoctorAccessApi from "./doctor-access-generated/access";
 export * as DoctorAccessTypes from "./doctor-access-generated/access.schemas";
 export * from "./generated/api.schemas";

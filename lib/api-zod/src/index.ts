@@ -132,6 +132,8 @@ export * from "./generated/types/combinationStatusResult";
 export * from "./generated/types/combinationStatusHistory";
 export * from "./generated/types/orderIRN";
 export * from "./generated/types/orderIRNInput";
+export * from "./order-irn";
+export * from "./irn-correction";
 export * as extractBulkSchemas from "./extract-bulk-generated/bulk";
 export * as mrEmailSchemas from "./mr-email-generated/email";
 export * as pricingControlsSchemas from "./pricing-controls-generated/controls";

@@ -113,7 +113,7 @@ def project(keys, row):
     value = {**public_snapshot(saved), "status": status(row.status)}
     from app.services.order_irn import projection
     # Check the original saved state before lifecycle read compatibility.
-    value.update(projection(row, saved))
+    value.update(projection(row, saved, kind="immunotherapy"))
     return {**value, "mrEditable": editable("immunotherapy", value), "decisionEligibility": eligibility("immunotherapy", value),
             "orderBatchNo": (value.get("orderBatch") or {}).get("number"),
             "audit": audit_metadata(row),
@@ -395,7 +395,7 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
     return project(keys, row)
 
 
-def idempotent(db, actor, keys, key, payload, work, *, terminal_rejections=False):
+def idempotent(db, actor, keys, key, payload, work, *, terminal_rejections=False, replay=None):
     db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": key.int % (2**63 - 1)})
     prior = db.get(Retry, key)
     if prior:
@@ -408,6 +408,7 @@ def idempotent(db, actor, keys, key, payload, work, *, terminal_rejections=False
         if saved.get("failure"):
             return RejectedMutation(saved["failure"])
         result = saved["result"]
+        original = result
         # Recover the same mutation without replaying it or returning a stale
         # Confirmed snapshot after an administrator has reviewed the order.
         current = [project(keys, find(db, uuid.UUID(order["id"])))
@@ -416,6 +417,8 @@ def idempotent(db, actor, keys, key, payload, work, *, terminal_rejections=False
             result = {**result, "orders": current}
         else:
             result = current[0]
+        if replay:
+            result = replay(original, result)
         return result
     if terminal_rejections:
         try:

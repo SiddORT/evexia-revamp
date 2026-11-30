@@ -3830,6 +3830,31 @@ export interface OrderIRN {
   recordedBy: string;
 }
 
+/** Immunotherapy-only correction attribution; initial recording stays immutable. */
+export interface ImmOrderIRN extends OrderIRN {
+  correctedAt?: string | null;
+  correctedBy?: string | null;
+  correctionVersion?: number | null;
+}
+
+export interface ImmIRNCorrectionReceipt {
+  operationId: string;
+  number: string;
+  correctedAt: string;
+  correctedBy: string;
+  correctionVersion: number;
+}
+
+export interface ImmIRNCorrectionInput {
+  expected_version: number;
+  idempotencyKey: string;
+  number: string;
+}
+
+export interface ImmIRNCorrectionRecord extends ImmRecord {
+  irnCorrection: ImmIRNCorrectionReceipt;
+}
+
 export type ImmRecordPricingBasis =
   (typeof ImmRecordPricingBasis)[keyof typeof ImmRecordPricingBasis];
 
@@ -3904,8 +3929,9 @@ export interface ImmRecord {
   historicalPricingBasis?: string | null;
   historicalTotalMinor?: number | null;
   id: string;
-  irn?: OrderIRN | null;
+  irn?: ImmOrderIRN | null;
   irnCanRecord?: boolean;
+  irnCanCorrect?: boolean;
   materialConsumption?: ImmRecordMaterialConsumption;
   mr: ImmRecordMr;
   mrEditable?: boolean;

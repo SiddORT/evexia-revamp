@@ -28,3 +28,22 @@ class OrderIRN(BaseModel):
     recordedAt: str
     recordedBy: uuid.UUID
     recordVersion: int
+
+
+class ImmIRNCorrectionInput(OrderIRNInput):
+    """Immunotherapy-only exception; the initial-record endpoint stays record-once."""
+
+
+class ImmOrderIRN(OrderIRN):
+    # Initial recording attribution is immutable, even when the number changes.
+    correctedAt: str | None = None
+    correctedBy: uuid.UUID | None = None
+    correctionVersion: int | None = None
+
+
+class ImmIRNCorrectionReceipt(BaseModel):
+    operationId: uuid.UUID
+    number: str
+    correctedAt: str
+    correctedBy: uuid.UUID
+    correctionVersion: int

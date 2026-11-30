@@ -89,8 +89,9 @@ const RESOURCE_NAMES = Object.freeze({
   'spt-orders': 'spt', 'kits-orders': 'kits', 'lupin-orders': 'lupin',
 });
 export const workflowAllowed = (user, resource, path = '', { body, method, file, params = {} } = {}) => {
-  if (['immunotherapy-orders', 'spt-orders', 'kits-orders', 'lupin-orders'].includes(resource)
-      && /^\/[0-9a-f-]{36}\/irn$/i.test(path)) {
+  if ((['immunotherapy-orders', 'spt-orders', 'kits-orders', 'lupin-orders'].includes(resource)
+      && /^\/[0-9a-f-]{36}\/irn$/i.test(path))
+      || (resource === 'immunotherapy-orders' && /^\/[0-9a-f-]{36}\/irn\/correct$/i.test(path))) {
     return body !== undefined && file === undefined && (method === undefined || method === 'POST')
       && (['kits-orders', 'lupin-orders'].includes(resource) ? isSuperAdminIdentity(user)
         : isSuperAdminIdentity(user) || (isStaffIdentity(user) && hasCapability(user, RESOURCE_NAMES[resource], 'edit')));

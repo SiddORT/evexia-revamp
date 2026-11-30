@@ -23,7 +23,7 @@ import type { ImmRecordRejection } from "./immRecordRejection";
 import type { ImmRecordReviewDecision } from "./immRecordReviewDecision";
 import type { ImmRecordReviewHistoryItem } from "./immRecordReviewHistoryItem";
 import type { ImmRecordStatus } from "./immRecordStatus";
-import type { OrderIRN } from "./orderIRN";
+import type { ImmOrderIRN } from "./immOrderIRN";
 
 export interface ImmRecord {
   approval?: ImmRecordApproval;
@@ -42,8 +42,9 @@ export interface ImmRecord {
   historicalPricingBasis?: string | null;
   historicalTotalMinor?: number | null;
   id: string;
-  irn?: OrderIRN | null;
+  irn?: ImmOrderIRN | null;
   irnCanRecord?: boolean;
+  irnCanCorrect?: boolean;
   materialConsumption?: ImmRecordMaterialConsumption;
   mr: ImmRecordMr;
   mrEditable?: boolean;

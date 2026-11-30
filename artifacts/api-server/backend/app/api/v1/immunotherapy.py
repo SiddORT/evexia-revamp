@@ -27,7 +27,8 @@ from app.services import patients as patient_service
 from app.schemas.order_approval import OrderApproval, OrderRejection
 from app.schemas.immunotherapy_approval import ImmBatchApproval
 from app.schemas.immunotherapy import ImmBatchReview
-from app.schemas.order_irn import OrderIRNInput
+from app.schemas.order_irn import OrderIRNInput, ImmIRNCorrectionInput
+from app.schemas.immunotherapy import ImmIRNCorrectionRecord
 from app.services.order_irn import record as record_order_irn
 from app.services.order_approval import approve as approve_order, resubmit as resubmit_order
 
@@ -35,7 +36,7 @@ router = APIRouter(prefix="/admin/immunotherapy-orders", tags=["immunotherapy"],
     dependencies=[Depends(operation_router("immunotherapy", {
         "listing": None, "detail": None, "references": None, "next_dosage": None, "finished_matches": None, "export": "export",
         "review": "import", "commit": "import", "create": "add", "edit": "edit",
-        "approve": "edit", "batch_review": "edit", "reject": "edit", "resubmit": "edit", "record_irn": "edit",
+        "approve": "edit", "batch_review": "edit", "reject": "edit", "resubmit": "edit", "record_irn": "edit", "correct_irn": "edit",
         "policy": "upload_attachment", "prescription": "upload_attachment",
     }, allow_mr=True))])
 MULTIPART = {
@@ -78,6 +79,14 @@ def eligibility(body: ImmEligibilityInput, actor=Depends(current_identity), db: 
 @router.post("/{record_id}/irn", response_model=ImmRecord, response_model_exclude_unset=True, operation_id="recordImmunotherapyIRN")
 def record_irn(record_id: uuid.UUID, body: OrderIRNInput, actor=Depends(current_identity), db: Session = Depends(get_db)):
     return record_order_irn(db, actor, record_id, body, "immunotherapy")
+
+
+@router.post("/{record_id}/irn/correct", response_model=ImmIRNCorrectionRecord,
+             response_model_exclude_unset=True, operation_id="correctImmunotherapyIRN")
+def correct_irn(record_id: uuid.UUID, body: ImmIRNCorrectionInput,
+                actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_irn import correct
+    return correct(db, actor, record_id, body)
 
 
 @router.post("/{record_id}/approve", response_model=ImmRecord, operation_id="approveImmunotherapyOrder")
