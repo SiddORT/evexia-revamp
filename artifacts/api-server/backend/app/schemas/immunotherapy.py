@@ -244,6 +244,7 @@ class ImmBatchAllocation(Strict):
     batchNo: str | None
     expiryDate: date
     fallback: bool
+    inHouseDiluted: Literal[True] | None = None
 
 
 class ImmBatchWarning(Strict):

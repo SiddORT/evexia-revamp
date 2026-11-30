@@ -40973,6 +40973,19 @@
             "title": "Fallback",
             "type": "boolean"
           },
+          "inHouseDiluted": {
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Inhousediluted"
+          },
           "locationId": {
             "format": "uuid",
             "title": "Locationid",

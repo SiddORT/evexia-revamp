@@ -9,6 +9,7 @@ export interface ImmBatchAllocation {
   batchNo: string | null;
   expiryDate: string;
   fallback: boolean;
+  inHouseDiluted?: true | null;
   locationId: string;
   locationName: string;
   lotId: string;

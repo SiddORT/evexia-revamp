@@ -26,6 +26,23 @@ def cutoff_date(day):
     return day.replace(year=year, month=month, day=min(day.day, calendar.monthrange(year, month)[1]))
 
 
+def in_house_diluted(lot, meta):
+    """Positive origin evidence only; ordinary transfers retain the same lot.
+
+    Use the original reserve conversion linkage and sealed lot metadata, not
+    the latest movement's dilutionFactor (cleared for unchanged transfers).
+    Missing historical evidence is unknown, never a negative classification.
+    """
+    if (lot.reserve_movement_id and lot.product_id
+            and meta.get("source") == "in_house_dilution"
+            and meta.get("sourceMovementId") == str(lot.reserve_movement_id)
+            and meta.get("destinationLotId") == str(lot.id)
+            and meta.get("productId") == str(lot.product_id)
+            and meta.get("dilutionFactor") in (2, 5, 10)):
+        return True
+    return None
+
+
 def plan(db, row, snapshot):
     """Caller holds order + shared inventory lock. No postings or reservations."""
     day = today()
@@ -96,7 +113,8 @@ def plan(db, row, snapshot):
             amount = min(remaining, inventory.quantity(balance.quantity))
             allocation = dict(materialId=str(identity), name=materials[identity], lotId=str(lot.id),
                               locationId=str(location.id), locationName=location.name, quantityMl=inventory.q(amount),
-                              batchNo=meta.get("batchNo"), expiryDate=meta["expiryDate"], fallback=fallback)
+                              batchNo=meta.get("batchNo"), expiryDate=meta["expiryDate"], fallback=fallback,
+                              inHouseDiluted=in_house_diluted(lot, meta))
             view["allocations"].append(allocation)
             postings.append((lot, location, amount, allocation))
             remaining -= amount

@@ -3967,12 +3967,20 @@ export const ReviewImmunotherapyBatchesQueryParams = zod.object({
   expected_version: zod.coerce.number().int().min(1),
 });
 
+export const reviewImmunotherapyBatchesResponseAllocationsItemInHouseDilutedDefault =
+  null;
+
 export const ReviewImmunotherapyBatchesResponse = zod.object({
   allocations: zod.array(
     zod.object({
       batchNo: zod.union([zod.string(), zod.null()]),
       expiryDate: zod.coerce.date(),
       fallback: zod.boolean(),
+      inHouseDiluted: zod
+        .union([zod.literal(true), zod.null()])
+        .default(
+          reviewImmunotherapyBatchesResponseAllocationsItemInHouseDilutedDefault,
+        ),
       locationId: zod.string().uuid(),
       locationName: zod.string(),
       lotId: zod.string().uuid(),

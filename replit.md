@@ -1,3 +1,24 @@
+# Compact Immunotherapy batch review — source only
+
+The saved Admin approval area opens its supplying-batch review in the existing
+dialog. Review requests and account/order/version-bound approval evidence stay
+mounted independently of dialog visibility; explicit Refresh still invalidates
+the evidence. The same six-calendar-month allocation policy, token recheck,
+uncertain-decision recovery and returned finished-bottle review remain in place.
+
+An “In-house diluted” badge is positive-only evidence from the original
+reserve-linked inventory lot and its sealed conversion metadata. Unchanged
+transfers retain that lot; their cleared movement dilution factor is not an
+origin classification. Unknown/older provenance has no negative label.
+New actual consumption retains the reviewed origin fact; saved history is not
+enriched or rewritten.
+
+Source/diff inspection and narrowly scoped offline client generation only.
+No tests, builds, typechecks, regression/release/completion-validation wrappers,
+runtime/API/browser probes, previews, workflow/service actions, migrations,
+activation, deployment or startup/post-merge automation were run.
+Runtime appearance, focus behavior and operational correctness are unverified.
+
 # Returned IT finished inventory — prepared source only
 
 Inventory → Finished Floor tracks separate physical returned IT bottles;
