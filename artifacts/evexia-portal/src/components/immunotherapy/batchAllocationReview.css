@@ -1,0 +1,9 @@
+.imm-batch-review { min-width: 0; margin-block: 1rem; }
+.imm-batch-review__scroll { max-width: 100%; overflow-x: auto; }
+.imm-batch-review__scroll:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.imm-batch-review__table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.imm-batch-review__table caption { text-align: left; padding-block: .5rem; }
+.imm-batch-review__table th,
+.imm-batch-review__table td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid var(--admin-border, #d1d5db); overflow-wrap: anywhere; }
+.imm-batch-review__table th { font-weight: 600; }
+.imm-batch-review__warning { border: 1px solid currentColor; border-inline-start-width: 4px; padding: .75rem; margin-block: .75rem; }

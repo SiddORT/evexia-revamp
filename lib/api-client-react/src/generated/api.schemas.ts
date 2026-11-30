@@ -5,6 +5,81 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
+export interface ImmBatchAllocation {
+  batchNo: string | null;
+  expiryDate: string;
+  fallback: boolean;
+  locationId: string;
+  locationName: string;
+  lotId: string;
+  materialId: string;
+  name: string;
+  quantityMl: string;
+}
+
+export interface ImmBatchApproval {
+  batchReviewToken?: string | null;
+  /** @minimum 1 */
+  expected_version: number;
+  financialReviewToken?: string | null;
+  idempotencyKey: string;
+  reason?: string | null;
+}
+
+export interface ImmBatchMaterial {
+  fallbackMl: string;
+  materialId: string;
+  name: string;
+  quantityMl: string;
+  shortageMl: string;
+}
+
+export type ImmBatchReviewState =
+  (typeof ImmBatchReviewState)[keyof typeof ImmBatchReviewState];
+
+export const ImmBatchReviewState = {
+  ready: "ready",
+  insufficient: "insufficient",
+  not_applicable: "not_applicable",
+} as const;
+
+export interface ImmBatchShortage {
+  materialId: string;
+  message: string;
+  name: string;
+  quantityMl: string;
+}
+
+export interface ImmBatchWarning {
+  fallbackMl: string;
+  materialId: string;
+  message: string;
+  name: string;
+}
+
+export interface ImmBatchReview {
+  allocations: ImmBatchAllocation[];
+  businessDate: string;
+  cutoffDate: string;
+  materials: ImmBatchMaterial[];
+  message: string;
+  orderId: string;
+  policy: "it_longer_life_six_calendar_months_v1";
+  shortages: ImmBatchShortage[];
+  state: ImmBatchReviewState;
+  timezone: "Asia/Kolkata";
+  token: string;
+  version: number;
+  warnings: ImmBatchWarning[];
+}
+
+export type ReviewImmunotherapyBatchesParams = {
+  /**
+   * @minimum 1
+   */
+  expected_version: number;
+};
+
 export interface AchievementHistoryQuarter {
   returns: string | null;
   sales: string | null;

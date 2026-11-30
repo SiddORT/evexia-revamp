@@ -40879,6 +40879,319 @@
         ],
         "title": "AdminDashboardTypeCount",
         "type": "object"
+      },
+      "ImmBatchAllocation": {
+        "additionalProperties": false,
+        "properties": {
+          "batchNo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batchno"
+          },
+          "expiryDate": {
+            "format": "date",
+            "title": "Expirydate",
+            "type": "string"
+          },
+          "fallback": {
+            "title": "Fallback",
+            "type": "boolean"
+          },
+          "locationId": {
+            "format": "uuid",
+            "title": "Locationid",
+            "type": "string"
+          },
+          "locationName": {
+            "title": "Locationname",
+            "type": "string"
+          },
+          "lotId": {
+            "format": "uuid",
+            "title": "Lotid",
+            "type": "string"
+          },
+          "materialId": {
+            "format": "uuid",
+            "title": "Materialid",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantityMl": {
+            "title": "Quantityml",
+            "type": "string"
+          }
+        },
+        "required": [
+          "materialId",
+          "name",
+          "lotId",
+          "locationId",
+          "locationName",
+          "quantityMl",
+          "batchNo",
+          "expiryDate",
+          "fallback"
+        ],
+        "title": "ImmBatchAllocation",
+        "type": "object"
+      },
+      "ImmBatchApproval": {
+        "additionalProperties": false,
+        "properties": {
+          "batchReviewToken": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batchreviewtoken"
+          },
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "financialReviewToken": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Financialreviewtoken"
+          },
+          "idempotencyKey": {
+            "format": "uuid",
+            "title": "Idempotencykey",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "expected_version",
+          "idempotencyKey"
+        ],
+        "title": "ImmBatchApproval",
+        "type": "object"
+      },
+      "ImmBatchMaterial": {
+        "additionalProperties": false,
+        "properties": {
+          "fallbackMl": {
+            "title": "Fallbackml",
+            "type": "string"
+          },
+          "materialId": {
+            "format": "uuid",
+            "title": "Materialid",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantityMl": {
+            "title": "Quantityml",
+            "type": "string"
+          },
+          "shortageMl": {
+            "title": "Shortageml",
+            "type": "string"
+          }
+        },
+        "required": [
+          "materialId",
+          "name",
+          "quantityMl",
+          "fallbackMl",
+          "shortageMl"
+        ],
+        "title": "ImmBatchMaterial",
+        "type": "object"
+      },
+      "ImmBatchReview": {
+        "additionalProperties": false,
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/ImmBatchAllocation"
+            },
+            "title": "Allocations",
+            "type": "array"
+          },
+          "businessDate": {
+            "format": "date",
+            "title": "Businessdate",
+            "type": "string"
+          },
+          "cutoffDate": {
+            "format": "date",
+            "title": "Cutoffdate",
+            "type": "string"
+          },
+          "materials": {
+            "items": {
+              "$ref": "#/components/schemas/ImmBatchMaterial"
+            },
+            "title": "Materials",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "orderId": {
+            "format": "uuid",
+            "title": "Orderid",
+            "type": "string"
+          },
+          "policy": {
+            "const": "it_longer_life_six_calendar_months_v1",
+            "title": "Policy",
+            "type": "string"
+          },
+          "shortages": {
+            "items": {
+              "$ref": "#/components/schemas/ImmBatchShortage"
+            },
+            "title": "Shortages",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "insufficient",
+              "not_applicable"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "timezone": {
+            "const": "Asia/Kolkata",
+            "title": "Timezone",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ImmBatchWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "policy",
+          "businessDate",
+          "cutoffDate",
+          "timezone",
+          "orderId",
+          "version",
+          "state",
+          "message",
+          "materials",
+          "allocations",
+          "warnings",
+          "shortages",
+          "token"
+        ],
+        "title": "ImmBatchReview",
+        "type": "object"
+      },
+      "ImmBatchShortage": {
+        "additionalProperties": false,
+        "properties": {
+          "materialId": {
+            "format": "uuid",
+            "title": "Materialid",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantityMl": {
+            "title": "Quantityml",
+            "type": "string"
+          }
+        },
+        "required": [
+          "materialId",
+          "name",
+          "quantityMl",
+          "message"
+        ],
+        "title": "ImmBatchShortage",
+        "type": "object"
+      },
+      "ImmBatchWarning": {
+        "additionalProperties": false,
+        "properties": {
+          "fallbackMl": {
+            "title": "Fallbackml",
+            "type": "string"
+          },
+          "materialId": {
+            "format": "uuid",
+            "title": "Materialid",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "materialId",
+          "name",
+          "fallbackMl",
+          "message"
+        ],
+        "title": "ImmBatchWarning",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -67916,7 +68229,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrderApproval"
+                "$ref": "#/components/schemas/ImmBatchApproval"
               }
             }
           },
@@ -67933,6 +68246,15 @@
             },
             "description": "Successful Response",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -67952,6 +68274,15 @@
             },
             "description": "Bad Request",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -67971,6 +68302,15 @@
             },
             "description": "Unauthorized",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -67990,6 +68330,15 @@
             },
             "description": "Forbidden",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -68009,6 +68358,15 @@
             },
             "description": "Not Found",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -68028,6 +68386,15 @@
             },
             "description": "Request Timeout",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -68047,6 +68414,15 @@
             },
             "description": "Conflict",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -68066,6 +68442,15 @@
             },
             "description": "Content Too Large",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -68085,6 +68470,15 @@
             },
             "description": "Unsupported Media Type",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -68104,6 +68498,15 @@
             },
             "description": "Unprocessable Content",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -68123,6 +68526,15 @@
             },
             "description": "Too Many Requests",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -68142,6 +68554,15 @@
             },
             "description": "Internal Server Error",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -68161,6 +68582,15 @@
             },
             "description": "Service Unavailable",
             "headers": {
+              "X-Immunotherapy-Outcome": {
+                "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                "schema": {
+                  "enum": [
+                    "rejected"
+                  ],
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request correlation ID.",
                 "schema": {
@@ -189225,6 +189655,291 @@
         "summary": "Report",
         "tags": [
           "admin-dashboard"
+        ]
+      }
+    },
+    "/v1/admin/immunotherapy-orders/{record_id}/batch-review": {
+      "get": {
+        "operationId": "reviewImmunotherapyBatches",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_version",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Expected Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImmBatchReview"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Timeout",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content Too Large",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Batch Review",
+        "tags": [
+          "immunotherapy"
         ]
       }
     }

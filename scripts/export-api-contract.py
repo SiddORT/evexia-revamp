@@ -127,6 +127,11 @@ def normalize_spec(source: dict[str, Any]) -> dict[str, Any]:
                     "schema": {"type": "string", "format": "uuid"},
                 }
             }
+            if method == "post" and path == "/v1/admin/immunotherapy-orders/{record_id}/approve":
+                response_headers["X-Immunotherapy-Outcome"] = {
+                    "description": "rejected only when this actor-bound approval attempt has a committed rejection; retry the identical body after an uncertain response.",
+                    "schema": {"type": "string", "enum": ["rejected"]},
+                }
             if operation_id in {"uploadFile", "replaceFile"}:
                 response_headers["X-File-ID"] = {
                     "description": (
@@ -145,7 +150,7 @@ def normalize_spec(source: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--scope", choices=["admin-dashboard", "reporting-accounts", "patient-mapping", "doctor-invitations", "achievement-history", "pricing-scope", "pricing-controls", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns", "mr-email"], help="Merge only the selected contract, retaining unrelated refinements.")
+    parser.add_argument("--scope", choices=["it-batches", "admin-dashboard", "reporting-accounts", "patient-mapping", "doctor-invitations", "achievement-history", "pricing-scope", "pricing-controls", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns", "mr-email"], help="Merge only the selected contract, retaining unrelated refinements.")
     parser.add_argument("--base-contract", type=Path, help="Existing contract to retain for a scoped export.")
     args = parser.parse_args()
 
@@ -172,7 +177,10 @@ def main() -> None:
             args.output.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return
         selected = {path: item for path, item in contract["paths"].items()
-                     if (args.scope == "reporting-accounts" and path in (
+                     if (args.scope == "it-batches" and path in (
+                         "/v1/admin/immunotherapy-orders/{record_id}/batch-review",
+                         "/v1/admin/immunotherapy-orders/{record_id}/approve"))
+                    or (args.scope == "reporting-accounts" and path in (
                          "/v1/admin/reporting/users", "/v1/admin/reporting/sessions",
                          "/v1/admin/reporting/events", "/v1/admin/reporting/sessions/export",
                          "/v1/admin/reporting/events/export"))
@@ -336,7 +344,7 @@ def main() -> None:
                     saved.pop("required", None)
                 schema_updates[name] = saved
                 continue
-            prefixes = (("AdminDashboard",) if args.scope == "admin-dashboard" else ("Patient",) if args.scope == "patient-mapping" else ("ImmExtract",) if args.scope == "extract-bulk" else () if args.scope in ("free-kits", "deferred-order-review", "settlement-credits", "order-irns") else ("UnifiedDraft",) if args.scope == "unified-drafts"
+            prefixes = (("ImmBatch",) if args.scope == "it-batches" else ("AdminDashboard",) if args.scope == "admin-dashboard" else ("Patient",) if args.scope == "patient-mapping" else ("ImmExtract",) if args.scope == "extract-bulk" else () if args.scope in ("free-kits", "deferred-order-review", "settlement-credits", "order-irns") else ("UnifiedDraft",) if args.scope == "unified-drafts"
                         else ("ProductCategory", "Allergen", "DilutionMaterialSetup") if args.scope == "catalogue-prices"
                         else ("Allergen", "Hsn", "DilutionMaterialSetup") if args.scope == "hsn-allergens"
                         else ("MR", "Doctor") if args.scope == "territories"

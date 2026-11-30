@@ -681,6 +681,127 @@ import type {
   AchievementHistoryResponse,
 } from "./api.schemas";
 
+import type {
+  ImmBatchApproval,
+  ImmBatchReview,
+  ReviewImmunotherapyBatchesParams,
+} from "./api.schemas";
+
+export const getReviewImmunotherapyBatchesUrl = (
+  recordId: string,
+  params: ReviewImmunotherapyBatchesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/immunotherapy-orders/${recordId}/batch-review?${stringifiedParams}`
+    : `/api/v1/admin/immunotherapy-orders/${recordId}/batch-review`;
+};
+
+export const reviewImmunotherapyBatches = async (
+  recordId: string,
+  params: ReviewImmunotherapyBatchesParams,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<ImmBatchReview> => {
+  return customFetch<ImmBatchReview>(
+    getReviewImmunotherapyBatchesUrl(recordId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getReviewImmunotherapyBatchesQueryKey = (
+  recordId: string,
+  params?: ReviewImmunotherapyBatchesParams,
+) => {
+  return [
+    `/api/v1/admin/immunotherapy-orders/${recordId}/batch-review`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getReviewImmunotherapyBatchesQueryOptions = <
+  TData = Awaited<ReturnType<typeof reviewImmunotherapyBatches>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  recordId: string,
+  params: ReviewImmunotherapyBatchesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof reviewImmunotherapyBatches>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getReviewImmunotherapyBatchesQueryKey(recordId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof reviewImmunotherapyBatches>>
+  > = ({ signal }) =>
+    reviewImmunotherapyBatches(recordId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: recordId !== null && recordId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof reviewImmunotherapyBatches>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ReviewImmunotherapyBatchesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof reviewImmunotherapyBatches>>
+>;
+
+export type ReviewImmunotherapyBatchesQueryError = ErrorType<ErrorEnvelope>;
+
+export function useReviewImmunotherapyBatches<
+  TData = Awaited<ReturnType<typeof reviewImmunotherapyBatches>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  recordId: string,
+  params: ReviewImmunotherapyBatchesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof reviewImmunotherapyBatches>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getReviewImmunotherapyBatchesQueryOptions(
+    recordId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getGetSalesTargetHistoryUrl = (targetId: string) => {
   return `/api/v1/admin/sales-targets/${targetId}/history`;
 };
@@ -10760,7 +10881,7 @@ export const getApproveImmunotherapyOrderUrl = (recordId: string) => {
  */
 export const approveImmunotherapyOrder = async (
   recordId: string,
-  orderApproval: OrderApproval,
+  immBatchApproval: ImmBatchApproval,
   options?: Parameters<typeof customFetch>[1],
 ): Promise<ImmRecord> => {
   const getHeaders = (
@@ -10791,7 +10912,7 @@ export const approveImmunotherapyOrder = async (
       "Content-Type": "application/json",
       ...getHeaders(options?.headers),
     },
-    body: JSON.stringify(orderApproval),
+    body: JSON.stringify(immBatchApproval),
   });
 };
 
@@ -10839,11 +10960,11 @@ export const getApproveImmunotherapyOrderMutationOptions = <
 export type ApproveImmunotherapyOrderMutationResult = NonNullable<
   Awaited<ReturnType<typeof approveImmunotherapyOrder>>
 >;
-export type ApproveImmunotherapyOrderMutationBody = BodyType<OrderApproval>;
+export type ApproveImmunotherapyOrderMutationBody = BodyType<ImmBatchApproval>;
 export type ApproveImmunotherapyOrderMutationError = ErrorType<ErrorEnvelope>;
 export type ApproveImmunotherapyOrderMutationVariables = {
   recordId: string;
-  data: BodyType<OrderApproval>;
+  data: BodyType<ImmBatchApproval>;
 };
 
 /**

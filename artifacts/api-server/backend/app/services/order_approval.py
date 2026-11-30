@@ -257,7 +257,7 @@ def approve(db, actor, identity, body, kind, *, decision="approve"):
             snapshot = service.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
             if decision == "approve" and kind == "immunotherapy":
                 from app.services.immunotherapy_consumption import consume
-                consume(db, current, row, snapshot)
+                consume(db, current, row, snapshot, body.batchReviewToken)
             if decision == "reject":
                 from app.schemas.order_approval import OrderRejection
                 body_reason = OrderRejection.model_validate(body.model_dump()).reason
@@ -280,7 +280,10 @@ def approve(db, actor, identity, body, kind, *, decision="approve"):
                  f"decision:{row.version}")
             return service.project(keys, row)
         return service.idempotent(db, current, keys, body.idempotencyKey,
-            {"operation": decision, "id": str(identity), "body": body.model_dump(mode="json", exclude_unset=True)}, write)
+            {"operation": decision, "id": str(identity), "body": body.model_dump(mode="json", exclude_unset=True)}, write,
+            # A committed actor-bound rejection closes a stale IT plan even if
+            # an earlier reply was lost. Delayed retries cannot later consume it.
+            **({"terminal_rejections": True} if kind == "immunotherapy" and decision == "approve" else {}))
     # Lupin has no assignable Edit action. Its transaction still locks policy,
     # financial eligibility and identity; work requires the revalidated protected
     # Super Admin before reading an order or recovering a prior decision.

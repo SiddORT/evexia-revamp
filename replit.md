@@ -1,3 +1,20 @@
+# Longer-life IT approval batches — prepared source only
+
+Saved IT Admin approval now reviews order-specific batch allocations and uses
+the same planner for actual deduction. Prefer expiry strictly beyond six
+calendar months from the Asia/Kolkata business date, with month-end clamping;
+use FEFO within preferred stock, then usable fallback stock. Fallback warnings
+are nonblocking; total usable-stock shortages still block atomically. Changed
+plans/dates require a fresh review. Actual encrypted consumption history retains
+preference evidence; historical consumption and compositions without authorized
+recipes are not reconstructed. See `docs/immunotherapy-batch-approval.md`.
+
+Only source/diff inspection, scoped offline contract/client generation and
+generated-source formatting were performed. Runtime behavior is unverified.
+No tests, builds, typechecks, regression/release or completion-validation
+wrappers, browser/runtime/API probes, previews, workflow starts/restarts,
+migrations, deployments or startup/post-merge automation were run.
+
 # Compact Email Logs — prepared source only
 
 Email Logs has offset-based serial numbers, initially collapsed persistent

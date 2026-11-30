@@ -25,6 +25,8 @@ from app.schemas.patients import PatientFields, PatientLanguageChoices
 from app.services import patients as patient_service
 
 from app.schemas.order_approval import OrderApproval, OrderRejection
+from app.schemas.immunotherapy_approval import ImmBatchApproval
+from app.schemas.immunotherapy import ImmBatchReview
 from app.schemas.order_irn import OrderIRNInput
 from app.services.order_irn import record as record_order_irn
 from app.services.order_approval import approve as approve_order, resubmit as resubmit_order
@@ -33,7 +35,7 @@ router = APIRouter(prefix="/admin/immunotherapy-orders", tags=["immunotherapy"],
     dependencies=[Depends(operation_router("immunotherapy", {
         "listing": None, "detail": None, "references": None, "next_dosage": None, "export": "export",
         "review": "import", "commit": "import", "create": "add", "edit": "edit",
-        "approve": "edit", "reject": "edit", "resubmit": "edit", "record_irn": "edit",
+        "approve": "edit", "batch_review": "edit", "reject": "edit", "resubmit": "edit", "record_irn": "edit",
         "policy": "upload_attachment", "prescription": "upload_attachment",
     }, allow_mr=True))])
 MULTIPART = {
@@ -67,8 +69,15 @@ def record_irn(record_id: uuid.UUID, body: OrderIRNInput, actor=Depends(current_
 
 
 @router.post("/{record_id}/approve", response_model=ImmRecord, operation_id="approveImmunotherapyOrder")
-def approve(record_id: uuid.UUID, body: OrderApproval, actor=Depends(current_identity), db: Session = Depends(get_db)):
+def approve(record_id: uuid.UUID, body: ImmBatchApproval, actor=Depends(current_identity), db: Session = Depends(get_db)):
     return approve_order(db, actor, record_id, body, "immunotherapy")
+
+
+@router.get("/{record_id}/batch-review", response_model=ImmBatchReview, operation_id="reviewImmunotherapyBatches")
+def batch_review(record_id: uuid.UUID, expected_version: int = Query(ge=1),
+                 actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_consumption import review
+    return review(db, actor, record_id, expected_version)
 
 
 @router.post("/{record_id}/reject", response_model=ImmRecord, operation_id="rejectImmunotherapyOrder")

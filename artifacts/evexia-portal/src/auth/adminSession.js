@@ -1255,10 +1255,15 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const eligibilityPreview = ['immunotherapy-orders', 'kits-orders', 'spt-orders', 'lupin-orders'].includes(resource) && path === '/eligibility';
   const kitsFinancialRead = resource === 'kits-orders'
     && /^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/financial-review$/i.test(path);
+  const immBatchRead = resource === 'immunotherapy-orders'
+    && /^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/batch-review$/i.test(path);
   const freeKitSettingsOperation = resource === 'kits-orders' && path === '/free-kit-settings';
   // Exact MR-self summary only; never admit payloads, transfers or write methods.
   const mrFinancialSummaryRead = resource === 'spt-orders' && path === '/mr-financial-summary';
-  if ((!allowed.test(path) && !combinationOperation && !pricingTransfer && !eligibilityPreview && !kitsFinancialRead && !mrFinancialSummaryRead && !freeKitSettingsOperation)
+  if ((!allowed.test(path) && !combinationOperation && !pricingTransfer && !eligibilityPreview && !kitsFinancialRead && !immBatchRead && !mrFinancialSummaryRead && !freeKitSettingsOperation)
+      || (immBatchRead && (body !== undefined || file !== undefined || download || method !== undefined
+        || state.user?.identity_kind === 'mr' || !Number.isSafeInteger(params.expected_version) || params.expected_version < 1
+        || Object.keys(params).some((key) => key !== 'expected_version')))
       || (freeKitSettingsOperation && (file !== undefined || download || method !== undefined))
       || (mrFinancialSummaryRead && (body !== undefined || file !== undefined
         || (download !== undefined && download !== false) || (method !== undefined && method !== 'GET')))

@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useOrderActions, useOrderPortal } from './OrderPortalContext.jsx';
 import { useAdminDateFormatters } from '../admin/adminPreferences.js';
 import ImmDialog from '../immunotherapy/ImmDialog.jsx';
-import { getSession } from '../../auth/adminSession.js';
+import { getSession, sessionEpoch, subscribeSession } from '../../auth/adminSession.js';
 import { setNavigationGuard } from '../../auth/navigationGuard.js';
 import './orderApproval.css';
 import OrderReviewStatus from './OrderReviewStatus.jsx';
 import FinancialReview from './FinancialReview.jsx';
 import { OrderIRNSummary } from './OrderIRN.jsx';
+import BatchAllocationReview, { SavedBatchConsumption } from '../immunotherapy/BatchAllocationReview.jsx';
 
 export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel }) {
   const can = useOrderActions(kind);
@@ -20,6 +21,13 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   const [conflict, setConflict] = useState('');
   const [financial, setFinancial] = useState(null), [approvalReason, setApprovalReason] = useState('');
   const [financialRevision, setFinancialRevision] = useState(0);
+  const [batchReview, setBatchReview] = useState(null), [batchRevision, setBatchRevision] = useState(0);
+  const session = useSyncExternalStore(subscribeSession, getSession);
+  const accountKey = `${session.user?.id || ''}:${sessionEpoch()}`;
+  const batchesRequired = kind === 'immunotherapy';
+  const currentBatches = batchReview?.orderId === order.id && batchReview?.version === order.version
+    && batchReview?.accountKey === accountKey ? batchReview : null;
+  const batchesReady = !batchesRequired || Boolean(currentBatches && ['ready', 'not_applicable'].includes(currentBatches.state));
   const compact = kind === 'kits' && portal !== 'mr';
   const deferred = ['kits', 'spt', 'lupin'].includes(kind);
   const freeKit = kind === 'kits' && order.freeKit?.classification === 'Free kit';
@@ -56,7 +64,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
       setError('The signed-in account changed. This account cannot send or recover the original operation.'); return;
     }
     if (!submission.current && (decision === 'resubmit' ? !resubmittable || dirty
-      : decision === 'approve' ? !eligibility?.canApprove || !pricingReady || dirty || (deferred && approvalReason.length > 2000) || (reviewRequired && !currentFinancial)
+      : decision === 'approve' ? !eligibility?.canApprove || !pricingReady || !batchesReady || dirty || (deferred && approvalReason.length > 2000) || (reviewRequired && !currentFinancial)
         : !eligibility?.canReject || !reason.trim() || reason.length > 2000 || (dirty && !ignoreDraft))) return;
     if (submission.current && submission.current.owner !== owner) {
       setError('Only the original signed-in account can recover this decision. Keep this page open.'); return;
@@ -64,6 +72,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
     sending.current = true; setBusy(true); onLockChange?.(true); setError('');
     if (!submission.current) submission.current = { owner, decision, body: {
       expected_version: order.version, idempotencyKey: crypto.randomUUID(),
+      ...(decision === 'approve' && batchesRequired ? { batchReviewToken: currentBatches.token } : {}),
       ...(decision === 'reject' ? { reason: reason.trim() } : decision === 'approve' && deferred
         ? { ...(approvalReason.trim() ? { reason: approvalReason.trim() } : {}), ...(reviewRequired ? { financialReviewToken: currentFinancial.token } : {}) } : {}),
     } };
@@ -78,12 +87,19 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
       submission.current = null; setUncertain(false); setConfirmReject(false); onApproved(saved);
     } catch (cause) {
       if (!alive.current || getSession().user?.id !== operation.owner) return;
-      const keep = uncertain || Boolean(cause.ambiguous);
+      // Only a serialized, persisted IT-approval rejection can resolve an
+      // already uncertain attempt without a successful replay. A plain 4xx
+      // (including a failed authentication/read) is not absence evidence.
+      const terminalBatchRejection = batchesRequired && operation.decision === 'approve' && cause.terminal;
+      const keep = (uncertain || Boolean(cause.ambiguous)) && !terminalBatchRejection;
       setUncertain(keep);
       if (!keep) submission.current = null;
       setError(cause.message || 'Decision was not confirmed.');
       if (cause.code === 'order_financial_review_stale') { setFinancial(null); setFinancialRevision((n) => n + 1); }
-      if (!keep && cause.status === 409 && cause.code !== 'order_financial_review_stale' && !/^mr_(?:payment_limit|doctor_days_limit|eligibility_)/.test(cause.code || '')) {
+      if (!keep && ['imm_batch_review_stale', 'imm_stock_insufficient'].includes(cause.code)) {
+        setBatchReview(null); setBatchRevision((n) => n + 1);
+      }
+      if (!keep && cause.status === 409 && !['order_financial_review_stale', 'imm_batch_review_stale', 'imm_stock_insufficient'].includes(cause.code) && !/^mr_(?:payment_limit|doctor_days_limit|eligibility_)/.test(cause.code || '')) {
         setConflict('The saved order changed. Reopen its saved view separately before making a decision.');
         try {
           const current = await request(`/${order.id}`);
@@ -104,6 +120,10 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
         : order.status === 'Draft' ? 'Draft · not submitted'
           : eligible ? 'Submitted · awaiting Admin decision' : 'No recorded approval evidence'}</p>}
     {permitted && <>
+      {batchesRequired && eligible && <BatchAllocationReview key={`${order.id}:${order.version}:${accountKey}`}
+        order={order} request={request} accountKey={accountKey} refreshKey={batchRevision}
+        onEvidence={setBatchReview} disabled={busy || uncertain || blocked} />}
+      {batchesRequired && order.materialConsumption && <SavedBatchConsumption consumption={order.materialConsumption} />}
       {reviewRequired && eligible && (pricingReady || (compact && dirty)) && <FinancialReview order={order} request={request}
         compact={compact} refreshKey={financialRevision}
         proposedValues={dirty ? proposedValues : null} onEvidence={setFinancial} disabled={busy || uncertain || blocked} />}
@@ -117,7 +137,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
           onChange={(event) => setApprovalReason(event.target.value)} />
       </label>}
       <div className="order-approval__actions">
-        <button type="button" className="admin-button" disabled={busy || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || (deferred && approvalReason.length > 2000) || (reviewRequired && !currentFinancial))} onClick={() => decide('approve')}>{busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}</button>
+        <button type="button" className="admin-button" disabled={busy || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || !batchesReady || (deferred && approvalReason.length > 2000) || (reviewRequired && !currentFinancial))} onClick={() => decide('approve')}>{busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}</button>
         <button type="button" className="admin-button admin-button--danger" disabled={busy || blocked || uncertain || !eligible || Boolean(conflict)} onClick={() => { setReason(''); setIgnoreDraft(false); setConfirmReject(true); }}>Reject order</button>
       </div>
     </>}

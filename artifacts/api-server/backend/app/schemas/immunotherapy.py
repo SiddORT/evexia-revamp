@@ -215,3 +215,53 @@ class ImmImportReview(BaseModel):
 class ImmImportResult(BaseModel):
     imported: int
     orders: list[ImmRecord]
+
+
+class ImmBatchMaterial(Strict):
+    materialId: uuid.UUID
+    name: str
+    quantityMl: str
+    fallbackMl: str
+    shortageMl: str
+
+
+class ImmBatchAllocation(Strict):
+    materialId: uuid.UUID
+    name: str
+    lotId: uuid.UUID
+    locationId: uuid.UUID
+    locationName: str
+    quantityMl: str
+    batchNo: str | None
+    expiryDate: date
+    fallback: bool
+
+
+class ImmBatchWarning(Strict):
+    materialId: uuid.UUID
+    name: str
+    fallbackMl: str
+    message: str
+
+
+class ImmBatchShortage(Strict):
+    materialId: uuid.UUID
+    name: str
+    quantityMl: str
+    message: str
+
+
+class ImmBatchReview(Strict):
+    policy: Literal["it_longer_life_six_calendar_months_v1"]
+    businessDate: date
+    cutoffDate: date
+    timezone: Literal["Asia/Kolkata"]
+    orderId: uuid.UUID
+    version: int
+    state: Literal["ready", "insufficient", "not_applicable"]
+    message: str
+    materials: list[ImmBatchMaterial]
+    allocations: list[ImmBatchAllocation]
+    warnings: list[ImmBatchWarning]
+    shortages: list[ImmBatchShortage]
+    token: str

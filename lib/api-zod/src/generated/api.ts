@@ -7,6 +7,67 @@
  */
 import * as zod from "zod";
 
+export const approveImmunotherapyOrderBodyBatchReviewTokenOneRegExp =
+  new RegExp("^[0-9a-f]{64}$");
+
+export const ReviewImmunotherapyBatchesParams = zod.object({
+  record_id: zod.coerce.string().uuid(),
+});
+
+export const ReviewImmunotherapyBatchesQueryParams = zod.object({
+  expected_version: zod.coerce.number().int().min(1),
+});
+
+export const ReviewImmunotherapyBatchesResponse = zod.object({
+  allocations: zod.array(
+    zod.object({
+      batchNo: zod.union([zod.string(), zod.null()]),
+      expiryDate: zod.coerce.date(),
+      fallback: zod.boolean(),
+      locationId: zod.string().uuid(),
+      locationName: zod.string(),
+      lotId: zod.string().uuid(),
+      materialId: zod.string().uuid(),
+      name: zod.string(),
+      quantityMl: zod.string(),
+    }),
+  ),
+  businessDate: zod.coerce.date(),
+  cutoffDate: zod.coerce.date(),
+  materials: zod.array(
+    zod.object({
+      fallbackMl: zod.string(),
+      materialId: zod.string().uuid(),
+      name: zod.string(),
+      quantityMl: zod.string(),
+      shortageMl: zod.string(),
+    }),
+  ),
+  message: zod.string(),
+  orderId: zod.string().uuid(),
+  policy: zod.literal("it_longer_life_six_calendar_months_v1"),
+  shortages: zod.array(
+    zod.object({
+      materialId: zod.string().uuid(),
+      message: zod.string(),
+      name: zod.string(),
+      quantityMl: zod.string(),
+    }),
+  ),
+  state: zod.enum(["ready", "insufficient", "not_applicable"]),
+  timezone: zod.literal("Asia/Kolkata"),
+  token: zod.string(),
+  version: zod.number().int(),
+  warnings: zod.array(
+    zod.object({
+      fallbackMl: zod.string(),
+      materialId: zod.string().uuid(),
+      message: zod.string(),
+      name: zod.string(),
+    }),
+  ),
+});
+
 export const listSalesTargetsResponseItemsItemHasHistoryDefault = false;
 export const createSalesTargetResponseHasHistoryDefault = false;
 export const getSalesTargetResponseHasHistoryDefault = false;
@@ -13311,6 +13372,14 @@ export const ApproveImmunotherapyOrderParams = zod.object({
 });
 
 export const ApproveImmunotherapyOrderBody = zod.object({
+  batchReviewToken: zod
+    .union([
+      zod
+        .string()
+        .regex(approveImmunotherapyOrderBodyBatchReviewTokenOneRegExp),
+      zod.null(),
+    ])
+    .optional(),
   expected_version: zod.number().int().min(1),
   financialReviewToken: zod
     .union([
