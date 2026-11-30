@@ -1,0 +1,28 @@
+"""Delegable actions in the existing Admin navigation, never identity authority."""
+
+ADMIN_RESOURCE_ACTIONS = {
+    "setting_batch": ("view", "edit"),
+    "setting_gst": ("view", "edit", "history"),
+    "setting_invoice": ("view", "edit", "history"),
+    "setting_extract": ("view", "edit"),
+    "setting_cron": ("view", "edit"),
+    "setting_communication": ("view", "add", "edit", "default", "delete"),
+    "setting_templates": ("view", "add", "edit", "delete", "history"),
+    "setting_role_url": ("view",),
+    "setting_free_kit": ("view", "edit"),
+    "dashboard": ("view",),
+    "activity_log": ("view", "export"),
+    "download_log": ("view",),
+    "email_log": ("view",),
+    "document": ("view", "download"),
+    "doctor_mapping": ("view", "reassign", "area", "history"),
+    "patient_mapping": ("view", "reassign", "history"),
+    "shipment": ("view", "preview", "dispatch", "delivery", "return", "export"),
+    "settlement": ("view", "verify"),
+    "credit_note": ("view", "create", "revert"),
+    "finished_floor": ("view", "separate"),
+    "low_stock": ("view",),
+    "disposal": ("view", "dispose", "flush", "cost"),
+    "in_house_stock": ("view", "add", "export", "transfer", "convert"),
+    "pricing_rule": ("view", "edit", "status", "history", "import", "export"),
+}

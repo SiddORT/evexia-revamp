@@ -41,6 +41,7 @@ router = APIRouter(prefix="/admin/immunotherapy-orders", tags=["immunotherapy"],
         "approve": "edit", "batch_review": "edit", "reject": "edit", "resubmit": "edit", "record_irn": "edit", "correct_irn": "edit",
         "policy": "upload_attachment", "prescription": "upload_attachment",
         "box_label_status": "print", "box_label_retry": "print", "box_label_pdf": "print", "box_label_prepare": "print",
+        "bottle_label_status": "print", "bottle_label_retry": "print", "bottle_label_pdf": "print", "bottle_label_prepare": "print",
     }, allow_mr=True))])
 MULTIPART = {
     "requestBody": {

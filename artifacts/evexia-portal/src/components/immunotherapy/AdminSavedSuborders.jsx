@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getSession } from '../../auth/adminSession.js';
-import { loadGSTSettings } from '../../services/serverGSTSettings.js';
+import { loadGSTReference } from '../../services/serverGSTSettings.js';
 import { money } from '../../services/serverImmunotherapy.js';
 import { displayQuantity } from '../../services/quantities.js';
 import InfoDisclosure from '../admin/InfoDisclosure.jsx';
@@ -23,7 +23,7 @@ function useCurrentGST(order) {
   useEffect(() => {
     if (!key) return undefined;
     const controller = new AbortController();
-    loadGSTSettings(controller.signal).then((data) => {
+    loadGSTReference(controller.signal).then((data) => {
       if (controller.signal.aborted || getSession().user?.id !== owner) return;
       const rate = data?.current?.rate;
       setState(data.configured && !data.requires_confirmation && typeof rate === 'string'

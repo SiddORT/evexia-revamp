@@ -26,7 +26,10 @@ def ready(db):
 def admin(db, actor, action=None):
     if actor.role == "mr":
         raise doctors.DoctorError("Admin Doctor mapping access required.", 403, "access_denied")
-    return doctors.authorize(db, actor, action)
+    from app.services.capability_policy import authorize
+    current = authorize(db, actor, "doctor_mapping", action, error=doctors.DoctorError)
+    encrypted.ready(db)
+    return current
 
 
 def reason(value):
@@ -91,6 +94,9 @@ def transfer(db, actor, rows, destination, why, *, require_reason=True):
     changed = [row for row in rows if row.mrId != destination]
     if not changed:
         return []
+    from app.services.capability_policy import allowed
+    if not allowed(actor, "doctor_mapping", "reassign"):
+        raise doctors.DoctorError("Doctor MR reassignment permission is required.", 403, "access_denied")
     # Only the authorized Doctor edit path opts out. Dedicated mapping/bulk
     # transfers retain their meaningful-reason requirement.
     why = reason(why) if require_reason or why.strip() else ""
@@ -119,6 +125,9 @@ def change_area(db, actor, row, area_id, why, expected, destination=None, *, req
     next_location = (hq.zone_id if hq else None, hq.id if hq else None, area_id)
     if (row.zoneId, row.hqId, row.areaId) == next_location:
         return False
+    from app.services.capability_policy import allowed
+    if not allowed(actor, "doctor_mapping", "area"):
+        raise doctors.DoctorError("Doctor Area correction permission is required.", 403, "access_denied")
     why = reason(why) if require_reason or why.strip() else ""
     validate_area(db, area_id)
     if area:
@@ -137,7 +146,7 @@ def change_area(db, actor, row, area_id, why, expected, destination=None, *, req
 
 def area_correction(db, actor, doctor_id, body):
     def work():
-        current = admin(db, actor, "edit")
+        current = admin(db, actor, "area")
         mrs.graph_lock(db)
         row = doctors.find(db, doctor_id, True)
         change_area(db, current, row, body.areaId, body.reason, body.expected_area_version)
@@ -150,7 +159,7 @@ def area_correction(db, actor, doctor_id, body):
 
 def history(db, actor, doctor_id, limit, offset):
     def work():
-        admin(db, actor)
+        admin(db, actor, "history")
         # Retain history for tombstoned Doctors as well; never MR-accessible.
         if not db.get(Doctor, doctor_id):
             raise doctors.DoctorError("Doctor not found.", 404, "not_found")

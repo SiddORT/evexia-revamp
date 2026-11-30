@@ -3,7 +3,8 @@ import { ChevronDown, Eye, FileDown, PackageCheck, Search, Truck, Undo2, Calenda
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource } from '../../auth/capabilities.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import DataTable from '../../components/admin/DataTable.jsx';
@@ -24,25 +25,28 @@ function StatusPill({ status }) {
 }
 
 function Actions({ row, onAction }) {
-  if (row.status === 'In process') return <button type="button" className="admin-button shipment-act" title="Mark as shipped" aria-label={`Mark ${row.number} as shipped`} onClick={() => onAction('ship', row)} data-testid={`button-ship-${row.key}`}><Truck size={15} aria-hidden="true" /></button>;
+  const can = useResourceActions('shipment');
+  if (row.status === 'In process' && can.dispatch) return <button type="button" className="admin-button shipment-act" title="Mark as shipped" aria-label={`Mark ${row.number} as shipped`} onClick={() => onAction('ship', row)} data-testid={`button-ship-${row.key}`}><Truck size={15} aria-hidden="true" /></button>;
   if (row.status === 'Shipped') return <div className="shipment-actions">
-    {!row.actualDeliveryDate && <button type="button" className="admin-button admin-button--secondary shipment-act" title="Update delivery date" aria-label={`Update delivery date for ${row.number}`} onClick={() => onAction('delivery', row)} data-testid={`button-delivery-${row.key}`}><CalendarCheck size={15} aria-hidden="true" /></button>}
-    <button type="button" className="admin-button admin-button--secondary shipment-act" title="Mark as returned" aria-label={`Mark ${row.number} as returned`} onClick={() => onAction('return', row)} data-testid={`button-return-${row.key}`}><Undo2 size={15} aria-hidden="true" /></button>
+    {can.delivery && !row.actualDeliveryDate && <button type="button" className="admin-button admin-button--secondary shipment-act" title="Update delivery date" aria-label={`Update delivery date for ${row.number}`} onClick={() => onAction('delivery', row)} data-testid={`button-delivery-${row.key}`}><CalendarCheck size={15} aria-hidden="true" /></button>}
+    {can.return && <button type="button" className="admin-button admin-button--secondary shipment-act" title="Mark as returned" aria-label={`Mark ${row.number} as returned`} onClick={() => onAction('return', row)} data-testid={`button-return-${row.key}`}><Undo2 size={15} aria-hidden="true" /></button>}
   </div>;
   return null;
 }
 
 function Denied() {
-  return <AdminLayout title="SHIPMENTS"><section className="admin-panel shipments-state" role="alert"><strong>Shipments are restricted</strong><p>Only the Super Admin can manage shipments.</p></section></AdminLayout>;
+  return <AdminLayout title="SHIPMENTS"><section className="admin-panel shipments-state" role="alert"><strong>Shipment access is not granted.</strong></section></AdminLayout>;
 }
 
 export default function Shipments() {
   const { user } = useAdminSession();
-  if (!isSuperAdminIdentity(user)) return <Denied />;
+  if (!canReadResource(user, 'shipment')) return <Denied />;
   return <ShipmentsPage />;
 }
 
 function ShipmentsPage() {
+  const { user } = useAdminSession();
+  const can = useResourceActions('shipment');
   const { date, timestamp } = useAdminDateFormatters();
   const { theme, appearance } = useAdminPreferences();
   const fmtDate = (v) => (v ? date(v) : '');
@@ -106,7 +110,7 @@ function ShipmentsPage() {
   const patients = (r) => (r.patients?.length ? r.patients.join(', ') : NA);
   const courier = (r) => r.courier || r.trackingId ? <><span>{r.courier ?? NA}</span><span className="shipment-sub shipment-mono">{r.trackingId ?? 'Unavailable'}</span>{r.expectedDeliveryDate && <span className="shipment-sub">Exp. {fmtDate(r.expectedDeliveryDate)}</span>}</> : <span className="shipment-sub">Not shipped</span>;
   const openDetails = (r, e) => { setDetails({ row: r, focus: e.currentTarget }); };
-  const viewBtn = (r) => <button type="button" className="admin-button admin-button--secondary shipment-act" title="View details" onClick={(e) => openDetails(r, e)} aria-label={`View details for ${r.number}`} data-testid={`button-view-${r.key}`}><Eye size={15} aria-hidden="true" /></button>;
+  const viewBtn = (r) => can.preview && canReadResource(user, { Kit: 'kits', IT: 'immunotherapy', SPT: 'spt', Lupin: 'lupin' }[r.type]) && <button type="button" className="admin-button admin-button--secondary shipment-act" title="View details" onClick={(e) => openDetails(r, e)} aria-label={`View details for ${r.number}`} data-testid={`button-view-${r.key}`}><Eye size={15} aria-hidden="true" /></button>;
   const onAction = (mode, row) => { setNotice(''); setDetails(null); setAction({ mode, row }); };
   const columns = [
     { key: 'serial', label: 'Sr. No.', render: (_r, index) => index + 1 },
@@ -124,14 +128,14 @@ function ShipmentsPage() {
     <div className="admin-page-head">
       <div><p className="admin-page-head__eyebrow">Fulfillment</p><h1>Shipments</h1><p className="admin-page-head__description">Dispatch saved Kits, Immunotherapy, Lupin and SPT orders, then track delivery and returns.</p></div>
       <div className="kits-actions-top">
-        <DropdownMenu.Root>
+        {can.export && <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild><button type="button" className="admin-button admin-button--secondary" disabled={Boolean(exporting)} data-testid="button-export-shipments"><FileDown size={16} aria-hidden="true" />{exporting ? 'Preparing…' : 'Export'}<ChevronDown size={14} aria-hidden="true" /></button></DropdownMenu.Trigger>
           <DropdownMenu.Portal><DropdownMenu.Content className="admin-dropdown__menu shipments-menu" data-admin-theme={theme} data-admin-appearance={appearance} align="end" sideOffset={6} collisionPadding={12}>
             <DropdownMenu.Label className="shipments-menu__label">All matching shipments</DropdownMenu.Label>
             <DropdownMenu.Item className="shipments-menu__item" onSelect={() => runExport('csv')} data-testid="menu-export-csv">Download CSV</DropdownMenu.Item>
             <DropdownMenu.Item className="shipments-menu__item" onSelect={() => runExport('xlsx')} data-testid="menu-export-xlsx">Download XLSX</DropdownMenu.Item>
           </DropdownMenu.Content></DropdownMenu.Portal>
-        </DropdownMenu.Root>
+        </DropdownMenu.Root>}
       </div>
     </div>
     {exportMsg && <div className={`admin-feedback ${exportMsg.ok ? 'admin-feedback--success' : 'admin-feedback--error'}`} role={exportMsg.ok ? 'status' : 'alert'} data-testid="status-export">{exportMsg.text}</div>}

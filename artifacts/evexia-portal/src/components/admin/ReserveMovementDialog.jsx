@@ -1,21 +1,24 @@
 import { useState } from 'react';
 import Dialog from './Dialog.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { reserveConfiguration } from '../../services/reserveDilution.js';
 
 export default function ReserveMovementDialog({ lot, sourceName, applied, onApply, onClose, returnFocusRef, displayDate }) {
+  const can = useResourceActions('in_house_stock');
   const [draft, setDraft] = useState({ quantity: applied.quantity, dilute: applied.dilute, factor: applied.factor });
   const [errors, setErrors] = useState({});
   const change = (patch) => { setDraft((d) => ({ ...d, ...patch })); setErrors({}); };
   const calculated = reserveConfiguration(lot, draft);
+  const permitted = draft.dilute === true ? can.convert : draft.dilute === false && can.transfer;
   const apply = () => {
     setErrors(calculated.errors);
-    if (!Object.keys(calculated.errors).length) onApply(draft);
+    if (permitted && !Object.keys(calculated.errors).length) onApply(draft);
   };
   return <Dialog title="Configure in-house reserve" eyebrow="Move stock / Draft only" className="ms-config-dialog"
     description="Apply changes to this draft only. Stock changes only after server review and final confirmation."
     onClose={onClose} returnFocusRef={returnFocusRef}
     footer={<><button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Cancel configuration</button>
-      <button type="button" className="admin-button" onClick={apply}>Apply configuration</button></>}>
+      <button type="button" className="admin-button" disabled={!permitted} onClick={apply}>Apply configuration</button></>}>
     <div className="ms-config-content">
       <section className="ms-config-source" aria-labelledby="reserve-product-name">
         <p className="ms-config-caption">Source reserve</p>
@@ -41,7 +44,7 @@ export default function ReserveMovementDialog({ lot, sourceName, applied, onAppl
           <fieldset className="ms-dilute" aria-invalid={Boolean(errors.dilute)} aria-describedby={errors.dilute ? 'reserve-dilute-error' : undefined}>
             <legend>Dilute this in-house reserve?</legend>
             <div className="ms-dilute__choices">{[[true, 'Yes'], [false, 'No']].map(([value, text]) => <label key={text} className={draft.dilute === value ? 'ms-dilute__choice--selected' : undefined}>
-              <input type="radio" name="reserve-dilution" checked={draft.dilute === value} onChange={() => change({ dilute: value, factor: value ? draft.factor : '' })}
+              <input type="radio" name="reserve-dilution" disabled={value ? !can.convert : !can.transfer} checked={draft.dilute === value} onChange={() => change({ dilute: value, factor: value ? draft.factor : '' })}
                 aria-invalid={Boolean(errors.dilute)} aria-describedby={errors.dilute ? 'reserve-dilute-error' : undefined} data-testid={`radio-reserve-dilution-${text.toLowerCase()}`} />{text}</label>)}</div>
             {draft.dilute === true && <div className="ms-config-field ms-config-factor">
               <label htmlFor="reserve-factor">Dilution factor</label><select id="reserve-factor" className="mr-form__control" value={draft.factor}

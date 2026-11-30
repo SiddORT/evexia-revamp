@@ -117,7 +117,7 @@ def require_role_read(identity: Identity = Depends(current_identity)) -> Identit
     return identity
 
 
-def operation_router(resource, operations, *, allow_mr=False, protected_operations=()) -> Callable:
+def operation_router(resource, operations, *, allow_mr=False, protected_operations=(), other_operations=None) -> Callable:
     """An explicit endpoint catalogue; unlisted siblings remain protected."""
     from app.services.capability_policy import allowed, readable, is_super_admin
     def check(request: Request, identity: Identity = Depends(current_identity)) -> Identity:
@@ -125,6 +125,11 @@ def operation_router(resource, operations, *, allow_mr=False, protected_operatio
         # Explicit protected decisions precede even the MR service delegation.
         if name in protected_operations:
             if not is_super_admin(identity):
+                raise HTTPException(403, "Access denied")
+            return identity
+        if name in (other_operations or {}):
+            if not any(readable(identity, target) if action is None else allowed(identity, target, action)
+                       for target, action in other_operations[name]):
                 raise HTTPException(403, "Access denied")
             return identity
         # This only admits an MR to the existing workflow-specific service;
@@ -156,5 +161,25 @@ def master_router(resource) -> Callable:
             return identity
         if name not in operations or not master_allowed(identity, resource, operations[name]):
             raise HTTPException(403, "Master access denied")
+        return identity
+    return check
+
+
+def workspace_router(operations, *, mr_operations=()) -> Callable:
+    """Explicit multi-resource early gate; domain writers repeat fresh grants.
+
+    Each named endpoint owns one or more (resource, action) alternatives. An
+    omitted endpoint stays protected, including newly added sibling routes.
+    """
+    from app.services.capability_policy import allowed, readable, is_super_admin
+    def check(request: Request, identity: Identity = Depends(current_identity)) -> Identity:
+        name = request.scope["endpoint"].__name__
+        if identity.role == "mr" and identity.mr is not None and name in mr_operations:
+            return identity
+        alternatives = operations.get(name, ())
+        if not any(readable(identity, resource) if action is None else allowed(identity, resource, action)
+                   for resource, action in alternatives):
+            if not is_super_admin(identity):
+                raise HTTPException(403, "Access denied")
         return identity
     return check

@@ -66,7 +66,9 @@ def view(db, saved):
 
 def operation(db, actor, body=None, request_id=None):
     try:
-        identity = authorize(db, actor)
+        from app.services.capability_policy import authorize as require
+        identity = require(db, actor, "setting_cron", "edit" if body is not None or request_id is not None else None,
+                           error=AllergenError)
         ready(db, recurring=body is not None or request_id is not None)
         crypto = ReceiptCrypto(get_settings())
         db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK})

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { request } from '../../services/serverKits.js';
 import { getSession } from '../../auth/adminSession.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { setNavigationGuard } from '../../auth/navigationGuard.js';
 import './FreeKitSettings.css';
 
@@ -15,6 +16,7 @@ function checked(value) {
 }
 
 export default function FreeKitSettings() {
+  const can = useResourceActions('setting_free_kit');
   const [saved, setSaved] = useState(null), [draft, setDraft] = useState(blank);
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState(''), [notice, setNotice] = useState('');
@@ -68,7 +70,7 @@ export default function FreeKitSettings() {
       ? `Saved revision ${saved.version}: Per MR ${saved.caps.mrCap} / ${saved.caps.mrPeriod === 'month' ? 'Month' : 'Financial year'}; Per Doctor ${saved.caps.doctorCap} / ${saved.caps.doctorPeriod === 'month' ? 'Month' : 'Financial year'}.`
       : 'Not configured. Free marking is blocked until both caps and periods are explicitly saved.'}</p>}
     <form onSubmit={save}>
-      <fieldset className="free-kit-settings__fieldset" disabled={busy || uncertain || !saved}><legend className="free-kit-settings__sr-only">Independent order-count caps</legend>
+      <fieldset className="free-kit-settings__fieldset" disabled={!can.edit || busy || uncertain || !saved}><legend className="free-kit-settings__sr-only">Independent order-count caps</legend>
         <div className="free-kit-settings__grid">{[['mr', 'Per MR'], ['doctor', 'Per Doctor']].map(([key, label]) => <div className="free-kit-settings__card" key={key}>
           <h3>{label}</h3>
           <div className="free-kit-settings__fields">
@@ -97,7 +99,7 @@ export default function FreeKitSettings() {
       {notice && <p className="free-kit-settings__feedback" role="status">{notice}</p>}
       <div className="free-kit-settings__actions">
       <button type="button" className="admin-button admin-button--secondary" disabled={busy || uncertain} onClick={load}>Load saved limits</button>
-      <button type="submit" className="admin-button" disabled={busy || !saved}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save free-kit limits'}</button>
+      <button type="submit" className="admin-button" disabled={!can.edit || busy || !saved}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save free-kit limits'}</button>
       </div>
     </form>
   </section>;

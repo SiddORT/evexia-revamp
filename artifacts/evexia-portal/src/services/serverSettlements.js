@@ -198,7 +198,7 @@ export function inr(value) {
 export const eligible = (row) => row.payable === true && row.total != null && row.balance != null && (toPaise(row.balance) ?? 0n) > 0n;
 export const rowKey = (row) => row.key || `${row.kind}:${row.id}`;
 
-// Credit notes (Super Admin only; actor-bound reconciliation).
+// Noncash credits use independent saved grants and actor-bound reconciliation.
 export async function listCreditNotes(filters, { offset, limit, signal }) {
   const params = { offset, limit };
   for (const k of ['date_from', 'date_to', 'mr_id', 'search']) if (filters[k]?.trim()) params[k] = k === 'search' ? filters[k].trim().slice(0, 100) : filters[k];

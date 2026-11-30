@@ -2,14 +2,15 @@
 name: Master permission scope
 description: Approved staff permission scope and administrative exclusions
 ---
-The user approved permission coverage for all sixteen existing Masters,
-Inventory, the four existing order workflows and bounded User Management.
-This supersedes the former eight-master-only boundary. Independent View is
+The user approved permission coverage for all actual Admin menus/submenus,
+including profile destinations, shared Settings, reporting, mappings, Inventory,
+Shipments, Accounts, four order workflows and bounded User Management.
+This supersedes earlier master/workflow-only boundaries. Independent View is
 approved; unsupported operations are not. Product permissions explicitly exclude
 Assemble, and no Product Add/Edit/Import grant may imply assembly authority.
 
-**Why:** The user approved the expanded list with the correction to exclude
-Assemble from Product Master permissions.
+**Why:** The user explicitly expanded the request to all missing menu/submenu
+permissions while retaining protected identity/business operations.
 
 **How to apply:** Keep existing grant keys and saved assignments without bulk
 upgrades. Preserve minimum read/reference access for existing Master action
@@ -17,6 +18,27 @@ grants. Reference helpers authorize only the consuming workflow, never unrelated
 directory administration, account provisioning, clinical/payment history,
 settings or reporting. Keep MR identity/relationship and private-file ownership
 restrictions distinct from staff grants.
+
+KIT Business Parking and post-approval order editing are independent saved
+exceptions. Late editing supplements family Edit in In process, Shipped and
+Delivered; it never grants Parking, decisions, ownership-free MR access,
+Returned edits or Free KIT mutation. Unsupported physical/history corrections
+must fail atomically instead of inventing a stock reversal policy.
+
+**Why:** The user explicitly required these conjunctive boundaries and honest
+limits rather than unrestricted corrections.
+
+**How to apply:** Use the existing saved-role system and fresh transaction
+authorization; preserve drafts and immutable financial/physical evidence.
+
+Do not add a separately assignable History checkbox if the same resource's
+normal read response already exposes that identical history.
+
+**Why:** Such a checkbox would be ineffective server authorization and a
+duplicate grant, contrary to the requested supported-action catalogue.
+
+**How to apply:** Keep one meaningful read grant unless the read contract itself
+separates the historical data.
 
 Change Role Permissions, Assign Role, Enable/Disable Login, protected system
 account administration and manual stock adjustments remain Super Admin-only.

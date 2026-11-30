@@ -54,6 +54,8 @@ def transaction(db, actor, work, *, action=None):
         from app.services.order_irn import expose
         result = expose(current, "spt", read_result(result))
         result = present(db, current, result)
+        from app.services.order_capabilities import public_result
+        result = public_result(current, "spt", result)
         from app.services.person_contacts import order_result
         result = order_result(current, result)
         db.commit()
@@ -114,6 +116,8 @@ def patient_snapshot(db, keys, identity, source, order_date):
 
 
 def resolve(db, keys, body, previous, order_date):
+    if (not previous or previous["status"] not in {"In process", "Shipped", "Delivered", "Approved"}) and body.status in {"In process", "Shipped", "Delivered"}:
+        raise ImmError("Use explicit approval and fulfillment actions.", 422, "order_decision")
     finalizing = bool(previous and previous["status"] == "Draft" and body.status != "Draft")
     if body.status == "Rejected" and (not previous or previous["status"] != "Rejected"):
         raise ImmError("Use the explicit rejection action.", 422, "order_decision")
@@ -171,12 +175,14 @@ def apply(db, actor, keys, body, identity=None, expected=None, source_id=None):
             raise ImmError("This draft changed. Your entries are preserved; load the latest version separately before retrying.", 409, "spt_stale")
         if row.status != "Draft" and body.status == "Draft":
             raise ImmError("Submitted SPT orders cannot be converted into drafts.", 409, "spt_submitted")
-        from app.services.order_approval import editable
-        if not editable("spt", project(keys, row)):
-            raise ImmError("Approved SPT orders are read-only. Your draft is preserved.", 409, "spt_readonly")
         if body.orderDate and row.date != body.orderDate:
             raise ImmError("Order date cannot be changed.", 422, "spt_date")
     previous = project(keys, row) if row else None
+    if previous:
+        from app.services.order_corrections import require_write
+        require_write(actor, "spt", previous)
+    if previous and previous["status"] in {"In process", "Shipped", "Delivered", "Approved"} and body.status != previous["status"]:
+        raise ImmError("Corrections cannot change the saved fulfillment status.", 422, "order_correction_status")
     order_date = row.date if row else body.orderDate or datetime.now(ZoneInfo("Asia/Kolkata")).date()
     data = resolve(db, keys, body, previous, order_date)
     from app.services.order_approval import preserve
@@ -242,9 +248,14 @@ def idempotent(db, actor, keys, key, payload, work):
 
 
 def save(db, actor, body, identity=None):
-    return transaction(db, actor, lambda a, k: idempotent(db, a, k, body.idempotencyKey,
-        {"operation": "save", "id": str(identity) if identity else None, "body": body.model_dump(mode="json")},
-        lambda: apply(db, a, k, body, identity, body.expected_version)), action="edit" if identity else "add")
+    def work(a, keys):
+        if identity:
+            from app.services.order_corrections import retry_access
+            retry_access(a, "spt", project(keys, find(db, identity)))
+        return idempotent(db, a, keys, body.idempotencyKey,
+            {"operation": "save", "id": str(identity) if identity else None, "body": body.model_dump(mode="json")},
+            lambda: apply(db, a, keys, body, identity, body.expected_version))
+    return transaction(db, actor, work, action="edit" if identity else "add")
 
 
 def register(db, actor, body):
@@ -403,9 +414,12 @@ def batch(db, actor, body, commit=False):
                 order_date = entry.values.orderDate or datetime.now(ZoneInfo("Asia/Kolkata")).date()
                 value = resolve(db, keys, entry.values, previous, order_date)
                 changes = [key for key in value if previous and previous.get(key) != value[key]]
-                from app.services.order_approval import editable
-                if previous and not editable("spt", previous) and changes:
-                    raise ImmError("Approved orders are read-only, including imports.", 409, "spt_readonly")
+                if previous:
+                    from app.services.order_corrections import require_write, LATE_STAGES
+                    require_write(a, "spt", previous)
+                    if previous["status"] in LATE_STAGES and value["status"] != previous["status"]:
+                        raise ImmError("Use the explicit fulfillment action; imports cannot change status.",
+                                       422, "order_correction_status")
                 values.append(value)
                 entries.append(dict(line=index + 2, action=("update" if changes else "unchanged") if previous else "add",
                     order={**value, "number": entry.number or "Assigned on save"}, previous=previous, changed=changes, errors=[], patients=[]))

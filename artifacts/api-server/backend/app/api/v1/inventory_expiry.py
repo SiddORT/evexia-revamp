@@ -31,7 +31,8 @@ def finished_detail(identity: uuid.UUID, actor: Identity = Depends(current_ident
 
 @router.post("/finished/review", response_model=FinishedReview, operation_id="reviewFinishedDisposal")
 def finished_review(body: FinishedAction, actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
-    return service.transaction(db, actor, lambda _, crypto: finished.review_disposal(db, crypto, body))
+    return service.transaction(db, actor, lambda _, crypto: finished.review_disposal(db, crypto, body),
+        capability=("finished_floor", "separate") if body.operation == "push" else ("disposal", "dispose"))
 
 
 @router.post("/finished/disposals", response_model=dict, operation_id="commitFinishedDisposal")

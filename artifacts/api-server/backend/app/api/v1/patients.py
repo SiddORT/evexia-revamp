@@ -1,9 +1,9 @@
 import uuid
 from typing import Literal
-from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response, HTTPException
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
-from app.api.deps import master_router, require_master
+from app.api.deps import master_router, require_master, current_identity
 from app.api.v1.doctors import reference, upload
 from app.api.v1.designations import UPLOAD
 from app.api.v1.mrs import BINARY
@@ -19,7 +19,18 @@ from app.schemas.mrs import PostalResponse
 from app.services import mr_postal
 
 router = APIRouter(prefix="/admin/patients", tags=["Patient Master"])
-manager = master_router("patient")
+def manager(request: Request, identity=Depends(current_identity)):
+    from app.services.capability_policy import readable, allowed
+    operation = request.scope["endpoint"].__name__
+    actions = {"mappings": None, "assignment": "reassign", "assignment_history": "history"}
+    if operation in {"references", "detail"} and readable(identity, "patient_mapping"):
+        return identity
+    if operation in actions:
+        action = actions[operation]
+        if not (readable(identity, "patient_mapping") if action is None else allowed(identity, "patient_mapping", action)):
+            raise HTTPException(403, "Patient mapping access denied")
+        return identity
+    return master_router("patient")(request, identity)
 
 
 @router.get("/postal/{pin}", response_model=PostalResponse, operation_id="lookupPatientPincode")

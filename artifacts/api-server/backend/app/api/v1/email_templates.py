@@ -1,7 +1,7 @@
 from uuid import UUID
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
-from app.api.deps import require_permissions, require_cookie_origin
+from app.api.deps import operation_router, require_cookie_origin
 from app.core.config import get_settings, Settings
 from app.db.session import get_db
 from app.schemas.email_templates import EmailTemplateCreate, EmailTemplateEdit, EmailTemplateVersion, EmailTemplateRecord, EmailTemplateList, EmailTemplateEvent
@@ -11,7 +11,10 @@ from app.schemas.email_templates import EmailTemplateTest, EmailModernLayout
 from app.schemas.email_delivery import InvitationResult
 
 router = APIRouter(prefix="/admin/email-templates", tags=["email-templates"])
-manager = require_permissions("admin.access")
+manager = operation_router("setting_templates", {
+    "events": None, "listing": None, "detail": None, "modern_layout": None,
+    "create": "add", "edit": "edit", "delete": "delete",
+}, protected_operations=("test_send",))
 
 
 def no_store(response: Response):

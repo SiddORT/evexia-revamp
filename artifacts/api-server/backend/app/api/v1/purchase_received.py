@@ -23,6 +23,9 @@ manager = operation_router("purchase_received", {
     "delete": "delete", "reconcile": ("add", "edit", "delete"), "activity": "activity",
     "analytics": "analytics", "document": "print", "history": "history",
     "batch_settings": ("add", "edit"), "allocate_batches": ("add", "edit"),
+}, other_operations={
+    "batch_settings": (("setting_batch", None), ("purchase_received", ("add", "edit"))),
+    "save_batch_settings": (("setting_batch", "edit"),),
 })
 
 

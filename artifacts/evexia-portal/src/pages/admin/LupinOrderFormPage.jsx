@@ -51,7 +51,7 @@ function Review({ order: initialOrder }) {
   const [error, setError] = useState(''), [downloading, setDownloading] = useState(false);
   return <AdminLayout title="LUPIN"><div className="lupin lupin-review">
     <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Orders / Lupin</p><h1>Order {order.number}</h1></div>
-      <div className="lupin-actions">{can.edit && order.mrEditable && <Link href={`${BASE}/${order.id}/edit`} className="admin-button">Edit order</Link>}
+      <div className="lupin-actions">{can.edit && (portal === 'mr' ? order.mrEditable : can.canEditRecord(order)) && <Link href={`${BASE}/${order.id}/edit`} className="admin-button">Edit order</Link>}
       <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-lupin-back"><ArrowLeft size={15} aria-hidden="true" />Back</Link></div></div>
     {error && <p role="alert" className="lupin-error">{error}</p>}
     <section className="admin-panel lupin-section" aria-labelledby="lupin-h-sum"><h2 id="lupin-h-sum">Order details</h2>
@@ -108,7 +108,7 @@ function Form({ order: initialOrder, draft }) {
   const reviewLock = useRef(false);
   reviewLock.current = reviewBusy;
   dirty.current = dirty.current || reviewBusy;
-  const eligible = order ? can.edit && order.mrEditable : can.add;
+  const eligible = order ? can.edit && (mrPortal ? order.mrEditable : can.canEditRecord(order)) : can.add;
   const locked = busy || uncertain || reviewBusy || ownerChanged || !eligible || persistent.locked;
   const set = (patch) => setV((current) => ({ ...current, ...patch }));
   useEffect(() => {

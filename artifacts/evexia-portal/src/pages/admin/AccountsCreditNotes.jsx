@@ -6,7 +6,8 @@ import TablePagination from '../../components/admin/TablePagination.jsx';
 import KitsReferenceSelect from '../../components/admin/KitsReferenceSelect.jsx';
 import LupinCreditOrders from '../../components/accounts/LupinCreditOrders.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { canReadResource } from '../../auth/capabilities.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { contactReadScope, reportingIdentityGuard } from '../../auth/adminSession.js';
 import { setNavigationGuard } from '../../auth/navigationGuard.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
@@ -74,6 +75,7 @@ function RevertDialog({ note, date, onClose, onDone }) {
 }
 
 function CreditNotesView({ date }) {
+  const can = useResourceActions('credit_note');
   const [draft, setDraft] = useState(EMPTY), [applied, setApplied] = useState(EMPTY);
   const [mrPerson, setMrPerson] = useState(null);
   const [page, setPage] = useState(1), [pageSize, setPageSize] = useState(25);
@@ -113,10 +115,10 @@ function CreditNotesView({ date }) {
       <div className="settle-top"><button ref={refreshRef} type="button" className="admin-button admin-button--secondary" onClick={() => setRevision((n) => n + 1)} data-testid="button-refresh-credits"><RefreshCw size={15} aria-hidden="true" />Refresh</button></div>
     </div>
     {notice && <div className="admin-feedback admin-feedback--success" role="status" data-testid="status-credit-notice">{notice}</div>}
-    <LupinCreditOrders date={date} onCommitted={(note) => {
+    {can.create && <LupinCreditOrders date={date} onCommitted={(note) => {
       setNotice(`Credit ${note.number} saved. This is not a cash receipt.`);
       setRevision((n) => n + 1);
-    }} />
+    }} />}
     <section className="admin-panel settle-panel" aria-label="Credit notes">
       <form className="credit-filters" noValidate onSubmit={apply}>
         <div className="kits-field"><span>Search</span><div className="settle-search"><Search size={15} aria-hidden="true" />
@@ -148,8 +150,8 @@ function CreditNotesView({ date }) {
                   <td className="settle-mono">{inr(c.amount)}</td>
                   <td><span className={`settle-pill settle-pill--${c.status === 'Active' ? 'ok' : 'none'}`} data-testid={`status-credit-note-${c.id}`}>{c.status}</span>
                     {c.status === 'Reverted' && <span className="settle-sub">{stamp(c.revertedAt)}{c.revertedBy ? ` · ${c.revertedBy}` : ''}</span>}</td>
-                  <td>{c.canRevert ? <button type="button" className="admin-button admin-button--secondary settle-action" onClick={(e) => { returnRef.current = e.currentTarget; setNotice(''); setRevert(c); }} data-testid={`button-revert-${c.id}`}><Undo2 size={15} aria-hidden="true" />Revert</button>
-                    : <span className="settle-sub">{c.status === 'Active' ? 'Not revertible while fully settled' : '—'}</span>}</td>
+                  <td>{can.revert && c.canRevert ? <button type="button" className="admin-button admin-button--secondary settle-action" onClick={(e) => { returnRef.current = e.currentTarget; setNotice(''); setRevert(c); }} data-testid={`button-revert-${c.id}`}><Undo2 size={15} aria-hidden="true" />Revert</button>
+                    : <span className="settle-sub">{c.status === 'Active' ? can.revert ? 'Not revertible while fully settled' : 'Reversal not granted' : '—'}</span>}</td>
                 </tr>)}</tbody>
               </table>
             </div>}
@@ -164,6 +166,6 @@ function CreditNotesView({ date }) {
 export default function AccountsCreditNotes() {
   const { user } = useAdminSession();
   const { date } = useAdminDateFormatters();
-  if (!isSuperAdminIdentity(user)) return <AdminLayout title="CREDIT NOTES"><section className="admin-panel settle-state" role="alert"><strong>Credit notes are restricted</strong><p>Only the Super Admin can view credit notes.</p></section></AdminLayout>;
+  if (!canReadResource(user, 'credit_note')) return <AdminLayout title="CREDIT NOTES"><section className="admin-panel settle-state" role="alert"><strong>Credit note access is not granted.</strong></section></AdminLayout>;
   return <AdminLayout title="CREDIT NOTES"><CreditNotesView key={`${user?.id}:${contactReadScope(user)}`} date={(v) => (v ? date(v) : '')} /></AdminLayout>;
 }

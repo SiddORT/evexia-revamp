@@ -13,14 +13,13 @@ from app.services.expiry_policy import state, today
 from app.services.zones import label
 
 
-def transaction(db, actor, work):
+def transaction(db, actor, work, *, capability=("disposal", None)):
     def run(current, crypto):
-        reserve_movements.acquire(db, current)
+        reserve_movements.acquire(db, current, capability=capability)
         with localcontext() as ctx:
             ctx.prec = 60
             return work(current, crypto)
-    # Costs/reserves/disposal intentionally retain protected singleton access.
-    return inv.transaction(db, actor, run)
+    return inv.transaction(db, actor, run, capability=capability)
 
 
 def decimal_text(value):
@@ -206,7 +205,8 @@ def review(db, crypto, body, *, early=False):
 
 
 def preview(db, actor, body, *, early=False):
-    return transaction(db, actor, lambda _, crypto: review(db, crypto, body, early=early))
+    return transaction(db, actor, lambda _, crypto: review(db, crypto, body, early=early),
+                       capability=("disposal", "flush" if early else "dispose"))
 
 
 def retry(db, crypto, actor, key, command):
@@ -215,13 +215,29 @@ def retry(db, crypto, actor, key, command):
     if row:
         if row.actor_id != actor.user.id or row.digest not in hashes.values():
             raise inv.PRError("Request is closed or conflicts. Check its outcome before another save.", 409, "expiry_retry")
-        return True, crypto.open(key, "expiry_retry", row.payload_ciphertext), hashes
+        return True, retry_result(crypto, actor, row), hashes
     return False, None, hashes
 
 
-def remember(db, crypto, actor, key, hashes, data):
+def retry_result(crypto, actor, row):
+    from app.services.capability_policy import allowed, is_super_admin
+    saved = crypto.open(row.key, "expiry_retry", row.payload_ciphertext)
+    if isinstance(saved, dict) and saved.get("_grantEnvelope") == 1:
+        resource, action = saved["authorization"]
+        if not allowed(actor, resource, action):
+            raise inv.PRError("The saved operation's permission is no longer granted. Your draft is preserved.",
+                              403, "access_denied")
+        return saved["result"]
+    if not is_super_admin(actor):
+        raise inv.PRError("This legacy inventory request needs protected administrator review; its outcome has not been changed.",
+                          409, "expiry_legacy_review")
+    return saved
+
+
+def remember(db, crypto, actor, key, hashes, data, *, capability):
     db.add(ExpiryRequest(key=key, actor_id=actor.user.id, digest=hashes[crypto.active],
-        payload_ciphertext=crypto.seal(key, "expiry_retry", data)))
+        payload_ciphertext=crypto.seal(key, "expiry_retry",
+            dict(_grantEnvelope=1, authorization=list(capability), result=data))))
 
 
 def supply_cost(db, actor, body):
@@ -233,9 +249,9 @@ def supply_cost(db, actor, body):
         if body.sourceKind == "lot" and meta.get("source") == "in_house_dilution":
             raise inv.PRError("Record manufacturing cost on the original reserve; diluted stock inherits the exact allocated cost.", 422, "expiry_source_cost")
         data = record_cost(db, crypto, current, body.sourceKind, body.batchId, body.unitCost, body.provenance, origin="explicit_missing_cost")
-        remember(db, crypto, current, body.idempotencyKey, hashes, data)
+        remember(db, crypto, current, body.idempotencyKey, hashes, data, capability=("disposal", "cost"))
         return data
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, capability=("disposal", "cost"))
 
 
 def dispose(db, actor, body, *, early=False):
@@ -266,13 +282,18 @@ def dispose(db, actor, body, *, early=False):
                 location_id=body.locationId, delta=-amount, before=amount, after=Decimal(0)))
         if today().isoformat() != data["businessDate"]:
             raise inv.PRError("Kolkata date changed; review disposal again. Nothing committed.", 409, "expiry_review_stale")
-        remember(db, crypto, current, body.idempotencyKey, hashes, data)
+        remember(db, crypto, current, body.idempotencyKey, hashes, data,
+                 capability=("disposal", "flush" if early else "dispose"))
         return data
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, capability=("disposal", "flush" if early else "dispose"))
 
 
 def reconcile(db, actor, key):
     def work(current, crypto):
+        from app.services.capability_policy import allowed
+        if not (allowed(current, "finished_floor", "separate") or
+                allowed(current, "disposal", ("dispose", "flush", "cost"))):
+            raise inv.PRError("An inventory mutation permission is required for recovery.", 403, "access_denied")
         row = db.get(ExpiryRequest, key)
         if row and row.actor_id != current.user.id:
             raise inv.PRError("This request belongs to another actor.", 403, "expiry_retry_owner")
@@ -281,5 +302,5 @@ def reconcile(db, actor, key):
                 payload_ciphertext=crypto.seal(key, "expiry_retry", None)))
         committed = row is not None and row.digest != "cancelled"
         return dict(state="committed" if committed else "not_committed",
-            result=crypto.open(key, "expiry_retry", row.payload_ciphertext) if committed else None)
-    return transaction(db, actor, work)
+            result=retry_result(crypto, current, row) if committed else None)
+    return transaction(db, actor, work, capability=(("disposal", "finished_floor"), None))

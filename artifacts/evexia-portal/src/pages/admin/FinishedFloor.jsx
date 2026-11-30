@@ -5,7 +5,7 @@ import DataTable from '../../components/admin/DataTable.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
 import FinishedDisposalAction from '../../components/admin/FinishedDisposalAction.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import InHouseAccessDenied from './InHouseAccessDenied.jsx';
 import { EXPIRY_PENDING_EVENT, listFinished, getFinished, pendingExpiry, expiryRequestOutcome, forgetExpiry, inr } from '../../services/serverInventory.js';
@@ -14,11 +14,12 @@ import '../../stockStatus.css';
 import './FinishedFloor.css';
 
 export default function FinishedFloor() {
-  const { user } = useAdminSession();
-  return isSuperAdminIdentity(user) ? <Floor /> : <InHouseAccessDenied />;
+  const can = useResourceActions('finished_floor');
+  return can.mountedRead ? <Floor /> : <InHouseAccessDenied />;
 }
 
 function Floor() {
+  const can = useResourceActions('finished_floor');
   const { date, timestamp } = useAdminDateFormatters();
   const [status, setStatus] = useState('');
   const [offset, setOffset] = useState(0);
@@ -69,7 +70,7 @@ function Floor() {
     { key: 'cost', label: 'Actual cost', render: (r) => <>{inr(r.actualValue)}<span className="stock-sub">{r.costState}</span></> },
     { key: 'actions', label: 'Actions', render: (r) => <div className="stock-row-actions">
       <button type="button" className="admin-button admin-button--secondary" onClick={() => setDetail({ id: r.id })}>Provenance & history</button>
-      {r.status === 'available' && r.expired && <button type="button" className="admin-button admin-button--secondary" disabled={blocked} onClick={() => setAction(r)}>Push to Disposal</button>}
+      {can.separate && r.status === 'available' && r.expired && <button type="button" className="admin-button admin-button--secondary" disabled={blocked} onClick={() => setAction(r)}>Push to Disposal</button>}
     </div> },
   ];
   return <AdminLayout title="Finished Floor"><div className="stock-page finished-floor-page">

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import MessageTemplatePreview from './MessageTemplatePreview.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { LIMITS, loadMessageTemplates, saveMessageTemplate, validateMessageTemplate } from '../../services/messageTemplates.js';
 import { SUPPORTED_TOKENS, readHtmlFile } from '../../services/messageTemplatePreview.js';
@@ -20,6 +21,8 @@ const toInput = (channel, f) => channel === 'email'
 export default function MessageTemplateEditor({ draft, baseline, loadError, latestRevision, externalBusy = false, events = [], onClose, onSaved, onReopenLatest, onDirtyChange, onBusyChange }) {
   const confirm = usePlatformConfirm();
   const channel = draft.channel;
+  const can = useResourceActions('setting_templates');
+  const maySave = channel !== 'email' || (draft.id ? can.edit : can.add);
   const initial = useRef(flat(draft)).current;
   const [f, setF] = useState(initial);
   const [errors, setErrors] = useState({});
@@ -71,6 +74,7 @@ export default function MessageTemplateEditor({ draft, baseline, loadError, late
   const mapErrors = (e) => { const fe = e?.fields || e?.errors || {}; const out = {}; Object.entries(fe).forEach(([k, v]) => { out[k.split('.').pop()] = Array.isArray(v) ? v[0] : String(v); }); return out; };
   const providerMissing = channel === 'sms' && !f.providerTemplateId.trim();
   const save = async (asNew) => {
+    if (channel === 'email' && !(asNew || !draft.id ? can.add : can.edit)) return;
     if (running.current || externalBusy || (channel === 'email' && uncertain)) return;
     setBanner(''); working(true);
     const input = toInput(channel, f);
@@ -184,7 +188,7 @@ export default function MessageTemplateEditor({ draft, baseline, loadError, late
           <div className="mt-row">{(channel === 'email' ? emailVariables(f.eventKey) : SUPPORTED_TOKENS).map((t) => <button type="button" disabled={busy} key={t} className="mt-chip" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(t)} data-testid={`button-token-${t}`}>{`{{${t}}}`}</button>)}</div>
           <small className="mt-note">Inserts into the last focused {channel === 'email' ? 'subject, HTML or text' : 'body'} field.</small></fieldset>
         <div className="mt-row">
-          <button type="submit" className="admin-button" disabled={busy || !!loadError || isStaleNow || uncertain} data-testid="button-template-save">{busy ? 'Saving' : 'Save template'}</button>
+          <button type="submit" className="admin-button" disabled={!maySave || busy || !!loadError || isStaleNow || uncertain} data-testid="button-template-save">{busy ? 'Saving' : 'Save template'}</button>
           {channel !== 'sms' || !draft.id || loadError ? null : <button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={() => save(true)} data-testid="button-template-save-as-new">Save as new</button>}
           <button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={close}>Cancel</button></div>
       </form>

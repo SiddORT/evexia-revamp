@@ -3,11 +3,12 @@ import { Download, ExternalLink, FileText, RefreshCw } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import AccessDenied from '../../components/admin/AccessDenied.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { documents } from '../../documents/library.js';
 import './documents.css';
 
 function DocumentCard({ doc }) {
+  const can = useResourceActions('document');
   const [feedback, setFeedback] = useState({ status: 'idle', action: null, error: '' });
   const mounted = useRef(false);
   const busy = useRef(false);
@@ -50,12 +51,12 @@ function DocumentCard({ doc }) {
         <p className="admin-docs__description">{doc.description}</p>
         <p className="admin-docs__hint" id={`document-hint-${doc.id}`}>PDF · View opens in a new tab</p>
         <div className="admin-docs__actions" aria-busy={preparing}>
-          <button type="button" className="admin-button" onClick={() => run('view')} disabled={preparing}
+          <button type="button" className="admin-button" onClick={() => run('view')} disabled={preparing || !can.view}
             aria-label={`View ${doc.title} PDF (opens in a new tab)`} aria-describedby={`document-hint-${doc.id} ${statusId}`} data-testid={`button-view-${doc.id}`}>
             {preparing && feedback.action === 'view' ? <RefreshCw size={15} className="admin-docs__spin" aria-hidden="true" /> : <ExternalLink size={15} aria-hidden="true" />}
             View
           </button>
-          <button type="button" className="admin-button admin-button--secondary" onClick={() => run('download')} disabled={preparing}
+          <button type="button" className="admin-button admin-button--secondary" onClick={() => run('download')} disabled={preparing || !can.download}
             aria-label={`Download PDF: ${doc.title}`} aria-describedby={statusId} data-testid={`button-download-${doc.id}`}>
             {preparing && feedback.action === 'download' ? <RefreshCw size={15} className="admin-docs__spin" aria-hidden="true" /> : <Download size={15} aria-hidden="true" />}
             Download PDF
@@ -78,6 +79,7 @@ function DocumentCard({ doc }) {
 }
 
 export default function Documents() {
+  const can = useResourceActions('document');
   const { user } = useAdminSession();
   useEffect(() => {
     const previousTitle = document.title;
@@ -85,7 +87,7 @@ export default function Documents() {
     return () => { document.title = previousTitle; };
   }, []);
 
-  if (!isSuperAdminIdentity(user)) return <AccessDenied title="Documents" heading="Documents are restricted" testId="status-documents-denied" message="Only the Super Admin can read and download workspace documents." />;
+  if (!can.mountedRead) return <AccessDenied title="Documents" heading="Documents access is not granted" testId="status-documents-denied" message="A saved Documents permission is required." />;
 
   return (
     <AdminLayout title="Documents">

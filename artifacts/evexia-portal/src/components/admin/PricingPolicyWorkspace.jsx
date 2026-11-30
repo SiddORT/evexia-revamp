@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import PricingMultiSelect from './PricingMultiSelect.jsx';
 import PricingStableRegion from './PricingStableRegion.jsx';
 import useCombinationPricing from './useCombinationPricing.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import CombinationPricingHistory from './CombinationPricingHistory.jsx';
 import { formatAdminDate, useAdminPreferences } from './adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
@@ -20,6 +21,7 @@ async function fetchDosages(query, offset, signal) {
   return { items: items.slice(offset, offset + 100), total: items.length, catalogueVersion: DOSAGES.join(',') };
 }
 export default function PricingPolicyWorkspace({ record }) {
+  const can = useResourceActions('pricing_rule');
   const [, navigate] = useLocation();
   const editing = Boolean(record);
   const saved = record?.latest;
@@ -197,7 +199,7 @@ export default function PricingPolicyWorkspace({ record }) {
     setHistory({ categoryId: category.id, dosage, memberKey: key,
       ruleId: editing && key === saved.memberIds.join(',') ? saved.id : undefined });
   }
-  const disabled = tariff.locked || selecting || Boolean(scopeSelecting);
+  const disabled = !can.edit || tariff.locked || selecting || Boolean(scopeSelecting);
   useEffect(() => {
     if (wasWorking.current && !disabled) {
       const target = pendingFocus.current;
@@ -324,7 +326,7 @@ export default function PricingPolicyWorkspace({ record }) {
       </fieldset>}
       </PricingStableRegion>
       </section>}
-      <form onSubmit={(e) => { e.preventDefault(); if (!deciding.current && !tariff.attempt) void tariff.save(); }} className="pricing-combination-editor">
+      <form onSubmit={(e) => { e.preventDefault(); if (can.edit && !deciding.current && !tariff.attempt) void tariff.save(); }} className="pricing-combination-editor">
       <section className="pricing-entry-section" aria-labelledby="pricing-set-price">
       <h2 id="pricing-set-price">{editing ? 'Append a dated price' : <><span className="pricing-step-num" aria-hidden="true">3</span>Set price and date</>}</h2>
       <p id="pricing-mrp-help" className="pricing-step-hint">{allCategories && size === 1 ? 'MRP per individual allergen.' : 'Total MRP per combination.'} Zero is allowed.</p>
@@ -345,7 +347,7 @@ export default function PricingPolicyWorkspace({ record }) {
       </div>}
       {tariff.attempt && <div className="pricing-entry-recovery" data-testid="pricing-identical-retry">
         <p role="status">{tariff.busy ? 'Submitting the frozen pricing rules…' : 'Resolve this submission before editing or leaving. Retry sends exactly the original submission.'}</p>
-        <button type="button" data-testid="button-retry-identical-pricing" className="admin-button" disabled={tariff.busy} onClick={tariff.save}>Retry same submission</button>
+        <button type="button" data-testid="button-retry-identical-pricing" className="admin-button" disabled={!can.edit || tariff.busy} onClick={tariff.save}>Retry same submission</button>
       </div>}
       {tariff.notice && <p role="status" className="admin-feedback">{tariff.notice}</p>}
        <PricingStableRegion className="pricing-generated-region" pending={tariff.busy}>
@@ -433,12 +435,12 @@ export default function PricingPolicyWorkspace({ record }) {
         <summary data-testid="toggle-pricing-more-options">More options</summary>
         <div className="pricing-entry-secondary-actions">
           {!tariff.attempt && !(tariff.error || localError) && category.status === 'active' && recoveryActions}
-          {editing && <button type="button" className="admin-button admin-button--secondary" disabled={disabled}
+          {can.history && editing && <button type="button" className="admin-button admin-button--secondary" disabled={disabled}
             onClick={(e) => showHistory(saved.memberIds.join(','), e.currentTarget)}>Review this rule’s history</button>}
-          {!allCategories && <button type="button" className="admin-button admin-button--secondary" disabled={disabled}
+          {can.history && !allCategories && <button type="button" className="admin-button admin-button--secondary" disabled={disabled}
             onClick={(e) => showHistory('', e.currentTarget)}>Review saved {dosage} rules</button>}
         </div>
-        {!editing && mode === 'choose' && tariff.page && <details className="pricing-count-history">
+        {can.history && !editing && mode === 'choose' && tariff.page && <details className="pricing-count-history">
           <summary>History for combinations on this page</summary>
           <ul className="pricing-entry-history-list">{tariff.page.items.map((row) => <li key={row.key}>
             <button type="button" className="admin-button admin-button--secondary" disabled={disabled}

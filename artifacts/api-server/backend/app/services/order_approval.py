@@ -80,6 +80,12 @@ def preserve(actor, kind, data, previous, *, saved=None):
             data.get(key) != previous.get(key) for key in fields[kind])
     else:
         data["pricingNeedsReview"] = False
+    if saved is not None:
+        # Retain prior revisions even on subsequent non-late saves.
+        if "businessRevisions" in saved:
+            data["businessRevisions"] = saved["businessRevisions"]
+        from app.services.order_corrections import preserve_evidence
+        preserve_evidence(actor, kind, data, previous, saved)
 
 
 def record_decision(snapshot, actor, decision, version, reason=None):

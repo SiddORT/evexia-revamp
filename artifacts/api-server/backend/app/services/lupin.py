@@ -170,6 +170,9 @@ def apply(db, actor, keys, body, identity=None, expected=None):
     if row and body.orderDate and row.date != body.orderDate:
         raise ImmError("Saved order date is immutable.", 422, "lupin_date")
     previous = project(keys, row) if row else None
+    if previous:
+        from app.services.order_corrections import require_write
+        require_write(actor, "lupin", previous)
     if previous and (body.status != previous["status"] or body.paymentStatus != previous["paymentStatus"]):
         raise ImmError("Use the explicit Admin approval action; editing cannot change order or payment decisions.", 422, "lupin_decision")
     from app.services.order_capabilities import attachment_changes
@@ -246,9 +249,13 @@ def detail(db, actor, identity):
 
 
 def update(db, actor, identity, body):
-    return transaction(db, actor, lambda a, k: idempotent(db, a, k, body.idempotencyKey,
-        {"operation": "edit", "id": str(identity), "body": body.model_dump(mode="json")},
-        lambda: apply(db, a, k, body, identity, body.expected_version)), action="edit")
+    def work(a, keys):
+        from app.services.order_corrections import retry_access
+        retry_access(a, "lupin", project(keys, find(db, identity)))
+        return idempotent(db, a, keys, body.idempotencyKey,
+            {"operation": "edit", "id": str(identity), "body": body.model_dump(mode="json")},
+            lambda: apply(db, a, keys, body, identity, body.expected_version))
+    return transaction(db, actor, work, action="edit")
 
 
 def upload_digest(stream, maximum):

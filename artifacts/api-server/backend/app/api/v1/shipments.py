@@ -4,7 +4,7 @@ from datetime import date
 from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from app.api.deps import current_identity
+from app.api.deps import current_identity, operation_router
 from app.db.session import get_db
 from app.schemas.shipments import (
     ShipmentType, ShipmentDispatch, ShipmentDelivery, ShipmentCommand,
@@ -12,7 +12,12 @@ from app.schemas.shipments import (
 )
 from app.services import shipments as service
 
-router = APIRouter(prefix="/admin/shipments", tags=["shipments"])
+router = APIRouter(prefix="/admin/shipments", tags=["shipments"], dependencies=[
+    Depends(operation_router("shipment", {
+        "listing": None, "export": "export", "detail": "preview", "couriers": "dispatch",
+        "dispatch": "dispatch", "delivery": "delivery", "returned": "return",
+    })),
+])
 
 
 def filters(search: str = Query("", max_length=200),

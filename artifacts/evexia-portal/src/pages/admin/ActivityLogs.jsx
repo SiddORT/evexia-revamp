@@ -6,6 +6,7 @@ import TableSkeleton, { TableLoadingStatus } from '../../components/admin/TableS
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { reportingRequest } from '../../auth/adminSession.js';
 import { downloadReportingCSV } from '../../services/reportingCSV.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import '../../activityLogs.css';
 
 const browserActions = {
@@ -236,9 +237,10 @@ export default function ActivityLogs() {
 }
 
 function ActivityLogsReport({ session, identity }) {
+  const can = useResourceActions('activity_log');
   const { timestamp } = useAdminDateFormatters();
   const fmt = (value) => timestamp(value, true);
-  const enabled = session.status === 'authenticated';
+  const enabled = session.status === 'authenticated' && can.read;
   const [draft, setDraft] = useState({ user: null, start: '', end: '', state: '', account_kind: '' });
   const [applied, setApplied] = useState({ user: null, start: '', end: '', state: '', account_kind: '' });
   const [filterOpen, setFilterOpen] = useState(false);
@@ -292,7 +294,7 @@ function ActivityLogsReport({ session, identity }) {
   }, [enabled, identity, view, exportKey]);
 
   const exportCSV = async () => {
-    if (exportController.current || !enabled || checked.error || searchPending) return;
+    if (!can.export || exportController.current || !enabled || checked.error || searchPending) return;
     const ctl = new AbortController();
     exportController.current = ctl;
     setExportState({ busy: true, error: false, message: 'Preparing fresh filtered CSV…', key: exportKey });
@@ -393,7 +395,7 @@ function ActivityLogsReport({ session, identity }) {
       </div>
       <div className="alog-toolbar__controls">
         <div className="alog-search admin-search"><Search size={16} aria-hidden="true" /><input type="search" aria-label={view === 'sessions' ? 'Search sessions' : 'Search activity events'} placeholder={view === 'sessions' ? 'Search user name, email or session reference' : 'Search user, action, outcome or reference'} maxLength={100} value={view === 'sessions' ? search : eventSearch} onChange={(e) => { cancelExport(); if (view === 'sessions') setSearch(e.target.value); else setEventSearch(e.target.value); }} data-testid={`input-activity-${view === 'sessions' ? 'session' : 'event'}-search`} /></div>
-        <button type="button" className="admin-button admin-button--secondary" onClick={exportCSV} disabled={exportState.busy || !enabled || !!checked.error || searchPending} data-testid={`button-activity-export-${view}`}>
+        <button type="button" className="admin-button admin-button--secondary" onClick={exportCSV} disabled={!can.export || exportState.busy || !enabled || !!checked.error || searchPending} data-testid={`button-activity-export-${view}`}>
           <Download size={14} aria-hidden="true" />{exportState.busy ? 'Exporting…' : `Export ${view === 'sessions' ? 'sessions' : 'activity'} CSV`}
         </button>
       </div>

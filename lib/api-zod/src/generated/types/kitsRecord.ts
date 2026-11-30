@@ -31,6 +31,7 @@ import type { KitsRecordStatus } from "./kitsRecordStatus";
 import type { OrderIRN } from "./orderIRN";
 
 export interface KitsRecord {
+  parkingEditable?: boolean;
   /** @maxLength 12 */
   applicators?: string;
   approval?: KitsRecordApproval;
@@ -62,6 +63,7 @@ export interface KitsRecord {
   /** Read-only Accounts ledger status; paymentStatus remains the immutable legacy save/import field. */
   ledgerPaymentStatus?: KitsRecordLedgerPaymentStatus;
   mr: KitsRecordMr;
+  adminEditable?: boolean;
   mrEditable?: boolean;
   mrId?: string | null;
   number: string;

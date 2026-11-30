@@ -2379,27 +2379,27 @@ export const listCustomRolesQueryLimitDefault = 50;
 export const listCustomRolesQueryLimitMax = 100;
 export const listCustomRolesResponseItemsItemDescriptionMax = 1000;
 export const listCustomRolesResponseItemsItemNameMax = 100;
-export const listCustomRolesResponseItemsItemPermissionsMax = 154;
+export const listCustomRolesResponseItemsItemPermissionsMax = 233;
 export const createCustomRoleBodyDescriptionMax = 1000;
 export const createCustomRoleBodyNameMax = 100;
 export const createCustomRoleResponseDescriptionMax = 1000;
 export const createCustomRoleResponseNameMax = 100;
-export const createCustomRoleResponsePermissionsMax = 154;
+export const createCustomRoleResponsePermissionsMax = 233;
 export const getCustomRoleResponseDescriptionMax = 1000;
 export const getCustomRoleResponseNameMax = 100;
-export const getCustomRoleResponsePermissionsMax = 154;
+export const getCustomRoleResponsePermissionsMax = 233;
 export const deleteCustomRoleResponseDescriptionMax = 1000;
 export const deleteCustomRoleResponseNameMax = 100;
-export const deleteCustomRoleResponsePermissionsMax = 154;
+export const deleteCustomRoleResponsePermissionsMax = 233;
 export const editCustomRoleBodyDescriptionMax = 1000;
 export const editCustomRoleBodyNameMax = 100;
 export const editCustomRoleResponseDescriptionMax = 1000;
 export const editCustomRoleResponseNameMax = 100;
-export const editCustomRoleResponsePermissionsMax = 154;
-export const saveCustomRolePermissionsBodyPermissionsMax = 154;
+export const editCustomRoleResponsePermissionsMax = 233;
+export const saveCustomRolePermissionsBodyPermissionsMax = 233;
 export const saveCustomRolePermissionsResponseDescriptionMax = 1000;
 export const saveCustomRolePermissionsResponseNameMax = 100;
-export const saveCustomRolePermissionsResponsePermissionsMax = 154;
+export const saveCustomRolePermissionsResponsePermissionsMax = 233;
 export const listSalesTargetsQueryLimitDefault = 10;
 export const listSalesTargetsQueryLimitMax = 100;
 export const listSalesTargetsQueryOffsetDefault = 0;
@@ -12132,6 +12132,7 @@ export const ListImmunotherapyOrdersResponse = zod.object({
   filtered: zod.union([zod.number().int(), zod.null()]),
   items: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -12390,6 +12391,7 @@ export const CreateImmunotherapyOrderBody = zod.object({
 export const createImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const CreateImmunotherapyOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -12801,6 +12803,7 @@ export const ExportImmunotherapyOrdersResponse = zod.object({
   filtered: zod.union([zod.number().int(), zod.null()]),
   items: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -13106,6 +13109,7 @@ export const CommitImmunotherapyImportResponse = zod.object({
   imported: zod.number().int(),
   orders: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -13900,6 +13904,7 @@ export const GetImmunotherapyOrderParams = zod.object({
 export const getImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const GetImmunotherapyOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -14014,6 +14019,7 @@ export const ApproveImmunotherapyOrderBody = zod.object({
 export const approveImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const ApproveImmunotherapyOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -14260,6 +14266,7 @@ export const EditImmunotherapyOrderBody = zod.object({
 export const editImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const EditImmunotherapyOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -14361,6 +14368,7 @@ export const RejectImmunotherapyOrderBody = zod.object({
 export const rejectImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const RejectImmunotherapyOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -14469,6 +14477,7 @@ export const ResubmitImmunotherapyOrderBody = zod.object({
 export const resubmitImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const ResubmitImmunotherapyOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -18690,6 +18699,8 @@ export const ListKitsOrdersResponse = zod.object({
   filtered: zod.union([zod.number().int(), zod.null()]),
   items: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
+      parkingEditable: zod.boolean().optional().default(false),
       applicators: zod
         .string()
         .max(listKitsOrdersResponseItemsItemApplicatorsMax)
@@ -19312,6 +19323,8 @@ export const createKitsOrderResponseStatusDefault = `Confirmed`;
 export const createKitsOrderResponseTrayDefault = ``;
 
 export const CreateKitsOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
+  parkingEditable: zod.boolean().optional().default(false),
   applicators: zod
     .string()
     .max(createKitsOrderResponseApplicatorsMax)
@@ -20367,6 +20380,8 @@ export const ExportKitsOrdersResponse = zod.object({
   filtered: zod.union([zod.number().int(), zod.null()]),
   items: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
+      parkingEditable: zod.boolean().optional().default(false),
       applicators: zod
         .string()
         .max(exportKitsOrdersResponseItemsItemApplicatorsMax)
@@ -21086,6 +21101,8 @@ export const CommitKitsImportResponse = zod.object({
   imported: zod.number().int(),
   orders: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
+      parkingEditable: zod.boolean().optional().default(false),
       applicators: zod
         .string()
         .max(commitKitsImportResponseOrdersItemApplicatorsMax)
@@ -21859,6 +21876,8 @@ export const getKitsOrderResponseStatusDefault = `Confirmed`;
 export const getKitsOrderResponseTrayDefault = ``;
 
 export const GetKitsOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
+  parkingEditable: zod.boolean().optional().default(false),
   applicators: zod
     .string()
     .max(getKitsOrderResponseApplicatorsMax)
@@ -22244,6 +22263,8 @@ export const approveKitsOrderResponseStatusDefault = `Confirmed`;
 export const approveKitsOrderResponseTrayDefault = ``;
 
 export const ApproveKitsOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
+  parkingEditable: zod.boolean().optional().default(false),
   applicators: zod
     .string()
     .max(approveKitsOrderResponseApplicatorsMax)
@@ -22831,6 +22852,8 @@ export const updateKitsOrderResponseStatusDefault = `Confirmed`;
 export const updateKitsOrderResponseTrayDefault = ``;
 
 export const UpdateKitsOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
+  parkingEditable: zod.boolean().optional().default(false),
   applicators: zod
     .string()
     .max(updateKitsOrderResponseApplicatorsMax)
@@ -23221,6 +23244,8 @@ export const rejectKitsOrderResponseStatusDefault = `Confirmed`;
 export const rejectKitsOrderResponseTrayDefault = ``;
 
 export const RejectKitsOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
+  parkingEditable: zod.boolean().optional().default(false),
   applicators: zod
     .string()
     .max(rejectKitsOrderResponseApplicatorsMax)
@@ -23613,6 +23638,8 @@ export const resubmitKitsOrderResponseStatusDefault = `Confirmed`;
 export const resubmitKitsOrderResponseTrayDefault = ``;
 
 export const ResubmitKitsOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
+  parkingEditable: zod.boolean().optional().default(false),
   applicators: zod
     .string()
     .max(resubmitKitsOrderResponseApplicatorsMax)
@@ -24483,6 +24510,7 @@ export const ListLupinOrdersResponse = zod.object({
   filtered: zod.union([zod.number().int(), zod.null()]),
   items: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -24634,6 +24662,7 @@ export const createLupinOrderResponseRemarksDefault = ``;
 export const createLupinOrderResponseStatusDefault = `Confirmed`;
 
 export const CreateLupinOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -25020,6 +25049,7 @@ export const ExportLupinOrdersResponse = zod.object({
   filtered: zod.union([zod.number().int(), zod.null()]),
   items: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -25209,6 +25239,7 @@ export const CommitLupinImportResponse = zod.object({
   imported: zod.number().int(),
   orders: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -25450,6 +25481,7 @@ export const getLupinOrderResponseRemarksDefault = ``;
 export const getLupinOrderResponseStatusDefault = `Confirmed`;
 
 export const GetLupinOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -25559,6 +25591,7 @@ export const approveLupinOrderResponseRemarksDefault = ``;
 export const approveLupinOrderResponseStatusDefault = `Confirmed`;
 
 export const ApproveLupinOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -25703,6 +25736,7 @@ export const updateLupinOrderResponseRemarksDefault = ``;
 export const updateLupinOrderResponseStatusDefault = `Confirmed`;
 
 export const UpdateLupinOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -25812,6 +25846,7 @@ export const rejectLupinOrderResponseRemarksDefault = ``;
 export const rejectLupinOrderResponseStatusDefault = `Confirmed`;
 
 export const RejectLupinOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -25923,6 +25958,7 @@ export const resubmitLupinOrderResponseRemarksDefault = ``;
 export const resubmitLupinOrderResponseStatusDefault = `Confirmed`;
 
 export const ResubmitLupinOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -32288,6 +32324,7 @@ export const submitOrderDraftResponseThreeStatusDefault = `Confirmed`;
 
 export const SubmitOrderDraftResponse = zod.union([
   zod.object({
+    adminEditable: zod.boolean().optional().default(false),
     approval: zod
       .union([zod.record(zod.string(), zod.unknown()), zod.null()])
       .optional(),
@@ -32380,6 +32417,8 @@ export const SubmitOrderDraftResponse = zod.union([
     version: zod.number().int(),
   }),
   zod.object({
+    adminEditable: zod.boolean().optional().default(false),
+    parkingEditable: zod.boolean().optional().default(false),
     applicators: zod
       .string()
       .max(submitOrderDraftResponseTwoApplicatorsMax)
@@ -32723,6 +32762,7 @@ export const SubmitOrderDraftResponse = zod.union([
     version: zod.number().int(),
   }),
   zod.object({
+    adminEditable: zod.boolean().optional().default(false),
     approval: zod
       .union([zod.record(zod.string(), zod.unknown()), zod.null()])
       .optional(),
@@ -41122,6 +41162,8 @@ export const ListCustomRolesResponse = zod.object({
       permissions: zod
         .array(
           zod.enum([
+            "activity_log.export",
+            "activity_log.view",
             "allergen.add",
             "allergen.delete",
             "allergen.edit",
@@ -41134,32 +41176,62 @@ export const ListCustomRolesResponse = zod.object({
             "courier.export",
             "courier.import",
             "courier.view",
+            "credit_note.create",
+            "credit_note.revert",
+            "credit_note.view",
+            "custom.approved_order_edit",
+            "custom.kits_parking",
+            "dashboard.view",
             "designation.add",
             "designation.delete",
             "designation.edit",
             "designation.export",
             "designation.import",
             "designation.view",
+            "disposal.cost",
+            "disposal.dispose",
+            "disposal.flush",
+            "disposal.view",
             "doctor.add",
             "doctor.delete",
             "doctor.edit",
             "doctor.export",
             "doctor.import",
             "doctor.view",
+            "doctor_mapping.area",
+            "doctor_mapping.history",
+            "doctor_mapping.reassign",
+            "doctor_mapping.view",
+            "document.download",
+            "document.view",
+            "download_log.view",
+            "email_log.view",
+            "finished_floor.separate",
+            "finished_floor.view",
             "headquarter.add",
             "headquarter.delete",
             "headquarter.edit",
             "headquarter.export",
             "headquarter.import",
             "headquarter.view",
+            "hsn.add",
+            "hsn.edit",
+            "hsn.view",
             "immunotherapy.add",
             "immunotherapy.edit",
             "immunotherapy.export",
             "immunotherapy.import",
+            "immunotherapy.print",
             "immunotherapy.read_attachment",
             "immunotherapy.upload_attachment",
             "immunotherapy.view",
+            "in_house_stock.add",
+            "in_house_stock.convert",
+            "in_house_stock.export",
+            "in_house_stock.transfer",
+            "in_house_stock.view",
             "kits.add",
+            "kits.edit",
             "kits.export",
             "kits.import",
             "kits.read_attachment",
@@ -41177,7 +41249,9 @@ export const ListCustomRolesResponse = zod.object({
             "location.export",
             "location.import",
             "location.view",
+            "low_stock.view",
             "lupin.add",
+            "lupin.edit",
             "lupin.export",
             "lupin.import",
             "lupin.read_attachment",
@@ -41196,6 +41270,7 @@ export const ListCustomRolesResponse = zod.object({
             "opening_balance.import",
             "opening_balance.view",
             "opening_stock.add",
+            "opening_stock.edit",
             "opening_stock.export",
             "opening_stock.import",
             "opening_stock.view",
@@ -41205,7 +41280,16 @@ export const ListCustomRolesResponse = zod.object({
             "patient.export",
             "patient.import",
             "patient.view",
+            "patient_mapping.history",
+            "patient_mapping.reassign",
+            "patient_mapping.view",
             "permissions.view",
+            "pricing_rule.edit",
+            "pricing_rule.export",
+            "pricing_rule.history",
+            "pricing_rule.import",
+            "pricing_rule.status",
+            "pricing_rule.view",
             "product.add",
             "product.delete",
             "product.edit",
@@ -41246,6 +41330,39 @@ export const ListCustomRolesResponse = zod.object({
             "sales_target.export",
             "sales_target.import",
             "sales_target.view",
+            "setting_batch.edit",
+            "setting_batch.view",
+            "setting_communication.add",
+            "setting_communication.default",
+            "setting_communication.delete",
+            "setting_communication.edit",
+            "setting_communication.view",
+            "setting_cron.edit",
+            "setting_cron.view",
+            "setting_extract.edit",
+            "setting_extract.view",
+            "setting_free_kit.edit",
+            "setting_free_kit.view",
+            "setting_gst.edit",
+            "setting_gst.history",
+            "setting_gst.view",
+            "setting_invoice.edit",
+            "setting_invoice.history",
+            "setting_invoice.view",
+            "setting_role_url.view",
+            "setting_templates.add",
+            "setting_templates.delete",
+            "setting_templates.edit",
+            "setting_templates.history",
+            "setting_templates.view",
+            "settlement.verify",
+            "settlement.view",
+            "shipment.delivery",
+            "shipment.dispatch",
+            "shipment.export",
+            "shipment.preview",
+            "shipment.return",
+            "shipment.view",
             "spt.add",
             "spt.edit",
             "spt.export",
@@ -41261,8 +41378,10 @@ export const ListCustomRolesResponse = zod.object({
             "stock_movement.analytics",
             "stock_movement.create",
             "stock_movement.view",
+            "stock_status.consumption",
             "stock_status.export",
             "stock_status.history",
+            "stock_status.ledger",
             "stock_status.view",
             "vendor.add",
             "vendor.delete",
@@ -41319,6 +41438,8 @@ export const CreateCustomRoleResponse = zod.object({
   permissions: zod
     .array(
       zod.enum([
+        "activity_log.export",
+        "activity_log.view",
         "allergen.add",
         "allergen.delete",
         "allergen.edit",
@@ -41331,32 +41452,62 @@ export const CreateCustomRoleResponse = zod.object({
         "courier.export",
         "courier.import",
         "courier.view",
+        "credit_note.create",
+        "credit_note.revert",
+        "credit_note.view",
+        "custom.approved_order_edit",
+        "custom.kits_parking",
+        "dashboard.view",
         "designation.add",
         "designation.delete",
         "designation.edit",
         "designation.export",
         "designation.import",
         "designation.view",
+        "disposal.cost",
+        "disposal.dispose",
+        "disposal.flush",
+        "disposal.view",
         "doctor.add",
         "doctor.delete",
         "doctor.edit",
         "doctor.export",
         "doctor.import",
         "doctor.view",
+        "doctor_mapping.area",
+        "doctor_mapping.history",
+        "doctor_mapping.reassign",
+        "doctor_mapping.view",
+        "document.download",
+        "document.view",
+        "download_log.view",
+        "email_log.view",
+        "finished_floor.separate",
+        "finished_floor.view",
         "headquarter.add",
         "headquarter.delete",
         "headquarter.edit",
         "headquarter.export",
         "headquarter.import",
         "headquarter.view",
+        "hsn.add",
+        "hsn.edit",
+        "hsn.view",
         "immunotherapy.add",
         "immunotherapy.edit",
         "immunotherapy.export",
         "immunotherapy.import",
+        "immunotherapy.print",
         "immunotherapy.read_attachment",
         "immunotherapy.upload_attachment",
         "immunotherapy.view",
+        "in_house_stock.add",
+        "in_house_stock.convert",
+        "in_house_stock.export",
+        "in_house_stock.transfer",
+        "in_house_stock.view",
         "kits.add",
+        "kits.edit",
         "kits.export",
         "kits.import",
         "kits.read_attachment",
@@ -41374,7 +41525,9 @@ export const CreateCustomRoleResponse = zod.object({
         "location.export",
         "location.import",
         "location.view",
+        "low_stock.view",
         "lupin.add",
+        "lupin.edit",
         "lupin.export",
         "lupin.import",
         "lupin.read_attachment",
@@ -41393,6 +41546,7 @@ export const CreateCustomRoleResponse = zod.object({
         "opening_balance.import",
         "opening_balance.view",
         "opening_stock.add",
+        "opening_stock.edit",
         "opening_stock.export",
         "opening_stock.import",
         "opening_stock.view",
@@ -41402,7 +41556,16 @@ export const CreateCustomRoleResponse = zod.object({
         "patient.export",
         "patient.import",
         "patient.view",
+        "patient_mapping.history",
+        "patient_mapping.reassign",
+        "patient_mapping.view",
         "permissions.view",
+        "pricing_rule.edit",
+        "pricing_rule.export",
+        "pricing_rule.history",
+        "pricing_rule.import",
+        "pricing_rule.status",
+        "pricing_rule.view",
         "product.add",
         "product.delete",
         "product.edit",
@@ -41443,6 +41606,39 @@ export const CreateCustomRoleResponse = zod.object({
         "sales_target.export",
         "sales_target.import",
         "sales_target.view",
+        "setting_batch.edit",
+        "setting_batch.view",
+        "setting_communication.add",
+        "setting_communication.default",
+        "setting_communication.delete",
+        "setting_communication.edit",
+        "setting_communication.view",
+        "setting_cron.edit",
+        "setting_cron.view",
+        "setting_extract.edit",
+        "setting_extract.view",
+        "setting_free_kit.edit",
+        "setting_free_kit.view",
+        "setting_gst.edit",
+        "setting_gst.history",
+        "setting_gst.view",
+        "setting_invoice.edit",
+        "setting_invoice.history",
+        "setting_invoice.view",
+        "setting_role_url.view",
+        "setting_templates.add",
+        "setting_templates.delete",
+        "setting_templates.edit",
+        "setting_templates.history",
+        "setting_templates.view",
+        "settlement.verify",
+        "settlement.view",
+        "shipment.delivery",
+        "shipment.dispatch",
+        "shipment.export",
+        "shipment.preview",
+        "shipment.return",
+        "shipment.view",
         "spt.add",
         "spt.edit",
         "spt.export",
@@ -41458,8 +41654,10 @@ export const CreateCustomRoleResponse = zod.object({
         "stock_movement.analytics",
         "stock_movement.create",
         "stock_movement.view",
+        "stock_status.consumption",
         "stock_status.export",
         "stock_status.history",
+        "stock_status.ledger",
         "stock_status.view",
         "vendor.add",
         "vendor.delete",
@@ -41506,6 +41704,8 @@ export const GetCustomRoleResponse = zod.object({
   permissions: zod
     .array(
       zod.enum([
+        "activity_log.export",
+        "activity_log.view",
         "allergen.add",
         "allergen.delete",
         "allergen.edit",
@@ -41518,32 +41718,62 @@ export const GetCustomRoleResponse = zod.object({
         "courier.export",
         "courier.import",
         "courier.view",
+        "credit_note.create",
+        "credit_note.revert",
+        "credit_note.view",
+        "custom.approved_order_edit",
+        "custom.kits_parking",
+        "dashboard.view",
         "designation.add",
         "designation.delete",
         "designation.edit",
         "designation.export",
         "designation.import",
         "designation.view",
+        "disposal.cost",
+        "disposal.dispose",
+        "disposal.flush",
+        "disposal.view",
         "doctor.add",
         "doctor.delete",
         "doctor.edit",
         "doctor.export",
         "doctor.import",
         "doctor.view",
+        "doctor_mapping.area",
+        "doctor_mapping.history",
+        "doctor_mapping.reassign",
+        "doctor_mapping.view",
+        "document.download",
+        "document.view",
+        "download_log.view",
+        "email_log.view",
+        "finished_floor.separate",
+        "finished_floor.view",
         "headquarter.add",
         "headquarter.delete",
         "headquarter.edit",
         "headquarter.export",
         "headquarter.import",
         "headquarter.view",
+        "hsn.add",
+        "hsn.edit",
+        "hsn.view",
         "immunotherapy.add",
         "immunotherapy.edit",
         "immunotherapy.export",
         "immunotherapy.import",
+        "immunotherapy.print",
         "immunotherapy.read_attachment",
         "immunotherapy.upload_attachment",
         "immunotherapy.view",
+        "in_house_stock.add",
+        "in_house_stock.convert",
+        "in_house_stock.export",
+        "in_house_stock.transfer",
+        "in_house_stock.view",
         "kits.add",
+        "kits.edit",
         "kits.export",
         "kits.import",
         "kits.read_attachment",
@@ -41561,7 +41791,9 @@ export const GetCustomRoleResponse = zod.object({
         "location.export",
         "location.import",
         "location.view",
+        "low_stock.view",
         "lupin.add",
+        "lupin.edit",
         "lupin.export",
         "lupin.import",
         "lupin.read_attachment",
@@ -41580,6 +41812,7 @@ export const GetCustomRoleResponse = zod.object({
         "opening_balance.import",
         "opening_balance.view",
         "opening_stock.add",
+        "opening_stock.edit",
         "opening_stock.export",
         "opening_stock.import",
         "opening_stock.view",
@@ -41589,7 +41822,16 @@ export const GetCustomRoleResponse = zod.object({
         "patient.export",
         "patient.import",
         "patient.view",
+        "patient_mapping.history",
+        "patient_mapping.reassign",
+        "patient_mapping.view",
         "permissions.view",
+        "pricing_rule.edit",
+        "pricing_rule.export",
+        "pricing_rule.history",
+        "pricing_rule.import",
+        "pricing_rule.status",
+        "pricing_rule.view",
         "product.add",
         "product.delete",
         "product.edit",
@@ -41630,6 +41872,39 @@ export const GetCustomRoleResponse = zod.object({
         "sales_target.export",
         "sales_target.import",
         "sales_target.view",
+        "setting_batch.edit",
+        "setting_batch.view",
+        "setting_communication.add",
+        "setting_communication.default",
+        "setting_communication.delete",
+        "setting_communication.edit",
+        "setting_communication.view",
+        "setting_cron.edit",
+        "setting_cron.view",
+        "setting_extract.edit",
+        "setting_extract.view",
+        "setting_free_kit.edit",
+        "setting_free_kit.view",
+        "setting_gst.edit",
+        "setting_gst.history",
+        "setting_gst.view",
+        "setting_invoice.edit",
+        "setting_invoice.history",
+        "setting_invoice.view",
+        "setting_role_url.view",
+        "setting_templates.add",
+        "setting_templates.delete",
+        "setting_templates.edit",
+        "setting_templates.history",
+        "setting_templates.view",
+        "settlement.verify",
+        "settlement.view",
+        "shipment.delivery",
+        "shipment.dispatch",
+        "shipment.export",
+        "shipment.preview",
+        "shipment.return",
+        "shipment.view",
         "spt.add",
         "spt.edit",
         "spt.export",
@@ -41645,8 +41920,10 @@ export const GetCustomRoleResponse = zod.object({
         "stock_movement.analytics",
         "stock_movement.create",
         "stock_movement.view",
+        "stock_status.consumption",
         "stock_status.export",
         "stock_status.history",
+        "stock_status.ledger",
         "stock_status.view",
         "vendor.add",
         "vendor.delete",
@@ -41698,6 +41975,8 @@ export const DeleteCustomRoleResponse = zod.object({
   permissions: zod
     .array(
       zod.enum([
+        "activity_log.export",
+        "activity_log.view",
         "allergen.add",
         "allergen.delete",
         "allergen.edit",
@@ -41710,32 +41989,62 @@ export const DeleteCustomRoleResponse = zod.object({
         "courier.export",
         "courier.import",
         "courier.view",
+        "credit_note.create",
+        "credit_note.revert",
+        "credit_note.view",
+        "custom.approved_order_edit",
+        "custom.kits_parking",
+        "dashboard.view",
         "designation.add",
         "designation.delete",
         "designation.edit",
         "designation.export",
         "designation.import",
         "designation.view",
+        "disposal.cost",
+        "disposal.dispose",
+        "disposal.flush",
+        "disposal.view",
         "doctor.add",
         "doctor.delete",
         "doctor.edit",
         "doctor.export",
         "doctor.import",
         "doctor.view",
+        "doctor_mapping.area",
+        "doctor_mapping.history",
+        "doctor_mapping.reassign",
+        "doctor_mapping.view",
+        "document.download",
+        "document.view",
+        "download_log.view",
+        "email_log.view",
+        "finished_floor.separate",
+        "finished_floor.view",
         "headquarter.add",
         "headquarter.delete",
         "headquarter.edit",
         "headquarter.export",
         "headquarter.import",
         "headquarter.view",
+        "hsn.add",
+        "hsn.edit",
+        "hsn.view",
         "immunotherapy.add",
         "immunotherapy.edit",
         "immunotherapy.export",
         "immunotherapy.import",
+        "immunotherapy.print",
         "immunotherapy.read_attachment",
         "immunotherapy.upload_attachment",
         "immunotherapy.view",
+        "in_house_stock.add",
+        "in_house_stock.convert",
+        "in_house_stock.export",
+        "in_house_stock.transfer",
+        "in_house_stock.view",
         "kits.add",
+        "kits.edit",
         "kits.export",
         "kits.import",
         "kits.read_attachment",
@@ -41753,7 +42062,9 @@ export const DeleteCustomRoleResponse = zod.object({
         "location.export",
         "location.import",
         "location.view",
+        "low_stock.view",
         "lupin.add",
+        "lupin.edit",
         "lupin.export",
         "lupin.import",
         "lupin.read_attachment",
@@ -41772,6 +42083,7 @@ export const DeleteCustomRoleResponse = zod.object({
         "opening_balance.import",
         "opening_balance.view",
         "opening_stock.add",
+        "opening_stock.edit",
         "opening_stock.export",
         "opening_stock.import",
         "opening_stock.view",
@@ -41781,7 +42093,16 @@ export const DeleteCustomRoleResponse = zod.object({
         "patient.export",
         "patient.import",
         "patient.view",
+        "patient_mapping.history",
+        "patient_mapping.reassign",
+        "patient_mapping.view",
         "permissions.view",
+        "pricing_rule.edit",
+        "pricing_rule.export",
+        "pricing_rule.history",
+        "pricing_rule.import",
+        "pricing_rule.status",
+        "pricing_rule.view",
         "product.add",
         "product.delete",
         "product.edit",
@@ -41822,6 +42143,39 @@ export const DeleteCustomRoleResponse = zod.object({
         "sales_target.export",
         "sales_target.import",
         "sales_target.view",
+        "setting_batch.edit",
+        "setting_batch.view",
+        "setting_communication.add",
+        "setting_communication.default",
+        "setting_communication.delete",
+        "setting_communication.edit",
+        "setting_communication.view",
+        "setting_cron.edit",
+        "setting_cron.view",
+        "setting_extract.edit",
+        "setting_extract.view",
+        "setting_free_kit.edit",
+        "setting_free_kit.view",
+        "setting_gst.edit",
+        "setting_gst.history",
+        "setting_gst.view",
+        "setting_invoice.edit",
+        "setting_invoice.history",
+        "setting_invoice.view",
+        "setting_role_url.view",
+        "setting_templates.add",
+        "setting_templates.delete",
+        "setting_templates.edit",
+        "setting_templates.history",
+        "setting_templates.view",
+        "settlement.verify",
+        "settlement.view",
+        "shipment.delivery",
+        "shipment.dispatch",
+        "shipment.export",
+        "shipment.preview",
+        "shipment.return",
+        "shipment.view",
         "spt.add",
         "spt.edit",
         "spt.export",
@@ -41837,8 +42191,10 @@ export const DeleteCustomRoleResponse = zod.object({
         "stock_movement.analytics",
         "stock_movement.create",
         "stock_movement.view",
+        "stock_status.consumption",
         "stock_status.export",
         "stock_status.history",
+        "stock_status.ledger",
         "stock_status.view",
         "vendor.add",
         "vendor.delete",
@@ -41896,6 +42252,8 @@ export const EditCustomRoleResponse = zod.object({
   permissions: zod
     .array(
       zod.enum([
+        "activity_log.export",
+        "activity_log.view",
         "allergen.add",
         "allergen.delete",
         "allergen.edit",
@@ -41908,32 +42266,62 @@ export const EditCustomRoleResponse = zod.object({
         "courier.export",
         "courier.import",
         "courier.view",
+        "credit_note.create",
+        "credit_note.revert",
+        "credit_note.view",
+        "custom.approved_order_edit",
+        "custom.kits_parking",
+        "dashboard.view",
         "designation.add",
         "designation.delete",
         "designation.edit",
         "designation.export",
         "designation.import",
         "designation.view",
+        "disposal.cost",
+        "disposal.dispose",
+        "disposal.flush",
+        "disposal.view",
         "doctor.add",
         "doctor.delete",
         "doctor.edit",
         "doctor.export",
         "doctor.import",
         "doctor.view",
+        "doctor_mapping.area",
+        "doctor_mapping.history",
+        "doctor_mapping.reassign",
+        "doctor_mapping.view",
+        "document.download",
+        "document.view",
+        "download_log.view",
+        "email_log.view",
+        "finished_floor.separate",
+        "finished_floor.view",
         "headquarter.add",
         "headquarter.delete",
         "headquarter.edit",
         "headquarter.export",
         "headquarter.import",
         "headquarter.view",
+        "hsn.add",
+        "hsn.edit",
+        "hsn.view",
         "immunotherapy.add",
         "immunotherapy.edit",
         "immunotherapy.export",
         "immunotherapy.import",
+        "immunotherapy.print",
         "immunotherapy.read_attachment",
         "immunotherapy.upload_attachment",
         "immunotherapy.view",
+        "in_house_stock.add",
+        "in_house_stock.convert",
+        "in_house_stock.export",
+        "in_house_stock.transfer",
+        "in_house_stock.view",
         "kits.add",
+        "kits.edit",
         "kits.export",
         "kits.import",
         "kits.read_attachment",
@@ -41951,7 +42339,9 @@ export const EditCustomRoleResponse = zod.object({
         "location.export",
         "location.import",
         "location.view",
+        "low_stock.view",
         "lupin.add",
+        "lupin.edit",
         "lupin.export",
         "lupin.import",
         "lupin.read_attachment",
@@ -41970,6 +42360,7 @@ export const EditCustomRoleResponse = zod.object({
         "opening_balance.import",
         "opening_balance.view",
         "opening_stock.add",
+        "opening_stock.edit",
         "opening_stock.export",
         "opening_stock.import",
         "opening_stock.view",
@@ -41979,7 +42370,16 @@ export const EditCustomRoleResponse = zod.object({
         "patient.export",
         "patient.import",
         "patient.view",
+        "patient_mapping.history",
+        "patient_mapping.reassign",
+        "patient_mapping.view",
         "permissions.view",
+        "pricing_rule.edit",
+        "pricing_rule.export",
+        "pricing_rule.history",
+        "pricing_rule.import",
+        "pricing_rule.status",
+        "pricing_rule.view",
         "product.add",
         "product.delete",
         "product.edit",
@@ -42020,6 +42420,39 @@ export const EditCustomRoleResponse = zod.object({
         "sales_target.export",
         "sales_target.import",
         "sales_target.view",
+        "setting_batch.edit",
+        "setting_batch.view",
+        "setting_communication.add",
+        "setting_communication.default",
+        "setting_communication.delete",
+        "setting_communication.edit",
+        "setting_communication.view",
+        "setting_cron.edit",
+        "setting_cron.view",
+        "setting_extract.edit",
+        "setting_extract.view",
+        "setting_free_kit.edit",
+        "setting_free_kit.view",
+        "setting_gst.edit",
+        "setting_gst.history",
+        "setting_gst.view",
+        "setting_invoice.edit",
+        "setting_invoice.history",
+        "setting_invoice.view",
+        "setting_role_url.view",
+        "setting_templates.add",
+        "setting_templates.delete",
+        "setting_templates.edit",
+        "setting_templates.history",
+        "setting_templates.view",
+        "settlement.verify",
+        "settlement.view",
+        "shipment.delivery",
+        "shipment.dispatch",
+        "shipment.export",
+        "shipment.preview",
+        "shipment.return",
+        "shipment.view",
         "spt.add",
         "spt.edit",
         "spt.export",
@@ -42035,8 +42468,10 @@ export const EditCustomRoleResponse = zod.object({
         "stock_movement.analytics",
         "stock_movement.create",
         "stock_movement.view",
+        "stock_status.consumption",
         "stock_status.export",
         "stock_status.history",
+        "stock_status.ledger",
         "stock_status.view",
         "vendor.add",
         "vendor.delete",
@@ -42072,6 +42507,8 @@ export const SaveCustomRolePermissionsBody = zod.object({
   permissions: zod
     .array(
       zod.enum([
+        "activity_log.export",
+        "activity_log.view",
         "allergen.add",
         "allergen.delete",
         "allergen.edit",
@@ -42084,32 +42521,62 @@ export const SaveCustomRolePermissionsBody = zod.object({
         "courier.export",
         "courier.import",
         "courier.view",
+        "credit_note.create",
+        "credit_note.revert",
+        "credit_note.view",
+        "custom.approved_order_edit",
+        "custom.kits_parking",
+        "dashboard.view",
         "designation.add",
         "designation.delete",
         "designation.edit",
         "designation.export",
         "designation.import",
         "designation.view",
+        "disposal.cost",
+        "disposal.dispose",
+        "disposal.flush",
+        "disposal.view",
         "doctor.add",
         "doctor.delete",
         "doctor.edit",
         "doctor.export",
         "doctor.import",
         "doctor.view",
+        "doctor_mapping.area",
+        "doctor_mapping.history",
+        "doctor_mapping.reassign",
+        "doctor_mapping.view",
+        "document.download",
+        "document.view",
+        "download_log.view",
+        "email_log.view",
+        "finished_floor.separate",
+        "finished_floor.view",
         "headquarter.add",
         "headquarter.delete",
         "headquarter.edit",
         "headquarter.export",
         "headquarter.import",
         "headquarter.view",
+        "hsn.add",
+        "hsn.edit",
+        "hsn.view",
         "immunotherapy.add",
         "immunotherapy.edit",
         "immunotherapy.export",
         "immunotherapy.import",
+        "immunotherapy.print",
         "immunotherapy.read_attachment",
         "immunotherapy.upload_attachment",
         "immunotherapy.view",
+        "in_house_stock.add",
+        "in_house_stock.convert",
+        "in_house_stock.export",
+        "in_house_stock.transfer",
+        "in_house_stock.view",
         "kits.add",
+        "kits.edit",
         "kits.export",
         "kits.import",
         "kits.read_attachment",
@@ -42127,7 +42594,9 @@ export const SaveCustomRolePermissionsBody = zod.object({
         "location.export",
         "location.import",
         "location.view",
+        "low_stock.view",
         "lupin.add",
+        "lupin.edit",
         "lupin.export",
         "lupin.import",
         "lupin.read_attachment",
@@ -42146,6 +42615,7 @@ export const SaveCustomRolePermissionsBody = zod.object({
         "opening_balance.import",
         "opening_balance.view",
         "opening_stock.add",
+        "opening_stock.edit",
         "opening_stock.export",
         "opening_stock.import",
         "opening_stock.view",
@@ -42155,7 +42625,16 @@ export const SaveCustomRolePermissionsBody = zod.object({
         "patient.export",
         "patient.import",
         "patient.view",
+        "patient_mapping.history",
+        "patient_mapping.reassign",
+        "patient_mapping.view",
         "permissions.view",
+        "pricing_rule.edit",
+        "pricing_rule.export",
+        "pricing_rule.history",
+        "pricing_rule.import",
+        "pricing_rule.status",
+        "pricing_rule.view",
         "product.add",
         "product.delete",
         "product.edit",
@@ -42196,6 +42675,39 @@ export const SaveCustomRolePermissionsBody = zod.object({
         "sales_target.export",
         "sales_target.import",
         "sales_target.view",
+        "setting_batch.edit",
+        "setting_batch.view",
+        "setting_communication.add",
+        "setting_communication.default",
+        "setting_communication.delete",
+        "setting_communication.edit",
+        "setting_communication.view",
+        "setting_cron.edit",
+        "setting_cron.view",
+        "setting_extract.edit",
+        "setting_extract.view",
+        "setting_free_kit.edit",
+        "setting_free_kit.view",
+        "setting_gst.edit",
+        "setting_gst.history",
+        "setting_gst.view",
+        "setting_invoice.edit",
+        "setting_invoice.history",
+        "setting_invoice.view",
+        "setting_role_url.view",
+        "setting_templates.add",
+        "setting_templates.delete",
+        "setting_templates.edit",
+        "setting_templates.history",
+        "setting_templates.view",
+        "settlement.verify",
+        "settlement.view",
+        "shipment.delivery",
+        "shipment.dispatch",
+        "shipment.export",
+        "shipment.preview",
+        "shipment.return",
+        "shipment.view",
         "spt.add",
         "spt.edit",
         "spt.export",
@@ -42211,8 +42723,10 @@ export const SaveCustomRolePermissionsBody = zod.object({
         "stock_movement.analytics",
         "stock_movement.create",
         "stock_movement.view",
+        "stock_status.consumption",
         "stock_status.export",
         "stock_status.history",
+        "stock_status.ledger",
         "stock_status.view",
         "vendor.add",
         "vendor.delete",
@@ -42247,6 +42761,8 @@ export const SaveCustomRolePermissionsResponse = zod.object({
   permissions: zod
     .array(
       zod.enum([
+        "activity_log.export",
+        "activity_log.view",
         "allergen.add",
         "allergen.delete",
         "allergen.edit",
@@ -42259,32 +42775,62 @@ export const SaveCustomRolePermissionsResponse = zod.object({
         "courier.export",
         "courier.import",
         "courier.view",
+        "credit_note.create",
+        "credit_note.revert",
+        "credit_note.view",
+        "custom.approved_order_edit",
+        "custom.kits_parking",
+        "dashboard.view",
         "designation.add",
         "designation.delete",
         "designation.edit",
         "designation.export",
         "designation.import",
         "designation.view",
+        "disposal.cost",
+        "disposal.dispose",
+        "disposal.flush",
+        "disposal.view",
         "doctor.add",
         "doctor.delete",
         "doctor.edit",
         "doctor.export",
         "doctor.import",
         "doctor.view",
+        "doctor_mapping.area",
+        "doctor_mapping.history",
+        "doctor_mapping.reassign",
+        "doctor_mapping.view",
+        "document.download",
+        "document.view",
+        "download_log.view",
+        "email_log.view",
+        "finished_floor.separate",
+        "finished_floor.view",
         "headquarter.add",
         "headquarter.delete",
         "headquarter.edit",
         "headquarter.export",
         "headquarter.import",
         "headquarter.view",
+        "hsn.add",
+        "hsn.edit",
+        "hsn.view",
         "immunotherapy.add",
         "immunotherapy.edit",
         "immunotherapy.export",
         "immunotherapy.import",
+        "immunotherapy.print",
         "immunotherapy.read_attachment",
         "immunotherapy.upload_attachment",
         "immunotherapy.view",
+        "in_house_stock.add",
+        "in_house_stock.convert",
+        "in_house_stock.export",
+        "in_house_stock.transfer",
+        "in_house_stock.view",
         "kits.add",
+        "kits.edit",
         "kits.export",
         "kits.import",
         "kits.read_attachment",
@@ -42302,7 +42848,9 @@ export const SaveCustomRolePermissionsResponse = zod.object({
         "location.export",
         "location.import",
         "location.view",
+        "low_stock.view",
         "lupin.add",
+        "lupin.edit",
         "lupin.export",
         "lupin.import",
         "lupin.read_attachment",
@@ -42321,6 +42869,7 @@ export const SaveCustomRolePermissionsResponse = zod.object({
         "opening_balance.import",
         "opening_balance.view",
         "opening_stock.add",
+        "opening_stock.edit",
         "opening_stock.export",
         "opening_stock.import",
         "opening_stock.view",
@@ -42330,7 +42879,16 @@ export const SaveCustomRolePermissionsResponse = zod.object({
         "patient.export",
         "patient.import",
         "patient.view",
+        "patient_mapping.history",
+        "patient_mapping.reassign",
+        "patient_mapping.view",
         "permissions.view",
+        "pricing_rule.edit",
+        "pricing_rule.export",
+        "pricing_rule.history",
+        "pricing_rule.import",
+        "pricing_rule.status",
+        "pricing_rule.view",
         "product.add",
         "product.delete",
         "product.edit",
@@ -42371,6 +42929,39 @@ export const SaveCustomRolePermissionsResponse = zod.object({
         "sales_target.export",
         "sales_target.import",
         "sales_target.view",
+        "setting_batch.edit",
+        "setting_batch.view",
+        "setting_communication.add",
+        "setting_communication.default",
+        "setting_communication.delete",
+        "setting_communication.edit",
+        "setting_communication.view",
+        "setting_cron.edit",
+        "setting_cron.view",
+        "setting_extract.edit",
+        "setting_extract.view",
+        "setting_free_kit.edit",
+        "setting_free_kit.view",
+        "setting_gst.edit",
+        "setting_gst.history",
+        "setting_gst.view",
+        "setting_invoice.edit",
+        "setting_invoice.history",
+        "setting_invoice.view",
+        "setting_role_url.view",
+        "setting_templates.add",
+        "setting_templates.delete",
+        "setting_templates.edit",
+        "setting_templates.history",
+        "setting_templates.view",
+        "settlement.verify",
+        "settlement.view",
+        "shipment.delivery",
+        "shipment.dispatch",
+        "shipment.export",
+        "shipment.preview",
+        "shipment.return",
+        "shipment.view",
         "spt.add",
         "spt.edit",
         "spt.export",
@@ -42386,8 +42977,10 @@ export const SaveCustomRolePermissionsResponse = zod.object({
         "stock_movement.analytics",
         "stock_movement.create",
         "stock_movement.view",
+        "stock_status.consumption",
         "stock_status.export",
         "stock_status.history",
+        "stock_status.ledger",
         "stock_status.view",
         "vendor.add",
         "vendor.delete",
@@ -43951,15 +44544,7 @@ export const ListSptOrdersQueryParams = zod.object({
     .default(listSptOrdersQuerySearchDefault),
   status: zod
     .union([
-      zod.enum([
-        "Draft",
-        "Saved",
-        "Approved",
-        "In process",
-        "Shipped",
-        "Returned",
-        "Rejected",
-      ]),
+      zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
       zod.null(),
     ])
     .optional(),
@@ -43975,6 +44560,7 @@ export const ListSptOrdersResponse = zod.object({
   filtered: zod.union([zod.number().int(), zod.null()]),
   items: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -44038,15 +44624,7 @@ export const ListSptOrdersResponse = zod.object({
         .array(zod.record(zod.string(), zod.unknown()))
         .optional(),
       sourceId: zod.string().uuid(),
-      status: zod.enum([
-        "Draft",
-        "Saved",
-        "Approved",
-        "In process",
-        "Shipped",
-        "Returned",
-        "Rejected",
-      ]),
+      status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
       total: zod.union([zod.string(), zod.null()]),
       version: zod.number().int(),
     }),
@@ -44091,11 +44669,12 @@ export const CreateSptOrderBody = zod.object({
     .max(createSptOrderBodyRemarksMax)
     .default(createSptOrderBodyRemarksDefault),
   status: zod
-    .enum(["Draft", "Saved", "Rejected"])
+    .enum(["Draft","Saved","Rejected","In process","Shipped","Delivered"])
     .default(createSptOrderBodyStatusDefault),
 });
 
 export const CreateSptOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -44155,15 +44734,7 @@ export const CreateSptOrderResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum([
-    "Draft",
-    "Saved",
-    "Approved",
-    "In process",
-    "Shipped",
-    "Returned",
-    "Rejected",
-  ]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
 });
@@ -44205,7 +44776,7 @@ export const PreviewSptEligibilityBody = zod.object({
         .max(previewSptEligibilityBodyValuesOneRemarksMax)
         .default(previewSptEligibilityBodyValuesOneRemarksDefault),
       status: zod
-        .enum(["Draft", "Saved", "Rejected"])
+        .enum(["Draft","Saved","Rejected","In process","Shipped","Delivered"])
         .default(previewSptEligibilityBodyValuesOneStatusDefault),
     }),
     zod.object({
@@ -44320,15 +44891,7 @@ export const ExportSptOrdersQueryParams = zod.object({
     .default(exportSptOrdersQuerySearchDefault),
   status: zod
     .union([
-      zod.enum([
-        "Draft",
-        "Saved",
-        "Approved",
-        "In process",
-        "Shipped",
-        "Returned",
-        "Rejected",
-      ]),
+      zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
       zod.null(),
     ])
     .optional(),
@@ -44344,6 +44907,7 @@ export const ExportSptOrdersResponse = zod.object({
   filtered: zod.union([zod.number().int(), zod.null()]),
   items: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -44407,15 +44971,7 @@ export const ExportSptOrdersResponse = zod.object({
         .array(zod.record(zod.string(), zod.unknown()))
         .optional(),
       sourceId: zod.string().uuid(),
-      status: zod.enum([
-        "Draft",
-        "Saved",
-        "Approved",
-        "In process",
-        "Shipped",
-        "Returned",
-        "Rejected",
-      ]),
+      status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
       total: zod.union([zod.string(), zod.null()]),
       version: zod.number().int(),
     }),
@@ -44480,7 +45036,7 @@ export const CommitSptImportBody = zod.object({
             .max(commitSptImportBodyEntriesItemValuesRemarksMax)
             .default(commitSptImportBodyEntriesItemValuesRemarksDefault),
           status: zod
-            .enum(["Draft", "Saved", "Rejected"])
+            .enum(["Draft","Saved","Rejected","In process","Shipped","Delivered"])
             .default(commitSptImportBodyEntriesItemValuesStatusDefault),
         }),
       }),
@@ -44498,6 +45054,7 @@ export const CommitSptImportResponse = zod.object({
   imported: zod.number().int(),
   orders: zod.array(
     zod.object({
+      adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -44561,15 +45118,7 @@ export const CommitSptImportResponse = zod.object({
         .array(zod.record(zod.string(), zod.unknown()))
         .optional(),
       sourceId: zod.string().uuid(),
-      status: zod.enum([
-        "Draft",
-        "Saved",
-        "Approved",
-        "In process",
-        "Shipped",
-        "Returned",
-        "Rejected",
-      ]),
+      status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
       total: zod.union([zod.string(), zod.null()]),
       version: zod.number().int(),
     }),
@@ -44632,7 +45181,7 @@ export const ReviewSptImportBody = zod.object({
             .max(reviewSptImportBodyEntriesItemValuesRemarksMax)
             .default(reviewSptImportBodyEntriesItemValuesRemarksDefault),
           status: zod
-            .enum(["Draft", "Saved", "Rejected"])
+            .enum(["Draft","Saved","Rejected","In process","Shipped","Delivered"])
             .default(reviewSptImportBodyEntriesItemValuesStatusDefault),
         }),
       }),
@@ -44715,6 +45264,7 @@ export const GetSptOrderParams = zod.object({
 });
 
 export const GetSptOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -44772,15 +45322,7 @@ export const GetSptOrderResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum([
-    "Draft",
-    "Saved",
-    "Approved",
-    "In process",
-    "Shipped",
-    "Returned",
-    "Rejected",
-  ]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
 });
@@ -44807,6 +45349,7 @@ export const ApproveSptOrderBody = zod.object({
 });
 
 export const ApproveSptOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -44866,15 +45409,7 @@ export const ApproveSptOrderResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum([
-    "Draft",
-    "Saved",
-    "Approved",
-    "In process",
-    "Shipped",
-    "Returned",
-    "Rejected",
-  ]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
 });
@@ -44918,11 +45453,12 @@ export const EditSptDraftBody = zod.object({
     .max(editSptDraftBodyRemarksMax)
     .default(editSptDraftBodyRemarksDefault),
   status: zod
-    .enum(["Draft", "Saved", "Rejected"])
+    .enum(["Draft","Saved","Rejected","In process","Shipped","Delivered"])
     .default(editSptDraftBodyStatusDefault),
 });
 
 export const EditSptDraftResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -44980,15 +45516,7 @@ export const EditSptDraftResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum([
-    "Draft",
-    "Saved",
-    "Approved",
-    "In process",
-    "Shipped",
-    "Returned",
-    "Rejected",
-  ]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
 });
@@ -45013,6 +45541,7 @@ export const RejectSptOrderBody = zod.object({
 });
 
 export const RejectSptOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -45072,15 +45601,7 @@ export const RejectSptOrderResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum([
-    "Draft",
-    "Saved",
-    "Approved",
-    "In process",
-    "Shipped",
-    "Returned",
-    "Rejected",
-  ]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
 });
@@ -45107,6 +45628,7 @@ export const ResubmitSptOrderBody = zod.object({
 });
 
 export const ResubmitSptOrderResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -45166,15 +45688,7 @@ export const ResubmitSptOrderResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum([
-    "Draft",
-    "Saved",
-    "Approved",
-    "In process",
-    "Shipped",
-    "Returned",
-    "Rejected",
-  ]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
 });
@@ -54914,6 +55428,7 @@ export const RecordImmunotherapyIRNBody = zod.object({
 export const recordImmunotherapyIRNResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const RecordImmunotherapyIRNResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -55048,6 +55563,8 @@ export const recordKitsIRNResponseStatusDefault = `Confirmed`;
 export const recordKitsIRNResponseTrayDefault = ``;
 
 export const RecordKitsIRNResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
+  parkingEditable: zod.boolean().optional().default(false),
   applicators: zod
     .string()
     .max(recordKitsIRNResponseApplicatorsMax)
@@ -55390,6 +55907,7 @@ export const recordLupinIRNResponseRemarksDefault = ``;
 export const recordLupinIRNResponseStatusDefault = `Confirmed`;
 
 export const RecordLupinIRNResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -55487,6 +56005,7 @@ export const RecordSptIRNBody = zod.object({
 });
 
 export const RecordSptIRNResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
     .optional(),
@@ -55544,15 +56063,7 @@ export const RecordSptIRNResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum([
-    "Draft",
-    "Saved",
-    "Approved",
-    "In process",
-    "Shipped",
-    "Returned",
-    "Rejected",
-  ]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
 });
@@ -55736,6 +56247,8 @@ export const markFreeKitResponseStatusDefault = `Confirmed`;
 export const markFreeKitResponseTrayDefault = ``;
 
 export const MarkFreeKitResponse = zod.object({
+  adminEditable: zod.boolean().optional().default(false),
+  parkingEditable: zod.boolean().optional().default(false),
   applicators: zod
     .string()
     .max(markFreeKitResponseApplicatorsMax)
@@ -57661,3 +58174,575 @@ export const RetryImmunotherapyBottleLabelsResponse = zod.object({
   revision: zod.union([zod.string().uuid(), zod.null()]),
   state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
 });
+
+
+export const saveKitsBusinessParkingBodyBusinessParkingOneMax = 32;
+
+
+export const saveKitsBusinessParkingResponseAdminEditableDefault = false;
+
+
+export const saveKitsBusinessParkingResponseApplicatorsDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseApplicatorsMax = 12;
+
+
+export const saveKitsBusinessParkingResponseAttachmentIdsMax = 10;
+
+
+export const saveKitsBusinessParkingResponseBusinessParkingOneMax = 32;
+
+
+export const saveKitsBusinessParkingResponseCorrectionSavedDefault = false;
+
+
+export const saveKitsBusinessParkingResponseFreeKitOneDoctorTimezoneDefault = `Asia/Kolkata`;
+
+
+export const saveKitsBusinessParkingResponseFreeKitOneMrTimezoneDefault = `Asia/Kolkata`;
+
+
+export const saveKitsBusinessParkingResponseIrnCanRecordDefault = false;
+
+
+export const saveKitsBusinessParkingResponseKitCustomDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseKitCustomMax = 32;
+
+
+export const saveKitsBusinessParkingResponseKitProductDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseKitQuantityDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseKitQuantityMax = 12;
+
+
+export const saveKitsBusinessParkingResponseKitVolumeDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseKitVolumeMax = 32;
+
+
+export const saveKitsBusinessParkingResponseLancetsDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseLancetsMax = 12;
+
+
+export const saveKitsBusinessParkingResponseMrEditableDefault = false;
+
+
+export const saveKitsBusinessParkingResponseOrderForDefault = `doctor`;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressCityDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressCityMax = 200;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressCountryDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressCountryMax = 200;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressLandmarkDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressLandmarkMax = 1000;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressLine1Default = ``;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressLine1Max = 1000;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressLine2Default = ``;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressLine2Max = 1000;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressPincodeDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressPincodeMax = 32;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressStateDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseOtherAddressStateMax = 200;
+
+
+export const saveKitsBusinessParkingResponseOtherNameDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseOtherNameMax = 200;
+
+
+export const saveKitsBusinessParkingResponseOtherPhoneDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseOtherPhoneMax = 25;
+
+
+export const saveKitsBusinessParkingResponseParkingEditableDefault = false;
+
+
+export const saveKitsBusinessParkingResponsePaymentStatusDefault = `Unpaid`;
+
+
+export const saveKitsBusinessParkingResponsePoNumberOneMax = 200;
+
+
+export const saveKitsBusinessParkingResponsePricingOneApplicatorsRateOneMax = 32;
+
+
+export const saveKitsBusinessParkingResponsePricingOneDiscountValueMax = 32;
+
+
+export const saveKitsBusinessParkingResponsePricingOneForwardingChargesMax = 32;
+
+
+export const saveKitsBusinessParkingResponsePricingOneKitRateOneMax = 32;
+
+
+export const saveKitsBusinessParkingResponsePricingOneLancetsRateOneMax = 32;
+
+
+export const saveKitsBusinessParkingResponsePricingOneTrayRateOneMax = 32;
+
+
+export const saveKitsBusinessParkingResponsePricingNeedsReviewDefault = false;
+
+
+export const saveKitsBusinessParkingResponseRemarksDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseRemarksMax = 4000;
+
+
+export const saveKitsBusinessParkingResponseShippingDefault = `doctor`;
+
+
+export const saveKitsBusinessParkingResponseStatusDefault = `Confirmed`;
+
+
+export const saveKitsBusinessParkingResponseTrayDefault = ``;
+
+
+export const saveKitsBusinessParkingResponseTrayMax = 12;
+
+
+
+/**
+ * @summary Consumer Reference
+ */
+export const GetGSTReferenceResponse = zod
+  .object({
+    business_date: zod.string(),
+    configured: zod.boolean(),
+    current: zod.object({
+      applicable_from: zod.string(),
+      rate: zod.string(),
+    }),
+    requires_confirmation: zod.boolean(),
+    version: zod.number().int(),
+  })
+  .describe(
+    "Current display policy only; no baseline, future schedule or audit history.",
+  );
+
+
+
+/**
+ * @summary Parking
+ */
+export const SaveKitsBusinessParkingParams = zod.object({
+  record_id: zod.coerce.string().uuid(),
+});
+
+
+
+export const SaveKitsBusinessParkingBody = zod
+  .object({
+    businessParking: zod.union([
+      zod.string().max(saveKitsBusinessParkingBodyBusinessParkingOneMax),
+      zod.null(),
+    ]),
+    expected_version: zod.number().int().min(1),
+    idempotencyKey: zod.string().uuid(),
+  })
+  .describe(
+    "No sibling order/financial fields are accepted, even if unchanged.",
+  );
+
+
+
+export const SaveKitsBusinessParkingResponse = zod.object({
+  adminEditable: zod
+    .boolean()
+    .default(saveKitsBusinessParkingResponseAdminEditableDefault),
+  applicators: zod
+    .string()
+    .max(saveKitsBusinessParkingResponseApplicatorsMax)
+    .default(saveKitsBusinessParkingResponseApplicatorsDefault),
+  approval: zod
+    .union([zod.record(zod.string(), zod.unknown()), zod.null()])
+    .optional(),
+  attachmentIds: zod
+    .array(zod.string().uuid())
+    .max(saveKitsBusinessParkingResponseAttachmentIdsMax)
+    .optional(),
+  attachments: zod.array(zod.record(zod.string(), zod.unknown())),
+  audit: zod
+    .union([zod.record(zod.string(), zod.unknown()), zod.null()])
+    .optional(),
+  billing: zod.record(zod.string(), zod.unknown()),
+  businessParking: zod
+    .union([
+      zod.string().max(saveKitsBusinessParkingResponseBusinessParkingOneMax),
+      zod.null(),
+    ])
+    .optional(),
+  correctionSaved: zod
+    .boolean()
+    .default(saveKitsBusinessParkingResponseCorrectionSavedDefault),
+  date: zod.string(),
+  decisionEligibility: zod
+    .union([zod.record(zod.string(), zod.unknown()), zod.null()])
+    .optional(),
+  doctor: zod.record(zod.string(), zod.unknown()),
+  doctorId: zod.string().uuid(),
+  financialContribution: zod
+    .union([
+      zod.object({
+        achievementDeduction: zod.union([zod.string(), zod.null()]).optional(),
+        businessParking: zod.union([zod.string(), zod.null()]),
+        discountType: zod.union([zod.enum(["percent", "inr"]), zod.null()]),
+        discountValue: zod.union([zod.string(), zod.null()]),
+        itemQuantities: zod.record(zod.string(), zod.string()),
+        mrAchievement: zod.union([zod.string(), zod.null()]).optional(),
+        mrId: zod.union([zod.string(), zod.null()]),
+        mrSales: zod.union([zod.string(), zod.null()]).optional(),
+        orderDate: zod.string(),
+        orderId: zod.string(),
+        orderNumber: zod.string(),
+        orderVersion: zod.number().int(),
+        policyVersion: zod.literal("kits_parking_discount_v1"),
+        salesDeduction: zod.union([zod.string(), zod.null()]).optional(),
+        savedAt: zod.string(),
+        savedBy: zod.string(),
+        state: zod.enum(["Available", "Unavailable"]),
+        unavailableReason: zod.union([zod.string(), zod.null()]).optional(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  financialHistory: zod
+    .array(zod.record(zod.string(), zod.unknown()))
+    .optional(),
+  freeKit: zod
+    .union([
+      zod.object({
+        actorId: zod.string().uuid(),
+        classification: zod.literal("Free kit"),
+        doctor: zod.object({
+          cap: zod.number().int(),
+          dateFrom: zod.string(),
+          dateTo: zod.string(),
+          period: zod.enum(["financial_year", "month"]),
+          remaining: zod.number().int(),
+          timezone: zod
+            .literal("Asia/Kolkata")
+            .default(
+              saveKitsBusinessParkingResponseFreeKitOneDoctorTimezoneDefault,
+            ),
+          used: zod.number().int(),
+        }),
+        doctorId: zod.string().uuid(),
+        markedAt: zod.string(),
+        mr: zod.object({
+          cap: zod.number().int(),
+          dateFrom: zod.string(),
+          dateTo: zod.string(),
+          period: zod.enum(["financial_year", "month"]),
+          remaining: zod.number().int(),
+          timezone: zod
+            .literal("Asia/Kolkata")
+            .default(
+              saveKitsBusinessParkingResponseFreeKitOneMrTimezoneDefault,
+            ),
+          used: zod.number().int(),
+        }),
+        mrId: zod.string().uuid(),
+        orderDate: zod.string(),
+        orderVersion: zod.number().int(),
+        policyVersion: zod.number().int(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  gstEvidence: zod
+    .union([
+      zod.object({
+        applicable_from: zod.string(),
+        order_date: zod.string(),
+        policy_revision: zod.number().int(),
+        rate: zod.string(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  id: zod.string().uuid(),
+  irn: zod
+    .union([
+      zod.object({
+        number: zod.string(),
+        recordVersion: zod.number().int(),
+        recordedAt: zod.string(),
+        recordedBy: zod.string().uuid(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  irnCanRecord: zod
+    .boolean()
+    .default(saveKitsBusinessParkingResponseIrnCanRecordDefault),
+  kit: zod
+    .object({
+      custom: zod
+        .string()
+        .max(saveKitsBusinessParkingResponseKitCustomMax)
+        .default(saveKitsBusinessParkingResponseKitCustomDefault),
+      product: zod
+        .enum(["", "200", "250", "100", "85", "70", "58", "Customized"])
+        .default(saveKitsBusinessParkingResponseKitProductDefault),
+      quantity: zod
+        .string()
+        .max(saveKitsBusinessParkingResponseKitQuantityMax)
+        .default(saveKitsBusinessParkingResponseKitQuantityDefault),
+      volume: zod
+        .string()
+        .max(saveKitsBusinessParkingResponseKitVolumeMax)
+        .default(saveKitsBusinessParkingResponseKitVolumeDefault),
+    })
+    .optional(),
+  lancets: zod
+    .string()
+    .max(saveKitsBusinessParkingResponseLancetsMax)
+    .default(saveKitsBusinessParkingResponseLancetsDefault),
+  ledgerCredited: zod
+    .union([zod.string(), zod.null()])
+    .optional()
+    .describe(
+      "Read-only active non-cash credits, independent of legacy flags.",
+    ),
+  ledgerPaid: zod
+    .union([zod.string(), zod.null()])
+    .optional()
+    .describe("Read-only received money, independent of credits."),
+  ledgerPaymentStatus: zod
+    .union([
+      zod.enum([
+        "Unpaid",
+        "Paid",
+        "Part paid",
+        "Unavailable",
+        "Pending pricing",
+        "Free kit",
+      ]),
+      zod.null(),
+    ])
+    .optional()
+    .describe(
+      "Read-only Accounts ledger status; paymentStatus remains the immutable legacy save/import field.",
+    ),
+  mr: zod.union([zod.record(zod.string(), zod.unknown()), zod.null()]),
+  mrEditable: zod
+    .boolean()
+    .default(saveKitsBusinessParkingResponseMrEditableDefault),
+  mrId: zod.union([zod.string().uuid(), zod.null()]).optional(),
+  number: zod.string(),
+  orderDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
+  orderFor: zod
+    .enum(["doctor", "mr"])
+    .default(saveKitsBusinessParkingResponseOrderForDefault),
+  other: zod
+    .object({
+      address: zod
+        .object({
+          city: zod
+            .string()
+            .max(saveKitsBusinessParkingResponseOtherAddressCityMax)
+            .default(saveKitsBusinessParkingResponseOtherAddressCityDefault),
+          country: zod
+            .string()
+            .max(saveKitsBusinessParkingResponseOtherAddressCountryMax)
+            .default(saveKitsBusinessParkingResponseOtherAddressCountryDefault),
+          landmark: zod
+            .string()
+            .max(saveKitsBusinessParkingResponseOtherAddressLandmarkMax)
+            .default(
+              saveKitsBusinessParkingResponseOtherAddressLandmarkDefault,
+            ),
+          line1: zod
+            .string()
+            .max(saveKitsBusinessParkingResponseOtherAddressLine1Max)
+            .default(saveKitsBusinessParkingResponseOtherAddressLine1Default),
+          line2: zod
+            .string()
+            .max(saveKitsBusinessParkingResponseOtherAddressLine2Max)
+            .default(saveKitsBusinessParkingResponseOtherAddressLine2Default),
+          pincode: zod
+            .string()
+            .max(saveKitsBusinessParkingResponseOtherAddressPincodeMax)
+            .default(saveKitsBusinessParkingResponseOtherAddressPincodeDefault),
+          state: zod
+            .string()
+            .max(saveKitsBusinessParkingResponseOtherAddressStateMax)
+            .default(saveKitsBusinessParkingResponseOtherAddressStateDefault),
+        })
+        .optional(),
+      name: zod
+        .string()
+        .max(saveKitsBusinessParkingResponseOtherNameMax)
+        .default(saveKitsBusinessParkingResponseOtherNameDefault),
+      phone: zod
+        .string()
+        .max(saveKitsBusinessParkingResponseOtherPhoneMax)
+        .default(saveKitsBusinessParkingResponseOtherPhoneDefault),
+    })
+    .optional(),
+  parkingEditable: zod
+    .boolean()
+    .default(saveKitsBusinessParkingResponseParkingEditableDefault),
+  patient: zod.union([zod.record(zod.string(), zod.unknown()), zod.null()]),
+  patientId: zod.union([zod.string().uuid(), zod.null()]).optional(),
+  paymentStatus: zod
+    .enum(["Unpaid", "Paid", "Partial"])
+    .default(saveKitsBusinessParkingResponsePaymentStatusDefault),
+  poNumber: zod
+    .union([
+      zod.string().max(saveKitsBusinessParkingResponsePoNumberOneMax),
+      zod.null(),
+    ])
+    .optional(),
+  pricing: zod
+    .union([
+      zod.object({
+        applicatorsRate: zod
+          .union([
+            zod
+              .string()
+              .max(
+                saveKitsBusinessParkingResponsePricingOneApplicatorsRateOneMax,
+              ),
+            zod.null(),
+          ])
+          .optional(),
+        discountAmount: zod.string(),
+        discountType: zod.enum(["percent", "inr"]),
+        discountValue: zod
+          .string()
+          .max(saveKitsBusinessParkingResponsePricingOneDiscountValueMax),
+        discounted: zod.string(),
+        forwardingCharges: zod
+          .string()
+          .max(saveKitsBusinessParkingResponsePricingOneForwardingChargesMax),
+        gross: zod.string(),
+        gst: zod.string(),
+        gstPolicy: zod
+          .union([
+            zod.object({
+              applicable_from: zod.string(),
+              order_date: zod.string(),
+              policy_revision: zod.number().int(),
+              rate: zod.string(),
+            }),
+            zod.null(),
+          ])
+          .optional(),
+        kitRate: zod
+          .union([
+            zod
+              .string()
+              .max(saveKitsBusinessParkingResponsePricingOneKitRateOneMax),
+            zod.null(),
+          ])
+          .optional(),
+        lancetsRate: zod
+          .union([
+            zod
+              .string()
+              .max(saveKitsBusinessParkingResponsePricingOneLancetsRateOneMax),
+            zod.null(),
+          ])
+          .optional(),
+        lineAmounts: zod.record(zod.string(), zod.string()),
+        taxPercentage: zod.union([zod.string(), zod.null()]).optional(),
+        taxable: zod.string(),
+        total: zod.string(),
+        trayRate: zod
+          .union([
+            zod
+              .string()
+              .max(saveKitsBusinessParkingResponsePricingOneTrayRateOneMax),
+            zod.null(),
+          ])
+          .optional(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  pricingNeedsReview: zod
+    .boolean()
+    .default(saveKitsBusinessParkingResponsePricingNeedsReviewDefault),
+  pricingState: zod.union([zod.string(), zod.null()]).optional(),
+  recipient: zod.record(zod.string(), zod.unknown()),
+  rejection: zod
+    .union([zod.record(zod.string(), zod.unknown()), zod.null()])
+    .optional(),
+  remarks: zod
+    .string()
+    .max(saveKitsBusinessParkingResponseRemarksMax)
+    .default(saveKitsBusinessParkingResponseRemarksDefault),
+  reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
+  reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
+  shipping: zod
+    .enum(["doctor", "mr", "other"])
+    .default(saveKitsBusinessParkingResponseShippingDefault),
+  status: zod
+    .enum([
+      "Confirmed",
+      "In process",
+      "Shipped",
+      "Delivered",
+      "Rejected",
+      "Returned",
+    ])
+    .default(saveKitsBusinessParkingResponseStatusDefault),
+  tray: zod
+    .string()
+    .max(saveKitsBusinessParkingResponseTrayMax)
+    .default(saveKitsBusinessParkingResponseTrayDefault),
+  version: zod.number().int(),
+});
+
+
+
+/**
+ * Authorizes the existing public authored guide, never a private attachment.
+ *
+ * No download is initiated or recorded by a browser viewing the guide.
+ * Business-record document routes retain their own resource/file policies.
+ * @summary Preview Document
+ */
+export const AuthorizeReferenceDocumentPreviewResponse = zod.boolean();

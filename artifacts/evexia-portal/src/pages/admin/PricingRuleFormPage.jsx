@@ -3,13 +3,14 @@ import { useLocation } from 'wouter';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import PricingPolicyWorkspace from '../../components/admin/PricingPolicyWorkspace.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { getSavedCombinationRule } from '../../services/serverCombinationPricing.js';
 import '../../pricingRules.css';
 
 export default function PricingRuleFormPage({ id }) {
   const session = useAdminSession();
-  if (!isSuperAdminIdentity(session.user)) return <AdminLayout title="Pricing Rules"><p role="alert">Pricing Rules can only be configured by a Super Admin.</p></AdminLayout>;
+  const can = useResourceActions('pricing_rule');
+  if (!can.mountedRead) return <AdminLayout title="Pricing Rules"><p role="alert">Pricing Rules access is not granted.</p></AdminLayout>;
   return <Entry key={session.user.id} id={id} />;
 }
 function Entry({ id }) {

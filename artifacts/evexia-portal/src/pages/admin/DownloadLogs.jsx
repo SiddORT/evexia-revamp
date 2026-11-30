@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, FileDown, Filter, RefreshCw, Search, ShieldA
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import TableSkeleton, { TableLoadingStatus } from '../../components/admin/TableSkeleton.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { getSession, reportingRequest, subscribeSession } from '../../auth/adminSession.js';
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import '../../activityLogs.css';
@@ -103,9 +104,10 @@ function UserPicker({ value, onChange, sessionId }) {
 }
 
 export default function DownloadLogs() {
+  const can = useResourceActions('download_log');
   const boundary = useAdminSession();
   const sessionId = useSessionKey();
-  const enabled = boundary.status === 'authenticated' && !!sessionId;
+  const enabled = boundary.status === 'authenticated' && !!sessionId && can.read;
   const prefs = useAdminPreferences();
   const [draft, setDraft] = useState(EMPTY);
   const [applied, setApplied] = useState(EMPTY);

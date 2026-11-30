@@ -25,11 +25,17 @@ def readable(identity, resource):
 
 
 def authorize(db, actor, resource, action=None, *, error=None):
+    resources = resource if isinstance(resource, tuple) else (resource,)
+    return authorize_options(db, actor, tuple((name, action) for name in resources), error=error)
+
+
+def authorize_options(db, actor, choices, *, error=None):
     # Serialize revocation before identity, role and domain locks.
     from app.services.auth import revalidate_identity
     lock_policy(db)
     current = revalidate_identity(db, actor, lock=True)
-    if not (readable(current, resource) if action is None else allowed(current, resource, action)):
+    if not any(readable(current, name) if action is None else allowed(current, name, action)
+               for name, action in choices):
         if error:
             raise error("Access denied", 403, "access_denied")
         raise HTTPException(403, "Access denied")

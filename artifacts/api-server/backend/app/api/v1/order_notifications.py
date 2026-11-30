@@ -2,7 +2,7 @@
 from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from app.api.deps import current_identity, require_permissions
+from app.api.deps import current_identity, operation_router
 from app.core.config import get_settings, Settings
 from app.db.session import get_db
 from app.schemas.order_notifications import (
@@ -16,7 +16,9 @@ from app.services.auth import Identity
 from app.services import order_notifications as service, order_event_templates as templates
 
 router = APIRouter(tags=["order-notifications"])
-manager = require_permissions("admin.access")
+manager = operation_router("setting_templates", {
+    "listing": None, "create": "add", "edit": "edit", "delete": "delete", "deliveries": "history",
+})
 
 
 @router.get("/notifications", response_model=Feed, operation_id="listOrderNotifications")

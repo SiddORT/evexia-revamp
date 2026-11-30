@@ -4,7 +4,7 @@ import { Files } from 'lucide-react';
 import { useAdminPreferences } from '../admin/adminPreferences.js';
 import { IMMUNOTHERAPY_DOCUMENT_ACTIONS } from '../../services/immunotherapyDocumentActions.js';
 
-export default function ImmDocumentActions({ order, onChoose }) {
+export default function ImmDocumentActions({ order, onChoose, labelsOnly = false }) {
   const { theme, appearance } = useAdminPreferences();
   const trigger = useRef(null);
   const pendingAction = useRef(null);
@@ -26,7 +26,7 @@ export default function ImmDocumentActions({ order, onChoose }) {
           pendingAction.current = null;
           onChoose(action, order, trigger);
         }}>
-        {IMMUNOTHERAPY_DOCUMENT_ACTIONS.map((action) => <DropdownMenu.Item key={action.key} className="admin-dropdown__item"
+        {IMMUNOTHERAPY_DOCUMENT_ACTIONS.filter(action => !labelsOnly || ['box-labels', 'bottle-labels'].includes(action.key)).map((action) => <DropdownMenu.Item key={action.key} className="admin-dropdown__item"
           onSelect={() => { pendingAction.current = action; }}>{action.label}</DropdownMenu.Item>)}
       </DropdownMenu.Content>
     </DropdownMenu.Portal>

@@ -386,7 +386,7 @@ def listing(db, actor, status="", offset=0, limit=25):
             return dict(items=results, filtered=total, offset=offset, limit=limit, asOf=utcnow().isoformat())
         return dict(items=results[offset:offset + limit], filtered=len(results),
                     offset=offset, limit=limit, asOf=utcnow().isoformat())
-    return receipts.transaction(db, actor, work)
+    return receipts.transaction(db, actor, work, capability=("finished_floor", None))
 
 
 def detail(db, actor, identity):
@@ -396,7 +396,7 @@ def detail(db, actor, identity):
         if not unit:
             raise inv.PRError("Finished bottle not found.", 404, "finished_missing")
         return project(db, crypto_for(db), unit, history=True)
-    return receipts.transaction(db, actor, work)
+    return receipts.transaction(db, actor, work, capability=("finished_floor", None))
 
 
 def disposal_row(db, crypto, unit):
@@ -464,7 +464,9 @@ def mutate_disposal(db, actor, body):
             record_event(db, crypto, current, unit, "disposed", dict(disposalId=str(identity), **reviewed["batch"]))
         if today().isoformat() != reviewed["batch"]["businessDate"]:
             raise inv.PRError("Kolkata date changed; refresh the disposal review.", 409, "expiry_review_stale")
-        expiry.remember(db, crypto, current, body.idempotencyKey, hashes, result)
+        expiry.remember(db, crypto, current, body.idempotencyKey, hashes, result,
+            capability=("finished_floor", "separate") if body.operation == "push" else ("disposal", "dispose"))
         db.flush()
         return result
-    return expiry.transaction(db, actor, work)
+    return expiry.transaction(db, actor, work,
+        capability=("finished_floor", "separate") if body.operation == "push" else ("disposal", "dispose"))

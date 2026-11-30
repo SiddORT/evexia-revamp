@@ -43,6 +43,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
   const [decisionRecord, setDecisionRecord] = useState(order);
   const [reviewBusy, setReviewBusy] = useState(false);
   const can = useOrderActions('kits');
+  const custom = useOrderActions('custom');
   const { portal } = useOrderPortal();
   const mrPortal = portal === 'mr';
   const BASE = useOrderBase('kits-consumables');
@@ -72,7 +73,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
       .catch((cause) => { if (!controller.signal.aborted) setGSTError(cause.message); });
     return () => controller.abort();
   }, [order.id, mrPortal, Boolean(order.pricing), gstReload]);
-  const protectedOk = Boolean(can.protected || (mrPortal && can.edit && order.mrEditable));
+  const protectedOk = Boolean(can.edit && (mrPortal ? order.mrEditable : can.canEditRecord(order)));
   useEffect(() => {
     if (!can.upload_attachment) return undefined;
     const controller = new AbortController();
@@ -231,7 +232,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
         </section>
         {!mrPortal && <section className="admin-panel kits-panel" aria-labelledby="kito-bp"><h2 id="kito-bp">Parking and PO</h2>
           <div className="kits-grid">
-            <div className="kits-field"><label htmlFor="kito-parking">Business Parking (INR)</label><input id="kito-parking" inputMode="decimal" aria-invalid={Boolean(errors.parking)} aria-describedby="kito-parking-hint" value={parking} onChange={(e) => setParking(e.target.value)} placeholder="Not entered" /></div>
+            {custom.kits_parking && order.parkingEditable && <div className="kits-field"><label htmlFor="kito-parking">Business Parking (INR)</label><input id="kito-parking" inputMode="decimal" aria-invalid={Boolean(errors.parking)} aria-describedby="kito-parking-hint" value={parking} onChange={(e) => setParking(e.target.value)} placeholder="Not entered" /></div>}
             <div className="kits-field"><label htmlFor="kito-po">PO Number (optional)</label><input id="kito-po" maxLength={200} value={po} onChange={(e) => setPo(e.target.value)} placeholder="Enter PO number" /></div>
            </div><p id="kito-parking-hint" className="kits-hint">Independently entered contribution basis, never an invoice charge or deduction. Blank means unavailable; 0 is a real amount.</p></section>}
       </div>

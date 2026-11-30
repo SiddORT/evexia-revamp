@@ -16,6 +16,9 @@ live generation, printing, payments, exports and changes to orders.
 
 **How to apply:** Settings samples do not activate row actions or Bulk Print.
 Keep live not-configured messages until live integration is separately approved.
+Apply that boundary per document; a separately approved current workflow does
+not activate its unapproved siblings, and this Settings-only scope is not a ban
+on later separately approved integrations.
 Use fictional variable values, visibly unsigned authorization and nonfunctional
 payment placeholders. The user required source-inspection-only implementation for
 this template setup, with no tests, builds, restarts, migrations or runtime checks;

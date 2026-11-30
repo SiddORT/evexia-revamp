@@ -22,7 +22,7 @@ function watchClosedTabs() {
   }, 1000);
 }
 
-export async function viewDocumentPdf({ id, title, createPdf, guard, signal }) {
+export async function viewDocumentPdf({ id, title, createPdf, guard, signal, authorize }) {
   const check = () => { guard(); signal?.throwIfAborted(); };
   check();
   const existing = viewers.get(id);
@@ -31,6 +31,8 @@ export async function viewDocumentPdf({ id, title, createPdf, guard, signal }) {
     let reusable = true;
     try { existing.guard(); } catch { reusable = false; }
     if (reusable) {
+      await authorize?.();
+      check();
       existing.tab.focus();
       return;
     }
@@ -61,6 +63,7 @@ export async function viewDocumentPdf({ id, title, createPdf, guard, signal }) {
     signal?.addEventListener('abort', cancel, { once: true });
     // Let the library announce its preparing state before synchronous PDF work.
     await new Promise((resolve) => setTimeout(resolve, 0));
+    await authorize?.();
     check();
     if (tab.closed) throw new Error('The PDF tab was closed. Choose View to open it again.');
     const blob = createPdf();

@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy.orm import Session
 from typing import Literal
-from app.api.deps import require_permissions
+from app.api.deps import operation_router
 from app.db.session import get_db
 from app.services.auth import Identity
 from app.services import combination_pricing, combination_rules
@@ -24,7 +24,14 @@ from app.api.v1.locations import read_file as read_master_file, UPLOAD
 from app.services.locations import LocationError
 
 router = APIRouter(prefix="/admin/pricing-rules", tags=["IT Pricing Rules"])
-manager = require_permissions("admin.access")
+manager = operation_router("pricing_rule", {
+    **dict.fromkeys(("scope_categories", "bulk_generate", "saved_combination_groups", "saved_categories",
+                     "saved_combination_group_details", "saved_combination_rules", "saved_combination_rule",
+                     "categories", "allergens", "generate"), None),
+    "export_rules": "export", "sample_rules": "import", "review_rules": "import",
+    "import_rules": "import", "recover_rules": "import", "bulk_save": "edit", "save": "edit",
+    "combination_rule_status": "status", "combination_rule_status_history": "history", "history": "history",
+})
 
 TRANSFER_DOWNLOAD = {200: {"content": {
     "text/csv": {"schema": {"type": "string", "format": "binary"}},

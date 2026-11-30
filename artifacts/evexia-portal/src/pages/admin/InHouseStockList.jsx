@@ -11,7 +11,7 @@ import ReferenceSelect from '../../components/admin/ReferenceSelect.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { useAdminDateFormatters, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { exportInHouseStock, listFilterAllergens, listInHouseStock, RESERVE_NOTE } from '../../services/inHouseStock.js';
 import InHouseAccessDenied from './InHouseAccessDenied.jsx';
 import '../../mr.css';
@@ -22,11 +22,13 @@ import './InHouseStockList.css';
 const BASE = '/admin/inventory/in-house-stock';
 
 export default function InHouseStockList() {
-  const { user } = useAdminSession();
-  return isSuperAdminIdentity(user) ? <InHouseStockListInner /> : <InHouseAccessDenied />;
+  const can = useResourceActions('in_house_stock');
+  return can.mountedRead ? <InHouseStockListInner /> : <InHouseAccessDenied />;
 }
 
 function InHouseStockListInner() {
+  const can = useResourceActions('in_house_stock');
+  const movement = useResourceActions('stock_movement');
   const [, navigate] = useLocation();
   const { date, timestamp } = useAdminDateFormatters();
   const { theme, appearance } = useAdminPreferences();
@@ -67,7 +69,7 @@ function InHouseStockListInner() {
   const hasFilters = Boolean(applied || allergen || dates.from_date || dates.to_date);
   const activeFilterCount = [allergen, dates.from_date, dates.to_date].filter(Boolean).length;
   async function runExport(format) {
-    if (exporting || loading || error || dateError || applied !== search.trim()) return;
+    if (!can.export || exporting || loading || error || dateError || applied !== search.trim()) return;
     setExporting(format); setExportMessage(null);
     try {
       const count = await exportInHouseStock(filters, format);
@@ -86,13 +88,14 @@ function InHouseStockListInner() {
     { key: 'rec', label: 'Recorded', render: (r) => <>{timestamp(r.createdAt)}<span className="stock-sub">{r.actor}</span></> },
     { key: 'act', label: 'Actions', render: (r) => <div className="admin-table__actions">
       <button type="button" className="admin-icon-button" aria-label={`Move stock, ${r.allergenName}, batch ${r.batch || 'unavailable'}`} title="Move stock"
+        disabled={!movement.create || (!can.transfer && !can.convert)}
         onClick={() => navigate(`/admin/inventory/move-stocks/new?reserve=${encodeURIComponent(r.id)}`)} data-testid={`button-move-in-house-${r.id}`}><ArrowRightLeft size={16} aria-hidden="true" /></button>
       <button type="button" className="admin-icon-button" aria-label={`View details, ${r.allergenName}`} title="Details" onClick={() => setViewing(r)} data-testid={`button-view-in-house-${r.id}`}><Eye size={16} /></button></div> },
   ];
   return <AdminLayout title="In-house stock"><div className="opening-stock-master">
     <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Reserve</p><h1>In-house stock</h1><p className="admin-page-head__description">{RESERVE_NOTE} Entries are append-only; no pricing, vendors or dilution.</p></div>
       <div className="admin-mr-head-actions">
-        <DropdownMenu.Root>
+        {can.export && <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild><button type="button" className="admin-button admin-button--secondary" disabled={Boolean(exporting) || loading || Boolean(error) || Boolean(dateError) || applied !== search.trim()} data-testid="button-export-in-house">
             <FileDown size={16} aria-hidden="true" />{exporting ? 'Preparing…' : 'Export'}<ChevronDown size={14} aria-hidden="true" />
           </button></DropdownMenu.Trigger>
@@ -100,10 +103,10 @@ function InHouseStockListInner() {
             <DropdownMenu.Item className="in-house-export-menu__item" onSelect={() => runExport('csv')} data-testid="menu-in-house-export-csv">Download CSV</DropdownMenu.Item>
             <DropdownMenu.Item className="in-house-export-menu__item" onSelect={() => runExport('xlsx')} data-testid="menu-in-house-export-xlsx">Download XLSX</DropdownMenu.Item>
           </DropdownMenu.Content></DropdownMenu.Portal>
-        </DropdownMenu.Root>
+        </DropdownMenu.Root>}
         <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate('/admin/inventory/expiring')} data-testid="button-in-house-expiring"><CalendarClock size={16} /> Expiring soon</button>
         <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate('/admin/inventory/expired')} data-testid="button-in-house-expired"><AlertTriangle size={16} /> Expired and disposal</button>
-        <button type="button" className="admin-button" onClick={() => navigate(`${BASE}/new`)} data-testid="button-add-in-house"><Plus size={16} /> Add in-house stock</button></div></div>
+        {can.add && <button type="button" className="admin-button" onClick={() => navigate(`${BASE}/new`)} data-testid="button-add-in-house"><Plus size={16} /> Add in-house stock</button>}</div></div>
     {exportMessage && <div className={`admin-feedback admin-feedback--${exportMessage.ok ? 'success' : 'error'}`} role={exportMessage.ok ? 'status' : 'alert'}>{exportMessage.text}</div>}
     <InHousePendingBanner onResolved={() => load()} />
     <section className="admin-panel" aria-label="In-house stock list">

@@ -21,10 +21,23 @@ def public_result(actor, resource, value):
             return [without_fulfillment(item) for item in child]
         if isinstance(child, dict):
             return {key: without_fulfillment(item) for key, item in child.items()
-                    if key not in {"shipment", "shipmentHistory", "finishedPreparation", "finishedReturn", "finishedReuse", "finishedFormulationBasis"}
+                    if key not in {"shipment", "shipmentHistory", "finishedPreparation", "finishedReturn", "finishedReuse", "finishedFormulationBasis", "businessRevisions"}
                     and (key != "actualCost" or is_super_admin(actor))}
         return child
     value = without_fulfillment(value)
+    from app.services.order_corrections import can_edit
+    def editability(child):
+        if isinstance(child, list):
+            return [editability(item) for item in child]
+        if isinstance(child, dict):
+            result = {key: editability(item) for key, item in child.items()}
+            if {"id", "number", "version", "status"}.issubset(result):
+                result["adminEditable"] = actor.role != "mr" and can_edit(actor, resource, child)
+                if resource == "kits":
+                    result["parkingEditable"] = can_edit(actor, "kits", child, parking=True)
+            return result
+        return child
+    value = editability(value)
     if resource == "immunotherapy" and actor.role == "mr":
         def material_summary(child):
             if isinstance(child, list):
@@ -45,9 +58,12 @@ def public_result(actor, resource, value):
                 if isinstance(child, list):
                     return [redact(item) for item in child]
                 if isinstance(child, dict):
-                    return {key: redact(item) for key, item in child.items()
-                            if key not in {"pricing", "businessParking", "poNumber", "gstEvidence",
-                                           "financialContribution", "financialHistory"}}
+                    hidden = {"gstEvidence", "financialContribution", "financialHistory"}
+                    if not allowed(actor, "kits", "edit"):
+                        hidden.update({"pricing", "poNumber"})
+                    if not allowed(actor, "custom", "kits_parking"):
+                        hidden.add("businessParking")
+                    return {key: redact(item) for key, item in child.items() if key not in hidden}
                 return child
             value = redact(value)
     if actor.staff is None or allowed(actor, resource, "read_attachment"):

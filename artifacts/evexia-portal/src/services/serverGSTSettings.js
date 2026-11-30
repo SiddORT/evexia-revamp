@@ -42,6 +42,15 @@ function validPeriods(periods) {
 }
 
 export const loadGSTSettings = async (signal) => checked(await purchaseOrderRequest('', { signal }, 'gst-settings'));
+export async function loadGSTReference(signal) {
+  const value = await purchaseOrderRequest('/reference', { signal }, 'gst-settings');
+  if (!value || typeof value.configured !== 'boolean' || typeof value.requires_confirmation !== 'boolean'
+    || !Number.isSafeInteger(value.version) || value.version < 0 || !validGSTDate(value.business_date)
+    || !validGSTDate(value.current?.applicable_from) || !validGSTRate(value.current?.rate)) {
+    throw new Error('The current GST reference could not be confirmed. No rate was assumed.');
+  }
+  return value;
+}
 export async function saveGSTSettings(body) {
   const saved = checked(await purchaseOrderRequest('', { body }, 'gst-settings'));
   const normalized = (rate) => {

@@ -1,16 +1,16 @@
 import { dashboardCalculations } from '../documents/dashboardCalculations.js';
-import { getSession, reportingIdentityGuard } from '../auth/adminSession.js';
-import { isSuperAdminIdentity } from '../auth/capabilities.js';
+import { getSession, reportingIdentityGuard, reportingRequest } from '../auth/adminSession.js';
+import { hasCapability } from '../auth/capabilities.js';
 import { downloadBlob, prepareDownload } from './downloads.js';
 import { buildTextDocumentPdf } from './textDocumentPdf.js';
 import { viewDocumentPdf } from './viewDocumentPdf.js';
 
-function guideGuard(signal) {
+function guideGuard(signal, action) {
   const identityGuard = reportingIdentityGuard();
   const guard = () => {
     identityGuard();
     signal?.throwIfAborted();
-    if (!isSuperAdminIdentity(getSession().user)) throw new Error('Only Super Admin may open this guide.');
+    if (!hasCapability(getSession().user, 'document', action)) throw new Error('The required Documents permission is not granted.');
   };
   guard();
   return guard;
@@ -47,7 +47,7 @@ function createDashboardCalculationsPdf(guard) {
 }
 
 export function downloadDashboardCalculations({ signal } = {}) {
-  const guard = guideGuard(signal);
+  const guard = guideGuard(signal, 'download');
   return prepareDownload('dashboard-calculations-guide', () => {
     const blob = createDashboardCalculationsPdf(guard);
     return downloadBlob(blob,
@@ -57,9 +57,13 @@ export function downloadDashboardCalculations({ signal } = {}) {
 }
 
 export function viewDashboardCalculations({ signal } = {}) {
-  const guard = guideGuard(signal);
+  const guard = guideGuard(signal, 'view');
   return viewDocumentPdf({
     id: 'dashboard-calculations', title: dashboardCalculations.title, guard, signal,
+    authorize: async () => {
+      const result = await reportingRequest('documents/preview', {}, { signal });
+      if (result !== true) throw new Error('Document preview authorization could not be confirmed.');
+    },
     createPdf: () => createDashboardCalculationsPdf(guard),
   });
 }

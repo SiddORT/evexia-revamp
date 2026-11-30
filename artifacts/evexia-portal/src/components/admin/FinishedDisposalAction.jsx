@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import Dialog from './Dialog.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { inr, newKey, journaledExpiry, reviewFinishedDisposal, saveFinishedDisposal } from '../../services/serverInventory.js';
 
 /** Uses the same owner-bound expiry request journal and recovery UI as raw disposal. */
 export default function FinishedDisposalAction({ row, operation, blocked, onClose, onDone, onUncertain }) {
+  const can = useResourceActions(operation === 'push' ? 'finished_floor' : 'disposal');
+  blocked = blocked || !can[operation === 'push' ? 'separate' : 'dispose'];
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

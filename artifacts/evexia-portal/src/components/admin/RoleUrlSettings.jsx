@@ -3,6 +3,7 @@ import { Link2, Plus, RefreshCw, Search, SearchX } from 'lucide-react';
 import '../../roleUrlSettings.css';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { roleUrlRequest } from '../../auth/adminSession.js';
 import PrimaryDomainPanel from './PrimaryDomainPanel.jsx';
 
@@ -12,7 +13,8 @@ const same = (a, b) => a.hostname === b.hostname && a.role === b.role && a.enabl
 export default function RoleUrlSettings({ onGuardChange }) {
   const confirm = usePlatformConfirm();
   const session = useAdminSession();
-  const allowed = session?.user?.identity_kind === 'super_admin';
+  const can = useResourceActions('setting_role_url');
+  const allowed = can.mountedRead;
   const [items, setItems] = useState([]);
   const [status, setStatus] = useState('loading');
   const [q, setQ] = useState('');
@@ -20,7 +22,8 @@ export default function RoleUrlSettings({ onGuardChange }) {
   const [draft, setDraft] = useState(EMPTY);
   const [roleBusy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [blocked, setBlocked] = useState(false); // conflict / uncertain: reload required
+   const [recoveryBlocked, setBlocked] = useState(false); // conflict / uncertain: reload required
+   const blocked = recoveryBlocked || session?.user?.identity_kind !== 'super_admin';
   const [removing, setRemoving] = useState(null);
   const [notice, setNotice] = useState('');
   const headRef = useRef(null);
@@ -69,7 +72,7 @@ export default function RoleUrlSettings({ onGuardChange }) {
   if (!allowed) return <section className="admin-panel admin-settings__section"><h2>Role URLs</h2><p role="alert">Only Super Admins can view or change Role URLs.</p></section>;
 
   const open = async (item) => {
-    if (busy || (dirty && !await confirm('Discard unsaved Role URL changes?')) || dirtyRef.current.busy) return;
+    if (blocked || busy || (dirty && !await confirm('Discard unsaved Role URL changes?')) || dirtyRef.current.busy) return;
     const base = item ? { hostname: item.hostname, role: item.role, enabled: item.enabled } : EMPTY;
     setEditing({ id: item?.id || null, version: item?.version, base }); setDraft(base); setError(''); setBlocked(false); setNotice('');
   };
@@ -176,7 +179,7 @@ export default function RoleUrlSettings({ onGuardChange }) {
         <button type="button" autoFocus onClick={closeRemoval} disabled={busy}>Keep</button>
         <button type="button" className="role-urls__danger-btn" onClick={remove} disabled={busy || blocked} data-testid="button-role-url-confirm-remove">{busy ? 'Removing...' : 'Remove'}</button>
       </div></dialog>}
-    {(status === 'ready' || loadedOnce.current) && <PrimaryDomainPanel items={items} domains={domains} bootstrapHosts={bootstrapHosts} listReady={status === 'ready'} parentBusy={roleBusy || status !== 'ready' || Boolean(editing)} onReload={load} onSaved={load} onDomainUpdate={patchDomain} onDirtyChange={setPrimaryDirty} onBusyChange={setDomainBusy} />}
+    {(status === 'ready' || loadedOnce.current) && <PrimaryDomainPanel items={items} domains={domains} bootstrapHosts={bootstrapHosts} listReady={status === 'ready'} parentBusy={blocked || roleBusy || status !== 'ready' || Boolean(editing)} onReload={load} onSaved={load} onDomainUpdate={patchDomain} onDirtyChange={setPrimaryDirty} onBusyChange={setDomainBusy} />}
     <aside className="role-urls__deployment" aria-labelledby="role-urls-deployment-heading">
       <h3 className="role-urls__h" id="role-urls-deployment-heading">Connect each hostname separately</h3>
       <p>Saving or activating a hostname here does not configure its infrastructure. Keep an unchanged, unmapped main-domain Admin URL available for recovery. There is no cross-domain sign-in.</p>

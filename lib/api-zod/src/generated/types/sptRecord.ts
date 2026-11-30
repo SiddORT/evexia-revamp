@@ -30,6 +30,7 @@ export interface SptRecord {
   irn?: OrderIRN | null;
   irnCanRecord?: boolean;
   mr: SptRecordMr;
+  adminEditable?: boolean;
   mrEditable?: boolean;
   mrId: string | null;
   mrName: string;

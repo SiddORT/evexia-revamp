@@ -6,8 +6,8 @@ from typing import Literal
 from pydantic import Field, model_validator
 from app.schemas.immunotherapy import Strict
 
-Status = Literal["Draft", "Saved", "Rejected"]
-ReadStatus = Literal["Draft", "Saved", "Approved", "In process", "Shipped", "Returned", "Rejected"]
+Status = Literal["Draft", "Saved", "Rejected", "In process", "Shipped", "Delivered"]
+ReadStatus = Literal["Draft", "Saved", "Approved", "In process", "Shipped", "Delivered", "Returned", "Rejected"]
 Gender = Literal["Male", "Female", "Other", "Prefer not to say"]
 
 
@@ -35,7 +35,7 @@ class SptInput(Strict):
     def membership(self):
         if len({p.id for p in self.patients}) != len(self.patients):
             raise ValueError("Each patient may appear only once")
-        if self.status == "Saved" and (not self.doctorId or not self.mrId or not self.patients):
+        if self.status in {"Saved", "In process", "Shipped", "Delivered"} and (not self.doctorId or not self.mrId or not self.patients):
             raise ValueError("Save requires Doctor, MR and at least one patient")
         return self
 
@@ -76,6 +76,7 @@ from app.schemas.order_irn import OrderIRN
 
 
 class SptRecord(Strict):
+    adminEditable: bool = False
     irn: OrderIRN | None = None
     irnCanRecord: bool = False
     draftSavedAt: str | None = None

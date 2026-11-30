@@ -53,9 +53,8 @@ def resolve_recovery(db):
 
 def operation(db, actor, *, body=None, row_id=None, action=None):
     try:
-        current = revalidate_identity(db, actor, lock=True)
-        if current.role != "super_admin" or "admin.access" not in current.permissions:
-            reject(403, "Email templates are restricted to Super Admin.")
+        from app.services.capability_policy import authorize
+        current = authorize(db, actor, "setting_templates", "add" if action == "create" else action)
         if action:
             # Serializes capacity, names and assignments, including first create.
             db.execute(text("SELECT pg_advisory_xact_lock(5310043)"))

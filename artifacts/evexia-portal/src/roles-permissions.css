@@ -197,3 +197,6 @@
 .rp-cell .rp-check__saved { top: 6px; right: 6px; }
 .rp-cell .admin-info__button { width: 24px; height: 40px; padding: 0; place-items: center; }
 .rp-cell .admin-info__button::before { inset: 2px 0; border-radius: 6px; }
+.rp-custom { display: grid; gap: 8px; padding: 12px; min-width: 0; }
+.rp-custom h3 { margin: 0; font-size: .875rem; }
+.rp-custom .rp-check { padding: 10px; gap: 8px; }

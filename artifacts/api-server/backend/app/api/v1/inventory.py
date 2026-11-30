@@ -35,7 +35,7 @@ def consumption(response: Response, query: str = Query("", max_length=200),
                 allergen_id: uuid.UUID | None = None, batch: str = Query("", max_length=200),
                 location: str = Query("", max_length=200), from_date: date | None = None, to_date: date | None = None,
                 offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=25),
-                actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+                actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     from app.services.order_consumption import listing
     response.headers["Cache-Control"] = "no-store, private"
     return listing(db, actor, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
@@ -55,7 +55,7 @@ def low_stock_alerts(response: Response, query: str = Query("", max_length=200),
 def ledger(product_id: uuid.UUID, from_date: datetime | None = None, to_date: datetime | None = None,
            location_id: str | None = Query(None, max_length=36), transaction_type: str | None = Query(None, max_length=32),
            offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=100),
-           actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+           actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     return inventory_ledger.ledger(db, actor, product_id, from_date, to_date, location_id, transaction_type, offset, limit)
 
 

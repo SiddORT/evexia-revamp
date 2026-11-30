@@ -13,11 +13,10 @@ def reject(message, code="communication_stale", status=409):
     raise CommunicationError(message, status, code)
 
 
-def authorize(db, actor):
-    current = revalidate_identity(db, actor, lock=True)
-    if current.role != "super_admin" or "admin.access" not in current.permissions:
-        reject("Only Super Admin can manage Communication.", "access_denied", 403)
-    return current
+def authorize(db, actor, action=None):
+    from app.services.capability_policy import authorize as require
+    return require(db, actor, "setting_communication", "add" if action == "create" else action,
+                   error=CommunicationError)
 
 
 def locked_channels(db):
@@ -57,15 +56,26 @@ def snapshot(db, channels, crypto):
     return CommunicationSnapshot(channels=result).model_dump()
 
 
+def public_snapshot(actor, data):
+    from app.services.capability_policy import allowed
+    if not allowed(actor, "setting_communication", "edit"):
+        for channel in data["channels"].values():
+            for item in channel["configurations"]:
+                if "username" in item["values"]:
+                    item["values"]["username"] = "[configured]"
+    # Passwords/API credentials are never in snapshots, even for editors.
+    return data
+
+
 def operation(db, actor, settings, body=None, row_id=None, action=None):
     try:
-        current = authorize(db, actor)
+        current = authorize(db, actor, action)
         channels = locked_channels(db)
         crypto = CommunicationCrypto(settings)
         before = snapshot(db, channels, crypto)
         if action is None:
             db.commit()
-            return before
+            return public_snapshot(current, before)
         row = db.get(CommunicationConfiguration, row_id) if row_id else None
         if row_id and not row:
             reject("This configuration was removed. Reload and review.")
@@ -99,6 +109,9 @@ def operation(db, actor, settings, body=None, row_id=None, action=None):
             others = list(db.scalars(select(CommunicationConfiguration).where(
                 CommunicationConfiguration.channel == channel, CommunicationConfiguration.id != row.id)))
             if action == "delete" and row.is_default and others:
+                from app.services.capability_policy import allowed
+                if not allowed(current, "setting_communication", "default"):
+                    reject("Replacing the default also requires Default permission.", "access_denied", 403)
                 replacement = next((r for r in others if str(r.id) == body.replacementId), None)
                 if not replacement:
                     reject("Choose a same-channel replacement default.", "communication_replacement", 422)
@@ -126,7 +139,7 @@ def operation(db, actor, settings, body=None, row_id=None, action=None):
         db.flush()
         result = snapshot(db, channels, crypto)
         db.commit()
-        return result
+        return public_snapshot(current, result)
     except SQLAlchemyError:
         db.rollback()
         raise CommunicationError() from None

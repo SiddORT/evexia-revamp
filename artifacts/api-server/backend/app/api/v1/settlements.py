@@ -4,7 +4,7 @@ from datetime import date
 from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from app.api.deps import current_identity
+from app.api.deps import current_identity, workspace_router
 from app.db.session import get_db
 from app.schemas.settlements import (
     SettlementKind, SettlementInput, SettlementPage, SettlementRecord,
@@ -14,7 +14,19 @@ from app.services import settlements as service
 from app.services import credit_notes as credits
 from app.schemas.credit_notes import CreditInput, CreditRevertInput, CreditRecord, CreditPage, CreditReconciliation
 
-router = APIRouter(prefix="/admin/settlements", tags=["settlements"])
+router = APIRouter(prefix="/admin/settlements", tags=["settlements"], dependencies=[
+    Depends(workspace_router({
+        "listing": (("settlement", None), ("credit_note", "create")),
+        "references": (("settlement", None), ("credit_note", None)),
+        "order_history": (("settlement", None),),
+        "verify": (("settlement", "verify"),),
+        "credit_listing": (("credit_note", None),),
+        "credit_detail": (("credit_note", None),),
+        "credit_create": (("credit_note", "create"),),
+        "credit_revert": (("credit_note", "revert"),),
+        "credit_reconcile": (("credit_note", ("create", "revert")),),
+    }, mr_operations=("listing", "references", "order_history", "post", "reconcile"))),
+])
 
 
 @router.get("/credit-notes", response_model=CreditPage, operation_id="listSettlementCreditNotes")

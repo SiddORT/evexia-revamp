@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from fastapi import HTTPException
 from app.db.order_notification_models import OrderEventTemplate as Template
 from app.db.models import AuditEvent
-from app.services.communication import authorize
+from app.services.capability_policy import authorize, is_super_admin
 from app.services.order_event_contract import EVENTS, VARIABLES
 from app.schemas.order_notifications import OrderNotificationTemplateInput as TemplateInput
 from app.services.immunotherapy_placement_notification import ASSIGNMENT, VARIABLES as PLACEMENT_VARIABLES
@@ -21,7 +21,7 @@ def present(row, readiness="not_assigned"):
 
 
 def listing(db, actor, settings):
-    authorize(db, actor)
+    authorize(db, actor, "setting_templates")
     from app.services.order_notification_transport import readiness
     rows = list(db.scalars(select(Template).order_by(Template.channel, Template.name).limit(103)))
     if len(rows) > 102:
@@ -38,7 +38,7 @@ def listing(db, actor, settings):
 
 def mutate(db, actor, body, identity=None, *, delete=False):
     try:
-        current = authorize(db, actor)
+        current = authorize(db, actor, "setting_templates", "delete" if delete else "edit" if identity else "add")
         # One bounded global lock covers creates, deletes and nullable assignment
         # changes; the unique index is an independent competing-writer guard.
         db.execute(text("SELECT pg_advisory_xact_lock(89750975)"))
@@ -47,6 +47,12 @@ def mutate(db, actor, body, identity=None, *, delete=False):
             raise HTTPException(404, "Template unavailable. Your draft is preserved.")
         if row and row.version != body.version:
             raise HTTPException(409, "Template changed. Your draft is preserved; load latest separately and reconcile.")
+        if not is_super_admin(current):
+            changes_delivery = (bool(row and row.enabled) if delete else
+                body.enabled != bool(row and row.enabled)
+                or bool(row and row.enabled and row.event_key != body.eventKey))
+            if changes_delivery:
+                raise HTTPException(403, "Delivery activation, deactivation and live event reassignment remain protected. Keep the current delivery state; your draft is preserved.")
         if delete:
             db.delete(row)
         else:

@@ -132,7 +132,8 @@ def same_request(crypto, request, body):
 
 def reserve(db, actor, body, crypto):
     """Commit an owned intent before any external file can be published."""
-    current = authorize(db, actor)
+    from app.services.capability_policy import authorize as require
+    current = require(db, actor, "setting_invoice", "edit", error=AllergenError)
     ready(db)
     lock(db)
     request = owned_request(db, body.request_id, current.user.id)
@@ -317,7 +318,10 @@ def qr_image(db, crypto, version):
 def operation(db, actor, *, body=None, action=None, request_id=None, version=None,
               before_version=None, limit=10):
     try:
-        authorize(db, actor)
+        from app.services.capability_policy import authorize as require
+        actor = require(db, actor, "setting_invoice",
+            "edit" if action in ("save", "reconcile") else "history" if action == "history" else None,
+            error=AllergenError)
         ready(db)
         crypto = ReceiptCrypto(get_settings())
         reclaim_expired(db, actor, crypto)
@@ -328,6 +332,10 @@ def operation(db, actor, *, body=None, action=None, request_id=None, version=Non
         if action == "history":
             result = history(db, crypto, before_version, limit)
         elif action == "qr":
+            from app.services.capability_policy import allowed
+            live_qr = view(crypto, latest(db)).get("qr")
+            if (not live_qr or live_qr["version"] != version) and not allowed(actor, "setting_invoice", "history"):
+                fail("Historical QR access requires Invoice Details History permission.", 403, "access_denied")
             result = qr_image(db, crypto, version)
         else:
             result = view(crypto, latest(db))

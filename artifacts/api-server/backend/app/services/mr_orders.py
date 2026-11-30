@@ -21,6 +21,7 @@ def authorize(db, actor, resource=None, action=None):
         from app.services.immunotherapy_material_pricing import configuration_locks
         configuration_locks(db)
     current = revalidate_identity(db, actor, lock=True)
+    db.info["order_actor"] = current
     db.info["order_mr_id"] = None
     if current.role == "mr":
         from app.services import mrs, doctors
@@ -34,8 +35,10 @@ def authorize(db, actor, resource=None, action=None):
     else:
         from app.services.capability_policy import allowed, readable, is_super_admin
         if not is_super_admin(current):
-            if (resource not in ("immunotherapy", "kits", "spt", "lupin")
-                    or not (readable(current, resource) if action is None else allowed(current, resource, action))):
+            resources = resource if isinstance(resource, tuple) else (resource,)
+            if not any(item in ("immunotherapy", "kits", "spt", "lupin", "settlement", "credit_note", "dashboard", "setting_free_kit")
+                       and (readable(current, item) if action is None else allowed(current, item, action))
+                       for item in resources):
                 raise ImmError("Access denied.", 403, "access_denied")
     return current
 

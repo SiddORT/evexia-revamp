@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { immunotherapyBoxLabelRequest, reportingIdentityGuard, serverDownloadGuard } from '../../auth/adminSession.js';
 import ImmDialog from './ImmDialog.jsx';
 
-export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kind = 'box-labels' }) {
+export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kind = 'box-labels', canPrint = false, canPrepareHistorical = false }) {
   const [status, setStatus] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -103,11 +103,11 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     <p role="status" aria-live="polite">{status?.message || (error ? 'Label status is unavailable.' : 'Loading saved label status…')}</p>
     {error && <p className="imm-errors" role="alert">{error}</p>}
     <div className="admin-dialog__actions">
-      {status?.state === 'ready' && <button type="button" className="admin-button" disabled={Boolean(busy)} onClick={openPDF}>{busy === 'pdf' ? 'Opening…' : 'Open saved PDF'}</button>}
-      {(status?.state === 'failed' || status?.state === 'blocked') && <button type="button" className="admin-button" disabled={Boolean(busy)} onClick={() => retry('retry')}>Retry preparation</button>}
-      {status?.state === 'unavailable' && order.number === 'IT-0003' && <button type="button" className="admin-button" disabled={Boolean(busy)} onClick={() => retry('prepare')}>Prepare IT-0003 labels</button>}
-      {(error || status?.state === 'ready' || status?.state === 'unavailable') && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy)} onClick={() => setRefresh((n) => n + 1)}>Refresh status</button>}
-      {status?.state === 'ready' && error && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy)} onClick={() => retry('retry')}>Rebuild saved PDF</button>}
+      {status?.state === 'ready' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={openPDF}>{busy === 'pdf' ? 'Opening…' : 'Open saved PDF'}</button>}
+      {(status?.state === 'failed' || status?.state === 'blocked') && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>Retry preparation</button>}
+      {canPrepareHistorical && status?.state === 'unavailable' && order.number === 'IT-0003' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('prepare')}>Prepare IT-0003 labels</button>}
+      {(error || status?.state === 'ready' || status?.state === 'unavailable') && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => setRefresh((n) => n + 1)}>Refresh status</button>}
+      {status?.state === 'ready' && error && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>Rebuild saved PDF</button>}
       <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Close</button>
     </div>
   </ImmDialog>;

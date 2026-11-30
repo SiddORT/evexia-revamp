@@ -24,9 +24,9 @@ function urlAllergenId() {
 }
 
 export default function OrderConsumption() {
-  const can = useResourceActions('stock_status');
+  const can = useResourceActions('stock_status', 'consumption');
   const { user } = useAdminSession();
-  if (!can.protected) return <AdminLayout title="Order consumption"><div className="admin-empty" role="alert" data-testid="status-consumption-denied"><strong>Access restricted</strong><p>Available to Super Admin only.</p></div></AdminLayout>;
+  if (!can.mountedRead) return <AdminLayout title="Order consumption"><div className="admin-empty" role="alert" data-testid="status-consumption-denied"><strong>Access restricted</strong><p>Order use permission is required.</p></div></AdminLayout>;
   return <OrderConsumptionInner key={user?.id} />;
 }
 

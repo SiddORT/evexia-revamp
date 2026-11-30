@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useAdminSession, useMountedAdminOwner } from '../../auth/AdminBoundary.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { loadPRBatchSettings, savePRBatchSettings } from '../../services/serverPurchaseReceived.js';
 
@@ -7,7 +8,8 @@ const same = (a, b) => a?.mode === b?.mode && a?.prefix === b?.prefix;
 
 export default function BatchNumberSettings({ onGuardChange }) {
   const session = useAdminSession();
-  const allowed = session?.user?.identity_kind === 'super_admin';
+  const can = useResourceActions('setting_batch');
+  const allowed = can.mountedRead;
   const confirm = usePlatformConfirm();
   const [saved, setSaved] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -19,7 +21,7 @@ export default function BatchNumberSettings({ onGuardChange }) {
   const sequence = useRef(0);
   const dirty = Boolean(draft && !same(saved, draft));
   state.current = { busy, dirty };
-  const owner = session?.user?.id;
+  const owner = useMountedAdminOwner();
 
   async function load(keepDraft = false) {
     const seq = ++sequence.current;
@@ -55,7 +57,7 @@ export default function BatchNumberSettings({ onGuardChange }) {
 
   async function save(event) {
     event.preventDefault();
-    if (busy || blocked || !saved || !dirty) return;
+    if (!can.edit || busy || blocked || !saved || !dirty) return;
     if (!/^[A-Za-z0-9._-]{0,64}$/.test(draft.prefix)) { setError('Use up to 64 letters, digits, dots, underscores or hyphens for the prefix.'); return; }
     setBusy(true); setError(''); setNotice('');
     const seq = ++sequence.current;
@@ -80,7 +82,7 @@ export default function BatchNumberSettings({ onGuardChange }) {
     {saved && <p className="batch-settings-help">Last loaded server version {saved.version}: {({ manual: 'Manual', system: 'System sequence', product: 'Product-based' })[saved.mode]}{saved.mode === 'system' ? ` · Prefix: ${saved.prefix || '(none)'}` : ''}. The controls below are your editable draft.</p>}
     {!draft && !busy && <p role="status">No saved batch mode has been loaded. Manual is not assumed. Load saved settings to enable editing.</p>}
     <form onSubmit={save}>
-      <fieldset disabled={busy || !draft} className="batch-settings-fields">
+      <fieldset disabled={!can.edit || busy || !draft} className="batch-settings-fields">
         <legend>Default batch mode</legend>
         {[['manual', 'Manual', 'Enter supplier batches yourself. A batch is required for every received row.'],
           ['system', 'System sequence', 'One shared counter across all products.'],
@@ -99,7 +101,7 @@ export default function BatchNumberSettings({ onGuardChange }) {
       <div className="batch-settings-actions">
         <button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={() => load(Boolean(draft))}>Load saved settings</button>
         <button type="button" className="admin-button admin-button--secondary" disabled={busy || !saved} onClick={() => { setDraft({ mode: saved.mode, prefix: saved.prefix }); setNotice('Unsaved edits cancelled.'); setError(''); }}>Cancel edits</button>
-        <button type="submit" className="admin-button" disabled={busy || !dirty || blocked}>Save batch settings</button>
+        <button type="submit" className="admin-button" disabled={!can.edit || busy || !dirty || blocked}>Save batch settings</button>
       </div>
     </form>
   </section>;

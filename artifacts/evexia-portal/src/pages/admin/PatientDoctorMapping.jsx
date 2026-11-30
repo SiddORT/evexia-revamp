@@ -10,7 +10,7 @@ import { AssignmentDialog, PatientHistoryDialog, doctorText, mrText } from '../.
 import useDirectoryContinuation from '../../hooks/useDirectoryContinuation.js';
 import { assignPatientDoctor, getPatient, listPatientMappings } from '../../services/serverPatients.js';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
-import { useMasterActions } from '../../auth/useMasterActions.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import '../../mr.css';
 import '../../patient.css';
 import '../../doctor-list.css';
@@ -43,7 +43,8 @@ function DoctorGroup({ group, children }) {
 }
 
 export default function PatientDoctorMapping() {
-  const can = useMasterActions('patient');
+  const mapping = useResourceActions('patient_mapping');
+  const can = { ...mapping, edit: mapping.reassign };
   const [filters, setFilters] = useState(EMPTY);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filterPanelId = useId();
@@ -204,7 +205,7 @@ export default function PatientDoctorMapping() {
     {can.edit && !row.doctorId && <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" disabled={locked} onClick={open('map', row)} data-testid={`button-map-patient-${row.id}`}><Link2 size={14} aria-hidden="true" /> Map to Doctor</button>}
     {can.edit && row.doctorId && <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" disabled={locked} onClick={open('change', row)} data-testid={`button-change-patient-doctor-${row.id}`}><Shuffle size={14} aria-hidden="true" /> Change Doctor</button>}
     {can.edit && row.doctorId && <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" disabled={locked} onClick={open('unmap', row)} data-testid={`button-unmap-patient-${row.id}`}><Link2Off size={14} aria-hidden="true" /> Unmap</button>}
-    <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" onClick={(event) => setDialog({ type: 'history', row, returnRef: focusRef(event.currentTarget) })} data-testid={`button-patient-history-${row.id}`}><History size={14} aria-hidden="true" /> History</button>
+    {can.history && <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" onClick={(event) => setDialog({ type: 'history', row, returnRef: focusRef(event.currentTarget) })} data-testid={`button-patient-history-${row.id}`}><History size={14} aria-hidden="true" /> History</button>}
     {drafts[row.id] && <span className="patient-mapping__draft" data-testid={`status-patient-draft-${row.id}`}>Draft kept</span>}
   </div>;
 

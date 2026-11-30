@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import './communicationSettings.css';
 import Dialog from './Dialog.jsx';
 import CommunicationForm, { CHANNEL_LABELS, TYPE_LABELS } from './CommunicationForm.jsx';
-import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useAdminSession, useMountedAdminOwner } from '../../auth/AdminBoundary.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { CHANNELS, loadCommunicationSnapshot, saveConfiguration, chooseCommunicationDefault, deleteConfiguration } from '../../services/communicationSettings.js';
 
 export default function CommunicationSettings() {
   const session = useAdminSession();
-  const allowed = session?.user?.identity_kind === 'super_admin';
+  const can = useResourceActions('setting_communication');
+  const allowed = can.mountedRead;
+  const owner = useMountedAdminOwner();
   const [snapshot, setSnapshot] = useState(null);
   const [channel, setChannel] = useState('email');
   const [editor, setEditor] = useState(null);
@@ -31,7 +34,7 @@ export default function CommunicationSettings() {
       .catch((e) => { if (mounted.current) { setError(e.message); setLoading(false); } });
     else { setSnapshot(null); setLoading(false); }
     return () => { mounted.current = false; controller.abort(); };
-  }, [allowed, session?.user?.id]);
+  }, [allowed, owner]);
 
   const data = snapshot?.record.channels[channel];
   const items = data?.configurations || [];
@@ -90,7 +93,7 @@ export default function CommunicationSettings() {
   return <section className="admin-panel admin-settings__section comm" aria-labelledby="comm-heading" aria-busy={loading || busy}>
     <div className="comm__head">
       <div><h2 id="comm-heading">Communication</h2><p>Shared encrypted sender configurations for Email, SMS and WABA.</p></div>
-      <div className="comm__actions">{retryBtn}<button type="button" className="admin-button" disabled={!snapshot || busy || loading || blocked || !!editor || !!del} onClick={() => open()} data-testid="button-add-communication">Add configuration</button></div>
+      <div className="comm__actions">{retryBtn}<button type="button" className="admin-button" disabled={!can.add || !snapshot || busy || loading || blocked || !!editor || !!del} onClick={() => open()} data-testid="button-add-communication">Add configuration</button></div>
     </div>
     <p className="comm__notice">Configuration details and credentials are encrypted in shared storage. Saved credentials are write-only. Saving or selecting a default does not verify connectivity or send messages. Password recovery for MR and eligible staff, invitations and explicit template tests use only the saved default Email SMTP configuration, including its credential and sender name/address, with verified STARTTLS or TLS. Missing, duplicate, unreadable or invalid defaults, API/Platform defaults and security set to none prevent sending without environment or alternate-server fallback. Recovery and invitations also require a separately approved HTTPS reset URL configured by the operator. Check protected Email Logs for failure guidance; SMTP acceptance does not confirm inbox delivery. API/Platform, SMS and WhatsApp delivery are not activated.</p>
     {loading && <p role="status">Loading Communication settings…</p>}
@@ -115,9 +118,9 @@ export default function CommunicationSettings() {
                 </dl><span className="comm__hint">Credential saved. Connection status not checked.</span>
               </div>
               <div className="comm__card-foot">
-                <button type="button" disabled={busy || loading || blocked || !!editor || !!del} onClick={() => open(c)} data-testid={`button-edit-communication-${c.id}`}>View / edit</button>
-                <button type="button" disabled={isDefault || busy || loading || blocked || !!editor || !!del} onClick={() => mutate(() => chooseCommunicationDefault(snapshot, channel, c.id))} data-testid={`button-default-communication-${c.id}`}>{isDefault ? 'Default' : 'Make default'}</button>
-                <button type="button" disabled={busy || loading || blocked || !!editor || !!del} onClick={() => { setDel(c); setReplacement(''); setDelConfirm(false); setError(''); }} data-testid={`button-delete-communication-${c.id}`}>Delete</button>
+                <button type="button" disabled={!can.edit || busy || loading || blocked || !!editor || !!del} onClick={() => open(c)} data-testid={`button-edit-communication-${c.id}`}>Edit</button>
+                <button type="button" disabled={!can.default || isDefault || busy || loading || blocked || !!editor || !!del} onClick={() => mutate(() => chooseCommunicationDefault(snapshot, channel, c.id))} data-testid={`button-default-communication-${c.id}`}>{isDefault ? 'Default' : 'Make default'}</button>
+                <button type="button" disabled={!can.delete || (isDefault && data.configurations.length > 1 && !can.default) || busy || loading || blocked || !!editor || !!del} onClick={() => { setDel(c); setReplacement(''); setDelConfirm(false); setError(''); }} data-testid={`button-delete-communication-${c.id}`}>Delete</button>
               </div>
             </li>;
           })}</ul>}
@@ -125,7 +128,7 @@ export default function CommunicationSettings() {
     </>}
     {editor && <Dialog className="comm__dialog" title={editor.id ? 'View / edit configuration' : 'Add configuration'} eyebrow={CHANNEL_LABELS[channel]} description="Shared encrypted settings. Saving does not connect or send." onClose={closeEditor}>
       <CommunicationForm key={editor.key} channel={channel} initial={editor.initial} editing={!!editor.id} busy={busy}
-        blocked={blocked || loading || !snapshot} error={formError}
+        blocked={!(editor.id ? can.edit : can.add) || blocked || loading || !snapshot} error={formError}
         recovery={blocked ? { label: 'Load latest settings', run: reload } : null}
         extra={editor.review && <div role="status">
           {current ? <><p>Current saved configuration (version {current.version}):</p><dl>{configurationEntries(current).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></>
@@ -137,7 +140,7 @@ export default function CommunicationSettings() {
     </Dialog>}
     {del && <Dialog title="Delete configuration" eyebrow={CHANNEL_LABELS[channel]} description={`Delete ${del.name} from shared storage for all browsers?`} onClose={() => { if (!pending.current) setDel(null); }} footer={<>
       <button type="button" disabled={busy} className="admin-button admin-button--secondary" onClick={() => setDel(null)}>Cancel</button>
-      <button type="button" disabled={busy || loading || blocked} className="admin-button admin-button--danger" onClick={() => {
+      <button type="button" disabled={!can.delete || (needsRepl && !can.default) || busy || loading || blocked} className="admin-button admin-button--danger" onClick={() => {
         if (needsRepl && (!replacement || !delConfirm)) { setError('Choose a replacement default and confirm the change.'); return; }
         return mutate(() => deleteConfiguration(snapshot, channel, del.id, needsRepl ? replacement : null));
       }} data-testid="button-confirm-delete-communication">Delete</button></>}>

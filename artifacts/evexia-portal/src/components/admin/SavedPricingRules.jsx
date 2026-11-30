@@ -10,6 +10,7 @@ import CombinationPricingHistory from './CombinationPricingHistory.jsx';
 import PricingSavedCategoryFilter from './PricingSavedCategoryFilter.jsx';
 import PricingStableRegion from './PricingStableRegion.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
 import { listSavedCombinationGroups, changeCombinationRuleStatus, DOSAGES } from '../../services/serverCombinationPricing.js';
@@ -17,6 +18,7 @@ import { pricingTransferExport, downloadPricingTransfer } from '../../services/s
 import '../../mr.css';
 
 export default function SavedPricingRules() {
+  const can = useResourceActions('pricing_rule');
   const [, navigate] = useLocation();
   const session = useAdminSession();
   const [query, setQuery] = useState('');
@@ -166,10 +168,10 @@ export default function SavedPricingRules() {
           aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen((open) => !open)}>
           <SlidersHorizontal size={16} aria-hidden="true" /> Filters <ChevronDown size={14} aria-hidden="true" />
         </button>
-        <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => navigate('/admin/masters/import/pricing-rules')}><Upload size={16} aria-hidden="true" /> Import data</button>
-        <button type="button" className="admin-button admin-button--secondary" disabled={locked || loading || Boolean(error)} onClick={exportCSV}><Download size={16} aria-hidden="true" /> {exporting ? 'Exporting…' : 'Export CSV'}</button>
+        {can.import && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => navigate('/admin/masters/import/pricing-rules')}><Upload size={16} aria-hidden="true" /> Import data</button>}
+        {can.export && <button type="button" className="admin-button admin-button--secondary" disabled={locked || loading || Boolean(error)} onClick={exportCSV}><Download size={16} aria-hidden="true" /> {exporting ? 'Exporting…' : 'Export CSV'}</button>}
         <button type="button" className="admin-button admin-button--secondary" disabled={loading || locked} onClick={refresh}>Refresh records</button>
-        <button type="button" className="admin-button" disabled={locked} onClick={() => navigate('/admin/pricing-rules/new')}><Plus size={16} /> Add Rule</button>
+        {can.edit && <button type="button" className="admin-button" disabled={locked} onClick={() => navigate('/admin/pricing-rules/new')}><Plus size={16} /> Add Rule</button>}
       </div>
     </div>
     {notice && <p role="status" className="admin-feedback">{notice}</p>}

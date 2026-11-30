@@ -18,15 +18,14 @@ LOCK = 145579
 INPUT_FIELDS = ("allergenId", "concentration", "quantity", "unit", "expiryDate", "locationId", "batch", "notes", "actualUnitCost", "costProvenance")
 
 
-def transaction(db, actor, work):
+def transaction(db, actor, work, *, action=None):
     def run(current, _):
         from app.services.inventory import lock
         lock(db)
         db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK})
         from app.core.config import get_settings
         return work(current, InventoryCrypto(get_settings(), db))
-    # No capability argument: retain protected singleton Super Admin authorization.
-    return protected_transaction(db, actor, run)
+    return protected_transaction(db, actor, run, capability=("in_house_stock", action))
 
 
 def expired(data):
@@ -80,7 +79,7 @@ def preview(db, actor, body):
     def work(current, crypto):
         record = snapshot(db, body)
         return dict(record=expired(record), reviewToken=tokens(crypto, current, record)[crypto.active])
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="add")
 
 
 def create(db, actor, body):
@@ -112,7 +111,7 @@ def create(db, actor, body):
             payload_ciphertext=crypto.seal(body.idempotencyKey, "in_house_retry", data)))
         db.flush()
         return expired(data)
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="add")
 
 
 def reconcile(db, actor, key):
@@ -126,11 +125,11 @@ def reconcile(db, actor, key):
         committed = row is not None and row.digest != "cancelled"
         return dict(state="committed" if committed else "not_committed",
             result=expired(crypto.open(key, "in_house_retry", row.payload_ciphertext)) if committed else None)
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="add")
 
 
 def listing(db, actor, query="", offset=0, limit=25, allergen_id=None,
-            from_date=None, to_date=None, date_field="recorded"):
+            from_date=None, to_date=None, date_field="recorded", *, exporting=False):
     if from_date and to_date and from_date > to_date:
         raise PRError("From date must be on or before To date.", 422, "reserve_date_range")
     def work(_, crypto):
@@ -153,7 +152,7 @@ def listing(db, actor, query="", offset=0, limit=25, allergen_id=None,
             )
         matches = [r for r in data if matches_filters(r)]
         return dict(items=matches[offset:offset + limit], filtered=len(matches), total=len(data), offset=offset, limit=limit)
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="export" if exporting else None)
 
 
 def detail(db, actor, record_id):

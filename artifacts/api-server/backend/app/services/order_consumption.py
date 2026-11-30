@@ -148,9 +148,8 @@ def listing(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
         return OrderConsumptionPage(items=rows[offset:offset + limit], filtered=len(rows), total=total,
                                     offset=offset, limit=limit).model_dump(mode="json")
     try:
-        # Same protected Super Admin authorization as the existing ledger, but
-        # deliberately no inventory lock/precision initialization on page reads.
-        return receipts.transaction(db, actor, work)
+        # Read only committed evidence; no inventory initialization or repair.
+        return receipts.transaction(db, actor, work, capability=("stock_status", "consumption"))
     except (ValueError, KeyError, TypeError, ArithmeticError, AttributeError, IndexError):
         fail()
     except DirectoryCryptoError:

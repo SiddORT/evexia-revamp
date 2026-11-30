@@ -9,7 +9,7 @@ import InHouseStockDialog, { InHouseFacts } from '../../components/admin/InHouse
 import Dialog from '../../components/admin/Dialog.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import useProductDraftNavigation from '../../hooks/useProductDraftNavigation.js';
 import { commitInHouseStock, journaled, listAllergenReferences, listLocationReferences, newId, PENDING_EVENT, pendingInHouse, previewInHouseStock, RESERVE_NOTE, validDay, validQuantity } from '../../services/inHouseStock.js';
 import InHouseAccessDenied from './InHouseAccessDenied.jsx';
@@ -26,11 +26,12 @@ const BLANK = { allergen: null, concentration: '', quantity: '', expiryDate: '',
 const FIELD_KEYS = ['allergenId', 'concentration', 'quantity', 'unit', 'expiryDate', 'locationId', 'batch', 'notes', 'actualUnitCost', 'costProvenance'];
 
 export default function InHouseStockFormPage() {
-  const { user } = useAdminSession();
-  return isSuperAdminIdentity(user) ? <InHouseStockForm /> : <InHouseAccessDenied />;
+  const can = useResourceActions('in_house_stock');
+  return can.mountedRead ? <InHouseStockForm /> : <InHouseAccessDenied />;
 }
 
 function InHouseStockForm() {
+  const can = useResourceActions('in_house_stock');
   const [, navigate] = useLocation();
   const { date } = useAdminDateFormatters();
   const [draft, setDraft] = useState(() => ({ ...BLANK, expiryDate: expiryYearsFromToday(5) }));
@@ -54,7 +55,7 @@ function InHouseStockForm() {
     window.addEventListener(PENDING_EVENT, read);
     return () => { window.removeEventListener('storage', read); window.removeEventListener(PENDING_EVENT, read); };
   }, [tick]);
-  const locked = Boolean(busy) || Boolean(review) || blocked || Boolean(saved);
+  const locked = !can.add || Boolean(busy) || Boolean(review) || blocked || Boolean(saved);
   const reset = () => { keyRef.current = null; setReview(null); };
   const dismissReview = () => { if (!lock.current && busy !== 'save') reset(); };
   const set = (k, v) => { reset(); setDraft((d) => ({ ...d, [k]: v })); setErrors((e) => ({ ...e, [k]: undefined })); };

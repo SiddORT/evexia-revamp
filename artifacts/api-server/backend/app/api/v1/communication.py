@@ -1,7 +1,7 @@
 from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from app.api.deps import require_permissions
+from app.api.deps import operation_router
 from app.core.config import get_settings, Settings
 from app.db.session import get_db
 from app.schemas.communication import CommunicationInput, CommunicationEdit, CommunicationVersion, CommunicationDelete, CommunicationSnapshot, CommunicationRecord
@@ -9,7 +9,9 @@ from app.services.auth import Identity
 from app.services.communication import operation, reject
 
 router = APIRouter(prefix="/admin/communication", tags=["communication"])
-manager = require_permissions("admin.access")
+manager = operation_router("setting_communication", {
+    "listing": None, "detail": None, "create": "add", "edit": "edit", "default": "default", "delete": "delete",
+})
 
 
 @router.get("", response_model=CommunicationSnapshot, operation_id="listCommunicationConfigurations")

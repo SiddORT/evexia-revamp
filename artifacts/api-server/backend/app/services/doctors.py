@@ -223,7 +223,12 @@ def detail(db, actor, record_id):
 
 def choices(db, actor, query="", limit=100, offset=0, include_saved=None, cursor=None, zone_id=None, hq_id=None, area_id=None, assignment_only=False):
     def work():
-        current = authorize(db, actor, lock=False)
+        from app.services.capability_policy import readable
+        if readable(actor, "doctor_mapping"):
+            from app.services.doctor_mapping import admin
+            current = admin(db, actor)
+        else:
+            current = authorize(db, actor, lock=False)
         from app.services import territories
         scoped = assignment_only or any((zone_id, hq_id, area_id))
         if scoped and not territories.location(db, zone_id, hq_id, area_id):
@@ -379,7 +384,11 @@ def mutate(db, actor, record_id, body, operation):
 
 def bulk(db, actor, body):
     def work():
-        current = authorize(db, actor, "edit")
+        if body.operation == "shift":
+            from app.services.doctor_mapping import admin
+            current = admin(db, actor, "reassign")
+        else:
+            current = authorize(db, actor, "edit")
         mrs.graph_lock(db)
         rows = []
         for selected in sorted(body.selected, key=lambda item: str(item.id)):

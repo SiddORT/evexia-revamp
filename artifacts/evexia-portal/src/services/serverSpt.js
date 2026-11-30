@@ -1,7 +1,7 @@
 import { orderRequest } from './orderFreshness.js';
 
 export const request = (path = '', options) => orderRequest(path, options, 'spt-orders');
-export const STATUSES = Object.freeze(['Draft', 'Saved', 'In process', 'Shipped', 'Returned', 'Rejected']);
+export const STATUSES = Object.freeze(['Draft', 'Saved', 'In process', 'Shipped', 'Delivered', 'Returned', 'Rejected']);
 export const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 export function parseAmount(value) {
   if (typeof value !== 'string' || !/^\d{1,9}(?:\.\d{1,2})?$/.test(value)) return null;
@@ -13,7 +13,7 @@ export const totalMinor = (patients) => !patients.length || patients.some((p) =>
 export const money = (minor) => minor === null ? 'Pending pricing' : `₹${(minor / 100n).toLocaleString('en-IN')}.${String(minor % 100n).padStart(2, '0')}`;
 export function validateOrder(values, status) {
   const errors = {};
-  if (status === 'Saved') {
+  if (['Saved', 'In process', 'Shipped', 'Delivered'].includes(status)) {
     if (!values.doctorId) errors.doctorId = 'Choose a Doctor.';
     if (!values.mrId) errors.mrId = 'Choose an MR.';
     if (!values.patients.length) errors.patients = 'Add at least one patient.';

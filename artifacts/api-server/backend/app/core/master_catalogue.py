@@ -32,11 +32,12 @@ RESOURCE_ACTIONS = {
     "purchase_order": PROCUREMENT_ACTIONS,
     "purchase_received": PROCUREMENT_ACTIONS,
     "stock_movement": ("view", "create", "activity", "analytics"),
-    "stock_status": ("view", "export", "history"),
-    "immunotherapy": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment"),
+    "stock_status": ("view", "export", "history", "ledger", "consumption"),
+    "immunotherapy": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment", "print"),
     "spt": ("view", "add", "edit", "import", "export"),
-    "kits": ("view", "add", "import", "export", "upload_attachment", "read_attachment"),
-    "lupin": ("view", "add", "import", "export", "upload_attachment", "read_attachment"),
+    "kits": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment"),
+    "lupin": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment"),
+    "custom": ("kits_parking", "approved_order_edit"),
     "staff": ("view", "add", "edit", "delete", "status"),
     "staff_access": ("view",),
     "role": ("view", "add", "edit", "delete"),
@@ -47,6 +48,9 @@ ACTIONS = CRUD_TRANSFER
 MASTER_ACTIONS = frozenset(
     f"{resource}.{action}" for resource, actions in MASTER_RESOURCES.items() for action in actions
 )
+from app.core.admin_capabilities import ADMIN_RESOURCE_ACTIONS
+RESOURCE_ACTIONS.update(ADMIN_RESOURCE_ACTIONS)
+
 ASSIGNABLE_ACTIONS = frozenset(
     f"{resource}.{action}" for resource, actions in RESOURCE_ACTIONS.items() for action in actions
 )

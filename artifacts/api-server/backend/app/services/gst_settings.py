@@ -76,6 +76,26 @@ def resolve(db, order_date):
     return dict(**selected(periods, day), policy_revision=version, order_date=day)
 
 
+def reference(db, actor):
+    """Minimum consumer read; never grants shared settings or historical policy."""
+    try:
+        from app.services.capability_policy import authorize_options
+        authorize_options(db, actor, (("setting_gst", None), ("pricing_rule", None), ("immunotherapy", None)),
+                          error=AllergenError)
+        lock(db)
+        result = view(db)
+        result = {key: result[key] for key in (
+            "configured", "version", "requires_confirmation", "business_date", "current")}
+        db.commit()
+        return result
+    except SQLAlchemyError:
+        db.rollback()
+        raise AllergenError("Current GST reference is unavailable. No rate was assumed.", 503, "gst_reference_unavailable") from None
+    except Exception:
+        db.rollback()
+        raise
+
+
 def history(db, before_version, limit):
     ready(db)
     query = select(GSTPolicyRevision)
@@ -91,7 +111,9 @@ def history(db, before_version, limit):
 
 def transaction(db, actor, body=None, *, history_read=False, before_version=None, limit=10):
     try:
-        current = authorize(db, actor)
+        from app.services.capability_policy import authorize as require
+        current = require(db, actor, "setting_gst", "history" if history_read else "edit" if body is not None else None,
+                          error=AllergenError)
         if history_read:
             result = history(db, before_version, limit)
         else:

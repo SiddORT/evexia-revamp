@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import PhoneInput from './PhoneInput.jsx';
 import PatientLanguageSelect from './PatientLanguageSelect.jsx';
 import PatientDoctorSelect from './PatientDoctorSelect.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import useAddressSelection from './useAddressSelection.js';
 import { GeographyControl, GeographyLabel, PostalSelection, useAddressCatalogue } from './AddressGeography.jsx';
 import { dialCountry, normalizePhone } from '../../services/phoneCountries.js';
@@ -82,6 +83,7 @@ function validate(values, doctorOptional = false) {
 }
 
 export default function PatientForm({ patient, blocked = false, onSave, onClose, onRefresh, reconciliationEpoch = 0 }) {
+  const mappingAccess = useResourceActions('patient_mapping');
   const [values, setValues] = useState(() => initialValues(patient));
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState('');
@@ -276,7 +278,7 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
           <div className="mr-form__section-head"><h3 className="mr-form__section-title">Care & assignment</h3></div>
           <div className="mr-form__grid patient-form__care-grid">
             <div className="mr-form__field--wide patient-form__doctor-block">
-              <PatientDoctorSelect value={values.doctorId} original={patient?.doctorId} savedName={patient?.doctorName} blocked={blocked || saving} error={errors.doctorId}
+              <PatientDoctorSelect value={values.doctorId} original={patient?.doctorId} savedName={patient?.doctorName} blocked={blocked || saving || (Boolean(patient) && !mappingAccess.reassign)} error={errors.doctorId}
                 required={!unmapped} placeholder={unmapped ? 'Unmapped — no Doctor' : undefined}
                 help={unmapped && !values.doctorId ? 'This Patient is unmapped. Saving other details keeps it unmapped. Use Doctor Patient Mapping to review and record a Doctor assignment.' : undefined}
                 onChange={(value) => { if (value !== values.doctorId) setConfirmLink(false); change('doctorId', value); }}

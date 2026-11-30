@@ -130,10 +130,8 @@ def dispatch(db, settings, attempt_id, recipient, render, *, event=None, snapsho
 
 def report(db, actor, settings, *, start=None, end=None, purpose=None, portal=None, status=None,
            recipient="", limit=20, offset=0):
-    current = auth.revalidate_identity(db, actor)
-    if current.role != "super_admin" or "admin.access" not in current.permissions:
-        from fastapi import HTTPException
-        raise HTTPException(403, "Email Logs are restricted to Super Admin.")
+    from app.services.capability_policy import authorize
+    current = authorize(db, actor, "email_log")
     # A stale pending/sending state means the in-process operation was interrupted
     # or could not record its result. Never infer failure or resubmit it.
     effective = case(

@@ -10,12 +10,33 @@ from app.db.location_models import StorageLocation
 from app.services.purchase_received_crypto import PRError
 
 
-def acquire(db, actor):
+def acquire(db, actor, *, capability=None):
     from app.services.allergens import authorize
     from app.services.in_house_stock import LOCK
-    authorize(db, actor)
+    if capability is None:
+        authorize(db, actor)
+    else:
+        from app.services.capability_policy import authorize as require
+        require(db, actor, *capability, error=PRError)
     # All mixed operations take inventory first, reserve second, before row locks.
     db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK})
+
+
+def require_actions(actor, lines):
+    """Supplement Move Stocks Create; ordinary transfers never imply conversion."""
+    from app.services.capability_policy import allowed
+    for entry in lines:
+        line = entry.model_dump(mode="json") if hasattr(entry, "model_dump") else entry
+        if line.get("sourceKind") != "reserve":
+            continue
+            # Requests carry dilute; saved acknowledgements may carry only a
+            # factor (or a null dilute). Either conversion indicator requires
+            # Convert again during reconciliation, never Transfer alone.
+            converted = line.get("dilute") is True or line.get("dilutionFactor") is not None
+        action = "convert" if converted else "transfer"
+        if not allowed(actor, "in_house_stock", action):
+            raise PRError(f"In-house Stock {action} permission is required. Your draft is preserved.",
+                          403, "access_denied")
 
 
 def balances(db, record):

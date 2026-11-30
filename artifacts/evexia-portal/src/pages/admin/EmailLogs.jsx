@@ -4,6 +4,7 @@ import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import { loadEmailLogs } from '../../services/emailDelivery.js';
@@ -203,13 +204,14 @@ function Report({ sessionId }) {
 }
 
 export default function EmailLogs() {
+  const can = useResourceActions('email_log');
   const boundary = useAdminSession();
   const sessionId = useSessionKey();
   if (boundary.status !== 'authenticated' || !sessionId) return null;
-  if (boundary.user?.identity_kind !== 'super_admin') {
+  if (!can.mountedRead) {
     return (
       <AdminLayout title="Email Logs">
-        <section className="admin-panel"><div className="admin-empty" role="alert"><div className="admin-empty__icon"><ShieldAlert size={20} /></div><strong>Access denied</strong><p>Email logs are restricted to Super Admin.</p></div></section>
+        <section className="admin-panel"><div className="admin-empty" role="alert"><div className="admin-empty__icon"><ShieldAlert size={20} /></div><strong>Access denied</strong><p>Email Logs permission is not granted.</p></div></section>
       </AdminLayout>
     );
   }

@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_permissions, current_identity
+from app.api.deps import workspace_router, current_identity
 from app.core.security import utcnow
 from app.db.session import get_db
 from app.repositories import reporting, report_exports
@@ -17,9 +17,44 @@ from app.services.activity import record_activity
 from app.api.deps import require_cookie_origin
 
 router = APIRouter(prefix="/admin/reporting", tags=["admin-reporting"])
-Admin = Annotated[Identity, Depends(require_permissions("admin.access"))]
+REPORT_ACTIONS = {
+    "email_logs": (("email_log", None),),
+    "download_logs": (("download_log", None),),
+    "summary": (("activity_log", None),),
+    "users": (("activity_log", None), ("download_log", None), ("email_log", None)),
+    "sessions": (("activity_log", None),), "events": (("activity_log", None),),
+    "export_sessions": (("activity_log", "export"),), "export_events": (("activity_log", "export"),),
+    "preview_document": (("document", "view"),),
+}
+report_gate = workspace_router(REPORT_ACTIONS)
+
+
+def fresh_report_access(request: Request, identity=Depends(current_identity), db: Session = Depends(get_db)):
+    if request.scope["endpoint"].__name__ in REPORT_ACTIONS:
+        # Pure report reads hold the authorization snapshot until their query
+        # completes. Do not move identity locking ahead of the independently
+        # protected invitation workflow's own graph/financial lock ordering.
+        from app.services.zone_policy import lock_policy
+        from app.services.auth import revalidate_identity
+        lock_policy(db)
+        identity = revalidate_identity(db, identity, lock=True)
+    return report_gate(request, identity)
+
+
+Admin = Annotated[Identity, Depends(fresh_report_access)]
 Database = Annotated[Session, Depends(get_db)]
 AccountKind = Literal["admin", "mr", "doctor"]
+
+
+@router.get("/documents/preview", response_model=bool, operation_id="authorizeReferenceDocumentPreview")
+def preview_document(response: Response, identity: Admin):
+    """Authorizes the existing public authored guide, never a private attachment.
+
+    No download is initiated or recorded by a browser viewing the guide.
+    Business-record document routes retain their own resource/file policies.
+    """
+    response.headers["Cache-Control"] = "no-store, private"
+    return True
 
 from app.schemas.downloads import DownloadInitiation, DownloadEvidence, DownloadPage
 from app.services import downloads as download_service

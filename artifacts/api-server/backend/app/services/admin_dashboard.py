@@ -9,7 +9,7 @@ from app.db.doctor_models import DoctorDirectory
 from app.db.patient_models import PatientDirectory
 from app.services import mr_orders, mr_sales
 from app.services.admin_dashboard_scope import clauses, normalized, selected
-from app.services.capability_policy import is_super_admin
+from app.services.capability_policy import readable
 from app.services.directory_runtime import crypto_scope, read_name
 from app.services.immunotherapy import ImmError
 from app.services.mr_dashboard import KINDS, STATUSES, count_card
@@ -32,9 +32,9 @@ def transaction(db, actor, work):
     try:
         if db.info.pop("mr_dashboard_snapshot", False) is not True:
             raise ImmError("Dashboard snapshot is unavailable.", 503, "admin_dashboard_snapshot")
-        current = mr_orders.authorize(db, actor)
-        if not is_super_admin(current):
-            raise ImmError("Only the active protected Super Admin may read this report.",
+        current = mr_orders.authorize(db, actor, resource="dashboard")
+        if not readable(current, "dashboard"):
+            raise ImmError("Dashboard read permission is required.",
                            403, "access_denied")
         with localcontext() as ctx:
             ctx.prec = 50

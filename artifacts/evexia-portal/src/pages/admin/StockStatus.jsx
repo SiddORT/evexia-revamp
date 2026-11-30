@@ -24,6 +24,7 @@ const POLL_MS = 60000;
 
 export default function StockStatus() {
   const can = useResourceActions('stock_status');
+  const disposal = useResourceActions('disposal');
   const { user } = useAdminSession();
   const [initial] = useState(() => stockListContext(window.history.state, user?.id));
   const { date: displayDate, timestamp } = useAdminDateFormatters();
@@ -139,8 +140,8 @@ export default function StockStatus() {
       return <>{dates.length ? <ul className="stock-expiry-dates" aria-label="Saved lot expiry dates">{dates.map((date) => <li key={date}>{displayDate(date)}</li>)}</ul> : '—'}{dates.length > 0 && hasUndated && <span className="stock-sub">Some lots have no saved expiry</span>}</>;
     } },
     { key: 'v', label: 'Actions', render: (r) => <div className="stock-row-actions"><Link className="admin-button admin-button--secondary stock-view" href={`${STOCK_STATUS_PATH}/${encodeURIComponent(r.productId)}`} state={{ stockStatusList: listContext }} aria-label={`View ${r.name} ${r.concentration}`} data-testid={`button-view-stock-${r.productId}`}><Eye size={14} /> View</Link>
-      {can.protected && r.itemKind !== 'combo' && <button type="button" className="admin-button admin-button--secondary stock-view" onClick={() => setLedger(r)} aria-label={`Ledger for ${r.name} ${r.concentration}`} data-testid={`button-ledger-stock-${r.productId}`}><BookOpen size={14} /> Ledger</button>}
-      {can.protected && r.itemKind !== 'combo' && <Link className="admin-button admin-button--secondary stock-view" href={`${STOCK_STATUS_PATH}/consumption?allergen_id=${encodeURIComponent(r.productId)}`} state={{ stockStatusList: listContext }} aria-label={`Consumption for ${r.name} ${r.concentration}`} data-testid={`link-consumption-stock-${r.productId}`}><History size={14} /> Consumption</Link>}
+      {can.ledger && r.itemKind !== 'combo' && <button type="button" className="admin-button admin-button--secondary stock-view" onClick={() => setLedger(r)} aria-label={`Ledger for ${r.name} ${r.concentration}`} data-testid={`button-ledger-stock-${r.productId}`}><BookOpen size={14} /> Ledger</button>}
+      {can.consumption && r.itemKind !== 'combo' && <Link className="admin-button admin-button--secondary stock-view" href={`${STOCK_STATUS_PATH}/consumption?allergen_id=${encodeURIComponent(r.productId)}`} state={{ stockStatusList: listContext }} aria-label={`Consumption for ${r.name} ${r.concentration}`} data-testid={`link-consumption-stock-${r.productId}`}><History size={14} /> Consumption</Link>}
       {r.itemKind !== 'combo' && isSuperAdmin() && <button type="button" className="admin-button admin-button--secondary stock-view" onClick={() => setAdjust(r)} aria-label={`Manual adjustment for ${r.name} ${r.concentration}`} data-testid={`button-adjust-stock-${r.productId}`}><SlidersHorizontal size={14} /> Manual adjustment</button>}</div> },
   ];
   const filtersCurrent = Boolean(snap) && search.trim() === appliedSearch && snap.filters === filters;
@@ -162,9 +163,9 @@ export default function StockStatus() {
                 onChange={(event) => changeFilter(setSearch, event.target.value)} /></div></div>
           </div>
           <div className="stock-toolbar-actions">
-            {isSuperAdmin() && <><Link href="/admin/inventory/expiring" className="admin-button admin-button--secondary" data-testid="link-expiring-stock"><CalendarClock size={15} /> Expiring soon</Link>
+            {disposal.read && <><Link href="/admin/inventory/expiring" className="admin-button admin-button--secondary" data-testid="link-expiring-stock"><CalendarClock size={15} /> Expiring soon</Link>
             <Link href="/admin/inventory/disposal?product_type=allergens" state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-expired-stock"><AlertTriangle size={15} /> Disposal</Link></>}
-            {can.protected && <Link href={`${STOCK_STATUS_PATH}/consumption`} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
+            {can.consumption && <Link href={`${STOCK_STATUS_PATH}/consumption`} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
             <button type="button" className="admin-button admin-button--secondary" onClick={exportCsv} disabled={!can.export || disabled} data-testid="button-export-stock"><FileDown size={15} /> Export</button>
             <button type="button" className="admin-button" onClick={openReport} disabled={!can.export || disabled} data-testid="button-inventory-report"><FileText size={15} /> Inventory Report</button>
             <MasterFilterReset disabled={!hasFilters} onClick={resetFilters} testId="button-reset-stock-filters" />

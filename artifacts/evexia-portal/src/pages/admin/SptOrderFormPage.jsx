@@ -23,7 +23,8 @@ function OrderForm({ order, mode }) {
   const [record, setRecord] = useState(order);
   const [decisionRecord, setDecisionRecord] = useState(order);
   const [reviewBusy, setReviewBusy] = useState(false);
-  const readOnly = record ? mode !== 'edit' || !record.mrEditable || !can.edit : !can.add;
+  const editableRecord = record && (mrPortal ? record.mrEditable : can.canEditRecord(record));
+  const readOnly = record ? mode !== 'edit' || !editableRecord || !can.edit : !can.add;
   const [doctorId, setDoctorId] = useState(order?.doctorId || '');
   const [mrId, setMrId] = useState(order?.mrId || mr?.id || '');
   const [patients, setPatients] = useState(() => order ? order.patients.map((p) => ({ ...p })) : []);
@@ -115,6 +116,7 @@ function OrderForm({ order, mode }) {
   function save(status) {
     if (sending.current || submission.current || readOnly || reviewBusy) return;
     if (record?.status === 'Rejected') status = 'Rejected';
+    if (['In process', 'Shipped', 'Delivered'].includes(record?.status)) status = record.status;
     const errs = validateOrder(values, status);
     if (Object.keys(errs).length) {
       setErrors(errs);
@@ -152,7 +154,7 @@ function OrderForm({ order, mode }) {
         </div>
         <div className="spt-form-head__actions">
           <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-spt-back"><ArrowLeft size={16} aria-hidden="true" />All orders</Link>
-          {record && readOnly && can.edit && record.mrEditable && <Link href={`${BASE}/${record.id}/edit`} className="admin-button">{record.status === 'Draft' ? 'Resume draft' : 'Edit order'}</Link>}
+          {record && readOnly && can.edit && editableRecord && <Link href={`${BASE}/${record.id}/edit`} className="admin-button">{record.status === 'Draft' ? 'Resume draft' : 'Edit order'}</Link>}
         </div>
       </div>
       {success && <p className="spt-notice" role="status">{success}</p>}
@@ -242,7 +244,7 @@ function OrderForm({ order, mode }) {
       </fieldset>
         <div className="spt-actions">
           {readOnly ? <Link href={BASE} className="admin-button">All orders</Link> : <>
-            {!['Saved', 'Rejected'].includes(record?.status) && <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button admin-button--secondary" onClick={() => save('Draft')} data-testid="button-spt-save-draft">Save as Draft</button>}
+            {(!record || record.status === 'Draft') && <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button admin-button--secondary" onClick={() => save('Draft')} data-testid="button-spt-save-draft">Save as Draft</button>}
             <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button" onClick={() => save('Saved')} data-testid="button-spt-save">{record?.status === 'Rejected' ? 'Save corrections (keep Rejected)' : !record || record.status === 'Draft' ? 'Submit order' : 'Save changes'}</button></>}
         </div>
       {leaveDialog}

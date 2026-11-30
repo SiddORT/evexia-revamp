@@ -54660,3 +54660,329 @@ export const useRetryImmunotherapyBottleLabels = <
 > => {
   return useMutation(getRetryImmunotherapyBottleLabelsMutationOptions(options));
 };
+
+import type { KitsParkingUpdate } from "./api.schemas";
+
+import type { GSTReference } from "./api.schemas";
+
+
+
+export const getGetGSTReferenceUrl = () => {
+  return `/api/v1/admin/gst-settings/reference`;
+};
+
+
+
+/**
+ * @summary Consumer Reference
+ */
+export const getGSTReference = async (
+  options?: Parameters<typeof customFetch>[1],
+): Promise<GSTReference> => {
+  return customFetch<GSTReference>(getGetGSTReferenceUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+
+
+export const getGetGSTReferenceQueryKey = () => {
+  return [`/api/v1/admin/gst-settings/reference`] as const;
+};
+
+
+
+export const getGetGSTReferenceQueryOptions = <
+  TData = Awaited<ReturnType<typeof getGSTReference>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getGSTReference>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetGSTReferenceQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getGSTReference>>> = ({
+    signal,
+  }) => getGSTReference({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getGSTReference>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+
+
+export type GetGSTReferenceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getGSTReference>>
+>;
+
+
+export type GetGSTReferenceQueryError = ErrorType<ErrorEnvelope>;
+
+
+
+/**
+ * @summary Consumer Reference
+ */
+
+export function useGetGSTReference<
+  TData = Awaited<ReturnType<typeof getGSTReference>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getGSTReference>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetGSTReferenceQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+export const getSaveKitsBusinessParkingUrl = (recordId: string) => {
+  return `/api/v1/admin/kits-orders/${recordId}/business-parking`;
+};
+
+
+
+/**
+ * @summary Parking
+ */
+export const saveKitsBusinessParking = async (
+  recordId: string,
+  kitsParkingUpdate: KitsParkingUpdate,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<KitsRecord> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return customFetch<KitsRecord>(getSaveKitsBusinessParkingUrl(recordId), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(kitsParkingUpdate),
+  });
+};
+
+
+
+export const getSaveKitsBusinessParkingMutationKey = () =>
+  ["saveKitsBusinessParking"] as const;
+
+
+
+export const getSaveKitsBusinessParkingMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveKitsBusinessParking>>,
+    TError,
+    SaveKitsBusinessParkingMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveKitsBusinessParking>>,
+  TError,
+  SaveKitsBusinessParkingMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveKitsBusinessParkingMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveKitsBusinessParking>>,
+    SaveKitsBusinessParkingMutationVariables
+  > = (props) => {
+    const { recordId, data } = props ?? {};
+
+    return saveKitsBusinessParking(recordId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+
+
+export type SaveKitsBusinessParkingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveKitsBusinessParking>>
+>;
+
+
+export type SaveKitsBusinessParkingMutationBody = BodyType<KitsParkingUpdate>;
+
+
+export type SaveKitsBusinessParkingMutationError = ErrorType<ErrorEnvelope>;
+
+
+export type SaveKitsBusinessParkingMutationVariables = {
+  recordId: string;
+  data: BodyType<KitsParkingUpdate>;
+};
+
+
+
+/**
+ * @summary Parking
+ */
+export const useSaveKitsBusinessParking = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveKitsBusinessParking>>,
+    TError,
+    SaveKitsBusinessParkingMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveKitsBusinessParking>>,
+  TError,
+  SaveKitsBusinessParkingMutationVariables,
+  TContext
+> => {
+  return useMutation(getSaveKitsBusinessParkingMutationOptions(options));
+};
+
+
+
+export const getAuthorizeReferenceDocumentPreviewUrl = () => {
+  return `/api/v1/admin/reporting/documents/preview`;
+};
+
+
+
+/**
+ * Authorizes the existing public authored guide, never a private attachment.
+ *
+ * No download is initiated or recorded by a browser viewing the guide.
+ * Business-record document routes retain their own resource/file policies.
+ * @summary Preview Document
+ */
+export const authorizeReferenceDocumentPreview = async (
+  options?: Parameters<typeof customFetch>[1],
+): Promise<boolean> => {
+  return customFetch<boolean>(getAuthorizeReferenceDocumentPreviewUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+
+
+export const getAuthorizeReferenceDocumentPreviewQueryKey = () => {
+  return [`/api/v1/admin/reporting/documents/preview`] as const;
+};
+
+
+
+export const getAuthorizeReferenceDocumentPreviewQueryOptions = <
+  TData = Awaited<ReturnType<typeof authorizeReferenceDocumentPreview>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof authorizeReferenceDocumentPreview>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getAuthorizeReferenceDocumentPreviewQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof authorizeReferenceDocumentPreview>>
+  > = ({ signal }) =>
+    authorizeReferenceDocumentPreview({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof authorizeReferenceDocumentPreview>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+
+
+export type AuthorizeReferenceDocumentPreviewQueryResult = NonNullable<
+  Awaited<ReturnType<typeof authorizeReferenceDocumentPreview>>
+>;
+
+
+export type AuthorizeReferenceDocumentPreviewQueryError =
+  ErrorType<ErrorEnvelope>;
+
+
+
+/**
+ * @summary Preview Document
+ */
+
+export function useAuthorizeReferenceDocumentPreview<
+  TData = Awaited<ReturnType<typeof authorizeReferenceDocumentPreview>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof authorizeReferenceDocumentPreview>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions =
+    getAuthorizeReferenceDocumentPreviewQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

@@ -312,7 +312,7 @@ def history(db, actor, category_id, dosage, member_key, offset, limit):
                               .offset(offset).limit(limit + 1)))
         return dict(items=[project(r, crypto) for r in rows[:limit]],
                     nextOffset=offset + limit if len(rows) > limit else None)
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="history")
 
 
 def save(db, actor, body):
@@ -400,7 +400,7 @@ def save(db, actor, body):
             categoryId=str(body.categoryId) if body.categoryId else None, categoryScope=body.categoryScope,
             dosage=body.dosage, effectiveFrom=body.effectiveFrom.isoformat(), saved=result,
             eligibilityVersion=body.eligibilityVersion, scopeVersion=body.scopeVersion))
-    result = transaction(db, actor, work)
+    result = transaction(db, actor, work, action="edit")
     if "error" in result:
         error = PricingRuleError(**result["error"])
         error.tariff_terminal = True

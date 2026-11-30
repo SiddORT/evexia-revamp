@@ -360,7 +360,7 @@ export default function RolesPermissions() {
       const saved = await setRolePermissions(role.id, mine.selected, mine.base);
       if (!mounted.current) return;
       setPinned(saved); setDraft(null);
-      setNotice(`Saved permissions for ${saved.name}. ${countLabel(saved.permissions.length)} granted under Masters.`);
+        setNotice(`Saved permissions for ${saved.name}. ${countLabel(saved.permissions.length)} granted.`);
       setBusyBoth(false);
       await load(false, saved);
     } catch (e) {

@@ -27,7 +27,7 @@ export default function ZonePermissionMatrix({ roleName, selected, saved, disabl
   const groups = activeModule.resources.map((master) => {
     const items = master.actions.map((action) => ({
       key: `${master.key}.${action}`, action, label: master.labels?.[action] || ACTION_LABELS[action],
-      hint: `${master.labels?.[action] || ACTION_LABELS[action]} for ${master.label}. This grants no unsupported or Super Admin-only operations.`,
+      hint: master.hints?.[action] || `${master.labels?.[action] || ACTION_LABELS[action]} for ${master.label}. This grants no unsupported or Super Admin-only operations.`,
     }));
     return {
       ...master,
@@ -72,8 +72,24 @@ export default function ZonePermissionMatrix({ roleName, selected, saved, disabl
         })}
       </nav>
       <div className="rp-main">
+        {activeModule.info && <InfoDisclosure id={`permission-scope-${activeModule.key}`} title={`${activeModule.label} scope`}
+          text={activeModule.info}><span>Scope</span></InfoDisclosure>}
         {rows.length === 0 && <div className="admin-empty" role="status" data-testid="status-permissions-no-results"><strong>No matching permissions</strong><p>Try another search. Your selections are unchanged.</p></div>}
-        {rows.length > 0 && <div className="rp-table-scroll" role="region" aria-label={`${activeModule.label} permission matrix`} tabIndex={0}>
+        {activeModule.key === 'custom' && rows.length > 0 && <div className="rp-custom">
+          <h3>Custom permissions</h3>
+          {rows.flatMap((group) => group.items.filter((item) => group.shown.has(item.key)).map((item) =>
+            <div key={item.key} className={`rp-action${selected.includes(item.key) ? ' rp-action--on' : ''}`}>
+              <label className="rp-check">
+                <input type="checkbox" checked={selected.includes(item.key)} disabled={locked}
+                  onChange={() => onToggle(item.key)} data-testid={`checkbox-permission-${item.key}`} />
+                <span className="rp-check__box" aria-hidden="true"><Check size={13} /></span>
+                <span className="rp-check__text"><strong>{item.label}</strong></span>
+                {saved.includes(item.key) && <span className="rp-check__saved"><span className="sr-only">Saved permission</span></span>}
+              </label>
+              <InfoDisclosure id={`rp-help-${item.key}`} title={item.label} text={item.hint} />
+            </div>))}
+        </div>}
+        {activeModule.key !== 'custom' && rows.length > 0 && <div className="rp-table-scroll" role="region" aria-label={`${activeModule.label} permission matrix`} tabIndex={0}>
           <table className="rp-table">
             <caption className="sr-only">{activeModule.label} permissions by supported action</caption>
             <thead>
@@ -116,7 +132,10 @@ export default function ZonePermissionMatrix({ roleName, selected, saved, disabl
                     </td>
                     : <td key={key} className="rp-table__cell rp-table__cell--empty" />;
                   })}
-                  {activeModule.resources.some((resource) => resource.protected) && <td>{group.protected?.join('; ') || '—'}</td>}
+                   {activeModule.resources.some((resource) => resource.protected) && <td>{group.protected
+                     ? <InfoDisclosure id={`rp-protected-${group.key}`} title="Protected actions"
+                       text={group.protectedHint || `${group.protected.join('; ')} remain protected Super Admin-only. View or metadata changes cannot perform them.`}><span>Protected</span></InfoDisclosure>
+                     : '—'}</td>}
                 </tr>;
               })}
             </tbody>
@@ -124,6 +143,9 @@ export default function ZonePermissionMatrix({ roleName, selected, saved, disabl
         </div>}
       </div>
     </div>
-    <p className="rp-matrix__note">A dot marks a saved permission. Existing Master action grants retain minimum live list/detail access; View alone grants no mutation or transfer. Unsupported cells are unavailable. Assembly, stock adjustments, trash, restore, password reset and private clinical/payment history are not assignable. Group selection includes hidden actions; All and Clear apply to all {ZONE_KEYS.length} supported permissions. Assign Role, Enable/Disable Login and Change Role Permissions remain Super Admin-only.</p>
+    <InfoDisclosure id="rp-matrix-scope" title="Permission scope"
+      text={`Existing action grants retain minimum list/detail access; View grants no mutation or transfer. Assembly, manual stock adjustments, trash, restore and identity administration remain protected. Group selection includes hidden actions. All and Clear apply to all ${ZONE_KEYS.length} displayed supported permissions.`}>
+      <p className="rp-matrix__note">A dot marks a saved permission. Select explicitly, then Save.</p>
+    </InfoDisclosure>
   </section>;
 }

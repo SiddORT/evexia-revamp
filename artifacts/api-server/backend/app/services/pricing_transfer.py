@@ -236,7 +236,7 @@ def transfer(db, actor, data, filename, digest=None, request_id=None):
                           message="Exact rules imported. Saved orders and order pricing are unchanged.")
         store_outcome(db, current, crypto, request_id, request, result)
         return result
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="import")
 
 
 def prior_outcome(prior, actor, crypto, request=None):
@@ -267,13 +267,13 @@ def recover(db, actor, key):
                       message="No committed import. This request is durably closed; review again before a new import.")
         store_outcome(db, current, crypto, key, dict(operation="pricing-transfer-v1"), result)
         return result
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="import")
 
 
 def sample(db, actor, format):
     return transaction(db, actor, lambda _, crypto: encode([HEADERS,
         ["", "Replace with saved category name", "B1", "", "Replace with saved allergen name",
-         "", "", "", "", "100.00", "2027-01-01", "active"]], format, "PricingRules"))
+         "", "", "", "", "100.00", "2027-01-01", "active"]], format, "PricingRules"), action="import")
 
 
 def export(db, actor, query, status, dosage, category_id):
@@ -301,4 +301,4 @@ def export(db, actor, query, status, dosage, category_id):
                 *members, revision["totalMrp"], revision["effectiveFrom"], active,
                 str(revision["version"]), revision["recordedAt"]])
         return encode(rows, "csv", "PricingRules")
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="export")

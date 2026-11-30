@@ -199,7 +199,12 @@ def find(db, record_id):
 
 def detail(db, actor, record_id):
     def work():
-        authorize(db, actor, lock=False)
+        from app.services.capability_policy import readable
+        if readable(actor, "patient_mapping"):
+            from app.services.patient_mapping import admin
+            admin(db, actor)
+        else:
+            authorize(db, actor, lock=False)
         result = projection(db, find(db, record_id))
         db.commit()
         return result
@@ -208,7 +213,12 @@ def detail(db, actor, record_id):
 
 def choices(db, actor, query="", limit=100, offset=0, include_saved=None, cursor=None):
     def work():
-        authorize(db, actor, lock=False)
+        from app.services.capability_policy import readable
+        if readable(actor, "patient_mapping"):
+            from app.services.patient_mapping import admin
+            admin(db, actor)
+        else:
+            authorize(db, actor, lock=False)
         clauses = [Doctor.deleted_at.is_(None)]
         if query:
             rows, meta = encrypted.scan(db, Doctor, clauses, lambda row: encrypted.match(query, row.name, row.doctorNumber, row.registrationNumber), limit=limit, cursor=cursor)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { getSession, sessionEpoch } from '../../auth/adminSession.js';
-import { loadGSTSettings } from '../../services/serverGSTSettings.js';
+import { loadGSTReference } from '../../services/serverGSTSettings.js';
 import { money } from '../../services/serverImmunotherapy.js';
 
 // Current policy estimate only: never part of editor values or order mutations.
@@ -39,7 +39,7 @@ export default function AdminPricingGST({ ownerId, subtotal, draft = false }) {
     const stillCurrent = () => !controller.signal.aborted
       && getSession().status === 'authenticated'
       && getSession().user?.id === owner && sessionEpoch() === epoch;
-    loadGSTSettings(controller.signal)
+    loadGSTReference(controller.signal)
       .then((value) => { if (stillCurrent()) setResponse({ key, value }); })
       .catch(() => { if (stillCurrent()) setResponse({ key, error: true }); });
     return () => controller.abort();

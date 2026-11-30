@@ -58,6 +58,7 @@ from app.schemas.order_irn import OrderIRN
 
 
 class LupinRecord(LupinInput):
+    adminEditable: bool = False
     irn: OrderIRN | None = None
     irnCanRecord: bool = False
     reviewHistory: list[dict] = Field(default_factory=list)

@@ -15,6 +15,7 @@ export const ExportSptOrdersStatus = {
   Approved: "Approved",
   In_process: "In process",
   Shipped: "Shipped",
+  Delivered: "Delivered",
   Returned: "Returned",
   Rejected: "Rejected",
 } as const;

@@ -28,3 +28,14 @@ current coordinated release head, not a historical operator revision.
 
 **Why:** Maintenance compatibility across approved older schemas does not mean
 the current application can safely serve them after adding encrypted fields.
+
+After synchronizing source branches, inspect the ancestry of newly authored,
+unapplied forward revisions, not just textual conflicts.
+
+**Why:** Independently staged changes can merge cleanly while retaining sibling
+schema heads. A clean Git merge does not establish a coordinated Alembic chain.
+
+**How to apply:** Re-anchor only verified-unapplied task revisions to the
+appropriate inherited named revision. Never rewrite applied history or infer
+permission to activate inherited staged work. Review full revision identifiers,
+not just numeric filename prefixes.

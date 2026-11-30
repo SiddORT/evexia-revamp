@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import DoctorMRSelect from './DoctorMRSelect.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import MRReferenceSelect from './MRReferenceSelect.jsx';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import InfoDisclosure from './InfoDisclosure.jsx';
@@ -120,6 +121,7 @@ const LOCATION = ['zoneId', 'hqId', 'areaId'];
 const territoryDisabled = (item, saved) => item.deleted || (item.status !== 'active' && item.id !== saved);
 
 export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = null, onDraftChange, blocked = false, onSave, onClose, onRefresh }) {
+  const mappingAccess = useResourceActions('doctor_mapping');
   const [values, setValues] = useState(() => ({ ...initialValues(doctor), ...(fixedMR ? { mrId: String(fixedMR.id) } : {}) }));
   const [hydratedMRs, setHydratedMRs] = useState([]);
   const [inheritedPolicy, setInheritedPolicy] = useState(null);
@@ -168,7 +170,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
       <label className="doctor-form__label" htmlFor={`doctor-${key}`}>{label} {locationRequired && <span className="doctor-form__required" aria-hidden="true">*</span>}</label>
       <MRReferenceSelect key={`${key}-${values.zoneId}-${key === 'areaId' ? values.hqId : ''}`} id={`doctor-${key}`} name={key} kind={kind} label={label} value={values[key]}
         savedName={values[key] === String(doctor?.[key] ?? '') ? savedName : undefined} onChange={(next) => changeLevel(key, next)}
-        requestChoices={request} placeholder={parentReady ? `Select ${label}` : hint} required disabled={!parentReady || saving || blocked}
+        requestChoices={request} placeholder={parentReady ? `Select ${label}` : hint} required disabled={!parentReady || saving || blocked || (Boolean(doctor) && !mappingAccess.area)}
         isDisabled={territoryDisabled} invalid={Boolean(errors[key])} describedBy={errors[key] ? `doctor-${key}-error` : undefined}
         emptyGuidance={`No ${label} choices are available here.`} testId={`select-doctor-${key}`} />
       {errors[key] && <p id={`doctor-${key}-error`} className="doctor-form__error" role="alert">{errors[key]}</p>}
@@ -378,7 +380,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
           {renderLevel('hqId', 'HQ', 'headquarters', hqReq, Boolean(values.zoneId), doctor?.hqName, 'Choose a Zone first')}
           {renderLevel('areaId', 'Area', 'areas', areaReq, Boolean(values.hqId), doctor?.areaName, 'Choose an HQ first')}
            <div className="doctor-form__field doctor-form__field--assignment">{fixedMR ? <><label className="doctor-form__label" htmlFor="doctor-mrId">Assigned MR</label><input id="doctor-mrId" name="mrId" className="doctor-form__control" value={fixedMR.name} readOnly /><p className="doctor-form__hint">Fixed to your authenticated MR account and kept on save. Choose a location your coverage includes.</p>{locationChanged && <p className="doctor-form__notice" role="status">The server rejects this save if your coverage does not include the chosen Zone, HQ and Area. Ownership is never changed for you.</p>}</> : <DoctorMRSelect labelClassName="doctor-form__label" value={values.mrId} savedName={doctor?.mrName}
-            location={{ zoneId: values.zoneId, hqId: values.hqId, areaId: values.areaId }} disabled={saving || blocked}
+            location={{ zoneId: values.zoneId, hqId: values.hqId, areaId: values.areaId }} disabled={saving || blocked || (Boolean(doctor) && !mappingAccess.reassign)}
             onHydrate={(items) => setHydratedMRs((old) => [...items, ...old.filter((row) => !items.some((item) => item.id === row.id))])}
              onChange={(value) => setValues((old) => ({ ...old, mrId: value }))} error={errors.mrId} />}
             {errors.mrId && <p className="doctor-form__error" role="alert">{errors.mrId}</p>}

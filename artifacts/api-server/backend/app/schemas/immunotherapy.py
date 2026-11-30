@@ -130,6 +130,7 @@ from app.schemas.order_irn import ImmOrderIRN, ImmIRNCorrectionReceipt
 
 
 class ImmRecord(BaseModel):
+    adminEditable: bool = False
     finishedSelections: list[dict] = Field(default_factory=list)
     irn: ImmOrderIRN | None = None
     irnCanRecord: bool = False

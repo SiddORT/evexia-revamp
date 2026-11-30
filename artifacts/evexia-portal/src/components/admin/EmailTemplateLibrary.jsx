@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useResourceActions } from '../../auth/useMasterActions.js';
+import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import MessageTemplateEditor from './MessageTemplateEditor.jsx';
 import MessageTemplateDrawer from './MessageTemplateDrawer.jsx';
 import MessageTemplatePreview from './MessageTemplatePreview.jsx';
@@ -6,6 +8,8 @@ import EmailTemplateTestDialog from './EmailTemplateTestDialog.jsx';
 import { EMAIL_EVENT_LABELS, loadEmailTemplates, getEmailTemplate, deleteEmailTemplate } from '../../services/emailTemplates.js';
 
 export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChange }) {
+  const can = useResourceActions('setting_templates');
+  const mayTest = useAdminSession().user?.identity_kind === 'super_admin';
   const [snap, setSnap] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [editor, setEditor] = useState(null), [view, setView] = useState(null), [del, setDel] = useState(null);
   const [busy, setBusy] = useState(false), [status, setStatus] = useState(''), [delError, setDelError] = useState('');
@@ -64,7 +68,7 @@ export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChang
   const items = all.filter((t) => (source === 'all' || t.source === source) && t.name.toLowerCase().includes(q.trim().toLowerCase()));
   return <>
     <div className="mt-head"><p className="mt-note">Email templates are shared database records. Staff invitations use the Admin workspace template; MR and Doctor invitations each use their own portal template. Recovery uses its own template. Recovery, invitations and template tests use only the default Email SMTP configuration saved in Settings → Communication, with its saved credential and sender name/address over verified TLS. Recovery and invitations still require a separately approved HTTPS reset URL; template tests do not create real links. SMTP acceptance does not confirm inbox delivery.</p>
-      <div className="mt-row"><button type="button" className="admin-button" onClick={blank} disabled={!snap || loading || busy} data-testid="button-template-new">New email template</button>
+      <div className="mt-row"><button type="button" className="admin-button" onClick={blank} disabled={!can.add || !snap || loading || busy} data-testid="button-template-new">New email template</button>
         <button type="button" className="admin-button admin-button--secondary" onClick={refresh} disabled={loading || busy}>Load latest</button></div></div>
     <p className="mt-note">MR Immunotherapy order placement uses its own required template below: automatic email goes only to the protected Super Admin account using the saved default Email SMTP. The placing MR keeps their bell alert, but receives no placement email. SMS/WABA copies are authoring only. Missing configuration is shown in Order notifications → Channel attempts; acceptance is not inbox delivery.</p>
     <p className="mt-note">Placement email supports {'{{allergen_list}}'} (saved names grouped by saved suborder) and {'{{order_details_url}}'} (the protected Admin order view). Include both in HTML and plain text. Only the order URL variable can be an action link; previews use fictional, inactive destinations.</p>
@@ -81,11 +85,11 @@ export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChang
         <div className="mt-tags"><span className="mt-tag">{t.protected ? 'Required template' : 'User template'}</span><span className="mt-tag">Email · Version {t.version}</span><span className="mt-tag">Event: {EMAIL_EVENT_LABELS[t.eventKey] || 'Unassigned — not triggered'}</span></div>
         <h3>{t.name}</h3><p>{t.description}</p><div className="mt-row">
           <button type="button" disabled={busy || loading} onClick={() => select(t, false)} data-testid={`button-preview-template-${t.id}`}>Preview</button>
-          <button type="button" disabled={busy || loading} onClick={() => select(t, true)} data-testid={`button-edit-template-${t.id}`}>Edit</button>
-          <button type="button" disabled={busy || loading || !!editor || !!test} onClick={() => setTest(t)}>Send test email</button>
-          {!t.protected && <button type="button" disabled={busy || loading} onClick={async () => { if (await guard() && alive.current && !locked.current) { selection.current += 1; onDirtyChange(false); setEditor(null); setView(null); setDel(t); setDelError(''); setUncertainDelete(false); } }} data-testid={`button-delete-template-${t.id}`}>Delete</button>}</div></li>)}</ul></>}
+          <button type="button" disabled={!can.edit || busy || loading} onClick={() => select(t, true)} data-testid={`button-edit-template-${t.id}`}>Edit</button>
+          <button type="button" disabled={!mayTest || busy || loading || !!editor || !!test} onClick={() => setTest(t)}>Send test email</button>
+          {!t.protected && <button type="button" disabled={!can.delete || busy || loading} onClick={async () => { if (await guard() && alive.current && !locked.current) { selection.current += 1; onDirtyChange(false); setEditor(null); setView(null); setDel(t); setDelError(''); setUncertainDelete(false); } }} data-testid={`button-delete-template-${t.id}`}>Delete</button>}</div></li>)}</ul></>}
     {del && <div role="alertdialog" aria-labelledby="mt-del-h" className="admin-feedback mt-del"><strong id="mt-del-h">Delete {del.name}?</strong> This removes the shared database template for all browsers.
-      {delError && <p role="alert">{delError}</p>}<div className="mt-row"><button type="button" disabled={busy || uncertainDelete} onClick={remove} data-testid="button-confirm-delete-template">Delete</button>
+      {delError && <p role="alert">{delError}</p>}<div className="mt-row"><button type="button" disabled={!can.delete || busy || uncertainDelete} onClick={remove} data-testid="button-confirm-delete-template">Delete</button>
         <button type="button" disabled={busy} onClick={() => setDel(null)}>Cancel</button>{delError && <button type="button" disabled={busy || loading} onClick={refresh}>Load latest before retrying</button>}</div></div>}
     {(editor || view) && <MessageTemplateDrawer onRequestClose={close} title={editor ? `${editor.draft.id ? 'Edit' : 'New'} email template` : view.name}
       subtitle={editor ? 'Changes are saved to the shared database. No email is sent by this editor.' : `Saved version ${view.version} · Event: ${EMAIL_EVENT_LABELS[view.eventKey] || 'Unassigned — not triggered'}`}>
@@ -93,7 +97,7 @@ export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChang
       {editor ? <MessageTemplateEditor key={editor.key} draft={editor.draft} externalBusy={busy} events={snap?.record.events || []} onClose={close} onSaved={saved}
         onDirtyChange={onDirtyChange} onBusyChange={(b) => { locked.current = b; onBusyChange(b); }}
         onReopenLatest={(id) => select({ id }, true, true)} />
-        : <><div className="mt-row"><button type="button" className="admin-button" disabled={busy} onClick={() => select(view, true)} data-testid="button-drawer-edit-template">Edit</button>
+        : <><div className="mt-row"><button type="button" className="admin-button" disabled={!can.edit || busy} onClick={() => select(view, true)} data-testid="button-drawer-edit-template">Edit</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={busy || !!test} onClick={() => setTest(view)}>Send test email</button></div>
           <div className="mt-seg" role="group" aria-label="View"><button type="button" aria-pressed={pane === 'code'} onClick={() => setPane('code')}>Code</button><button type="button" aria-pressed={pane === 'preview'} onClick={() => setPane('preview')}>Preview</button></div>
           <div className="mt-split" data-pane={pane}><div className="mt-pane mt-pane--code mt-field"><label htmlFor="mt-ro-html">HTML source (read-only)</label>

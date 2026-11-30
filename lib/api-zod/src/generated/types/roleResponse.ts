@@ -20,7 +20,7 @@ export interface RoleResponse {
    * @maxLength 100
    */
   name: string;
-  /** @maxItems 154 */
+  /** @maxItems 233 */
   readonly permissions?: readonly RoleResponsePermissionsItem[];
   readonly permissions_visible: boolean;
   updated_at: Date;

@@ -15,6 +15,15 @@ Generation can also relocate hand-maintained exports or emit helpers for
 pre-existing unrelated contracts that had not previously been generated.
 Keep those additions out of a narrow feature unless separately requested.
 
+Format freshly generated output before retaining unrelated declarations, not
+after. The retained baseline may intentionally differ in formatting as well as
+behavior; formatting it again reintroduces widespread unrelated source changes.
+
+**Why:** Even a schema-scoped export can regenerate a much larger set of clients
+than it changes, because committed generated clients can lag the committed
+OpenAPI input. A clean regeneration is not proof that every resulting change
+belongs to the current request.
+
 **How to apply:** Keep the new endpoint's exported schemas and generated helpers,
 but compare unrelated output against the prior source and retain its behavior.
 Do not run the package codegen wrapper when checks are prohibited: it chains a

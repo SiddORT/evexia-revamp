@@ -71,15 +71,15 @@ def view(db, keys, category_id, dosage):
     )).model_dump(mode="json")
 
 
-def transaction(db, actor, work):
+def transaction(db, actor, work, *, action=None):
     try:
         from app.services.zone_policy import lock_policy
         from app.services.immunotherapy_material_pricing import configuration_locks
         lock_policy(db)
         configuration_locks(db)
         # Same protected operational-settings boundary as shared batch settings.
-        from app.services.allergens import authorize
-        current = authorize(db, actor)
+        from app.services.capability_policy import authorize
+        current = authorize(db, actor, "setting_extract", action, error=ImmError)
         require_schema(db)
         with crypto_scope(db) as keys:
             result = work(current, keys)
@@ -137,7 +137,7 @@ def write(db, actor, category_id, body):
             resource_id=category_id, outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
         db.flush()
         return view(db, keys, category_id, body.dosage)
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="edit")
 
 
 def bulk_snapshot(db, actor, body):
@@ -183,7 +183,7 @@ def bulk_write(db, actor, body):
                 resource_id=category_id, outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
         db.flush()
         return dict(items=[view(db, keys, t.categoryId, t.dosage) for t in body.targets])
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="edit")
 
 
 def assign(db, keys, groups, dosage, *, replace=False):

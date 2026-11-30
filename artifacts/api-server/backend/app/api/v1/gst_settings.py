@@ -3,10 +3,15 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from app.api.deps import current_identity
 from app.db.session import get_db
-from app.schemas.gst_settings import GSTSettingsWrite, GSTSettingsView, GSTHistoryPage
-from app.services.gst_settings import transaction
+from app.schemas.gst_settings import GSTSettingsWrite, GSTSettingsView, GSTHistoryPage, GSTReference
+from app.services.gst_settings import transaction, reference
 
 router = APIRouter(prefix="/admin/gst-settings", tags=["GST Settings"])
+
+
+@router.get("/reference", response_model=GSTReference, operation_id="getGSTReference")
+def consumer_reference(actor=Depends(current_identity), db: Session = Depends(get_db)):
+    return reference(db, actor)
 
 
 @router.get("", response_model=GSTSettingsView, operation_id="getGSTSettings")

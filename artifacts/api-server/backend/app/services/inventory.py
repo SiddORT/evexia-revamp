@@ -555,9 +555,10 @@ def references(db, actor, kind, query="", offset=0, limit=25, source_id=None, un
                 provenance = ("Adjustment " + str(lot.adjustment_id)) if lot.adjustment_id else (("Opening stock " + meta["openingId"]) if lot.opening_id else (meta.get("receiptNumber") or "Assembled combo"))
                 data.append(dict(id=str(lot.id), name=f"{meta['productName']} · {meta.get('batchNo') or 'Batch unavailable'} · {provenance}",
                                  **meta, available=q(balance.quantity)))
-            if source_id and current.user.is_protected_system_admin and current.role == "super_admin":
+            from app.services.capability_policy import allowed
+            if source_id and allowed(current, "in_house_stock", ("transfer", "convert")):
                 from app.services import reserve_movements
-                reserve_movements.acquire(db, current)
+                reserve_movements.acquire(db, current, capability=("stock_movement", None))
                 data.extend(reserve_movements.choices(db, crypto, source_id))
         data = sorted([r for r in data if query.strip().casefold() in r["name"].casefold()], key=lambda r: (r["name"], r["id"]))
         return dict(items=data[offset:offset + limit], filtered=len(data), offset=offset, limit=limit)
@@ -577,7 +578,8 @@ def review_move(db, crypto, body, actor=None):
     require_complete(db)
     if any(line.sourceKind == "reserve" for line in body.lines):
         from app.services import reserve_movements
-        reserve_movements.acquire(db, actor)
+        reserve_movements.require_actions(actor, body.lines)
+        reserve_movements.acquire(db, actor, capability=("stock_movement", "create"))
     locations = {}
     if body.sourceId is None:
         locations[None] = unallocated_snapshot()
@@ -636,6 +638,8 @@ def preview(db, actor, body):
 
 def create(db, actor, body):
     def work(current, crypto):
+        from app.services.reserve_movements import require_actions
+        require_actions(current, body.lines)
         hashes = crypto.digests(body.model_dump(mode="json"))
         old = db.get(Retry, body.idempotencyKey)
         if old:
@@ -689,7 +693,8 @@ def public_movement(actor, data):
 
 
 def reserve_visible(actor, data):
-    return (actor.user.is_protected_system_admin and actor.role == "super_admin") or not any(
+    from app.services.capability_policy import readable
+    return readable(actor, "in_house_stock") or not any(
         line.get("sourceKind") == "reserve" for line in data["lines"])
 
 
@@ -701,6 +706,9 @@ def reconcile(db, actor, key):
         if not row:
             db.add(Retry(key=key, actor_id=current.user.id, digest="cancelled",
                          payload_ciphertext=crypto.seal(key, "retry", None)))
+        if row and row.digest != "cancelled":
+            from app.services.reserve_movements import require_actions
+            require_actions(current, crypto.open(key, "retry", row.payload_ciphertext)["lines"])
         return dict(state="committed" if row and row.digest != "cancelled" else "not_committed",
                     movement=public_movement(current, crypto.open(key, "retry", row.payload_ciphertext)) if row else None)
     return transaction(db, actor, work, capability=("stock_movement", "create"))

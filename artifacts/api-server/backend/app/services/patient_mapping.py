@@ -28,7 +28,10 @@ def ready(db):
 def admin(db, actor, action=None):
     if actor.role == "mr":
         raise patients.PatientError("Admin Patient mapping access required.", 403, "access_denied")
-    return patients.authorize(db, actor, action)
+    from app.services.capability_policy import authorize
+    current = authorize(db, actor, "patient_mapping", action, error=patients.PatientError)
+    encrypted.ready(db)
+    return current
 
 
 def doctor_snapshot(db, doctor_id):
@@ -68,6 +71,9 @@ def change(db, actor, row, owner, doctor_id, mr_id, *, reason=""):
     old_doctor, old_mr = row.doctorId, owner.assigned_mr_id
     if (old_doctor, old_mr) == (doctor_id, mr_id):
         return False
+    from app.services.capability_policy import allowed
+    if not allowed(actor, "patient_mapping", "reassign"):
+        raise patients.PatientError("Doctor Patient mapping permission is required.", 403, "access_denied")
     row.doctorId, owner.assigned_mr_id = doctor_id, mr_id
     kind = "owner" if old_doctor == doctor_id else (
         "unmap" if doctor_id is None else "map" if old_doctor is None else "change")
@@ -77,7 +83,7 @@ def change(db, actor, row, owner, doctor_id, mr_id, *, reason=""):
 
 def assign(db, actor, patient_id, body):
     def work():
-        current = admin(db, actor, "edit")
+        current = admin(db, actor, "reassign")
         mrs.graph_lock(db)
         row = patients.find(db, patient_id)
         target = db.get(Patient, row.id).assigned_mr_id
@@ -107,7 +113,7 @@ def assign(db, actor, patient_id, body):
 
 def history(db, actor, patient_id, limit, offset):
     def work():
-        admin(db, actor)
+        admin(db, actor, "history")
         if not db.get(Directory, patient_id):
             raise patients.PatientError("Patient not found.", 404, "not_found")
         clauses = [Event.patient_id == patient_id]

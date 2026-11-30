@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useAdminSession, useMountedAdminOwner } from '../../auth/AdminBoundary.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { loadLowStockSettings, saveLowStockSettings, reconcileLowStockSettings } from '../../services/serverLowStock.js';
 import { configuration, sameConfiguration, validConfiguration, WEEKDAYS, nextRunLabel, formatRun } from '../../services/lowStockSchedule.js';
 
 export default function LowStockSettings({ onGuardChange }) {
   const { user } = useAdminSession();
-  const allowed = user?.identity_kind === 'super_admin';
+  const can = useResourceActions('setting_cron');
+  const allowed = can.mountedRead;
+  const owner = useMountedAdminOwner();
   const confirm = usePlatformConfirm();
   const [saved, setSaved] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -44,7 +47,7 @@ export default function LowStockSettings({ onGuardChange }) {
     setSaved(null); setDraft(null); setPhase('idle'); setError(''); setNotice('');
     if (allowed) load();
     return () => { sequence.current++; };
-  }, [allowed, user?.id]);
+  }, [allowed, owner]);
   useEffect(() => {
     onGuardChange?.(async () => {
       if (state.current.busy) return false;
@@ -131,7 +134,7 @@ export default function LowStockSettings({ onGuardChange }) {
       <p>Next saved scheduled run: <strong>{formatRun(saved.next_run_at)}</strong>. This is a scheduled time, not a delivery promise. Reload to refresh runtime status.</p>
     </div>}
     <form noValidate onSubmit={save}>
-      {draft && <fieldset disabled={busy || phase === 'uncertain' || phase === 'stale'}>
+      {draft && <fieldset disabled={!can.edit || busy || phase === 'uncertain' || phase === 'stale'}>
         <legend>Recurring event configuration</legend>
         <div className="admin-filter"><label htmlFor="cron-event">Event</label>
           <select id="cron-event" className="admin-input" value="low_stock_alert" onChange={() => {}}><option value="low_stock_alert">Low Stock Alert</option></select></div>
@@ -165,8 +168,8 @@ export default function LowStockSettings({ onGuardChange }) {
       </fieldset>}
       <div className="po-actions">
         <button type="button" className="admin-button admin-button--secondary" disabled={busy || Boolean(pending.current)} onClick={() => load(dirty)}>{dirty ? 'Load saved configuration to compare' : 'Reload saved configuration'}</button>
-        <button type="submit" className="admin-button" disabled={busy || !dirty || Boolean(pending.current) || phase === 'stale'}>{phase === 'compare' ? 'Save my compared edit' : 'Save Cron Job'}</button>
-        {phase === 'uncertain' && <button type="button" className="admin-button" disabled={busy} onClick={reconcile}>Check save outcome</button>}
+        <button type="submit" className="admin-button" disabled={!can.edit || busy || !dirty || Boolean(pending.current) || phase === 'stale'}>{phase === 'compare' ? 'Save my compared edit' : 'Save Cron Job'}</button>
+        {phase === 'uncertain' && <button type="button" className="admin-button" disabled={!can.edit || busy} onClick={reconcile}>Check save outcome</button>}
         {dirty && <button type="button" className="admin-button admin-button--secondary" disabled={busy || Boolean(pending.current)} onClick={async () => {
           if (await confirm('Discard unsaved Cron Jobs changes?') && !state.current.busy && !pending.current) {
             setDraft(configuration(saved)); setPhase('idle'); setError(''); setNotice('');

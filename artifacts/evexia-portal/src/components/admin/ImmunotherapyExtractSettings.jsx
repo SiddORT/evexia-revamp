@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useAdminSession, useMountedAdminOwner } from '../../auth/AdminBoundary.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { EXTRACT_POLICY, EXTRACT_POSITIONS, extractCategories, loadExtractBulk, saveExtractBulk } from '../../services/serverImmunotherapyExtract.js';
 import { EXTRACT_MAX_TARGETS } from '../../services/extractSettingsContract.js';
@@ -37,7 +38,8 @@ async function dosagePage(query, offset) {
 
 export default function ImmunotherapyExtractSettings({ onGuardChange }) {
   const session = useAdminSession(), confirm = usePlatformConfirm();
-  const allowed = session?.user?.identity_kind === 'super_admin', owner = session?.user?.id;
+  const can = useResourceActions('setting_extract');
+  const allowed = can.mountedRead, owner = useMountedAdminOwner();
   const [categories, setCategories] = useState([]), [dosages, setDosages] = useState([{ id: 'PD', name: 'PD', status: 'active' }]);
   const [saved, setSaved] = useState(null), [rows, setRows] = useState(null);
   const [busy, setBusy] = useState(false), [selecting, setSelecting] = useState('');
@@ -180,7 +182,7 @@ export default function ImmunotherapyExtractSettings({ onGuardChange }) {
         <p id="imm-extract-help" className="imm-extract-settings__hint">Ranked by Skin Test Result, highest first. Blank is not recorded, distinct from zero. Every mixed field requires an explicit replacement or Clear.</p>
         <span role="status">{dirty ? 'Unsaved changes' : unresolved ? 'Mixed saved values — no changes entered' : 'Saved snapshot loaded'}</span>
       </div>
-      <fieldset disabled={busy || Boolean(selecting)}>
+      <fieldset disabled={!can.edit || busy || Boolean(selecting)}>
         <legend className="imm-extract-settings__sr-only">Edit six independent ranked quantity pairs</legend>
         <div className="imm-extract-settings__table-wrap" role="region" aria-label="Ranked quantities" tabIndex={0}><table className="imm-extract-settings__table">
           <caption className="imm-extract-settings__sr-only">Shared Extract and Dilution quantities in ml for all {count} selected combinations</caption>
@@ -211,7 +213,7 @@ export default function ImmunotherapyExtractSettings({ onGuardChange }) {
         </div>)}</div>
       </details>
       <div className="imm-extract-settings__actions">
-        <button type="button" className="admin-button" disabled={busy || Boolean(selecting) || blocked || !dirty || unresolved} onClick={save}>Save all {count} combinations</button>
+        <button type="button" className="admin-button" disabled={!can.edit || busy || Boolean(selecting) || blocked || !dirty || unresolved} onClick={save}>Save all {count} combinations</button>
         <button type="button" className="admin-button admin-button--secondary" disabled={busy || blocked || Boolean(selecting) || !dirty}
           onClick={() => { touched.current.clear(); setRows(sharedRows(saved)); setError(''); setNotice('Quantity edits cancelled; saved mixed fields remain unresolved.'); }}>Cancel quantity edits</button>
         <button type="button" className="admin-button admin-button--secondary" disabled={busy || Boolean(selecting)} onClick={() => load()}>Reload saved quantities</button>

@@ -10,7 +10,7 @@ from app.db.credit_note_models import CreditNote as Note, CreditReversal as Reve
 from app.services import settlements as ledger
 from app.services.immunotherapy import ImmError, encode
 from app.services.settlement_crypto import seal, unseal
-from app.services.capability_policy import is_super_admin
+from app.services.capability_policy import allowed, readable
 
 
 def ready(db):
@@ -28,9 +28,9 @@ def ready(db):
             raise RuntimeError("Credit append-only guards required")
 
 
-def protect(current):
-    if not is_super_admin(current):
-        ledger.fail("Only the protected Super Admin may manage credit notes.", 403, "access_denied")
+def protect(current, action=None):
+    if not (readable(current, "credit_note") if action is None else allowed(current, "credit_note", action)):
+        ledger.fail("Credit note permission is required.", 403, "access_denied")
 
 
 def number(kind, date, sequence):
@@ -130,7 +130,7 @@ def detail(db, actor, identity):
     def work(current, keys):
         protect(current)
         return detail_in_transaction(db, keys, identity)
-    return ledger.transaction(db, actor, work)
+    return ledger.transaction(db, actor, work, resource="credit_note")
 
 
 def request_data(current, keys, row):
@@ -141,20 +141,21 @@ def request_data(current, keys, row):
 
 def reconcile(db, actor, key):
     def work(current, keys):
-        protect(current)
+        protect(current, ("create", "revert"))
         row = db.get(Request, key)
         if not row:
             return dict(status="absent", note=None, rejection=None)
         data = request_data(current, keys, row)
+        protect(current, data["request"]["operation"])
         return dict(status="rejected" if data.get("failure") else "committed",
                     note=None if data.get("failure") else detail_in_transaction(db, keys, uuid.UUID(data["noteId"])),
                     rejection={k: data["failure"][k] for k in ("message", "code")} if data.get("failure") else None)
-    return ledger.transaction(db, actor, work)
+    return ledger.transaction(db, actor, work, resource="credit_note")
 
 
 def mutation(db, actor, key, request, attempt):
     def work(current, keys):
-        protect(current)
+        protect(current, request["operation"])
         prior = db.get(Request, key)
         if prior:
             data = request_data(current, keys, prior)
@@ -177,7 +178,7 @@ def mutation(db, actor, key, request, attempt):
         if data.get("failure"):
             return ledger.RejectedSettlement(data["failure"])
         return detail_in_transaction(db, keys, uuid.UUID(data["noteId"]))
-    result = ledger.transaction(db, actor, work)
+    result = ledger.transaction(db, actor, work, resource="credit_note", action=request["operation"])
     if isinstance(result, ledger.RejectedSettlement):
         raise result.error
     return result
@@ -279,6 +280,7 @@ def listing(db, actor, *, date_from=None, date_to=None, mr_id=None, search="", o
             key = (item["kind"], item["orderId"])
             if key not in positions:
                 positions[key] = current_record(db, keys, key[0], uuid.UUID(key[1]))[2]
-            item["canRevert"] = item["status"] == "Active" and ledger.exact(positions[key]["balance"]) > 0
+            item["canRevert"] = (allowed(current, "credit_note", "revert") and
+                                 item["status"] == "Active" and ledger.exact(positions[key]["balance"]) > 0)
         return dict(items=page, total=len(items), offset=offset, limit=limit)
-    return ledger.transaction(db, actor, work)
+    return ledger.transaction(db, actor, work, resource="credit_note")

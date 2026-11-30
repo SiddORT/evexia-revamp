@@ -9,7 +9,7 @@ import FinishedDisposalAction from '../../components/admin/FinishedDisposalActio
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import InHouseAccessDenied from './InHouseAccessDenied.jsx';
 import {
   EXPIRY_LIMIT, EXPIRY_PENDING_EVENT, expiryRequestOutcome, forgetExpiry, inr, isZeroCost, journaledExpiry, listExpiry,
@@ -36,8 +36,8 @@ const GROUPS = [
 ];
 
 export default function ExpiryInventory({ kind }) {
-  const { user } = useAdminSession();
-  return isSuperAdminIdentity(user) ? <ExpiryWorkspace key={kind} kind={kind} /> : <InHouseAccessDenied />;
+  const can = useResourceActions('disposal');
+  return can.mountedRead ? <ExpiryWorkspace key={kind} kind={kind} /> : <InHouseAccessDenied />;
 }
 
 function usePendingExpiry() {
@@ -60,6 +60,7 @@ const facts = (row) => [
 ];
 
 function ExpiryWorkspace({ kind }) {
+  const can = useResourceActions('disposal');
   const isDisposal = kind !== 'expiring';
   const { date, timestamp } = useAdminDateFormatters();
   const [tab, setTab] = useState(kind === 'expiring' ? 'soon' : new URLSearchParams(window.location.search).get('view') === 'history' ? 'history' : 'disposal');
@@ -119,8 +120,8 @@ function ExpiryWorkspace({ kind }) {
     { key: 'v', label: 'Value', render: (r) => r.expiredValue == null ? <span className="expiry-uncosted">Not valued</span> : <strong className="inv-mono">{inr(r.expiredValue)}</strong> },
   ];
   const actionCol = { key: 'a', label: 'Actions', render: (r) => <div className="stock-row-actions">
-    {!isDisposal && r.unitCost == null && r.sourceKind !== 'finished' && <button type="button" className="admin-button admin-button--secondary stock-view" disabled={actionsOff} onClick={() => { setNotice(''); setCost(r); }} data-testid={`button-cost-${r.batchId}`}><IndianRupee size={14} /> Enter cost</button>}
-    {(actionable(r) || (view === 'disposal' && r.sourceKind !== 'finished')) && <button type="button" className="admin-button admin-button--secondary stock-view expiry-dispose" disabled={actionsOff} onClick={() => { setNotice(''); setDispose(r); }} data-testid={`button-dispose-${r.batchId}`}><Trash2 size={14} /> {actionable(r) ? 'Dispose' : 'Flush near-expiry stock'}</button>}
+    {can.cost && !isDisposal && r.unitCost == null && r.sourceKind !== 'finished' && <button type="button" className="admin-button admin-button--secondary stock-view" disabled={actionsOff} onClick={() => { setNotice(''); setCost(r); }} data-testid={`button-cost-${r.batchId}`}><IndianRupee size={14} /> Enter cost</button>}
+    {(actionable(r) ? can.dispose : can.flush) && (actionable(r) || (view === 'disposal' && r.sourceKind !== 'finished')) && <button type="button" className="admin-button admin-button--secondary stock-view expiry-dispose" disabled={actionsOff} onClick={() => { setNotice(''); setDispose(r); }} data-testid={`button-dispose-${r.batchId}`}><Trash2 size={14} /> {actionable(r) ? 'Dispose' : 'Flush near-expiry stock'}</button>}
     {!actionable(r) && <span className="stock-sub">Warning only — still usable until expiry or explicit flush.</span>}
   </div> };
   const historyCols = [
@@ -238,6 +239,8 @@ function Facts({ row, date }) {
 }
 
 function DisposeDialog({ row, date, blocked, onClose, onDone, onUncertain }) {
+  const can = useResourceActions('disposal');
+  blocked = blocked || !can[row.status === 'today' || row.status === 'expired' ? 'dispose' : 'flush'];
   const early = row.status !== 'expired' && row.status !== 'today';
   const confirm = usePlatformConfirm();
   const [reason, setReason] = useState('');
@@ -290,6 +293,8 @@ function DisposeDialog({ row, date, blocked, onClose, onDone, onUncertain }) {
 }
 
 function CostDialog({ row, blocked, onClose, onDone, onUncertain }) {
+  const can = useResourceActions('disposal');
+  blocked = blocked || !can.cost;
   const [unitCost, setUnitCost] = useState('');
   const [provenance, setProvenance] = useState('');
   const basis = (row.costTargetKind || row.sourceKind) === 'reserve' ? 'actual manufacturing cost' : 'actual purchase cost';

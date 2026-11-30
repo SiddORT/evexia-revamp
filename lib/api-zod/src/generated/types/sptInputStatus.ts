@@ -13,4 +13,7 @@ export const SptInputStatus = {
   Draft: "Draft",
   Saved: "Saved",
   Rejected: "Rejected",
+  In_process: "In process",
+  Shipped: "Shipped",
+  Delivered: "Delivered",
 } as const;

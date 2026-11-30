@@ -9,6 +9,7 @@ import CreditNoteDialog from './CreditNoteDialog.jsx';
 import HistoryDialog, { VerifyPill } from './HistoryDialog.jsx';
 import { EMPTY_FILTERS, KINDS, KIND_LABEL, ORDER_STATUSES, PAYMENT_STATUSES, VERIFICATION_OPTIONS, creditEligible, inr, listSettlements, paymentLabel, referenceRequester, rowKey } from '../../services/serverSettlements.js';
 import './settlements.css';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 
 const POLL_MS = 60000, POLL_MAX = 15;
 const NA = <span className="settle-na">Not recorded</span>;
@@ -34,6 +35,8 @@ function PayPill({ row }) {
 
 export default function SettlementsView({ mode, date, mrIdentity }) {
   const canPost = mode === 'mr';
+  const settlementAccess = useResourceActions('settlement');
+  const creditAccess = useResourceActions('credit_note');
   const defaults = defaultsFor(mode);
   const [draft, setDraft] = useState(defaults), [applied, setApplied] = useState(defaults);
   const [people, setPeople] = useState({});
@@ -139,9 +142,9 @@ export default function SettlementsView({ mode, date, mrIdentity }) {
     <div><dt>Balance</dt><dd className={r.payable ? 'settle-due' : ''}>{r.balance != null ? inr(r.balance) : <span className="settle-na">{r.paymentStatus === 'Pending pricing' ? 'Pending pricing' : 'Unavailable'}</span>}</dd></div>
   </dl>;
   const action = (r) => <div className="settle-actions">{historyBtn(r)}
-    {!canPost && creditEligible(r) && <button type="button" className="admin-button admin-button--secondary settle-action" onClick={(e) => openCredit(r, e.currentTarget)}
+    {!canPost && creditAccess.create && creditEligible(r) && <button type="button" className="admin-button admin-button--secondary settle-action" onClick={(e) => openCredit(r, e.currentTarget)}
       aria-label={`Add credit note for ${r.number}`} data-testid={`button-credit-${r.key}`}><FileMinus size={15} aria-hidden="true" />Add credit note</button>}</div>;
-  const historyBtn = (r) => <button type="button" className="admin-button admin-button--secondary settle-action" onClick={(e) => openHistory(r, e.currentTarget)}
+  const historyBtn = (r) => (canPost || settlementAccess.read) && <button type="button" className="admin-button admin-button--secondary settle-action" onClick={(e) => openHistory(r, e.currentTarget)}
     aria-label={`View transactions for ${r.number}`} data-testid={`button-history-${r.key}`}><History size={15} aria-hidden="true" />{r.transactions.length || r.credits?.length ? `History (${r.transactions.length + (r.credits?.length || 0)})` : 'View transactions'}</button>;
 
   const paymentFilters = <>
@@ -251,6 +254,6 @@ export default function SettlementsView({ mode, date, mrIdentity }) {
     </section>
     {dialog && <TransactionDialog formatDate={date} onClose={() => { setDialog(false); focusBack(addRef.current); }} onCommitted={committed} />}
     {credit && <CreditNoteDialog row={credit} onClose={() => { setCredit(null); focusBack(returnRef.current); }} onCommitted={creditDone} />}
-    {history && <HistoryDialog row={history} date={date} canVerify={mode === 'admin'} onClose={closeHistory} onChanged={() => { historyChanged.current = true; }} />}
+    {history && <HistoryDialog row={history} date={date} canVerify={mode === 'admin' && settlementAccess.verify} onClose={closeHistory} onChanged={() => { historyChanged.current = true; }} />}
   </div>;
 }

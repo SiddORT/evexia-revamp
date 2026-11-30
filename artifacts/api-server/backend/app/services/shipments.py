@@ -11,7 +11,7 @@ from app.db.courier_models import CourierPartner
 from app.services import kits, immunotherapy, lupin, spt
 from app.services.immunotherapy import ImmError, encode
 from app.services.directory_runtime import crypto_scope
-from app.services.capability_policy import is_super_admin
+from app.services.capability_policy import allowed, readable
 from app.services.zone_policy import lock_policy
 from app.services.auth import revalidate_identity
 from app.schemas.shipments import ShipmentRecord, ShipmentPage
@@ -22,14 +22,14 @@ SCAN_LIMIT = 20000
 EXPORT_LIMIT = 5000
 
 
-def transaction(db, actor, work):
+def transaction(db, actor, work, *, action=None):
     try:
         lock_policy(db)
         from app.services.order_eligibility import lock as financial_lock
         financial_lock(db)
         current = revalidate_identity(db, actor, lock=True)
-        if not is_super_admin(current):
-            raise ImmError("Shipments require Super Admin access.", 403, "access_denied")
+        if not (readable(current, "shipment") if action is None else allowed(current, "shipment", action)):
+            raise ImmError("Shipment permission is required.", 403, "access_denied")
         with crypto_scope(db) as keys:
             result = work(current, keys)
         db.commit()
@@ -98,6 +98,9 @@ def detail(db, actor, kind, identity):
     source = SOURCES[kind]
 
     def work(current, keys):
+        from app.services.capability_policy import readable
+        if not readable(current, {"Kit": "kits", "IT": "immunotherapy", "SPT": "spt", "Lupin": "lupin"}[kind]):
+            raise ImmError("Reading this order preview also requires its order-family access.", 403, "access_denied")
         row = db.get(source.Order, identity)
         if row is None or row.status not in {*STATUSES, "Approved"}:
             raise ImmError("Saved shipment order is unavailable.", 404, "shipment_not_found")
@@ -106,9 +109,11 @@ def detail(db, actor, kind, identity):
         order = source.project(keys, row)
         order = {key: value for key, value in order.items()
                  if key not in {"decisionEligibility", "mrEditable"}}
-        return dict(record=projection(kind, row, order), order=order)
+        from app.services.order_capabilities import public_result
+        order = public_result(current, {"Kit": "kits", "IT": "immunotherapy", "SPT": "spt", "Lupin": "lupin"}[kind], order)
+        return dict(record=projection(kind, row, source.project(keys, row)), order=order)
 
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="preview")
 
 
 def listing(db, actor, *, search="", status="In process", type="All",
@@ -152,7 +157,7 @@ def listing(db, actor, *, search="", status="In process", type="All",
         size, start = (EXPORT_LIMIT, 0) if complete else (limit, offset)
         return ShipmentPage.model_validate(dict(items=matches[start:start + size], total=len(matches),
                                                 offset=start, limit=size)).model_dump(mode="json")
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="export" if complete else None)
 
 
 def couriers(db, actor, *, search="", offset=0, limit=25):
@@ -165,7 +170,7 @@ def couriers(db, actor, *, search="", offset=0, limit=25):
         rows = db.scalars(select(CourierPartner).where(*conditions)
                           .order_by(CourierPartner.name, CourierPartner.id).offset(offset).limit(limit))
         return dict(items=[dict(id=str(r.id), name=r.name) for r in rows], total=total)
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="dispatch")
 
 
 def validate_actual(actual, shipped_at, today):
@@ -272,4 +277,4 @@ def mutate(db, actor, kind, identity, body, operation):
         if operation == "ship" and shipping.get("actualDeliveryDate"):
             emit(db, keys, notification_kind, row, "order_delivered", f"shipment:delivery:{row.version}")
         return result
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action={"ship": "dispatch", "delivery": "delivery", "return": "return"}[operation])

@@ -249,7 +249,7 @@ def history(db, actor, record_id, offset, limit):
                                 .order_by(Status.version.desc()).offset(offset).limit(limit + 1)))
         return dict(items=[event_view(e) for e in events[:limit]],
                     nextOffset=offset + limit if len(events) > limit else None)
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="history")
 
 
 def change_status(db, actor, record_id, body):
@@ -300,7 +300,7 @@ def change_status(db, actor, record_id, body):
             resource_type="product_category", resource_id=row.category_id, outcome="success"))
         db.flush()
         return outcome(response=dict(requestId=str(body.idempotencyKey), rule=saved(db, row, crypto), event=event_view(event)))
-    result = transaction(db, actor, work)
+    result = transaction(db, actor, work, action="status")
     if "error" in result:
         error = PricingRuleError(**result["error"])
         error.tariff_terminal = True

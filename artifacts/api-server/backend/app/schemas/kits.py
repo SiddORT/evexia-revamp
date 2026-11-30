@@ -106,6 +106,18 @@ class KitsUpdate(KitsWrite):
     expected_version: int = Field(ge=1, strict=True)
 
 
+class KitsParkingUpdate(Strict):
+    """No sibling order/financial fields are accepted, even if unchanged."""
+    idempotencyKey: uuid.UUID
+    expected_version: int = Field(ge=1, strict=True)
+    businessParking: str | None = Field(max_length=32)
+
+    @field_validator("businessParking")
+    @classmethod
+    def parking_amount(cls, value):
+        return None if value is None else amount(value)
+
+
 class KitsImportEntry(Strict):
     id: uuid.UUID | None = None
     number: str = Field(default="", max_length=48)
@@ -125,6 +137,8 @@ from app.schemas.free_kits import FreeKitEvidence
 
 
 class KitsRecord(KitsInput):
+    adminEditable: bool = False
+    parkingEditable: bool = False
     freeKit: FreeKitEvidence | None = None
     irn: OrderIRN | None = None
     irnCanRecord: bool = False

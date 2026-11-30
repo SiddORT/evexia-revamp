@@ -124,8 +124,9 @@ def review_policy(db, body, previous):
     """One boundary for direct writes and import review/commit, before resolution."""
     from app.services.mr_orders import scope_identity
     from app.services.immunotherapy_pricing import basis, financials, RATE_BASIS, LEGACY_BASIS, SUBORDER_BASIS
-    if previous and (previous.get("approval") or previous["status"] in {"In process", "Shipped", "Delivered", "Returned"}):
-        raise ImmError("Approved or closed orders are read-only.", 409, "order_edit_closed")
+    if previous:
+        from app.services.order_corrections import require_write
+        require_write(db.info["order_actor"], "immunotherapy", previous)
     decision = getattr(body, "decision", None)
     if decision:
         raise ImmError("Save changes first, then use the version-bound Approve or Reject action.", 422, "imm_admin_review")
@@ -159,12 +160,13 @@ def review_policy(db, body, previous):
         not previous or previous["status"] in {"Confirmed", "Rejected"}
     ):
         raise ImmError("Approve this order explicitly before moving it to fulfillment.", 422, "imm_admin_review")
-    if proceeding and not legacy_unchanged:
+    late_correction = bool(previous and previous["status"] in {"In process", "Shipped", "Delivered"})
+    if proceeding and not legacy_unchanged and not late_correction:
         if any(
             any(i.rate is None for i in g.items) for g in body.groups
         ):
             raise ImmError("Approval/fulfillment requires a rate for every suborder. PO number is optional.", 422, "imm_pricing")
-    if proceeding and not legacy_unchanged and basis(body, previous) != RATE_BASIS:
+    if proceeding and not legacy_unchanged and not late_correction and basis(body, previous) != RATE_BASIS:
         raise ImmError("Explicitly select allergen-rate pricing before approving or repricing this historical order.", 422, "imm_pricing_basis")
 
 
@@ -347,6 +349,9 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
         raise ImmError("Saved order date is immutable.", 422, "imm_date")
     db.info["imm_actor"] = actor.user.id
     data = resolved(db, body, previous)
+    if previous and previous["status"] in {"In process", "Shipped", "Delivered"} and body.refreshQuote:
+        raise ImmError("Approved corrections cannot apply current tariff or clinical defaults. "
+                       "Keep the saved basis and enter supported corrections explicitly.", 409, "order_correction_evidence")
     from app.services.order_approval import preserve
     preserve(actor, "immunotherapy", data, previous,
              saved=unseal(keys, "orders", row.id, row.snapshot_ciphertext) if row else None)
@@ -354,12 +359,16 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
     effective_date = row.date if row else body.orderDate or datetime.now(ZoneInfo("Asia/Kolkata")).date()
     quoted = prepare_quote(db, keys, data, body, effective_date, previous)
     from app.services.finished_inventory import validate_choices
-    validate_choices(db, data)
+    if not previous or previous["status"] not in {"In process", "Shipped", "Delivered"}:
+        validate_choices(db, data)
     from app.services.order_eligibility import enforce
     financial = enforce(db, keys, "immunotherapy", data, row=row, order_date=effective_date, previous=previous)
     if quoted:
         require_confirmation(data, effective_date, actor.user.id, financial,
                              reviewed_quote_token or getattr(body, "quoteToken", None))
+    if previous and previous["status"] in {"In process", "Shipped", "Delivered"}:
+        from app.services.order_corrections import retain_physical
+        retain_physical(data, unseal(keys, "orders", row.id, row.snapshot_ciphertext))
     from app.services.immunotherapy_pricing import issue
     now = utcnow()
     if not row:
@@ -447,9 +456,14 @@ def idempotent(db, actor, keys, key, payload, work, *, terminal_rejections=False
 
 def save(db, actor, body, record_id=None, *, before_commit=None):
     from app.schemas.immunotherapy import ImmRecord
-    return transaction(db, actor, lambda a, k: idempotent(db, a, k, body.idempotencyKey,
-        [str(record_id), body.model_dump(mode="json")],
-        lambda: apply(db, a, k, body, record_id, body.expected_version), terminal_rejections=True),
+    def work(a, keys):
+        if record_id:
+            from app.services.order_corrections import retry_access
+            retry_access(a, "immunotherapy", project(keys, find(db, record_id)))
+        return idempotent(db, a, keys, body.idempotencyKey,
+            [str(record_id), body.model_dump(mode="json")],
+            lambda: apply(db, a, keys, body, record_id, body.expected_version), terminal_rejections=True)
+    return transaction(db, actor, work,
         action="edit" if record_id else "add", response_model=ImmRecord, before_commit=before_commit)
 
 

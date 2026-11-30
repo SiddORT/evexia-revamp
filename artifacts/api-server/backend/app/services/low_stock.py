@@ -52,4 +52,4 @@ def listing(db, actor, query="", offset=0, limit=25):
         rows = [r for r in data["items"] if not term or term in
                 " ".join((r["name"], r["category"], r["productId"])).casefold()]
         return {**data, "items": rows[offset:offset + limit], "filtered": len(rows), "offset": offset, "limit": limit}
-    return inv.transaction(db, actor, work, capability=("stock_status", None))
+    return inv.transaction(db, actor, work, capability=("low_stock", None))

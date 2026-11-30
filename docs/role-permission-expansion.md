@@ -1,5 +1,15 @@
 # Role permission expansion — source implementation
 
+## Current expansion status: prepared source, not activated
+
+The prepared catalogue now includes the existing Admin destinations and shared
+Settings, plus the independent KIT Parking and approved-order editing exceptions.
+The implementation notes below describe the earlier, narrower catalogue and are
+historical where superseded by the current inventory.
+See [the current source inventory](admin-permission-source-inventory.md) for
+the full menu/action enforcement ledger, correction limits, unapplied migrations
+and the source-only delivery boundary.
+
 This change is **untested and not runtime-verified**, at the user's request.
 Source implementation and contract generation do not authorize activation.
 

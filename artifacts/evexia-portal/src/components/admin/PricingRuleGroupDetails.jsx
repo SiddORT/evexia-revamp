@@ -7,12 +7,14 @@ import PricingStableRegion from './PricingStableRegion.jsx';
 import StatusBadge from './StatusBadge.jsx';
 import { formatAdminDate, useAdminPreferences } from './adminPreferences.js';
 import { getSavedCombinationGroupDetails } from '../../services/serverCombinationPricing.js';
-import { loadGSTSettings } from '../../services/serverGSTSettings.js';
+import { loadGSTReference } from '../../services/serverGSTSettings.js';
 import { pricingRuleDisplay } from '../../services/pricingRuleDisplay.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 
 export default function PricingRuleGroupDetails({ group, query, status, reload, locked, notice, onClose,
   onEdit, onStatus, onHistory, onRefresh, returnFocusRef, refreshRef }) {
+  const can = useResourceActions('pricing_rule');
   const prefs = useAdminPreferences();
   const owner = useAdminSession().user?.id;
   const [page, setPage] = useState(1);
@@ -31,7 +33,7 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
     : gst.requires_confirmation ? 'Unconfirmed' : `${gst.current.rate}%`;
   useEffect(() => {
     const ctl = new AbortController();
-    loadGSTSettings(ctl.signal)
+    loadGSTReference(ctl.signal)
       .then((value) => { if (!ctl.signal.aborted) setGSTResponse({ key: gstKey, value }); })
       .catch(() => { if (!ctl.signal.aborted) setGSTResponse({ key: gstKey, error: true }); });
     return () => ctl.abort();
@@ -76,14 +78,14 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
       <time dateTime={r.latest.effectiveFrom}>{formatAdminDate(r.latest.effectiveFrom, prefs) || r.latest.effectiveFrom}</time> },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.latest.id} /> },
     { key: 'actions', label: 'Actions', render: (r) => <div className="pricing-saved-actions">
-      <button type="button" className="admin-icon-button" title="Edit combination" disabled={locked || loading}
+      <button type="button" className="admin-icon-button" title="Edit combination" disabled={!can.edit || locked || loading}
         aria-label={`Edit ${r.latest.categoryName}, ${r.latest.dosage}, ${r.latest.members.map((m) => m.name).join(' + ')}`}
         onClick={() => onEdit(r)}><Pencil size={16} aria-hidden="true" /></button>
-      <button type="button" className="admin-icon-button" disabled={locked || loading}
+      <button type="button" className="admin-icon-button" disabled={!can.status || locked || loading}
         title={r.status === 'active' ? 'Deactivate' : 'Activate'}
         aria-label={`${r.status === 'active' ? 'Deactivate' : 'Activate'} ${r.latest.members.map((m) => m.name).join(' + ')}`}
         onClick={(e) => onStatus(r, e.currentTarget)}><CirclePower size={16} aria-hidden="true" /></button>
-      <button type="button" className="admin-icon-button" disabled={locked || loading}
+      <button type="button" className="admin-icon-button" disabled={!can.history || locked || loading}
         title="View history" aria-label={`View history for ${r.latest.members.map((m) => m.name).join(' + ')}`}
         onClick={(e) => onHistory(r, e.currentTarget)}><History size={16} aria-hidden="true" /></button>
     </div> },

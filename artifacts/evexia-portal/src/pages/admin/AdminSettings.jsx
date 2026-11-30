@@ -4,6 +4,8 @@ import { Search, X } from 'lucide-react';
 import '../../adminSettings.css';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { SETTINGS_SECTIONS as ALL_SECTIONS } from '../../components/admin/settingsSections.jsx';
+import { SETTINGS_CAPABILITIES } from '../../auth/adminCapabilityCatalogue.js';
+import { canReadResource } from '../../auth/capabilities.js';
 import { resolveSettingsSection, searchSettingsSections, settingsSectionUrl } from '../../components/admin/settingsNavigation.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import useSettingsDraftGuard from '../../hooks/useSettingsDraftGuard.js';
@@ -12,7 +14,17 @@ export default function AdminSettings() {
   const search = useSearch();
   const session = useAdminSession();
   const isSuper = session?.user?.identity_kind === 'super_admin';
-  const SETTINGS_SECTIONS = useMemo(() => ALL_SECTIONS.filter((s) => !s.superAdminOnly || isSuper), [isSuper]);
+  const mounted = useRef(null);
+  const candidate = resolveSettingsSection(search, ALL_SECTIONS);
+  const owner = session?.user?.id || mounted.current?.owner;
+  const SETTINGS_SECTIONS = useMemo(() => ALL_SECTIONS.filter((section) => {
+    const resource = SETTINGS_CAPABILITIES[section.id];
+    const granted = resource ? canReadResource(session?.user, resource) : !section.superAdminOnly || isSuper;
+    // Retain only the already-mounted panel after revocation, never a new tab.
+    // Its write controls and transport continue to use the fresh real grants.
+    return granted || (mounted.current?.owner === owner && mounted.current?.id === candidate && section.id === candidate);
+  }), [session?.user, isSuper, owner, candidate]);
+  if (SETTINGS_SECTIONS.some(section => section.id === candidate)) mounted.current = { owner, id: candidate };
   const [query, setQuery] = useState('');
   const searchRef = useRef(null);
   const panelRef = useRef(null);

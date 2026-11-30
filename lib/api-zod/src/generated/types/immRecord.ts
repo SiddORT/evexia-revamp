@@ -47,6 +47,7 @@ export interface ImmRecord {
   irnCanCorrect?: boolean;
   materialConsumption?: ImmRecordMaterialConsumption;
   mr: ImmRecordMr;
+  adminEditable?: boolean;
   mrEditable?: boolean;
   mrId: string;
   number: string;

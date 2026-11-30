@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useAdminSession, useMountedAdminOwner } from '../../auth/AdminBoundary.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import '../../invoiceDetailsSettings.css';
 import {
@@ -21,8 +22,9 @@ const toDraft = (saved) => ({ ...blankDetails(), ...(saved ? saved.details : {})
 
 export default function InvoiceDetailsSettings({ onGuardChange }) {
   const session = useAdminSession();
-  const allowed = session?.user?.identity_kind === 'super_admin';
-  const owner = session?.user?.id;
+  const can = useResourceActions('setting_invoice');
+  const allowed = can.mountedRead;
+  const owner = useMountedAdminOwner();
   const confirm = usePlatformConfirm();
   const [saved, setSaved] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -200,7 +202,7 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
       <p role="alert">Only the protected Super Admin can view or manage Invoice Details and their change history.</p></section>;
   }
 
-  const locked = phase === 'uncertain' || phase === 'stale';
+  const locked = !can.edit || phase === 'uncertain' || phase === 'stale';
   const changedFields = draft && saved ? INVOICE_FIELDS.filter((field) => draft[field] !== saved.details[field]) : [];
 
   return <div className="invd">
@@ -298,7 +300,7 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
       </div>
     </form>
 
-    <InvoiceDetailsHistory refreshKey={historyKey} owner={owner} />
+    {can.history && <InvoiceDetailsHistory refreshKey={historyKey} owner={owner} />}
     {inspect && <InvoiceQRInspectDialog version={inspect} onClose={() => setInspect(null)} />}
   </div>;
 }

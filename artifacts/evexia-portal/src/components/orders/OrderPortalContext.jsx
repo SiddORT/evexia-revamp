@@ -5,6 +5,7 @@ import { contactReadScope, getSession } from '../../auth/adminSession.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { request } from '../../services/serverImmunotherapy.js';
 import { useResourceActions } from '../../auth/useMasterActions.js';
+import { canEditSavedOrder, canManageKitsParking } from '../../auth/capabilities.js';
 import './orderActions.css';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { registerEligibilityConfirmation } from '../../services/orderFreshness.js';
@@ -15,10 +16,14 @@ export const useOrderBase = (kind) => `/${useOrderPortal().portal}/orders/${kind
 export function useOrderActions(kind) {
   const { portal } = useOrderPortal();
   const capabilities = useResourceActions(kind);
-  if (portal !== 'mr') return { ...capabilities, ...(kind === 'kits' ? { edit: capabilities.protected } : {}), documents: capabilities.protected };
+  const { user } = useAdminSession();
+  if (portal !== 'mr') return { ...capabilities, documents: capabilities.protected,
+    canEditRecord: order => canEditSavedOrder(user, kind, order),
+    canManageParking: order => canManageKitsParking(user, order) };
   // MR routes retain their existing ownership-scoped service authorization.
   // They never inherit staff or protected-administration authority.
-  return { ...Object.fromEntries(Object.keys(capabilities).map((action) => [action, action !== 'protected'])), documents: true };
+  return { ...Object.fromEntries(Object.keys(capabilities).map((action) => [action, action !== 'protected'])), documents: true,
+    canEditRecord: order => Boolean(order?.mrEditable), canManageParking: () => false };
 }
 
 // MRWorkspace owns the shell and account-keyed lifetime; do not nest Admin chrome.

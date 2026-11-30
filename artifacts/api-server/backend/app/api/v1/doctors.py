@@ -23,8 +23,11 @@ from app.services import mr_postal
 
 router = APIRouter(prefix="/admin/doctors", tags=["Doctor Master"])
 def mapping_manager(request: Request, identity=Depends(current_identity)):
-    if identity.role == "mr" or not master_allowed(
-        identity, "doctor", "edit" if request.method == "POST" else None
+    from app.services.capability_policy import readable, allowed
+    name = request.scope["endpoint"].__name__
+    action = {"mapping_area": "area", "mapping_history": "history"}.get(name)
+    if identity.role == "mr" or not (
+        readable(identity, "doctor_mapping") if action is None else allowed(identity, "doctor_mapping", action)
     ):
         raise HTTPException(403, "Admin Doctor mapping access required")
     return identity
@@ -72,6 +75,14 @@ def mapping_area(doctor_id: uuid.UUID, body: DoctorAreaCorrection,
 
 
 def manager(request: Request, identity=Depends(current_identity)):
+    if request.scope["endpoint"].__name__ == "references":
+        from app.services.capability_policy import readable
+        if readable(identity, "doctor_mapping"):
+            return identity
+    if request.scope["endpoint"].__name__ == "bulk":
+        from app.services.capability_policy import allowed
+        if allowed(identity, "doctor_mapping", "reassign"):
+            return identity  # Parsed operation is checked again inside the locked writer.
     operations = {"listing": None, "detail": None, "orders": None, "filters": None, "references": None,
                   "create": "add", "sample": "import", "review": "import",
                   "commit": "import", "export": "export", "postal": "add", "territory_references": None}

@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import get_settings
 from app.services.auth import revalidate_identity
-from app.services.capability_policy import is_super_admin
+from app.services.capability_policy import allowed, readable
 from app.services.zone_policy import lock_policy
 from app.services.purchase_received_crypto import ReceiptCrypto, PRError
 
@@ -18,14 +18,14 @@ class PricingRuleError(Exception):
         self.message, self.status, self.code = message, status, code
 
 
-def transaction(db, actor, work):
+def transaction(db, actor, work, *, action=None):
     try:
         lock_policy(db)
         from app.services.immunotherapy_material_pricing import configuration_locks
         configuration_locks(db)
         current = revalidate_identity(db, actor, lock=True)
-        if not is_super_admin(current):
-            raise HTTPException(403, "Pricing Rules require the protected Super Admin.")
+        if not (readable(current, "pricing_rule") if action is None else allowed(current, "pricing_rule", action)):
+            raise HTTPException(403, "Pricing Rules permission is required.")
         engine = db.get_bind().engine
         if engine.echo or logging.getLogger("sqlalchemy.engine").isEnabledFor(logging.INFO) or logging.getLogger("sqlalchemy.engine.Engine").isEnabledFor(logging.INFO):
             raise PricingRuleError()

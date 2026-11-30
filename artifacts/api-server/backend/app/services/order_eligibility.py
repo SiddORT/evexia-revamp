@@ -256,6 +256,12 @@ def enforce(db, keys, kind, data, *, row=None, order_date=None, previous=None):
         paid = sum((settlements.exact(r["amount"]) for r in receipts[(LABELS[kind], row.id)]), settlements.ZERO)
         credit = settlements.credited(receipts, LABELS[kind], row.id)
         if paid or credit:
+            if previous and any(data.get(field) != previous.get(field)
+                                for field in ("doctorId", "mrId", "patientId")):
+                raise ImmError("This order has recorded payments or active credits. "
+                               "Changing its financial ownership requires a separately reviewed reconciliation. "
+                               "Your draft is preserved; no order or ledger change was saved.",
+                               409, "order_financial_assignment")
             total = proposed_total(kind, data, previous)
             if total is None or total < paid + credit:
                 raise ImmError("Saved payments and active credits require a known total at least as large as their sum.",

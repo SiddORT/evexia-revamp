@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useResourceActions } from '../../auth/useMasterActions.js';
+import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import MessageTemplateDrawer from './MessageTemplateDrawer.jsx';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { orderNotificationRequest, getSession } from '../../auth/adminSession.js';
@@ -56,6 +58,8 @@ function missing(t) {
 }
 
 export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange, fixedChannel = null }) {
+  const can = useResourceActions('setting_templates');
+  const mayActivate = useAdminSession().user?.identity_kind === 'super_admin';
   const confirm = usePlatformConfirm();
   const [snap, setSnap] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [selectedChannel, setChannel] = useState('email'), [editor, setEditor] = useState(null), [view, setView] = useState(null);
@@ -135,7 +139,7 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
 
   return <div className="oet">
     <div className="mt-head"><p className="mt-note">{fixedChannel === 'waba' ? <><strong>WABA templates.</strong> Manage shared WhatsApp Business template references, language and parameter mappings. Saving does not send a message or submit a template for provider approval.</> : <><strong>Shared order event templates.</strong> Stored in the shared database for all browsers. Saving or enabling a template never sends a message; messages go out only when an order event occurs and the channel provider configuration is ready.</>}</p>
-      <div className="mt-row"><button type="button" className="admin-button" disabled={!snap || busy || loading || total >= 102} onClick={() => startEdit(null)} data-testid="button-oet-new">New {CH_LABEL[channel]} template</button>
+      <div className="mt-row"><button type="button" className="admin-button" disabled={!can.add || !snap || busy || loading || total >= 102} onClick={() => startEdit(null)} data-testid="button-oet-new">New {CH_LABEL[channel]} template</button>
         <button type="button" className="admin-button admin-button--secondary" disabled={loading || busy} onClick={load} data-testid="button-oet-reload">Load latest</button></div></div>
     <p className="mt-note">MR Immunotherapy placement SMS and WABA records are authoring only: no delivery is queued or dispatched, even if enabled or provider metadata is entered. Edit the automatic Super Admin email in Email Templates.</p>
     {total >= 102 && <p className="mt-note">The 102-template limit is reached. Delete an unused template to add another.</p>}
@@ -154,19 +158,22 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
         <h3>{t.name}</h3>
         <p>Readiness: {readiness(t.readiness)}{t.enabled && t.readiness !== 'ready' && t.eventKey !== PLACEMENT ? ' (enabled for future eligible events only)' : ''}{gaps.length ? ` · Missing: ${gaps.join(', ')}` : ''}</p>
         <div className="mt-row"><button type="button" disabled={busy} onClick={async () => { if (await guard()) { onDirtyChange(false); setEditor(null); setView(t); } }} data-testid={`button-oet-preview-${t.id}`}>Preview</button>
-          <button type="button" disabled={busy} onClick={() => startEdit(t)} data-testid={`button-oet-edit-${t.id}`}>Edit</button>
-          <button type="button" disabled={busy} onClick={() => void remove(t)} data-testid={`button-oet-delete-${t.id}`}>Delete</button></div></li>; })}</ul>
+          <button type="button" disabled={!can.edit || busy} onClick={() => startEdit(t)} data-testid={`button-oet-edit-${t.id}`}>Edit</button>
+          <button type="button" disabled={!can.delete || (t.enabled && !mayActivate) || busy} onClick={() => void remove(t)} data-testid={`button-oet-delete-${t.id}`}>Delete</button></div></li>; })}</ul>
     </>}
     {(editor || view) && <MessageTemplateDrawer onRequestClose={close} title={editor ? `${editor.base.id ? 'Edit' : 'New'} ${CH_LABEL[editor.draft.channel]} ${fixedChannel ? 'template' : 'order event template'}` : view.name}
       subtitle={editor ? 'Saves to the shared database. Saving does not send any message.' : `Shared · Version ${view.version} · ${evLabel(view.eventKey)}`}>
       {editor ? <Editor ed={editor} events={events} busy={busy} edit={edit} save={save} discard={discardDraft} reload={reloadBase} close={close} variables={snap?.variables} />
         : <Preview t={view} />}
     </MessageTemplateDrawer>}
-    {!fixedChannel && <DeliveryAttempts />}
+    {!fixedChannel && can.history && <DeliveryAttempts />}
   </div>;
 }
 
 function Editor({ ed, events, busy, edit, save, discard, reload, close, variables }) {
+  const can = useResourceActions('setting_templates');
+  const maySave = ed.base.id ? can.edit : can.add;
+  const mayActivate = useAdminSession().user?.identity_kind === 'super_admin';
   const d = ed.draft, c = d.channel;
   const vars = d.eventKey === PLACEMENT ? PLACEMENT_VARIABLES : (Array.isArray(variables) && variables.length ? variables : PLACEHOLDERS).filter((v) => PLACEHOLDERS.includes(v) && !['patient_name', 'placement_date'].includes(v));
   const params = d.parameters || [];
@@ -175,8 +182,8 @@ function Editor({ ed, events, busy, edit, save, discard, reload, close, variable
     {ed.error && <div role="alert" className="admin-feedback admin-feedback--error">{ed.error}{ed.conflict && <> <button type="button" disabled={busy} onClick={reload} data-testid="button-oet-load-latest">Load latest (keep draft)</button></>}</div>}
     <div className="oet-grid">
       <label className="mt-field"><span>Template name</span><input value={d.name} maxLength={100} required onChange={(e) => edit({ name: e.target.value })} data-testid="input-oet-name" /></label>
-      <label className="mt-field"><span>Assigned event</span><select value={d.eventKey || ''} onChange={(e) => edit({ eventKey: e.target.value || null })} data-testid="select-oet-event"><option value="">Unassigned (not triggered)</option>{events.filter((ev) => c !== 'email' || ev.key !== PLACEMENT).map((ev) => <option key={ev.key} value={ev.key}>{ev.label}</option>)}</select></label>
-      {d.eventKey === PLACEMENT ? <p className="mt-note">Template only. Saving requires no approval metadata and cannot activate SMS/WABA delivery.</p> : <label className="oet-check"><input type="checkbox" checked={!!d.enabled} onChange={(e) => edit({ enabled: e.target.checked })} data-testid="checkbox-oet-enabled" /> Enabled (sends only once the channel provider is configured and ready)</label>}
+      <label className="mt-field"><span>Assigned event</span><select disabled={!mayActivate && Boolean(ed.base.enabled)} value={d.eventKey || ''} onChange={(e) => edit({ eventKey: e.target.value || null })} data-testid="select-oet-event"><option value="">Unassigned (not triggered)</option>{events.filter((ev) => c !== 'email' || ev.key !== PLACEMENT).map((ev) => <option key={ev.key} value={ev.key}>{ev.label}</option>)}</select></label>
+      {d.eventKey === PLACEMENT ? <p className="mt-note">Template only. Saving requires no approval metadata and cannot activate SMS/WABA delivery.</p> : <label className="oet-check"><input type="checkbox" disabled={!mayActivate} checked={!!d.enabled} onChange={(e) => edit({ enabled: e.target.checked })} data-testid="checkbox-oet-enabled" /> Enabled (delivery state changes remain protected)</label>}
     </div>
     <p className="mt-note">Allowed placeholders: {vars.map((v) => <code key={v}>{`{{${v}}}`}</code>).reduce((a, x, i) => (i ? [...a, ' ', x] : [x]), [])}. Each event has one template per channel; assigning an event already in use returns a conflict and keeps your draft.</p>
     {c === 'email' && <>
@@ -198,7 +205,7 @@ function Editor({ ed, events, busy, edit, save, discard, reload, close, variable
         <button type="button" disabled={params.length >= 20} onClick={() => edit({ parameters: [...params, ''] })} data-testid="button-oet-add-param">Add parameter</button></fieldset>
       <label className="mt-field"><span>Reference body text (for preview only; the approved provider template is what is sent)</span><textarea rows={4} value={d.text} onChange={(e) => edit({ text: e.target.value })} data-testid="input-oet-waba-text" /></label></>}
     {missing(d).length > 0 && <p className="mt-note" data-testid="text-oet-missing">Not send-ready yet: {missing(d).join(', ')}. You can still save.</p>}
-    <div className="mt-row"><button type="submit" className="admin-button" disabled={busy} data-testid="button-oet-save">{busy ? 'Saving...' : 'Save template'}</button><button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={close}>Close</button></div>
+    <div className="mt-row"><button type="submit" className="admin-button" disabled={!maySave || busy} data-testid="button-oet-save">{busy ? 'Saving...' : 'Save template'}</button><button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={close}>Close</button></div>
     <Preview t={d} />
   </fieldset></form>;
 }

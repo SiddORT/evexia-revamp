@@ -1,5 +1,5 @@
 // Tokens live only in this module's memory. No credential or identity storage.
-import { STAFF_VISIBLE_PERMISSIONS, MASTER_CATALOGUE, canViewMaster, hasMasterPermission, hasCapability, canReadResource, isSuperAdminIdentity, workflowAllowed } from './capabilities.js';
+import { STAFF_VISIBLE_PERMISSIONS, MASTER_CATALOGUE, canViewMaster, hasMasterPermission, hasCapability, canReadResource, isSuperAdminIdentity, workflowAllowed, reportingAllowed } from './capabilities.js';
 import { captureExportPreferences, exportPreferenceHeader } from '../services/exportPreferences.js';
 import { privateUploadMessage, privateRequestReference, privateFileId } from './privateFileErrors.js';
 import { validOrderDraft } from './orderDraftResponse.js';
@@ -85,6 +85,7 @@ export async function adminDashboardRequest(path, { params = {}, signal } = {}) 
   const scope = contactReadScope();
   const check = () => {
     signal?.throwIfAborted();
+    if (!canReadResource(state.user, 'dashboard')) throw new SessionError('Dashboard read permission is not granted.', 403);
     if (epoch !== generation || !owner || state.user?.id !== owner
         || scope !== contactReadScope() || state.status !== 'authenticated' || !token) {
       throw new SessionError('Your session changed. Sign in again before retrying.', 401);
@@ -108,7 +109,7 @@ export async function adminDashboardRequest(path, { params = {}, signal } = {}) 
   check();
   if (!response.ok) {
     if (response.status === 401) await verifySession(true, 'admin');
-    throw new SessionError(response.status === 403 ? 'Dashboard reporting is restricted to the active protected Super Admin.'
+    throw new SessionError(response.status === 403 ? 'Dashboard read permission is not granted.'
       : response.status === 401 ? 'Session checked. Retry explicitly.'
       : response.status === 422 ? 'These reporting filters could not be accepted. Review them and retry.'
       : data?.error?.code === 'mr_dashboard_status' ? 'An order has an unsupported saved status. No incomplete counts are shown.'
@@ -648,7 +649,9 @@ export async function roleUrlRequest(path = '', body, { signal } = {}) {
     if (epoch !== generation || !owner || state.user?.id !== owner || state.status !== 'authenticated' || !token) {
       throw new SessionError('Your session changed. Sign in again before retrying.', 401);
     }
-    if (state.user.identity_kind !== 'super_admin') throw new SessionError('Role URLs are restricted to Super Admin.', 403);
+    if (mutation ? !isSuperAdminIdentity(state.user) : !canReadResource(state.user, 'setting_role_url')) {
+      throw new SessionError(mutation ? 'Host-admission changes remain protected.' : 'Role URL read permission is not granted.', 403);
+    }
   };
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
@@ -683,7 +686,7 @@ export async function roleUrlRequest(path = '', body, { signal } = {}) {
     const error = new SessionError(domainMessage || (response.status === 409
       ? 'Hostname already exists, changed or was removed. Your draft is preserved. Reload mappings and review before retrying.'
       : response.status === 422 ? 'Use a bare production hostname or HTTPS origin, without credentials, ports, paths, queries, fragments or wildcards.'
-      : response.status === 403 ? 'Role URLs are restricted to Super Admin.'
+      : response.status === 403 ? 'Role URL permission is not granted; host-admission changes remain protected.'
       : response.status === 429 ? 'Too many DNS actions. Wait before retrying.'
       : uncertain().message), response.status);
     error.code = response.status === 409 ? 'role_url_stale' : data?.error?.code;
@@ -715,7 +718,11 @@ export async function communicationRequest(path = '', body, { signal } = {}) {
     if (epoch !== generation || !owner || state.user?.id !== owner || state.status !== 'authenticated' || !token) {
       throw new SessionError('Your session changed. Sign in again before retrying.', 401);
     }
-    if (state.user.identity_kind !== 'super_admin') throw new SessionError('Communication is restricted to Super Admin.', 403);
+    const action = body === undefined ? null : path.endsWith('/default') ? 'default'
+      : path.endsWith('/delete') ? 'delete' : path ? 'edit' : 'add';
+    if (!(action ? hasCapability(state.user, 'setting_communication', action) : canReadResource(state.user, 'setting_communication'))) {
+      throw new SessionError('Communication permission is not granted.', 403);
+    }
   };
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
@@ -750,7 +757,7 @@ export async function communicationRequest(path = '', body, { signal } = {}) {
     };
     const error = new SessionError(messages[code] || (response.status === 422
       ? 'Configuration fields are invalid. Check required values, field lengths, HTTPS endpoint and credential.'
-      : response.status === 403 ? 'Communication is restricted to Super Admin.'
+      : response.status === 403 ? 'The saved Communication permission is not granted.'
       : response.status === 401 ? 'Your session expired. Sign in again; your draft is kept.'
       : uncertain().message), response.status);
     error.code = code;
@@ -772,7 +779,11 @@ export async function emailTemplateRequest(path = '', body, { signal } = {}) {
     signal?.throwIfAborted();
     if (epoch !== generation || !owner || state.user?.id !== owner || state.status !== 'authenticated' || !token)
       throw new SessionError('Your session changed. Sign in again before retrying; your draft is kept.', 401);
-    if (state.user.identity_kind !== 'super_admin') throw new SessionError('Email templates are restricted to Super Admin.', 403);
+    const action = !mutation ? null : path.endsWith('/delete') ? 'delete' : path.endsWith('/edit') ? 'edit' : 'add';
+    if (testSend ? !isSuperAdminIdentity(state.user)
+      : !(action ? hasCapability(state.user, 'setting_templates', action) : canReadResource(state.user, 'setting_templates'))) {
+      throw new SessionError(testSend ? 'Test sends remain protected.' : 'Shared template permission is not granted.', 403);
+    }
   };
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
@@ -830,7 +841,7 @@ export async function emailTemplateRequest(path = '', body, { signal } = {}) {
       : response.status === 409
       ? 'Template changed, or its name/event is already in use. Load latest and review; your draft is kept.'
       : response.status === 422 ? 'Template rejected. Check variables, required recovery link/expiry, safe HTML and field lengths.'
-      : response.status === 403 ? 'Email templates are restricted to Super Admin.'
+      : response.status === 403 ? 'Shared template permission is not granted, or this action remains protected.'
       : response.status === 404 ? (
         /^\/[0-9a-f-]{36}(?:\/(?:edit|delete))?$/i.test(path) && data?.error?.code === 'email_template_not_found'
           ? 'Template no longer exists. Load latest; your draft is kept.'
@@ -848,7 +859,7 @@ export async function emailTemplateRequest(path = '', body, { signal } = {}) {
 // Shared master transport. No automatic replay of a potentially committed write.
 // Per-operation Zone authorization. Staff never reach other master services;
 // trash and restore stay Super Admin only. The server re-checks every call.
-function masterAllowed(user, resource, path, writing, params = {}) {
+function masterAllowed(user, resource, path, writing, params = {}, body) {
   if (user.identity_kind === 'mr') return resource === 'doctors' && (
     path === '' || (!writing && (['/references', '/filters', '/sample', '/export'].includes(path)
       || /^\/[0-9a-f-]{36}(?:\/orders)?$/.test(path) || (/^\/postal\/[1-9][0-9]{5}$/.test(path) && (params.action || 'add') === 'add')))
@@ -857,10 +868,20 @@ function masterAllowed(user, resource, path, writing, params = {}) {
   const master = MASTER_CATALOGUE.find((item) => item.path === resource);
   if (user.identity_kind !== 'staff' || !master) return false;
   if (/^\/trash$|\/(?:restore|reset)$/.test(path)) return false;
-  if (resource === 'doctors' && (
-    (!writing && (['/mapping', '/mapping/references'].includes(path) || /^\/[0-9a-f-]{36}\/assignment-history$/.test(path)))
-    || (writing && /^\/[0-9a-f-]{36}\/area$/.test(path))
-  )) return writing ? hasMasterPermission(user, 'doctor', 'edit') : canViewMaster(user, 'doctor');
+  if (resource === 'doctors') {
+    if (!writing && path === '/references' && canReadResource(user, 'doctor_mapping')) return true;
+    if (path === '/bulk' && body?.operation === 'shift') return hasCapability(user, 'doctor_mapping', 'reassign');
+    if (/^\/[0-9a-f-]{36}\/area$/.test(path)) return writing && hasCapability(user, 'doctor_mapping', 'area');
+    if (/^\/[0-9a-f-]{36}\/assignment-history$/.test(path)) return !writing && hasCapability(user, 'doctor_mapping', 'history');
+    if (['/mapping', '/mapping/references'].includes(path)) return !writing && canReadResource(user, 'doctor_mapping');
+  }
+  if (resource === 'patients') {
+    if (!writing && (path === '/references' || /^\/[0-9a-f-]{36}$/.test(path))
+        && canReadResource(user, 'patient_mapping')) return true;
+    if (path === '/mappings') return !writing && canReadResource(user, 'patient_mapping');
+    if (/^\/[0-9a-f-]{36}\/assignment$/.test(path)) return writing && hasCapability(user, 'patient_mapping', 'reassign');
+    if (/^\/[0-9a-f-]{36}\/assignment-history$/.test(path)) return !writing && hasCapability(user, 'patient_mapping', 'history');
+  }
   if (resource === 'sales-targets' && /^\/[0-9a-f-]{36}\/history$/.test(path)) {
     return writing ? hasMasterPermission(user, 'sales_target', 'edit') : canViewMaster(user, 'sales_target');
   }
@@ -941,7 +962,7 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
       error.ambiguous = languageWriteDispatched && !languageWriteRejected;
       throw error;
     }
-    if (!masterAllowed(state.user, resource, path, body !== undefined || file !== undefined, params)) {
+    if (!masterAllowed(state.user, resource, path, body !== undefined || file !== undefined, params, body)) {
       const error = new SessionError(`${label} access denied.`, 403);
       error.ambiguous = languageWriteDispatched && !languageWriteRejected;
       throw error;
@@ -1221,7 +1242,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     : resource === 'pricing-rules'
     ? /(?!)/
     : resource === 'gst-settings'
-    ? /^(?:|\/history)$/
+    ? /^(?:|\/history|\/reference)$/
     : resource === 'low-stock-settings'
     ? /^(?:|\/requests\/[0-9a-f-]{36}\/reconcile)$/i
     : resource === 'invoice-settings'
@@ -1229,7 +1250,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     : resource === 'immunotherapy-extract-settings'
     ? /^\/(?:categories|bulk\/(?:snapshot|save)|[0-9a-f-]{36})$/i
     : resource === 'settlements'
-    ? /^(?:|\/transactions(?:\/[0-9a-f-]{36}\/verify)?|\/references\/(?:doctors|mrs|patients)|\/requests\/[0-9a-f-]{36}|\/history\/(?:IT|Kit|SPT|Lupin)\/[0-9a-f-]{36})$/
+    ? /^(?:|\/transactions(?:\/[0-9a-f-]{36}\/verify)?|\/credit-notes(?:\/[0-9a-f-]{36}(?:\/revert)?)?|\/credit-requests\/[0-9a-f-]{36}|\/references\/(?:doctors|mrs|patients)|\/requests\/[0-9a-f-]{36}|\/history\/(?:IT|Kit|SPT|Lupin)\/[0-9a-f-]{36})$/
     : resource === 'in-house-stock'
     ? /^(?:|\/preview|\/export|\/references\/(?:allergens|locations)|\/requests\/[0-9a-f-]{36}|\/[0-9a-f-]{36})$/i
     : resource === 'shipments'
@@ -1241,7 +1262,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     : resource === 'immunotherapy-orders'
     ? /^(?:|\/(?:export|policy|finished-matches|patient-registration|patient-languages|import\/(?:review|commit))|\/patients\/[0-9a-f-]{36}\/next-dosage|\/references\/(?:patients|doctors|mrs|allergens)|\/[0-9a-f-]{36}(?:\/(?:edit|approve|reject|resubmit|irn(?:\/correct)?))?)$/i
     : resource === 'kits-orders'
-    ? /^(?:|\/(?:gst-evidence|export|policy|patient-registration|patient-languages|import\/(?:review|commit))|\/references\/(?:patients|doctors|mrs|allergens)|\/[0-9a-f-]{36}(?:\/(?:edit|approve|reject|resubmit|irn))?)$/i
+    ? /^(?:|\/(?:gst-evidence|export|policy|patient-registration|patient-languages|import\/(?:review|commit))|\/references\/(?:patients|doctors|mrs|allergens)|\/[0-9a-f-]{36}(?:\/(?:edit|business-parking|approve|reject|resubmit|irn))?)$/i
     : resource === 'products'
     ? /^(?:|\/sample|\/export|\/import\/(?:review|commit)|\/references|\/filter-references\/(?:categories|allergens)|\/assemblies(?:\/preview|\/[0-9a-f-]{36})?|\/requests\/[0-9a-f-]{36}|\/[0-9a-f-]{36}(?:\/(?:status|activity|analytics|assemblies))?)$/i
     : resource === 'inventory'
@@ -1300,11 +1321,13 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     throw new SessionError('Unsupported Invoice Details operation.');
   }
   const settlementVerification = resource === 'settlements' && /^\/transactions\/[0-9a-f-]{36}\/verify$/.test(path);
+  const creditOperation = resource === 'settlements' && /^\/credit-(?:notes|requests)(?:\/|$)/.test(path);
+  const creditMutation = creditOperation && (path === '/credit-notes' || path.endsWith('/revert'));
   if (resource === 'pricing-rules' && !pricingTransfer && (file !== undefined || download || method !== undefined
     || writing !== (combinationStatus || ['/combinations/generate', '/combinations/save', '/combinations/bulk-generate', '/combinations/bulk-save'].includes(path)))) {
     throw new SessionError('Unsupported Pricing Rules configuration operation.');
   }
-  if (resource === 'settlements' && writing !== (path === '/transactions' || settlementVerification)) {
+  if (resource === 'settlements' && writing !== (path === '/transactions' || settlementVerification || creditMutation)) {
     throw new SessionError('Unsupported settlement operation. Use Add payment or explicit transaction verification.');
   }
   if (resource === 'in-house-stock' && writing && path !== '' && path !== '/preview') {
@@ -1329,7 +1352,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const sharedSettingsLabel = resource === 'low-stock-settings' ? 'Cron Jobs' : 'Invoice Details';
   const extractSettingsOperation = resource === 'immunotherapy-extract-settings';
   const batchOperation = resource === 'purchase-received' && ['/batch-settings', '/batch-allocations'].includes(path);
-  const mrOrder = (unifiedDraftRead || draftResource || ['immunotherapy-orders', 'kits-orders', 'spt-orders', 'lupin-orders', 'settlements'].includes(resource)) && state.user?.identity_kind === 'mr';
+  const mrOrder = !creditOperation && (unifiedDraftRead || draftResource || ['immunotherapy-orders', 'kits-orders', 'spt-orders', 'lupin-orders', 'settlements'].includes(resource)) && state.user?.identity_kind === 'mr';
   const check = () => {
     signal?.throwIfAborted();
     if (epoch !== generation || !owner || state.user?.id !== owner || readScope !== contactReadScope() || state.status !== 'authenticated' || !token) {
@@ -1338,22 +1361,9 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     if (mrFinancialSummaryRead && (state.user?.identity_kind !== 'mr' || !state.user?.mr_id)) {
       throw new SessionError('Financial restrictions require your saved MR identity.', 403);
     }
-    if (resource === 'pricing-rules' && !isSuperAdminIdentity(state.user)) {
-      throw new SessionError('Pricing Rules require the protected Super Admin.', 403);
-    }
-    if (gstSettingsOperation && !isSuperAdminIdentity(state.user)) {
-      throw new SessionError('GST Settings require the protected Super Admin.', 403);
-    }
-    if (freeKitSettingsOperation && !isSuperAdminIdentity(state.user)) {
-      throw new SessionError('Free KIT Settings require the protected Super Admin.', 403);
-    }
-    if (invoiceSettingsOperation && !isSuperAdminIdentity(state.user)) {
-      throw new SessionError(`${sharedSettingsLabel} require the protected Super Admin.`, 403);
-    }
-    if (resource === 'settlements' && (writing ? settlementVerification
-      ? !isSuperAdminIdentity(state.user) : state.user?.identity_kind !== 'mr'
-      : !(state.user?.identity_kind === 'mr' || isSuperAdminIdentity(state.user)))) {
-      throw new SessionError('Only owning MRs may record payments; only the protected Super Admin may verify recorded entries.', 403);
+    if (resource === 'settlements' && state.user?.identity_kind !== 'mr'
+        && !workflowAllowed(state.user, resource, path, { body, params, method, file })) {
+      throw new SessionError('A saved Accounts permission is required. Cash posting remains exclusive to the owning MR.', 403);
     }
     if (irnWrite && !workflowAllowed(state.user, resource, path, { body, params, method, file })) {
       throw new SessionError('Order approval access is required to record IRNs.', 403);
@@ -1481,8 +1491,8 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
         : [404, 405].includes(response.status) ? 'The running API does not provide GST Settings. The updated API and schema must be activated; your edits are preserved.'
         : uncertain().message
       : resource === 'settlements' && response.status === 403
-      ? 'Settlement access denied. Only owning MRs may record payments; only the protected Super Admin may verify entries or manage credit notes.'
-      : response.status === 403 ? (mrOrder ? 'MR order access denied. Your draft is preserved.' : 'Purchase orders are restricted to the protected Super Admin.')
+      ? 'Accounts access denied by your saved role. Cash posting remains exclusive to the owning MR. Your draft is preserved.'
+      : response.status === 403 ? (mrOrder ? 'MR order access denied. Your draft is preserved.' : 'The saved workspace permission is not granted. Your draft is preserved.')
       : /^mr_(?:payment_limit|doctor_days_limit|eligibility_)/.test(data?.error?.code || '') && typeof data?.error?.message === 'string' ? data.error.message
       : response.status >= 500 && !(batchOperation && typeof data?.error?.message === 'string') ? uncertain().message
       : typeof data?.error?.message === 'string' ? data.error.message
@@ -1657,13 +1667,19 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
   if (!['box-labels', 'bottle-labels'].includes(kind) || !privateFileId(orderId) || !['', 'retry', 'prepare', 'pdf'].includes(operation)) {
     throw new SessionError('Unsupported label operation.');
   }
-  const guard = reportingIdentityGuard();
+  const identityGuard = reportingIdentityGuard();
+  const guard = () => {
+    identityGuard();
+    if (state.user?.identity_kind !== 'mr' && !hasCapability(state.user, 'immunotherapy', 'print')) {
+      throw new SessionError('Print permission is required.', 403);
+    }
+    if (operation === 'prepare' && !['mr', 'super_admin'].includes(state.user?.identity_kind)) {
+      throw new SessionError('Historical prescription preparation retains its protected actor rules.', 403);
+    }
+  };
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, portalOf(state.user));
   guard();
-  if (state.user?.identity_kind !== 'mr' && !hasCapability(state.user, 'immunotherapy', 'print')) {
-    throw new SessionError('Print permission is required.', 403);
-  }
   const writing = operation === 'retry' || operation === 'prepare';
   const response = await fetch(`/api/v1/admin/immunotherapy-orders/${orderId}/${kind}${operation ? `/${operation}` : ''}`, {
     method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
@@ -1741,26 +1757,20 @@ export async function immunotherapyFileRequest(path = '', { file, patientId, sig
 }
 export async function reportingRequest(resource, params = {}, { signal } = {}) {
   const invitation = /^invitations\/(staff|mr|doctor)\/[0-9a-f-]{36}$/i.test(resource);
-  if (!invitation && !['emails', 'summary', 'users', 'sessions', 'events', 'activity', 'sessions/export', 'events/export', 'downloads', 'downloads/initiate'].includes(resource)) {
+  if (!invitation && !['emails', 'summary', 'users', 'sessions', 'events', 'activity', 'sessions/export', 'events/export', 'downloads', 'downloads/initiate', 'documents/preview'].includes(resource)) {
     throw new SessionError('Unsupported report.');
   }
   const mrKitsDownload = state.user?.identity_kind === 'mr' && resource === 'downloads/initiate'
     && ['kits_orders', 'spt_orders', 'lupin_orders'].includes(params.source) && ['template', 'export'].includes(params.kind) && ['CSV', 'XLSX'].includes(params.format);
   if (state.user?.identity_kind === 'mr' && !mrKitsDownload) throw new SessionError('Reporting access denied.', 403);
   if (state.user?.identity_kind === 'doctor' && resource !== 'activity') throw new SessionError('Reporting access denied.', 403);
-  if (state.user?.identity_kind === 'staff') {
-    const sourceResource = ({ storage_location: 'location', kits_orders: 'kits', spt_orders: 'spt', lupin_orders: 'lupin',
-      po_invoice: 'purchase_order', pr_receipt: 'purchase_received' })[params.source] || params.source;
-    const action = ['sample', 'template'].includes(params.kind) ? 'import'
-      : params.kind === 'export' ? 'export' : ['po_invoice', 'pr_receipt'].includes(params.source) ? 'print' : null;
-    if (resource !== 'downloads/initiate' || !action || !hasCapability(state.user, sourceResource, action)) {
-      throw new SessionError('Reporting access denied.', 403);
-    }
-  }
   const epoch = generation;
   const owner = state.user?.id;
   const check = () => {
     signal?.throwIfAborted();
+    if (state.user?.identity_kind === 'staff' && !reportingAllowed(state.user, resource, params)) {
+      throw new SessionError('The saved reporting or document permission is not granted.', 403);
+    }
     if (epoch !== generation || !owner || state.user?.id !== owner) {
       throw new SessionError('Your session changed. Please log in again.', 401);
     }
@@ -1866,7 +1876,10 @@ export async function orderNotificationRequest(path = '', body, { signal } = {})
       throw new SessionError('Your session changed. Sign in again before retrying.', 401);
     }
     const kind = state.user.identity_kind;
-    if (inbox ? !(kind === 'super_admin' || kind === 'mr') : kind !== 'super_admin') {
+    const action = deliveries ? 'history' : !mutation ? null : path.endsWith('/delete') ? 'delete'
+      : path.endsWith('/edit') ? 'edit' : 'add';
+    if (inbox ? !(kind === 'super_admin' || kind === 'mr')
+      : !(action ? hasCapability(state.user, 'setting_templates', action) : canReadResource(state.user, 'setting_templates'))) {
       throw new SessionError('Order notifications are not available for this account.', 403);
     }
   };

@@ -4,7 +4,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Boxes, BriefcaseBusiness, Building2, ChevronDown, ClipboardList, FlaskConical, Hash, HeartPulse, Layers, Landmark, Languages, LayoutDashboard, LayoutGrid, LogOut, Mail, MapPinned, FileDown, FileMinus, ScrollText, Menu, BadgeIndianRupee, PackageCheck, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, Search, Settings, ShieldCheck, Stethoscope, Waypoints, Target, Truck, Wallet, Archive, UsersRound, Warehouse, X } from 'lucide-react';
 import BrandMark from '../BrandMark.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { MASTER_CATALOGUE, canViewMaster, isStaffIdentity, isSuperAdminIdentity, canReadResource, hasCapability } from '../../auth/capabilities.js';
+import { MASTER_CATALOGUE, isStaffIdentity, isSuperAdminIdentity, canReadResource, hasCapability, staffPathAllowed } from '../../auth/capabilities.js';
 import { interceptNavigation } from '../../auth/navigationGuard.js';
 import { logoutAdmin, sessionEpoch } from '../../auth/adminSession.js';
 import { useAdminPreferences } from './adminPreferences.js';
@@ -90,33 +90,32 @@ export default function AdminLayout({ title, children }) {
   const isCollapsed = sidebarCollapsed && !compact && !searchExpanded;
   const query = search.trim().toLocaleLowerCase();
   const searching = query.length > 0;
-  const showDashboard = !staff && (!searching || 'dashboard'.includes(query));
+  const showDashboard = canReadResource(user, 'dashboard') && (!searching || 'dashboard'.includes(query));
   const showStaff = canReadResource(user, 'staff') && (!searching || 'user management'.includes(query) || 'staff management'.includes(query));
   const showRoles = (canReadResource(user, 'role') || hasCapability(user, 'permissions', 'view'))
     && (!searching || 'user management'.includes(query) || 'roles & permissions roles and permissions'.includes(query));
   const showAccess = hasCapability(user, 'staff_access', 'view') && (!searching || 'user management staff access login'.includes(query));
   const showUserManagement = showStaff || showRoles || showAccess;
-  const showAllMasters = !staff && (!searching || 'all masters'.includes(query));
+  const showAllMasters = MASTER_CATALOGUE.some(master => canReadResource(user, master.key)) && (!searching || 'all masters'.includes(query));
   const showPO = canReadResource(user, 'purchase_order') && (!searching || 'inventory purchase orders po'.includes(query));
   const showPR = canReadResource(user, 'purchase_received') && (!searching || 'inventory purchase received pr receipts'.includes(query));
   const showMoveStocks = canReadResource(user, 'stock_movement') && (!searching || 'inventory move stocks transfer'.includes(query));
   const showStockStatus = canReadResource(user, 'stock_status') && (!searching || 'inventory stock status allergens'.includes(query));
-  const showLowStock = canReadResource(user, 'stock_status') && (!searching || 'inventory low stock alerts'.includes(query));
-  const showInHouse = !staff && isSuperAdminIdentity(user) && (!searching || 'inventory in-house stock reserve allergens'.includes(query));
-  const showFinished = !staff && isSuperAdminIdentity(user) && (!searching || 'inventory finished floor returned bottles'.includes(query));
-  const showDisposal = !staff && isSuperAdminIdentity(user) && (!searching || 'inventory disposal expired flush'.includes(query));
+  const showLowStock = canReadResource(user, 'low_stock') && (!searching || 'inventory low stock alerts'.includes(query));
+  const showInHouse = canReadResource(user, 'in_house_stock') && (!searching || 'inventory in-house stock reserve allergens'.includes(query));
+  const showFinished = canReadResource(user, 'finished_floor') && (!searching || 'inventory finished floor returned bottles'.includes(query));
+  const showDisposal = canReadResource(user, 'disposal') && (!searching || 'inventory disposal expired flush'.includes(query));
   const showInventory = showPO || showPR || showMoveStocks || showStockStatus || showLowStock || showInHouse || showFinished || showDisposal;
   const visibleOrders = ORDER_DESTINATIONS.filter((destination) =>
     (!staff || canReadResource(user, ({ 'kits-consumables': 'kits', immunotherapy: 'immunotherapy', spt: 'spt', lupin: 'lupin' })[destination.slug]))
     && (!searching || 'orders'.includes(query) || `${destination.label} ${destination.keywords || ''}`.toLocaleLowerCase().includes(query)));
   const showOrders = visibleOrders.length > 0;
-  const showAccounts = !staff && isSuperAdminIdentity(user) && (!searching || 'accounts settlements payments transactions credit notes'.includes(query));
-  const showPricingRules = !staff && isSuperAdminIdentity(user) && (!searching || 'pricing rules rates cutoff selling price'.includes(query));
-  const showShipments = !staff && isSuperAdminIdentity(user) && (!searching || 'shipments courier tracking delivery'.includes(query));
+  const showAccounts = (canReadResource(user, 'settlement') || canReadResource(user, 'credit_note')) && (!searching || 'accounts settlements payments transactions credit notes'.includes(query));
+  const showPricingRules = canReadResource(user, 'pricing_rule') && (!searching || 'pricing rules rates cutoff selling price'.includes(query));
+  const showShipments = canReadResource(user, 'shipment') && (!searching || 'shipments courier tracking delivery'.includes(query));
   const visibleGroups = MASTER_GROUPS.map((group) => ({
     ...group,
-    links: group.links.filter((link) => !staff || MASTER_CATALOGUE.some((master) =>
-      (link.href === `/admin/masters/${master.path}` || (master.key === 'doctor' && link.href === '/admin/masters/doctor-mr-mapping') || (master.key === 'patient' && link.href === '/admin/masters/doctor-patient-mapping') || (master.key === 'language' && link.href === '/admin/languages')) && canViewMaster(user, master.key)))
+    links: group.links.filter((link) => !staff || staffPathAllowed(link.href, user))
       .filter((link) => !searching || link.label.toLocaleLowerCase().includes(query)),
   })).filter((group) => group.links.length > 0);
   const showMasters = staff ? visibleGroups.length > 0 : (!searching || showAllMasters || visibleGroups.length > 0);
@@ -298,8 +297,8 @@ export default function AdminLayout({ title, children }) {
             <Wallet size={17} aria-hidden="true" /><span className="admin-nav__label">Accounts</span><ChevronDown size={15} className={`admin-nav__chevron${showAccountsSubnav ? ' admin-nav__chevron--open' : ''}`} aria-hidden="true" />
           </button>}
           <div id="admin-accounts-subnav" className="admin-nav__sub" hidden={!showAccountsSubnav}>
-            {showAccounts && <Link href="/admin/accounts/settlements" className={`admin-nav__item${location === '/admin/accounts/settlements' ? ' admin-nav__item--active' : ''}`} aria-label="Accounts: Settlements" aria-current={location === '/admin/accounts/settlements' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-accounts-settlements"><Wallet size={16} aria-hidden="true" /><span className="admin-nav__label">Settlements</span></Link>}
-            {showAccounts && <Link href="/admin/accounts/credit-notes" className={`admin-nav__item${location === '/admin/accounts/credit-notes' ? ' admin-nav__item--active' : ''}`} aria-label="Accounts: Credit notes" aria-current={location === '/admin/accounts/credit-notes' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-accounts-credit-notes"><FileMinus size={16} aria-hidden="true" /><span className="admin-nav__label">Credit notes</span></Link>}
+            {showAccounts && canReadResource(user, 'settlement') && <Link href="/admin/accounts/settlements" className={`admin-nav__item${location === '/admin/accounts/settlements' ? ' admin-nav__item--active' : ''}`} aria-label="Accounts: Settlements" aria-current={location === '/admin/accounts/settlements' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-accounts-settlements"><Wallet size={16} aria-hidden="true" /><span className="admin-nav__label">Settlements</span></Link>}
+            {showAccounts && canReadResource(user, 'credit_note') && <Link href="/admin/accounts/credit-notes" className={`admin-nav__item${location === '/admin/accounts/credit-notes' ? ' admin-nav__item--active' : ''}`} aria-label="Accounts: Credit notes" aria-current={location === '/admin/accounts/credit-notes' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-accounts-credit-notes"><FileMinus size={16} aria-hidden="true" /><span className="admin-nav__label">Credit notes</span></Link>}
           </div>
           {showUserManagement && <button type="button" disabled={searching} className={`admin-nav__item${isUserManagementPath(location) ? ' admin-nav__item--active' : ''}`} aria-label="User Management" title={isCollapsed ? 'Expand User Management' : undefined} aria-expanded={showUserSubnav} aria-controls="admin-user-management-subnav" onClick={() => { if (isCollapsed) { toggleSidebar(); setUserManagementOpen(true); } else setUserManagementOpen((open) => !open); }} data-testid="button-toggle-user-management">
             <UsersRound size={17} aria-hidden="true" /><span className="admin-nav__label">User Management</span><ChevronDown size={15} className={`admin-nav__chevron${showUserSubnav ? ' admin-nav__chevron--open' : ''}`} aria-hidden="true" />
@@ -350,23 +349,21 @@ export default function AdminLayout({ title, children }) {
                     </span> : <span className="admin-profile__metadata">Authenticated Super Admin</span>}
                   </DropdownMenu.Label>
                   <DropdownMenu.Separator className="admin-dropdown__separator" />
-                  {isSuperAdminIdentity(user) && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/documents')} data-testid="link-admin-documents">
+                  {canReadResource(user, 'document') && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/documents')} data-testid="link-admin-documents">
                     <ScrollText size={15} aria-hidden="true" /> Documents
                   </DropdownMenu.Item>}
-                  {!staff && <>
                   <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/settings')} data-testid="link-admin-settings">
                     <Settings size={15} aria-hidden="true" /> Settings
                   </DropdownMenu.Item>
-                  <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/activity-logs')} data-testid="link-admin-activity-logs">
+                  {canReadResource(user, 'activity_log') && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/activity-logs')} data-testid="link-admin-activity-logs">
                     <ScrollText size={15} aria-hidden="true" /> Sessions &amp; Activity Logs
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/download-logs')} data-testid="link-admin-download-logs">
+                  </DropdownMenu.Item>}
+                  {canReadResource(user, 'download_log') && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/download-logs')} data-testid="link-admin-download-logs">
                     <FileDown size={15} aria-hidden="true" /> Download Logs
-                  </DropdownMenu.Item>
-                  {user?.identity_kind === 'super_admin' && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/email-logs')} data-testid="link-admin-email-logs">
+                  </DropdownMenu.Item>}
+                  {canReadResource(user, 'email_log') && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/email-logs')} data-testid="link-admin-email-logs">
                     <Mail size={15} aria-hidden="true" /> Email Logs
                   </DropdownMenu.Item>}
-                  </>}
                   {!staff && <DropdownMenu.Separator className="admin-dropdown__separator" />}
                   <DropdownMenu.Item className="admin-dropdown__item admin-dropdown__item--danger" onSelect={() => void signOut()} data-testid="link-admin-sign-out">
                     <LogOut size={15} aria-hidden="true" /> Log Out

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useAdminSession, useMountedAdminOwner } from '../../auth/AdminBoundary.jsx';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { loadGSTSettings, saveGSTSettings, validGSTDate, validGSTRate } from '../../services/serverGSTSettings.js';
 import GSTHistory from './GSTHistory.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 
 const blank = () => ({ rate: '', applicable_from: '' });
 export default function GSTSettings({ onGuardChange }) {
   const session = useAdminSession();
-  const allowed = session?.user?.identity_kind === 'super_admin';
-  const owner = session?.user?.id;
+  const can = useResourceActions('setting_gst');
+  const allowed = can.mountedRead;
+  const owner = useMountedAdminOwner();
   const confirm = usePlatformConfirm();
   const [saved, setSaved] = useState(null), [draft, setDraft] = useState(blank);
   const [adding, setAdding] = useState(false);
@@ -53,7 +55,7 @@ export default function GSTSettings({ onGuardChange }) {
   }, [onGuardChange, confirm]);
 
   async function save(action) {
-    if (state.current.busy || !saved || (!pending && (blocked || !compared))) return;
+    if (!can.edit || state.current.busy || !saved || (!pending && (blocked || !compared))) return;
     if (!pending && action === 'add' && (!validGSTDate(draft.applicable_from) || !validGSTRate(draft.rate))) {
       setError('Enter a valid Applicable from calendar date and an exact GST percentage from 0 to 100 with up to two decimal places.'); return;
     }
@@ -85,7 +87,7 @@ export default function GSTSettings({ onGuardChange }) {
       if (seq === sequence.current) { state.current.busy = false; setBusy(false); }
     }
   }
-  const frozen = busy || Boolean(pending);
+  const frozen = !can.edit || busy || Boolean(pending);
   if (!allowed) return <section className="admin-panel admin-settings__section gst-settings"><h2>Applicable GST</h2><p className="gst-settings__notice gst-settings__notice--error" role="alert">Only the protected Super Admin can manage Applicable GST.</p></section>;
   return <section className="admin-panel admin-settings__section gst-settings" aria-busy={busy}>
     <header className="gst-settings__header">
@@ -163,6 +165,6 @@ export default function GSTSettings({ onGuardChange }) {
       <button type="button" className="admin-button admin-button--secondary" disabled={frozen} onClick={load}>Load saved policy</button>
       {pending && <button type="button" className="admin-button" disabled={busy} onClick={() => save(pending.action)}>Retry unchanged GST save</button>}
     </div>
-    {saved && <GSTHistory refreshKey={saved.version} owner={owner} />}
+    {saved && can.history && <GSTHistory refreshKey={saved.version} owner={owner} />}
   </section>;
 }

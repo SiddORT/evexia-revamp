@@ -4,7 +4,7 @@ from datetime import date
 from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from app.api.deps import require_permissions
+from app.api.deps import operation_router
 from app.db.session import get_db
 from app.services.auth import Identity
 from app.services import in_house_stock as service
@@ -14,7 +14,10 @@ from app.schemas.in_house_stock import (
 )
 
 router = APIRouter(prefix="/admin/in-house-stock", tags=["In-house Stock"])
-manager = require_permissions("admin.access")
+manager = operation_router("in_house_stock", {
+    "references": None, "preview": "add", "create": "add", "reconcile": "add",
+    "listing": None, "export": "export", "detail": None,
+})
 
 
 @router.get("/references/{kind}", response_model=ReserveReferences, operation_id="getInHouseStockReferences")
@@ -56,7 +59,7 @@ def export(query: str = Query("", max_length=200), allergen_id: uuid.UUID | None
            actor: Identity = Depends(manager), db: Session = Depends(get_db)):
     # Same finite encrypted scan and protected authorization as the listing.
     from app.services.inventory import LIMIT
-    return service.listing(db, actor, query, 0, LIMIT, allergen_id, from_date, to_date, date_field)
+    return service.listing(db, actor, query, 0, LIMIT, allergen_id, from_date, to_date, date_field, exporting=True)
 
 
 @router.get("/{record_id}", response_model=ReserveSaved, operation_id="getInHouseStock")

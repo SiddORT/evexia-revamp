@@ -51,7 +51,7 @@ def view(row, crypto, actor_id):
 def read_settings(db, actor):
     # A form may consume the current policy, but cannot change the setting.
     return transaction(db, actor, lambda current, c: view(settings_row(db), c, current.user.id),
-                       capability=("purchase_received", ("add", "edit")))
+                       capability_options=(("setting_batch", None), ("purchase_received", ("add", "edit"))))
 
 
 def write_settings(db, actor, body):
@@ -62,7 +62,7 @@ def write_settings(db, actor, body):
         row.payload_ciphertext = crypto.seal(1, "batch-settings", dict(mode=body.mode, prefix=body.prefix))
         row.version += 1
         return view(row, crypto, current.user.id)
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, capability=("setting_batch", "edit"))
 
 
 def allocate(db, actor, body):

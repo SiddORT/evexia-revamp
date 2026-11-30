@@ -248,12 +248,17 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
     return result
 
 
-def authorize_labels(db, actor):
+def authorize_labels(db, actor, *, historical=False):
     from app.services.immunotherapy import authorize
-    from app.services.capability_policy import is_super_admin
+    from app.services.capability_policy import is_super_admin, allowed
     current = authorize(db, actor)
-    if current.role != "mr" and not is_super_admin(current):
-        raise ImmError("Existing order document access is required.", 403, "access_denied")
+    if current.role != "mr":
+        if not allowed(current, "immunotherapy", "print"):
+            raise ImmError("Immunotherapy Print / PDF access is required.", 403, "access_denied")
+        if historical and not is_super_admin(current):
+            raise ImmError("Historical prescription preparation retains its protected actor rules. "
+                           "Ask a protected administrator to prepare the approved historical record.",
+                           403, "access_denied")
     return current
 
 
@@ -261,7 +266,7 @@ def prepare_it0003(db, actor, order_id, *, kind="box-labels"):
     """Authenticated entry point; MR access remains restricted to its saved order."""
     from app.services.immunotherapy import find
     def access():
-        authorize_labels(db, actor)
+        authorize_labels(db, actor, historical=True)
         return find(db, order_id)
     return prepare_requested(db, access, actor=actor, kind=kind)
 

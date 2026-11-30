@@ -5,7 +5,7 @@ import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
 import AccessDenied from '../../components/admin/AccessDenied.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
 import { PRICING_TRANSFER_COLUMNS as columns, pricingTransferSample, downloadPricingTransfer,
@@ -14,9 +14,10 @@ import '../../excel-import.css';
 
 export default function PricingRulesImportPage() {
   const { user } = useAdminSession();
-  return isSuperAdminIdentity(user) ? <PricingImport key={user.id} /> : <AccessDenied
+  const can = useResourceActions('pricing_rule');
+  return can.mountedRead ? <PricingImport key={user.id} /> : <AccessDenied
     title="Import Pricing Rules" heading="Pricing Rules import is not permitted"
-    message="Pricing Rules transfers require the protected Super Admin." />;
+    message="Your saved role does not grant Pricing Rules imports." />;
 }
 
 function PricingImport() {

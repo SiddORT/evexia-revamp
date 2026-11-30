@@ -209,9 +209,8 @@ def target(db, actor, identity):
 
 
 def delivery_report(db, actor, *, offset=0, limit=25):
-    current = authorize(db, actor)
-    if not is_super_admin(current):
-        raise HTTPException(403, "Delivery status is restricted to Super Admin.")
+    from app.services.capability_policy import authorize as require
+    current = require(db, actor, "setting_templates", "history")
     rows = list(db.execute(select(Delivery, Event).join(Event, Event.id == Delivery.event_id).where(
         Delivery.created_at >= utcnow() - timedelta(days=RETENTION_DAYS))
         .order_by(Delivery.created_at.desc(), Delivery.id.desc()).offset(offset).limit(limit + 1)))

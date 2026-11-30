@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from app.api.deps import current_identity, operation_router
 from app.db.session import get_db
-from app.schemas.kits import KitsWrite, KitsUpdate, KitsImport, KitsRecord, KitsPage, KitsImportResult, PaymentFilter
+from app.schemas.kits import KitsWrite, KitsUpdate, KitsImport, KitsRecord, KitsPage, KitsImportResult, PaymentFilter, KitsParkingUpdate
 from app.schemas.immunotherapy import Status, ImmReferencePage, ImmUploadPolicy, ImmImportReview
 from app.services import kits as service, files as file_service
 from app.core.config import get_settings
@@ -32,9 +32,12 @@ from app.services import free_kits
 router = APIRouter(prefix="/admin/kits-orders", tags=["kits"],
     dependencies=[Depends(operation_router("kits", {
         "listing": None, "detail": None, "references": None, "export": "export",
-        "review": "import", "commit": "import", "create": "add",
+        "review": "import", "commit": "import", "create": "add", "edit": "edit",
+        "parking": None, "gst_evidence": "edit",
         "policy": "upload_attachment", "upload": "upload_attachment",
-    }, allow_mr=True, protected_operations=("free_kit_settings", "save_free_kit_settings", "free_kit_preview", "mark_free_kit")))])
+    }, allow_mr=True, protected_operations=("free_kit_preview", "mark_free_kit"),
+       other_operations={"free_kit_settings": (("setting_free_kit", None),),
+                         "save_free_kit_settings": (("setting_free_kit", "edit"),)}))])
 
 
 @router.get("/free-kit-settings", response_model=FreeKitSettingsView, operation_id="getFreeKitSettings")
@@ -61,6 +64,13 @@ def mark_free_kit(record_id: uuid.UUID, body: FreeKitMark, actor=Depends(current
 def gst_evidence(record_id: uuid.UUID | None = None, order_date: date | None = None,
                  actor=Depends(current_identity), db: Session = Depends(get_db)):
     return service.gst_evidence(db, actor, record_id, order_date)
+
+
+@router.post("/{record_id}/business-parking", response_model=KitsRecord,
+             response_model_exclude_unset=True, operation_id="saveKitsBusinessParking")
+def parking(record_id: uuid.UUID, body: KitsParkingUpdate,
+            actor=Depends(current_identity), db: Session = Depends(get_db)):
+    return service.update_parking(db, actor, record_id, body)
 
 
 def filters(search: str = Query("", max_length=200), status: Status | None = None,

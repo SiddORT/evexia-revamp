@@ -10,7 +10,7 @@ import { listLowStock } from '../../services/serverLowStock.js';
 import '../../stockStatus.css';
 
 export default function LowStockAlerts() {
-  const can = useResourceActions('stock_status');
+  const can = useResourceActions('low_stock');
   const po = useResourceActions('purchase_order');
   const { timestamp } = useAdminDateFormatters();
   const [search, setSearch] = useState('');

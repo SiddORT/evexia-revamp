@@ -1,14 +1,22 @@
 import { ArrowUpRight, Boxes, BriefcaseBusiness, Building2, FlaskConical, Hash, HeartPulse, Layers, Landmark, Languages, MapPinned, Stethoscope, Target, Truck, Upload, UsersRound, Warehouse } from 'lucide-react';
-import { Link, useLocation } from 'wouter';
+import { Link as RouterLink, useLocation } from 'wouter';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
+import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { isStaffIdentity, staffPathAllowed, hasMasterPermission } from '../../auth/capabilities.js';
+
+function Link(props) {
+  const { user } = useAdminSession();
+  return isStaffIdentity(user) && !staffPathAllowed(props.href, user) ? null : <RouterLink {...props} />;
+}
 
 export default function Masters() {
+  const { user } = useAdminSession();
   const [, navigate] = useLocation();
   return (
     <AdminLayout title="Masters">
       <div className="admin-page-head">
         <div><p className="admin-page-head__eyebrow">Workspace / Configuration</p><h1>Masters</h1></div>
-        <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/zone')} data-testid="button-import-masters"><Upload size={16} aria-hidden="true" /> Import data</button>
+        {hasMasterPermission(user, 'zone', 'import') && <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/zone')} data-testid="button-import-masters"><Upload size={16} aria-hidden="true" /> Import data</button>}
       </div>
       <div className="admin-panel">
         <Link href="/admin/masters/zones" className="admin-master-link" data-testid="link-master-zones">

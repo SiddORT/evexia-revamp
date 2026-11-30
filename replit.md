@@ -962,4 +962,17 @@ runtime/browser probes, service starts/restarts, live writes, migrations or depl
 
 ## Assets
 
+### Source-only Admin permission expansion
+
+Prepared source extends the saved-role catalogue across existing Admin menus,
+nested operations and shared Settings, with independent KIT Business Parking
+and approved-order editing exceptions. Existing role arrays are not upgraded.
+Protected identity/security actions, Free KIT classification, manual adjustment
+and Product Assemble stay protected. Unsupported clinical/physical corrections
+fail instead of replaying approval or restoring ingredients.
+See `docs/admin-permission-source-inventory.md` for the UI/API enforcement ledger,
+exact correction limits and unapplied forward schema/readiness limitations.
+This work is untested and not operationally activated. Offline client generation
+is not a build, runtime verification or permission to activate the expansion.
+
 The supplied transparent EVEXIA logo is displayed by the shared brand component on the landing and login form panels, not over the role photography. Keep the original artwork intact; the local PNG is only cropped to remove transparent margins. The logo is a small raster source, so do not stretch it unnecessarily or redraw it.

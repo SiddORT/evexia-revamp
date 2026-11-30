@@ -20,9 +20,12 @@ from app.services import procurement_documents as documents
 SCAN_LIMIT = 2000
 
 
-def transaction(db, actor, work, *, capability=None):
+def transaction(db, actor, work, *, capability=None, capability_options=None):
     try:
-        if capability is None:
+        if capability_options is not None:
+            from app.services.capability_policy import authorize_options
+            current = authorize_options(db, actor, capability_options, error=PRError)
+        elif capability is None:
             current = authorize(db, actor)
         else:
             from app.services.capability_policy import authorize as check

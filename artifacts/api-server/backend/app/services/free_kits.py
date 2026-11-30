@@ -77,7 +77,9 @@ def protected(actor):
 def settings(db, actor, body=None):
     from app.services import kits
     def work(current, keys):
-        protected(current)
+        from app.services.capability_policy import allowed, readable
+        if not (readable(current, "setting_free_kit") if body is None else allowed(current, "setting_free_kit", "edit")):
+            raise ImmError("Free KIT settings permission is required.", 403, "access_denied")
         lock(db)
         row = policy(db)
         if body is not None:
@@ -105,7 +107,8 @@ def settings(db, actor, body=None):
                     recordedAt=row.recorded_at.isoformat() if row else None,
                     recordedBy=str(row.actor_id) if row else None,
                     confirmedRequest=str(body.idempotencyKey) if body else None)
-    return kits.transaction(db, actor, work)
+    return kits.transaction(db, actor, work, authorization_resource="setting_free_kit",
+                            action="edit" if body is not None else None)
 
 
 def window(day, period):

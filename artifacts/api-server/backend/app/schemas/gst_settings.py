@@ -43,6 +43,15 @@ class GSTPeriod(BaseModel):
     rate: str
 
 
+class GSTReference(BaseModel):
+    """Current display policy only; no baseline, future schedule or audit history."""
+    configured: bool
+    version: int
+    requires_confirmation: bool
+    business_date: str
+    current: GSTPeriod
+
+
 class GSTEvidence(GSTPeriod):
     policy_revision: int
     order_date: str

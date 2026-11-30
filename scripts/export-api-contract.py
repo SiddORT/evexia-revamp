@@ -150,7 +150,7 @@ def normalize_spec(source: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--scope", choices=["it-box-labels", "finished-inventory", "order-consumption", "it-batches", "admin-dashboard", "reporting-accounts", "patient-mapping", "doctor-invitations", "achievement-history", "pricing-scope", "pricing-controls", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns", "mr-email"], help="Merge only the selected contract, retaining unrelated refinements.")
+    parser.add_argument("--scope", choices=["role-corrections", "it-box-labels", "finished-inventory", "order-consumption", "it-batches", "admin-dashboard", "reporting-accounts", "patient-mapping", "doctor-invitations", "achievement-history", "pricing-scope", "pricing-controls", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns", "mr-email"], help="Merge only the selected contract, retaining unrelated refinements.")
     parser.add_argument("--base-contract", type=Path, help="Existing contract to retain for a scoped export.")
     args = parser.parse_args()
 
@@ -177,11 +177,16 @@ def main() -> None:
             args.output.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return
         selected = {path: item for path, item in contract["paths"].items()
-                     if (args.scope == "it-box-labels" and (
+                     if (args.scope == "role-corrections" and (path in (
+                         "/v1/admin/reporting/documents/preview", "/v1/admin/gst-settings/reference") or any(
+                         path == prefix or path.startswith(prefix + "/") for prefix in (
+                             "/v1/admin/roles", "/v1/admin/kits-orders", "/v1/admin/lupin-orders",
+                             "/v1/admin/spt-orders", "/v1/admin/immunotherapy-orders"))))
+                     or (args.scope == "it-box-labels" and (
                          path.startswith("/v1/admin/immunotherapy-orders/{record_id}/box-labels")
                          or path.startswith("/v1/admin/immunotherapy-orders/{record_id}/bottle-labels")
                          or path == "/v1/admin/immunotherapy-orders/prescriptions/{patient_id}"))
-                    or (args.scope == "finished-inventory" and (
+                     or (args.scope == "finished-inventory" and (
                          path.startswith("/v1/admin/inventory/expiry")
                          or path == "/v1/admin/immunotherapy-orders/finished-matches"))
                     or (args.scope == "order-consumption" and path == "/v1/admin/inventory/consumption")
@@ -255,6 +260,21 @@ def main() -> None:
                     or (args.scope == "gst-kits" and
                         (path == "/v1/admin/gst-settings" or path.startswith("/v1/admin/gst-settings/")
                          or path == "/v1/admin/kits-orders" or path.startswith("/v1/admin/kits-orders/")))}
+        if args.scope == "role-corrections":
+            # Only narrow added operations are replaced. Existing paths retain reviewed
+            # descriptions, upload shapes and unrelated hand-authored refinements.
+            selected = {
+                path: item for path, item in selected.items()
+                if path.endswith("/business-parking") or path in (
+                    "/v1/admin/reporting/documents/preview", "/v1/admin/gst-settings/reference")
+            }
+            for path in ("/v1/admin/spt-orders", "/v1/admin/spt-orders/export"):
+                item = json.loads(json.dumps(existing["paths"][path]))
+                fresh = contract["paths"][path]["get"]["parameters"]
+                replacement = next(p for p in fresh if p["name"] == "status")
+                item["get"]["parameters"] = [
+                    replacement if p["name"] == "status" else p for p in item["get"]["parameters"]]
+                selected[path] = item
         needed = set()
 
         def collect(value):
@@ -331,7 +351,16 @@ def main() -> None:
             # Dashboard additions must update the existing report reference,
             # not only append its previously unseen dependency schemas.
             "MRDashboardReport": ("financial",),
-        } if args.scope == "mr-dashboard" else {}
+        } if args.scope == "mr-dashboard" else {
+            "KitsRecord": ("adminEditable", "parkingEditable"),
+            "ImmRecord": ("adminEditable",),
+            "LupinRecord": ("adminEditable",),
+            "SptRecord": ("adminEditable", "status"),
+            "SptInput": ("status",),
+            "SptWrite": ("status",),
+            "RolePermissions": ("permissions",),
+            "RoleResponse": ("permissions",),
+        } if args.scope == "role-corrections" else {}
         needed.update(deferred_fields)
         if args.scope == "finished-inventory":
             collect(contract["components"]["schemas"]["ImmInput"]["properties"]["finishedSelections"])

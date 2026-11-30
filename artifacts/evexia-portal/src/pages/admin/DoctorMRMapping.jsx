@@ -8,7 +8,7 @@ import DoctorMRSelect from '../../components/admin/DoctorMRSelect.jsx';
 import { AreaDialog, HistoryDialog, MappingReferenceSelect, TransferDialog } from '../../components/admin/doctorMapping/MappingParts.jsx';
 import { bulkDoctors, listDoctorMappings, setDoctorArea } from '../../services/serverDoctors.js';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
-import { useMasterActions } from '../../auth/useMasterActions.js';
+import { useResourceActions } from '../../auth/useMasterActions.js';
 import '../../doctor-list.css';
 import '../../doctor-mr-mapping.css';
 
@@ -39,7 +39,8 @@ function MRMappingGroup({ group, selection, children }) {
 }
 
 export default function DoctorMRMapping() {
-  const can = useMasterActions('doctor');
+  const mapping = useResourceActions('doctor_mapping');
+  const can = { ...mapping, edit: mapping.reassign };
   const [filters, setFilters] = useState(EMPTY);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filterPanelId = useId();
@@ -141,8 +142,8 @@ export default function DoctorMRMapping() {
   const geoCell = (row) => <span className="doctor-mapping__stack"><span>HQ: {row.headquarterName || '—'}</span><span>Zones: {row.zoneNames?.length ? row.zoneNames.join(', ') : '—'}</span></span>;
   const rowActions = (row) => <div className="doctor-mapping__actions">
     {can.edit && <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" disabled={locked} onClick={() => openTransfer([row])} data-testid={`button-transfer-${row.id}`}><Shuffle size={14} aria-hidden="true" /> Change MR</button>}
-    {can.edit && <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" disabled={locked} onClick={() => { setActionError(''); setAreaDrafts((old) => old[row.id] ? old : { ...old, [row.id]: { areaId: row.areaId || '', reason: '' } }); setDialog({ type: 'area', row }); }} data-testid={`button-area-${row.id}`}><MapPin size={14} aria-hidden="true" /> Doctor Area</button>}
-    <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" onClick={(event) => { historyTriggerRef.current = event.currentTarget; setDialog({ type: 'history', row }); }} data-testid={`button-history-${row.id}`}><History size={14} aria-hidden="true" /> History</button>
+    {can.area && <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" disabled={locked} onClick={() => { setActionError(''); setAreaDrafts((old) => old[row.id] ? old : { ...old, [row.id]: { areaId: row.areaId || '', reason: '' } }); setDialog({ type: 'area', row }); }} data-testid={`button-area-${row.id}`}><MapPin size={14} aria-hidden="true" /> Doctor Area</button>}
+    {can.history && <button type="button" className="admin-button admin-button--secondary doctor-mapping__small" onClick={(event) => { historyTriggerRef.current = event.currentTarget; setDialog({ type: 'history', row }); }} data-testid={`button-history-${row.id}`}><History size={14} aria-hidden="true" /> History</button>}
   </div>;
   const check = (row) => can.edit && <input type="checkbox" className="doctor-master__check" checked={selected.includes(row.id)} disabled={locked} onChange={(event) => toggle(row.id, event.target.checked)} aria-label={`Select ${row.name}`} data-testid={`checkbox-mapping-${row.id}`} />;
   const doctorCell = (row) => <span className="doctor-mapping__stack"><strong>{row.name}</strong><small>{row.doctorNumber || 'No number'}</small></span>;

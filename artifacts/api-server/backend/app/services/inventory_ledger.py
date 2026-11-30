@@ -307,4 +307,4 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                     "All-location transfers/allocation are net zero; location views include real in/out. Recorded-time UTC ordering."),
             items=visible[offset:offset + limit], filtered=len(visible), offset=offset, limit=limit,
             locations=[dict(id=str(k), name=v) for k, v in locations.items()], procurement=related)
-    return inv.transaction(db, actor, work)
+    return inv.transaction(db, actor, work, capability=("stock_status", "ledger"))

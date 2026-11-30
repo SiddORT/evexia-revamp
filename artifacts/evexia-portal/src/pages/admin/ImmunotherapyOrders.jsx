@@ -118,7 +118,7 @@ export default function ImmunotherapyOrders() {
       <Link href={`${BASE}/${o.id}`} className="admin-icon-button order-view-action" aria-label={`View ${o.number}`} data-testid={`link-imm-view-${o.id}`}><Eye size={16} aria-hidden="true" /></Link>
       {can.edit && !orderLocked(o) && (portal !== 'mr' || mrEditable(o)) && <Link href={`${BASE}/${o.id}/edit`} className="admin-icon-button order-view-action" aria-label={`Edit ${o.number}`} data-testid={`link-imm-edit-${o.id}`}><Pencil size={16} aria-hidden="true" /></Link>}
       {irn.action(o)}
-      {can.documents && eligible(o) && <ImmDocumentActions order={o} onChoose={(action, order, returnFocusRef) => setDocumentRequest({ action, order: { id: order.id, number: order.number }, returnFocusRef })} />}</div> },
+      {(can.documents || can.print) && eligible(o) && <ImmDocumentActions order={o} labelsOnly={!can.documents} onChoose={(action, order, returnFocusRef) => setDocumentRequest({ action, order: { id: order.id, number: order.number }, returnFocusRef })} />}</div> },
   ];  const columns = withAuditColumns(baseColumns, audit);
 
 
@@ -176,6 +176,7 @@ export default function ImmunotherapyOrders() {
     {irn.dialog}
     {printKind && <ImmPrintDialog kind={printKind} orders={printOrders} returnFocusRef={printTrigger} onClose={() => setPrintKind('')} />}
     {['box-labels', 'bottle-labels'].includes(documentRequest?.action.key) && <ImmBoxLabelsDialog key={`${documentRequest.order.id}:${documentRequest.action.key}`} order={documentRequest.order} kind={documentRequest.action.key}
+      canPrint={Boolean(can.print)} canPrepareHistorical={portal === 'mr' || can.protected}
       returnFocusRef={documentRequest.returnFocusRef} onClose={() => setDocumentRequest(null)} />}
     {documentRequest && !['box-labels', 'bottle-labels'].includes(documentRequest.action.key) && <ImmDialog title={documentRequest.action.document} eyebrow={`Order ${documentRequest.order.number}`}
       className="imm-dialog--sm imm-document-dialog" returnFocusRef={documentRequest.returnFocusRef} onClose={() => setDocumentRequest(null)}

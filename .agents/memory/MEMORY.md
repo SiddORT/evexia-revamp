@@ -72,7 +72,7 @@
 - [MR creation email scope](mr-email-uniqueness-policy.md) — compare MR and Doctor contacts for new MRs; retain Doctor write rules and historical MR edit compatibility.
 - [Authenticated navigation evidence](save-navigation-evidence.md) — wait for terminal protected pages before persistence reads or absent-control assertions.
 - [API schema name stability](api-schema-name-stability.md) — unique extension schema names avoid renaming unchanged domain components and breaking handwritten client exports.
-- [Master permission scope](master-permission-scope.md) — eight requested masters only; workflow provisioning is not generic identity administration.
+- [Admin permission scope](master-permission-scope.md) — all actual Admin menus approved; identity administration, assembly and manual stock adjustment stay protected.
 - [Browser cleanup evidence](browser-test-cleanup-evidence.md) — preserve primary failures and capture the actual actor page, not the default administrator page.
 - [Enlarged text checks](enlarged-text-whitespace.md) — verify actual computed font-size doubling; WebKit text bounds can reveal hanging spaces beyond page-overflow checks.
 - [Completion gate runtime](completion-gate-runtime.md) — validation timeouts and local commits are separate from task acceptance; inspect actual results and Git state.
@@ -86,7 +86,7 @@
 - [Orders scope](orders-scope.md) — explicit portal grants supersede older exclusions; historical SPT membership is not reusable registration ownership.
 - [MR Doctor scope](mr-doctor-scope.md) — MR-head mapping is deferred; saved assignment filters must not imply hierarchy permissions or cross-MR Doctor visibility.
 - [Territory responsibility](territory-responsibility-policy.md) — one Doctor location; explicit MR Zone/HQ/Area breadth, with reviewed legacy adoption and no access expansion.
-- [Immunotherapy document approval](immunotherapy-document-approval.md) — row document actions await six distinct user-supplied templates; bulk reference layouts are not approved templates.
+- [Immunotherapy document approval](immunotherapy-document-approval.md) — each live template needs separate approval; bulk reference layouts do not authorize production output.
 - [Phone legacy compatibility](vendor-phone-compatibility.md) — shared international metadata must retain each master’s distinct historical number acceptance.
 - [Allergen controls scope](allergen-controls-scope.md) — “one unit” means a combined searchable dropdown, not a new measurement-unit field; avoid incidental global selector changes.
 - [Scroll-region accessibility labels](responsive-scroll-overflow.md) — absolutely positioned hidden labels can extend page overflow beyond a correctly scrollable table.

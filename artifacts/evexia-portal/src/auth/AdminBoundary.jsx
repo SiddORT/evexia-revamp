@@ -12,6 +12,15 @@ export function useAdminSession() {
   return useSyncExternalStore(subscribeSession, getSession, getSession);
 }
 
+export function useMountedAdminOwner() {
+  const { user } = useAdminSession();
+  const retained = useRef(user?.id);
+  if (user?.id) retained.current = user.id;
+  // Identity renewal may briefly remove user. This is UI lifetime only, never
+  // authority to read or save; a known different account replaces the owner.
+  return retained.current;
+}
+
 export default function AdminBoundary({ children }) {
   const [path, navigate] = useLocation();
   const session = useAdminSession();

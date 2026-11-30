@@ -100,9 +100,15 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
     except AuthError:
         db.rollback()
         raise HTTPException(401, "Authentication required") from None
-    if source in ("shipments", "in_house_stock", "pricing_rules", "documents"):
-        from app.services.capability_policy import is_super_admin
-        if not is_super_admin(verified):
+    if source in ("shipments", "in_house_stock", "pricing_rules"):
+        from app.services.capability_policy import allowed as capability
+        target = {"shipments": "shipment", "in_house_stock": "in_house_stock", "pricing_rules": "pricing_rule"}[source]
+        if not capability(verified, target, "import" if kind == "template" else "export"):
+            db.rollback()
+            raise HTTPException(403, "Download access denied")
+    if source == "documents":
+        from app.services.capability_policy import allowed as capability
+        if not capability(verified, "document", "download"):
             db.rollback()
             raise HTTPException(403, "Download access denied")
     # Existing MR private-file flows separately authorize the specific owner
@@ -123,8 +129,11 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
     if verified.staff is not None:
         from app.services.capability_policy import allowed as capability
         transfers = {"kits_orders": "kits", "spt_orders": "spt", "lupin_orders": "lupin",
+                     "shipments": "shipment", "in_house_stock": "in_house_stock", "pricing_rules": "pricing_rule",
                      "stock_status": "stock_status", "purchase_received": "purchase_received", "purchase_order": "purchase_order"}
-        if source in transfers:
+        if source == "documents":
+            staff_download = capability(verified, "document", "download")
+        elif source in transfers:
             action = "import" if kind in ("sample", "template") else "export" if kind == "export" else None
             staff_download = bool(action and capability(verified, transfers[source], action))
         elif source in ("po_invoice", "pr_receipt"):

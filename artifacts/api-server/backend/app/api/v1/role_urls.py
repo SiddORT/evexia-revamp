@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, Request
 from sqlalchemy import select, text, func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
-from app.api.deps import require_permissions
+from app.api.deps import require_permissions, current_identity
 from app.core.security import utcnow
 from app.db.models import AuditEvent
 from app.db.role_url_models import RoleHostname
@@ -20,6 +20,11 @@ from app.services.auth import Identity, revalidate_identity
 
 router = APIRouter(tags=["portal hostnames"])
 manager = require_permissions("admin.access")
+
+
+def read_manager(actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.capability_policy import authorize
+    return authorize(db, actor, "setting_role_url")
 
 
 def authorize(db, actor):
@@ -70,10 +75,11 @@ def resolve(request: Request, response: Response, hostname: str = Query(max_leng
 
 
 @router.get("/admin/role-urls", response_model=RoleUrlPage, operation_id="listRoleHostnames")
-def listing(response: Response, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+def listing(response: Response, actor: Identity = Depends(read_manager), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     try:
-        authorize(db, actor)
+        from app.services.capability_policy import authorize as require_read
+        require_read(db, actor, "setting_role_url")
         result = {"items": [RoleUrlResponse.model_validate(r) for r in db.scalars(select(RoleHostname).order_by(RoleHostname.hostname))],
                   "domains": [policy.public(r) for r in db.scalars(select(DomainPolicy).order_by(DomainPolicy.hostname))],
                   "bootstrap_hosts": list(get_settings().bootstrap_hosts)}

@@ -8845,6 +8845,11 @@
       },
       "ImmRecord": {
         "properties": {
+          "adminEditable": {
+            "default": false,
+            "title": "Admineditable",
+            "type": "boolean"
+          },
           "approval": {
             "anyOf": [
               {
@@ -8984,15 +8989,15 @@
               }
             ]
           },
+          "irnCanCorrect": {
+            "default": false,
+            "description": "Server-derived, permission-filtered Immunotherapy-only never-shipped correction capability. Missing or contradictory lifecycle evidence denies correction.",
+            "type": "boolean"
+          },
           "irnCanRecord": {
             "default": false,
             "title": "Irncanrecord",
             "type": "boolean"
-          },
-          "irnCanCorrect": {
-            "default": false,
-            "type": "boolean",
-            "description": "Server-derived, permission-filtered Immunotherapy-only never-shipped correction capability. Missing or contradictory lifecycle evidence denies correction."
           },
           "materialConsumption": {
             "anyOf": [
@@ -12749,6 +12754,11 @@
       "KitsRecord": {
         "additionalProperties": false,
         "properties": {
+          "adminEditable": {
+            "default": false,
+            "title": "Admineditable",
+            "type": "boolean"
+          },
           "applicators": {
             "default": "",
             "maxLength": 12,
@@ -13011,6 +13021,11 @@
           },
           "other": {
             "$ref": "#/components/schemas/KitsRecipient"
+          },
+          "parkingEditable": {
+            "default": false,
+            "title": "Parkingeditable",
+            "type": "boolean"
           },
           "patient": {
             "anyOf": [
@@ -15433,6 +15448,11 @@
       "LupinRecord": {
         "additionalProperties": false,
         "properties": {
+          "adminEditable": {
+            "default": false,
+            "title": "Admineditable",
+            "type": "boolean"
+          },
           "approval": {
             "anyOf": [
               {
@@ -28879,6 +28899,8 @@
           "permissions": {
             "items": {
               "enum": [
+                "activity_log.export",
+                "activity_log.view",
                 "allergen.add",
                 "allergen.delete",
                 "allergen.edit",
@@ -28891,32 +28913,62 @@
                 "courier.export",
                 "courier.import",
                 "courier.view",
+                "credit_note.create",
+                "credit_note.revert",
+                "credit_note.view",
+                "custom.approved_order_edit",
+                "custom.kits_parking",
+                "dashboard.view",
                 "designation.add",
                 "designation.delete",
                 "designation.edit",
                 "designation.export",
                 "designation.import",
                 "designation.view",
+                "disposal.cost",
+                "disposal.dispose",
+                "disposal.flush",
+                "disposal.view",
                 "doctor.add",
                 "doctor.delete",
                 "doctor.edit",
                 "doctor.export",
                 "doctor.import",
                 "doctor.view",
+                "doctor_mapping.area",
+                "doctor_mapping.history",
+                "doctor_mapping.reassign",
+                "doctor_mapping.view",
+                "document.download",
+                "document.view",
+                "download_log.view",
+                "email_log.view",
+                "finished_floor.separate",
+                "finished_floor.view",
                 "headquarter.add",
                 "headquarter.delete",
                 "headquarter.edit",
                 "headquarter.export",
                 "headquarter.import",
                 "headquarter.view",
+                "hsn.add",
+                "hsn.edit",
+                "hsn.view",
                 "immunotherapy.add",
                 "immunotherapy.edit",
                 "immunotherapy.export",
                 "immunotherapy.import",
+                "immunotherapy.print",
                 "immunotherapy.read_attachment",
                 "immunotherapy.upload_attachment",
                 "immunotherapy.view",
+                "in_house_stock.add",
+                "in_house_stock.convert",
+                "in_house_stock.export",
+                "in_house_stock.transfer",
+                "in_house_stock.view",
                 "kits.add",
+                "kits.edit",
                 "kits.export",
                 "kits.import",
                 "kits.read_attachment",
@@ -28934,7 +28986,9 @@
                 "location.export",
                 "location.import",
                 "location.view",
+                "low_stock.view",
                 "lupin.add",
+                "lupin.edit",
                 "lupin.export",
                 "lupin.import",
                 "lupin.read_attachment",
@@ -28953,6 +29007,7 @@
                 "opening_balance.import",
                 "opening_balance.view",
                 "opening_stock.add",
+                "opening_stock.edit",
                 "opening_stock.export",
                 "opening_stock.import",
                 "opening_stock.view",
@@ -28962,7 +29017,16 @@
                 "patient.export",
                 "patient.import",
                 "patient.view",
+                "patient_mapping.history",
+                "patient_mapping.reassign",
+                "patient_mapping.view",
                 "permissions.view",
+                "pricing_rule.edit",
+                "pricing_rule.export",
+                "pricing_rule.history",
+                "pricing_rule.import",
+                "pricing_rule.status",
+                "pricing_rule.view",
                 "product.add",
                 "product.delete",
                 "product.edit",
@@ -29003,6 +29067,39 @@
                 "sales_target.export",
                 "sales_target.import",
                 "sales_target.view",
+                "setting_batch.edit",
+                "setting_batch.view",
+                "setting_communication.add",
+                "setting_communication.default",
+                "setting_communication.delete",
+                "setting_communication.edit",
+                "setting_communication.view",
+                "setting_cron.edit",
+                "setting_cron.view",
+                "setting_extract.edit",
+                "setting_extract.view",
+                "setting_free_kit.edit",
+                "setting_free_kit.view",
+                "setting_gst.edit",
+                "setting_gst.history",
+                "setting_gst.view",
+                "setting_invoice.edit",
+                "setting_invoice.history",
+                "setting_invoice.view",
+                "setting_role_url.view",
+                "setting_templates.add",
+                "setting_templates.delete",
+                "setting_templates.edit",
+                "setting_templates.history",
+                "setting_templates.view",
+                "settlement.verify",
+                "settlement.view",
+                "shipment.delivery",
+                "shipment.dispatch",
+                "shipment.export",
+                "shipment.preview",
+                "shipment.return",
+                "shipment.view",
                 "spt.add",
                 "spt.edit",
                 "spt.export",
@@ -29018,8 +29115,10 @@
                 "stock_movement.analytics",
                 "stock_movement.create",
                 "stock_movement.view",
+                "stock_status.consumption",
                 "stock_status.export",
                 "stock_status.history",
+                "stock_status.ledger",
                 "stock_status.view",
                 "vendor.add",
                 "vendor.delete",
@@ -29036,7 +29135,7 @@
               ],
               "type": "string"
             },
-            "maxItems": 154,
+            "maxItems": 233,
             "title": "Permissions",
             "type": "array"
           }
@@ -29108,6 +29207,8 @@
           "permissions": {
             "items": {
               "enum": [
+                "activity_log.export",
+                "activity_log.view",
                 "allergen.add",
                 "allergen.delete",
                 "allergen.edit",
@@ -29120,32 +29221,62 @@
                 "courier.export",
                 "courier.import",
                 "courier.view",
+                "credit_note.create",
+                "credit_note.revert",
+                "credit_note.view",
+                "custom.approved_order_edit",
+                "custom.kits_parking",
+                "dashboard.view",
                 "designation.add",
                 "designation.delete",
                 "designation.edit",
                 "designation.export",
                 "designation.import",
                 "designation.view",
+                "disposal.cost",
+                "disposal.dispose",
+                "disposal.flush",
+                "disposal.view",
                 "doctor.add",
                 "doctor.delete",
                 "doctor.edit",
                 "doctor.export",
                 "doctor.import",
                 "doctor.view",
+                "doctor_mapping.area",
+                "doctor_mapping.history",
+                "doctor_mapping.reassign",
+                "doctor_mapping.view",
+                "document.download",
+                "document.view",
+                "download_log.view",
+                "email_log.view",
+                "finished_floor.separate",
+                "finished_floor.view",
                 "headquarter.add",
                 "headquarter.delete",
                 "headquarter.edit",
                 "headquarter.export",
                 "headquarter.import",
                 "headquarter.view",
+                "hsn.add",
+                "hsn.edit",
+                "hsn.view",
                 "immunotherapy.add",
                 "immunotherapy.edit",
                 "immunotherapy.export",
                 "immunotherapy.import",
+                "immunotherapy.print",
                 "immunotherapy.read_attachment",
                 "immunotherapy.upload_attachment",
                 "immunotherapy.view",
+                "in_house_stock.add",
+                "in_house_stock.convert",
+                "in_house_stock.export",
+                "in_house_stock.transfer",
+                "in_house_stock.view",
                 "kits.add",
+                "kits.edit",
                 "kits.export",
                 "kits.import",
                 "kits.read_attachment",
@@ -29163,7 +29294,9 @@
                 "location.export",
                 "location.import",
                 "location.view",
+                "low_stock.view",
                 "lupin.add",
+                "lupin.edit",
                 "lupin.export",
                 "lupin.import",
                 "lupin.read_attachment",
@@ -29182,6 +29315,7 @@
                 "opening_balance.import",
                 "opening_balance.view",
                 "opening_stock.add",
+                "opening_stock.edit",
                 "opening_stock.export",
                 "opening_stock.import",
                 "opening_stock.view",
@@ -29191,7 +29325,16 @@
                 "patient.export",
                 "patient.import",
                 "patient.view",
+                "patient_mapping.history",
+                "patient_mapping.reassign",
+                "patient_mapping.view",
                 "permissions.view",
+                "pricing_rule.edit",
+                "pricing_rule.export",
+                "pricing_rule.history",
+                "pricing_rule.import",
+                "pricing_rule.status",
+                "pricing_rule.view",
                 "product.add",
                 "product.delete",
                 "product.edit",
@@ -29232,6 +29375,39 @@
                 "sales_target.export",
                 "sales_target.import",
                 "sales_target.view",
+                "setting_batch.edit",
+                "setting_batch.view",
+                "setting_communication.add",
+                "setting_communication.default",
+                "setting_communication.delete",
+                "setting_communication.edit",
+                "setting_communication.view",
+                "setting_cron.edit",
+                "setting_cron.view",
+                "setting_extract.edit",
+                "setting_extract.view",
+                "setting_free_kit.edit",
+                "setting_free_kit.view",
+                "setting_gst.edit",
+                "setting_gst.history",
+                "setting_gst.view",
+                "setting_invoice.edit",
+                "setting_invoice.history",
+                "setting_invoice.view",
+                "setting_role_url.view",
+                "setting_templates.add",
+                "setting_templates.delete",
+                "setting_templates.edit",
+                "setting_templates.history",
+                "setting_templates.view",
+                "settlement.verify",
+                "settlement.view",
+                "shipment.delivery",
+                "shipment.dispatch",
+                "shipment.export",
+                "shipment.preview",
+                "shipment.return",
+                "shipment.view",
                 "spt.add",
                 "spt.edit",
                 "spt.export",
@@ -29247,8 +29423,10 @@
                 "stock_movement.analytics",
                 "stock_movement.create",
                 "stock_movement.view",
+                "stock_status.consumption",
                 "stock_status.export",
                 "stock_status.history",
+                "stock_status.ledger",
                 "stock_status.view",
                 "vendor.add",
                 "vendor.delete",
@@ -29265,7 +29443,7 @@
               ],
               "type": "string"
             },
-            "maxItems": 154,
+            "maxItems": 233,
             "readOnly": true,
             "title": "Permissions",
             "type": "array"
@@ -31590,7 +31768,10 @@
             "enum": [
               "Draft",
               "Saved",
-              "Rejected"
+              "Rejected",
+              "In process",
+              "Shipped",
+              "Delivered"
             ],
             "title": "Status",
             "type": "string"
@@ -31780,6 +31961,11 @@
       "SptRecord": {
         "additionalProperties": false,
         "properties": {
+          "adminEditable": {
+            "default": false,
+            "title": "Admineditable",
+            "type": "boolean"
+          },
           "approval": {
             "anyOf": [
               {
@@ -31991,6 +32177,7 @@
               "Approved",
               "In process",
               "Shipped",
+              "Delivered",
               "Returned",
               "Rejected"
             ],
@@ -32027,8 +32214,8 @@
           "mrName",
           "patients",
           "remarks",
-          "status",
-          "total"
+          "total",
+          "status"
         ],
         "title": "SptRecord",
         "type": "object"
@@ -32148,7 +32335,10 @@
             "enum": [
               "Draft",
               "Saved",
-              "Rejected"
+              "Rejected",
+              "In process",
+              "Shipped",
+              "Delivered"
             ],
             "title": "Status",
             "type": "string"
@@ -41851,6 +42041,74 @@
           "revision"
         ],
         "title": "BoxLabelStatus",
+        "type": "object"
+      },
+      "GSTReference": {
+        "description": "Current display policy only; no baseline, future schedule or audit history.",
+        "properties": {
+          "business_date": {
+            "title": "Business Date",
+            "type": "string"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "current": {
+            "$ref": "#/components/schemas/GSTPeriod"
+          },
+          "requires_confirmation": {
+            "title": "Requires Confirmation",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "configured",
+          "version",
+          "requires_confirmation",
+          "business_date",
+          "current"
+        ],
+        "title": "GSTReference",
+        "type": "object"
+      },
+      "KitsParkingUpdate": {
+        "additionalProperties": false,
+        "description": "No sibling order/financial fields are accepted, even if unchanged.",
+        "properties": {
+          "businessParking": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Businessparking"
+          },
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "format": "uuid",
+            "title": "Idempotencykey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotencyKey",
+          "expected_version",
+          "businessParking"
+        ],
+        "title": "KitsParkingUpdate",
         "type": "object"
       }
     },
@@ -146438,6 +146696,7 @@
                     "Approved",
                     "In process",
                     "Shipped",
+                    "Delivered",
                     "Returned",
                     "Rejected"
                   ],
@@ -147368,6 +147627,7 @@
                     "Approved",
                     "In process",
                     "Shipped",
+                    "Delivered",
                     "Returned",
                     "Rejected"
                   ],
@@ -195319,6 +195579,819 @@
         "summary": "Bottle Label Retry",
         "tags": [
           "immunotherapy"
+        ]
+      }
+    },
+    "/v1/admin/gst-settings/reference": {
+      "get": {
+        "operationId": "getGSTReference",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GSTReference"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Timeout",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content Too Large",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Consumer Reference",
+        "tags": [
+          "GST Settings"
+        ]
+      }
+    },
+    "/v1/admin/kits-orders/{record_id}/business-parking": {
+      "post": {
+        "operationId": "saveKitsBusinessParking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KitsParkingUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitsRecord"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Timeout",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content Too Large",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Parking",
+        "tags": [
+          "kits"
+        ]
+      }
+    },
+    "/v1/admin/reporting/documents/preview": {
+      "get": {
+        "description": "Authorizes the existing public authored guide, never a private attachment.\n\nNo download is initiated or recorded by a browser viewing the guide.\nBusiness-record document routes retain their own resource/file policies.",
+        "operationId": "authorizeReferenceDocumentPreview",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Authorizereferencedocumentpreview",
+                  "type": "boolean"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Timeout",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content Too Large",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request correlation ID.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Document",
+        "tags": [
+          "admin-reporting"
         ]
       }
     }

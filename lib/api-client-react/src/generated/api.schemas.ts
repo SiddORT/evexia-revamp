@@ -3934,6 +3934,7 @@ export interface ImmRecord {
   irnCanCorrect?: boolean;
   materialConsumption?: ImmRecordMaterialConsumption;
   mr: ImmRecordMr;
+  adminEditable?: boolean;
   mrEditable?: boolean;
   mrId: string;
   number: string;
@@ -5071,6 +5072,7 @@ export type KitsRecordRejection = { [key: string]: unknown } | null;
 export type KitsRecordReviewHistoryItem = { [key: string]: unknown };
 
 export interface KitsRecord {
+  parkingEditable?: boolean;
   /** @maxLength 12 */
   applicators?: string;
   approval?: KitsRecordApproval;
@@ -5102,6 +5104,7 @@ export interface KitsRecord {
   /** Read-only Accounts ledger status; paymentStatus remains the immutable legacy save/import field. */
   ledgerPaymentStatus?: KitsRecordLedgerPaymentStatus;
   mr: KitsRecordMr;
+  adminEditable?: boolean;
   mrEditable?: boolean;
   mrId?: string | null;
   number: string;
@@ -5857,6 +5860,7 @@ export interface LupinRecord {
   irn?: OrderIRN | null;
   irnCanRecord?: boolean;
   mr: LupinRecordMr;
+  adminEditable?: boolean;
   mrEditable?: boolean;
   mrId: string;
   number: string;
@@ -10935,6 +10939,8 @@ export type RoleResponsePermissionsItem =
   (typeof RoleResponsePermissionsItem)[keyof typeof RoleResponsePermissionsItem];
 
 export const RoleResponsePermissionsItem = {
+  activity_logexport: "activity_log.export",
+  activity_logview: "activity_log.view",
   allergenadd: "allergen.add",
   allergendelete: "allergen.delete",
   allergenedit: "allergen.edit",
@@ -10947,32 +10953,62 @@ export const RoleResponsePermissionsItem = {
   courierexport: "courier.export",
   courierimport: "courier.import",
   courierview: "courier.view",
+  credit_notecreate: "credit_note.create",
+  credit_noterevert: "credit_note.revert",
+  credit_noteview: "credit_note.view",
+  customapproved_order_edit: "custom.approved_order_edit",
+  customkits_parking: "custom.kits_parking",
+  dashboardview: "dashboard.view",
   designationadd: "designation.add",
   designationdelete: "designation.delete",
   designationedit: "designation.edit",
   designationexport: "designation.export",
   designationimport: "designation.import",
   designationview: "designation.view",
+  disposalcost: "disposal.cost",
+  disposaldispose: "disposal.dispose",
+  disposalflush: "disposal.flush",
+  disposalview: "disposal.view",
   doctoradd: "doctor.add",
   doctordelete: "doctor.delete",
   doctoredit: "doctor.edit",
   doctorexport: "doctor.export",
   doctorimport: "doctor.import",
   doctorview: "doctor.view",
+  doctor_mappingarea: "doctor_mapping.area",
+  doctor_mappinghistory: "doctor_mapping.history",
+  doctor_mappingreassign: "doctor_mapping.reassign",
+  doctor_mappingview: "doctor_mapping.view",
+  documentdownload: "document.download",
+  documentview: "document.view",
+  download_logview: "download_log.view",
+  email_logview: "email_log.view",
+  finished_floorseparate: "finished_floor.separate",
+  finished_floorview: "finished_floor.view",
   headquarteradd: "headquarter.add",
   headquarterdelete: "headquarter.delete",
   headquarteredit: "headquarter.edit",
   headquarterexport: "headquarter.export",
   headquarterimport: "headquarter.import",
   headquarterview: "headquarter.view",
+  hsnadd: "hsn.add",
+  hsnedit: "hsn.edit",
+  hsnview: "hsn.view",
   immunotherapyadd: "immunotherapy.add",
   immunotherapyedit: "immunotherapy.edit",
   immunotherapyexport: "immunotherapy.export",
   immunotherapyimport: "immunotherapy.import",
+  immunotherapyprint: "immunotherapy.print",
   immunotherapyread_attachment: "immunotherapy.read_attachment",
   immunotherapyupload_attachment: "immunotherapy.upload_attachment",
   immunotherapyview: "immunotherapy.view",
+  in_house_stockadd: "in_house_stock.add",
+  in_house_stockconvert: "in_house_stock.convert",
+  in_house_stockexport: "in_house_stock.export",
+  in_house_stocktransfer: "in_house_stock.transfer",
+  in_house_stockview: "in_house_stock.view",
   kitsadd: "kits.add",
+  kitsedit: "kits.edit",
   kitsexport: "kits.export",
   kitsimport: "kits.import",
   kitsread_attachment: "kits.read_attachment",
@@ -10990,7 +11026,9 @@ export const RoleResponsePermissionsItem = {
   locationexport: "location.export",
   locationimport: "location.import",
   locationview: "location.view",
+  low_stockview: "low_stock.view",
   lupinadd: "lupin.add",
+  lupinedit: "lupin.edit",
   lupinexport: "lupin.export",
   lupinimport: "lupin.import",
   lupinread_attachment: "lupin.read_attachment",
@@ -11009,6 +11047,7 @@ export const RoleResponsePermissionsItem = {
   opening_balanceimport: "opening_balance.import",
   opening_balanceview: "opening_balance.view",
   opening_stockadd: "opening_stock.add",
+  opening_stockedit: "opening_stock.edit",
   opening_stockexport: "opening_stock.export",
   opening_stockimport: "opening_stock.import",
   opening_stockview: "opening_stock.view",
@@ -11018,7 +11057,16 @@ export const RoleResponsePermissionsItem = {
   patientexport: "patient.export",
   patientimport: "patient.import",
   patientview: "patient.view",
+  patient_mappinghistory: "patient_mapping.history",
+  patient_mappingreassign: "patient_mapping.reassign",
+  patient_mappingview: "patient_mapping.view",
   permissionsview: "permissions.view",
+  pricing_ruleedit: "pricing_rule.edit",
+  pricing_ruleexport: "pricing_rule.export",
+  pricing_rulehistory: "pricing_rule.history",
+  pricing_ruleimport: "pricing_rule.import",
+  pricing_rulestatus: "pricing_rule.status",
+  pricing_ruleview: "pricing_rule.view",
   productadd: "product.add",
   productdelete: "product.delete",
   productedit: "product.edit",
@@ -11059,6 +11107,39 @@ export const RoleResponsePermissionsItem = {
   sales_targetexport: "sales_target.export",
   sales_targetimport: "sales_target.import",
   sales_targetview: "sales_target.view",
+  setting_batchedit: "setting_batch.edit",
+  setting_batchview: "setting_batch.view",
+  setting_communicationadd: "setting_communication.add",
+  setting_communicationdefault: "setting_communication.default",
+  setting_communicationdelete: "setting_communication.delete",
+  setting_communicationedit: "setting_communication.edit",
+  setting_communicationview: "setting_communication.view",
+  setting_cronedit: "setting_cron.edit",
+  setting_cronview: "setting_cron.view",
+  setting_extractedit: "setting_extract.edit",
+  setting_extractview: "setting_extract.view",
+  setting_free_kitedit: "setting_free_kit.edit",
+  setting_free_kitview: "setting_free_kit.view",
+  setting_gstedit: "setting_gst.edit",
+  setting_gsthistory: "setting_gst.history",
+  setting_gstview: "setting_gst.view",
+  setting_invoiceedit: "setting_invoice.edit",
+  setting_invoicehistory: "setting_invoice.history",
+  setting_invoiceview: "setting_invoice.view",
+  setting_role_urlview: "setting_role_url.view",
+  setting_templatesadd: "setting_templates.add",
+  setting_templatesdelete: "setting_templates.delete",
+  setting_templatesedit: "setting_templates.edit",
+  setting_templateshistory: "setting_templates.history",
+  setting_templatesview: "setting_templates.view",
+  settlementverify: "settlement.verify",
+  settlementview: "settlement.view",
+  shipmentdelivery: "shipment.delivery",
+  shipmentdispatch: "shipment.dispatch",
+  shipmentexport: "shipment.export",
+  shipmentpreview: "shipment.preview",
+  shipmentreturn: "shipment.return",
+  shipmentview: "shipment.view",
   sptadd: "spt.add",
   sptedit: "spt.edit",
   sptexport: "spt.export",
@@ -11074,8 +11155,10 @@ export const RoleResponsePermissionsItem = {
   stock_movementanalytics: "stock_movement.analytics",
   stock_movementcreate: "stock_movement.create",
   stock_movementview: "stock_movement.view",
+  stock_statusconsumption: "stock_status.consumption",
   stock_statusexport: "stock_status.export",
   stock_statushistory: "stock_status.history",
+  stock_statusledger: "stock_status.ledger",
   stock_statusview: "stock_status.view",
   vendoradd: "vendor.add",
   vendordelete: "vendor.delete",
@@ -11104,7 +11187,7 @@ export interface RoleResponse {
    * @maxLength 100
    */
   name: string;
-  /** @maxItems 154 */
+  /** @maxItems 233 */
   readonly permissions?: readonly RoleResponsePermissionsItem[];
   readonly permissions_visible: boolean;
   updated_at: string;
@@ -11123,6 +11206,8 @@ export type RolePermissionsPermissionsItem =
   (typeof RolePermissionsPermissionsItem)[keyof typeof RolePermissionsPermissionsItem];
 
 export const RolePermissionsPermissionsItem = {
+  activity_logexport: "activity_log.export",
+  activity_logview: "activity_log.view",
   allergenadd: "allergen.add",
   allergendelete: "allergen.delete",
   allergenedit: "allergen.edit",
@@ -11135,32 +11220,62 @@ export const RolePermissionsPermissionsItem = {
   courierexport: "courier.export",
   courierimport: "courier.import",
   courierview: "courier.view",
+  credit_notecreate: "credit_note.create",
+  credit_noterevert: "credit_note.revert",
+  credit_noteview: "credit_note.view",
+  customapproved_order_edit: "custom.approved_order_edit",
+  customkits_parking: "custom.kits_parking",
+  dashboardview: "dashboard.view",
   designationadd: "designation.add",
   designationdelete: "designation.delete",
   designationedit: "designation.edit",
   designationexport: "designation.export",
   designationimport: "designation.import",
   designationview: "designation.view",
+  disposalcost: "disposal.cost",
+  disposaldispose: "disposal.dispose",
+  disposalflush: "disposal.flush",
+  disposalview: "disposal.view",
   doctoradd: "doctor.add",
   doctordelete: "doctor.delete",
   doctoredit: "doctor.edit",
   doctorexport: "doctor.export",
   doctorimport: "doctor.import",
   doctorview: "doctor.view",
+  doctor_mappingarea: "doctor_mapping.area",
+  doctor_mappinghistory: "doctor_mapping.history",
+  doctor_mappingreassign: "doctor_mapping.reassign",
+  doctor_mappingview: "doctor_mapping.view",
+  documentdownload: "document.download",
+  documentview: "document.view",
+  download_logview: "download_log.view",
+  email_logview: "email_log.view",
+  finished_floorseparate: "finished_floor.separate",
+  finished_floorview: "finished_floor.view",
   headquarteradd: "headquarter.add",
   headquarterdelete: "headquarter.delete",
   headquarteredit: "headquarter.edit",
   headquarterexport: "headquarter.export",
   headquarterimport: "headquarter.import",
   headquarterview: "headquarter.view",
+  hsnadd: "hsn.add",
+  hsnedit: "hsn.edit",
+  hsnview: "hsn.view",
   immunotherapyadd: "immunotherapy.add",
   immunotherapyedit: "immunotherapy.edit",
   immunotherapyexport: "immunotherapy.export",
   immunotherapyimport: "immunotherapy.import",
+  immunotherapyprint: "immunotherapy.print",
   immunotherapyread_attachment: "immunotherapy.read_attachment",
   immunotherapyupload_attachment: "immunotherapy.upload_attachment",
   immunotherapyview: "immunotherapy.view",
+  in_house_stockadd: "in_house_stock.add",
+  in_house_stockconvert: "in_house_stock.convert",
+  in_house_stockexport: "in_house_stock.export",
+  in_house_stocktransfer: "in_house_stock.transfer",
+  in_house_stockview: "in_house_stock.view",
   kitsadd: "kits.add",
+  kitsedit: "kits.edit",
   kitsexport: "kits.export",
   kitsimport: "kits.import",
   kitsread_attachment: "kits.read_attachment",
@@ -11178,7 +11293,9 @@ export const RolePermissionsPermissionsItem = {
   locationexport: "location.export",
   locationimport: "location.import",
   locationview: "location.view",
+  low_stockview: "low_stock.view",
   lupinadd: "lupin.add",
+  lupinedit: "lupin.edit",
   lupinexport: "lupin.export",
   lupinimport: "lupin.import",
   lupinread_attachment: "lupin.read_attachment",
@@ -11197,6 +11314,7 @@ export const RolePermissionsPermissionsItem = {
   opening_balanceimport: "opening_balance.import",
   opening_balanceview: "opening_balance.view",
   opening_stockadd: "opening_stock.add",
+  opening_stockedit: "opening_stock.edit",
   opening_stockexport: "opening_stock.export",
   opening_stockimport: "opening_stock.import",
   opening_stockview: "opening_stock.view",
@@ -11206,7 +11324,16 @@ export const RolePermissionsPermissionsItem = {
   patientexport: "patient.export",
   patientimport: "patient.import",
   patientview: "patient.view",
+  patient_mappinghistory: "patient_mapping.history",
+  patient_mappingreassign: "patient_mapping.reassign",
+  patient_mappingview: "patient_mapping.view",
   permissionsview: "permissions.view",
+  pricing_ruleedit: "pricing_rule.edit",
+  pricing_ruleexport: "pricing_rule.export",
+  pricing_rulehistory: "pricing_rule.history",
+  pricing_ruleimport: "pricing_rule.import",
+  pricing_rulestatus: "pricing_rule.status",
+  pricing_ruleview: "pricing_rule.view",
   productadd: "product.add",
   productdelete: "product.delete",
   productedit: "product.edit",
@@ -11247,6 +11374,39 @@ export const RolePermissionsPermissionsItem = {
   sales_targetexport: "sales_target.export",
   sales_targetimport: "sales_target.import",
   sales_targetview: "sales_target.view",
+  setting_batchedit: "setting_batch.edit",
+  setting_batchview: "setting_batch.view",
+  setting_communicationadd: "setting_communication.add",
+  setting_communicationdefault: "setting_communication.default",
+  setting_communicationdelete: "setting_communication.delete",
+  setting_communicationedit: "setting_communication.edit",
+  setting_communicationview: "setting_communication.view",
+  setting_cronedit: "setting_cron.edit",
+  setting_cronview: "setting_cron.view",
+  setting_extractedit: "setting_extract.edit",
+  setting_extractview: "setting_extract.view",
+  setting_free_kitedit: "setting_free_kit.edit",
+  setting_free_kitview: "setting_free_kit.view",
+  setting_gstedit: "setting_gst.edit",
+  setting_gsthistory: "setting_gst.history",
+  setting_gstview: "setting_gst.view",
+  setting_invoiceedit: "setting_invoice.edit",
+  setting_invoicehistory: "setting_invoice.history",
+  setting_invoiceview: "setting_invoice.view",
+  setting_role_urlview: "setting_role_url.view",
+  setting_templatesadd: "setting_templates.add",
+  setting_templatesdelete: "setting_templates.delete",
+  setting_templatesedit: "setting_templates.edit",
+  setting_templateshistory: "setting_templates.history",
+  setting_templatesview: "setting_templates.view",
+  settlementverify: "settlement.verify",
+  settlementview: "settlement.view",
+  shipmentdelivery: "shipment.delivery",
+  shipmentdispatch: "shipment.dispatch",
+  shipmentexport: "shipment.export",
+  shipmentpreview: "shipment.preview",
+  shipmentreturn: "shipment.return",
+  shipmentview: "shipment.view",
   sptadd: "spt.add",
   sptedit: "spt.edit",
   sptexport: "spt.export",
@@ -11262,8 +11422,10 @@ export const RolePermissionsPermissionsItem = {
   stock_movementanalytics: "stock_movement.analytics",
   stock_movementcreate: "stock_movement.create",
   stock_movementview: "stock_movement.view",
+  stock_statusconsumption: "stock_status.consumption",
   stock_statusexport: "stock_status.export",
   stock_statushistory: "stock_status.history",
+  stock_statusledger: "stock_status.ledger",
   stock_statusview: "stock_status.view",
   vendoradd: "vendor.add",
   vendordelete: "vendor.delete",
@@ -11282,7 +11444,7 @@ export const RolePermissionsPermissionsItem = {
 export interface RolePermissions {
   /** @minimum 1 */
   expected_version: number;
-  /** @maxItems 154 */
+  /** @maxItems 233 */
   permissions: RolePermissionsPermissionsItem[];
 }
 
@@ -11983,6 +12145,9 @@ export const SptWriteStatus = {
   Draft: "Draft",
   Saved: "Saved",
   Rejected: "Rejected",
+  In_process: "In process",
+  Shipped: "Shipped",
+  Delivered: "Delivered",
 } as const;
 
 export interface SptWrite {
@@ -12011,6 +12176,9 @@ export const SptInputStatus = {
   Draft: "Draft",
   Saved: "Saved",
   Rejected: "Rejected",
+  In_process: "In process",
+  Shipped: "Shipped",
+  Delivered: "Delivered",
 } as const;
 
 export interface SptInput {
@@ -12072,6 +12240,7 @@ export const SptRecordStatus = {
   Approved: "Approved",
   In_process: "In process",
   Shipped: "Shipped",
+  Delivered: "Delivered",
   Returned: "Returned",
   Rejected: "Rejected",
 } as const;
@@ -12104,6 +12273,7 @@ export interface SptRecord {
   irn?: OrderIRN | null;
   irnCanRecord?: boolean;
   mr: SptRecordMr;
+  adminEditable?: boolean;
   mrEditable?: boolean;
   mrId: string | null;
   mrName: string;
@@ -18513,6 +18683,7 @@ export const ListSptOrdersStatus = {
   Approved: "Approved",
   In_process: "In process",
   Shipped: "Shipped",
+  Delivered: "Delivered",
   Returned: "Returned",
   Rejected: "Rejected",
 } as const;
@@ -18539,6 +18710,7 @@ export const ExportSptOrdersStatus = {
   Approved: "Approved",
   In_process: "In process",
   Shipped: "Shipped",
+  Delivered: "Delivered",
   Returned: "Returned",
   Rejected: "Rejected",
 } as const;
@@ -19721,6 +19893,29 @@ export type ImmBatchReviewFinishedUsesItem = { [key: string]: unknown };
 
 export interface BoxLabelRetry {
   [key: string]: unknown;
+}
+
+/**
+ * No sibling order/financial fields are accepted, even if unchanged.
+ */
+export interface KitsParkingUpdate {
+  businessParking: string | null;
+  /** @minimum 1 */
+  expected_version: number;
+  idempotencyKey: string;
+}
+
+
+
+/**
+ * Current display policy only; no baseline, future schedule or audit history.
+ */
+export interface GSTReference {
+  business_date: string;
+  configured: boolean;
+  current: GSTPeriod;
+  requires_confirmation: boolean;
+  version: number;
 }
 
 export type BoxLabelStatusState =

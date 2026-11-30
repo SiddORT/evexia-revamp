@@ -34,9 +34,9 @@ def fail(message, status=409, code="settlement_conflict"):
     raise ImmError(message, status, code)
 
 
-def transaction(db, actor, work, *, posting=False):
+def transaction(db, actor, work, *, posting=False, resource="settlement", action=None):
     try:
-        current = mr_orders.authorize(db, actor)
+        current = mr_orders.authorize(db, actor, resource, action)
         if posting and current.role != "mr":
             fail("Only authenticated MRs may record settlements. Admin is read-only.", 403, "access_denied")
         db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK})
@@ -266,7 +266,7 @@ def listing(db, actor, *, kind="All", order_from=None, order_to=None,
     def work(current, keys):
         if credit_candidates:
             from app.services.credit_notes import protect
-            protect(current)
+            protect(current, "create")
             if kind != "Lupin":
                 fail("This protected candidate view is for Lupin noncash credits only.", 422, "invalid_request")
         if current.role == "mr" and mr_id and mr_id != current.mr.id:
@@ -313,7 +313,8 @@ def listing(db, actor, *, kind="All", order_from=None, order_to=None,
             items.append(record)
         items.sort(key=lambda r: (r["date"], r["kind"], r["id"]), reverse=True)
         return dict(items=items[offset:offset + limit], total=len(items), offset=offset, limit=limit)
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, resource="credit_note" if credit_candidates else "settlement",
+                       action="create" if credit_candidates else None)
 
 
 def references(db, actor, kind, *, search="", offset=0, limit=25):
@@ -337,7 +338,7 @@ def references(db, actor, kind, *, search="", offset=0, limit=25):
                 found.setdefault(value["id"], dict(id=value["id"], name=name))
         values = sorted(found.values(), key=lambda p: (p["name"].casefold(), p["id"]))
         return dict(items=values[offset:offset + limit], total=len(values), offset=offset, limit=limit)
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, resource=("settlement", "credit_note"))
 
 
 def owned_order(db, kind, identity, *, lock=False):
@@ -403,9 +404,9 @@ def normalized_request(request):
 def verify(db, actor, identity):
     """One-way entry verification, never a second financial posting."""
     def work(current, keys):
-        from app.services.capability_policy import is_super_admin
-        if not is_super_admin(current):
-            fail("Only the protected Super Admin may verify transactions.", 403, "access_denied")
+        from app.services.capability_policy import allowed
+        if not allowed(current, "settlement", "verify"):
+            fail("Settlement verification permission is required.", 403, "access_denied")
         # Financial lock is already held; source rows precede receipt row locks,
         # matching posting's ordering. Revalidation happened before either lock.
         entry = db.get(Entry, identity)
@@ -425,7 +426,7 @@ def verify(db, actor, identity):
         receipts = history(db, keys, {entry.kind: [row.id]})
         return projection(entry.kind, row, saved, receipts[(entry.kind, row.id)],
                           credits=receipts.credits[(entry.kind, row.id)])
-    return transaction(db, actor, work)
+    return transaction(db, actor, work, action="verify")
 
 
 def post(db, actor, body):
