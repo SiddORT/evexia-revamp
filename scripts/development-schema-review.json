@@ -142,9 +142,11 @@
     "0122_it_finished_inventory": "76c3607cb650d5222ba8e64cff9a7f04ab92cd1536a82237d9a0bb4cbe447acf",
     "0123_finished_staged_merge": "bcbfd1d9b740d221c7327e3f0b5a963b9b67849d3cc5e2f55aec35c3dc915553",
     "0124_it_order_documents": "a46313b49169cee06e58312e0913007d7c658568e1514d10e1d5db73d18027df",
+    "0124_order_correction_grants": "bd069de34a80ccac1434d5e1e018413877968254fe28ef2cad4277d30a0e9ac4",
+    "0125_admin_workflow_grants": "b269af5af7584c4991c03b366570e6f1fef2f95017337496286efcc04eb7b0f8",
     "0125_document_staged_merge": "7e4592e05fc53da28267371331e6b60bc59c03460a9d29bc74647aa431c137b3",
-    "0126_it_bottle_labels": "76f3349bf95ef0bd7055ee8aaba9bd264de49c0867d1fc040f64701d05b6adc2",
-    "0124_order_correction_grants": "1943baee02c776257450c4a94f5f859d7ca56948102b59bff4803beaa2e11b4d"
+    "0126_admin_inventory_pricing": "79d4568eb04f41c9e4b7bc5a19a24fae8efbb61126c762e1533221908f2f76b4",
+    "0126_it_bottle_labels": "76f3349bf95ef0bd7055ee8aaba9bd264de49c0867d1fc040f64701d05b6adc2"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",
