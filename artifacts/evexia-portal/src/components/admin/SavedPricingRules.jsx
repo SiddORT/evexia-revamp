@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
-import { Download, Plus, Search, Upload } from 'lucide-react';
+import { ChevronDown, Download, Plus, Search, SlidersHorizontal, Upload } from 'lucide-react';
 import DataTable from './DataTable.jsx';
 import TablePagination from './TablePagination.jsx';
 import PricingRuleGroupDetails from './PricingRuleGroupDetails.jsx';
@@ -23,6 +23,8 @@ export default function SavedPricingRules() {
   const [status, setStatus] = useState('all');
   const [dosage, setDosage] = useState('');
   const [category, setCategory] = useState(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [response, setResponse] = useState(null);
@@ -157,22 +159,25 @@ export default function SavedPricingRules() {
   ];
   const verb = confirming?.status === 'active' ? 'Deactivate' : 'Activate';
   return <>
-    <div className="admin-page-head pricing-page-head"><div><p className="admin-page-head__eyebrow">Configuration / Pricing</p>
-      <h1 ref={heading} tabIndex={-1}>Pricing Rules</h1><p className="admin-page-head__description">Saved rules grouped by dosage and category. Latest recorded MRP is not necessarily effective today.
-        Rate and status changes do not change saved orders or current order pricing.</p></div>
-      <div className="admin-toolbar__fields">
+    <div className="admin-page-head pricing-page-head pricing-list-page-head"><div><p className="admin-page-head__eyebrow">Configuration / Pricing</p>
+      <h1 ref={heading} tabIndex={-1}>Pricing Rules</h1></div>
+      <div className="admin-toolbar__fields pricing-list-actions">
+        <button type="button" className="admin-button admin-button--secondary pricing-filters-toggle"
+          aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen((open) => !open)}>
+          <SlidersHorizontal size={16} aria-hidden="true" /> Filters <ChevronDown size={14} aria-hidden="true" />
+        </button>
         <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => navigate('/admin/masters/import/pricing-rules')}><Upload size={16} aria-hidden="true" /> Import data</button>
         <button type="button" className="admin-button admin-button--secondary" disabled={locked || loading || Boolean(error)} onClick={exportCSV}><Download size={16} aria-hidden="true" /> {exporting ? 'Exporting…' : 'Export CSV'}</button>
+        <button type="button" className="admin-button admin-button--secondary" disabled={loading || locked} onClick={refresh}>Refresh records</button>
         <button type="button" className="admin-button" disabled={locked} onClick={() => navigate('/admin/pricing-rules/new')}><Plus size={16} /> Add Rule</button>
       </div>
     </div>
     {notice && <p role="status" className="admin-feedback">{notice}</p>}
     {exporting && <p role="status">Preparing all matching exact rules, not just this page…</p>}
     {transferError && <p role="alert" className="admin-feedback admin-feedback--error">{transferError}</p>}
-    <p className="admin-page-head__description">CSV exports the latest recorded revision and current configuration status of every matching exact combination (up to 1,000), not today’s effective price. Applied search, dosage, category and status filters are included. Create-only import rejects existing exact rules.</p>
     <section className="admin-panel pricing-saved-panel" aria-label="Saved pricing rules">
-      <div className="admin-toolbar master-filter-toolbar">
-        <button type="button" className="admin-button admin-button--secondary" disabled={loading || locked} onClick={refresh}>Refresh records</button>
+      <div id={filtersId} className="admin-toolbar master-filter-toolbar pricing-saved-filters"
+        role="region" aria-label="Pricing rule filters" hidden={!filtersOpen}>
         <div className="admin-toolbar__fields"><label className="admin-search"><Search size={16} aria-hidden="true" />
           <span className="pricing-sr-only">Search saved categories, allergens or dosage</span>
           <input type="search" maxLength={100} value={query} disabled={locked} placeholder="Search category, allergens or dosage"

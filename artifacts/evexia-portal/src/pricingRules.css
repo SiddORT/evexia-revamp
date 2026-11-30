@@ -153,6 +153,23 @@ html:has(.pricing-rules-page), body:has(.pricing-rules-page) { min-width: 0; }
 }
 
 /* Replacement combination master: no global form/table overrides. */
+.admin-page-head.pricing-list-page-head { flex-direction: row; }
+.pricing-page-head > .pricing-list-actions { flex: 0 1 auto; flex-direction: row; justify-content: flex-end; align-items: center; margin-inline-start: auto; max-width: 100%; }
+.pricing-list-actions .pricing-filters-toggle[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
+.pricing-saved-filters[hidden] { display: none; }
+.pricing-saved-filters .admin-toolbar__fields { display: grid; grid-template-columns: minmax(12rem, 2fr) repeat(3, minmax(8rem, 1fr)); flex-basis: 100%; min-width: 0; }
+.pricing-saved-filters :is(.admin-search, .admin-filter, .pricing-saved-category) { width: 100%; min-width: 0; max-width: none; }
+.pricing-saved-filters .admin-select { width: 100%; min-width: 0; }
+.pricing-saved-filters > .master-filter-reset { width: auto; margin-inline-start: auto; }
+@media (max-width: 1100px) {
+  .pricing-saved-filters .admin-toolbar__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .pricing-page-head > .pricing-list-actions { flex-basis: 100%; }
+}
+@media (max-width: 600px) {
+  .pricing-saved-filters .admin-toolbar__fields { grid-template-columns: minmax(0, 1fr); }
+}
 .pricing-saved-panel { min-width: 0; }
 .pricing-saved-panel .admin-table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
 .pricing-saved-panel .admin-table { min-width: 620px; }
