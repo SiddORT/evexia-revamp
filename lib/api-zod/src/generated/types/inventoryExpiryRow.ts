@@ -5,10 +5,10 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
-import type { ExpiryCostEvidence } from "./expiryCostEvidence";
-import type { InventoryExpiryRowCostTargetKind } from "./inventoryExpiryRowCostTargetKind";
-import type { InventoryExpiryRowSourceKind } from "./inventoryExpiryRowSourceKind";
-import type { InventoryExpiryRowStatus } from "./inventoryExpiryRowStatus";
+import type { ExpiryCostEvidence } from './expiryCostEvidence';
+import type { InventoryExpiryRowCostTargetKind } from './inventoryExpiryRowCostTargetKind';
+import type { InventoryExpiryRowSourceKind } from './inventoryExpiryRowSourceKind';
+import type { InventoryExpiryRowStatus } from './inventoryExpiryRowStatus';
 
 export interface InventoryExpiryRow {
   actor?: string | null;
@@ -17,14 +17,18 @@ export interface InventoryExpiryRow {
   at?: string | null;
   batchId: string;
   batchNo: string;
+  businessDate?: string | null;
   category: string;
   costProvenance: string | null;
   costSnapshot: ExpiryCostEvidence | null;
+  costState?: string | null;
   costTargetId: string;
   costTargetKind: InventoryExpiryRowCostTargetKind;
   costTargetUnit: string;
+  disposalMode?: string | null;
   expiredValue: string | null;
   expiryDate: string | null;
+  finishedVersion?: number | null;
   id?: string | null;
   locationId: string | null;
   locationName: string;

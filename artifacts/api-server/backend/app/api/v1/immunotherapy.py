@@ -33,7 +33,7 @@ from app.services.order_approval import approve as approve_order, resubmit as re
 
 router = APIRouter(prefix="/admin/immunotherapy-orders", tags=["immunotherapy"],
     dependencies=[Depends(operation_router("immunotherapy", {
-        "listing": None, "detail": None, "references": None, "next_dosage": None, "export": "export",
+        "listing": None, "detail": None, "references": None, "next_dosage": None, "finished_matches": None, "export": "export",
         "review": "import", "commit": "import", "create": "add", "edit": "edit",
         "approve": "edit", "batch_review": "edit", "reject": "edit", "resubmit": "edit", "record_irn": "edit",
         "policy": "upload_attachment", "prescription": "upload_attachment",
@@ -52,6 +52,18 @@ MULTIPART = {
         },
     }
 }
+
+
+from app.schemas.immunotherapy import ImmFinishedMatchInput
+from app.schemas.finished import FinishedMatches
+
+
+@router.post("/finished-matches", response_model=FinishedMatches, operation_id="matchReturnedImmunotherapy")
+def finished_matches(body: ImmFinishedMatchInput, offset: int = Query(0, ge=0, le=2000),
+                     limit: int = Query(10, ge=1, le=25),
+                     actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.finished_inventory import matches
+    return matches(db, actor, body, offset, limit)
 
 
 from app.schemas.order_eligibility import ImmEligibilityInput, EligibilityPreview

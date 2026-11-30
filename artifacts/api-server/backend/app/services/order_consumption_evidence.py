@@ -17,7 +17,7 @@ def amount(value):
     return result
 
 
-def requirements(snapshot):
+def requirements(snapshot, excluded=()):
     from app.services.immunotherapy_material_pricing import validate_saved
     validate_saved(snapshot)
     if snapshot.get("pricingBasis") != "suborder_mrp_v1":
@@ -32,6 +32,8 @@ def requirements(snapshot):
         if not isinstance(sid, str) or not sid or len(sid) > 100 or sid in seen:
             raise ValueError("Invalid saved suborder identity")
         seen.add(sid)
+        if sid in excluded:
+            continue
         for component in evidence["components"]:
             count += 1
             if count > MAX_PARTS:
@@ -42,13 +44,13 @@ def requirements(snapshot):
     return dict(result)
 
 
-def split(snapshot, allocations):
+def split(snapshot, allocations, excluded=()):
     """Assign each existing planner allocation in order to saved group needs.
 
     This changes neither the planner's amounts nor its order. Shared Dilution
     and repeated Extract materials use a single remaining-need stream each.
     """
-    needs = requirements(snapshot)
+    needs = requirements(snapshot, excluded)
     remaining = {mid: dict(groups) for mid, groups in needs.items()}
     portions = []
     for index, allocation in enumerate(allocations):
@@ -76,7 +78,15 @@ def attributed(snapshot, consumption):
 
     Old shared allocations are deliberately not passed through split().
     """
-    needs = requirements(snapshot)
+    uses = consumption.get("finishedUses") or []
+    # Only committed reuse evidence can reduce the reporting requirement.
+    saved_uses = snapshot.get("finishedReuse") or []
+    if uses != saved_uses:
+        raise ValueError("Finished reuse evidence differs")
+    owners = [u["suborderId"] for u in uses]
+    if len(set(owners)) != len(owners) or not set(owners) <= {g["id"] for g in snapshot["groups"]}:
+        raise ValueError("Invalid finished reuse ownership")
+    needs = requirements(snapshot, owners)
     allocations = consumption["allocations"]
     totals = defaultdict(lambda: Decimal(0))
     for allocation in allocations:

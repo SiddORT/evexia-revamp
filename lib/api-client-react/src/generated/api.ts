@@ -1,4 +1,16 @@
 import type {
+  CommitFinishedDisposal200,
+  FinishedAction,
+  FinishedCommit,
+  FinishedMatches,
+  FinishedPage,
+  FinishedReview,
+  GetFinishedInventory200,
+  ImmFinishedMatchInput,
+  ListFinishedInventoryParams,
+  MatchReturnedImmunotherapyParams,
+} from "./api.schemas";
+import type {
   GetPatientAssignmentHistoryParams,
   ListPatientDoctorMappingsParams,
   PatientAssignmentHistory,
@@ -52992,6 +53004,777 @@ export function useGetPatientAssignmentHistory<
     params,
     options,
   );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getMatchReturnedImmunotherapyUrl = (
+  params?: MatchReturnedImmunotherapyParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/immunotherapy-orders/finished-matches?${stringifiedParams}`
+    : `/api/v1/admin/immunotherapy-orders/finished-matches`;
+};
+
+export const matchReturnedImmunotherapy = async (
+  immFinishedMatchInput: ImmFinishedMatchInput,
+  params?: MatchReturnedImmunotherapyParams,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<FinishedMatches> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return customFetch<FinishedMatches>(
+    getMatchReturnedImmunotherapyUrl(params),
+    {
+      ...options,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getHeaders(options?.headers),
+      },
+      body: JSON.stringify(immFinishedMatchInput),
+    },
+  );
+};
+
+export const getMatchReturnedImmunotherapyMutationKey = () =>
+  ["matchReturnedImmunotherapy"] as const;
+
+export const getMatchReturnedImmunotherapyMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof matchReturnedImmunotherapy>>,
+    TError,
+    MatchReturnedImmunotherapyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof matchReturnedImmunotherapy>>,
+  TError,
+  MatchReturnedImmunotherapyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getMatchReturnedImmunotherapyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof matchReturnedImmunotherapy>>,
+    MatchReturnedImmunotherapyMutationVariables
+  > = (props) => {
+    const { data, params } = props ?? {};
+
+    return matchReturnedImmunotherapy(data, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MatchReturnedImmunotherapyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof matchReturnedImmunotherapy>>
+>;
+
+export type MatchReturnedImmunotherapyMutationBody =
+  BodyType<ImmFinishedMatchInput>;
+
+export type MatchReturnedImmunotherapyMutationError = ErrorType<ErrorEnvelope>;
+
+export type MatchReturnedImmunotherapyMutationVariables = {
+  data: BodyType<ImmFinishedMatchInput>;
+  params?: MatchReturnedImmunotherapyParams;
+};
+
+export const useMatchReturnedImmunotherapy = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof matchReturnedImmunotherapy>>,
+    TError,
+    MatchReturnedImmunotherapyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof matchReturnedImmunotherapy>>,
+  TError,
+  MatchReturnedImmunotherapyMutationVariables,
+  TContext
+> => {
+  return useMutation(getMatchReturnedImmunotherapyMutationOptions(options));
+};
+
+export const getFlushNearExpiryInventoryUrl = () => {
+  return `/api/v1/admin/inventory/expiry/early-flush`;
+};
+
+export const flushNearExpiryInventory = async (
+  disposalCreate: DisposalCreate,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<InventoryExpiryRow> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return customFetch<InventoryExpiryRow>(getFlushNearExpiryInventoryUrl(), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(disposalCreate),
+  });
+};
+
+export const getFlushNearExpiryInventoryMutationKey = () =>
+  ["flushNearExpiryInventory"] as const;
+
+export const getFlushNearExpiryInventoryMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof flushNearExpiryInventory>>,
+    TError,
+    FlushNearExpiryInventoryMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof flushNearExpiryInventory>>,
+  TError,
+  FlushNearExpiryInventoryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getFlushNearExpiryInventoryMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof flushNearExpiryInventory>>,
+    FlushNearExpiryInventoryMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return flushNearExpiryInventory(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type FlushNearExpiryInventoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof flushNearExpiryInventory>>
+>;
+
+export type FlushNearExpiryInventoryMutationBody = BodyType<DisposalCreate>;
+
+export type FlushNearExpiryInventoryMutationError = ErrorType<ErrorEnvelope>;
+
+export type FlushNearExpiryInventoryMutationVariables = {
+  data: BodyType<DisposalCreate>;
+};
+
+export const useFlushNearExpiryInventory = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof flushNearExpiryInventory>>,
+    TError,
+    FlushNearExpiryInventoryMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof flushNearExpiryInventory>>,
+  TError,
+  FlushNearExpiryInventoryMutationVariables,
+  TContext
+> => {
+  return useMutation(getFlushNearExpiryInventoryMutationOptions(options));
+};
+
+export const getReviewNearExpiryFlushUrl = () => {
+  return `/api/v1/admin/inventory/expiry/early-flush/review`;
+};
+
+export const reviewNearExpiryFlush = async (
+  disposalInput: DisposalInput,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<ExpiryDisposalReview> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return customFetch<ExpiryDisposalReview>(getReviewNearExpiryFlushUrl(), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(disposalInput),
+  });
+};
+
+export const getReviewNearExpiryFlushMutationKey = () =>
+  ["reviewNearExpiryFlush"] as const;
+
+export const getReviewNearExpiryFlushMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewNearExpiryFlush>>,
+    TError,
+    ReviewNearExpiryFlushMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviewNearExpiryFlush>>,
+  TError,
+  ReviewNearExpiryFlushMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReviewNearExpiryFlushMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviewNearExpiryFlush>>,
+    ReviewNearExpiryFlushMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return reviewNearExpiryFlush(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviewNearExpiryFlushMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reviewNearExpiryFlush>>
+>;
+
+export type ReviewNearExpiryFlushMutationBody = BodyType<DisposalInput>;
+
+export type ReviewNearExpiryFlushMutationError = ErrorType<ErrorEnvelope>;
+
+export type ReviewNearExpiryFlushMutationVariables = {
+  data: BodyType<DisposalInput>;
+};
+
+export const useReviewNearExpiryFlush = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewNearExpiryFlush>>,
+    TError,
+    ReviewNearExpiryFlushMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reviewNearExpiryFlush>>,
+  TError,
+  ReviewNearExpiryFlushMutationVariables,
+  TContext
+> => {
+  return useMutation(getReviewNearExpiryFlushMutationOptions(options));
+};
+
+export const getListFinishedInventoryUrl = (
+  params?: ListFinishedInventoryParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/inventory/expiry/finished?${stringifiedParams}`
+    : `/api/v1/admin/inventory/expiry/finished`;
+};
+
+export const listFinishedInventory = async (
+  params?: ListFinishedInventoryParams,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<FinishedPage> => {
+  return customFetch<FinishedPage>(getListFinishedInventoryUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListFinishedInventoryQueryKey = (
+  params?: ListFinishedInventoryParams,
+) => {
+  return [
+    `/api/v1/admin/inventory/expiry/finished`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListFinishedInventoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof listFinishedInventory>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  params?: ListFinishedInventoryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listFinishedInventory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListFinishedInventoryQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listFinishedInventory>>
+  > = ({ signal }) =>
+    listFinishedInventory(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listFinishedInventory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListFinishedInventoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listFinishedInventory>>
+>;
+
+export type ListFinishedInventoryQueryError = ErrorType<ErrorEnvelope>;
+
+export function useListFinishedInventory<
+  TData = Awaited<ReturnType<typeof listFinishedInventory>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  params?: ListFinishedInventoryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listFinishedInventory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListFinishedInventoryQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCommitFinishedDisposalUrl = () => {
+  return `/api/v1/admin/inventory/expiry/finished/disposals`;
+};
+
+export const commitFinishedDisposal = async (
+  finishedCommit: FinishedCommit,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<CommitFinishedDisposal200> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return customFetch<CommitFinishedDisposal200>(
+    getCommitFinishedDisposalUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getHeaders(options?.headers),
+      },
+      body: JSON.stringify(finishedCommit),
+    },
+  );
+};
+
+export const getCommitFinishedDisposalMutationKey = () =>
+  ["commitFinishedDisposal"] as const;
+
+export const getCommitFinishedDisposalMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof commitFinishedDisposal>>,
+    TError,
+    CommitFinishedDisposalMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof commitFinishedDisposal>>,
+  TError,
+  CommitFinishedDisposalMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCommitFinishedDisposalMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof commitFinishedDisposal>>,
+    CommitFinishedDisposalMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return commitFinishedDisposal(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CommitFinishedDisposalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof commitFinishedDisposal>>
+>;
+
+export type CommitFinishedDisposalMutationBody = BodyType<FinishedCommit>;
+
+export type CommitFinishedDisposalMutationError = ErrorType<ErrorEnvelope>;
+
+export type CommitFinishedDisposalMutationVariables = {
+  data: BodyType<FinishedCommit>;
+};
+
+export const useCommitFinishedDisposal = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof commitFinishedDisposal>>,
+    TError,
+    CommitFinishedDisposalMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof commitFinishedDisposal>>,
+  TError,
+  CommitFinishedDisposalMutationVariables,
+  TContext
+> => {
+  return useMutation(getCommitFinishedDisposalMutationOptions(options));
+};
+
+export const getReviewFinishedDisposalUrl = () => {
+  return `/api/v1/admin/inventory/expiry/finished/review`;
+};
+
+export const reviewFinishedDisposal = async (
+  finishedAction: FinishedAction,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<FinishedReview> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return customFetch<FinishedReview>(getReviewFinishedDisposalUrl(), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(finishedAction),
+  });
+};
+
+export const getReviewFinishedDisposalMutationKey = () =>
+  ["reviewFinishedDisposal"] as const;
+
+export const getReviewFinishedDisposalMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewFinishedDisposal>>,
+    TError,
+    ReviewFinishedDisposalMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviewFinishedDisposal>>,
+  TError,
+  ReviewFinishedDisposalMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReviewFinishedDisposalMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviewFinishedDisposal>>,
+    ReviewFinishedDisposalMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return reviewFinishedDisposal(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviewFinishedDisposalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reviewFinishedDisposal>>
+>;
+
+export type ReviewFinishedDisposalMutationBody = BodyType<FinishedAction>;
+
+export type ReviewFinishedDisposalMutationError = ErrorType<ErrorEnvelope>;
+
+export type ReviewFinishedDisposalMutationVariables = {
+  data: BodyType<FinishedAction>;
+};
+
+export const useReviewFinishedDisposal = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewFinishedDisposal>>,
+    TError,
+    ReviewFinishedDisposalMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reviewFinishedDisposal>>,
+  TError,
+  ReviewFinishedDisposalMutationVariables,
+  TContext
+> => {
+  return useMutation(getReviewFinishedDisposalMutationOptions(options));
+};
+
+export const getGetFinishedInventoryUrl = (identity: string) => {
+  return `/api/v1/admin/inventory/expiry/finished/${identity}`;
+};
+
+export const getFinishedInventory = async (
+  identity: string,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<GetFinishedInventory200> => {
+  return customFetch<GetFinishedInventory200>(
+    getGetFinishedInventoryUrl(identity),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetFinishedInventoryQueryKey = (identity: string) => {
+  return [`/api/v1/admin/inventory/expiry/finished/${identity}`] as const;
+};
+
+export const getGetFinishedInventoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFinishedInventory>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  identity: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getFinishedInventory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetFinishedInventoryQueryKey(identity);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getFinishedInventory>>
+  > = ({ signal }) =>
+    getFinishedInventory(identity, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: identity !== null && identity !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFinishedInventory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetFinishedInventoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFinishedInventory>>
+>;
+
+export type GetFinishedInventoryQueryError = ErrorType<ErrorEnvelope>;
+
+export function useGetFinishedInventory<
+  TData = Awaited<ReturnType<typeof getFinishedInventory>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  identity: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getFinishedInventory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetFinishedInventoryQueryOptions(identity, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

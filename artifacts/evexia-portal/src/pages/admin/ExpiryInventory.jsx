@@ -5,6 +5,7 @@ import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import FinishedDisposalAction from '../../components/admin/FinishedDisposalAction.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
@@ -12,7 +13,7 @@ import { isSuperAdminIdentity } from '../../auth/capabilities.js';
 import InHouseAccessDenied from './InHouseAccessDenied.jsx';
 import {
   EXPIRY_LIMIT, EXPIRY_PENDING_EVENT, expiryRequestOutcome, forgetExpiry, inr, isZeroCost, journaledExpiry, listExpiry,
-  newKey, pendingExpiry, provenanceLabel, reconcileExpiryRead, reviewDisposal, saveDisposal, saveExpiryCost, validProvenance, validUnitCost,
+  newKey, pendingExpiry, provenanceLabel, reconcileExpiryRead, reviewDisposal, saveDisposal, reviewEarlyFlush, saveEarlyFlush, saveExpiryCost, validProvenance, validUnitCost,
 } from '../../services/serverInventory.js';
 import '../../mr.css';
 import '../../inventoryServer.css';
@@ -31,6 +32,7 @@ const GROUPS = [
   { value: 'all', label: 'All expiring' },
   { value: 'today', label: 'Today (unusable)' },
   { value: 'next15', label: 'Tomorrow to day 15' },
+  { value: 'six_months', label: 'Through six calendar months (warning)' },
 ];
 
 export default function ExpiryInventory({ kind }) {
@@ -54,13 +56,19 @@ function usePendingExpiry() {
 
 const facts = (row) => [
   ['Product', row.productName], ['Category', row.category || 'Uncategorised'], ['Batch', row.batchNo || 'No batch'],
-  ['Source', row.sourceKind === 'reserve' ? 'In-house reserve' : 'Stock lot'], ['Location', row.locationName || 'No location'],
+  ['Source', row.sourceKind === 'finished' ? 'Finished product' : row.sourceKind === 'reserve' ? 'In-house reserve' : 'Stock lot'], ['Location', row.locationName || 'No location'],
 ];
 
 function ExpiryWorkspace({ kind }) {
   const { date, timestamp } = useAdminDateFormatters();
-  const [tab, setTab] = useState(kind === 'expiring' ? 'soon' : 'expired');
+  const [tab, setTab] = useState(kind === 'expiring' ? 'soon' : new URLSearchParams(window.location.search).get('view') === 'history' ? 'history' : 'disposal');
   const view = kind === 'expiring' ? 'soon' : tab;
+  const [productType, setProductType] = useState(() => {
+    if (kind === 'expiring' || kind === 'expired') return 'allergens';
+    const value = new URLSearchParams(window.location.search).get('product_type');
+    return ['allergens', 'finished'].includes(value) ? value : 'all';
+  });
+  const [returnState] = useState(() => window.history.state);
   const [group, setGroup] = useState('all');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -79,7 +87,7 @@ function ExpiryWorkspace({ kind }) {
   const load = useCallback(async ({ reconcile = false, signal } = {}) => {
     const id = ++seq.current;
     setLoading(true); setLoadError(''); setData(null);
-    const params = { view, group: view === 'soon' ? group : undefined, query, offset, limit: EXPIRY_LIMIT };
+    const params = { view, product_type: productType, group: view === 'soon' ? group : undefined, query, offset, limit: EXPIRY_LIMIT };
     try {
       const next = await (reconcile ? reconcileExpiryRead(params, signal) : listExpiry(params, signal));
       if (id !== seq.current || signal?.aborted) return;
@@ -88,18 +96,18 @@ function ExpiryWorkspace({ kind }) {
       if (id !== seq.current || signal?.aborted) return;
       setData(null); setLoadError(e.message || 'Expiry records could not be loaded.'); setLoading(false);
     }
-  }, [view, group, query, offset]);
+  }, [view, productType, group, query, offset]);
   useEffect(() => { const c = new AbortController(); load({ signal: c.signal }); return () => { c.abort(); seq.current++; }; }, [load]);
 
   const filtered = data?.filtered ?? 0;
   const items = data?.items || [];
   const s = data?.summary;
-  const hasFilters = Boolean(search || (view === 'soon' && group !== 'all'));
+  const hasFilters = Boolean(search || (view === 'soon' && group !== 'all') || (view !== 'soon' && productType !== 'all'));
   const actionable = (r) => r.status === 'expired' || r.status === 'today';
   const actionsOff = pending.blocked || loading || Boolean(loadError);
 
   const baseCols = [
-    { key: 'p', label: 'Product', render: (r) => <><strong className="admin-table__name">{r.productName}</strong><span className="stock-sub">{r.category || 'Uncategorised'} · {r.sourceKind === 'reserve' ? 'In-house reserve' : 'Stock lot'}</span></> },
+    { key: 'p', label: 'Product', render: (r) => <><strong className="admin-table__name">{r.productName}</strong><span className="stock-sub">{r.category || 'Uncategorised'} · {r.sourceKind === 'finished' ? 'Finished IT bottle' : r.sourceKind === 'reserve' ? 'In-house reserve' : 'Stock lot'}</span>{r.costState && <span className="stock-sub">Cost evidence: {r.costState}</span>}</> },
     { key: 'b', label: 'Batch', render: (r) => <span className="inv-mono">{r.batchNo || 'No batch'}</span> },
     { key: 'l', label: 'Location', render: (r) => r.locationName || 'No location' },
     { key: 'e', label: 'Expiry', render: (r) => <><span className="expiry-date">{r.expiryDate ? date(r.expiryDate) : 'Unknown'}</span><span className={`expiry-tag expiry-tag--${r.status}`}>{STATUS_LABEL[r.status] || r.status}</span></> },
@@ -108,8 +116,9 @@ function ExpiryWorkspace({ kind }) {
     { key: 'v', label: 'Value', render: (r) => r.expiredValue == null ? <span className="expiry-uncosted">Not valued</span> : <strong className="inv-mono">{inr(r.expiredValue)}</strong> },
   ];
   const actionCol = { key: 'a', label: 'Actions', render: (r) => <div className="stock-row-actions">
-    {r.unitCost == null && <button type="button" className="admin-button admin-button--secondary stock-view" disabled={actionsOff} onClick={() => { setNotice(''); setCost(r); }} data-testid={`button-cost-${r.batchId}`}><IndianRupee size={14} /> Enter cost</button>}
-    {actionable(r) && <button type="button" className="admin-button admin-button--secondary stock-view expiry-dispose" disabled={actionsOff} onClick={() => { setNotice(''); setDispose(r); }} data-testid={`button-dispose-${r.batchId}`}><Trash2 size={14} /> Dispose</button>}
+    {r.unitCost == null && r.sourceKind !== 'finished' && <button type="button" className="admin-button admin-button--secondary stock-view" disabled={actionsOff} onClick={() => { setNotice(''); setCost(r); }} data-testid={`button-cost-${r.batchId}`}><IndianRupee size={14} /> Enter cost</button>}
+    {(actionable(r) || (view === 'disposal' && r.sourceKind !== 'finished')) && <button type="button" className="admin-button admin-button--secondary stock-view expiry-dispose" disabled={actionsOff} onClick={() => { setNotice(''); setDispose(r); }} data-testid={`button-dispose-${r.batchId}`}><Trash2 size={14} /> {actionable(r) ? 'Dispose' : 'Flush near-expiry stock'}</button>}
+    {!actionable(r) && <span className="stock-sub">Warning only — still usable until expiry or explicit flush.</span>}
   </div> };
   const historyCols = [
     { key: 'at', label: 'Disposed', render: (r) => <><span className="expiry-date">{timestamp(r.at)}</span><span className="stock-sub">by {r.actor || 'Unknown actor'}</span></> },
@@ -134,13 +143,14 @@ function ExpiryWorkspace({ kind }) {
   }
   const done = (msg) => { setDispose(null); setCost(null); setNotice(msg); load({ reconcile: true }); };
 
-  const title = kind === 'expiring' ? 'Expiring soon' : 'Expired and disposal';
+  const title = kind === 'expiring' ? 'Expiring soon' : 'Disposal';
   return <AdminLayout title={title}><div className="stock-page expiry-page">
     <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Expiry</p><h1>{title}</h1>
-      <p className="admin-page-head__description">{kind === 'expiring' ? 'Batches expiring today are already unusable and listed apart from those expiring tomorrow through day 15.' : 'Expired batches awaiting disposal, and a read-only record of every disposal.'}</p></div>
+      <p className="admin-page-head__description">{kind === 'expiring' ? 'The existing 15-day view and daily email are unchanged. The optional six-calendar-month window is a warning, not quarantine.' : 'One shared destination for allergen batches and finished IT bottles. Near-expiry allergens remain usable until an explicit reviewed flush. Finished bottles must be pushed here before physical disposal.'}</p></div>
       <div className="stock-actions">
-        <Link href={`${BASE}/stock-status`} className="admin-button admin-button--secondary" data-testid="link-expiry-stock-status"><ArrowLeft size={15} /> Stock status</Link>
-        <Link href={`${BASE}/${kind === 'expiring' ? 'expired' : 'expiring'}`} className="admin-button admin-button--secondary" data-testid="link-expiry-switch">{kind === 'expiring' ? <><AlertTriangle size={15} /> Expired</> : <><History size={15} /> Expiring soon</>}</Link>
+        <Link href={`${BASE}/stock-status`} state={returnState} className="admin-button admin-button--secondary" data-testid="link-expiry-stock-status"><ArrowLeft size={15} /> Stock status</Link>
+        <Link href={`${BASE}/${kind === 'expiring' ? 'disposal?product_type=allergens' : 'expiring'}`} state={returnState} className="admin-button admin-button--secondary" data-testid="link-expiry-switch">{kind === 'expiring' ? <><AlertTriangle size={15} /> Disposal</> : <><History size={15} /> Expiring soon</>}</Link>
+        {kind !== 'expiring' && <Link href={`${BASE}/finished-floor`} className="admin-button admin-button--secondary">Finished Floor</Link>}
       </div></div>
 
     {pending.error && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-expiry-storage">{pending.error}</div>}
@@ -160,8 +170,8 @@ function ExpiryWorkspace({ kind }) {
     </section>
 
     <section className="admin-panel stock-panel">
-      {kind === 'expired' && <div className="expiry-tabs" role="tablist" aria-label="Expired views">
-        {[['expired', 'Awaiting disposal'], ['history', 'Disposal history']].map(([v, l]) => <button key={v} type="button" role="tab" aria-selected={tab === v} className={`expiry-tab${tab === v ? ' is-active' : ''}`} onClick={() => { setTab(v); setOffset(0); setNotice(''); }} data-testid={`tab-expiry-${v}`}>{l}</button>)}
+      {kind !== 'expiring' && <div className="expiry-tabs" role="tablist" aria-label="Disposal views">
+        {[['disposal', 'Pending disposal / near expiry'], ['history', 'Disposal history']].map(([v, l]) => <button key={v} type="button" role="tab" aria-selected={tab === v} className={`expiry-tab${tab === v ? ' is-active' : ''}`} onClick={() => { setTab(v); setOffset(0); setNotice(''); }} data-testid={`tab-expiry-${v}`}>{l}</button>)}
       </div>}
       <div className="stock-toolbar"><div className="master-filter-toolbar">
         <div className="stock-search-group">
@@ -171,8 +181,10 @@ function ExpiryWorkspace({ kind }) {
           {view === 'soon' && <div className="admin-filter"><label htmlFor="expiry-group" className="sr-only">Window</label>
             <select id="expiry-group" className="admin-select" value={group} onChange={(e) => { setGroup(e.target.value); setOffset(0); }} data-testid="select-expiry-group">
               {GROUPS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select></div>}
+          {view !== 'soon' && <label className="admin-filter">Product type<select className="admin-select" value={productType} onChange={(e) => { setProductType(e.target.value); setOffset(0); }}>
+            <option value="all">All</option><option value="allergens">Allergens</option><option value="finished">Finished products</option></select></label>}
         </div>
-        <MasterFilterReset disabled={!hasFilters} onClick={() => { setSearch(''); setQuery(''); setGroup('all'); setOffset(0); }} testId="button-reset-expiry-filters" />
+        <MasterFilterReset disabled={!hasFilters} onClick={() => { setSearch(''); setQuery(''); setGroup('all'); setProductType(view === 'soon' ? 'allergens' : 'all'); setOffset(0); }} testId="button-reset-expiry-filters" />
       </div></div>
 
       <details className="expiry-rules"><summary><ShieldCheck size={15} aria-hidden="true" /> How costs and expiry are treated</summary><ul>
@@ -197,7 +209,8 @@ function ExpiryWorkspace({ kind }) {
           <button type="button" className="admin-button admin-button--secondary" disabled={loading || offset + EXPIRY_LIMIT >= filtered} onClick={() => setOffset(offset + EXPIRY_LIMIT)} aria-label="Next page" data-testid="button-expiry-next"><ChevronRight size={15} /></button></div>
       </div>}
     </section>
-    {dispose && <DisposeDialog row={dispose} date={date} blocked={pending.blocked} onClose={() => setDispose(null)} onDone={() => done('Disposal recorded. It now appears in Disposal history.')} onUncertain={() => { setDispose(null); pending.read(); }} />}
+    {dispose && (dispose.sourceKind === 'finished' ? <FinishedDisposalAction row={dispose} operation="flush" blocked={pending.blocked} onClose={() => setDispose(null)} onDone={() => done('Physical disposal recorded in the shared history.')} onUncertain={() => { setDispose(null); pending.read(); }} />
+      : <DisposeDialog row={dispose} date={date} blocked={pending.blocked} onClose={() => setDispose(null)} onDone={() => done('Disposal recorded. It now appears in Disposal history.')} onUncertain={() => { setDispose(null); pending.read(); }} />)}
     {cost && <CostDialog row={cost} blocked={pending.blocked} onClose={() => setCost(null)} onDone={() => done('Cost recorded for this batch.')} onUncertain={() => { setCost(null); pending.read(); }} />}
   </div></AdminLayout>;
 }
@@ -210,6 +223,7 @@ function Facts({ row, date }) {
 }
 
 function DisposeDialog({ row, date, blocked, onClose, onDone, onUncertain }) {
+  const early = row.status !== 'expired' && row.status !== 'today';
   const confirm = usePlatformConfirm();
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState({});
@@ -227,13 +241,13 @@ function DisposeDialog({ row, date, blocked, onClose, onDone, onUncertain }) {
     setBusy(true);
     const body = { sourceKind: row.sourceKind, batchId: row.batchId, locationId: row.locationId ?? null, quantity: row.quantity, reason: reason.trim() };
     try {
-      const reviewed = await reviewDisposal(body);
+      const reviewed = await (early ? reviewEarlyFlush(body) : reviewDisposal(body));
       const b = reviewed.batch;
-      const ok = await confirm(`Dispose ${b.quantity ?? body.quantity} ${b.unit || row.unit} of ${b.productName}, batch ${b.batchNo || 'No batch'}, at ${b.locationName || 'No location'}. Unit cost: ${b.unitCost == null ? 'Cost unavailable (counted as uncosted)' : `${inr(b.unitCost)}`}. Value: ${b.expiredValue == null ? 'Not valued' : inr(b.expiredValue)}. Reason: ${b.reason || body.reason}. This is permanent and appears in disposal history.`,
+      const ok = await confirm(`${early ? 'EARLY FLUSH: this stock has not expired and remains usable. Explicitly remove it now. ' : ''}Dispose ${b.quantity ?? body.quantity} ${b.unit || row.unit} of ${b.productName}, batch ${b.batchNo || 'No batch'}, at ${b.locationName || 'No location'}. Unit cost: ${b.unitCost == null ? 'Cost unavailable (counted as uncosted)' : `${inr(b.unitCost)}`}. Value: ${b.expiredValue == null ? 'Not valued' : inr(b.expiredValue)}. Reason: ${b.reason || body.reason}. This is permanent and appears in disposal history.`,
         { title: 'Confirm disposal', actionLabel: 'Dispose stock', destructive: true });
       if (!ok) { setBusy(false); return; }
       const key = keyRef.current || (keyRef.current = newKey());
-      await journaledExpiry(key, 'disposal', () => saveDisposal({ ...body, reviewToken: reviewed.reviewToken, idempotencyKey: key }));
+      await journaledExpiry(key, 'disposal', () => (early ? saveEarlyFlush : saveDisposal)({ ...body, reviewToken: reviewed.reviewToken, idempotencyKey: key }));
       keyRef.current = null;
       onDone();
     } catch (cause) {
@@ -243,7 +257,7 @@ function DisposeDialog({ row, date, blocked, onClose, onDone, onUncertain }) {
       setMessage(`${cause.message || 'Nothing was disposed.'} Your entry is preserved.`);
     }
   }
-  return <Dialog eyebrow="Inventory / Expiry" title="Dispose expired stock" description="The server reviews the batch before you confirm. Nothing is disposed until you confirm." onClose={busy ? () => {} : onClose} dismissDisabled={busy}
+  return <Dialog eyebrow="Inventory / Disposal" title={early ? 'Flush usable near-expiry stock' : 'Dispose expired stock'} description="The server reviews the exact batch/location quantity, cost and reason before you confirm. Nothing is removed until you confirm." onClose={busy ? () => {} : onClose} dismissDisabled={busy}
     footer={<><button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={onClose} data-testid="button-cancel-dispose">Cancel</button>
       <button type="submit" form="expiry-dispose-form" className="admin-button admin-button--danger" disabled={busy || blocked} data-testid="button-review-dispose">{busy ? 'Working...' : 'Review disposal'}</button></>}>
     {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}

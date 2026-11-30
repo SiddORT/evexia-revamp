@@ -141,27 +141,43 @@ def summary(pending, history):
         scope="All search-matching expired batches and immutable disposal records, never page subtotals; incomplete loss where cost is unavailable.")
 
 
-def listing(db, actor, view="expired", group="all", query="", offset=0, limit=25):
+def listing(db, actor, view="expired", group="all", query="", offset=0, limit=25, product_type="all"):
     def work(_, crypto):
         day = today()
         term = query.strip().casefold()
         rows = [r for r in current_rows(db, crypto, day) if matches(r, term)]
+        from app.services.finished_inventory import disposal_rows
+        from app.services.immunotherapy_consumption import cutoff_date
+        cutoff = cutoff_date(day).isoformat()
+        # Digest still calls current_rows directly and retains its 15-day policy.
+        finished = [r for r in disposal_rows(db, crypto) if matches(r, term)] if view != "soon" and product_type != "allergens" else []
+        finished_loss = [r for r in disposal_rows(db, crypto, include_available=True) if matches(r, term)] if view != "soon" and product_type != "allergens" else []
+        if product_type == "finished":
+            rows = []
         history = [crypto.open(r.id, "expiry_disposal", r.payload_ciphertext) for r in inv.bounded(
             db, select(ExpiryDisposal).order_by(ExpiryDisposal.created_at.desc(), ExpiryDisposal.id))]
         history = [r for r in history if matches(r, term)]
+        history = [r for r in history if product_type == "all" or
+                   (r["sourceKind"] == "finished") == (product_type == "finished")]
+        if view == "soon":
+            history = [r for r in history if r["sourceKind"] != "finished"]
         pending = [r for r in rows if r["status"] in ("today", "expired")]
-        selected = history if view == "history" else pending if view == "expired" else [
-            r for r in rows if r["status"] in ("today", "next15") and (group == "all" or r["status"] == group)]
+        selected = history if view == "history" else (
+            [r for r in rows if r["expiryDate"] and r["expiryDate"] <= cutoff] + finished
+            if view == "disposal" else pending + finished if view == "expired" else [
+                r for r in rows if (r["expiryDate"] and day.isoformat() <= r["expiryDate"] <= cutoff
+                                   if group == "six_months" else
+                                   r["status"] in ("today", "next15") and (group == "all" or r["status"] == group))])
         digest = db.get(ExpiryDigest, day)
         return dict(items=selected[offset:offset + limit], filtered=len(selected), offset=offset, limit=limit,
-            summary={**summary(pending, history),
+            summary={**summary(pending + finished_loss, history),
                 "unknownExpiryBatches": len({(r["sourceKind"], r["batchId"]) for r in rows if r["status"] == "unknown"})},
             digest=dict(day=day.isoformat(), status=digest.status, category=digest.category) if digest else None,
             asOf=utcnow().isoformat())
     return transaction(db, actor, work)
 
 
-def review(db, crypto, body):
+def review(db, crypto, body, *, early=False):
     row, meta = batch(db, crypto, body.sourceKind, body.batchId)
     if body.sourceKind == "lot":
         balance = inv.balance_at(db, row.id, body.locationId)
@@ -174,16 +190,23 @@ def review(db, crypto, body):
     if not selected or selected != amount:
         raise inv.PRError("Remaining quantity changed. Refresh and review the exact batch/location again.", 409, "expiry_quantity_changed")
     data = projection(db, crypto, body.sourceKind, row, meta, body.locationId, amount, today())
-    if data["status"] not in ("today", "expired"):
+    if early:
+        from app.services.immunotherapy_consumption import cutoff_date
+        if data["status"] not in ("next15", "future") or data["expiryDate"] > cutoff_date(today()).isoformat():
+            raise inv.PRError("Early flush is restricted to usable known-expiry stock within six calendar months. Refresh before acting.",
+                              409, "expiry_not_near")
+    elif data["status"] not in ("today", "expired"):
         raise inv.PRError("Only stock with a known expiry date on or before today can be disposed.", 409, "expiry_not_expired")
     if len(body.reason.strip()) < 3:
         raise inv.PRError("Record a disposal reason.", 422, "expiry_reason")
     data["reason"] = body.reason.strip()
+    data["businessDate"] = today().isoformat()
+    data["disposalMode"] = "early_flush" if early else "expired"
     return dict(batch=data, reviewToken=crypto.digests(["expiry-disposal-review", data])[crypto.active])
 
 
-def preview(db, actor, body):
-    return transaction(db, actor, lambda _, crypto: review(db, crypto, body))
+def preview(db, actor, body, *, early=False):
+    return transaction(db, actor, lambda _, crypto: review(db, crypto, body, early=early))
 
 
 def retry(db, crypto, actor, key, command):
@@ -215,19 +238,19 @@ def supply_cost(db, actor, body):
     return transaction(db, actor, work)
 
 
-def dispose(db, actor, body):
+def dispose(db, actor, body, *, early=False):
     def work(current, crypto):
-        found, result, hashes = retry(db, crypto, current, body.idempotencyKey, ["disposal", body.model_dump(mode="json")])
+        found, result, hashes = retry(db, crypto, current, body.idempotencyKey, ["early_flush" if early else "disposal", body.model_dump(mode="json")])
         if found:
             return result
-        checked = review(db, crypto, body)
+        checked = review(db, crypto, body, early=early)
         if checked["reviewToken"] != body.reviewToken:
             raise inv.PRError("Expiry, quantity or cost changed. Review the batch again.", 409, "expiry_review_stale")
         identity, now = uuid.uuid4(), utcnow()
         data = dict(**checked["batch"], id=str(identity), at=now.isoformat(),
             actor=label(db, current.user.id), actorId=str(current.user.id), appendOnly=True)
         event = AuditEvent(actor_id=current.user.id, session_id=current.session_id,
-            action="expired_stock_disposed", resource_type="expiry_disposal", resource_id=identity,
+            action="near_expiry_stock_flushed" if early else "expired_stock_disposed", resource_type="expiry_disposal", resource_id=identity,
             outcome="success", request_id=db.info.get("request_id"), created_at=now)
         db.add(event)
         db.flush()
@@ -241,6 +264,8 @@ def dispose(db, actor, body):
         else:
             db.add(InHousePosting(reserve_id=body.batchId, disposal_id=identity, movement_id=None,
                 location_id=body.locationId, delta=-amount, before=amount, after=Decimal(0)))
+        if today().isoformat() != data["businessDate"]:
+            raise inv.PRError("Kolkata date changed; review disposal again. Nothing committed.", 409, "expiry_review_stale")
         remember(db, crypto, current, body.idempotencyKey, hashes, data)
         return data
     return transaction(db, actor, work)

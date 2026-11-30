@@ -21,7 +21,7 @@ class BatchCost(Base):
 class ExpiryDisposal(Base):
     __tablename__ = "inventory_expiry_disposals"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
-    source_kind: Mapped[str] = mapped_column(String(7))
+    source_kind: Mapped[str] = mapped_column(String(8))
     batch_id: Mapped[uuid.UUID] = mapped_column(index=True)
     actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("audit_events.id"), unique=True)

@@ -230,6 +230,9 @@ def mutate(db, actor, kind, identity, body, operation):
                 trackingId=body.tracking_id, expectedDeliveryDate=body.expected_delivery_date.isoformat(),
                 actualDeliveryDate=body.actual_delivery_date.isoformat() if body.actual_delivery_date else None,
                 shippedAt=now.isoformat(), shippedBy=str(current.user.id))
+            if kind == "IT":
+                from app.services.finished_inventory import prepare_shipment
+                prepare_shipment(db, current, row, snapshot)
             row.status = "Shipped"
         elif operation in {"delivery", "return"}:
             if old_status != "Shipped":
@@ -241,6 +244,9 @@ def mutate(db, actor, kind, identity, body, operation):
                 shipping["deliveryRecordedAt"] = now.isoformat()
                 shipping["deliveryRecordedBy"] = str(current.user.id)
             else:
+                if kind == "IT":
+                    from app.services.finished_inventory import register_return
+                    register_return(db, current, row, snapshot)
                 shipping["returnedAt"] = now.isoformat()
                 shipping["returnedBy"] = str(current.user.id)
                 row.status = "Returned"

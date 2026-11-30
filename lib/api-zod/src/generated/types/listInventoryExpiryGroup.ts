@@ -6,11 +6,12 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type ListInventoryExpiryGroup =
-  (typeof ListInventoryExpiryGroup)[keyof typeof ListInventoryExpiryGroup];
+export type ListInventoryExpiryGroup = typeof ListInventoryExpiryGroup[keyof typeof ListInventoryExpiryGroup];
+
 
 export const ListInventoryExpiryGroup = {
-  all: "all",
-  today: "today",
-  next15: "next15",
+  all: 'all',
+  today: 'today',
+  next15: 'next15',
+  six_months: 'six_months',
 } as const;

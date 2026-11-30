@@ -78,7 +78,7 @@ class InventoryExpiryRow(BaseModel):
     def display_business_values(cls, value):
         from app.schemas.quantities import display_quantity
         return None if value is None else display_quantity(value)
-    sourceKind: Literal["lot", "reserve"]
+    sourceKind: Literal["lot", "reserve", "finished"]
     batchId: uuid.UUID
     locationId: uuid.UUID | None
     locationName: str
@@ -92,7 +92,7 @@ class InventoryExpiryRow(BaseModel):
     unitCost: str | None
     expiredValue: str | None
     costProvenance: str | None
-    costTargetKind: Literal["lot", "reserve"]
+    costTargetKind: Literal["lot", "reserve", "finished"]
     costTargetId: uuid.UUID
     costTargetUnit: str
     costSnapshot: ExpiryCostEvidence | None
@@ -102,6 +102,10 @@ class InventoryExpiryRow(BaseModel):
     at: str | None = None
     reason: str | None = None
     appendOnly: bool | None = None
+    finishedVersion: int | None = None
+    costState: str | None = None
+    businessDate: str | None = None
+    disposalMode: str | None = None
 
 
 class ExpiryQuantityGroup(BaseModel):

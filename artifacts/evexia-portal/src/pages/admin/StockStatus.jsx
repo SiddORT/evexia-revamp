@@ -163,7 +163,7 @@ export default function StockStatus() {
           </div>
           <div className="stock-toolbar-actions">
             {isSuperAdmin() && <><Link href="/admin/inventory/expiring" className="admin-button admin-button--secondary" data-testid="link-expiring-stock"><CalendarClock size={15} /> Expiring soon</Link>
-            <Link href="/admin/inventory/expired" className="admin-button admin-button--secondary" data-testid="link-expired-stock"><AlertTriangle size={15} /> Expired and disposal</Link></>}
+            <Link href="/admin/inventory/disposal?product_type=allergens" state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-expired-stock"><AlertTriangle size={15} /> Disposal</Link></>}
             {can.protected && <Link href={`${STOCK_STATUS_PATH}/consumption`} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
             <button type="button" className="admin-button admin-button--secondary" onClick={exportCsv} disabled={!can.export || disabled} data-testid="button-export-stock"><FileDown size={15} /> Export</button>
             <button type="button" className="admin-button" onClick={openReport} disabled={!can.export || disabled} data-testid="button-inventory-report"><FileText size={15} /> Inventory Report</button>

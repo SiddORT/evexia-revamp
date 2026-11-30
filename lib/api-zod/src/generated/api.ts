@@ -7,67 +7,6 @@
  */
 import * as zod from "zod";
 
-export const approveImmunotherapyOrderBodyBatchReviewTokenOneRegExp =
-  new RegExp("^[0-9a-f]{64}$");
-
-export const ReviewImmunotherapyBatchesParams = zod.object({
-  record_id: zod.coerce.string().uuid(),
-});
-
-export const ReviewImmunotherapyBatchesQueryParams = zod.object({
-  expected_version: zod.coerce.number().int().min(1),
-});
-
-export const ReviewImmunotherapyBatchesResponse = zod.object({
-  allocations: zod.array(
-    zod.object({
-      batchNo: zod.union([zod.string(), zod.null()]),
-      expiryDate: zod.coerce.date(),
-      fallback: zod.boolean(),
-      locationId: zod.string().uuid(),
-      locationName: zod.string(),
-      lotId: zod.string().uuid(),
-      materialId: zod.string().uuid(),
-      name: zod.string(),
-      quantityMl: zod.string(),
-    }),
-  ),
-  businessDate: zod.coerce.date(),
-  cutoffDate: zod.coerce.date(),
-  materials: zod.array(
-    zod.object({
-      fallbackMl: zod.string(),
-      materialId: zod.string().uuid(),
-      name: zod.string(),
-      quantityMl: zod.string(),
-      shortageMl: zod.string(),
-    }),
-  ),
-  message: zod.string(),
-  orderId: zod.string().uuid(),
-  policy: zod.literal("it_longer_life_six_calendar_months_v1"),
-  shortages: zod.array(
-    zod.object({
-      materialId: zod.string().uuid(),
-      message: zod.string(),
-      name: zod.string(),
-      quantityMl: zod.string(),
-    }),
-  ),
-  state: zod.enum(["ready", "insufficient", "not_applicable"]),
-  timezone: zod.literal("Asia/Kolkata"),
-  token: zod.string(),
-  version: zod.number().int(),
-  warnings: zod.array(
-    zod.object({
-      fallbackMl: zod.string(),
-      materialId: zod.string().uuid(),
-      message: zod.string(),
-      name: zod.string(),
-    }),
-  ),
-});
-
 export const listSalesTargetsResponseItemsItemHasHistoryDefault = false;
 export const createSalesTargetResponseHasHistoryDefault = false;
 export const getSalesTargetResponseHasHistoryDefault = false;
@@ -3251,6 +3190,830 @@ export const getPatientAssignmentHistoryQueryLimitMax = 100;
 export const getPatientAssignmentHistoryQueryOffsetDefault = 0;
 export const getPatientAssignmentHistoryQueryOffsetMin = 0;
 export const getPatientAssignmentHistoryQueryOffsetMax = 1000000;
+export const createImmunotherapyOrderBodyFinishedSelectionsItemGroupIndexMin = 0;
+export const createImmunotherapyOrderBodyFinishedSelectionsItemGroupIndexMax = 999;
+export const createImmunotherapyOrderBodyFinishedSelectionsMax = 1000;
+export const previewImmunotherapyEligibilityBodyValuesOneFinishedSelectionsItemGroupIndexMin = 0;
+export const previewImmunotherapyEligibilityBodyValuesOneFinishedSelectionsItemGroupIndexMax = 999;
+export const previewImmunotherapyEligibilityBodyValuesOneFinishedSelectionsMax = 1000;
+export const commitImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemGroupIndexMin = 0;
+export const commitImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemGroupIndexMax = 999;
+export const commitImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsMax = 1000;
+export const reviewImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemGroupIndexMin = 0;
+export const reviewImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemGroupIndexMax = 999;
+export const reviewImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsMax = 1000;
+export const editImmunotherapyOrderBodyFinishedSelectionsItemGroupIndexMin = 0;
+export const editImmunotherapyOrderBodyFinishedSelectionsItemGroupIndexMax = 999;
+export const editImmunotherapyOrderBodyFinishedSelectionsMax = 1000;
+export const matchReturnedImmunotherapyQueryOffsetDefault = 0;
+export const matchReturnedImmunotherapyQueryOffsetMin = 0;
+export const matchReturnedImmunotherapyQueryOffsetMax = 2000;
+export const matchReturnedImmunotherapyQueryLimitDefault = 10;
+export const matchReturnedImmunotherapyQueryLimitMax = 25;
+export const matchReturnedImmunotherapyBodyValuesAttachmentIdsMax = 10;
+export const matchReturnedImmunotherapyBodyValuesFinishedSelectionsItemGroupIndexMin = 0;
+export const matchReturnedImmunotherapyBodyValuesFinishedSelectionsItemGroupIndexMax = 999;
+export const matchReturnedImmunotherapyBodyValuesFinishedSelectionsMax = 1000;
+export const matchReturnedImmunotherapyBodyValuesGroupsItemIdMax = 100;
+export const matchReturnedImmunotherapyBodyValuesGroupsItemItemsMax = 100;
+export const matchReturnedImmunotherapyBodyValuesGroupsMax = 1000;
+export const matchReturnedImmunotherapyBodyValuesPoNumberOneMax = 100;
+export const matchReturnedImmunotherapyBodyValuesRefreshQuoteDefault = false;
+export const matchReturnedImmunotherapyBodyValuesRemarksMax = 4000;
+export const matchReturnedImmunotherapyResponseGroupsItemLimitDefault = 10;
+export const matchReturnedImmunotherapyResponseGroupsItemOffsetDefault = 0;
+export const flushNearExpiryInventoryBodyQuantityMax = 14;
+export const flushNearExpiryInventoryBodyReasonMin = 3;
+export const flushNearExpiryInventoryBodyReasonMax = 1000;
+export const reviewNearExpiryFlushBodyQuantityMax = 14;
+export const reviewNearExpiryFlushBodyReasonMin = 3;
+export const reviewNearExpiryFlushBodyReasonMax = 1000;
+export const listFinishedInventoryQueryOffsetDefault = 0;
+export const listFinishedInventoryQueryOffsetMin = 0;
+export const listFinishedInventoryQueryOffsetMax = 1000000;
+export const listFinishedInventoryQueryLimitDefault = 25;
+export const listFinishedInventoryQueryLimitMax = 100;
+export const commitFinishedDisposalBodyReasonMin = 3;
+export const commitFinishedDisposalBodyReasonMax = 1000;
+export const reviewFinishedDisposalBodyReasonMin = 3;
+export const reviewFinishedDisposalBodyReasonMax = 1000;
+export const approveImmunotherapyOrderBodyBatchReviewTokenOneRegExp =
+  new RegExp("^[0-9a-f]{64}$");
+export const listAllergensResponseItemsItemHsnCodeOneRegExp = new RegExp(
+  "^[0-9]{1,16}$",
+);
+export const createAllergenBodyHsnCodeOneRegExp = new RegExp("^[0-9]{1,16}$");
+export const createAllergenResponseHsnCodeOneRegExp = new RegExp(
+  "^[0-9]{1,16}$",
+);
+export const commitAllergenImportQueryDigestRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const setupDilutionMaterialBodyHsnCodeOneRegExp = new RegExp(
+  "^[0-9]{1,16}$",
+);
+export const setupDilutionMaterialResponseHsnCodeOneRegExp = new RegExp(
+  "^[0-9]{1,16}$",
+);
+export const getAllergenResponseHsnCodeOneRegExp = new RegExp("^[0-9]{1,16}$");
+export const deleteAllergenResponseHsnCodeOneRegExp = new RegExp(
+  "^[0-9]{1,16}$",
+);
+export const editAllergenBodyHsnCodeOneRegExp = new RegExp("^[0-9]{1,16}$");
+export const editAllergenResponseHsnCodeOneRegExp = new RegExp("^[0-9]{1,16}$");
+export const setAllergenStatusResponseHsnCodeOneRegExp = new RegExp(
+  "^[0-9]{1,16}$",
+);
+export const deleteCommunicationConfigurationBodyReplacementIdOneRegExp =
+  new RegExp("^[0-9a-f-]{36}$");
+export const commitCourierImportQueryDigestRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const commitDesignationImportQueryDigestRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const listDoctorDirectoryResponseOneItemsItemOrderDiscountRegExp =
+  new RegExp("^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$");
+export const listDoctorDirectoryResponseOneItemsItemPaymentLimitRegExp =
+  new RegExp(
+    "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
+  );
+export const listDoctorDirectoryResponseTwoItemsItemOrderDiscountRegExp =
+  new RegExp("^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$");
+export const listDoctorDirectoryResponseTwoItemsItemPaymentLimitRegExp =
+  new RegExp("^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$");
+export const createDoctorDirectoryResponseOneOrderDiscountRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+);
+export const createDoctorDirectoryResponseOnePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
+);
+export const createDoctorDirectoryResponseTwoOrderDiscountRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+);
+export const createDoctorDirectoryResponseTwoPaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+);
+export const bulkDoctorDirectoryResponseOrderDiscountRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+);
+export const bulkDoctorDirectoryResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
+);
+export const commitDoctorImportQueryDigestRegExp = new RegExp("^[0-9a-f]{64}$");
+export const getDoctorDirectoryResponseOneOrderDiscountRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+);
+export const getDoctorDirectoryResponseOnePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
+);
+export const getDoctorDirectoryResponseTwoOrderDiscountRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+);
+export const getDoctorDirectoryResponseTwoPaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+);
+export const setDoctorContactRequirementResponseOrderDiscountRegExp =
+  new RegExp("^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$");
+export const setDoctorContactRequirementResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
+);
+export const deleteDoctorDirectoryResponseOrderDiscountRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+);
+export const deleteDoctorDirectoryResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
+);
+export const editDoctorDirectoryResponseOrderDiscountRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+);
+export const editDoctorDirectoryResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
+);
+export const setDoctorDirectoryStatusResponseOrderDiscountRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+);
+export const setDoctorDirectoryStatusResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
+);
+export const saveGSTSettingsBodyRateOneRegExp = new RegExp(
+  "^(?:(?:0|[1-9][0-9]?)(?:\\.[0-9]{1,2})?|100(?:\\.0{1,2})?)$",
+);
+export const commitHeadquarterImportQueryDigestRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const getImmunotherapyExtractSettingsResponseLegacyRowsOneItemDilutionOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const getImmunotherapyExtractSettingsResponseLegacyRowsOneItemExtractOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const getImmunotherapyExtractSettingsResponseRowsItemDilutionOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const getImmunotherapyExtractSettingsResponseRowsItemExtractOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const saveImmunotherapyExtractSettingsBodyRowsItemDilutionOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const saveImmunotherapyExtractSettingsBodyRowsItemExtractOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const saveImmunotherapyExtractSettingsResponseLegacyRowsOneItemDilutionOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const saveImmunotherapyExtractSettingsResponseLegacyRowsOneItemExtractOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const saveImmunotherapyExtractSettingsResponseRowsItemDilutionOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const saveImmunotherapyExtractSettingsResponseRowsItemExtractOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const createImmunotherapyOrderBodyGroupsItemItemsItemDilutionOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const createImmunotherapyOrderBodyGroupsItemItemsItemExtractOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const createImmunotherapyOrderBodyGroupsItemItemsItemRateOneRegExp =
+  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
+export const createImmunotherapyOrderBodyGroupsItemItemsItemResultRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const createImmunotherapyOrderBodyGroupsItemItemsItemSuborderIdOneRegExp =
+  new RegExp("^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$");
+export const createImmunotherapyOrderBodyGroupsItemMrpOneRegExp = new RegExp(
+  "^\\d{1,10}(?:\\.\\d{1,2})?$",
+);
+export const createImmunotherapyOrderBodyHistamineRegExp = new RegExp(
+  "^\\d{1,6}(?:\\.\\d{1,2})?$",
+);
+export const createImmunotherapyOrderBodyQuoteTokenOneRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const createImmunotherapyOrderBodySalineRegExp = new RegExp(
+  "^\\d{1,6}(?:\\.\\d{1,2})?$",
+);
+export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemItemsItemDilutionOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemItemsItemExtractOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemItemsItemRateOneRegExp =
+  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
+export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemItemsItemResultRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemItemsItemSuborderIdOneRegExp =
+  new RegExp("^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$");
+export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemMrpOneRegExp =
+  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
+export const previewImmunotherapyEligibilityBodyValuesOneHistamineRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const previewImmunotherapyEligibilityBodyValuesOneQuoteTokenOneRegExp =
+  new RegExp("^[0-9a-f]{64}$");
+export const previewImmunotherapyEligibilityBodyValuesOneSalineRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemDilutionOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemExtractOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemRateOneRegExp =
+  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
+export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemResultRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemSuborderIdOneRegExp =
+  new RegExp("^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$");
+export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemMrpOneRegExp =
+  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
+export const commitImmunotherapyImportBodyEntriesItemValuesHistamineRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const commitImmunotherapyImportBodyEntriesItemValuesSalineRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemDilutionOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemExtractOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemRateOneRegExp =
+  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
+export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemResultRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemSuborderIdOneRegExp =
+  new RegExp("^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$");
+export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemMrpOneRegExp =
+  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
+export const reviewImmunotherapyImportBodyEntriesItemValuesHistamineRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const reviewImmunotherapyImportBodyEntriesItemValuesSalineRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const editImmunotherapyOrderBodyGroupsItemItemsItemDilutionOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const editImmunotherapyOrderBodyGroupsItemItemsItemExtractOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const editImmunotherapyOrderBodyGroupsItemItemsItemRateOneRegExp =
+  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
+export const editImmunotherapyOrderBodyGroupsItemItemsItemResultRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const editImmunotherapyOrderBodyGroupsItemItemsItemSuborderIdOneRegExp =
+  new RegExp("^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$");
+export const editImmunotherapyOrderBodyGroupsItemMrpOneRegExp = new RegExp(
+  "^\\d{1,10}(?:\\.\\d{1,2})?$",
+);
+export const editImmunotherapyOrderBodyHistamineRegExp = new RegExp(
+  "^\\d{1,6}(?:\\.\\d{1,2})?$",
+);
+export const editImmunotherapyOrderBodyQuoteTokenOneRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const editImmunotherapyOrderBodySalineRegExp = new RegExp(
+  "^\\d{1,6}(?:\\.\\d{1,2})?$",
+);
+export const listInHouseStockResponseItemsItemActualUnitCostOneRegExp =
+  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
+export const createInHouseStockBodyActualUnitCostOneRegExp = new RegExp(
+  "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$",
+);
+export const createInHouseStockBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const createInHouseStockResponseActualUnitCostOneRegExp = new RegExp(
+  "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$",
+);
+export const exportInHouseStockResponseItemsItemActualUnitCostOneRegExp =
+  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
+export const previewInHouseStockBodyActualUnitCostOneRegExp = new RegExp(
+  "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$",
+);
+export const previewInHouseStockResponseRecordActualUnitCostOneRegExp =
+  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
+export const reconcileInHouseStockResponseResultOneActualUnitCostOneRegExp =
+  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
+export const getInHouseStockResponseActualUnitCostOneRegExp = new RegExp(
+  "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$",
+);
+export const reconcileInventoryAdjustmentResponseAdjustmentOneQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const createInventoryAdjustmentBodyQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const createInventoryAdjustmentBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const createInventoryAdjustmentResponseQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const previewInventoryAdjustmentBodyQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const previewInventoryAdjustmentResponseAdjustmentQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const getInventoryAdjustmentResponseQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const recordActualBatchCostBodyUnitCostRegExp = new RegExp(
+  "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$",
+);
+export const disposeExpiredInventoryBodyQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const disposeExpiredInventoryBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const reviewExpiryDisposalBodyQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const createInventoryMovementBodyLinesItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const createInventoryMovementBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const previewInventoryMovementBodyLinesItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const commitLanguageImportQueryDigestRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const getLowStockSettingsResponseLocalTimeRegExp = new RegExp(
+  "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+);
+export const saveLowStockSettingsBodyLocalTimeRegExp = new RegExp(
+  "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+);
+export const saveLowStockSettingsResponseSavedLocalTimeRegExp = new RegExp(
+  "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+);
+export const reconcileLowStockSettingsResponseSavedLocalTimeRegExp = new RegExp(
+  "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+);
+export const listMRDirectoryResponseItemsItemPaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const listMRDirectoryResponseItemsItemPincodeRegExp = new RegExp(
+  "^[1-9][0-9]{5}$",
+);
+export const listMRDirectoryResponseItemsItemUserIdRegExp = new RegExp(
+  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
+);
+export const createMRDirectoryBodyPaymentLimitTwoRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const createMRDirectoryBodyPincodeRegExp = new RegExp("^[1-9][0-9]{5}$");
+export const createMRDirectoryResponseRecordPaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const createMRDirectoryResponseRecordPincodeRegExp = new RegExp(
+  "^[1-9][0-9]{5}$",
+);
+export const createMRDirectoryResponseRecordUserIdRegExp = new RegExp(
+  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
+);
+export const resolveMRAccountPathUsernameRegExp = new RegExp(
+  "^[a-z][a-z0-9._-]{2,31}$",
+);
+export const resolveMRAccountResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const resolveMRAccountResponsePincodeRegExp = new RegExp(
+  "^[1-9][0-9]{5}$",
+);
+export const resolveMRAccountResponseUserIdRegExp = new RegExp(
+  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
+);
+export const resolveCreatedMRResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const resolveCreatedMRResponsePincodeRegExp = new RegExp(
+  "^[1-9][0-9]{5}$",
+);
+export const resolveCreatedMRResponseUserIdRegExp = new RegExp(
+  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
+);
+export const commitMRImportQueryDigestRegExp = new RegExp("^[0-9a-f]{64}$");
+export const getMRDirectoryResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const getMRDirectoryResponsePincodeRegExp = new RegExp(
+  "^[1-9][0-9]{5}$",
+);
+export const getMRDirectoryResponseUserIdRegExp = new RegExp(
+  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
+);
+export const setMRContactRequirementResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const setMRContactRequirementResponsePincodeRegExp = new RegExp(
+  "^[1-9][0-9]{5}$",
+);
+export const setMRContactRequirementResponseUserIdRegExp = new RegExp(
+  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
+);
+export const deleteMRDirectoryResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const deleteMRDirectoryResponsePincodeRegExp = new RegExp(
+  "^[1-9][0-9]{5}$",
+);
+export const deleteMRDirectoryResponseUserIdRegExp = new RegExp(
+  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
+);
+export const editMRDirectoryBodyPaymentLimitTwoRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const editMRDirectoryBodyPincodeRegExp = new RegExp("^[1-9][0-9]{5}$");
+export const editMRDirectoryBodyUserIdRegExp = new RegExp(
+  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
+);
+export const editMRDirectoryResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const editMRDirectoryResponsePincodeRegExp = new RegExp(
+  "^[1-9][0-9]{5}$",
+);
+export const editMRDirectoryResponseUserIdRegExp = new RegExp(
+  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
+);
+export const resetMRPasswordResponseRecordPaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const resetMRPasswordResponseRecordPincodeRegExp = new RegExp(
+  "^[1-9][0-9]{5}$",
+);
+export const resetMRPasswordResponseRecordUserIdRegExp = new RegExp(
+  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
+);
+export const setMRDirectoryStatusResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
+);
+export const setMRDirectoryStatusResponsePincodeRegExp = new RegExp(
+  "^[1-9][0-9]{5}$",
+);
+export const setMRDirectoryStatusResponseUserIdRegExp = new RegExp(
+  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
+);
+export const commitOpeningBalanceImportQueryDigestRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const listOpeningStockResponseItemsItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const createOpeningStockBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const createOpeningStockBodyRowsItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const createOpeningStockResponseRecordsItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const reviewOpeningStockImportResponseCommandOneRowsItemQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const reviewOpeningStockImportResponseRowsItemValuesOneQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const previewOpeningStockBodyRowsItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const previewOpeningStockResponseRowsItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const reconcileOpeningStockRequestResponseResultOneRecordsItemQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const getOpeningStockResponseQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const commitPatientImportQueryDigestRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const commitProductCategoryImportQueryDigestRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const listStockProductsResponseItemsItemMembersItemQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const createStockProductBodyMembersItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const createStockProductResponseMembersItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const assembleStockProductBodyAllocationsItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const assembleStockProductBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const assembleStockProductResponseMembersItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const previewProductAssemblyBodyAllocationsItemQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const previewProductAssemblyResponseAssemblyMembersItemQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const getProductAssemblyResponseMembersItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const commitStockProductImportQueryDigestRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const reconcileStockProductRequestResponseResultOneMembersItemQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const reconcileStockProductRequestResponseResultTwoMembersItemQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const deleteStockProductResponseMembersItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const getStockProductResponseMembersItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const editStockProductBodyMembersItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const editStockProductResponseMembersItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const getStockProductActivityResponseItemsItemAfterMembersItemQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const getStockProductActivityResponseItemsItemBeforeOneMembersItemQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const getStockProductAssembliesResponseItemsItemMembersItemQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const setStockProductStatusResponseMembersItemQuantityRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const createPurchaseOrderBodyLinesItemGstOneRegExp = new RegExp(
+  "^[0-9]+(?:\\.[0-9]{1,6})?$",
+);
+export const createPurchaseOrderBodyLinesItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const createPurchaseOrderBodyLinesItemUnitPriceOneRegExp = new RegExp(
+  "^[0-9]+(?:\\.[0-9]{1,6})?$",
+);
+export const createPurchaseOrderBodyPlaceOfSupplyCodeOneRegExp = new RegExp(
+  "^\\d{2}$",
+);
+export const createPurchaseOrderBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const previewPurchaseOrderBodyLinesItemGstOneRegExp = new RegExp(
+  "^[0-9]+(?:\\.[0-9]{1,6})?$",
+);
+export const previewPurchaseOrderBodyLinesItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const previewPurchaseOrderBodyLinesItemUnitPriceOneRegExp = new RegExp(
+  "^[0-9]+(?:\\.[0-9]{1,6})?$",
+);
+export const previewPurchaseOrderBodyPlaceOfSupplyCodeOneRegExp = new RegExp(
+  "^\\d{2}$",
+);
+export const editPurchaseOrderBodyLinesItemGstOneRegExp = new RegExp(
+  "^[0-9]+(?:\\.[0-9]{1,6})?$",
+);
+export const editPurchaseOrderBodyLinesItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const editPurchaseOrderBodyLinesItemUnitPriceOneRegExp = new RegExp(
+  "^[0-9]+(?:\\.[0-9]{1,6})?$",
+);
+export const editPurchaseOrderBodyPlaceOfSupplyCodeOneRegExp = new RegExp(
+  "^\\d{2}$",
+);
+export const editPurchaseOrderBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const previewPurchaseOrderEditBodyLinesItemGstOneRegExp = new RegExp(
+  "^[0-9]+(?:\\.[0-9]{1,6})?$",
+);
+export const previewPurchaseOrderEditBodyLinesItemQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const previewPurchaseOrderEditBodyLinesItemUnitPriceOneRegExp =
+  new RegExp("^[0-9]+(?:\\.[0-9]{1,6})?$");
+export const previewPurchaseOrderEditBodyPlaceOfSupplyCodeOneRegExp =
+  new RegExp("^\\d{2}$");
+export const createPurchaseReceivedBodyLinesItemAcceptedQtyRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const createPurchaseReceivedBodyLinesItemActualUnitCostOneRegExp =
+  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
+export const createPurchaseReceivedBodyLinesItemReceivedQtyRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const createPurchaseReceivedBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const getPRBatchSettingsResponsePrefixRegExp = new RegExp(
+  "^[A-Za-z0-9._-]*$",
+);
+export const savePRBatchSettingsBodyPrefixRegExp = new RegExp(
+  "^[A-Za-z0-9._-]*$",
+);
+export const savePRBatchSettingsResponsePrefixRegExp = new RegExp(
+  "^[A-Za-z0-9._-]*$",
+);
+export const previewPurchaseReceivedBodyLinesItemAcceptedQtyRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const previewPurchaseReceivedBodyLinesItemActualUnitCostOneRegExp =
+  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
+export const previewPurchaseReceivedBodyLinesItemReceivedQtyRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const editPurchaseReceivedBodyLinesItemAcceptedQtyRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const editPurchaseReceivedBodyLinesItemActualUnitCostOneRegExp =
+  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
+export const editPurchaseReceivedBodyLinesItemReceivedQtyRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const editPurchaseReceivedBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const previewPurchaseReceivedEditBodyLinesItemAcceptedQtyRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const previewPurchaseReceivedEditBodyLinesItemActualUnitCostOneRegExp =
+  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
+export const previewPurchaseReceivedEditBodyLinesItemReceivedQtyRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
+export const commitSalesTargetImportQueryDigestRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const recordSettlementBodyEntriesItemAmountRegExp = new RegExp(
+  "^(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,2})?$",
+);
+export const recordSettlementBodyEntriesItemExpectedPaidRegExp = new RegExp(
+  "^(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,2})?$",
+);
+export const listStaffQueryRoleOneRegExp = new RegExp("^[^\\x00-\\x1f\\x7f]+$");
+export const listStaffBusinessRoleChoicesResponseItemsItemNameRegExp =
+  new RegExp("^[^\\x00-\\x1f\\x7f]+$");
+export const searchStaffDirectoryBodyRoleOneRegExp = new RegExp(
+  "^[^\\x00-\\x1f\\x7f]+$",
+);
+export const editStaffBodyEmployeeCodeRegExp = new RegExp(
+  "^[^\\x00-\\x1f\\x7f-\\x9f]+$",
+);
+export const commitLocationImportQueryDigestRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const commitVendorImportQueryDigestRegExp = new RegExp("^[0-9a-f]{64}$");
+export const commitZoneImportQueryDigestRegExp = new RegExp("^[0-9a-f]{64}$");
+export const lookupAllergenHsnQueryCodeOneRegExp = new RegExp("^[0-9]{1,16}$");
+export const lookupAllergenHsnResponseItemsItemCodeRegExp = new RegExp(
+  "^[0-9]{1,16}$",
+);
+export const listHsnMappingsResponseItemsItemCodeRegExp = new RegExp(
+  "^[0-9]{1,16}$",
+);
+export const createHsnMappingBodyCodeRegExp = new RegExp("^[0-9]{1,16}$");
+export const createHsnMappingResponseCodeRegExp = new RegExp("^[0-9]{1,16}$");
+export const editHsnMappingBodyCodeRegExp = new RegExp("^[0-9]{1,16}$");
+export const editHsnMappingResponseCodeRegExp = new RegExp("^[0-9]{1,16}$");
+export const statusHsnMappingResponseCodeRegExp = new RegExp("^[0-9]{1,16}$");
+export const generateCombinationPricingRowsResponseItemsItemLatestOneTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+export const getCombinationPricingHistoryResponseItemsItemTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+export const saveCombinationPricingBatchBodyCopyRateOneRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$",
+);
+export const saveCombinationPricingBatchBodyEditsItemTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+export const saveCombinationPricingBatchBodyEligibilityVersionRegExp =
+  new RegExp("^[a-f0-9]{64}$");
+export const saveCombinationPricingBatchBodyScopeVersionRegExp = new RegExp(
+  "^[a-f0-9]{64}$",
+);
+export const saveCombinationPricingBatchResponseSavedItemTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+export const listSavedCombinationRulesResponseItemsItemLatestTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+export const getSavedCombinationRuleResponseLatestTotalMrpRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$",
+);
+export const changeCombinationRuleStatusResponseRuleLatestTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+export const listDoctorMRMappingResponseItemsItemOrderDiscountRegExp =
+  new RegExp("^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$");
+export const listDoctorMRMappingResponseItemsItemPaymentLimitRegExp =
+  new RegExp(
+    "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
+  );
+export const correctDoctorAreaResponseOrderDiscountRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
+);
+export const correctDoctorAreaResponsePaymentLimitRegExp = new RegExp(
+  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
+);
+export const createSettlementCreditNoteBodyAmountRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$",
+);
+export const createSettlementCreditNoteBodyInvoiceReferenceRegExp = new RegExp(
+  "^[0-9]{2,4}-[0-9]{2}/[0-9]{1,20}$",
+);
+export const generateBulkCombinationPricingRowsResponseItemsItemLatestOneTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+export const saveBulkCombinationPricingBatchBodyCopyRateRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$",
+);
+export const saveBulkCombinationPricingBatchBodyEditsItemTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+export const saveBulkCombinationPricingBatchBodyEligibilityVersionRegExp =
+  new RegExp("^[a-f0-9]{64}$");
+export const saveBulkCombinationPricingBatchBodyScopeVersionRegExp = new RegExp(
+  "^[a-f0-9]{64}$",
+);
+export const saveBulkCombinationPricingBatchResponseSavedItemTotalMrpRegExp =
+  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
+export const createImmunotherapyOrderBodyFinishedSelectionsItemRecipeTokenRegExp =
+  new RegExp("^[0-9a-f]{64}$");
+export const previewImmunotherapyEligibilityBodyValuesOneFinishedSelectionsItemRecipeTokenRegExp =
+  new RegExp("^[0-9a-f]{64}$");
+export const commitImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemRecipeTokenRegExp =
+  new RegExp("^[0-9a-f]{64}$");
+export const reviewImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemRecipeTokenRegExp =
+  new RegExp("^[0-9a-f]{64}$");
+export const editImmunotherapyOrderBodyFinishedSelectionsItemRecipeTokenRegExp =
+  new RegExp("^[0-9a-f]{64}$");
+export const matchReturnedImmunotherapyBodyValuesFinishedSelectionsItemRecipeTokenRegExp =
+  new RegExp("^[0-9a-f]{64}$");
+export const matchReturnedImmunotherapyBodyValuesGroupsItemItemsItemDilutionOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const matchReturnedImmunotherapyBodyValuesGroupsItemItemsItemExtractOneRegExp =
+  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
+export const matchReturnedImmunotherapyBodyValuesGroupsItemItemsItemRateOneRegExp =
+  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
+export const matchReturnedImmunotherapyBodyValuesGroupsItemItemsItemResultRegExp =
+  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
+export const matchReturnedImmunotherapyBodyValuesGroupsItemItemsItemSuborderIdOneRegExp =
+  new RegExp("^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$");
+export const matchReturnedImmunotherapyBodyValuesGroupsItemMrpOneRegExp =
+  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
+export const matchReturnedImmunotherapyBodyValuesHistamineRegExp = new RegExp(
+  "^\\d{1,6}(?:\\.\\d{1,2})?$",
+);
+export const matchReturnedImmunotherapyBodyValuesSalineRegExp = new RegExp(
+  "^\\d{1,6}(?:\\.\\d{1,2})?$",
+);
+export const flushNearExpiryInventoryBodyQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const flushNearExpiryInventoryBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+export const reviewNearExpiryFlushBodyQuantityRegExp = new RegExp(
+  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
+);
+export const commitFinishedDisposalBodyReviewTokenRegExp = new RegExp(
+  "^[0-9a-f]{64}$",
+);
+
+export const ReviewImmunotherapyBatchesParams = zod.object({
+  record_id: zod.coerce.string().uuid(),
+});
+
+export const ReviewImmunotherapyBatchesQueryParams = zod.object({
+  expected_version: zod.coerce.number().int().min(1),
+});
+
+export const ReviewImmunotherapyBatchesResponse = zod.object({
+  allocations: zod.array(
+    zod.object({
+      batchNo: zod.union([zod.string(), zod.null()]),
+      expiryDate: zod.coerce.date(),
+      fallback: zod.boolean(),
+      locationId: zod.string().uuid(),
+      locationName: zod.string(),
+      lotId: zod.string().uuid(),
+      materialId: zod.string().uuid(),
+      name: zod.string(),
+      quantityMl: zod.string(),
+    }),
+  ),
+  businessDate: zod.coerce.date(),
+  cutoffDate: zod.coerce.date(),
+  finishedUses: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
+  materials: zod.array(
+    zod.object({
+      fallbackMl: zod.string(),
+      materialId: zod.string().uuid(),
+      name: zod.string(),
+      quantityMl: zod.string(),
+      shortageMl: zod.string(),
+    }),
+  ),
+  message: zod.string(),
+  orderId: zod.string().uuid(),
+  policy: zod.literal("it_longer_life_six_calendar_months_v1"),
+  shortages: zod.array(
+    zod.object({
+      materialId: zod.string().uuid(),
+      message: zod.string(),
+      name: zod.string(),
+      quantityMl: zod.string(),
+    }),
+  ),
+  state: zod.enum(["ready", "insufficient", "not_applicable"]),
+  timezone: zod.literal("Asia/Kolkata"),
+  token: zod.string(),
+  version: zod.number().int(),
+  warnings: zod.array(
+    zod.object({
+      fallbackMl: zod.string(),
+      materialId: zod.string().uuid(),
+      message: zod.string(),
+      name: zod.string(),
+    }),
+  ),
+});
 
 export const GetSalesTargetHistoryParams = zod.object({
   target_id: zod.coerce.string().uuid(),
@@ -3418,10 +4181,6 @@ export const ListAllergensQueryParams = zod.object({
     .default(listAllergensQueryOffsetDefault),
 });
 
-export const listAllergensResponseItemsItemHsnCodeOneRegExp = new RegExp(
-  "^[0-9]{1,16}$",
-);
-
 export const ListAllergensResponse = zod.object({
   filtered: zod.number().int(),
   items: zod.array(
@@ -3495,8 +4254,6 @@ export const ListAllergensResponse = zod.object({
  * @summary Create
  */
 
-export const createAllergenBodyHsnCodeOneRegExp = new RegExp("^[0-9]{1,16}$");
-
 export const CreateAllergenBody = zod.object({
   category_id: zod.string().uuid(),
   concentration: zod.string().min(1).max(createAllergenBodyConcentrationMax),
@@ -3534,10 +4291,6 @@ export const CreateAllergenBody = zod.object({
     ])
     .optional(),
 });
-
-export const createAllergenResponseHsnCodeOneRegExp = new RegExp(
-  "^[0-9]{1,16}$",
-);
 
 export const CreateAllergenResponse = zod.object({
   category_id: zod.string().uuid(),
@@ -3651,10 +4404,6 @@ export const ExportAllergensResponse = zod.unknown();
 /**
  * @summary Commit
  */
-
-export const commitAllergenImportQueryDigestRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
 
 export const CommitAllergenImportQueryParams = zod.object({
   filename: zod.coerce
@@ -3776,10 +4525,6 @@ export const DownloadAllergenSampleResponse = zod.unknown();
  * @summary Setup Dilution
  */
 
-export const setupDilutionMaterialBodyHsnCodeOneRegExp = new RegExp(
-  "^[0-9]{1,16}$",
-);
-
 export const SetupDilutionMaterialBody = zod.object({
   category_id: zod.string().uuid(),
   concentration: zod
@@ -3827,10 +4572,6 @@ export const SetupDilutionMaterialBody = zod.object({
     ])
     .optional(),
 });
-
-export const setupDilutionMaterialResponseHsnCodeOneRegExp = new RegExp(
-  "^[0-9]{1,16}$",
-);
 
 export const SetupDilutionMaterialResponse = zod.object({
   category_id: zod.string().uuid(),
@@ -3900,8 +4641,6 @@ export const GetAllergenParams = zod.object({
   allergen_id: zod.coerce.string().uuid(),
 });
 
-export const getAllergenResponseHsnCodeOneRegExp = new RegExp("^[0-9]{1,16}$");
-
 export const GetAllergenResponse = zod.object({
   category_id: zod.string().uuid(),
   category_name: zod.string(),
@@ -3968,10 +4707,6 @@ export const DeleteAllergenParams = zod.object({
 export const DeleteAllergenBody = zod.object({
   expected_version: zod.number().int().min(1),
 });
-
-export const deleteAllergenResponseHsnCodeOneRegExp = new RegExp(
-  "^[0-9]{1,16}$",
-);
 
 export const DeleteAllergenResponse = zod.object({
   category_id: zod.string().uuid(),
@@ -4041,8 +4776,6 @@ export const EditAllergenParams = zod.object({
   allergen_id: zod.coerce.string().uuid(),
 });
 
-export const editAllergenBodyHsnCodeOneRegExp = new RegExp("^[0-9]{1,16}$");
-
 export const EditAllergenBody = zod.object({
   category_id: zod.string().uuid(),
   concentration: zod.string().min(1).max(editAllergenBodyConcentrationMax),
@@ -4078,8 +4811,6 @@ export const EditAllergenBody = zod.object({
     .union([zod.string().max(editAllergenBodyThresholdLimitOneMax), zod.null()])
     .optional(),
 });
-
-export const editAllergenResponseHsnCodeOneRegExp = new RegExp("^[0-9]{1,16}$");
 
 export const EditAllergenResponse = zod.object({
   category_id: zod.string().uuid(),
@@ -4150,10 +4881,6 @@ export const SetAllergenStatusBody = zod.object({
   expected_version: zod.number().int().min(1),
   status: zod.enum(["active", "inactive"]),
 });
-
-export const setAllergenStatusResponseHsnCodeOneRegExp = new RegExp(
-  "^[0-9]{1,16}$",
-);
 
 export const SetAllergenStatusResponse = zod.object({
   category_id: zod.string().uuid(),
@@ -4336,9 +5063,6 @@ export const DeleteCommunicationConfigurationParams = zod.object({
   configuration_id: zod.coerce.string().uuid(),
 });
 
-export const deleteCommunicationConfigurationBodyReplacementIdOneRegExp =
-  new RegExp("^[0-9a-f-]{36}$");
-
 export const DeleteCommunicationConfigurationBody = zod.object({
   channelVersion: zod.number().int().min(1),
   replacementId: zod
@@ -4518,10 +5242,6 @@ export const ExportCourierPartnersResponse = zod.unknown();
 /**
  * @summary Commit
  */
-
-export const commitCourierImportQueryDigestRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
 
 export const CommitCourierImportQueryParams = zod.object({
   filename: zod.coerce.string().min(1).max(commitCourierImportQueryFilenameMax),
@@ -4760,10 +5480,6 @@ export const ExportDesignationsResponse = zod.unknown();
  * @summary Commit
  */
 
-export const commitDesignationImportQueryDigestRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
 export const CommitDesignationImportQueryParams = zod.object({
   filename: zod.coerce
     .string()
@@ -5000,23 +5716,15 @@ export const listDoctorDirectoryResponseOneItemsItemHqNameDefault = ``;
 export const listDoctorDirectoryResponseOneItemsItemInvoiceTypeDefault = `normal`;
 
 export const listDoctorDirectoryResponseOneItemsItemOrderDiscountDefault = `0.00`;
-export const listDoctorDirectoryResponseOneItemsItemOrderDiscountRegExp =
-  new RegExp("^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$");
+
 export const listDoctorDirectoryResponseOneItemsItemPaymentLimitDefault = `0.00`;
-export const listDoctorDirectoryResponseOneItemsItemPaymentLimitRegExp =
-  new RegExp(
-    "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
-  );
+
 export const listDoctorDirectoryResponseOneItemsItemPhoneDefault = ``;
 
 export const listDoctorDirectoryResponseOneItemsItemStatusDefault = `active`;
 
 export const listDoctorDirectoryResponseTwoItemsItemAreaNameDefault = ``;
 export const listDoctorDirectoryResponseTwoItemsItemHqNameDefault = ``;
-export const listDoctorDirectoryResponseTwoItemsItemOrderDiscountRegExp =
-  new RegExp("^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$");
-export const listDoctorDirectoryResponseTwoItemsItemPaymentLimitRegExp =
-  new RegExp("^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$");
 
 export const ListDoctorDirectoryResponse = zod.union([
   zod.object({
@@ -6148,24 +6856,14 @@ export const createDoctorDirectoryResponseOneHqNameDefault = ``;
 export const createDoctorDirectoryResponseOneInvoiceTypeDefault = `normal`;
 
 export const createDoctorDirectoryResponseOneOrderDiscountDefault = `0.00`;
-export const createDoctorDirectoryResponseOneOrderDiscountRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
-);
+
 export const createDoctorDirectoryResponseOnePaymentLimitDefault = `0.00`;
-export const createDoctorDirectoryResponseOnePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
-);
+
 export const createDoctorDirectoryResponseOnePhoneDefault = ``;
 
 export const createDoctorDirectoryResponseOneStatusDefault = `active`;
 export const createDoctorDirectoryResponseTwoAreaNameDefault = ``;
 export const createDoctorDirectoryResponseTwoHqNameDefault = ``;
-export const createDoctorDirectoryResponseTwoOrderDiscountRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-);
-export const createDoctorDirectoryResponseTwoPaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-);
 
 export const CreateDoctorDirectoryResponse = zod.union([
   zod.object({
@@ -6901,13 +7599,9 @@ export const bulkDoctorDirectoryResponseHqNameDefault = ``;
 export const bulkDoctorDirectoryResponseInvoiceTypeDefault = `normal`;
 
 export const bulkDoctorDirectoryResponseOrderDiscountDefault = `0.00`;
-export const bulkDoctorDirectoryResponseOrderDiscountRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
-);
+
 export const bulkDoctorDirectoryResponsePaymentLimitDefault = `0.00`;
-export const bulkDoctorDirectoryResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
-);
+
 export const bulkDoctorDirectoryResponsePhoneDefault = ``;
 
 export const bulkDoctorDirectoryResponseStatusDefault = `active`;
@@ -7318,8 +8012,6 @@ export const GetDoctorFilterChoicesResponse = zod.object({
  * @summary Commit
  */
 
-export const commitDoctorImportQueryDigestRegExp = new RegExp("^[0-9a-f]{64}$");
-
 export const CommitDoctorImportQueryParams = zod.object({
   filename: zod.coerce.string().min(1).max(commitDoctorImportQueryFilenameMax),
   digest: zod.coerce.string().regex(commitDoctorImportQueryDigestRegExp),
@@ -7495,24 +8187,14 @@ export const getDoctorDirectoryResponseOneHqNameDefault = ``;
 export const getDoctorDirectoryResponseOneInvoiceTypeDefault = `normal`;
 
 export const getDoctorDirectoryResponseOneOrderDiscountDefault = `0.00`;
-export const getDoctorDirectoryResponseOneOrderDiscountRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
-);
+
 export const getDoctorDirectoryResponseOnePaymentLimitDefault = `0.00`;
-export const getDoctorDirectoryResponseOnePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
-);
+
 export const getDoctorDirectoryResponseOnePhoneDefault = ``;
 
 export const getDoctorDirectoryResponseOneStatusDefault = `active`;
 export const getDoctorDirectoryResponseTwoAreaNameDefault = ``;
 export const getDoctorDirectoryResponseTwoHqNameDefault = ``;
-export const getDoctorDirectoryResponseTwoOrderDiscountRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-);
-export const getDoctorDirectoryResponseTwoPaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-);
 
 export const GetDoctorDirectoryResponse = zod.union([
   zod.object({
@@ -8231,12 +8913,9 @@ export const setDoctorContactRequirementResponseHqNameDefault = ``;
 export const setDoctorContactRequirementResponseInvoiceTypeDefault = `normal`;
 
 export const setDoctorContactRequirementResponseOrderDiscountDefault = `0.00`;
-export const setDoctorContactRequirementResponseOrderDiscountRegExp =
-  new RegExp("^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$");
+
 export const setDoctorContactRequirementResponsePaymentLimitDefault = `0.00`;
-export const setDoctorContactRequirementResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
-);
+
 export const setDoctorContactRequirementResponsePhoneDefault = ``;
 
 export const setDoctorContactRequirementResponseStatusDefault = `active`;
@@ -8626,13 +9305,9 @@ export const deleteDoctorDirectoryResponseHqNameDefault = ``;
 export const deleteDoctorDirectoryResponseInvoiceTypeDefault = `normal`;
 
 export const deleteDoctorDirectoryResponseOrderDiscountDefault = `0.00`;
-export const deleteDoctorDirectoryResponseOrderDiscountRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
-);
+
 export const deleteDoctorDirectoryResponsePaymentLimitDefault = `0.00`;
-export const deleteDoctorDirectoryResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
-);
+
 export const deleteDoctorDirectoryResponsePhoneDefault = ``;
 
 export const deleteDoctorDirectoryResponseStatusDefault = `active`;
@@ -9357,13 +10032,9 @@ export const editDoctorDirectoryResponseHqNameDefault = ``;
 export const editDoctorDirectoryResponseInvoiceTypeDefault = `normal`;
 
 export const editDoctorDirectoryResponseOrderDiscountDefault = `0.00`;
-export const editDoctorDirectoryResponseOrderDiscountRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
-);
+
 export const editDoctorDirectoryResponsePaymentLimitDefault = `0.00`;
-export const editDoctorDirectoryResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
-);
+
 export const editDoctorDirectoryResponsePhoneDefault = ``;
 
 export const editDoctorDirectoryResponseStatusDefault = `active`;
@@ -9789,13 +10460,9 @@ export const setDoctorDirectoryStatusResponseHqNameDefault = ``;
 export const setDoctorDirectoryStatusResponseInvoiceTypeDefault = `normal`;
 
 export const setDoctorDirectoryStatusResponseOrderDiscountDefault = `0.00`;
-export const setDoctorDirectoryStatusResponseOrderDiscountRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
-);
+
 export const setDoctorDirectoryStatusResponsePaymentLimitDefault = `0.00`;
-export const setDoctorDirectoryStatusResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
-);
+
 export const setDoctorDirectoryStatusResponsePhoneDefault = ``;
 
 export const setDoctorDirectoryStatusResponseStatusDefault = `active`;
@@ -10578,10 +11245,6 @@ export const GetGSTSettingsResponse = zod.object({
  * @summary Write
  */
 
-export const saveGSTSettingsBodyRateOneRegExp = new RegExp(
-  "^(?:(?:0|[1-9][0-9]?)(?:\\.[0-9]{1,2})?|100(?:\\.0{1,2})?)$",
-);
-
 export const SaveGSTSettingsBody = zod.object({
   action: zod.enum(["adopt_approved", "add"]),
   applicable_from: zod.union([zod.string(), zod.null()]).optional(),
@@ -10798,10 +11461,6 @@ export const ExportHeadquartersResponse = zod.unknown();
 /**
  * @summary Commit
  */
-
-export const commitHeadquarterImportQueryDigestRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
 
 export const CommitHeadquarterImportQueryParams = zod.object({
   filename: zod.coerce
@@ -11169,16 +11828,6 @@ export const GetImmunotherapyExtractSettingsQueryParams = zod.object({
   ]),
 });
 
-export const getImmunotherapyExtractSettingsResponseLegacyRowsOneItemDilutionOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const getImmunotherapyExtractSettingsResponseLegacyRowsOneItemExtractOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-
-export const getImmunotherapyExtractSettingsResponseRowsItemDilutionOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const getImmunotherapyExtractSettingsResponseRowsItemExtractOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-
 export const GetImmunotherapyExtractSettingsResponse = zod.object({
   categoryId: zod.string().uuid(),
   dosage: zod.enum([
@@ -11279,11 +11928,6 @@ export const SaveImmunotherapyExtractSettingsParams = zod.object({
   category_id: zod.coerce.string().uuid(),
 });
 
-export const saveImmunotherapyExtractSettingsBodyRowsItemDilutionOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const saveImmunotherapyExtractSettingsBodyRowsItemExtractOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-
 export const SaveImmunotherapyExtractSettingsBody = zod.object({
   dosage: zod.enum([
     "PD",
@@ -11341,16 +11985,6 @@ export const SaveImmunotherapyExtractSettingsBody = zod.object({
     .min(saveImmunotherapyExtractSettingsBodyRowsMin)
     .max(saveImmunotherapyExtractSettingsBodyRowsMax),
 });
-
-export const saveImmunotherapyExtractSettingsResponseLegacyRowsOneItemDilutionOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const saveImmunotherapyExtractSettingsResponseLegacyRowsOneItemExtractOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-
-export const saveImmunotherapyExtractSettingsResponseRowsItemDilutionOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const saveImmunotherapyExtractSettingsResponseRowsItemExtractOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
 
 export const SaveImmunotherapyExtractSettingsResponse = zod.object({
   categoryId: zod.string().uuid(),
@@ -11505,6 +12139,9 @@ export const ListImmunotherapyOrdersResponse = zod.object({
       doctor: zod.record(zod.string(), zod.unknown()),
       doctorId: zod.string().uuid(),
       dosage: zod.string(),
+      finishedSelections: zod
+        .array(zod.record(zod.string(), zod.unknown()))
+        .optional(),
       groups: zod.array(zod.record(zod.string(), zod.unknown())),
       histamine: zod.string(),
       historicalGroups: zod
@@ -11587,34 +12224,8 @@ export const ListImmunotherapyOrdersResponse = zod.object({
  * @summary Create
  */
 
-export const createImmunotherapyOrderBodyGroupsItemItemsItemDilutionOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const createImmunotherapyOrderBodyGroupsItemItemsItemExtractOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const createImmunotherapyOrderBodyGroupsItemItemsItemRateOneRegExp =
-  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
-export const createImmunotherapyOrderBodyGroupsItemItemsItemResultRegExp =
-  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
-export const createImmunotherapyOrderBodyGroupsItemItemsItemSuborderIdOneRegExp =
-  new RegExp("^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$");
-
-export const createImmunotherapyOrderBodyGroupsItemMrpOneRegExp = new RegExp(
-  "^\\d{1,10}(?:\\.\\d{1,2})?$",
-);
-
-export const createImmunotherapyOrderBodyHistamineRegExp = new RegExp(
-  "^\\d{1,6}(?:\\.\\d{1,2})?$",
-);
-
-export const createImmunotherapyOrderBodyQuoteTokenOneRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
 export const createImmunotherapyOrderBodyRemarksDefault = ``;
 
-export const createImmunotherapyOrderBodySalineRegExp = new RegExp(
-  "^\\d{1,6}(?:\\.\\d{1,2})?$",
-);
 export const createImmunotherapyOrderBodyStatusDefault = `Confirmed`;
 
 export const CreateImmunotherapyOrderBody = zod.object({
@@ -11638,6 +12249,24 @@ export const CreateImmunotherapyOrderBody = zod.object({
   ]),
   expected_version: zod
     .union([zod.number().int().min(1), zod.null()])
+    .optional(),
+  finishedSelections: zod
+    .array(
+      zod.object({
+        groupIndex: zod
+          .number()
+          .int()
+          .min(createImmunotherapyOrderBodyFinishedSelectionsItemGroupIndexMin)
+          .max(createImmunotherapyOrderBodyFinishedSelectionsItemGroupIndexMax),
+        recipeToken: zod
+          .string()
+          .regex(
+            createImmunotherapyOrderBodyFinishedSelectionsItemRecipeTokenRegExp,
+          ),
+        unitId: zod.string().uuid(),
+      }),
+    )
+    .max(createImmunotherapyOrderBodyFinishedSelectionsMax)
     .optional(),
   groups: zod
     .array(
@@ -11775,6 +12404,9 @@ export const CreateImmunotherapyOrderResponse = zod.object({
   doctor: zod.record(zod.string(), zod.unknown()),
   doctorId: zod.string().uuid(),
   dosage: zod.string(),
+  finishedSelections: zod
+    .array(zod.record(zod.string(), zod.unknown()))
+    .optional(),
   groups: zod.array(zod.record(zod.string(), zod.unknown())),
   histamine: zod.string(),
   historicalGroups: zod
@@ -11847,30 +12479,8 @@ export const CreateImmunotherapyOrderResponse = zod.object({
  * @summary Eligibility
  */
 
-export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemItemsItemDilutionOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemItemsItemExtractOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemItemsItemRateOneRegExp =
-  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
-export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemItemsItemResultRegExp =
-  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
-export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemItemsItemSuborderIdOneRegExp =
-  new RegExp("^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$");
-
-export const previewImmunotherapyEligibilityBodyValuesOneGroupsItemMrpOneRegExp =
-  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
-
-export const previewImmunotherapyEligibilityBodyValuesOneHistamineRegExp =
-  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
-
-export const previewImmunotherapyEligibilityBodyValuesOneQuoteTokenOneRegExp =
-  new RegExp("^[0-9a-f]{64}$");
-
 export const previewImmunotherapyEligibilityBodyValuesOneRemarksDefault = ``;
 
-export const previewImmunotherapyEligibilityBodyValuesOneSalineRegExp =
-  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
 export const previewImmunotherapyEligibilityBodyValuesOneStatusDefault = `Confirmed`;
 
 export const PreviewImmunotherapyEligibilityBody = zod.object({
@@ -11902,6 +12512,28 @@ export const PreviewImmunotherapyEligibilityBody = zod.object({
       ]),
       expected_version: zod
         .union([zod.number().int().min(1), zod.null()])
+        .optional(),
+      finishedSelections: zod
+        .array(
+          zod.object({
+            groupIndex: zod
+              .number()
+              .int()
+              .min(
+                previewImmunotherapyEligibilityBodyValuesOneFinishedSelectionsItemGroupIndexMin,
+              )
+              .max(
+                previewImmunotherapyEligibilityBodyValuesOneFinishedSelectionsItemGroupIndexMax,
+              ),
+            recipeToken: zod
+              .string()
+              .regex(
+                previewImmunotherapyEligibilityBodyValuesOneFinishedSelectionsItemRecipeTokenRegExp,
+              ),
+            unitId: zod.string().uuid(),
+          }),
+        )
+        .max(previewImmunotherapyEligibilityBodyValuesOneFinishedSelectionsMax)
         .optional(),
       groups: zod
         .array(
@@ -12194,6 +12826,9 @@ export const ExportImmunotherapyOrdersResponse = zod.object({
       doctor: zod.record(zod.string(), zod.unknown()),
       doctorId: zod.string().uuid(),
       dosage: zod.string(),
+      finishedSelections: zod
+        .array(zod.record(zod.string(), zod.unknown()))
+        .optional(),
       groups: zod.array(zod.record(zod.string(), zod.unknown())),
       histamine: zod.string(),
       historicalGroups: zod
@@ -12276,27 +12911,8 @@ export const ExportImmunotherapyOrdersResponse = zod.object({
  * @summary Commit
  */
 
-export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemDilutionOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemExtractOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemRateOneRegExp =
-  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
-export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemResultRegExp =
-  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
-export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemSuborderIdOneRegExp =
-  new RegExp("^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$");
-
-export const commitImmunotherapyImportBodyEntriesItemValuesGroupsItemMrpOneRegExp =
-  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
-
-export const commitImmunotherapyImportBodyEntriesItemValuesHistamineRegExp =
-  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
-
 export const commitImmunotherapyImportBodyEntriesItemValuesRemarksDefault = ``;
 
-export const commitImmunotherapyImportBodyEntriesItemValuesSalineRegExp =
-  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
 export const commitImmunotherapyImportBodyEntriesItemValuesStatusDefault = `Confirmed`;
 
 export const commitImmunotherapyImportBodyReviewTokenDefault = ``;
@@ -12330,6 +12946,30 @@ export const CommitImmunotherapyImportBody = zod.object({
             "B7",
             "B8",
           ]),
+          finishedSelections: zod
+            .array(
+              zod.object({
+                groupIndex: zod
+                  .number()
+                  .int()
+                  .min(
+                    commitImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemGroupIndexMin,
+                  )
+                  .max(
+                    commitImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemGroupIndexMax,
+                  ),
+                recipeToken: zod
+                  .string()
+                  .regex(
+                    commitImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemRecipeTokenRegExp,
+                  ),
+                unitId: zod.string().uuid(),
+              }),
+            )
+            .max(
+              commitImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsMax,
+            )
+            .optional(),
           groups: zod
             .array(
               zod.object({
@@ -12500,6 +13140,9 @@ export const CommitImmunotherapyImportResponse = zod.object({
       doctor: zod.record(zod.string(), zod.unknown()),
       doctorId: zod.string().uuid(),
       dosage: zod.string(),
+      finishedSelections: zod
+        .array(zod.record(zod.string(), zod.unknown()))
+        .optional(),
       groups: zod.array(zod.record(zod.string(), zod.unknown())),
       histamine: zod.string(),
       historicalGroups: zod
@@ -12584,27 +13227,8 @@ export const CommitImmunotherapyImportResponse = zod.object({
  * @summary Review
  */
 
-export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemDilutionOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemExtractOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemRateOneRegExp =
-  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
-export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemResultRegExp =
-  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
-export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemItemsItemSuborderIdOneRegExp =
-  new RegExp("^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$");
-
-export const reviewImmunotherapyImportBodyEntriesItemValuesGroupsItemMrpOneRegExp =
-  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
-
-export const reviewImmunotherapyImportBodyEntriesItemValuesHistamineRegExp =
-  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
-
 export const reviewImmunotherapyImportBodyEntriesItemValuesRemarksDefault = ``;
 
-export const reviewImmunotherapyImportBodyEntriesItemValuesSalineRegExp =
-  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
 export const reviewImmunotherapyImportBodyEntriesItemValuesStatusDefault = `Confirmed`;
 
 export const reviewImmunotherapyImportBodyReviewTokenDefault = ``;
@@ -12638,6 +13262,30 @@ export const ReviewImmunotherapyImportBody = zod.object({
             "B7",
             "B8",
           ]),
+          finishedSelections: zod
+            .array(
+              zod.object({
+                groupIndex: zod
+                  .number()
+                  .int()
+                  .min(
+                    reviewImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemGroupIndexMin,
+                  )
+                  .max(
+                    reviewImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemGroupIndexMax,
+                  ),
+                recipeToken: zod
+                  .string()
+                  .regex(
+                    reviewImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsItemRecipeTokenRegExp,
+                  ),
+                unitId: zod.string().uuid(),
+              }),
+            )
+            .max(
+              reviewImmunotherapyImportBodyEntriesItemValuesFinishedSelectionsMax,
+            )
+            .optional(),
           groups: zod
             .array(
               zod.object({
@@ -13296,6 +13944,9 @@ export const GetImmunotherapyOrderResponse = zod.object({
   doctor: zod.record(zod.string(), zod.unknown()),
   doctorId: zod.string().uuid(),
   dosage: zod.string(),
+  finishedSelections: zod
+    .array(zod.record(zod.string(), zod.unknown()))
+    .optional(),
   groups: zod.array(zod.record(zod.string(), zod.unknown())),
   histamine: zod.string(),
   historicalGroups: zod
@@ -13416,6 +14067,9 @@ export const ApproveImmunotherapyOrderResponse = zod.object({
   doctor: zod.record(zod.string(), zod.unknown()),
   doctorId: zod.string().uuid(),
   dosage: zod.string(),
+  finishedSelections: zod
+    .array(zod.record(zod.string(), zod.unknown()))
+    .optional(),
   groups: zod.array(zod.record(zod.string(), zod.unknown())),
   histamine: zod.string(),
   historicalGroups: zod
@@ -13491,34 +14145,8 @@ export const EditImmunotherapyOrderParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
 
-export const editImmunotherapyOrderBodyGroupsItemItemsItemDilutionOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const editImmunotherapyOrderBodyGroupsItemItemsItemExtractOneRegExp =
-  new RegExp("^[0-9]{1,6}(?:\\.[0-9]{1,6})?$");
-export const editImmunotherapyOrderBodyGroupsItemItemsItemRateOneRegExp =
-  new RegExp("^\\d{1,10}(?:\\.\\d{1,2})?$");
-export const editImmunotherapyOrderBodyGroupsItemItemsItemResultRegExp =
-  new RegExp("^\\d{1,6}(?:\\.\\d{1,2})?$");
-export const editImmunotherapyOrderBodyGroupsItemItemsItemSuborderIdOneRegExp =
-  new RegExp("^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$");
-
-export const editImmunotherapyOrderBodyGroupsItemMrpOneRegExp = new RegExp(
-  "^\\d{1,10}(?:\\.\\d{1,2})?$",
-);
-
-export const editImmunotherapyOrderBodyHistamineRegExp = new RegExp(
-  "^\\d{1,6}(?:\\.\\d{1,2})?$",
-);
-
-export const editImmunotherapyOrderBodyQuoteTokenOneRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
 export const editImmunotherapyOrderBodyRemarksDefault = ``;
 
-export const editImmunotherapyOrderBodySalineRegExp = new RegExp(
-  "^\\d{1,6}(?:\\.\\d{1,2})?$",
-);
 export const editImmunotherapyOrderBodyStatusDefault = `Confirmed`;
 
 export const EditImmunotherapyOrderBody = zod.object({
@@ -13542,6 +14170,24 @@ export const EditImmunotherapyOrderBody = zod.object({
   ]),
   expected_version: zod
     .union([zod.number().int().min(1), zod.null()])
+    .optional(),
+  finishedSelections: zod
+    .array(
+      zod.object({
+        groupIndex: zod
+          .number()
+          .int()
+          .min(editImmunotherapyOrderBodyFinishedSelectionsItemGroupIndexMin)
+          .max(editImmunotherapyOrderBodyFinishedSelectionsItemGroupIndexMax),
+        recipeToken: zod
+          .string()
+          .regex(
+            editImmunotherapyOrderBodyFinishedSelectionsItemRecipeTokenRegExp,
+          ),
+        unitId: zod.string().uuid(),
+      }),
+    )
+    .max(editImmunotherapyOrderBodyFinishedSelectionsMax)
     .optional(),
   groups: zod
     .array(
@@ -13676,6 +14322,9 @@ export const EditImmunotherapyOrderResponse = zod.object({
   doctor: zod.record(zod.string(), zod.unknown()),
   doctorId: zod.string().uuid(),
   dosage: zod.string(),
+  finishedSelections: zod
+    .array(zod.record(zod.string(), zod.unknown()))
+    .optional(),
   groups: zod.array(zod.record(zod.string(), zod.unknown())),
   histamine: zod.string(),
   historicalGroups: zod
@@ -13783,6 +14432,9 @@ export const RejectImmunotherapyOrderResponse = zod.object({
   doctor: zod.record(zod.string(), zod.unknown()),
   doctorId: zod.string().uuid(),
   dosage: zod.string(),
+  finishedSelections: zod
+    .array(zod.record(zod.string(), zod.unknown()))
+    .optional(),
   groups: zod.array(zod.record(zod.string(), zod.unknown())),
   histamine: zod.string(),
   historicalGroups: zod
@@ -13897,6 +14549,9 @@ export const ResubmitImmunotherapyOrderResponse = zod.object({
   doctor: zod.record(zod.string(), zod.unknown()),
   doctorId: zod.string().uuid(),
   dosage: zod.string(),
+  finishedSelections: zod
+    .array(zod.record(zod.string(), zod.unknown()))
+    .optional(),
   groups: zod.array(zod.record(zod.string(), zod.unknown())),
   histamine: zod.string(),
   historicalGroups: zod
@@ -13997,8 +14652,6 @@ export const ListInHouseStockQueryParams = zod.object({
     .default(listInHouseStockQueryDateFieldDefault),
 });
 
-export const listInHouseStockResponseItemsItemActualUnitCostOneRegExp =
-  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
 export const listInHouseStockResponseItemsItemBatchDefault = ``;
 
 export const listInHouseStockResponseItemsItemNotesDefault = ``;
@@ -14080,16 +14733,10 @@ export const ListInHouseStockResponse = zod.object({
  * @summary Create
  */
 
-export const createInHouseStockBodyActualUnitCostOneRegExp = new RegExp(
-  "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$",
-);
 export const createInHouseStockBodyBatchDefault = ``;
 
 export const createInHouseStockBodyNotesDefault = ``;
 
-export const createInHouseStockBodyReviewTokenRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
 export const createInHouseStockBodyUnitDefault = ``;
 
 export const CreateInHouseStockBody = zod.object({
@@ -14135,9 +14782,6 @@ export const CreateInHouseStockBody = zod.object({
     .default(createInHouseStockBodyUnitDefault),
 });
 
-export const createInHouseStockResponseActualUnitCostOneRegExp = new RegExp(
-  "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$",
-);
 export const createInHouseStockResponseBatchDefault = ``;
 
 export const createInHouseStockResponseNotesDefault = ``;
@@ -14224,8 +14868,6 @@ export const ExportInHouseStockQueryParams = zod.object({
     .default(exportInHouseStockQueryDateFieldDefault),
 });
 
-export const exportInHouseStockResponseItemsItemActualUnitCostOneRegExp =
-  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
 export const exportInHouseStockResponseItemsItemBatchDefault = ``;
 
 export const exportInHouseStockResponseItemsItemNotesDefault = ``;
@@ -14307,9 +14949,6 @@ export const ExportInHouseStockResponse = zod.object({
  * @summary Preview
  */
 
-export const previewInHouseStockBodyActualUnitCostOneRegExp = new RegExp(
-  "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$",
-);
 export const previewInHouseStockBodyBatchDefault = ``;
 
 export const previewInHouseStockBodyNotesDefault = ``;
@@ -14357,8 +14996,6 @@ export const PreviewInHouseStockBody = zod.object({
     .default(previewInHouseStockBodyUnitDefault),
 });
 
-export const previewInHouseStockResponseRecordActualUnitCostOneRegExp =
-  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
 export const previewInHouseStockResponseRecordBatchDefault = ``;
 
 export const previewInHouseStockResponseRecordNotesDefault = ``;
@@ -14476,8 +15113,6 @@ export const ReconcileInHouseStockParams = zod.object({
   key: zod.coerce.string().uuid(),
 });
 
-export const reconcileInHouseStockResponseResultOneActualUnitCostOneRegExp =
-  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
 export const reconcileInHouseStockResponseResultOneBatchDefault = ``;
 
 export const reconcileInHouseStockResponseResultOneNotesDefault = ``;
@@ -14562,9 +15197,6 @@ export const GetInHouseStockParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
 
-export const getInHouseStockResponseActualUnitCostOneRegExp = new RegExp(
-  "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$",
-);
 export const getInHouseStockResponseBatchDefault = ``;
 
 export const getInHouseStockResponseNotesDefault = ``;
@@ -14638,9 +15270,6 @@ export const ReconcileInventoryAdjustmentParams = zod.object({
   key: zod.coerce.string().uuid(),
 });
 
-export const reconcileInventoryAdjustmentResponseAdjustmentOneQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
-
 export const ReconcileInventoryAdjustmentResponse = zod.object({
   adjustment: zod.union([
     zod.object({
@@ -14693,14 +15322,6 @@ export const ReconcileInventoryAdjustmentResponse = zod.object({
  * @summary Adjustment Create
  */
 
-export const createInventoryAdjustmentBodyQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
-export const createInventoryAdjustmentBodyReviewTokenRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
 export const CreateInventoryAdjustmentBody = zod.object({
   batchNo: zod
     .union([
@@ -14724,10 +15345,6 @@ export const CreateInventoryAdjustmentBody = zod.object({
     .string()
     .regex(createInventoryAdjustmentBodyReviewTokenRegExp),
 });
-
-export const createInventoryAdjustmentResponseQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const CreateInventoryAdjustmentResponse = zod.object({
   actor: zod.string(),
@@ -14768,10 +15385,6 @@ export const CreateInventoryAdjustmentResponse = zod.object({
  * @summary Adjustment Preview
  */
 
-export const previewInventoryAdjustmentBodyQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
 export const PreviewInventoryAdjustmentBody = zod.object({
   batchNo: zod
     .union([
@@ -14791,9 +15404,6 @@ export const PreviewInventoryAdjustmentBody = zod.object({
     .regex(previewInventoryAdjustmentBodyQuantityRegExp),
   reason: zod.string().min(1).max(previewInventoryAdjustmentBodyReasonMax),
 });
-
-export const previewInventoryAdjustmentResponseAdjustmentQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
 
 export const PreviewInventoryAdjustmentResponse = zod.object({
   adjustment: zod.object({
@@ -14840,10 +15450,6 @@ export const GetInventoryAdjustmentParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
 
-export const getInventoryAdjustmentResponseQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
 export const GetInventoryAdjustmentResponse = zod.object({
   actor: zod.string(),
   actorId: zod.string().uuid(),
@@ -14879,20 +15485,22 @@ export const GetInventoryAdjustmentResponse = zod.object({
   unit: zod.string(),
 });
 
-/**
- * @summary Listing
- */
 export const listInventoryExpiryQueryViewDefault = `expired`;
+
 export const listInventoryExpiryQueryGroupDefault = `all`;
+
 export const listInventoryExpiryQueryQueryDefault = ``;
 
 export const ListInventoryExpiryQueryParams = zod.object({
   view: zod
-    .enum(["soon", "expired", "history"])
+    .enum(["soon", "expired", "history", "disposal"])
     .default(listInventoryExpiryQueryViewDefault),
   group: zod
-    .enum(["all", "today", "next15"])
+    .enum(["all", "today", "next15", "six_months"])
     .default(listInventoryExpiryQueryGroupDefault),
+  product_type: zod
+    .enum(["all", "allergens", "finished"])
+    .default(listInventoryExpiryQueryProductTypeDefault),
   query: zod.coerce
     .string()
     .max(listInventoryExpiryQueryQueryMax)
@@ -14937,6 +15545,7 @@ export const ListInventoryExpiryResponse = zod.object({
       at: zod.union([zod.string(), zod.null()]).optional(),
       batchId: zod.string().uuid(),
       batchNo: zod.string(),
+      businessDate: zod.union([zod.string(), zod.null()]).optional(),
       category: zod.string(),
       costProvenance: zod.union([zod.string(), zod.null()]),
       costSnapshot: zod.union([
@@ -14955,18 +15564,21 @@ export const ListInventoryExpiryResponse = zod.object({
         }),
         zod.null(),
       ]),
+      costState: zod.union([zod.string(), zod.null()]).optional(),
       costTargetId: zod.string().uuid(),
-      costTargetKind: zod.enum(["lot", "reserve"]),
+      costTargetKind: zod.enum(["lot", "reserve", "finished"]),
       costTargetUnit: zod.string(),
+      disposalMode: zod.union([zod.string(), zod.null()]).optional(),
       expiredValue: zod.union([zod.string(), zod.null()]),
       expiryDate: zod.union([zod.string(), zod.null()]),
+      finishedVersion: zod.union([zod.number().int(), zod.null()]).optional(),
       id: zod.union([zod.string().uuid(), zod.null()]).optional(),
       locationId: zod.union([zod.string().uuid(), zod.null()]),
       locationName: zod.string(),
       productName: zod.string(),
       quantity: zod.string(),
       reason: zod.union([zod.string(), zod.null()]).optional(),
-      sourceKind: zod.enum(["lot", "reserve"]),
+      sourceKind: zod.enum(["lot", "reserve", "finished"]),
       status: zod.enum(["expired", "today", "next15", "future", "unknown"]),
       unit: zod.string(),
       unitCost: zod.union([zod.string(), zod.null()]),
@@ -15000,10 +15612,6 @@ export const ListInventoryExpiryResponse = zod.object({
  * @summary Cost
  */
 
-export const recordActualBatchCostBodyUnitCostRegExp = new RegExp(
-  "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$",
-);
-
 export const RecordActualBatchCostBody = zod.object({
   batchId: zod.string().uuid(),
   idempotencyKey: zod.string().uuid(),
@@ -15032,18 +15640,6 @@ export const RecordActualBatchCostResponse = zod.object({
   unitCost: zod.string(),
 });
 
-/**
- * @summary Dispose
- */
-
-export const disposeExpiredInventoryBodyQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
-export const disposeExpiredInventoryBodyReviewTokenRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
 export const DisposeExpiredInventoryBody = zod.object({
   batchId: zod.string().uuid(),
   idempotencyKey: zod.string().uuid(),
@@ -15067,6 +15663,7 @@ export const DisposeExpiredInventoryResponse = zod.object({
   at: zod.union([zod.string(), zod.null()]).optional(),
   batchId: zod.string().uuid(),
   batchNo: zod.string(),
+  businessDate: zod.union([zod.string(), zod.null()]).optional(),
   category: zod.string(),
   costProvenance: zod.union([zod.string(), zod.null()]),
   costSnapshot: zod.union([
@@ -15085,37 +15682,42 @@ export const DisposeExpiredInventoryResponse = zod.object({
     }),
     zod.null(),
   ]),
+  costState: zod.union([zod.string(), zod.null()]).optional(),
   costTargetId: zod.string().uuid(),
-  costTargetKind: zod.enum(["lot", "reserve"]),
+  costTargetKind: zod.enum(["lot", "reserve", "finished"]),
   costTargetUnit: zod.string(),
+  disposalMode: zod.union([zod.string(), zod.null()]).optional(),
   expiredValue: zod.union([zod.string(), zod.null()]),
   expiryDate: zod.union([zod.string(), zod.null()]),
+  finishedVersion: zod.union([zod.number().int(), zod.null()]).optional(),
   id: zod.union([zod.string().uuid(), zod.null()]).optional(),
   locationId: zod.union([zod.string().uuid(), zod.null()]),
   locationName: zod.string(),
   productName: zod.string(),
   quantity: zod.string(),
   reason: zod.union([zod.string(), zod.null()]).optional(),
-  sourceKind: zod.enum(["lot", "reserve"]),
+  sourceKind: zod.enum(["lot", "reserve", "finished"]),
   status: zod.enum(["expired", "today", "next15", "future", "unknown"]),
   unit: zod.string(),
   unitCost: zod.union([zod.string(), zod.null()]),
 });
 
-/**
- * @summary Listing
- */
 export const refreshInventoryExpiryQueryViewDefault = `expired`;
+
 export const refreshInventoryExpiryQueryGroupDefault = `all`;
+
 export const refreshInventoryExpiryQueryQueryDefault = ``;
 
 export const RefreshInventoryExpiryQueryParams = zod.object({
   view: zod
-    .enum(["soon", "expired", "history"])
+    .enum(["soon", "expired", "history", "disposal"])
     .default(refreshInventoryExpiryQueryViewDefault),
   group: zod
-    .enum(["all", "today", "next15"])
+    .enum(["all", "today", "next15", "six_months"])
     .default(refreshInventoryExpiryQueryGroupDefault),
+  product_type: zod
+    .enum(["all", "allergens", "finished"])
+    .default(refreshInventoryExpiryQueryProductTypeDefault),
   query: zod.coerce
     .string()
     .max(refreshInventoryExpiryQueryQueryMax)
@@ -15160,6 +15762,7 @@ export const RefreshInventoryExpiryResponse = zod.object({
       at: zod.union([zod.string(), zod.null()]).optional(),
       batchId: zod.string().uuid(),
       batchNo: zod.string(),
+      businessDate: zod.union([zod.string(), zod.null()]).optional(),
       category: zod.string(),
       costProvenance: zod.union([zod.string(), zod.null()]),
       costSnapshot: zod.union([
@@ -15178,18 +15781,21 @@ export const RefreshInventoryExpiryResponse = zod.object({
         }),
         zod.null(),
       ]),
+      costState: zod.union([zod.string(), zod.null()]).optional(),
       costTargetId: zod.string().uuid(),
-      costTargetKind: zod.enum(["lot", "reserve"]),
+      costTargetKind: zod.enum(["lot", "reserve", "finished"]),
       costTargetUnit: zod.string(),
+      disposalMode: zod.union([zod.string(), zod.null()]).optional(),
       expiredValue: zod.union([zod.string(), zod.null()]),
       expiryDate: zod.union([zod.string(), zod.null()]),
+      finishedVersion: zod.union([zod.number().int(), zod.null()]).optional(),
       id: zod.union([zod.string().uuid(), zod.null()]).optional(),
       locationId: zod.union([zod.string().uuid(), zod.null()]),
       locationName: zod.string(),
       productName: zod.string(),
       quantity: zod.string(),
       reason: zod.union([zod.string(), zod.null()]).optional(),
-      sourceKind: zod.enum(["lot", "reserve"]),
+      sourceKind: zod.enum(["lot", "reserve", "finished"]),
       status: zod.enum(["expired", "today", "next15", "future", "unknown"]),
       unit: zod.string(),
       unitCost: zod.union([zod.string(), zod.null()]),
@@ -15219,9 +15825,6 @@ export const RefreshInventoryExpiryResponse = zod.object({
   }),
 });
 
-/**
- * @summary Reconcile
- */
 export const ReconcileExpiryRequestParams = zod.object({
   key: zod.coerce.string().uuid(),
 });
@@ -15235,6 +15838,7 @@ export const ReconcileExpiryRequestResponse = zod.object({
       at: zod.union([zod.string(), zod.null()]).optional(),
       batchId: zod.string().uuid(),
       batchNo: zod.string(),
+      businessDate: zod.union([zod.string(), zod.null()]).optional(),
       category: zod.string(),
       costProvenance: zod.union([zod.string(), zod.null()]),
       costSnapshot: zod.union([
@@ -15253,18 +15857,21 @@ export const ReconcileExpiryRequestResponse = zod.object({
         }),
         zod.null(),
       ]),
+      costState: zod.union([zod.string(), zod.null()]).optional(),
       costTargetId: zod.string().uuid(),
-      costTargetKind: zod.enum(["lot", "reserve"]),
+      costTargetKind: zod.enum(["lot", "reserve", "finished"]),
       costTargetUnit: zod.string(),
+      disposalMode: zod.union([zod.string(), zod.null()]).optional(),
       expiredValue: zod.union([zod.string(), zod.null()]),
       expiryDate: zod.union([zod.string(), zod.null()]),
+      finishedVersion: zod.union([zod.number().int(), zod.null()]).optional(),
       id: zod.union([zod.string().uuid(), zod.null()]).optional(),
       locationId: zod.union([zod.string().uuid(), zod.null()]),
       locationName: zod.string(),
       productName: zod.string(),
       quantity: zod.string(),
       reason: zod.union([zod.string(), zod.null()]).optional(),
-      sourceKind: zod.enum(["lot", "reserve"]),
+      sourceKind: zod.enum(["lot", "reserve", "finished"]),
       status: zod.enum(["expired", "today", "next15", "future", "unknown"]),
       unit: zod.string(),
       unitCost: zod.union([zod.string(), zod.null()]),
@@ -15286,14 +15893,6 @@ export const ReconcileExpiryRequestResponse = zod.object({
   ]),
   state: zod.enum(["committed", "not_committed"]),
 });
-
-/**
- * @summary Review
- */
-
-export const reviewExpiryDisposalBodyQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const ReviewExpiryDisposalBody = zod.object({
   batchId: zod.string().uuid(),
@@ -15317,6 +15916,7 @@ export const ReviewExpiryDisposalResponse = zod.object({
     at: zod.union([zod.string(), zod.null()]).optional(),
     batchId: zod.string().uuid(),
     batchNo: zod.string(),
+    businessDate: zod.union([zod.string(), zod.null()]).optional(),
     category: zod.string(),
     costProvenance: zod.union([zod.string(), zod.null()]),
     costSnapshot: zod.union([
@@ -15335,18 +15935,21 @@ export const ReviewExpiryDisposalResponse = zod.object({
       }),
       zod.null(),
     ]),
+    costState: zod.union([zod.string(), zod.null()]).optional(),
     costTargetId: zod.string().uuid(),
-    costTargetKind: zod.enum(["lot", "reserve"]),
+    costTargetKind: zod.enum(["lot", "reserve", "finished"]),
     costTargetUnit: zod.string(),
+    disposalMode: zod.union([zod.string(), zod.null()]).optional(),
     expiredValue: zod.union([zod.string(), zod.null()]),
     expiryDate: zod.union([zod.string(), zod.null()]),
+    finishedVersion: zod.union([zod.number().int(), zod.null()]).optional(),
     id: zod.union([zod.string().uuid(), zod.null()]).optional(),
     locationId: zod.union([zod.string().uuid(), zod.null()]),
     locationName: zod.string(),
     productName: zod.string(),
     quantity: zod.string(),
     reason: zod.union([zod.string(), zod.null()]).optional(),
-    sourceKind: zod.enum(["lot", "reserve"]),
+    sourceKind: zod.enum(["lot", "reserve", "finished"]),
     status: zod.enum(["expired", "today", "next15", "future", "unknown"]),
     unit: zod.string(),
     unitCost: zod.union([zod.string(), zod.null()]),
@@ -15678,14 +16281,7 @@ export const ListInventoryMovementsResponse = zod.object({
  * @summary Create
  */
 
-export const createInventoryMovementBodyLinesItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 export const createInventoryMovementBodyLinesItemSourceKindDefault = `inventory`;
-
-export const createInventoryMovementBodyReviewTokenRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
 
 export const CreateInventoryMovementBody = zod.object({
   date: zod.coerce.date(),
@@ -15890,9 +16486,6 @@ export const CreateInventoryMovementResponse = zod.object({
  * @summary Preview
  */
 
-export const previewInventoryMovementBodyLinesItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 export const previewInventoryMovementBodyLinesItemSourceKindDefault = `inventory`;
 
 export const PreviewInventoryMovementBody = zod.object({
@@ -23514,10 +24107,6 @@ export const ExportLanguagesResponse = zod.unknown();
  * @summary Commit
  */
 
-export const commitLanguageImportQueryDigestRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
 export const CommitLanguageImportQueryParams = zod.object({
   filename: zod.coerce
     .string()
@@ -23745,10 +24334,6 @@ export const StatusLanguageResponse = zod.object({
  * @summary Read
  */
 
-export const getLowStockSettingsResponseLocalTimeRegExp = new RegExp(
-  "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
-);
-
 export const GetLowStockSettingsResponse = zod.object({
   additional_emails: zod
     .array(zod.string().email())
@@ -23788,10 +24373,6 @@ export const GetLowStockSettingsResponse = zod.object({
  * @summary Write
  */
 
-export const saveLowStockSettingsBodyLocalTimeRegExp = new RegExp(
-  "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
-);
-
 export const SaveLowStockSettingsBody = zod.object({
   additional_emails: zod
     .array(zod.string().email())
@@ -23824,10 +24405,6 @@ export const SaveLowStockSettingsBody = zod.object({
     ])
     .optional(),
 });
-
-export const saveLowStockSettingsResponseSavedLocalTimeRegExp = new RegExp(
-  "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
-);
 
 export const SaveLowStockSettingsResponse = zod.object({
   committed_version: zod.union([zod.number().int(), zod.null()]),
@@ -23880,10 +24457,6 @@ export const SaveLowStockSettingsResponse = zod.object({
 export const ReconcileLowStockSettingsParams = zod.object({
   key: zod.coerce.string().uuid(),
 });
-
-export const reconcileLowStockSettingsResponseSavedLocalTimeRegExp = new RegExp(
-  "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
-);
 
 export const ReconcileLowStockSettingsResponse = zod.object({
   committed_version: zod.union([zod.number().int(), zod.null()]),
@@ -25562,19 +26135,10 @@ export const listMRDirectoryResponseItemsItemDialCountryDefault = `IN`;
 export const listMRDirectoryResponseItemsItemEmailDefault = ``;
 
 export const listMRDirectoryResponseItemsItemPaymentLimitDefault = `0.00`;
-export const listMRDirectoryResponseItemsItemPaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
+
 export const listMRDirectoryResponseItemsItemPhoneDefault = ``;
 
-export const listMRDirectoryResponseItemsItemPincodeRegExp = new RegExp(
-  "^[1-9][0-9]{5}$",
-);
 export const listMRDirectoryResponseItemsItemReportingStaffNameDefault = ``;
-
-export const listMRDirectoryResponseItemsItemUserIdRegExp = new RegExp(
-  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
-);
 
 export const ListMRDirectoryResponse = zod.object({
   filtered: zod.union([zod.number().int(), zod.null()]),
@@ -26003,13 +26567,8 @@ export const createMRDirectoryBodyDialCountryDefault = `IN`;
 
 export const createMRDirectoryBodyEmailDefault = ``;
 
-export const createMRDirectoryBodyPaymentLimitTwoRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
 export const createMRDirectoryBodyPaymentLimitDefault = `0.00`;
 export const createMRDirectoryBodyPhoneDefault = ``;
-
-export const createMRDirectoryBodyPincodeRegExp = new RegExp("^[1-9][0-9]{5}$");
 
 export const createMRDirectoryBodyUserIdDefault = ``;
 
@@ -26353,19 +26912,10 @@ export const createMRDirectoryResponseRecordDialCountryDefault = `IN`;
 export const createMRDirectoryResponseRecordEmailDefault = ``;
 
 export const createMRDirectoryResponseRecordPaymentLimitDefault = `0.00`;
-export const createMRDirectoryResponseRecordPaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
+
 export const createMRDirectoryResponseRecordPhoneDefault = ``;
 
-export const createMRDirectoryResponseRecordPincodeRegExp = new RegExp(
-  "^[1-9][0-9]{5}$",
-);
 export const createMRDirectoryResponseRecordReportingStaffNameDefault = ``;
-
-export const createMRDirectoryResponseRecordUserIdRegExp = new RegExp(
-  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
-);
 
 export const CreateMRDirectoryResponse = zod.object({
   credentials: zod.object({
@@ -26766,9 +27316,6 @@ export const CreateMRDirectoryResponse = zod.object({
 /**
  * @summary Resolve Account
  */
-export const resolveMRAccountPathUsernameRegExp = new RegExp(
-  "^[a-z][a-z0-9._-]{2,31}$",
-);
 
 export const ResolveMRAccountParams = zod.object({
   username: zod.coerce.string().regex(resolveMRAccountPathUsernameRegExp),
@@ -26783,19 +27330,10 @@ export const resolveMRAccountResponseDialCountryDefault = `IN`;
 export const resolveMRAccountResponseEmailDefault = ``;
 
 export const resolveMRAccountResponsePaymentLimitDefault = `0.00`;
-export const resolveMRAccountResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
+
 export const resolveMRAccountResponsePhoneDefault = ``;
 
-export const resolveMRAccountResponsePincodeRegExp = new RegExp(
-  "^[1-9][0-9]{5}$",
-);
 export const resolveMRAccountResponseReportingStaffNameDefault = ``;
-
-export const resolveMRAccountResponseUserIdRegExp = new RegExp(
-  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
-);
 
 export const ResolveMRAccountResponse = zod.object({
   addressLine1: zod
@@ -27192,19 +27730,10 @@ export const resolveCreatedMRResponseDialCountryDefault = `IN`;
 export const resolveCreatedMRResponseEmailDefault = ``;
 
 export const resolveCreatedMRResponsePaymentLimitDefault = `0.00`;
-export const resolveCreatedMRResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
+
 export const resolveCreatedMRResponsePhoneDefault = ``;
 
-export const resolveCreatedMRResponsePincodeRegExp = new RegExp(
-  "^[1-9][0-9]{5}$",
-);
 export const resolveCreatedMRResponseReportingStaffNameDefault = ``;
-
-export const resolveCreatedMRResponseUserIdRegExp = new RegExp(
-  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
-);
 
 export const ResolveCreatedMRResponse = zod.object({
   addressLine1: zod
@@ -27621,8 +28150,6 @@ export const ExportMRDirectoryResponse = zod.unknown();
  * @summary Commit
  */
 
-export const commitMRImportQueryDigestRegExp = new RegExp("^[0-9a-f]{64}$");
-
 export const CommitMRImportQueryParams = zod.object({
   filename: zod.coerce.string().min(1).max(commitMRImportQueryFilenameMax),
   digest: zod.coerce.string().regex(commitMRImportQueryDigestRegExp),
@@ -27796,19 +28323,10 @@ export const getMRDirectoryResponseDialCountryDefault = `IN`;
 export const getMRDirectoryResponseEmailDefault = ``;
 
 export const getMRDirectoryResponsePaymentLimitDefault = `0.00`;
-export const getMRDirectoryResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
+
 export const getMRDirectoryResponsePhoneDefault = ``;
 
-export const getMRDirectoryResponsePincodeRegExp = new RegExp(
-  "^[1-9][0-9]{5}$",
-);
 export const getMRDirectoryResponseReportingStaffNameDefault = ``;
-
-export const getMRDirectoryResponseUserIdRegExp = new RegExp(
-  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
-);
 
 export const GetMRDirectoryResponse = zod.object({
   addressLine1: zod.string().min(1).max(getMRDirectoryResponseAddressLine1Max),
@@ -28200,19 +28718,10 @@ export const setMRContactRequirementResponseDialCountryDefault = `IN`;
 export const setMRContactRequirementResponseEmailDefault = ``;
 
 export const setMRContactRequirementResponsePaymentLimitDefault = `0.00`;
-export const setMRContactRequirementResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
+
 export const setMRContactRequirementResponsePhoneDefault = ``;
 
-export const setMRContactRequirementResponsePincodeRegExp = new RegExp(
-  "^[1-9][0-9]{5}$",
-);
 export const setMRContactRequirementResponseReportingStaffNameDefault = ``;
-
-export const setMRContactRequirementResponseUserIdRegExp = new RegExp(
-  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
-);
 
 export const SetMRContactRequirementResponse = zod.object({
   addressLine1: zod
@@ -28617,19 +29126,10 @@ export const deleteMRDirectoryResponseDialCountryDefault = `IN`;
 export const deleteMRDirectoryResponseEmailDefault = ``;
 
 export const deleteMRDirectoryResponsePaymentLimitDefault = `0.00`;
-export const deleteMRDirectoryResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
+
 export const deleteMRDirectoryResponsePhoneDefault = ``;
 
-export const deleteMRDirectoryResponsePincodeRegExp = new RegExp(
-  "^[1-9][0-9]{5}$",
-);
 export const deleteMRDirectoryResponseReportingStaffNameDefault = ``;
-
-export const deleteMRDirectoryResponseUserIdRegExp = new RegExp(
-  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
-);
 
 export const DeleteMRDirectoryResponse = zod.object({
   addressLine1: zod
@@ -29071,17 +29571,8 @@ export const editMRDirectoryBodyDialCountryDefault = `IN`;
 
 export const editMRDirectoryBodyEmailDefault = ``;
 
-export const editMRDirectoryBodyPaymentLimitTwoRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
 export const editMRDirectoryBodyPaymentLimitDefault = `0.00`;
 export const editMRDirectoryBodyPhoneDefault = ``;
-
-export const editMRDirectoryBodyPincodeRegExp = new RegExp("^[1-9][0-9]{5}$");
-
-export const editMRDirectoryBodyUserIdRegExp = new RegExp(
-  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
-);
 
 export const EditMRDirectoryBody = zod.object({
   addressLine1: zod.string().min(1).max(editMRDirectoryBodyAddressLine1Max),
@@ -29419,19 +29910,10 @@ export const editMRDirectoryResponseDialCountryDefault = `IN`;
 export const editMRDirectoryResponseEmailDefault = ``;
 
 export const editMRDirectoryResponsePaymentLimitDefault = `0.00`;
-export const editMRDirectoryResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
+
 export const editMRDirectoryResponsePhoneDefault = ``;
 
-export const editMRDirectoryResponsePincodeRegExp = new RegExp(
-  "^[1-9][0-9]{5}$",
-);
 export const editMRDirectoryResponseReportingStaffNameDefault = ``;
-
-export const editMRDirectoryResponseUserIdRegExp = new RegExp(
-  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
-);
 
 export const EditMRDirectoryResponse = zod.object({
   addressLine1: zod.string().min(1).max(editMRDirectoryResponseAddressLine1Max),
@@ -29822,19 +30304,10 @@ export const resetMRPasswordResponseRecordDialCountryDefault = `IN`;
 export const resetMRPasswordResponseRecordEmailDefault = ``;
 
 export const resetMRPasswordResponseRecordPaymentLimitDefault = `0.00`;
-export const resetMRPasswordResponseRecordPaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
+
 export const resetMRPasswordResponseRecordPhoneDefault = ``;
 
-export const resetMRPasswordResponseRecordPincodeRegExp = new RegExp(
-  "^[1-9][0-9]{5}$",
-);
 export const resetMRPasswordResponseRecordReportingStaffNameDefault = ``;
-
-export const resetMRPasswordResponseRecordUserIdRegExp = new RegExp(
-  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
-);
 
 export const ResetMRPasswordResponse = zod.object({
   credentials: zod.object({
@@ -30250,19 +30723,10 @@ export const setMRDirectoryStatusResponseDialCountryDefault = `IN`;
 export const setMRDirectoryStatusResponseEmailDefault = ``;
 
 export const setMRDirectoryStatusResponsePaymentLimitDefault = `0.00`;
-export const setMRDirectoryStatusResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,9}|(?=[\\d.]{1,12}0*$)\\d{0,9}\\.\\d{0,2}0*$)",
-);
+
 export const setMRDirectoryStatusResponsePhoneDefault = ``;
 
-export const setMRDirectoryStatusResponsePincodeRegExp = new RegExp(
-  "^[1-9][0-9]{5}$",
-);
 export const setMRDirectoryStatusResponseReportingStaffNameDefault = ``;
-
-export const setMRDirectoryStatusResponseUserIdRegExp = new RegExp(
-  "^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$",
-);
 
 export const SetMRDirectoryStatusResponse = zod.object({
   addressLine1: zod
@@ -30806,10 +31270,6 @@ export const ExportOpeningBalancesResponse = zod.unknown();
  * @summary Commit
  */
 
-export const commitOpeningBalanceImportQueryDigestRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
 export const CommitOpeningBalanceImportQueryParams = zod.object({
   filename: zod.coerce
     .string()
@@ -31132,10 +31592,6 @@ export const ListOpeningStockQueryParams = zod.object({
     .default(listOpeningStockQueryLimitDefault),
 });
 
-export const listOpeningStockResponseItemsItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
 export const ListOpeningStockResponse = zod.object({
   filtered: zod.number().int(),
   items: zod.array(
@@ -31213,13 +31669,6 @@ export const ListOpeningStockResponse = zod.object({
 /**
  * @summary Create
  */
-export const createOpeningStockBodyReviewTokenRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
-export const createOpeningStockBodyRowsItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const CreateOpeningStockBody = zod.object({
   idempotencyKey: zod.string().uuid(),
@@ -31245,10 +31694,6 @@ export const CreateOpeningStockBody = zod.object({
     .min(1)
     .max(createOpeningStockBodyRowsMax),
 });
-
-export const createOpeningStockResponseRecordsItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const CreateOpeningStockResponse = zod.object({
   alreadyImportedCount: zod.number().int(),
@@ -31364,12 +31809,6 @@ export const ReviewOpeningStockImportBody = zod.object({
   file: zod.instanceof(Blob),
 });
 
-export const reviewOpeningStockImportResponseCommandOneRowsItemQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
-
-export const reviewOpeningStockImportResponseRowsItemValuesOneQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
-
 export const ReviewOpeningStockImportResponse = zod.object({
   alreadyImportedCount: zod.number().int(),
   command: zod.union([
@@ -31460,10 +31899,6 @@ export const ReviewOpeningStockImportResponse = zod.object({
  * @summary Preview
  */
 
-export const previewOpeningStockBodyRowsItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
 export const PreviewOpeningStockBody = zod.object({
   mode: zod.enum(["manual", "import"]),
   recordedDate: zod.coerce.date(),
@@ -31486,10 +31921,6 @@ export const PreviewOpeningStockBody = zod.object({
     .min(1)
     .max(previewOpeningStockBodyRowsMax),
 });
-
-export const previewOpeningStockResponseRowsItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const PreviewOpeningStockResponse = zod.object({
   reviewToken: zod.string(),
@@ -31589,9 +32020,6 @@ export const GetOpeningStockItemsResponse = zod.object({
 export const ReconcileOpeningStockRequestParams = zod.object({
   key: zod.coerce.string().uuid(),
 });
-
-export const reconcileOpeningStockRequestResponseResultOneRecordsItemQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
 
 export const ReconcileOpeningStockRequestResponse = zod.object({
   result: zod.union([
@@ -31704,10 +32132,6 @@ export const DownloadOpeningStockSampleResponse = zod.unknown();
 export const GetOpeningStockParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
-
-export const getOpeningStockResponseQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const GetOpeningStockResponse = zod.object({
   expiryDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
@@ -31953,6 +32377,9 @@ export const SubmitOrderDraftResponse = zod.union([
     doctor: zod.record(zod.string(), zod.unknown()),
     doctorId: zod.string().uuid(),
     dosage: zod.string(),
+    finishedSelections: zod
+      .array(zod.record(zod.string(), zod.unknown()))
+      .optional(),
     groups: zod.array(zod.record(zod.string(), zod.unknown())),
     histamine: zod.string(),
     historicalGroups: zod
@@ -33804,10 +34231,6 @@ export const GetPatientFilterChoicesResponse = zod.object({
   ),
   limit: zod.number().int(),
 });
-
-export const commitPatientImportQueryDigestRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
 
 export const CommitPatientImportQueryParams = zod.object({
   filename: zod.coerce.string().min(1).max(commitPatientImportQueryFilenameMax),
@@ -35710,10 +36133,6 @@ export const ExportProductCategoriesResponse = zod.unknown();
  * @summary Commit
  */
 
-export const commitProductCategoryImportQueryDigestRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
 export const CommitProductCategoryImportQueryParams = zod.object({
   filename: zod.coerce
     .string()
@@ -35972,9 +36391,6 @@ export const ListStockProductsQueryParams = zod.object({
     .default(listStockProductsQueryLimitDefault),
 });
 
-export const listStockProductsResponseItemsItemMembersItemQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
-
 export const ListStockProductsResponse = zod.object({
   filtered: zod.number().int(),
   items: zod.array(
@@ -36038,10 +36454,6 @@ export const ListStockProductsResponse = zod.object({
  * @summary Create
  */
 
-export const createStockProductBodyMembersItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
 export const createStockProductBodyStatusDefault = `active`;
 
 export const CreateStockProductBody = zod.object({
@@ -36065,10 +36477,6 @@ export const CreateStockProductBody = zod.object({
     .enum(["active", "inactive"])
     .default(createStockProductBodyStatusDefault),
 });
-
-export const createStockProductResponseMembersItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const CreateStockProductResponse = zod.object({
   createdAt: zod.coerce.date(),
@@ -36100,14 +36508,7 @@ export const CreateStockProductResponse = zod.object({
  * @summary Assemble
  */
 
-export const assembleStockProductBodyAllocationsItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 export const assembleStockProductBodyAllocationsItemSourceKindDefault = `inventory`;
-
-export const assembleStockProductBodyReviewTokenRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
 
 export const AssembleStockProductBody = zod.object({
   allocations: zod
@@ -36144,10 +36545,6 @@ export const AssembleStockProductBody = zod.object({
   quantity: zod.number().int().min(1).max(assembleStockProductBodyQuantityMax),
   reviewToken: zod.string().regex(assembleStockProductBodyReviewTokenRegExp),
 });
-
-export const assembleStockProductResponseMembersItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const AssembleStockProductResponse = zod.object({
   activity: zod.array(
@@ -36223,8 +36620,6 @@ export const AssembleStockProductResponse = zod.object({
  * @summary Preview
  */
 
-export const previewProductAssemblyBodyAllocationsItemQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
 export const previewProductAssemblyBodyAllocationsItemSourceKindDefault = `inventory`;
 
 export const PreviewProductAssemblyBody = zod.object({
@@ -36264,9 +36659,6 @@ export const PreviewProductAssemblyBody = zod.object({
     .min(1)
     .max(previewProductAssemblyBodyQuantityMax),
 });
-
-export const previewProductAssemblyResponseAssemblyMembersItemQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
 
 export const PreviewProductAssemblyResponse = zod.object({
   assembly: zod.object({
@@ -36334,10 +36726,6 @@ export const PreviewProductAssemblyResponse = zod.object({
 export const GetProductAssemblyParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
-
-export const getProductAssemblyResponseMembersItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const GetProductAssemblyResponse = zod.object({
   activity: zod.array(
@@ -36494,10 +36882,6 @@ export const GetStockProductFilterReferencesResponse = zod.object({
  * @summary Commit Import
  */
 
-export const commitStockProductImportQueryDigestRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
 export const CommitStockProductImportQueryParams = zod.object({
   filename: zod.coerce
     .string()
@@ -36598,12 +36982,6 @@ export const GetStockProductReferencesResponse = zod.object({
 export const ReconcileStockProductRequestParams = zod.object({
   key: zod.coerce.string().uuid(),
 });
-
-export const reconcileStockProductRequestResponseResultOneMembersItemQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
-
-export const reconcileStockProductRequestResponseResultTwoMembersItemQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
 
 export const ReconcileStockProductRequestResponse = zod.object({
   result: zod.union([
@@ -36751,10 +37129,6 @@ export const DeleteStockProductBody = zod.object({
   idempotencyKey: zod.string().uuid(),
 });
 
-export const deleteStockProductResponseMembersItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
 export const DeleteStockProductResponse = zod.object({
   createdAt: zod.coerce.date(),
   createdBy: zod.string(),
@@ -36787,10 +37161,6 @@ export const DeleteStockProductResponse = zod.object({
 export const GetStockProductParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
-
-export const getStockProductResponseMembersItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const GetStockProductResponse = zod.object({
   createdAt: zod.coerce.date(),
@@ -36825,10 +37195,6 @@ export const EditStockProductParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
 
-export const editStockProductBodyMembersItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
 export const editStockProductBodyStatusDefault = `active`;
 
 export const EditStockProductBody = zod.object({
@@ -36853,10 +37219,6 @@ export const EditStockProductBody = zod.object({
     .enum(["active", "inactive"])
     .default(editStockProductBodyStatusDefault),
 });
-
-export const editStockProductResponseMembersItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const EditStockProductResponse = zod.object({
   createdAt: zod.coerce.date(),
@@ -36905,12 +37267,6 @@ export const GetStockProductActivityQueryParams = zod.object({
     .max(getStockProductActivityQueryLimitMax)
     .default(getStockProductActivityQueryLimitDefault),
 });
-
-export const getStockProductActivityResponseItemsItemAfterMembersItemQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
-
-export const getStockProductActivityResponseItemsItemBeforeOneMembersItemQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
 
 export const GetStockProductActivityResponse = zod.object({
   filtered: zod.number().int(),
@@ -37043,9 +37399,6 @@ export const GetStockProductAssembliesQueryParams = zod.object({
     .default(getStockProductAssembliesQueryLimitDefault),
 });
 
-export const getStockProductAssembliesResponseItemsItemMembersItemQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
-
 export const GetStockProductAssembliesResponse = zod.object({
   filtered: zod.number().int(),
   items: zod.array(
@@ -37139,9 +37492,6 @@ export const SetStockProductStatusBody = zod.object({
   idempotencyKey: zod.string().uuid(),
   status: zod.enum(["active", "inactive"]),
 });
-
-export const setStockProductStatusResponseMembersItemQuantityRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
 
 export const SetStockProductStatusResponse = zod.object({
   createdAt: zod.coerce.date(),
@@ -37309,27 +37659,10 @@ export const ListPurchaseOrdersResponse = zod.object({
  * @summary Create
  */
 
-export const createPurchaseOrderBodyLinesItemGstOneRegExp = new RegExp(
-  "^[0-9]+(?:\\.[0-9]{1,6})?$",
-);
 export const createPurchaseOrderBodyLinesItemGstDefault = null;
 export const createPurchaseOrderBodyLinesItemLineIdDefault = null;
 
-export const createPurchaseOrderBodyLinesItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
-export const createPurchaseOrderBodyLinesItemUnitPriceOneRegExp = new RegExp(
-  "^[0-9]+(?:\\.[0-9]{1,6})?$",
-);
 export const createPurchaseOrderBodyLinesItemUnitPriceDefault = null;
-
-export const createPurchaseOrderBodyPlaceOfSupplyCodeOneRegExp = new RegExp(
-  "^\\d{2}$",
-);
-export const createPurchaseOrderBodyReviewTokenRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
 
 export const CreatePurchaseOrderBody = zod.object({
   documentContext: zod
@@ -37766,24 +38099,10 @@ export const GetPurchaseOrderOverviewResponse = zod.object({
  * @summary Preview
  */
 
-export const previewPurchaseOrderBodyLinesItemGstOneRegExp = new RegExp(
-  "^[0-9]+(?:\\.[0-9]{1,6})?$",
-);
 export const previewPurchaseOrderBodyLinesItemGstDefault = null;
 export const previewPurchaseOrderBodyLinesItemLineIdDefault = null;
 
-export const previewPurchaseOrderBodyLinesItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
-export const previewPurchaseOrderBodyLinesItemUnitPriceOneRegExp = new RegExp(
-  "^[0-9]+(?:\\.[0-9]{1,6})?$",
-);
 export const previewPurchaseOrderBodyLinesItemUnitPriceDefault = null;
-
-export const previewPurchaseOrderBodyPlaceOfSupplyCodeOneRegExp = new RegExp(
-  "^\\d{2}$",
-);
 
 export const PreviewPurchaseOrderBody = zod.object({
   documentContext: zod
@@ -38259,27 +38578,10 @@ export const EditPurchaseOrderParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
 
-export const editPurchaseOrderBodyLinesItemGstOneRegExp = new RegExp(
-  "^[0-9]+(?:\\.[0-9]{1,6})?$",
-);
 export const editPurchaseOrderBodyLinesItemGstDefault = null;
 export const editPurchaseOrderBodyLinesItemLineIdDefault = null;
 
-export const editPurchaseOrderBodyLinesItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
-export const editPurchaseOrderBodyLinesItemUnitPriceOneRegExp = new RegExp(
-  "^[0-9]+(?:\\.[0-9]{1,6})?$",
-);
 export const editPurchaseOrderBodyLinesItemUnitPriceDefault = null;
-
-export const editPurchaseOrderBodyPlaceOfSupplyCodeOneRegExp = new RegExp(
-  "^\\d{2}$",
-);
-export const editPurchaseOrderBodyReviewTokenRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
 
 export const EditPurchaseOrderBody = zod.object({
   documentContext: zod
@@ -38508,22 +38810,10 @@ export const PreviewPurchaseOrderEditParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
 
-export const previewPurchaseOrderEditBodyLinesItemGstOneRegExp = new RegExp(
-  "^[0-9]+(?:\\.[0-9]{1,6})?$",
-);
 export const previewPurchaseOrderEditBodyLinesItemGstDefault = null;
 export const previewPurchaseOrderEditBodyLinesItemLineIdDefault = null;
 
-export const previewPurchaseOrderEditBodyLinesItemQuantityRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
-export const previewPurchaseOrderEditBodyLinesItemUnitPriceOneRegExp =
-  new RegExp("^[0-9]+(?:\\.[0-9]{1,6})?$");
 export const previewPurchaseOrderEditBodyLinesItemUnitPriceDefault = null;
-
-export const previewPurchaseOrderEditBodyPlaceOfSupplyCodeOneRegExp =
-  new RegExp("^\\d{2}$");
 
 export const PreviewPurchaseOrderEditBody = zod.object({
   documentContext: zod
@@ -38809,21 +39099,6 @@ export const ListPurchaseReceivedResponse = zod.object({
 /**
  * @summary Create
  */
-
-export const createPurchaseReceivedBodyLinesItemAcceptedQtyRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
-export const createPurchaseReceivedBodyLinesItemActualUnitCostOneRegExp =
-  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
-
-export const createPurchaseReceivedBodyLinesItemReceivedQtyRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
-export const createPurchaseReceivedBodyReviewTokenRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
 
 export const CreatePurchaseReceivedBody = zod.object({
   documentContext: zod
@@ -39134,10 +39409,6 @@ export const AllocatePRBatchesResponse = zod.object({
  */
 export const getPRBatchSettingsResponsePrefixDefault = ``;
 
-export const getPRBatchSettingsResponsePrefixRegExp = new RegExp(
-  "^[A-Za-z0-9._-]*$",
-);
-
 export const GetPRBatchSettingsResponse = zod.object({
   mode: zod.enum(["manual", "system", "product"]),
   policyToken: zod.string(),
@@ -39155,10 +39426,6 @@ export const GetPRBatchSettingsResponse = zod.object({
 
 export const savePRBatchSettingsBodyPrefixDefault = ``;
 
-export const savePRBatchSettingsBodyPrefixRegExp = new RegExp(
-  "^[A-Za-z0-9._-]*$",
-);
-
 export const SavePRBatchSettingsBody = zod.object({
   expected_version: zod.number().int().min(1),
   mode: zod.enum(["manual", "system", "product"]),
@@ -39170,10 +39437,6 @@ export const SavePRBatchSettingsBody = zod.object({
 });
 
 export const savePRBatchSettingsResponsePrefixDefault = ``;
-
-export const savePRBatchSettingsResponsePrefixRegExp = new RegExp(
-  "^[A-Za-z0-9._-]*$",
-);
 
 export const SavePRBatchSettingsResponse = zod.object({
   mode: zod.enum(["manual", "system", "product"]),
@@ -39365,17 +39628,6 @@ export const GetPurchaseReceivedFiltersResponse = zod.object({
 /**
  * @summary Preview
  */
-
-export const previewPurchaseReceivedBodyLinesItemAcceptedQtyRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
-export const previewPurchaseReceivedBodyLinesItemActualUnitCostOneRegExp =
-  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
-
-export const previewPurchaseReceivedBodyLinesItemReceivedQtyRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
 
 export const PreviewPurchaseReceivedBody = zod.object({
   documentContext: zod
@@ -39919,21 +40171,6 @@ export const EditPurchaseReceivedParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
 
-export const editPurchaseReceivedBodyLinesItemAcceptedQtyRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
-export const editPurchaseReceivedBodyLinesItemActualUnitCostOneRegExp =
-  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
-
-export const editPurchaseReceivedBodyLinesItemReceivedQtyRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$",
-);
-
-export const editPurchaseReceivedBodyReviewTokenRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
 export const EditPurchaseReceivedBody = zod.object({
   documentContext: zod
     .union([
@@ -40120,15 +40357,6 @@ export const GetPurchaseReceivedChangesResponse = zod.object({
 export const PreviewPurchaseReceivedEditParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
-
-export const previewPurchaseReceivedEditBodyLinesItemAcceptedQtyRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
-
-export const previewPurchaseReceivedEditBodyLinesItemActualUnitCostOneRegExp =
-  new RegExp("^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$");
-
-export const previewPurchaseReceivedEditBodyLinesItemReceivedQtyRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,6})(?:\\.[0-9]{1,6})?$");
 
 export const PreviewPurchaseReceivedEditBody = zod.object({
   documentContext: zod
@@ -42560,10 +42788,6 @@ export const ExportSalesTargetsResponse = zod.unknown();
  * @summary Commit
  */
 
-export const commitSalesTargetImportQueryDigestRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
-
 export const CommitSalesTargetImportQueryParams = zod.object({
   filename: zod.coerce
     .string()
@@ -43292,13 +43516,8 @@ export const ReconcileSettlementResponse = zod.object({
 /**
  * @summary Post
  */
-export const recordSettlementBodyEntriesItemAmountRegExp = new RegExp(
-  "^(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,2})?$",
-);
+
 export const recordSettlementBodyEntriesItemExpectedCreditedDefault = `0.00`;
-export const recordSettlementBodyEntriesItemExpectedPaidRegExp = new RegExp(
-  "^(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,2})?$",
-);
 
 export const RecordSettlementBody = zod.object({
   date: zod.coerce.date(),
@@ -45036,8 +45255,6 @@ export const ResubmitSptOrderResponse = zod.object({
  * @summary List Staff
  */
 
-export const listStaffQueryRoleOneRegExp = new RegExp("^[^\\x00-\\x1f\\x7f]+$");
-
 export const ListStaffQueryParams = zod.object({
   limit: zod.coerce
     .number()
@@ -46063,9 +46280,6 @@ export const ListStaffBusinessRoleChoicesQueryParams = zod.object({
     .default(listStaffBusinessRoleChoicesQueryIncludeRetainedDefault),
 });
 
-export const listStaffBusinessRoleChoicesResponseItemsItemNameRegExp =
-  new RegExp("^[^\\x00-\\x1f\\x7f]+$");
-
 export const ListStaffBusinessRoleChoicesResponse = zod.object({
   items: zod.array(
     zod.object({
@@ -46084,10 +46298,6 @@ export const ListStaffBusinessRoleChoicesResponse = zod.object({
  * Bounded directory scan. Search terms belong in the body, never a URL.
  * @summary Search Staff
  */
-
-export const searchStaffDirectoryBodyRoleOneRegExp = new RegExp(
-  "^[^\\x00-\\x1f\\x7f]+$",
-);
 
 export const SearchStaffDirectoryBody = zod.object({
   cursor: zod.union([zod.string().uuid(), zod.null()]).optional(),
@@ -47301,10 +47511,6 @@ export const EditStaffParams = zod.object({
 
 export const editStaffBodyDialCountryDefault = `IN`;
 
-export const editStaffBodyEmployeeCodeRegExp = new RegExp(
-  "^[^\\x00-\\x1f\\x7f-\\x9f]+$",
-);
-
 export const EditStaffBody = zod.object({
   custom_role_id: zod.union([zod.string().uuid(), zod.null()]).optional(),
   dateOfJoining: zod.coerce.date(),
@@ -48325,10 +48531,6 @@ export const ExportStorageLocationsResponse = zod.unknown();
 /**
  * @summary Commit
  */
-
-export const commitLocationImportQueryDigestRegExp = new RegExp(
-  "^[0-9a-f]{64}$",
-);
 
 export const CommitLocationImportQueryParams = zod.object({
   filename: zod.coerce
@@ -49553,8 +49755,6 @@ export const ExportVendorsResponse = zod.unknown();
 /**
  * @summary Commit
  */
-
-export const commitVendorImportQueryDigestRegExp = new RegExp("^[0-9a-f]{64}$");
 
 export const CommitVendorImportQueryParams = zod.object({
   filename: zod.coerce.string().min(1).max(commitVendorImportQueryFilenameMax),
@@ -51156,8 +51356,6 @@ export const ExportZonesResponse = zod.unknown();
  * @summary Commit
  */
 
-export const commitZoneImportQueryDigestRegExp = new RegExp("^[0-9a-f]{64}$");
-
 export const CommitZoneImportQueryParams = zod.object({
   filename: zod.coerce.string().min(1).max(commitZoneImportQueryFilenameMax),
   digest: zod.coerce.string().regex(commitZoneImportQueryDigestRegExp),
@@ -52063,8 +52261,6 @@ export const GetVersionResponse = zod.unknown();
  */
 export const lookupAllergenHsnQueryQueryDefault = ``;
 
-export const lookupAllergenHsnQueryCodeOneRegExp = new RegExp("^[0-9]{1,16}$");
-
 export const LookupAllergenHsnQueryParams = zod.object({
   query: zod.coerce
     .string()
@@ -52095,10 +52291,6 @@ export const LookupAllergenHsnQueryParams = zod.object({
     ])
     .optional(),
 });
-
-export const lookupAllergenHsnResponseItemsItemCodeRegExp = new RegExp(
-  "^[0-9]{1,16}$",
-);
 
 export const LookupAllergenHsnResponse = zod.object({
   filtered: zod.number().int(),
@@ -52149,10 +52341,6 @@ export const ListHsnMappingsQueryParams = zod.object({
     .default(listHsnMappingsQueryOffsetDefault),
 });
 
-export const listHsnMappingsResponseItemsItemCodeRegExp = new RegExp(
-  "^[0-9]{1,16}$",
-);
-
 export const ListHsnMappingsResponse = zod.object({
   filtered: zod.number().int(),
   items: zod.array(
@@ -52176,15 +52364,12 @@ export const ListHsnMappingsResponse = zod.object({
 /**
  * @summary Create
  */
-export const createHsnMappingBodyCodeRegExp = new RegExp("^[0-9]{1,16}$");
 
 export const CreateHsnMappingBody = zod.object({
   code: zod.string().regex(createHsnMappingBodyCodeRegExp),
   gst: zod.string().min(1).max(createHsnMappingBodyGstMax),
   status: zod.enum(["active", "inactive"]),
 });
-
-export const createHsnMappingResponseCodeRegExp = new RegExp("^[0-9]{1,16}$");
 
 export const CreateHsnMappingResponse = zod.object({
   code: zod.string().regex(createHsnMappingResponseCodeRegExp),
@@ -52205,16 +52390,12 @@ export const EditHsnMappingParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
 
-export const editHsnMappingBodyCodeRegExp = new RegExp("^[0-9]{1,16}$");
-
 export const EditHsnMappingBody = zod.object({
   code: zod.string().regex(editHsnMappingBodyCodeRegExp),
   expected_version: zod.number().int().min(1),
   gst: zod.string().min(1).max(editHsnMappingBodyGstMax),
   status: zod.enum(["active", "inactive"]),
 });
-
-export const editHsnMappingResponseCodeRegExp = new RegExp("^[0-9]{1,16}$");
 
 export const EditHsnMappingResponse = zod.object({
   code: zod.string().regex(editHsnMappingResponseCodeRegExp),
@@ -52239,8 +52420,6 @@ export const StatusHsnMappingBody = zod.object({
   expected_version: zod.number().int().min(1),
   status: zod.enum(["active", "inactive"]),
 });
-
-export const statusHsnMappingResponseCodeRegExp = new RegExp("^[0-9]{1,16}$");
 
 export const StatusHsnMappingResponse = zod.object({
   code: zod.string().regex(statusHsnMappingResponseCodeRegExp),
@@ -52444,9 +52623,6 @@ export const GenerateCombinationPricingRowsBody = zod.object({
     .max(generateCombinationPricingRowsBodySizeMax),
 });
 
-export const generateCombinationPricingRowsResponseItemsItemLatestOneTotalMrpRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
-
 export const GenerateCombinationPricingRowsResponse = zod.object({
   categories: zod.array(
     zod.object({
@@ -52578,9 +52754,6 @@ export const GetCombinationPricingHistoryQueryParams = zod.object({
     .default(getCombinationPricingHistoryQueryLimitDefault),
 });
 
-export const getCombinationPricingHistoryResponseItemsItemTotalMrpRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
-
 export const GetCombinationPricingHistoryResponse = zod.object({
   items: zod.array(
     zod.object({
@@ -52626,19 +52799,6 @@ export const GetCombinationPricingHistoryResponse = zod.object({
  */
 
 export const saveCombinationPricingBatchBodyCategoryScopeDefault = `single`;
-
-export const saveCombinationPricingBatchBodyCopyRateOneRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$",
-);
-
-export const saveCombinationPricingBatchBodyEditsItemTotalMrpRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
-
-export const saveCombinationPricingBatchBodyEligibilityVersionRegExp =
-  new RegExp("^[a-f0-9]{64}$");
-export const saveCombinationPricingBatchBodyScopeVersionRegExp = new RegExp(
-  "^[a-f0-9]{64}$",
-);
 
 export const SaveCombinationPricingBatchBody = zod.object({
   allergenIds: zod
@@ -52701,9 +52861,6 @@ export const SaveCombinationPricingBatchBody = zod.object({
 });
 
 export const saveCombinationPricingBatchResponseCategoryScopeDefault = `single`;
-
-export const saveCombinationPricingBatchResponseSavedItemTotalMrpRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
 
 export const SaveCombinationPricingBatchResponse = zod.object({
   categoryId: zod.union([zod.string().uuid(), zod.null()]),
@@ -52793,9 +52950,6 @@ export const ListSavedCombinationRulesQueryParams = zod.object({
     .default(listSavedCombinationRulesQueryLimitDefault),
 });
 
-export const listSavedCombinationRulesResponseItemsItemLatestTotalMrpRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
-
 export const ListSavedCombinationRulesResponse = zod.object({
   filtered: zod.number().int(),
   items: zod.array(
@@ -52852,10 +53006,6 @@ export const GetSavedCombinationRuleParams = zod.object({
   record_id: zod.coerce.string().uuid(),
 });
 
-export const getSavedCombinationRuleResponseLatestTotalMrpRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$",
-);
-
 export const GetSavedCombinationRuleResponse = zod.object({
   latest: zod.object({
     actorId: zod.string().uuid(),
@@ -52907,9 +53057,6 @@ export const ChangeCombinationRuleStatusBody = zod.object({
   idempotencyKey: zod.string().uuid(),
   status: zod.enum(["active", "inactive"]),
 });
-
-export const changeCombinationRuleStatusResponseRuleLatestTotalMrpRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
 
 export const ChangeCombinationRuleStatusResponse = zod.object({
   event: zod.object({
@@ -53175,13 +53322,9 @@ export const listDoctorMRMappingResponseItemsItemHqNameDefault = ``;
 export const listDoctorMRMappingResponseItemsItemInvoiceTypeDefault = `normal`;
 
 export const listDoctorMRMappingResponseItemsItemOrderDiscountDefault = `0.00`;
-export const listDoctorMRMappingResponseItemsItemOrderDiscountRegExp =
-  new RegExp("^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$");
+
 export const listDoctorMRMappingResponseItemsItemPaymentLimitDefault = `0.00`;
-export const listDoctorMRMappingResponseItemsItemPaymentLimitRegExp =
-  new RegExp(
-    "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
-  );
+
 export const listDoctorMRMappingResponseItemsItemPhoneDefault = ``;
 
 export const listDoctorMRMappingResponseItemsItemStatusDefault = `active`;
@@ -53652,13 +53795,9 @@ export const correctDoctorAreaResponseHqNameDefault = ``;
 export const correctDoctorAreaResponseInvoiceTypeDefault = `normal`;
 
 export const correctDoctorAreaResponseOrderDiscountDefault = `0.00`;
-export const correctDoctorAreaResponseOrderDiscountRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$",
-);
+
 export const correctDoctorAreaResponsePaymentLimitDefault = `0.00`;
-export const correctDoctorAreaResponsePaymentLimitRegExp = new RegExp(
-  "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
-);
+
 export const correctDoctorAreaResponsePhoneDefault = ``;
 
 export const correctDoctorAreaResponseStatusDefault = `active`;
@@ -54376,13 +54515,6 @@ export const ListSettlementCreditNotesResponse = zod.object({
 /**
  * @summary Credit Create
  */
-export const createSettlementCreditNoteBodyAmountRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$",
-);
-
-export const createSettlementCreditNoteBodyInvoiceReferenceRegExp = new RegExp(
-  "^[0-9]{2,4}-[0-9]{2}/[0-9]{1,20}$",
-);
 
 export const CreateSettlementCreditNoteBody = zod.object({
   amount: zod.string().regex(createSettlementCreditNoteBodyAmountRegExp),
@@ -54871,6 +55003,9 @@ export const RecordImmunotherapyIRNResponse = zod.object({
   doctor: zod.record(zod.string(), zod.unknown()),
   doctorId: zod.string().uuid(),
   dosage: zod.string(),
+  finishedSelections: zod
+    .array(zod.record(zod.string(), zod.unknown()))
+    .optional(),
   groups: zod.array(zod.record(zod.string(), zod.unknown())),
   histamine: zod.string(),
   historicalGroups: zod
@@ -56052,9 +56187,6 @@ export const GenerateBulkCombinationPricingRowsBody = zod.object({
     .max(generateBulkCombinationPricingRowsBodySizeMax),
 });
 
-export const generateBulkCombinationPricingRowsResponseItemsItemLatestOneTotalMrpRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
-
 export const GenerateBulkCombinationPricingRowsResponse = zod.object({
   categories: zod.array(
     zod.object({
@@ -56157,19 +56289,6 @@ export const GenerateBulkCombinationPricingRowsResponse = zod.object({
 
 export const saveBulkCombinationPricingBatchBodyCategoryScopeDefault = `selected`;
 
-export const saveBulkCombinationPricingBatchBodyCopyRateRegExp = new RegExp(
-  "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$",
-);
-
-export const saveBulkCombinationPricingBatchBodyEditsItemTotalMrpRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
-
-export const saveBulkCombinationPricingBatchBodyEligibilityVersionRegExp =
-  new RegExp("^[a-f0-9]{64}$");
-export const saveBulkCombinationPricingBatchBodyScopeVersionRegExp = new RegExp(
-  "^[a-f0-9]{64}$",
-);
-
 export const SaveBulkCombinationPricingBatchBody = zod.object({
   allergenIds: zod.null().optional(),
   categoryId: zod.null().optional(),
@@ -56220,9 +56339,6 @@ export const SaveBulkCombinationPricingBatchBody = zod.object({
     .min(1)
     .max(saveBulkCombinationPricingBatchBodySizeMax),
 });
-
-export const saveBulkCombinationPricingBatchResponseSavedItemTotalMrpRegExp =
-  new RegExp("^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$");
 
 export const SaveBulkCombinationPricingBatchResponse = zod.object({
   categoryId: zod.union([zod.string().uuid(), zod.null()]),
@@ -57112,3 +57228,434 @@ export const GetPatientAssignmentHistoryResponse = zod.object({
   offset: zod.number().int(),
   total: zod.number().int(),
 });
+
+export const listInventoryExpiryQueryProductTypeDefault = `all`;
+
+export const refreshInventoryExpiryQueryProductTypeDefault = `all`;
+
+export const MatchReturnedImmunotherapyQueryParams = zod.object({
+  offset: zod.coerce
+    .number()
+    .int()
+    .min(matchReturnedImmunotherapyQueryOffsetMin)
+    .max(matchReturnedImmunotherapyQueryOffsetMax)
+    .default(matchReturnedImmunotherapyQueryOffsetDefault),
+  limit: zod.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(matchReturnedImmunotherapyQueryLimitMax)
+    .default(matchReturnedImmunotherapyQueryLimitDefault),
+});
+
+export const matchReturnedImmunotherapyBodyValuesRemarksDefault = ``;
+
+export const matchReturnedImmunotherapyBodyValuesStatusDefault = `Confirmed`;
+
+export const MatchReturnedImmunotherapyBody = zod.object({
+  expected_version: zod
+    .union([zod.number().int().min(1), zod.null()])
+    .optional(),
+  orderId: zod.union([zod.string().uuid(), zod.null()]).optional(),
+  values: zod.object({
+    attachmentIds: zod
+      .array(zod.string().uuid())
+      .max(matchReturnedImmunotherapyBodyValuesAttachmentIdsMax)
+      .optional(),
+    doctorId: zod.string().uuid(),
+    dosage: zod.enum([
+      "PD",
+      "DD",
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6",
+      "B7",
+      "B8",
+    ]),
+    finishedSelections: zod
+      .array(
+        zod.object({
+          groupIndex: zod
+            .number()
+            .int()
+            .min(
+              matchReturnedImmunotherapyBodyValuesFinishedSelectionsItemGroupIndexMin,
+            )
+            .max(
+              matchReturnedImmunotherapyBodyValuesFinishedSelectionsItemGroupIndexMax,
+            ),
+          recipeToken: zod
+            .string()
+            .regex(
+              matchReturnedImmunotherapyBodyValuesFinishedSelectionsItemRecipeTokenRegExp,
+            ),
+          unitId: zod.string().uuid(),
+        }),
+      )
+      .max(matchReturnedImmunotherapyBodyValuesFinishedSelectionsMax)
+      .optional(),
+    groups: zod
+      .array(
+        zod.object({
+          id: zod
+            .string()
+            .min(1)
+            .max(matchReturnedImmunotherapyBodyValuesGroupsItemIdMax),
+          items: zod
+            .array(
+              zod.object({
+                allergenId: zod.string().uuid(),
+                dilution: zod
+                  .union([
+                    zod
+                      .string()
+                      .regex(
+                        matchReturnedImmunotherapyBodyValuesGroupsItemItemsItemDilutionOneRegExp,
+                      ),
+                    zod.null(),
+                  ])
+                  .optional(),
+                extract: zod
+                  .union([
+                    zod
+                      .string()
+                      .regex(
+                        matchReturnedImmunotherapyBodyValuesGroupsItemItemsItemExtractOneRegExp,
+                      ),
+                    zod.null(),
+                  ])
+                  .optional(),
+                rate: zod
+                  .union([
+                    zod
+                      .string()
+                      .regex(
+                        matchReturnedImmunotherapyBodyValuesGroupsItemItemsItemRateOneRegExp,
+                      ),
+                    zod.null(),
+                  ])
+                  .optional(),
+                result: zod
+                  .string()
+                  .regex(
+                    matchReturnedImmunotherapyBodyValuesGroupsItemItemsItemResultRegExp,
+                  ),
+                suborderId: zod
+                  .union([
+                    zod
+                      .string()
+                      .regex(
+                        matchReturnedImmunotherapyBodyValuesGroupsItemItemsItemSuborderIdOneRegExp,
+                      ),
+                    zod.null(),
+                  ])
+                  .optional(),
+              }),
+            )
+            .min(1)
+            .max(matchReturnedImmunotherapyBodyValuesGroupsItemItemsMax),
+          mrp: zod
+            .union([
+              zod
+                .string()
+                .regex(
+                  matchReturnedImmunotherapyBodyValuesGroupsItemMrpOneRegExp,
+                ),
+              zod.null(),
+            ])
+            .optional(),
+        }),
+      )
+      .min(1)
+      .max(matchReturnedImmunotherapyBodyValuesGroupsMax),
+    histamine: zod
+      .string()
+      .regex(matchReturnedImmunotherapyBodyValuesHistamineRegExp),
+    mrId: zod.string().uuid(),
+    orderDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
+    patientId: zod.string().uuid(),
+    poNumber: zod
+      .union([
+        zod
+          .string()
+          .min(1)
+          .max(matchReturnedImmunotherapyBodyValuesPoNumberOneMax),
+        zod.null(),
+      ])
+      .optional(),
+    pricingBasis: zod
+      .union([
+        zod.enum(["allergen_rates", "legacy_bottle_mrp", "suborder_mrp_v1"]),
+        zod.null(),
+      ])
+      .optional(),
+    refreshQuote: zod
+      .boolean()
+      .default(matchReturnedImmunotherapyBodyValuesRefreshQuoteDefault),
+    remarks: zod
+      .string()
+      .max(matchReturnedImmunotherapyBodyValuesRemarksMax)
+      .default(matchReturnedImmunotherapyBodyValuesRemarksDefault),
+    saline: zod
+      .string()
+      .regex(matchReturnedImmunotherapyBodyValuesSalineRegExp),
+    shipping: zod.enum(["patient", "doctor"]),
+    status: zod
+      .enum([
+        "Confirmed",
+        "In process",
+        "Shipped",
+        "Delivered",
+        "Rejected",
+        "Returned",
+      ])
+      .default(matchReturnedImmunotherapyBodyValuesStatusDefault),
+  }),
+});
+
+export const MatchReturnedImmunotherapyResponse = zod.object({
+  businessDate: zod.string(),
+  groups: zod.array(
+    zod.object({
+      filtered: zod.number().int(),
+      groupIndex: zod.number().int(),
+      items: zod.array(
+        zod.object({
+          expiryDate: zod.string(),
+          notice: zod.string(),
+          returnedAt: zod.string(),
+          unitId: zod.string().uuid(),
+        }),
+      ),
+      limit: zod
+        .number()
+        .int()
+        .default(matchReturnedImmunotherapyResponseGroupsItemLimitDefault),
+      offset: zod
+        .number()
+        .int()
+        .default(matchReturnedImmunotherapyResponseGroupsItemOffsetDefault),
+      reason: zod.union([zod.string(), zod.null()]).optional(),
+      recipeToken: zod.union([zod.string(), zod.null()]).optional(),
+      state: zod.enum(["available", "unavailable"]),
+    }),
+  ),
+  notice: zod.string(),
+});
+
+export const FlushNearExpiryInventoryBody = zod.object({
+  batchId: zod.string().uuid(),
+  idempotencyKey: zod.string().uuid(),
+  locationId: zod.union([zod.string().uuid(), zod.null()]),
+  quantity: zod
+    .string()
+    .max(flushNearExpiryInventoryBodyQuantityMax)
+    .regex(flushNearExpiryInventoryBodyQuantityRegExp),
+  reason: zod
+    .string()
+    .min(flushNearExpiryInventoryBodyReasonMin)
+    .max(flushNearExpiryInventoryBodyReasonMax),
+  reviewToken: zod
+    .string()
+    .regex(flushNearExpiryInventoryBodyReviewTokenRegExp),
+  sourceKind: zod.enum(["lot", "reserve"]),
+});
+
+export const FlushNearExpiryInventoryResponse = zod.object({
+  actor: zod.union([zod.string(), zod.null()]).optional(),
+  actorId: zod.union([zod.string().uuid(), zod.null()]).optional(),
+  appendOnly: zod.union([zod.boolean(), zod.null()]).optional(),
+  at: zod.union([zod.string(), zod.null()]).optional(),
+  batchId: zod.string().uuid(),
+  batchNo: zod.string(),
+  businessDate: zod.union([zod.string(), zod.null()]).optional(),
+  category: zod.string(),
+  costProvenance: zod.union([zod.string(), zod.null()]),
+  costSnapshot: zod.union([
+    zod.object({
+      actor: zod.string(),
+      actorId: zod.string().uuid(),
+      at: zod.string(),
+      basis: zod.string(),
+      batchId: zod.string().uuid(),
+      currency: zod.literal("INR"),
+      id: zod.string().uuid(),
+      origin: zod.string(),
+      provenance: zod.string(),
+      sourceKind: zod.enum(["lot", "reserve"]),
+      unitCost: zod.string(),
+    }),
+    zod.null(),
+  ]),
+  costState: zod.union([zod.string(), zod.null()]).optional(),
+  costTargetId: zod.string().uuid(),
+  costTargetKind: zod.enum(["lot", "reserve", "finished"]),
+  costTargetUnit: zod.string(),
+  disposalMode: zod.union([zod.string(), zod.null()]).optional(),
+  expiredValue: zod.union([zod.string(), zod.null()]),
+  expiryDate: zod.union([zod.string(), zod.null()]),
+  finishedVersion: zod.union([zod.number().int(), zod.null()]).optional(),
+  id: zod.union([zod.string().uuid(), zod.null()]).optional(),
+  locationId: zod.union([zod.string().uuid(), zod.null()]),
+  locationName: zod.string(),
+  productName: zod.string(),
+  quantity: zod.string(),
+  reason: zod.union([zod.string(), zod.null()]).optional(),
+  sourceKind: zod.enum(["lot", "reserve", "finished"]),
+  status: zod.enum(["expired", "today", "next15", "future", "unknown"]),
+  unit: zod.string(),
+  unitCost: zod.union([zod.string(), zod.null()]),
+});
+
+export const ReviewNearExpiryFlushBody = zod.object({
+  batchId: zod.string().uuid(),
+  locationId: zod.union([zod.string().uuid(), zod.null()]),
+  quantity: zod
+    .string()
+    .max(reviewNearExpiryFlushBodyQuantityMax)
+    .regex(reviewNearExpiryFlushBodyQuantityRegExp),
+  reason: zod
+    .string()
+    .min(reviewNearExpiryFlushBodyReasonMin)
+    .max(reviewNearExpiryFlushBodyReasonMax),
+  sourceKind: zod.enum(["lot", "reserve"]),
+});
+
+export const ReviewNearExpiryFlushResponse = zod.object({
+  batch: zod.object({
+    actor: zod.union([zod.string(), zod.null()]).optional(),
+    actorId: zod.union([zod.string().uuid(), zod.null()]).optional(),
+    appendOnly: zod.union([zod.boolean(), zod.null()]).optional(),
+    at: zod.union([zod.string(), zod.null()]).optional(),
+    batchId: zod.string().uuid(),
+    batchNo: zod.string(),
+    businessDate: zod.union([zod.string(), zod.null()]).optional(),
+    category: zod.string(),
+    costProvenance: zod.union([zod.string(), zod.null()]),
+    costSnapshot: zod.union([
+      zod.object({
+        actor: zod.string(),
+        actorId: zod.string().uuid(),
+        at: zod.string(),
+        basis: zod.string(),
+        batchId: zod.string().uuid(),
+        currency: zod.literal("INR"),
+        id: zod.string().uuid(),
+        origin: zod.string(),
+        provenance: zod.string(),
+        sourceKind: zod.enum(["lot", "reserve"]),
+        unitCost: zod.string(),
+      }),
+      zod.null(),
+    ]),
+    costState: zod.union([zod.string(), zod.null()]).optional(),
+    costTargetId: zod.string().uuid(),
+    costTargetKind: zod.enum(["lot", "reserve", "finished"]),
+    costTargetUnit: zod.string(),
+    disposalMode: zod.union([zod.string(), zod.null()]).optional(),
+    expiredValue: zod.union([zod.string(), zod.null()]),
+    expiryDate: zod.union([zod.string(), zod.null()]),
+    finishedVersion: zod.union([zod.number().int(), zod.null()]).optional(),
+    id: zod.union([zod.string().uuid(), zod.null()]).optional(),
+    locationId: zod.union([zod.string().uuid(), zod.null()]),
+    locationName: zod.string(),
+    productName: zod.string(),
+    quantity: zod.string(),
+    reason: zod.union([zod.string(), zod.null()]).optional(),
+    sourceKind: zod.enum(["lot", "reserve", "finished"]),
+    status: zod.enum(["expired", "today", "next15", "future", "unknown"]),
+    unit: zod.string(),
+    unitCost: zod.union([zod.string(), zod.null()]),
+  }),
+  reviewToken: zod.string(),
+});
+
+export const listFinishedInventoryQueryStatusDefault = ``;
+
+export const ListFinishedInventoryQueryParams = zod.object({
+  status: zod
+    .enum([
+      "",
+      "available",
+      "expired",
+      "used",
+      "disposal",
+      "disposed",
+      "unavailable",
+    ])
+    .default(listFinishedInventoryQueryStatusDefault),
+  offset: zod.coerce
+    .number()
+    .int()
+    .min(listFinishedInventoryQueryOffsetMin)
+    .max(listFinishedInventoryQueryOffsetMax)
+    .default(listFinishedInventoryQueryOffsetDefault),
+  limit: zod.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(listFinishedInventoryQueryLimitMax)
+    .default(listFinishedInventoryQueryLimitDefault),
+});
+
+export const ListFinishedInventoryResponse = zod.object({
+  asOf: zod.string(),
+  filtered: zod.number().int(),
+  items: zod.array(zod.record(zod.string(), zod.unknown())),
+  limit: zod.number().int(),
+  offset: zod.number().int(),
+});
+
+export const commitFinishedDisposalBodySourceKindDefault = `finished`;
+
+export const CommitFinishedDisposalBody = zod.object({
+  batchId: zod.string().uuid(),
+  expectedVersion: zod.number().int().min(1),
+  idempotencyKey: zod.string().uuid(),
+  operation: zod.enum(["push", "flush"]),
+  reason: zod
+    .string()
+    .min(commitFinishedDisposalBodyReasonMin)
+    .max(commitFinishedDisposalBodyReasonMax),
+  reviewToken: zod.string().regex(commitFinishedDisposalBodyReviewTokenRegExp),
+  sourceKind: zod
+    .literal("finished")
+    .default(commitFinishedDisposalBodySourceKindDefault),
+});
+
+export const CommitFinishedDisposalResponse = zod.record(
+  zod.string(),
+  zod.unknown(),
+);
+
+export const reviewFinishedDisposalBodySourceKindDefault = `finished`;
+
+export const ReviewFinishedDisposalBody = zod.object({
+  batchId: zod.string().uuid(),
+  expectedVersion: zod.number().int().min(1),
+  operation: zod.enum(["push", "flush"]),
+  reason: zod
+    .string()
+    .min(reviewFinishedDisposalBodyReasonMin)
+    .max(reviewFinishedDisposalBodyReasonMax),
+  sourceKind: zod
+    .literal("finished")
+    .default(reviewFinishedDisposalBodySourceKindDefault),
+});
+
+export const ReviewFinishedDisposalResponse = zod.object({
+  batch: zod.record(zod.string(), zod.unknown()),
+  reviewToken: zod.string(),
+});
+
+export const GetFinishedInventoryParams = zod.object({
+  identity: zod.coerce.string().uuid(),
+});
+
+export const GetFinishedInventoryResponse = zod.record(
+  zod.string(),
+  zod.unknown(),
+);

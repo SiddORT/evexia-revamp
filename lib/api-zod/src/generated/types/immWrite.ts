@@ -5,12 +5,13 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
-import type { ImmBottle } from "./immBottle";
-import type { ImmWriteDecision } from "./immWriteDecision";
-import type { ImmWriteDosage } from "./immWriteDosage";
-import type { ImmWritePricingBasis } from "./immWritePricingBasis";
-import type { ImmWriteShipping } from "./immWriteShipping";
-import type { ImmWriteStatus } from "./immWriteStatus";
+import type { FinishedSelection } from './finishedSelection';
+import type { ImmBottle } from './immBottle';
+import type { ImmWriteDecision } from './immWriteDecision';
+import type { ImmWriteDosage } from './immWriteDosage';
+import type { ImmWritePricingBasis } from './immWritePricingBasis';
+import type { ImmWriteShipping } from './immWriteShipping';
+import type { ImmWriteStatus } from './immWriteStatus';
 
 export interface ImmWrite {
   /** @maxItems 10 */
@@ -19,10 +20,12 @@ export interface ImmWrite {
   doctorId: string;
   dosage: ImmWriteDosage;
   expected_version?: number | null;
+  /** @maxItems 1000 */
+  finishedSelections?: FinishedSelection[];
   /**
-   * @minItems 1
-   * @maxItems 1000
-   */
+     * @minItems 1
+     * @maxItems 1000
+     */
   groups: ImmBottle[];
   /** @pattern ^\d{1,6}(?:\.\d{1,2})?$ */
   histamine: string;

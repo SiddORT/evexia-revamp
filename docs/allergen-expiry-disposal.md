@@ -1,3 +1,13 @@
+# Shared Disposal extension
+
+Inventory → Disposal now uses this same service, page and immutable ledger for
+individual allergens and returned IT bottles. The old Expired URL is a shared-page
+Allergens alias. Expiring soon adds an optional six-calendar-month warning; the
+15-day view/email policy is unchanged. Usable near-expiry raw stock is removed
+only by a distinct reviewed explicit early-flush action. See
+`returned-it-finished-inventory.md` for evidence, valuation, retry and source-only
+activation limits.
+
 # Allergen expiry, actual costs and disposal
 
 ## Source-only delivery and activation limits

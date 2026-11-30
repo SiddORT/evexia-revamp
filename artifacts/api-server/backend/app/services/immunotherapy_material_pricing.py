@@ -54,7 +54,10 @@ def quote(db, keys, data, effective_date, policy=COMBINATION_POLICY, preserve_qu
     try:
         # Historical policies remain snapshot readers only, never live fallbacks.
         from app.services.immunotherapy_count_pricing import quote as combination_quote
-        return combination_quote(db, keys, data, effective_date, preserve_quantities=preserve_quantities)
+        result = combination_quote(db, keys, data, effective_date, preserve_quantities=preserve_quantities)
+        from app.services.finished_inventory import capture_basis
+        capture_basis(db, data)
+        return result
     except SQLAlchemyError:
         raise ImmError("Pricing/quantity settings storage is unavailable. No price was substituted and no order was placed. Keep your draft and retry.",
                        503, "imm_quote_storage") from None
@@ -67,7 +70,7 @@ def retain(data, previous, *, correction_actor=None):
     """Keep saved defaults immutable; rebuild evidence for explicit order edits."""
     if not previous or previous.get("pricingPolicy") not in POLICIES:
         return
-    for key in ("pricingPolicy", "pricingEvidence", "materialConsumption"):
+    for key in ("pricingPolicy", "pricingEvidence", "materialConsumption", "finishedFormulationBasis"):
         data[key] = deepcopy(previous.get(key))
     from app.services.immunotherapy_order_values import clinical, rebuild
     if basis(data) == basis(previous) and [g["mrp"] for g in data["groups"]] == [g["mrp"] for g in previous["groups"]]:

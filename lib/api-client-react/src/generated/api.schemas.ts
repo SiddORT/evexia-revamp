@@ -61,6 +61,7 @@ export interface ImmBatchReview {
   allocations: ImmBatchAllocation[];
   businessDate: string;
   cutoffDate: string;
+  finishedUses?: ImmBatchReviewFinishedUsesItem[];
   materials: ImmBatchMaterial[];
   message: string;
   orderId: string;
@@ -3154,6 +3155,7 @@ export type InventoryExpiryRowCostTargetKind =
 export const InventoryExpiryRowCostTargetKind = {
   lot: "lot",
   reserve: "reserve",
+  finished: "finished",
 } as const;
 
 export type InventoryExpiryRowSourceKind =
@@ -3162,6 +3164,7 @@ export type InventoryExpiryRowSourceKind =
 export const InventoryExpiryRowSourceKind = {
   lot: "lot",
   reserve: "reserve",
+  finished: "finished",
 } as const;
 
 export type InventoryExpiryRowStatus =
@@ -3182,14 +3185,18 @@ export interface InventoryExpiryRow {
   at?: string | null;
   batchId: string;
   batchNo: string;
+  businessDate?: string | null;
   category: string;
   costProvenance: string | null;
   costSnapshot: ExpiryCostEvidence | null;
+  costState?: string | null;
   costTargetId: string;
   costTargetKind: InventoryExpiryRowCostTargetKind;
   costTargetUnit: string;
+  disposalMode?: string | null;
   expiredValue: string | null;
   expiryDate: string | null;
+  finishedVersion?: number | null;
   id?: string | null;
   locationId: string | null;
   locationName: string;
@@ -3591,6 +3598,8 @@ export interface ImmWrite {
   doctorId: string;
   dosage: ImmWriteDosage;
   expected_version?: number | null;
+  /** @maxItems 1000 */
+  finishedSelections?: FinishedSelection[];
   /**
    * @minItems 1
    * @maxItems 1000
@@ -3773,6 +3782,8 @@ export interface ImmInput {
   attachmentIds?: string[];
   doctorId: string;
   dosage: ImmInputDosage;
+  /** @maxItems 1000 */
+  finishedSelections?: FinishedSelection[];
   /**
    * @minItems 1
    * @maxItems 1000
@@ -3885,6 +3896,7 @@ export interface ImmRecord {
   doctor: ImmRecordDoctor;
   doctorId: string;
   dosage: string;
+  finishedSelections?: ImmRecordFinishedSelectionsItem[];
   groups: ImmRecordGroupsItem[];
   histamine: string;
   historicalGroups?: ImmRecordHistoricalGroups;
@@ -16165,6 +16177,7 @@ export type GetInHouseStockReferencesParams = {
 export type ListInventoryExpiryParams = {
   view?: ListInventoryExpiryView;
   group?: ListInventoryExpiryGroup;
+  product_type?: ListInventoryExpiryProductType;
   /**
    * @maxLength 200
    */
@@ -16188,6 +16201,7 @@ export const ListInventoryExpiryView = {
   soon: "soon",
   expired: "expired",
   history: "history",
+  disposal: "disposal",
 } as const;
 
 export type ListInventoryExpiryGroup =
@@ -16197,11 +16211,13 @@ export const ListInventoryExpiryGroup = {
   all: "all",
   today: "today",
   next15: "next15",
+  six_months: "six_months",
 } as const;
 
 export type RefreshInventoryExpiryParams = {
   view?: RefreshInventoryExpiryView;
   group?: RefreshInventoryExpiryGroup;
+  product_type?: RefreshInventoryExpiryProductType;
   /**
    * @maxLength 200
    */
@@ -16225,6 +16241,7 @@ export const RefreshInventoryExpiryView = {
   soon: "soon",
   expired: "expired",
   history: "history",
+  disposal: "disposal",
 } as const;
 
 export type RefreshInventoryExpiryGroup =
@@ -16234,6 +16251,7 @@ export const RefreshInventoryExpiryGroup = {
   all: "all",
   today: "today",
   next15: "next15",
+  six_months: "six_months",
 } as const;
 
 export type ReviewInventoryInitializationParams = {
@@ -19496,3 +19514,180 @@ export type GetPatientAssignmentHistoryParams = {
    */
   offset?: number;
 };
+
+export interface FinishedSelection {
+  /**
+   * @minimum 0
+   * @maximum 999
+   */
+  groupIndex: number;
+  /** @pattern ^[0-9a-f]{64}$ */
+  recipeToken: string;
+  unitId: string;
+}
+
+export type FinishedActionOperation =
+  (typeof FinishedActionOperation)[keyof typeof FinishedActionOperation];
+
+export const FinishedActionOperation = {
+  push: "push",
+  flush: "flush",
+} as const;
+
+export interface FinishedAction {
+  batchId: string;
+  /** @minimum 1 */
+  expectedVersion: number;
+  operation: FinishedActionOperation;
+  /**
+   * @minLength 3
+   * @maxLength 1000
+   */
+  reason: string;
+  sourceKind?: "finished";
+}
+
+export interface FinishedCandidate {
+  expiryDate: string;
+  notice: string;
+  returnedAt: string;
+  unitId: string;
+}
+
+export type FinishedCommitOperation =
+  (typeof FinishedCommitOperation)[keyof typeof FinishedCommitOperation];
+
+export const FinishedCommitOperation = {
+  push: "push",
+  flush: "flush",
+} as const;
+
+export interface FinishedCommit {
+  batchId: string;
+  /** @minimum 1 */
+  expectedVersion: number;
+  idempotencyKey: string;
+  operation: FinishedCommitOperation;
+  /**
+   * @minLength 3
+   * @maxLength 1000
+   */
+  reason: string;
+  /** @pattern ^[0-9a-f]{64}$ */
+  reviewToken: string;
+  sourceKind?: "finished";
+}
+
+export type FinishedMatchGroupState =
+  (typeof FinishedMatchGroupState)[keyof typeof FinishedMatchGroupState];
+
+export const FinishedMatchGroupState = {
+  available: "available",
+  unavailable: "unavailable",
+} as const;
+
+export interface FinishedMatchGroup {
+  filtered: number;
+  groupIndex: number;
+  items: FinishedCandidate[];
+  limit?: number;
+  offset?: number;
+  reason?: string | null;
+  recipeToken?: string | null;
+  state: FinishedMatchGroupState;
+}
+
+export interface FinishedMatches {
+  businessDate: string;
+  groups: FinishedMatchGroup[];
+  notice: string;
+}
+
+export type FinishedPageItemsItem = { [key: string]: unknown };
+
+export interface FinishedPage {
+  asOf: string;
+  filtered: number;
+  items: FinishedPageItemsItem[];
+  limit: number;
+  offset: number;
+}
+
+export type FinishedReviewBatch = { [key: string]: unknown };
+
+export interface FinishedReview {
+  batch: FinishedReviewBatch;
+  reviewToken: string;
+}
+
+export interface ImmFinishedMatchInput {
+  expected_version?: number | null;
+  orderId?: string | null;
+  values: ImmInput;
+}
+
+export type ListInventoryExpiryProductType =
+  (typeof ListInventoryExpiryProductType)[keyof typeof ListInventoryExpiryProductType];
+
+export const ListInventoryExpiryProductType = {
+  all: "all",
+  allergens: "allergens",
+  finished: "finished",
+} as const;
+
+export type RefreshInventoryExpiryProductType =
+  (typeof RefreshInventoryExpiryProductType)[keyof typeof RefreshInventoryExpiryProductType];
+
+export const RefreshInventoryExpiryProductType = {
+  all: "all",
+  allergens: "allergens",
+  finished: "finished",
+} as const;
+
+export type MatchReturnedImmunotherapyParams = {
+  /**
+   * @minimum 0
+   * @maximum 2000
+   */
+  offset?: number;
+  /**
+   * @minimum 1
+   * @maximum 25
+   */
+  limit?: number;
+};
+
+export type ListFinishedInventoryParams = {
+  status?: ListFinishedInventoryStatus;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  offset?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+};
+
+export type ListFinishedInventoryStatus =
+  (typeof ListFinishedInventoryStatus)[keyof typeof ListFinishedInventoryStatus];
+
+export const ListFinishedInventoryStatus = {
+  "": "",
+  available: "available",
+  expired: "expired",
+  used: "used",
+  disposal: "disposal",
+  disposed: "disposed",
+  unavailable: "unavailable",
+} as const;
+
+export type CommitFinishedDisposal200 = { [key: string]: unknown };
+
+export type GetFinishedInventory200 = { [key: string]: unknown };
+
+export type ImmRecordFinishedSelectionsItem = { [key: string]: unknown };
+
+export type ImmBatchReviewFinishedUsesItem = { [key: string]: unknown };

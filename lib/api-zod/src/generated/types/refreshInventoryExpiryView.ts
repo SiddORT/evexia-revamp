@@ -6,11 +6,12 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type RefreshInventoryExpiryView =
-  (typeof RefreshInventoryExpiryView)[keyof typeof RefreshInventoryExpiryView];
+export type RefreshInventoryExpiryView = typeof RefreshInventoryExpiryView[keyof typeof RefreshInventoryExpiryView];
+
 
 export const RefreshInventoryExpiryView = {
-  soon: "soon",
-  expired: "expired",
-  history: "history",
+  soon: 'soon',
+  expired: 'expired',
+  history: 'history',
+  disposal: 'disposal',
 } as const;

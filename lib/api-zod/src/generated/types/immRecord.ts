@@ -10,6 +10,7 @@ import type { ImmRecordAttachmentsItem } from "./immRecordAttachmentsItem";
 import type { ImmRecordAudit } from "./immRecordAudit";
 import type { ImmRecordDecisionEligibility } from "./immRecordDecisionEligibility";
 import type { ImmRecordDoctor } from "./immRecordDoctor";
+import type { ImmRecordFinishedSelectionsItem } from "./immRecordFinishedSelectionsItem";
 import type { ImmRecordGroupsItem } from "./immRecordGroupsItem";
 import type { ImmRecordHistoricalGroups } from "./immRecordHistoricalGroups";
 import type { ImmRecordMaterialConsumption } from "./immRecordMaterialConsumption";
@@ -34,6 +35,7 @@ export interface ImmRecord {
   doctor: ImmRecordDoctor;
   doctorId: string;
   dosage: string;
+  finishedSelections?: ImmRecordFinishedSelectionsItem[];
   groups: ImmRecordGroupsItem[];
   histamine: string;
   historicalGroups?: ImmRecordHistoricalGroups;

@@ -150,7 +150,7 @@ def normalize_spec(source: dict[str, Any]) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--scope", choices=["order-consumption", "it-batches", "admin-dashboard", "reporting-accounts", "patient-mapping", "doctor-invitations", "achievement-history", "pricing-scope", "pricing-controls", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns", "mr-email"], help="Merge only the selected contract, retaining unrelated refinements.")
+    parser.add_argument("--scope", choices=["finished-inventory", "order-consumption", "it-batches", "admin-dashboard", "reporting-accounts", "patient-mapping", "doctor-invitations", "achievement-history", "pricing-scope", "pricing-controls", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns", "mr-email"], help="Merge only the selected contract, retaining unrelated refinements.")
     parser.add_argument("--base-contract", type=Path, help="Existing contract to retain for a scoped export.")
     args = parser.parse_args()
 
@@ -177,7 +177,10 @@ def main() -> None:
             args.output.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return
         selected = {path: item for path, item in contract["paths"].items()
-                     if (args.scope == "order-consumption" and path == "/v1/admin/inventory/consumption")
+                     if (args.scope == "finished-inventory" and (
+                         path.startswith("/v1/admin/inventory/expiry")
+                         or path == "/v1/admin/immunotherapy-orders/finished-matches"))
+                    or (args.scope == "order-consumption" and path == "/v1/admin/inventory/consumption")
                     or (args.scope == "it-batches" and path in (
                          "/v1/admin/immunotherapy-orders/{record_id}/batch-review",
                          "/v1/admin/immunotherapy-orders/{record_id}/approve"))
@@ -289,6 +292,10 @@ def main() -> None:
                 selected[path] = item
         schema_updates = {}
         deferred_fields = {
+            "ImmInput": ("finishedSelections",), "ImmWrite": ("finishedSelections",),
+            "ImmRecord": ("finishedSelections",), "ImmBatchReview": ("finishedUses",),
+            "InventoryExpiryRow": ("sourceKind", "costTargetKind", "finishedVersion", "costState", "businessDate", "disposalMode"),
+        } if args.scope == "finished-inventory" else {
             "SalesTargetResponse": ("hasHistory",),
             "MRSalesReport": ("portalSales", "historicalSales", "historicalReturns", "historicalNet", "hasHistory"),
             "MRDashboardAchievement": ("portalSales", "historicalSales", "historicalReturns", "historicalNet", "hasHistory"),
@@ -322,6 +329,8 @@ def main() -> None:
             "MRDashboardReport": ("financial",),
         } if args.scope == "mr-dashboard" else {}
         needed.update(deferred_fields)
+        if args.scope == "finished-inventory":
+            collect(contract["components"]["schemas"]["ImmInput"]["properties"]["finishedSelections"])
         for name in needed:
             if args.scope == "doctor-invitations":
                 if name.startswith(("Email", "BrowserActivity")) or name in (

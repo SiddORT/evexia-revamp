@@ -1,3 +1,11 @@
+# Returned finished-product substitution
+
+The existing reviewed planner now excludes explicitly selected, atomically
+revalidated returned bottles from the new raw preparation stream, including
+their shared Dilution. The longer-life preference/fallback is unchanged for
+newly prepared SUBs. See `returned-it-finished-inventory.md`. This is prepared
+source only; no runtime or operational verification was performed.
+
 # Immunotherapy approval batch selection — source-only delivery
 
 This change is limited to the existing explicit Admin approval of saved IT

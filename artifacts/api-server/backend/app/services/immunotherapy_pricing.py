@@ -16,7 +16,8 @@ def retry_payload(value):
     if isinstance(value, dict):
         return {key: retry_payload(child) for key, child in value.items()
                  if not (key in {"pricingBasis", "suborderId", "decision", "extract", "dilution", "quoteToken"} and child is None)
-                 and not (key == "refreshQuote" and child is False)}
+                  and not (key == "refreshQuote" and child is False)
+                  and not (key == "finishedSelections" and child == [])}
     return value
 
 

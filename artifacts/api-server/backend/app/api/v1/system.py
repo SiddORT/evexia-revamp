@@ -32,6 +32,8 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
+        if SCHEMA_REVISION == "0122_it_finished_inventory":
+            accepted.append(["0123_finished_staged_merge"])
         if SCHEMA_REVISION == "0120_doctor_email_release":
             accepted.append(["0121_doctor_release_merge"])
         if SCHEMA_REVISION == "0118_doctor_invitations":
@@ -80,6 +82,10 @@ def readiness(db: Session = Depends(get_db)):
         # Catalogue-only successor inherits every predecessor readiness probe.
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
+        if revisions in (["0122_it_finished_inventory"], ["0123_finished_staged_merge"]):
+            from app.services.finished_inventory import ready as finished_ready
+            finished_ready(db)
+            revisions = ["0121_doctor_release_merge"] if revisions == ["0123_finished_staged_merge"] else ["0120_doctor_email_release"]
         if revisions in (["0120_doctor_email_release"], ["0121_doctor_release_merge"]):
             from app.services.doctor_email_release import ready as release_ready
             release_ready(db)

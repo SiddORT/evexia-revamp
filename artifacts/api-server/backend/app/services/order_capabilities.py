@@ -15,12 +15,14 @@ def public_result(actor, resource, value):
     """Retain opaque saved IDs for edits without disclosing protected filenames."""
     # Shipment reports have their own singleton-only projection. Internal source
     # projects retain these fields for ordinary-edit preservation, not transport.
+    from app.services.capability_policy import is_super_admin
     def without_fulfillment(child):
         if isinstance(child, list):
             return [without_fulfillment(item) for item in child]
         if isinstance(child, dict):
             return {key: without_fulfillment(item) for key, item in child.items()
-                    if key not in {"shipment", "shipmentHistory"}}
+                    if key not in {"shipment", "shipmentHistory", "finishedPreparation", "finishedReturn", "finishedReuse", "finishedFormulationBasis"}
+                    and (key != "actualCost" or is_super_admin(actor))}
         return child
     value = without_fulfillment(value)
     if resource == "immunotherapy" and actor.role == "mr":

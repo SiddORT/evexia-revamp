@@ -5,6 +5,7 @@ from datetime import date
 from typing import Literal, Annotated
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator, AfterValidator
 from app.schemas.quantities import quantity_string
+from app.schemas.finished import FinishedSelection
 
 Result = Annotated[str, Field(pattern=r"^\d{1,6}(?:\.\d{1,2})?$")]
 Amount = Annotated[str, Field(pattern=r"^\d{1,10}(?:\.\d{1,2})?$")]
@@ -64,6 +65,7 @@ class ImmBottle(Strict):
 
 
 class ImmInput(Strict):
+    finishedSelections: list[FinishedSelection] = Field(default_factory=list, max_length=1000)
     refreshQuote: bool = False
     pricingBasis: Literal["allergen_rates", "legacy_bottle_mrp", "suborder_mrp_v1"] | None = None
     orderDate: date | None = None
@@ -105,6 +107,12 @@ class ImmWrite(ImmInput):
     expected_version: int | None = Field(default=None, ge=1, strict=True)
 
 
+class ImmFinishedMatchInput(Strict):
+    values: ImmInput
+    orderId: uuid.UUID | None = None
+    expected_version: int | None = Field(default=None, ge=1, strict=True)
+
+
 class ImmImportEntry(Strict):
     id: uuid.UUID | None = None
     expected_version: int | None = Field(default=None, ge=1, strict=True)
@@ -122,6 +130,7 @@ from app.schemas.order_irn import OrderIRN
 
 
 class ImmRecord(BaseModel):
+    finishedSelections: list[dict] = Field(default_factory=list)
     irn: OrderIRN | None = None
     irnCanRecord: bool = False
     pricingPolicy: str | None = None
@@ -252,6 +261,7 @@ class ImmBatchShortage(Strict):
 
 
 class ImmBatchReview(Strict):
+    finishedUses: list[dict] = Field(default_factory=list)
     policy: Literal["it_longer_life_six_calendar_months_v1"]
     businessDate: date
     cutoffDate: date

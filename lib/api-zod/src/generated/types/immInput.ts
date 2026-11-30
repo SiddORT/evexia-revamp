@@ -5,21 +5,24 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
-import type { ImmBottle } from "./immBottle";
-import type { ImmInputDosage } from "./immInputDosage";
-import type { ImmInputPricingBasis } from "./immInputPricingBasis";
-import type { ImmInputShipping } from "./immInputShipping";
-import type { ImmInputStatus } from "./immInputStatus";
+import type { FinishedSelection } from './finishedSelection';
+import type { ImmBottle } from './immBottle';
+import type { ImmInputDosage } from './immInputDosage';
+import type { ImmInputPricingBasis } from './immInputPricingBasis';
+import type { ImmInputShipping } from './immInputShipping';
+import type { ImmInputStatus } from './immInputStatus';
 
 export interface ImmInput {
   /** @maxItems 10 */
   attachmentIds?: string[];
   doctorId: string;
   dosage: ImmInputDosage;
+  /** @maxItems 1000 */
+  finishedSelections?: FinishedSelection[];
   /**
-   * @minItems 1
-   * @maxItems 1000
-   */
+     * @minItems 1
+     * @maxItems 1000
+     */
   groups: ImmBottle[];
   /** @pattern ^\d{1,6}(?:\.\d{1,2})?$ */
   histamine: string;

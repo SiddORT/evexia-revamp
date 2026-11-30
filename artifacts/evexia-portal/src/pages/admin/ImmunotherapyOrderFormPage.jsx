@@ -21,6 +21,7 @@ import MaterialPricingEvidence from '../../components/immunotherapy/MaterialPric
 import AdminPricingGST from '../../components/immunotherapy/AdminPricingGST.jsx';
 import ImmunotherapyConflictDetails from '../../components/immunotherapy/ImmunotherapyConflictDetails.jsx';
 import SuborderCards from '../../components/immunotherapy/SuborderCards.jsx';
+import ReturnedBottleChoices from '../../components/immunotherapy/ReturnedBottleChoices.jsx';
 import useOrderMaterialStock, { stockQuantity } from '../../components/immunotherapy/useOrderMaterialStock.js';
 import MRPlacementAllergens from '../../components/immunotherapy/MRPlacementAllergens.jsx';
 import { arrangeMRSelections } from '../../services/immunotherapyGrouping.js';
@@ -33,7 +34,7 @@ import '../../components/immunotherapy/adminSavedEditor.css';
 
 const blankReg = () => ({ name: '', dateOfBirth: '', instructionsLanguage: '', gender: '', phone: '', dialCountry: 'IN', address: { line1: '', line2: '', landmark: '', pincode: '', city: '', state: '', country: 'India' }, doctorId: '' });
 const blank = () => ({ patientId: '', doctorId: '', mrId: '', dosage: '', histamine: '', saline: '', groups: [newGroup()], remarks: '', attachments: [], shipping: 'patient', status: 'Confirmed', poNumber: '', pricingBasis: SUBORDER_BASIS });
-const fromOrder = (o) => structuredClone({ patientId: o.patientId, doctorId: o.doctorId, mrId: o.mrId, dosage: o.dosage, histamine: o.histamine, saline: o.saline, groups: o.groups, remarks: o.remarks || '', attachments: o.attachments || [], shipping: o.shipping, status: o.status, poNumber: o.poNumber || '', pricingBasis: o.pricingBasis || 'legacy_bottle_mrp' });
+const fromOrder = (o) => structuredClone({ finishedSelections: o.finishedSelections || [], patientId: o.patientId, doctorId: o.doctorId, mrId: o.mrId, dosage: o.dosage, histamine: o.histamine, saline: o.saline, groups: o.groups, remarks: o.remarks || '', attachments: o.attachments || [], shipping: o.shipping, status: o.status, poNumber: o.poNumber || '', pricingBasis: o.pricingBasis || 'legacy_bottle_mrp' });
 const addr = (a) => a ? [a.line1, a.line2, a.landmark, a.city, a.state, a.pincode, a.country].filter(Boolean).join(', ') : '';
 const nameOf = (list, id) => list.find((x) => x.id === id)?.name || '';
 const patientLabel = (p, mrPortal) => mrPortal
@@ -594,6 +595,7 @@ function Editor({ order, mode, draft }) {
           {!mrPortal && !canonical && !order && <p className="imm-hint">Suborder IDs are issued by the server on first save; Admin can then adopt suborder MRP for pricing edits.</p>}
           {!readOnly && <ReferenceState source={allergens} label="allergens" />}
           <Err id="imm-groups-err" text={errors.groups} />
+          {!readOnly && <ReturnedBottleChoices values={v} order={order} disabled={dis} onChange={(finishedSelections) => set({ finishedSelections })} />}
           {mrPortal && isNew ? <MRPlacementAllergens groups={v.groups} onChange={(groups) => setV((current) => ({ ...current,
             groups: typeof groups === 'function' ? groups(current.groups) : groups }))} entries={allergenEntries} setEntries={setAllergenEntries}
             allergens={allergens} disabled={dis} dosage={v.dosage} errors={errors} />

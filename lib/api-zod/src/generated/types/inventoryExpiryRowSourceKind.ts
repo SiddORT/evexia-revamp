@@ -6,10 +6,11 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type InventoryExpiryRowSourceKind =
-  (typeof InventoryExpiryRowSourceKind)[keyof typeof InventoryExpiryRowSourceKind];
+export type InventoryExpiryRowSourceKind = typeof InventoryExpiryRowSourceKind[keyof typeof InventoryExpiryRowSourceKind];
+
 
 export const InventoryExpiryRowSourceKind = {
-  lot: "lot",
-  reserve: "reserve",
+  lot: 'lot',
+  reserve: 'reserve',
+  finished: 'finished',
 } as const;

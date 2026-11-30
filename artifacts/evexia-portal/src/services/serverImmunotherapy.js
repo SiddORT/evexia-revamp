@@ -80,6 +80,7 @@ export function orderInput(v) {
   const mr = getSession().user?.identity_kind === 'mr';
   return Object.fromEntries(Object.entries({
     ...(v.refreshQuote ? { refreshQuote: true } : {}),
+    finishedSelections: v.finishedSelections || [],
     patientId: v.patientId, doctorId: v.doctorId, mrId: v.mrId, dosage: v.dosage, histamine: v.histamine, saline: v.saline,
     ...(v.pricingBasis === SUBORDER_BASIS || (!mr && v.pricingBasis) ? { pricingBasis: v.pricingBasis } : {}),
     groups: v.pricingBasis === SUBORDER_BASIS ? v.groups.map((g) => ({ id: g.id, mrp: g.mrp === '' ? null : g.mrp ?? null,

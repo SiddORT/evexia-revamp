@@ -187,6 +187,12 @@ export const listExpiry = (params, signal) => request('/expiry', { params: clean
 export const reconcileExpiryRead = (params, signal) => request('/expiry/reconcile', { params: clean(params), signal });
 export const reviewDisposal = (body) => request('/expiry/review', { body });
 export const saveDisposal = (body) => request('/expiry/disposals', { body });
+export const reviewEarlyFlush = (body) => request('/expiry/early-flush/review', { body });
+export const saveEarlyFlush = (body) => request('/expiry/early-flush', { body });
+export const listFinished = (params, signal) => request('/expiry/finished', { params: clean(params), signal });
+export const getFinished = (id, signal) => request(`/expiry/finished/${id}`, { signal });
+export const reviewFinishedDisposal = (body) => request('/expiry/finished/review', { body });
+export const saveFinishedDisposal = (body) => request('/expiry/finished/disposals', { body });
 export const saveExpiryCost = (body) => request('/expiry/costs', { body });
 export const expiryRequestOutcome = (key) => request(`/expiry/requests/${key}`);
 /** Unit cost: up to 9 integer and 6 fractional digits, plain decimal. */

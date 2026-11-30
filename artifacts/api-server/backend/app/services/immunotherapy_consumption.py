@@ -38,12 +38,19 @@ def plan(db, row, snapshot):
         return view, []
     if snapshot.get("materialConsumption"):
         raise ImmError("This order already has consumption evidence. No further stock was deducted.", 409, "imm_consumption_exists")
+    from app.services import finished_inventory as finished
+    finished_crypto = finished.crypto_for(db)
+    uses = finished.use_plan(db, finished_crypto, snapshot)
+    view["finishedUses"] = uses
+    reused = {use["groupIndex"] for use in uses}
     try:
         validate_saved(snapshot)
         if snapshot["pricingEvidence"]["orderDate"] != row.date.isoformat():
             raise ValueError("Saved pricing date differs")
         required, materials = defaultdict(lambda: Decimal(0)), {}
-        for group in snapshot["pricingEvidence"]["groups"]:
+        for index, group in enumerate(snapshot["pricingEvidence"]["groups"]):
+            if index in reused:
+                continue
             for component in group["components"]:
                 identity, ml = uuid.UUID(component["materialId"]), Decimal(component["quantityMl"])
                 if not ml.is_finite() or ml < 0 or ml > Decimal("1000000000") or ml != ml.quantize(Decimal(".01")):
@@ -169,20 +176,28 @@ def consume(db, actor, row, snapshot, reviewed_token):
         # stock plan. Any mismatch aborts the same approval transaction.
         from app.services.order_consumption_evidence import split
         try:
-            attribution = split(snapshot, view["allocations"])
+            attribution = split(snapshot, view["allocations"], {use["suborderId"] for use in view["finishedUses"]})
         except (ValueError, KeyError, TypeError, ArithmeticError):
             raise ImmError("Saved suborder requirements cannot be reconciled with actual allocations. Nothing was deducted.",
                            409, "imm_consumption_evidence") from None
         evidence = []
         for lot, location, amount, allocation in allocations:
+            from app.services.inventory_expiry import cost_basis
+            crypto = inventory.InventoryCrypto(get_settings(), db)
+            meta = crypto.open(lot.id, "lot", lot.payload_ciphertext)
+            actual = cost_basis(db, crypto, "lot", lot.id, meta)
             balances = inventory.post(db, lot, location.id, -amount, source, actor)
-            evidence.append({**allocation, **balances})
+            evidence.append({**allocation, **balances, "actualCost": actual,
+                             "sourceConcentration": meta.get("concentration")})
+        from app.services import finished_inventory as finished
+        finished.consume(db, finished.crypto_for(db), actor, row, snapshot, view["finishedUses"])
         require_same_day()  # A rollover during posting rolls back the transaction.
         snapshot["materialConsumption"] = dict(
             status="consumed", source=source, transitionVersion=row.version + 1,
             orderId=str(row.id), actorId=str(actor.user.id), at=utcnow().isoformat(), unit="ml",
             materials=[{key: item[key] for key in ("materialId", "name", "quantityMl")} for item in view["materials"]],
             allocations=evidence,
+            finishedUses=view["finishedUses"],
             suborderAttribution=attribution,
             preference=dict(policy=POLICY, businessDate=view["businessDate"], cutoffDate=view["cutoffDate"],
                             timezone=view["timezone"], reviewToken=reviewed_token, warnings=view["warnings"]))

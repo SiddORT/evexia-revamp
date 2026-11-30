@@ -1,3 +1,28 @@
+# Returned IT finished inventory — prepared source only
+
+Inventory → Finished Floor tracks separate physical returned IT bottles;
+Inventory → Disposal is the shared allergen/finished-product destination.
+Committed shipment plus exact actual suborder portions, not approval alone,
+establishes prospective preparation evidence. Returns never restore ingredients.
+Exact complete formulations may be explicitly selected during Admin/MR entry;
+approval atomically rechecks the chosen unit and allocates raw materials only
+for newly prepared SUBs. Preserve longer-life fallback, financial/prescription
+policy and minimal cross-account candidate projections.
+
+Kolkata earliest-source expiry is a software cutoff, not clinical certification.
+Unused expired bottles carry evidenced actual cost once across pending/completed
+disposal. A distinct reviewed six-calendar-month raw early flush does not weaken
+expired-only disposal or change the existing 15-day expiry emails.
+Forward `0122_it_finished_inventory` and its staged join are prepared, not applied.
+See `docs/returned-it-finished-inventory.md`.
+
+Only source/diff inspection and scoped offline contract/client generation and
+generated-source formatting were performed. No tests, builds, typechecks,
+regression/release/completion-validation wrappers, runtime/API/browser probes,
+previews, workflow starts/restarts, migrations, deployment, startup or post-merge
+automation were executed. Runtime/schema/concurrency/browser/accessibility
+behavior is unverified; no fresh-install catalogue evidence was fabricated.
+
 # Saved Admin IT pricing clarification — prepared source only
 
 The saved Admin Immunotherapy editor shows its existing pre-tax Order amount,

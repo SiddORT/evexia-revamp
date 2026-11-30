@@ -33,6 +33,7 @@ export function SavedBatchConsumption({ consumption }) {
     {preference ? <p>Asia/Kolkata approval business date: {date(preference.businessDate)}. Preferred expiry strictly after {date(preference.cutoffDate)}.</p>
       : <p>Historical consumption: six-month preference evidence was not recorded.</p>}
     {preference?.warnings?.map((warning, index) => <p key={index}>{warning.message}</p>)}
+    {consumption.finishedUses?.map((u) => <p key={u.unitId}>Committed finished product use: {u.unitId} → {u.suborderId}. No raw ingredients were deducted for this suborder.</p>)}
     <BatchAllocations actual materials={consumption.materials || []} allocations={consumption.allocations || []} />
   </section>;
 }
@@ -88,6 +89,9 @@ export default function BatchAllocationReview({ order, request, disabled, onEvid
     {result && <>
       <p>Business date: {date(result.businessDate)}. Preferred expiry strictly after {date(result.cutoffDate)}.</p>
       <p role="status">{result.message}</p>
+      {result.finishedUses?.length > 0 && <div role="status"><strong>Proposed returned-bottle reuse — not yet consumed</strong>
+        {result.finishedUses.map((u) => <p key={u.unitId}>{u.suborderId} → bottle {u.unitId}, expiry cutoff {date(u.expiryDate)}. No new raw materials, including Dilution, are required for this portion.</p>)}
+        <p>Availability, formulation and Kolkata cutoff are checked again atomically on approval. An unavailable selection blocks approval.</p></div>}
       {result.warnings.length > 0 && <div className="imm-batch-review__warning" role="status">
         <strong>Shorter-life stock warning — approval remains allowed if total usable stock is sufficient.</strong>
         <ul>{result.warnings.map((warning) => <li key={warning.materialId}>{warning.message}</li>)}</ul>

@@ -5,24 +5,26 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
-import type { ListInventoryExpiryGroup } from "./listInventoryExpiryGroup";
-import type { ListInventoryExpiryView } from "./listInventoryExpiryView";
+import type { ListInventoryExpiryGroup } from './listInventoryExpiryGroup';
+import type { ListInventoryExpiryProductType } from './listInventoryExpiryProductType';
+import type { ListInventoryExpiryView } from './listInventoryExpiryView';
 
 export type ListInventoryExpiryParams = {
-  view?: ListInventoryExpiryView;
-  group?: ListInventoryExpiryGroup;
-  /**
-   * @maxLength 200
-   */
-  query?: string;
-  /**
-   * @minimum 0
-   * @maximum 1000000
-   */
-  offset?: number;
-  /**
-   * @minimum 1
-   * @maximum 100
-   */
-  limit?: number;
+view?: ListInventoryExpiryView;
+group?: ListInventoryExpiryGroup;
+product_type?: ListInventoryExpiryProductType;
+/**
+ * @maxLength 200
+ */
+query?: string;
+/**
+ * @minimum 0
+ * @maximum 1000000
+ */
+offset?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
 };

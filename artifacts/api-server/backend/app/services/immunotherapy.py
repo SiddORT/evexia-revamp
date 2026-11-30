@@ -202,13 +202,13 @@ def person(row, kind):
     return value
 
 
-def resolved(db, body, previous=None):
+def resolved(db, body, previous=None, *, matching=False):
     """Retain historical identities unless the corresponding relationship changes."""
     review_policy(db, body, previous)
     mr_assignment(db, body, previous)
     # This is shared by direct writes and both import review and commit.
     # Read projections deliberately remain compatible with historic fileless orders.
-    if not body.attachmentIds:
+    if not body.attachmentIds and not matching:
         raise ImmError("Attach at least one verified prescription for the selected patient before saving or importing this order.",
                        422, "imm_prescription_required")
     value = body.model_dump(mode="json", exclude={"idempotencyKey", "expected_version"})
@@ -336,6 +336,9 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
     if row and expected != row.version:
         raise ImmError("This order changed. Your draft is preserved. Reopen the saved order in another tab and reconcile before retrying.", 409, "imm_stale")
     previous = project(keys, row) if row else None
+    if body.finishedSelections:
+        from app.services.inventory import lock as inventory_lock
+        inventory_lock(db)  # Order -> inventory -> people/material rows.
     from app.services.order_capabilities import attachment_changes
     attachment_changes(actor, "immunotherapy", body.attachmentIds, previous)
     if row and body.orderDate is not None and body.orderDate != row.date:
@@ -348,6 +351,8 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
     from app.services.immunotherapy_material_pricing import prepare_quote, require_confirmation
     effective_date = row.date if row else body.orderDate or datetime.now(ZoneInfo("Asia/Kolkata")).date()
     quoted = prepare_quote(db, keys, data, body, effective_date, previous)
+    from app.services.finished_inventory import validate_choices
+    validate_choices(db, data)
     from app.services.order_eligibility import enforce
     financial = enforce(db, keys, "immunotherapy", data, row=row, order_date=effective_date, previous=previous)
     if quoted:

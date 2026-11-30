@@ -7,6 +7,7 @@
  */
 import type { ImmBatchAllocation } from "./immBatchAllocation";
 import type { ImmBatchMaterial } from "./immBatchMaterial";
+import type { ImmBatchReviewFinishedUsesItem } from "./immBatchReviewFinishedUsesItem";
 import type { ImmBatchReviewState } from "./immBatchReviewState";
 import type { ImmBatchShortage } from "./immBatchShortage";
 import type { ImmBatchWarning } from "./immBatchWarning";
@@ -15,6 +16,7 @@ export interface ImmBatchReview {
   allocations: ImmBatchAllocation[];
   businessDate: Date;
   cutoffDate: Date;
+  finishedUses?: ImmBatchReviewFinishedUsesItem[];
   materials: ImmBatchMaterial[];
   message: string;
   orderId: string;

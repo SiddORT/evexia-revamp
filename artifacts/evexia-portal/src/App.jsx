@@ -83,6 +83,7 @@ const PurchaseReceivedFormPage = lazyRoute(() => import('./pages/admin/PurchaseR
 const MoveStocks = lazyRoute(() => import('./pages/admin/MoveStocks.jsx'));
 const MoveStockFormPage = lazyRoute(() => import('./pages/admin/MoveStockFormPage.jsx'));
 const ExpiryInventory = lazyRoute(() => import('./pages/admin/ExpiryInventory.jsx'));
+const FinishedFloor = lazyRoute(() => import('./pages/admin/FinishedFloor.jsx'));
 const ActivityLogs = lazyRoute(() => import('./pages/admin/ActivityLogs.jsx'));
 const DownloadLogs = lazyRoute(() => import('./pages/admin/DownloadLogs.jsx'));
 const EmailLogs = lazyRoute(() => import('./pages/admin/EmailLogs.jsx'));
@@ -116,6 +117,8 @@ function App() {
       <Route path="/admin/inventory/stock-status/:id">{(params) => <StockStatusDetailPage key={params.id} id={params.id} />}</Route>
       <Route path="/admin/inventory/expiring">{() => <ExpiryInventory kind="expiring" />}</Route>
       <Route path="/admin/inventory/expired">{() => <ExpiryInventory kind="expired" />}</Route>
+      <Route path="/admin/inventory/disposal">{() => <ExpiryInventory kind="disposal" />}</Route>
+      <Route path="/admin/inventory/finished-floor" component={FinishedFloor} />
       <Route path="/admin/inventory/purchase-received/new">{() => <PurchaseReceivedFormPage />}</Route>
       <Route path="/admin/inventory/purchase-received/:id">{(params) => <PurchaseReceivedFormPage id={params.id} />}</Route>
       <Route path="/admin/inventory/move-stocks" component={MoveStocks} />

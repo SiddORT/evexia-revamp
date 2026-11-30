@@ -2,6 +2,8 @@
   "version": 2,
   "default": "automatic",
   "revisions": {
+    "0122_it_finished_inventory": "automatic",
+    "0123_finished_staged_merge": "automatic",
     "0120_doctor_email_release": "operator_only",
     "0121_doctor_release_merge": "operator_only",
     "0116_achievement_history": "automatic",

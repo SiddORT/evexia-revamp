@@ -148,6 +148,7 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
       && canReadResource(user, 'stock_movement');
   }
   if (['immunotherapy-orders', 'spt-orders', 'kits-orders', 'lupin-orders'].includes(resource)) {
+    if (resource === 'immunotherapy-orders' && path === '/finished-matches') return writing && grant(['add', 'edit']);
     if (resource === 'kits-orders' && path === '/gst-evidence') return !writing && isSuperAdminIdentity(user);
     if (path === '/export') return grant('export');
     if (/^\/import\/(?:review|commit)$/.test(path)) return grant('import');
