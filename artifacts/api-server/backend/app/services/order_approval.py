@@ -321,7 +321,10 @@ def resubmit(db, actor, identity, body, kind):
                 values = imm_values(previous)
                 values["status"] = target
                 values["poNumber"] = None
-                values["groups"] = [{**g, "mrp": None, "items": [{k: v for k, v in i.items() if k != "allergen"} | {"rate": None} for i in g["items"]]} for g in previous["groups"]]
+                values["groups"] = imm_values(previous)["groups"]
+                if previous.get("pricingBasis") != "suborder_mrp_v1":
+                    values["groups"] = [{**g, "mrp": None, "items": [
+                        {**i, "rate": None} for i in g["items"]]} for g in values["groups"]]
             submission = contract.model_validate(values)
             # Validate with the normal ownership, reference and verified-file rules,
             # using a pending validation snapshot only; no ordinary status bypass.

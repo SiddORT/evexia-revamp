@@ -35,20 +35,11 @@ def quote(db, keys, data, effective_date, *, preserve_quantities=False):
                     item["groupingBasis"] = dict(categoryId=str(master.category_id), mix=master.mix)
     for group in data["groups"]:
         validate(group, ImmError)
-    if not preserve_quantities:
-        assign(db, keys, data["groups"], data["dosage"])
-    else:
-        # Price refresh is not permission to reapply current quantity settings
-        # to already assigned children or erase explicit Admin corrections.
-        for group in data["groups"]:
-            if any(not item.get("clinicalAssignment") for item in group["items"]):
-                resolved = deepcopy([group])
-                assign(db, keys, resolved, data["dosage"])
-                assigned = {i["allergenId"]: i for i in resolved[0]["items"]}
-                for item in group["items"]:
-                    if not item.get("clinicalAssignment"):
-                        for field in ("extract", "dilution", "clinicalAssignment"):
-                            item[field] = deepcopy(assigned[item["allergenId"]][field])
+    # Read failures still fail closed even when manual entry is complete.
+    # Only explicit standards reset may replace an entered value.
+    entered_quantities = {(id(item), field): preserve_quantities and item.get(field) is not None
+                          for group in data["groups"] for item in group["items"] for field in ("extract", "dilution")}
+    assign(db, keys, data["groups"], data["dosage"], replace=not preserve_quantities)
     material_id = dilution_id(db)
     if not material_id:
         raise ImmError("Dilution inventory material is not configured. Admin must bind the real material; a separate pricing rule is not required.",
@@ -65,6 +56,7 @@ def quote(db, keys, data, effective_date, *, preserve_quantities=False):
     crypto = ReceiptCrypto(get_settings())
     priced_groups, total_minor = [], 0
     for group in data["groups"]:
+        entered_mrp = preserve_quantities and group.get("mrp") is not None
         category_id = uuid.UUID(group["items"][0]["groupingBasis"]["categoryId"])
         components, dilution_ml = [], Decimal(0)
         for item in group["items"]:
@@ -85,15 +77,25 @@ def quote(db, keys, data, effective_date, *, preserve_quantities=False):
         try:
             tariff = applicable(db, crypto, category_id, data["dosage"], group["items"], effective_date)
         except PricingRuleError as error:
-            raise ImmError(error.message, error.status, error.code) from None
-        group["mrp"] = tariff["totalMrp"]
-        priced_groups.append(dict(amount=tariff["totalMrp"], tariff=tariff,
+            if error.code not in ("combination_missing", "combination_inactive") or group.get("mrp") is None or not preserve_quantities:
+                raise ImmError(error.message, error.status, error.code) from None
+            tariff = None
+        if not preserve_quantities or group.get("mrp") is None:
+            group["mrp"] = tariff["totalMrp"]
+        group["mrp"] = format(Decimal(group["mrp"]), ".2f")
+        priced_groups.append(dict(amount=group["mrp"], tariff=tariff,
+                                  standardAmount=tariff["totalMrp"] if tariff else None,
+                                  mrpSource="manual" if entered_mrp else "standard",
+                                  quantitySources=[dict(allergenId=i["allergenId"], **{
+                                      field: "manual" if entered_quantities[(id(i), field)] else "standard"
+                                      for field in ("extract", "dilution")}) for i in group["items"]],
                                   categoryName=categories[category_id].name, components=components))
-        total_minor += int(Decimal(tariff["totalMrp"]) * 100)
+        total_minor += int(Decimal(group["mrp"]) * 100)
     if total_minor > 10000000000:
         raise ImmError("Order value exceeds ₹10 crore.", 422, "imm_total")
     evidence = dict(policy=COMBINATION_POLICY, orderDate=effective_date.isoformat(), basis=basis(data),
-                    groups=priced_groups, totalMinor=total_minor, unit="total_suborder_mrp")
+                    groups=priced_groups, totalMinor=total_minor, unit="total_suborder_mrp",
+                    effectivePolicy="order_values_v1")
     from app.services.immunotherapy_pricing import SUBORDER_BASIS
     data.update(pricingBasis=SUBORDER_BASIS, pricingPolicy=COMBINATION_POLICY, pricingEvidence=evidence, totalMinor=total_minor,
                 pricingNeedsReview=False, materialConsumption=None)

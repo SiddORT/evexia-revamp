@@ -1,5 +1,64 @@
 # Configured Immunotherapy material pricing and consumption
 
+## Order-specific effective values (source-only delivery)
+
+The current order path treats combination MRP and category/dosage/count/rank
+Extract & Dilution as defaults. Authorized creators/editors, including the
+owning MR, can save one effective total SUB MRP and independent child Extract
+and Dilution ml. Explicit `"0"`/`"0.00"` survives serialization; missing/null
+is not zero. Money retains two-place exactness and clinical quantities retain
+the existing half-up hundredth normalization.
+
+Ready new entries load missing defaults once per clinical selection after the
+required people, results and verified prescription are available. **Load missing
+standard defaults** retries explicitly. Neither operation replaces entered
+values. The final financial confirmation shows every effective header amount
+and child quantity. Returning to the editor does not place an order.
+
+Ordinary saved edits retain configured tariff/clinical assignment evidence.
+Effective evidence is marked `effectivePolicy: order_values_v1` inside the
+existing encrypted snapshot. `amount`, `basis`, `components`, and `totalMinor`
+describe effective order values, not a claim that an override is a tariff.
+`standardAmount`, `tariff`, `mrpSource`, and `quantitySources` distinguish
+configured evidence from manual entry. Earlier evidence is retained separately
+as `sourceEvidence`/`previousQuote`; encrypted `orderValueHistory` records
+server-issued actor, time and before/after values only during a committed save.
+Clients cannot submit those provenance fields through the strict write schema.
+
+Same-clinical-basis MRP/quantity edits rebuild evidence from the saved snapshot
+without consulting current defaults. A composition/dosage change resolves
+missing defaults but retains complete supplied effective values. An explicit
+**Replace this order’s MRP and quantities with current standards** selection
+replaces both only after showing the proposed values in financial confirmation.
+No operation writes Pricing Rules or Extract & Dilution Settings.
+
+Complete manual values are valid when no applicable active tariff/quantity
+default exists. The real bound Dilution material is still required. Missing
+values, unreadable encrypted configuration, schema/storage failures, inactive
+materials and invalid grouping still fail explicitly; no zero or successful
+quote is fabricated. Price precedence for default selection is unchanged.
+
+Financial confirmation binds effective evidence and current eligibility.
+Import review resolves the same effective quote and binds it and financial
+evidence into the reviewed import token before atomic commit. MR transfer
+serialization retains effective values; older omitted fields retain the saved
+occurrence values. Retry bodies remain immutable, versions/ownership and
+attachment checks remain mandatory. Approved/closed orders remain locked.
+
+Approval validates effective saved totals/components rather than requiring
+equality to the original tariff. Existing atomic consumption posts saved Extract
+and the sum of saved child Dilution, using the existing order-linked duplicate
+guard and usable allocated-stock rules. Historical reads cause no adoption,
+repricing or stock posting. Explicit historical adoption retains original
+groups/pricing and exact server-issued SUB identities.
+
+**Verification limit:** reviewed source and diffs only across initialization,
+blank/zero serialization, manual and reset quotes, MR/staff edits, imports,
+draft restoration, immutable retries, financial confirmation, approval and
+stock evidence. No tests, type checks, release/regression checks, workflow
+starts/restarts, migrations, deployment, browser or runtime verification were
+performed. End-to-end persistence and stock postings remain runtime-unverified.
+
 > New governed placements now use
 > [dated category/count Total Suborder MRP](category-count-pricing.md), not
 > `configured_material_ml_v1`. The per-ml monetary formula and separate material

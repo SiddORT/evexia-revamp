@@ -9,7 +9,7 @@ import ImmDialog from '../../components/immunotherapy/ImmDialog.jsx';
 import PrescriptionViewer from '../../components/immunotherapy/PrescriptionViewer.jsx';
 import { StatusPill } from './ImmunotherapyOrders.jsx';
 import { continueNavigation, setNavigationGuard } from '../../auth/navigationGuard.js';
-import { DOSES, GENDERS, PRELIMINARY_DOSES, STATUSES, request, prepareOrderSave, submitOrderSave, downloadPrescription, groupingError, money, newGroup, orderErrors, saveErrors, parseAmount, totalMinor, orderTotalMinor, orderBatchLabel, prescriptionBlob, skinResultError, mrEditable, orderLocked, convertToSuborders, SUBORDER_BASIS } from '../../services/serverImmunotherapy.js';
+import { DOSES, GENDERS, PRELIMINARY_DOSES, STATUSES, request, orderInput, prepareOrderSave, submitOrderSave, downloadPrescription, groupingError, money, newGroup, orderErrors, saveErrors, parseAmount, totalMinor, orderTotalMinor, orderBatchLabel, prescriptionBlob, skinResultError, mrEditable, orderLocked, convertToSuborders, SUBORDER_BASIS } from '../../services/serverImmunotherapy.js';
 import { createPatient, patientLanguageChoices } from '../../services/serverPatients.js';
 import { getSession, subscribeSession } from '../../auth/adminSession.js';
 import usePrescriptionSelections from '../../hooks/usePrescriptionSelections.js';
@@ -31,7 +31,7 @@ import '../../immunotherapy.css';
 import '../../components/immunotherapy/adminSavedEditor.css';
 
 const blankReg = () => ({ name: '', dateOfBirth: '', instructionsLanguage: '', gender: '', phone: '', dialCountry: 'IN', address: { line1: '', line2: '', landmark: '', pincode: '', city: '', state: '', country: 'India' }, doctorId: '' });
-const blank = () => ({ patientId: '', doctorId: '', mrId: '', dosage: '', histamine: '', saline: '', groups: [newGroup()], remarks: '', attachments: [], shipping: 'patient', status: 'Confirmed', poNumber: '', pricingBasis: 'allergen_rates' });
+const blank = () => ({ patientId: '', doctorId: '', mrId: '', dosage: '', histamine: '', saline: '', groups: [newGroup()], remarks: '', attachments: [], shipping: 'patient', status: 'Confirmed', poNumber: '', pricingBasis: SUBORDER_BASIS });
 const fromOrder = (o) => structuredClone({ patientId: o.patientId, doctorId: o.doctorId, mrId: o.mrId, dosage: o.dosage, histamine: o.histamine, saline: o.saline, groups: o.groups, remarks: o.remarks || '', attachments: o.attachments || [], shipping: o.shipping, status: o.status, poNumber: o.poNumber || '', pricingBasis: o.pricingBasis || 'legacy_bottle_mrp' });
 const addr = (a) => a ? [a.line1, a.line2, a.landmark, a.city, a.state, a.pincode, a.country].filter(Boolean).join(', ') : '';
 const nameOf = (list, id) => list.find((x) => x.id === id)?.name || '';
@@ -87,7 +87,7 @@ function Editor({ order, mode, draft }) {
   const compactAdminEdit = !mrPortal && !isNew && mode === 'edit';
   const entryValues = draft?.payload.values || { ...blank(), mrId: authenticatedMR?.id || '' };
   const initial = useRef(order ? fromOrder(order) : mrPortal ? { ...entryValues, pricingBasis: SUBORDER_BASIS,
-    groups: arrangeMRSelections(entryValues.groups.flatMap((g) => g.items)) } : entryValues);
+    groups: arrangeMRSelections(entryValues.groups.flatMap((g) => g.items), entryValues.groups) } : { ...entryValues, pricingBasis: SUBORDER_BASIS });
   // Only server-loaded saved associations or successful verified uploads count.
   // A filename, local metadata, pending upload or transfer claim is not evidence.
   const verifiedFiles = useRef(new Map((order?.attachments || draft?.payload.values.attachments || []).map((f) => [f.id, order?.patientId || draft?.payload.values.patientId])));
@@ -356,6 +356,32 @@ function Editor({ order, mode, draft }) {
       }
     } finally { busy.current = false; if (alive.current) setPending(''); }
   }
+  async function loadDefaults() {
+    if (busy.current || dis || hasAllergenEntry) return;
+    busy.current = true; setPending('defaults'); setErrors({});
+    try {
+      const preview = await request('/eligibility', { body: {
+        orderId: order?.id ?? null,
+        values: { ...orderInput(v), idempotencyKey: crypto.randomUUID(), expected_version: order?.version ?? null },
+      } });
+      if (!preview.priceQuote || !Array.isArray(preview.priceQuote.basis?.groups)
+          || preview.priceQuote.groups.length !== v.groups.length) throw new Error('Defaults could not be resolved for these groups. Keep your manual entries and review the composition.');
+      const quote = preview.priceQuote;
+      const groups = v.groups.map((g, index) => ({
+        ...g, mrp: g.mrp == null || g.mrp === '' ? quote.groups[index].amount : g.mrp,
+        standardMrp: quote.groups[index].standardAmount,
+        items: g.items.map((i) => {
+          const resolved = quote.basis.groups[index].find((child) => child.allergenId === i.allergenId);
+          if (!resolved) throw new Error('Quoted membership changed. Review the selection.');
+          return { ...i, extract: i.extract == null || i.extract === '' ? resolved.extract : i.extract,
+            dilution: i.dilution == null || i.dilution === '' ? resolved.dilution : i.dilution,
+            clinicalAssignment: i.clinicalAssignment || resolved.clinicalAssignment };
+        }),
+      }));
+      if (alive.current) setV((current) => ({ ...current, groups }));
+    } catch (cause) { setErrors({ form: cause.message }); }
+    finally { busy.current = false; if (alive.current) setPending(''); }
+  }
   const proceed = () => {
     if (reviewBusy) return;
     if (!leave) return;
@@ -387,6 +413,20 @@ function Editor({ order, mode, draft }) {
     return `imm-${k}`;
   };
   const dis = readOnly || Boolean(pending) || uncertain || reviewBusy || persistent.locked;
+  const defaultAttempt = useRef('');
+  const defaultKey = JSON.stringify([v.patientId, v.doctorId, v.mrId, v.dosage, v.histamine, v.saline,
+    v.attachments.map((f) => f.id), v.groups.map((g) => [g.id, g.items.map((i) => [i.allergenId, i.result])])]);
+  useEffect(() => {
+    // Resolve only a ready new entry, never a saved editor. One automatic
+    // attempt per clinical selection prevents failure/retry loops. The button
+    // remains an explicit retry; quoted defaults fill only still-empty fields.
+    if (!isNew || dis || hasAllergenEntry || defaultAttempt.current === defaultKey
+        || !v.patientId || !v.doctorId || !v.mrId || !DOSES.includes(v.dosage)
+        || skinResultError(v.histamine) || skinResultError(v.saline)
+        || !v.attachments.length || v.groups.some((g) => !g.items.length)) return;
+    defaultAttempt.current = defaultKey;
+    loadDefaults();
+  }, [defaultKey, dis, hasAllergenEntry, isNew]);
   const hasUnsavedDraftChanges = persistent.saved && (JSON.stringify(v) !== JSON.stringify(persistent.saved.payload.values) || JSON.stringify(allergenEntries) !== JSON.stringify(persistent.saved.payload.allergenEntries || {}));
   const rf = (k, label, props = {}) => <label className="imm-field">{label}
     <input id={`imm-reg-${k}`} disabled={Boolean(pending)} ref={k === 'name' ? regNameRef : undefined} value={reg[k]} onChange={(e) => setReg({ ...reg, [k]: e.target.value })} aria-invalid={Boolean(regErrors[k])} aria-describedby={regErrors[k] ? `imm-reg-${k}-err` : undefined} data-testid={`input-imm-reg-${k}`} {...props} />
@@ -422,7 +462,7 @@ function Editor({ order, mode, draft }) {
       {!compactAdminEdit && <MaterialPricingEvidence order={order} mr={mrPortal} />}
       {!readOnly && <label className={`imm-hint${compactAdminEdit ? ' imm-edit-quote' : ''}`}><input type="checkbox" checked={Boolean(v.refreshQuote)} disabled={Boolean(pending) || uncertain}
         onChange={(event) => setV((current) => ({ ...current, refreshQuote: event.target.checked }))} />
-        {' '}Refresh configured quote on this save and review the new price explicitly. Saved assigned quantities and explicit corrections are retained; only newly added children resolve current quantity settings. Historical orders are not repriced.
+        {' '}Replace this order’s MRP and quantities with current standards on save. Review every replacement in financial confirmation before saving; cancel to retain your entries. Original saved evidence remains preserved.
       </label>}
     </>}
     {uncertain && <section className="imm-boundary imm-recovery" role="alert" tabIndex={-1} ref={summaryRef} aria-labelledby="imm-recovery-title">
@@ -514,6 +554,9 @@ function Editor({ order, mode, draft }) {
         </section>
 
         <section className="admin-panel imm-section" aria-labelledby="imm-h-allergens"><h2 id="imm-h-allergens" tabIndex={-1}>Allergen Details</h2>
+          {!readOnly && canonical && <p className="imm-hint">MRP and each child’s Extract/Dilution are order-specific values. Zero is explicit; blank is not zero.
+            {isNew && <button type="button" className="imm-link-btn" disabled={dis || hasAllergenEntry} onClick={loadDefaults}>Load missing standard defaults</button>}
+          </p>}
           {!compactAdminEdit && <p className="imm-hint">{mrPortal ? 'Select an allergen, enter its Skin Test Result (mm), then press Add.'
             : canonical ? 'Each SUB has one MRP, regardless of child count. Extract and dilution are independent ml entries, not calculated recipes. These quantities may remain blank when saving a draft.' : 'Select an allergen, enter its Skin Test Result (mm), then press Add. Each allergen can appear only once in the same saved group.'}</p>}
           {!canonical && adminReview && order && !readOnly && <div className="imm-reprice">
@@ -529,7 +572,7 @@ function Editor({ order, mode, draft }) {
           {mrPortal && isNew ? <MRPlacementAllergens groups={v.groups} onChange={(groups) => setV((current) => ({ ...current,
             groups: typeof groups === 'function' ? groups(current.groups) : groups }))} entries={allergenEntries} setEntries={setAllergenEntries}
             allergens={allergens} disabled={dis} dosage={v.dosage} errors={errors} />
-          : canonical ? <SuborderCards compactAdminEdit={compactAdminEdit} groups={v.groups} savedGroups={order?.groups} onChange={(groups) => set({ groups })} errors={errors} disabled={dis} readOnly={readOnly} admin={adminReview} hideSuborders={mrPortal}
+          : canonical ? <SuborderCards compactAdminEdit={compactAdminEdit} groups={v.groups} savedGroups={order?.groups} standards={order?.pricingEvidence?.groups} onChange={(groups) => set({ groups })} errors={errors} disabled={dis} readOnly={readOnly} admin={adminReview} hideSuborders={false}
             allergenOptions={allergenOptions} allergens={allergens} allergenList={ALLERGENS} dosage={v.dosage}
             entries={allergenEntries} setEntries={setAllergenEntries} onUpdate={() => save()} />
           : <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>

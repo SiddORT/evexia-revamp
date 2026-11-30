@@ -186,7 +186,7 @@ def bulk_write(db, actor, body):
     return transaction(db, actor, work)
 
 
-def assign(db, keys, groups, dosage):
+def assign(db, keys, groups, dosage, *, replace=False):
     """Resolve explicit quantities without allocating identities or writing rows."""
     require_schema(db)
     db.execute(text("SELECT pg_advisory_xact_lock_shared(:key)"), {"key": POLICY_LOCK})
@@ -201,8 +201,13 @@ def assign(db, keys, groups, dosage):
         for rank, item in enumerate(group["items"], 1):
             entry = next(r for r in config["rows"] if r["compositionSize"] == len(group["items"]) and r["rank"] == rank)
             pair = {field: entry[field] for field in ("extract", "dilution")}
-            item.update(deepcopy(pair))
-            item["clinicalAssignment"] = dict(
+            for field in ("extract", "dilution"):
+                if replace or item.get(field) is None:
+                    item[field] = pair[field]
+            assignment = dict(
                 policy=POLICY, categoryId=category_id, dosage=dosage, compositionSize=len(group["items"]),
                 configurationVersion=config["version"], rank=rank,
                 extract=pair["extract"], dilution=pair["dilution"])
+            # Original configured evidence is not rewritten by ordinary edits.
+            if replace or not item.get("clinicalAssignment"):
+                item["clinicalAssignment"] = assignment

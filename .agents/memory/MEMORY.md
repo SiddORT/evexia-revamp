@@ -140,6 +140,7 @@
 - [Opening-only activation](opening-only-activation.md) — opening correction approval does not activate unrelated staged low-stock or designation branches.
 - [Applicable GST scope](applicable-gst-scope.md) — effective-date policy governs Kits first pricing only; preserve saved taxes/totals and explicit legacy provenance.
 - [Immunotherapy tariff meaning](immunotherapy-tariff-policy.md) — total suborder MRP and per-allergen clinical quantities have independent meanings and change authority.
+- [Immunotherapy order-specific values](immunotherapy-order-values.md) — permitted MR/staff overrides supersede configured-price equality; retain source evidence and explicit reset.
 - [Hidden master prices](hidden-master-prices.md) — hide catalogue prices without erasing saved values; retain optional import inputs and independent financial prices.
 - [Doctor MR mapping policy](doctor-mr-mapping-policy.md) — Doctor Area is explicit catalogue data; transfers preserve linked Patients and honest historical baselines.
 - [Patient Doctor mapping policy](patient-doctor-mapping-policy.md) — unmapping retains previous MR read access, not new-order eligibility; remapping follows the new Doctor.

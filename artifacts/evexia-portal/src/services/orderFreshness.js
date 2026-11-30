@@ -27,7 +27,7 @@ async function beforePlacement(path, options, resource) {
   const body = options?.body;
   if (body && attempted.has(body)) return { ...options, body: attempted.get(body) };
   if (!body || typeof body !== 'object'
-      || (getSession().user?.identity_kind !== 'mr' && !(resource === 'immunotherapy-orders' && body.refreshQuote))
+      || (getSession().user?.identity_kind !== 'mr' && resource !== 'immunotherapy-orders')
       || !['immunotherapy-orders', 'kits-orders', 'spt-orders', 'lupin-orders'].includes(resource)
       || !(path === '' || /^\/[0-9a-f-]{36}\/(?:edit|resubmit)$/i.test(path))) return options;
   const guard = reportingIdentityGuard();
@@ -81,6 +81,13 @@ async function beforePlacement(path, options, resource) {
         reasons: [...new Set(preview.reasons.map((reason) => reason.message))],
         stockAdvice: [...new Set(warnings.map((advice) => `${advice.name}: ${advice.message}`))],
         refreshQuote: Boolean(body.refreshQuote),
+        effectiveGroups: preview.priceQuote.groups.map((g, index) => ({
+          amount: g.amount, standardAmount: g.standardAmount ?? g.tariff?.totalMrp ?? null,
+          items: preview.priceQuote.basis.groups[index].map((i) => ({
+            name: g.components.find((c) => c.materialId === i.allergenId)?.name || 'Allergen',
+            extract: i.extract, dilution: i.dilution,
+          })),
+        })),
       },
     });
     if (!preview.eligible) throw eligibilityError(preview.reasons.map((reason) => reason.message).join(' '), preview.reasons[0]?.code);

@@ -131,8 +131,6 @@ def prepare_suborders(groups, previous, error, *, mr=False):
         if not converted and saved["items"][0]["allergenId"] not in {i["allergenId"] for i in group["items"]}:
             raise error("Each existing occurrence must remain the initial child of its own SUB during conversion.", 409, "imm_suborder")
         old_items = {i["allergenId"]: i for i in saved["items"]}
-        if mr:
-            group["mrp"] = saved.get("mrp")
         for item in group["items"]:
             if item.get("suborderId") is not None or item.get("rate") is not None:
                 raise error("Suborder children have no separate SUB number or price.", 422, "imm_suborder")
@@ -140,11 +138,6 @@ def prepare_suborders(groups, previous, error, *, mr=False):
             # Never accept provenance from a client or reapply current settings.
             if old_items.get(item["allergenId"], {}).get("clinicalAssignment"):
                 item["clinicalAssignment"] = deepcopy(old_items[item["allergenId"]]["clinicalAssignment"])
-            # A missing Admin value in MR corrections is not permission to erase it.
-            if mr:
-                retained = old_items.get(item["allergenId"], {})
-                for field in ("extract", "dilution"):
-                    item[field] = retained.get(field)
             item.pop("rate", None)
             item.pop("suborderId", None)
         if converted and saved.get("compositionPolicy"):
@@ -186,8 +179,8 @@ def issue(value, previous, order_number=None):
         if not previous:
             from app.services.immunotherapy_grouping import POLICY
             for group in value["groups"]:
-                if group.get("compositionPolicy") != POLICY or not order_number:
-                    raise ValueError("Only authoritative MR placement can issue initial grouped headers")
+                if not order_number or not value.get("pricingEvidence"):
+                    raise ValueError("Only authoritative quoted placement can issue initial headers")
                 group["id"] = suborder_number(order_number, next_number)
                 next_number += 1
         value["nextSuborderNumber"] = next_number

@@ -136,9 +136,9 @@ def review_policy(db, body, previous):
         ):
             raise ImmError("MR cannot change an order's financial basis.", 403, "imm_admin_review")
         if body.status != (previous["status"] if previous else "Confirmed") or body.poNumber is not None or any(
-            g.mrp is not None or any(i.rate is not None or i.extract is not None or i.dilution is not None for i in g.items) for g in body.groups
+            any(i.rate is not None for i in g.items) for g in body.groups
         ):
-            raise ImmError("MR saves must retain the current review status and omit Admin pricing and PO number.", 403, "imm_admin_review")
+            raise ImmError("MR saves must retain the current review status and omit historical rates and PO number.", 403, "imm_admin_review")
         from app.services.order_approval import protect
         protect(db, "immunotherapy", body, previous)
         return
@@ -224,7 +224,10 @@ def resolved(db, body, previous=None):
     from app.services.mr_orders import scope_identity
     from app.services.immunotherapy_grouping import governed, placement, retain_basis
     new_mr = bool(scope_identity(db)) and not previous
-    if new_mr:
+    if not previous:
+        if any(i.rate is not None or i.suborderId is not None for g in body.groups for i in g.items):
+            raise ImmError("New SUB children cannot supply historical rates or server-issued identities.",
+                           422, "imm_suborder")
         value["pricingBasis"] = SUBORDER_BASIS
     else:
         value["pricingBasis"], value["groups"] = prepare(body, previous, ImmError, mr=bool(scope_identity(db)))
@@ -319,14 +322,14 @@ def resolved(db, body, previous=None):
         value["attachments"].append(dict(id=str(f.id), name=f.display_name, size=f.size, type=f.content_type, state=f.state))
     if not body.refreshQuote:
         from app.services.immunotherapy_material_pricing import retain
-        retain(value, previous, correction_actor=None if scope_identity(db) else db.info.get("imm_actor"))
+        retain(value, previous, correction_actor=db.info.get("imm_actor"))
     elif not previous or previous.get("pricingPolicy") not in ("configured_material_ml_v1", "category_count_total_mrp_v1", "configured_combination_mrp_v1"):
         raise ImmError("Quote refresh is only available for supported configured-price orders. Historical and unrestricted Admin orders retain their saved pricing path.",
                        422, "imm_quote_refresh")
     return value
 
 
-def apply(db, actor, keys, body, record_id=None, expected=None):
+def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quote_token=None):
     from app.services.order_drafts import protect_attachments
     protect_attachments(db, body.attachmentIds)
     row = find(db, record_id) if record_id else None
@@ -348,7 +351,8 @@ def apply(db, actor, keys, body, record_id=None, expected=None):
     from app.services.order_eligibility import enforce
     financial = enforce(db, keys, "immunotherapy", data, row=row, order_date=effective_date, previous=previous)
     if quoted:
-        require_confirmation(data, effective_date, actor.user.id, financial, getattr(body, "quoteToken", None))
+        require_confirmation(data, effective_date, actor.user.id, financial,
+                             reviewed_quote_token or getattr(body, "quoteToken", None))
     from app.services.immunotherapy_pricing import issue
     now = utcnow()
     if not row:
@@ -360,6 +364,8 @@ def apply(db, actor, keys, body, record_id=None, expected=None):
     else:
         row.version += 1
     issue(data, previous, row.number)
+    from app.services.immunotherapy_order_values import record as record_order_values
+    record_order_values(data, previous, actor.user.id)
     from app.services.immunotherapy_batches import issue as issue_batch
     issue_batch(db, data, previous, order_date=row.date)
     row.patient_id, row.doctor_id, row.mr_id = body.patientId, body.doctorId, body.mrId
@@ -599,6 +605,16 @@ def batch(db, actor, body, commit=False):
                 if previous and entry.values.orderDate and previous["date"] != entry.values.orderDate.isoformat():
                     raise ImmError("Saved order date is immutable.", 422, "imm_date")
                 values = resolved(db, entry.values, previous)
+                from app.services.immunotherapy_material_pricing import prepare_quote, token as quote_token
+                from app.services.order_approval import preserve
+                from app.services.order_eligibility import enforce
+                row = find(db, entry.id) if entry.id else None
+                effective_date = row.date if row else entry.values.orderDate or datetime.now(ZoneInfo("Asia/Kolkata")).date()
+                preserve(a, "immunotherapy", values, previous)
+                quoted = prepare_quote(db, keys, values, entry.values, effective_date, previous)
+                financial = enforce(db, keys, "immunotherapy", values, row=row,
+                                    order_date=effective_date, previous=previous)
+                confirmation = quote_token(values, effective_date, a.user.id, financial) if quoted else None
                 resolved_values.append(values)
                 changes = [key for key in values if previous and values[key] != previous.get(key)]
                 # An explicit import commit may issue missing historical IDs too;
@@ -609,14 +625,17 @@ def batch(db, actor, body, commit=False):
                     changes.append("groups")
                 entries.append(dict(line=index + 2, action=("update" if changes else "unchanged") if previous else "add",
                     order={**values, "number": previous["number"] if previous else "Assigned on save"},
-                    previous=previous, errors=[], changed=changes, patients=[]))
-            token = keys._index("immunotherapy:review", [str(a.user.id), body.model_dump(mode="json", exclude={"reviewToken", "confirmUpdates", "idempotencyKey"}), resolved_values])
+                    previous=previous, errors=[], changed=changes, patients=[],
+                    effectiveQuoteToken=confirmation, financial=financial))
+            token = keys._index("immunotherapy:review", [str(a.user.id), body.model_dump(mode="json", exclude={"reviewToken", "confirmUpdates", "idempotencyKey"}), resolved_values,
+                [entry["financial"] for entry in entries]])
             return token, entries
         def write():
             token, reviewed = prepare()
             if token != body.reviewToken or (any(e["action"] == "update" for e in reviewed) and not body.confirmUpdates):
                 raise ImmError("Import review changed or matching updates were not confirmed. Review again.", 409, "imm_import_review")
-            orders = [apply(db, a, keys, e.values, e.id, e.expected_version) if r["action"] != "unchanged"
+            orders = [apply(db, a, keys, e.values, e.id, e.expected_version,
+                            reviewed_quote_token=r["effectiveQuoteToken"]) if r["action"] != "unchanged"
                       else project(keys, find(db, e.id)) for e, r in zip(body.entries, reviewed)]
             return dict(imported=len(orders), orders=orders)
         if commit:

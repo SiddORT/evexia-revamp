@@ -1,4 +1,18 @@
-# Configured MR material pricing and approval consumption
+# Effective Immunotherapy order values
+
+The current effective-value contract is documented in
+[order-specific effective values](immunotherapy-material-pricing.md#order-specific-effective-values-source-only-delivery).
+It supersedes the historical configuration-only/immutable-price restrictions
+below: permitted MR and staff creators/editors can override total SUB MRP and
+independent child Extract/Dilution without changing global standards.
+Existing encrypted snapshots carry both configured source evidence and effective
+order evidence. There are no new plaintext financial columns or migrations.
+Financial review/approval use saved effective amounts; consumption uses saved
+effective quantities exactly once. Existing ownership, optimistic versions,
+verified prescriptions, review authority and closed-order restrictions remain.
+This delivery was reviewed from source/diffs only; runtime behavior is unverified.
+
+# Historical configured MR material pricing and approval consumption
 
 For new governed MR placements only, Pricing Rules now supply exact INR/ml
 Extract charges and a separate saved-ID Dilution material charge. Quoting

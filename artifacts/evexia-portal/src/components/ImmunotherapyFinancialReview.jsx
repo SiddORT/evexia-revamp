@@ -2,6 +2,14 @@
 // preview. Do not derive eligibility or interpret the server's reason text here.
 export default function ImmunotherapyFinancialReview({ review, ineligible }) {
   return <div className="financial-review">
+    <section aria-label="Effective order values"><h3>Order values to save</h3>
+      <p>Total MRP: {review.orderAmount}. These quantities will be consumed only on approval.</p>
+      {review.effectiveGroups?.map((g, index) => <div key={index}>
+        <strong>SUB {index + 1}: ₹{g.amount}</strong>
+        <p>{g.standardAmount == null ? 'Manual MRP; no matching standard.' : `Standard MRP: ₹${g.standardAmount}. Effective MRP: ₹${g.amount}.`}</p>
+        <ul>{g.items.map((i, child) => <li key={child}>{i.name}: Extract {i.extract} ml; Dilution {i.dilution} ml.</li>)}</ul>
+      </div>)}
+    </section>
     <div className="financial-review__groups">
       <section aria-label="Order and MR balance">
         <h3>Order & MR balance</h3>

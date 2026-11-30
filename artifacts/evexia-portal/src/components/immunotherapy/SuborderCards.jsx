@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import SearchableSelect from '../admin/SearchableSelect.jsx';
-import { DOSES, skinResultError } from '../../services/serverImmunotherapy.js';
+import { DOSES, skinResultError, parseAmount } from '../../services/serverImmunotherapy.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { MR_GROUPING_POLICY, mrCompositionError } from '../../services/immunotherapyGrouping.js';
 import ClinicalAssignment from './ClinicalAssignment.jsx';
 
 // Canonical suborder cards: header SUB id + MRP, expandable rows. No bottle UI.
-export default function SuborderCards({ groups, savedGroups = [], onChange, errors, disabled, readOnly, admin, allergenOptions, allergens, allergenList, dosage, entries, setEntries, onUpdate, hideSuborders = false, compactAdminEdit = false }) {
+export default function SuborderCards({ groups, savedGroups = [], standards = [], onChange, errors, disabled, readOnly, admin, allergenOptions, allergens, allergenList, dosage, entries, setEntries, onUpdate, hideSuborders = false, compactAdminEdit = false }) {
   const [open, setOpen] = useState(() => new Set(groups.slice(0, 1).map((g) => g.id)));
   const confirm = usePlatformConfirm();
   const [msg, setMsg] = useState({});
@@ -41,15 +41,19 @@ export default function SuborderCards({ groups, savedGroups = [], onChange, erro
   return <div className={`imm-sub-list${hideSuborders ? ' imm-sub-list--flat' : ''}`} data-testid="list-imm-suborders">
     {groups.map((g, gi) => {
       const isOpen = hideSuborders || open.has(g.id); const e = entries[g.id] || { allergenId: '', result: '' };
+      const source = standards[savedGroups.findIndex((saved) => saved.id === g.id)];
+      const standard = source?.standardAmount ?? source?.tariff?.totalMrp ?? g.standardMrp;
       return <div className="imm-sub" key={g.id} data-testid={`card-imm-suborder-${gi}`}>
         {!hideSuborders && <div className="imm-sub__head">
           <button type="button" id={`imm-sub-toggle-${g.id}`} className="imm-sub__toggle" aria-expanded={isOpen} aria-controls={`imm-sub-body-${gi}`} onClick={() => toggle(g.id)} data-testid={`button-imm-sub-toggle-${gi}`}>
-            <span className="imm-sub__id">Suborder Id : <b>{g.id}</b></span>
+            <span className="imm-sub__id">Suborder Id : <b>{/^BOT-/.test(g.id) ? 'Issued on save' : g.id}</b></span>
             <ChevronDown size={16} aria-hidden="true" className={isOpen ? 'imm-sub__chev imm-sub__chev--open' : 'imm-sub__chev'} />
           </button>
-          {admin && <label className="imm-sub__mrp">MRP (INR)
+          <label className="imm-sub__mrp">MRP (INR)
             <input id={`imm-mrp-${g.id}`} inputMode="decimal" value={g.mrp ?? ''} disabled={disabled || readOnly} placeholder="Not recorded" aria-label={`MRP in INR for ${g.id}`} aria-invalid={Boolean(errors[`mrp-${g.id}`])} aria-describedby={errors[`mrp-${g.id}`] ? `imm-mrp-error-${gi}` : undefined}
-              onChange={(ev) => upd(g.id, (x) => ({ ...x, mrp: ev.target.value }))} data-testid={`input-imm-mrp-${gi}`} /></label>}
+              onChange={(ev) => upd(g.id, (x) => ({ ...x, mrp: ev.target.value }))} data-testid={`input-imm-mrp-${gi}`} />
+            <small>{standard == null ? 'No standard recorded' : `Standard: ₹${standard}${parseAmount(g.mrp) !== parseAmount(standard) ? ' · Edited' : ''}`}</small>
+          </label>
         </div>}
         {errors[`mrp-${g.id}`] && <p className="imm-error" id={`imm-mrp-error-${gi}`} role="alert">{errors[`mrp-${g.id}`]}</p>}
         {isOpen && <div className="imm-sub__body" id={`imm-sub-body-${gi}`}>
@@ -66,9 +70,11 @@ export default function SuborderCards({ groups, savedGroups = [], onChange, erro
                   {admin && !compactAdminEdit && <ClinicalAssignment item={it} />}</span>
                 <span data-label="Skin Test Result (mm)">{disabled || readOnly ? it.result : <input inputMode="decimal" id={`imm-r-${gi}-${ii}`} aria-label={`Skin test result in mm for ${it.allergen?.name || 'allergen'} in ${g.id}`} value={it.result} aria-invalid={Boolean(errors[rk])} onChange={(ev) => updItem(g.id, it.allergenId, { result: ev.target.value })} />}{errors[rk] && <em className="imm-error" role="alert">{errors[rk]}</em>}</span>
                 <span data-label="Available quantity">Unavailable</span>
-                {['extract', 'dilution'].map((f) => <span data-label={f === 'extract' ? 'Extract (ml)' : 'Dilution (ml)'} key={f}>{admin ? <>
+                {['extract', 'dilution'].map((f) => <span data-label={f === 'extract' ? 'Extract (ml)' : 'Dilution (ml)'} key={f}><>
                   <input inputMode="decimal" id={`imm-${f}-${k}`} aria-label={`${f} quantity in ml for ${it.allergen?.name || 'allergen'} in ${g.id}`} value={it[f] ?? ''} disabled={disabled || readOnly} placeholder="Not recorded" aria-invalid={Boolean(errors[`${f}-${k}`])} onChange={(ev) => updItem(g.id, it.allergenId, { [f]: ev.target.value })} data-testid={`input-imm-${f}-${gi}-${ii}`} />
-                  {errors[`${f}-${k}`] && <em className="imm-error" role="alert">{errors[`${f}-${k}`]}</em>}</> : 'Admin review'}</span>)}
+                  {it.clinicalAssignment && <small>Standard: {it.clinicalAssignment[f] ?? 'not configured'} ml
+                    {it[f] != null && String(it[f]) !== String(it.clinicalAssignment[f]) ? ' · Edited' : ''}</small>}
+                  {errors[`${f}-${k}`] && <em className="imm-error" role="alert">{errors[`${f}-${k}`]}</em>}</></span>)}
                 <span data-label="Action">{!disabled && !readOnly && g.items.length > 1 && <button type="button" className="admin-icon-button admin-icon-button--danger" aria-label={`Remove ${it.allergen?.name || 'allergen'} from suborder ${g.id}`} onClick={() => remove(g, it)}><Trash2 size={16} aria-hidden="true" /></button>}</span>
               </div>; })}
           </div>

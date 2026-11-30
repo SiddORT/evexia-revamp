@@ -12,9 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function output(orders, preferences, format) {
   const context = JSON.stringify({ dateFormat: preferences.dateFormat, timeZone: preferences.resolvedTimeZone || preferences.timeZone, clock: preferences.clock, cellEncoding: 'apostrophe-v1' });
   const mr = getSession().user?.identity_kind === 'mr';
-  const transferable = (details) => !mr ? details : { ...details, groups: details.groups.map((group) => ({
-    ...group, items: group.items.map(({ extract, dilution, clinicalAssignment, ...item }) => item),
-  })) };
+  const transferable = (details) => !mr ? details : { ...details, poNumber: null };
   const rows = [HEADERS, ...orders.map(({ id, number, date, ...details }) => [
     SCHEMA, 'immunotherapy', context, id, number, exportDate(date, preferences), JSON.stringify(transferable(details)), '[]',
   ])];
@@ -27,7 +25,7 @@ export function createImmunotherapyTransferAdapter(filters, onSaved) {
   const ownerGuard = reportingIdentityGuard();
   return {
     instructions: getSession().user?.identity_kind === 'mr'
-      ? `Use the original eight-column template and real associated Patient/Doctor IDs. The MR assignment must be your signed-in saved MR ID (${getSession().user.mr_id}); other MR assignments are rejected. Create new orders in the order form with a verified prescription first. Imports can update only unpriced Confirmed orders, not Admin-reviewed or historically priced orders. Do not supply MRP, allergen rates, extract, dilution or PO number. Exports omit Admin-owned clinical values; saved values are retained by the server, never recalculated on correction. Attachment metadata in a spreadsheet cannot attach files. Retain saved dates, versions, bottle/SUB identities and file associations. Patient snapshots never create masters.`
+      ? `Use the original eight-column template and real associated Patient/Doctor IDs. The MR assignment must be your signed-in saved MR ID (${getSession().user.mr_id}); other MR assignments are rejected. Create new orders in the order form with a verified prescription first. Editable SUB orders allow total MRP and independent child Extract/Dilution overrides, including zero. Retain the saved review status; do not supply historical allergen rates or PO number. Imports review effective saved values and current financial eligibility before commit. Attachment metadata cannot attach files. Retain saved dates, versions, SUB identities and file associations. Approved/closed orders remain read-only.`
       : 'Create new orders in the form with a verified patient prescription first. New MR orders already use suborder_mrp_v1: retain each grouped SUB with one MRP and its saved children, never split it for conversion. Their saved category/Mix limits apply to composition edits. For historical orders only, Admin explicitly adopts suborder_mrp_v1 with every original issued SUB retained separately. Children carry result (mm), optional extract and dilution (ml). Approval requires complete header pricing and clinical quantities. Empty values remain not recorded. PO is optional. Historical prices and totals remain unchanged without explicit conversion. Retain saved dates, versions, IDs and prescription associations. Approved/closed orders are read-only.',
     release(blob, filename) {
       const guard = prepared.get(blob);
@@ -84,9 +82,9 @@ export function createImmunotherapyTransferAdapter(filters, onSaved) {
           // rechecks these saved associations during review and commit.
           if (!previous?.attachments?.length) throw new Error('A verified prescription is required. Use the order form to create this order or add a prescription to the existing order, then export and review again.');
            if (getSession().user?.identity_kind === 'mr' && (
-             !mrEditable(previous) || details.status !== 'Confirmed' || details.poNumber != null
-             || details.groups.some((g) => g.mrp != null || g.items.some((i) => i.rate != null || i.extract != null || i.dilution != null))
-           )) throw new Error('MR imports may only update unpriced Confirmed orders and cannot supply Admin pricing, PO number or review decisions.');
+             !mrEditable(previous) || details.status !== previous.status || details.poNumber != null
+             || details.groups.some((g) => g.items.some((i) => i.rate != null))
+           )) throw new Error('MR imports require an editable owned order and its saved status; historical rates, PO numbers and review decisions cannot be supplied.');
            // Older exports lack new optional fields. Retain saved financial data
            // by occurrence instead of clearing it or inferring historical rates.
            if (previous.pricingBasis === 'suborder_mrp_v1' && details.pricingBasis !== 'suborder_mrp_v1') throw new Error('This saved order now uses suborder MRP. Export it again; older bottle/occurrence exports cannot overwrite its composition.');

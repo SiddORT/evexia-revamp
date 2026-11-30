@@ -3,7 +3,7 @@ export const hasGroupingMetadata = (a) => Boolean(a?.categoryId && typeof a.mix 
 
 // Entry-only planning. These local keys are never displayed as issued SUB IDs.
 // selectionOrder survives category reordering and incomplete draft serialization.
-export function arrangeMRSelections(items) {
+export function arrangeMRSelections(items, previousGroups = []) {
   const selected = items.map((item, index) => ({ ...item, selectionOrder: item.selectionOrder ?? index }))
     .sort((a, b) => a.selectionOrder - b.selectionOrder);
   const groups = [], batches = new Map();
@@ -17,6 +17,15 @@ export function arrangeMRSelections(items) {
       if (known && basis.mix) batches.set(basis.categoryId, group);
     }
     group.items.push(item);
+  }
+  // Preserve a total only for exactly the same ordered occurrences. A changed
+  // header has no inferred price; unrelated headers keep their entered MRP.
+  const retained = new Set();
+  for (const group of groups) {
+    const previous = previousGroups.find((candidate) => !retained.has(candidate) && candidate.items.length === group.items.length
+      && candidate.items.every((item, index) => item.allergenId === group.items[index].allergenId
+        && (item.selectionOrder == null || item.selectionOrder === group.items[index].selectionOrder)));
+    if (previous) { group.mrp = previous.mrp; group.standardMrp = previous.standardMrp; retained.add(previous); }
   }
   return groups.length ? groups : [{ id: 'entry-group-1', mrp: '', items: [] }];
 }

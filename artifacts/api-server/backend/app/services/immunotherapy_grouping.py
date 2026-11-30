@@ -18,8 +18,8 @@ def placement(groups, masters, error):
     result, batches = [], {}
     for source in groups:
         for raw in source["items"]:
-            if any(raw.get(field) is not None for field in ("suborderId", "rate", "extract", "dilution")):
-                raise error("New MR selections cannot supply SUB identities or Admin review values.", 422, "imm_suborder")
+            if any(raw.get(field) is not None for field in ("suborderId", "rate")):
+                raise error("New selections cannot supply SUB identities or historical rates.", 422, "imm_suborder")
             item = deepcopy(raw)
             item.pop("rate", None)
             item.pop("suborderId", None)
@@ -34,6 +34,18 @@ def placement(groups, masters, error):
                 if basis["mix"]:
                     batches[basis["categoryId"]] = group
             group["items"].append(item)
+            # Clients may price the exact planned header, never an arbitrary
+            # selection container that the server subsequently splits/merges.
+            if source.get("mrp") is not None:
+                if {i["allergenId"] for i in source["items"]} != {i["allergenId"] for i in group["items"]}:
+                    continue
+                group["mrp"] = source["mrp"]
+    for source in groups:
+        if source.get("mrp") is not None and not any(
+            [i["allergenId"] for i in source["items"]] == [i["allergenId"] for i in g["items"]]
+            for g in result
+        ):
+            raise error("Review the category/Mix grouping before entering a total SUB MRP.", 409, "imm_grouping")
     return result
 
 

@@ -14,22 +14,29 @@ export default function MaterialPricingEvidence({ order, mr = false }) {
     <h2>Saved pricing and material consumption</h2>
     {!evidence ? <p>Historical/manual pricing. No configured material-price snapshot or retrospective consumption is inferred.</p> : <>
       <p>Effective order date: {evidence.orderDate}. Saved total: {money(savedTotalMinor)}. {totalPrice ? 'Each Total Suborder MRP is applied once. Extract and Dilution ml are inventory quantities, not extra charges.' : 'Quantities are ml; each charge is rounded half-up to two decimal places.'}</p>
+      {mr && totalPrice && <ul>{evidence.groups.map((group, index) => <li key={index}>
+        {order.groups[index]?.id || `SUB ${index + 1}`}: saved MRP ₹{group.amount}
+        {group.standardAmount != null ? `; standard at quotation ₹${group.standardAmount}` : '; no standard recorded'}.
+      </li>)}</ul>}
       {!mr && evidence.groups.map((group, index) => <div key={index}>
         <h3>{order.groups[index]?.id || `Saved bottle ${index + 1}`} — ₹{group.amount}</h3>
+        {evidence.effectivePolicy === 'order_values_v1' && <p>Saved order MRP: ₹{group.amount}.
+          {' '}{group.standardAmount == null ? 'Manual; no matching active standard.' : `Standard at quotation: ₹${group.standardAmount}. ${group.standardAmount === group.amount ? 'Standard retained.' : 'Order-specific override.'}`}
+          {' '}Original source evidence remains retained; quantities below are the effective saved requirements.</p>}
         {countPrice && <p>Total Suborder MRP: ₹{group.amount}. {group.categoryName}; {group.tariff.allergenCount} clinical allergens.
           {' '}Effective from {group.tariff.effectiveFrom}; revision {group.tariff.id}, version {group.tariff.version}.
           {' '}Saved by {group.tariff.actorId} at {group.tariff.recordedAt}.</p>}
-        {combinationPrice && (group.tariff.kind === 'individual_sum' ? <>
+        {combinationPrice && group.tariff && (group.tariff.kind === 'individual_sum' ? <>
           <p>Individual-rate sum — {group.categoryName}; dosage {group.tariff.dosage}.
             {' '}{group.tariff.individuals.map((source) => `${source.members[0].name}: ₹${source.totalMrp}`).join(' + ')}
-            {' '}= ₹{group.amount} Total Suborder MRP.</p>
+            {' '}= ₹{group.tariff.totalMrp} standard Total Suborder MRP.</p>
           <ul>{group.tariff.individuals.map((source) => <li key={source.id}>
             {source.members[0].name}: ₹{source.totalMrp}; category {source.categoryName}; dosage {source.dosage}.
             {' '}Effective from {source.effectiveFrom}; revision {source.id}, version {source.version}.
             {' '}Active at quotation, status version {source.statusVersion}.
             {' '}Saved by {source.actorId} at {source.recordedAt}.
           </li>)}</ul>
-        </> : <p>Exact configured combination total: ₹{group.amount}. {group.categoryName}; dosage {group.tariff.dosage}.
+        </> : <p>Exact configured combination standard: ₹{group.tariff.totalMrp}. {group.categoryName}; dosage {group.tariff.dosage}.
           {' '}{group.tariff.members.map((member) => member.name).join(' + ')}.
           {' '}Effective from {group.tariff.effectiveFrom}; revision {group.tariff.id}, version {group.tariff.version}.
           {' '}Active at quotation, status version {group.tariff.statusVersion}.

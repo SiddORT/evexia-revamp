@@ -289,7 +289,7 @@ def preview(db, actor, kind, body):
 
     def work(current, keys):
         admin_review = not scope_identity(db) and kind in {"kits", "spt", "lupin"} and body.orderId and not body.resubmit
-        if not scope_identity(db) and not admin_review and not (kind == "immunotherapy" and getattr(body.values, "refreshQuote", False)):
+        if not scope_identity(db) and not admin_review and kind != "immunotherapy":
             raise ImmError("Eligibility advice is limited to the signed-in MR.", 403, "access_denied")
         # Do not retroactively reject or re-warn an already committed request.
         # The write endpoint alone verifies and replays its original payload.
@@ -303,6 +303,8 @@ def preview(db, actor, kind, body):
             raise ImmError("This saved order changed. Your draft is preserved.", 409, "order_stale")
         previous = service.project(keys, row) if row else None
         values = body.values
+        if kind == "immunotherapy" and not body.resubmit:
+            service.authorize(db, current, "edit" if row else "add")
         if body.resubmit:
             if not row or previous["status"] != "Rejected" or not previous.get("correctionSaved"):
                 raise ImmError("Save corrections before resubmitting.", 409, "order_resubmit")

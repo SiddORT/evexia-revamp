@@ -64,22 +64,27 @@ def quote(db, keys, data, effective_date, policy=COMBINATION_POLICY, preserve_qu
 
 
 def retain(data, previous, *, correction_actor=None):
-    """No silently stale price after changes, and no implicit historical adoption."""
+    """Keep saved defaults immutable; rebuild evidence for explicit order edits."""
     if not previous or previous.get("pricingPolicy") not in POLICIES:
         return
     for key in ("pricingPolicy", "pricingEvidence", "materialConsumption"):
         data[key] = deepcopy(previous.get(key))
-    if previous.get("pricingPolicy") in (COUNT_POLICY, COMBINATION_POLICY) and correction_actor is not None:
-        from app.services.immunotherapy_count_pricing import retain_quantity_correction
-        retain_quantity_correction(data, previous, correction_actor)
-        # The correction helper only accepts the same saved clinical/pricing
-        # basis; changed membership or dosage still requires an explicit quote.
-        if (data["pricingEvidence"]["basis"] == basis(data)
-                and [g["mrp"] for g in data["groups"]] == [g["mrp"] for g in previous["groups"]]):
-            return
-    if basis(data) != previous["pricingEvidence"]["basis"] or [g["mrp"] for g in data["groups"]] != [g["mrp"] for g in previous["groups"]]:
-        raise ImmError("This priced composition or quantity changed. Select Refresh configured quote, save and review the new quote explicitly before approval.",
-                       409, "imm_quote_refresh")
+    from app.services.immunotherapy_order_values import clinical, rebuild
+    if basis(data) == basis(previous) and [g["mrp"] for g in data["groups"]] == [g["mrp"] for g in previous["groups"]]:
+        return
+    try:
+        validate_saved(previous)
+    except (ValueError, KeyError, TypeError):
+        raise ImmError("Saved quote evidence is inconsistent. Keep your edits and ask Admin to reconcile the saved order.",
+                       409, "imm_quote_evidence") from None
+    if clinical(data) == clinical(previous):
+        rebuild(data, previous)
+        data["_effectiveConfirmation"] = True
+        return
+    # Changed clinical membership/dose needs a fresh resolved default snapshot,
+    # but complete explicit values are retained. This is not a standards reset.
+    data["_effectiveRequote"] = True
+    return
 
 
 def token(data, effective_date, actor_id, financial):
@@ -97,10 +102,19 @@ def require_confirmation(data, effective_date, actor_id, financial, submitted):
 
 def prepare_quote(db, keys, data, body, effective_date, previous):
     fresh = not previous
-    if fresh or body.refreshQuote:
+    if data.pop("_effectiveConfirmation", False):
+        data["pricingNeedsReview"] = False
+        return True
+    changed = data.pop("_effectiveRequote", False)
+    adoption = previous and data.get("pricingBasis") == "suborder_mrp_v1" and previous.get("pricingBasis") != "suborder_mrp_v1"
+    from app.services.immunotherapy_order_values import values
+    manual_edit = (previous and data.get("pricingBasis") == "suborder_mrp_v1"
+                   and previous.get("pricingPolicy") not in POLICIES
+                   and (values(data) != values(previous) or basis(data) != basis(previous)))
+    if fresh or body.refreshQuote or changed or adoption or manual_edit:
         count_refresh = bool(previous and previous.get("pricingPolicy") in POLICIES)
         quote(db, keys, data, effective_date, policy=COMBINATION_POLICY,
-              preserve_quantities=count_refresh)
+              preserve_quantities=not body.refreshQuote)
         if count_refresh:
             data["pricingEvidence"]["previousQuote"] = deepcopy(previous["pricingEvidence"])
         return True
@@ -109,6 +123,9 @@ def prepare_quote(db, keys, data, body, effective_date, previous):
 
 def validate_saved(data):
     """Approval uses immutable saved evidence, not today's rates/settings."""
+    if data.get("pricingEvidence", {}).get("effectivePolicy") == "order_values_v1":
+        from app.services.immunotherapy_order_values import validate
+        return validate(data)
     if data.get("pricingPolicy") in (COUNT_POLICY, COMBINATION_POLICY):
         from app.services.immunotherapy_count_pricing import validate_saved as validate_count
         return validate_count(data)
