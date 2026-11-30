@@ -12,14 +12,16 @@ the project folder for now.”
 **How to apply:** Preserve backend-neutral object keys and private local storage;
 do not interpret this as permission to move existing upload bytes to a cloud bucket.
 
-The user's intended Immunotherapy folder layout is
-`private-files/mrs/<MR-id>/immunotherapy/<patient-id>/<file-id>.pdf`.
-Do not insert a `patients` segment.
+The earlier proposed MR/patient folder layout is superseded for new
+Immunotherapy orders and IT-0003 by the approved order-owned document namespace.
+See [Immunotherapy order documents](immunotherapy-order-document-policy.md).
+Other historical objects remain untouched.
 
-**Why:** The user explicitly corrected the proposed folder layout.
+**Why:** The user explicitly rejected permanent patient/shared ownership and
+approved consolidated folders only for new orders and IT-0003.
 
-**How to apply:** Keep this as the desired layout when planning a compatible
-storage-key change; do not silently move existing objects or bypass key constraints.
+**How to apply:** Keep the private configured provider/root; do not treat a
+folder-organization change as approval for cloud migration or historical sweeps.
 
 Verify the multipart request boundary separately from storage and scanner health.
 

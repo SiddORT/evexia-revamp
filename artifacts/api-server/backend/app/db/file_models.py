@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,20 +23,35 @@ class FileRecord(Base):
         CheckConstraint("state <> 'verified' OR (size > 0 AND checksum IS NOT NULL AND scanner_status = 'clean')", name="file_verified"),
         CheckConstraint("scanner_status IN ('pending','clean','infected','unavailable','error')", name="file_scanner"),
         CheckConstraint("length(display_name) BETWEEN 1 AND 255", name="file_name"),
+        CheckConstraint(
+            "(imm_staging_id IS NULL AND imm_order_id IS NULL AND imm_source_id IS NULL AND NOT imm_finalized)"
+            " OR (imm_staging_id IS NOT NULL AND imm_order_id IS NOT NULL AND patient_id IS NOT NULL"
+            " AND category = 'documents' AND (NOT imm_finalized OR object_key LIKE 'orders/immunotherapy/%'))",
+            name="file_imm_binding"),
         CheckConstraint("kits_owner_id IS NULL OR (category = 'documents' AND kits_name_ciphertext IS NOT NULL AND display_name ~ '^attachment\\.(jpg|jpeg|png|pdf|webp)$')", name="file_kits_document"),
         CheckConstraint("lupin_owner_id IS NULL OR (category = 'documents' AND lupin_name_ciphertext IS NOT NULL AND display_name ~ '^attachment\\.(jpg|jpeg|png|pdf|webp)$')", name="file_lupin_document"),
         CheckConstraint(
+            "(imm_staging_id IS NOT NULL AND category = 'documents' AND patient_id IS NOT NULL AND ("
+            "object_key ~ ('^staging/immunotherapy/' || imm_staging_id::text || '/prescriptions/' || id::text || '\\.(jpg|jpeg|png|pdf|webp)$')"
+            " OR (imm_order_id IS NOT NULL AND object_key ~ ('^orders/immunotherapy/' || imm_order_id::text || '/prescriptions/' || id::text || '\\.(jpg|jpeg|png|pdf|webp)$')))) OR (imm_staging_id IS NULL AND "
             "object_key ~ '^(patients|mrs|kits|lupin)/[0-9a-f-]{36}/(profile|documents)/[0-9a-f-]{36}\\.(jpg|jpeg|png|pdf|webp)$'"
             " AND split_part(object_key, '/', 1) = CASE WHEN patient_id IS NOT NULL THEN 'patients' WHEN mr_id IS NOT NULL THEN 'mrs' WHEN kits_owner_id IS NOT NULL THEN 'kits' ELSE 'lupin' END"
             " AND split_part(object_key, '/', 2) = COALESCE(patient_id, mr_id, kits_owner_id, lupin_owner_id)::text"
             " AND split_part(object_key, '/', 3) = category"
-            " AND split_part(split_part(object_key, '/', 4), '.', 1) = id::text",
+            " AND split_part(split_part(object_key, '/', 4), '.', 1) = id::text)",
             name="file_logical_key",
         ),
         Index("ix_files_recovery", "state", "updated_at"),
+        Index("uq_files_imm_source", "imm_order_id", "imm_source_id", unique=True,
+              postgresql_where=text("imm_source_id IS NOT NULL")),
     )
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     patient_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("patients.id"), index=True)
+    # For order prescriptions patient_id is clinical evidence, NOT storage ownership.
+    imm_staging_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    imm_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("imm_document_scopes.id"), index=True)
+    imm_source_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("files.id"))
+    imm_finalized: Mapped[bool] = mapped_column(default=False, server_default="false")
     mr_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mr_profiles.id"), index=True)
     kits_owner_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
     kits_name_ciphertext: Mapped[str | None] = mapped_column(Text)

@@ -133,6 +133,8 @@ def create_app() -> FastAPI:
         expiry_worker = asyncio.create_task(expiry_run(stop), name="allergen-expiry-worker")
         from app.services.low_stock_worker import run as low_stock_run
         low_stock_worker = asyncio.create_task(low_stock_run(stop), name="low-stock-worker")
+        from app.services.immunotherapy_box_worker import run as box_label_run
+        box_label_worker = asyncio.create_task(box_label_run(stop), name="immunotherapy-box-label-worker")
         try:
             yield
         finally:
@@ -143,6 +145,7 @@ def create_app() -> FastAPI:
             await worker
             await expiry_worker
             await low_stock_worker
+            await box_label_worker
 
     app = FastAPI(
         title="EVEXIA API", version="1.0.0", lifespan=lifespan,

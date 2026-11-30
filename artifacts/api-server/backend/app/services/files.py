@@ -44,8 +44,12 @@ def get_record(db: Session, identity, file_id, action, *, lock=False, readable=F
     row = db.scalar(select(FileRecord).where(FileRecord.id == file_id).execution_options(populate_existing=True))
     if not row:
         raise FileError(404, "not_found", "Object unavailable")
-    authorize(db, identity, action, row.patient_id, row.mr_id, lock=lock,
-              kits_owner_id=row.kits_owner_id, lupin_owner_id=row.lupin_owner_id, file_id=row.id)
+    if row.imm_staging_id:
+        from app.services.immunotherapy_prescriptions import authorize_file
+        authorize_file(db, identity, row, action)
+    else:
+        authorize(db, identity, action, row.patient_id, row.mr_id, lock=lock,
+                  kits_owner_id=row.kits_owner_id, lupin_owner_id=row.lupin_owner_id, file_id=row.id)
     if lock:
         row = db.scalar(select(FileRecord).where(FileRecord.id == file_id).with_for_update().execution_options(populate_existing=True))
     if action in ("delete", "replace", "cancel_lupin_upload"):
@@ -73,7 +77,8 @@ def response(row):
 
 
 def reserve(db, identity, body, content_type, settings, request_id, *, replaces_id=None, expected_version=None,
-            reservation_id=None, commit=True, lupin_reservation=False):
+            reservation_id=None, commit=True, lupin_reservation=False, immunotherapy_staging=False,
+            immunotherapy_context_file=None, immunotherapy_order_id=None):
     try:
         ext = validated_extension(body.filename)
     except ValueError:
@@ -111,6 +116,14 @@ def reserve(db, identity, body, content_type, settings, request_id, *, replaces_
         uploader_id=identity.user.id, state="uploading",
         replaces_id=replaces_id, replaces_version=expected_version,
     )
+    if immunotherapy_staging:
+        if not body.patient_id or body.category != "documents" or replaces_id:
+            raise FileError(422, "imm_staging", "Prescription staging requires a patient and a new document.")
+        from app.services.storage import immunotherapy_key
+        from app.services.immunotherapy_prescriptions import upload_scope
+        row.imm_order_id = upload_scope(db, current, body.patient_id, immunotherapy_context_file, immunotherapy_order_id)
+        row.imm_staging_id = file_id
+        row.object_key = immunotherapy_key(file_id, "prescriptions", file_id, ext, staging=True)
     db.add(row)
     event(db, identity, request_id, "upload_reserved", file_id, "success")
     if commit:

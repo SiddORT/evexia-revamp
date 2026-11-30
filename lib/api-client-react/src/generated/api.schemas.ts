@@ -19718,3 +19718,29 @@ export type GetFinishedInventory200 = { [key: string]: unknown };
 export type ImmRecordFinishedSelectionsItem = { [key: string]: unknown };
 
 export type ImmBatchReviewFinishedUsesItem = { [key: string]: unknown };
+
+export interface BoxLabelRetry {
+  [key: string]: unknown;
+}
+
+export type BoxLabelStatusState =
+  (typeof BoxLabelStatusState)[keyof typeof BoxLabelStatusState];
+
+export const BoxLabelStatusState = {
+  unavailable: "unavailable",
+  pending: "pending",
+  ready: "ready",
+  failed: "failed",
+  blocked: "blocked",
+} as const;
+
+export interface BoxLabelStatus {
+  message: string;
+  revision: string | null;
+  state: BoxLabelStatusState;
+}
+
+export type UploadImmunotherapyPrescriptionParams = {
+  context_file_id?: string | null;
+  order_id?: string | null;
+};

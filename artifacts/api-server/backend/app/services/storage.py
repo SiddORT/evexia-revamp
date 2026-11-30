@@ -18,6 +18,19 @@ _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 _KEY = re.compile(
     rf"^(patients|mrs|kits|lupin|invoice-settings)/({_UUID})/(profile|documents)/({_UUID})\.(jpg|jpeg|png|pdf|webp|enc)$"
 )
+_ORDER_KEY = re.compile(
+    rf"^(orders|staging)/immunotherapy/({_UUID})/(prescriptions|box-labels|invoices)/({_UUID})\.(jpg|jpeg|png|pdf|webp)$"
+)
+
+
+def immunotherapy_key(order_id, category, document_id, extension="pdf", *, staging=False):
+    if category not in ("prescriptions", "box-labels", "invoices"):
+        raise ValueError("Unsupported order document category")
+    if extension not in ("jpg", "jpeg", "png", "pdf", "webp"):
+        raise ValueError("Unsupported order document extension")
+    if category != "prescriptions" and (staging or extension != "pdf"):
+        raise ValueError("Generated documents must be order-owned PDFs")
+    return f"{'staging' if staging else 'orders'}/immunotherapy/{_canonical_uuid(order_id)}/{category}/{_canonical_uuid(document_id)}.{extension}"
 _CONTENT_TYPES = {
     "enc": "application/octet-stream",
     "jpg": "image/jpeg",
@@ -71,6 +84,11 @@ def object_key(
 
 
 def _validate_key(key: str) -> tuple[str, str]:
+    order = _ORDER_KEY.fullmatch(key) if isinstance(key, str) else None
+    if order:
+        if order.group(3) != "prescriptions" and (order.group(1) != "orders" or order.group(5) != "pdf"):
+            raise ValueError("Invalid generated document namespace")
+        return order.group(5), order.group(4)
     if not isinstance(key, str) or not _KEY.fullmatch(key):
         raise ValueError("Invalid logical object key")
     match = _KEY.fullmatch(key)

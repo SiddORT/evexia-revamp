@@ -276,15 +276,24 @@ def approve(db, actor, identity, body, kind, *, decision="approve"):
                 action=f"{kind}_{'approved' if decision == 'approve' else 'rejected'}", resource_type=f"{kind}_order", resource_id=row.id,
                 outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
             db.flush()
+            if kind == "immunotherapy":
+                from app.services.immunotherapy_box_labels import synchronize
+                synchronize(db, keys, row, snapshot)
             from app.services.order_notifications import emit
             emit(db, keys, kind, row, "order_confirmed" if decision == "approve" else "order_rejected",
                  f"decision:{row.version}")
             return service.project(keys, row)
+        def recover_labels(original, result):
+            if kind == "immunotherapy":
+                row = service.find(db, identity)
+                from app.services.immunotherapy_box_labels import synchronize
+                synchronize(db, keys, row, service.unseal(keys, "orders", row.id, row.snapshot_ciphertext))
+            return result
         return service.idempotent(db, current, keys, body.idempotencyKey,
             {"operation": decision, "id": str(identity), "body": body.model_dump(mode="json", exclude_unset=True)}, write,
             # A committed actor-bound rejection closes a stale IT plan even if
             # an earlier reply was lost. Delayed retries cannot later consume it.
-            **({"terminal_rejections": True} if kind == "immunotherapy" and decision == "approve" else {}))
+            **({"terminal_rejections": True, "replay": recover_labels} if kind == "immunotherapy" and decision == "approve" else {}))
     # Lupin has no assignable Edit action. Its transaction still locks policy,
     # financial eligibility and identity; work requires the revalidated protected
     # Super Admin before reading an order or recovering a prior decision.

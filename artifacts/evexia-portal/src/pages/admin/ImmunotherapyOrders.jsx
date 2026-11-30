@@ -16,6 +16,7 @@ import OrderCountSummary from '../../components/orders/OrderCountSummary.jsx';
 import DraftOrdersLink from '../../components/orders/DraftOrdersLink.jsx';
 import ImmPrintDialog, { PRINT_KINDS } from '../../components/immunotherapy/ImmPrintDialog.jsx';
 import ImmDocumentActions from '../../components/immunotherapy/ImmDocumentActions.jsx';
+import ImmBoxLabelsDialog from '../../components/immunotherapy/ImmBoxLabelsDialog.jsx';
 import ImmDialog from '../../components/immunotherapy/ImmDialog.jsx';
 import { useAuditColumns, withAuditColumns } from '../../components/orders/orderAuditColumns.jsx';
 import { STATUSES, request, money, shippingRecipient, orderTotalMinor, orderBatchLabel, mrEditable, orderLocked } from '../../services/serverImmunotherapy.js';
@@ -174,7 +175,9 @@ export default function ImmunotherapyOrders() {
     </>} />
     {irn.dialog}
     {printKind && <ImmPrintDialog kind={printKind} orders={printOrders} returnFocusRef={printTrigger} onClose={() => setPrintKind('')} />}
-    {documentRequest && <ImmDialog title={documentRequest.action.document} eyebrow={`Order ${documentRequest.order.number}`}
+    {documentRequest?.action.key === 'box-labels' && <ImmBoxLabelsDialog key={documentRequest.order.id} order={documentRequest.order}
+      returnFocusRef={documentRequest.returnFocusRef} onClose={() => setDocumentRequest(null)} />}
+    {documentRequest && documentRequest.action.key !== 'box-labels' && <ImmDialog title={documentRequest.action.document} eyebrow={`Order ${documentRequest.order.number}`}
       className="imm-dialog--sm imm-document-dialog" returnFocusRef={documentRequest.returnFocusRef} onClose={() => setDocumentRequest(null)}
       description={`The ${documentRequest.action.document.toLowerCase()} template for order ${documentRequest.order.number} is not configured yet. Its distinct template will be added in Settings later. Nothing has been printed or downloaded.`}>
       <div className="admin-dialog__actions">

@@ -1,0 +1,263 @@
+"""Canonical inputs and transactional lifecycle for the one approved box template."""
+import hashlib
+import uuid
+from sqlalchemy import select, text
+from app.core.config import get_settings
+from app.core.security import utcnow
+from app.db.immunotherapy_document_models import ImmLabelState, ImmDocumentObject, ImmDocumentScope
+from app.services.immunotherapy import ImmError, encode, seal, unseal
+
+RENDERER = "evexia-box-suborder-a4-v1"
+MAX_PDF_BYTES = 20 * 1024 * 1024
+LABEL_LOCK = 5310057
+COMPANY_FIELDS = ("company_name", "address", "customer_care", "email")
+DOSES = {"PD": "Primary Dose", "DD": "Double Dilution Dose",
+         **{f"B{i}": f"B{i}" for i in range(1, 9)}}
+
+
+def lock(db):
+    db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": LABEL_LOCK})
+
+
+def ready(db):
+    db.execute(text("SELECT order_id,revision,fingerprint,input_ciphertext,state,error,attempts,"
+                    "lease_token,lease_until,next_attempt,active_object FROM imm_label_states LIMIT 0"))
+    db.execute(text("SELECT id,order_id,key,state,checksum,size,retry_after FROM imm_document_objects LIMIT 0"))
+    db.execute(text("SELECT id,creator_id,patient_id,created_at FROM imm_document_scopes LIMIT 0"))
+    db.execute(text("SELECT imm_order_id,imm_staging_id,imm_source_id,imm_finalized FROM files LIMIT 0"))
+    if db.scalar(text("""
+        SELECT count(*) = 2 FROM pg_trigger
+        WHERE tgname IN ('imm_prescription_binding','imm_attachment_order_owner')
+          AND tgrelid IN ('files'::regclass,'immunotherapy_attachments'::regclass)
+          AND NOT tgisinternal AND tgenabled = 'O'
+    """)) is not True:
+        raise ImmError("Order document ownership guards are unavailable.", 503, "imm_document_schema")
+
+
+def company(db):
+    from app.services.invoice_settings import latest, opened
+    from app.services.purchase_received_crypto import ReceiptCrypto, PRError
+    row = latest(db)
+    try:
+        data = opened(ReceiptCrypto(get_settings()), row).get("details", {}) if row else {}
+    except PRError:
+        return {**{key: "" for key in COMPANY_FIELDS},
+                "_error": "Saved Invoice Details could not be decrypted; restore their configured encryption keys before retrying labels."}
+    return {key: data.get(key, "") for key in COMPANY_FIELDS}
+
+
+def inputs(row, saved, details):
+    """Never regroup historical groups or consult mutable catalogue data."""
+    cards = []
+    historical = {}
+    canonical = saved.get("pricingBasis") == "suborder_mrp_v1"
+    for group in saved.get("groups", []):
+        if canonical:
+            cards.append({"id": group.get("id"), "dosage": group.get("dosage", saved.get("dosage")),
+                          "allergens": [{"id": item.get("allergenId"), "name": (item.get("allergen") or {}).get("name")}
+                                        for item in group.get("items", [])]})
+        else:
+            # Membership comes only from the saved occurrence's SUB identity.
+            # Multiple historical rows with the same explicit identity remain
+            # one card; this is not today's catalogue/category regrouping.
+            for item in group.get("items", []):
+                identity = item.get("suborderId")
+                dosage = item.get("dosage", saved.get("dosage"))
+                if identity not in historical:
+                    historical[identity] = {"id": identity, "dosage": dosage, "allergens": []}
+                    cards.append(historical[identity])
+                card = historical[identity]
+                if card["dosage"] != dosage:
+                    card["dosageConflict"] = True
+                card["allergens"].append({"id": item.get("allergenId"), "name": (item.get("allergen") or {}).get("name")})
+    return {"renderer": RENDERER, "orderId": str(row.id), "number": row.number,
+            "date": row.date.isoformat(), "patient": (saved.get("patient") or {}).get("name"),
+            "doctor": (saved.get("doctor") or {}).get("name"), "cards": cards, "company": details}
+
+
+def preparation_error(data):
+    if data["company"].get("_error"):
+        return data["company"]["_error"]
+    for key, label in (("patient", "patient name"), ("doctor", "Doctor name"), ("number", "order number"), ("date", "order date")):
+        if not isinstance(data.get(key), str) or not data[key].strip():
+            return f"Saved {label} is missing."
+    for key in COMPANY_FIELDS:
+        if not data["company"].get(key, "").strip():
+            return f"Invoice Details setting '{key.replace('_', ' ')}' is missing."
+    cards = data["cards"]
+    if not cards:
+        return "No saved suborders are available."
+    ids = [card["id"] for card in cards]
+    if any(not identity for identity in ids) or len(set(ids)) != len(ids):
+        return "Saved suborder identities are missing or duplicated."
+    for card in cards:
+        if card.get("dosageConflict"):
+            return "A saved suborder has conflicting dosage evidence."
+        if card["dosage"] not in DOSES:
+            return "A saved suborder dosage has no supported authoritative meaning."
+        if not card["allergens"] or any(not item["id"] or not item["name"] for item in card["allergens"]):
+            return "A saved suborder has missing allergen identity or name evidence."
+    return None
+
+
+def fingerprint(data):
+    return hashlib.sha256(encode(data).encode()).hexdigest()
+
+
+def approved(row, saved):
+    return bool(saved.get("approval")) and row.status in ("In process", "Shipped", "Delivered", "Returned")
+
+
+def allowed_scope(db, row):
+    return row.number == "IT-0003" or db.get(ImmDocumentScope, row.id) is not None
+
+
+def historical_copies_ready(db, row, saved):
+    if row.number != "IT-0003":
+        return True
+    from app.db.file_models import FileRecord
+    attachments = saved.get("attachments", [])
+    if not attachments:
+        return False
+    copies = list(db.scalars(select(FileRecord).where(
+        FileRecord.imm_order_id == row.id,
+        FileRecord.imm_finalized.is_(True), FileRecord.state == "verified", FileRecord.scanner_status == "clean")))
+    secured = {str(file.id) for file in copies} | {str(file.imm_source_id) for file in copies if file.imm_source_id}
+    return all(attachment["id"] in secured for attachment in attachments)
+
+
+def supersede(db, state):
+    if state.active_object:
+        stored = db.get(ImmDocumentObject, state.active_object)
+        if stored:
+            stored.state, stored.retry_after = "delete", utcnow()
+    # No old key remains retrievable through this state, even if deletion fails.
+    state.active_object, state.lease_token, state.lease_until = None, None, None
+
+
+def replace(db, keys, state, data):
+    supersede(db, state)
+    state.revision = uuid.uuid4()
+    state.fingerprint = fingerprint(data)
+    state.input_ciphertext = seal(keys, "box_label_inputs", state.revision, data)
+    state.error = preparation_error(data)
+    state.state = "blocked" if state.error else "pending"
+    state.attempts, state.next_attempt = 0, utcnow()
+
+
+def synchronize(db, keys, row, saved, *, retry=False):
+    # Historic orders outside the explicit scope are not queued or relocated.
+    if not allowed_scope(db, row):
+        return None
+    lock(db)
+    state = db.scalar(select(ImmLabelState).where(ImmLabelState.order_id == row.id).with_for_update())
+    if not approved(row, saved):
+        if state:
+            supersede(db, state)
+            state.state, state.error = "blocked", "Explicit saved approval into In process is required."
+        return state
+    if not historical_copies_ready(db, row, saved):
+        if state:
+            supersede(db, state)
+            state.state, state.error = "blocked", "IT-0003's verified order-owned prescription copies are not ready."
+        # The explicit preparation operation, never a status read, creates the
+        # approved historical copies. No ready PDF can bypass that prerequisite.
+        return None
+    data = inputs(row, saved, company(db))
+    if not state:
+        state = ImmLabelState(order_id=row.id, revision=uuid.uuid4(), fingerprint="",
+                              input_ciphertext="", state="pending", attempts=0, next_attempt=utcnow())
+        db.add(state)
+    if (state.fingerprint != fingerprint(data) or (retry and state.state in ("failed", "blocked"))
+            or (retry == "rebuild" and state.state == "ready")):
+        replace(db, keys, state, data)
+    return state
+
+
+def company_changed(db, details):
+    """Called inside the Invoice Details commit; no order business data changes."""
+    lock(db)
+    from app.services.directory_runtime import crypto_scope
+    with crypto_scope(db) as keys:
+        for state in db.scalars(select(ImmLabelState).order_by(ImmLabelState.order_id).with_for_update()):
+            data = unseal(keys, "box_label_inputs", state.revision, state.input_ciphertext)
+            selected = {key: details.get(key, "") for key in COMPANY_FIELDS}
+            if data["company"] != selected:
+                data["company"] = selected
+                replace(db, keys, state, data)
+
+
+def status_view(state):
+    if state is None:
+        return {"state": "unavailable", "message": "Labels are available only after explicit approval for a new order or prepared IT-0003.",
+                "revision": None}
+    return {"state": "pending" if state.state == "leased" else state.state,
+            "message": state.error or ("Box labels are ready." if state.state == "ready" else "Box labels are being prepared in the background."),
+            "revision": str(state.revision)}
+
+
+def status(db, actor, order_id, *, retry=False):
+    from app.services.immunotherapy import find
+    from app.services.directory_runtime import crypto_scope
+    authorize_labels(db, actor)
+    row = find(db, order_id)
+    with crypto_scope(db) as keys:
+        saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+        state = synchronize(db, keys, row, saved, retry="rebuild" if retry else False)
+        result = status_view(state)
+    db.commit()
+    return result
+
+
+def authorize_labels(db, actor):
+    from app.services.immunotherapy import authorize
+    from app.services.capability_policy import is_super_admin
+    current = authorize(db, actor)
+    if current.role != "mr" and not is_super_admin(current):
+        raise ImmError("Existing order document access is required.", 403, "access_denied")
+    return current
+
+
+def prepare_it0003(db, actor, order_id):
+    """Authenticated entry point; MR access remains restricted to its saved order."""
+    from app.services.immunotherapy import find
+    def access():
+        authorize_labels(db, actor)
+        return find(db, order_id)
+    return prepare_requested(db, access, actor=actor)
+
+
+def prepare_requested(db, access, *, actor=None):
+    """Shared API/operator product operation; no business snapshots are modified."""
+    from app.services.directory_runtime import crypto_scope
+    from app.services.immunotherapy_prescriptions import reserve_historical_copy, finalize
+    row = access()
+    with crypto_scope(db) as keys:
+        saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+        if row.number != "IT-0003":
+            raise ImmError("Only IT-0003 is approved for historical preparation.", 403, "imm_document_scope")
+        if not approved(row, saved):
+            raise ImmError(f"IT-0003 is {row.status}; explicit saved approval into In process is required. No approval or state change was made.",
+                           409, "imm_label_approval")
+        data = inputs(row, saved, company(db))
+        error = preparation_error(data)
+        if error:
+            raise ImmError(error, 409, "imm_label_inputs")
+        copy_ids = reserve_historical_copy(db, row, saved)
+    db.commit()  # Durable copy intent before private storage I/O.
+    row = access()
+    with crypto_scope(db) as keys:
+        saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+        if not approved(row, saved):
+            raise ImmError("IT-0003 no longer has qualifying saved approval.", 409, "imm_label_approval")
+        finalize(db, row, copy_ids)
+        state = synchronize(db, keys, row, saved, retry=True)
+        result = status_view(state)
+        from app.db.models import AuditEvent
+        db.add(AuditEvent(actor_id=actor.user.id if actor else None,
+            session_id=getattr(actor, "session_id", None) if actor else None,
+            action="immunotherapy_order_documents_prepared", resource_type="immunotherapy",
+            resource_id=row.id, outcome="success",
+            reason="host_preparation" if actor is None else "requested_preparation"))
+    db.commit()
+    return result

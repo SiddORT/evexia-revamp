@@ -9,6 +9,7 @@ import asyncio
 from datetime import date
 from typing import Literal
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
@@ -31,6 +32,7 @@ from app.schemas.order_irn import OrderIRNInput, ImmIRNCorrectionInput
 from app.schemas.immunotherapy import ImmIRNCorrectionRecord
 from app.services.order_irn import record as record_order_irn
 from app.services.order_approval import approve as approve_order, resubmit as resubmit_order
+from app.schemas.immunotherapy_documents import BoxLabelStatus, BoxLabelRetry
 
 router = APIRouter(prefix="/admin/immunotherapy-orders", tags=["immunotherapy"],
     dependencies=[Depends(operation_router("immunotherapy", {
@@ -38,6 +40,7 @@ router = APIRouter(prefix="/admin/immunotherapy-orders", tags=["immunotherapy"],
         "review": "import", "commit": "import", "create": "add", "edit": "edit",
         "approve": "edit", "batch_review": "edit", "reject": "edit", "resubmit": "edit", "record_irn": "edit", "correct_irn": "edit",
         "policy": "upload_attachment", "prescription": "upload_attachment",
+        "box_label_status": "print", "box_label_retry": "print", "box_label_pdf": "print", "box_label_prepare": "print",
     }, allow_mr=True))])
 MULTIPART = {
     "requestBody": {
@@ -133,14 +136,15 @@ def policy(actor=Depends(current_identity), db: Session = Depends(get_db), setti
              openapi_extra=MULTIPART)
 async def prescription(patient_id: uuid.UUID, request: Request, actor=Depends(current_identity),
                        db: Session = Depends(get_db), settings=Depends(get_settings),
-                       storage_factory=Depends(storage_dependency)):
+                       storage_factory=Depends(storage_dependency),
+                       context_file_id: uuid.UUID | None = None, order_id: uuid.UUID | None = None):
     try:
-        return await prescription_body(patient_id, request, actor, db, settings, storage_factory)
+        return await prescription_body(patient_id, request, actor, db, settings, storage_factory, context_file_id, order_id)
     except TimeoutError:
         raise FileError(408, "prescription_timeout", "Prescription upload timed out. The file is not attached; retry explicitly.") from None
 
 
-async def prescription_body(patient_id, request, actor, db, settings, storage_factory):
+async def prescription_body(patient_id, request, actor, db, settings, storage_factory, context_file_id=None, order_id=None):
     # Authorize before parsing the multipart body or constructing storage.
     await run_in_threadpool(service.authorize, db, actor, "upload_attachment")
     await run_in_threadpool(file_service.quota, db, actor, settings)
@@ -163,7 +167,9 @@ async def prescription_body(patient_id, request, actor, db, settings, storage_fa
             body = UploadRequest(patient_id=patient_id, category="documents", filename=upload.filename)
         except ValidationError:
             raise FileError(422, "prescription_metadata", "Use a nonempty PDF/image filename of at most 255 characters.") from None
-        file_id = await run_in_threadpool(file_service.reserve, db, actor, body, upload.content_type, settings, request.state.request_id)
+        file_id = await run_in_threadpool(file_service.reserve, db, actor, body, upload.content_type, settings, request.state.request_id,
+                                        immunotherapy_staging=True, immunotherapy_context_file=context_file_id,
+                                        immunotherapy_order_id=order_id)
         request.state.file_id = str(file_id)
         async with order_upload_operation(db, settings, file_id, actor, request.state.request_id):
             result = await run_in_threadpool(file_service.complete_upload, db, actor, file_id, upload.file,
@@ -222,3 +228,34 @@ def detail(record_id: uuid.UUID, actor=Depends(current_identity), db: Session = 
 @router.post("/{record_id}/edit", response_model=ImmRecord, operation_id="editImmunotherapyOrder")
 def edit(record_id: uuid.UUID, body: ImmWrite, actor=Depends(current_identity), db: Session = Depends(get_db)):
     return service.save(db, actor, body, record_id)
+
+
+@router.get("/{record_id}/box-labels", response_model=BoxLabelStatus, operation_id="immunotherapyBoxLabelStatus")
+def box_label_status(record_id: uuid.UUID, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_labels import status
+    return status(db, actor, record_id)
+
+
+@router.post("/{record_id}/box-labels/retry", response_model=BoxLabelStatus, operation_id="retryImmunotherapyBoxLabels")
+def box_label_retry(record_id: uuid.UUID, body: BoxLabelRetry, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_labels import status
+    return status(db, actor, record_id, retry=True)
+
+
+@router.post("/{record_id}/box-labels/prepare", response_model=BoxLabelStatus, operation_id="prepareRequestedImmunotherapyBoxLabels")
+def box_label_prepare(record_id: uuid.UUID, body: BoxLabelRetry, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_labels import prepare_it0003
+    return prepare_it0003(db, actor, record_id)
+
+
+@router.get("/{record_id}/box-labels/pdf", operation_id="openImmunotherapyBoxLabels",
+            response_class=Response,
+            responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def box_label_pdf(record_id: uuid.UUID, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_download import current
+    content, revision = current(db, actor, record_id)
+    return Response(content, media_type="application/pdf", headers={
+        "Content-Disposition": f'inline; filename="box-labels-{revision}.pdf"',
+        "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+    })

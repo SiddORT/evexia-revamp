@@ -4,9 +4,11 @@ import { prescriptionMetadata, uploadPrescription, validateAttachments } from '.
 
 // Keep local selections visible independently of server attachment evidence.
 // Removing a row invalidates its response; it never deletes the private file.
-export default function usePrescriptionSelections({ patientId, attachments, policy, allowed, busy, alive, setPending, attachVerified, setFileMsg }) {
+export default function usePrescriptionSelections({ patientId, orderId, attachments, policy, allowed, busy, alive, setPending, attachVerified, setFileMsg }) {
   const [uploads, setUploads] = useState([]);
   const rows = useRef(new Map());
+  const context = useRef({ patientId, fileId: orderId ? null : attachments[0]?.id });
+  if (context.current.patientId !== patientId) context.current = { patientId, fileId: null };
   const publish = () => setUploads([...rows.current.values()]);
   const clearUploads = () => { rows.current.clear(); publish(); };
   const removeUpload = (key) => { rows.current.delete(key); publish(); };
@@ -38,12 +40,14 @@ export default function usePrescriptionSelections({ patientId, attachments, poli
             guard();
             if (!alive.current || rows.current.get(row.key) !== row) continue;
           }
-          const result = recover ? await prescriptionMetadata(row.id) : await uploadPrescription(row.file, selectedPatient);
+          const result = recover ? await prescriptionMetadata(row.id) : await uploadPrescription(row.file, selectedPatient,
+            { contextFileId: context.current.fileId, orderId });
           guard();
           if (!alive.current) return;
           if (rows.current.get(row.key) !== row) continue;
           update(row, { id: result.id });
           if (result.state === 'verified' && result.scanner_status === 'clean') {
+            context.current = { patientId: selectedPatient, fileId: result.id };
             attachVerified(result, selectedPatient);
             removeUpload(row.key);
           } else {

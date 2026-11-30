@@ -13823,9 +13823,6 @@ export const ImmunotherapyUploadPolicyResponse = zod.object({
   types: zod.array(zod.string()),
 });
 
-/**
- * @summary Prescription
- */
 export const UploadImmunotherapyPrescriptionParams = zod.object({
   patient_id: zod.coerce.string().uuid(),
 });
@@ -57577,3 +57574,50 @@ export const GetFinishedInventoryResponse = zod.record(
   zod.string(),
   zod.unknown(),
 );
+
+export const UploadImmunotherapyPrescriptionQueryParams = zod.object({
+  context_file_id: zod
+    .union([zod.coerce.string().uuid(), zod.null()])
+    .optional(),
+  order_id: zod.union([zod.coerce.string().uuid(), zod.null()]).optional(),
+});
+
+export const ImmunotherapyBoxLabelStatusParams = zod.object({
+  record_id: zod.coerce.string().uuid(),
+});
+
+export const ImmunotherapyBoxLabelStatusResponse = zod.object({
+  message: zod.string(),
+  revision: zod.union([zod.string().uuid(), zod.null()]),
+  state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+});
+
+export const OpenImmunotherapyBoxLabelsParams = zod.object({
+  record_id: zod.coerce.string().uuid(),
+});
+
+export const OpenImmunotherapyBoxLabelsResponse = zod.unknown();
+
+export const PrepareRequestedImmunotherapyBoxLabelsParams = zod.object({
+  record_id: zod.coerce.string().uuid(),
+});
+
+export const PrepareRequestedImmunotherapyBoxLabelsBody = zod.object({});
+
+export const PrepareRequestedImmunotherapyBoxLabelsResponse = zod.object({
+  message: zod.string(),
+  revision: zod.union([zod.string().uuid(), zod.null()]),
+  state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+});
+
+export const RetryImmunotherapyBoxLabelsParams = zod.object({
+  record_id: zod.coerce.string().uuid(),
+});
+
+export const RetryImmunotherapyBoxLabelsBody = zod.object({});
+
+export const RetryImmunotherapyBoxLabelsResponse = zod.object({
+  message: zod.string(),
+  revision: zod.union([zod.string().uuid(), zod.null()]),
+  state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+});

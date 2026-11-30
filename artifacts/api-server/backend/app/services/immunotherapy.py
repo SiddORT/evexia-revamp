@@ -341,6 +341,8 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
         inventory_lock(db)  # Order -> inventory -> people/material rows.
     from app.services.order_capabilities import attachment_changes
     attachment_changes(actor, "immunotherapy", body.attachmentIds, previous)
+    from app.services.immunotherapy_prescriptions import reserve_binding
+    document_order_id = reserve_binding(db, actor, body.attachmentIds, body.patientId, record_id)
     if row and body.orderDate is not None and body.orderDate != row.date:
         raise ImmError("Saved order date is immutable.", 422, "imm_date")
     db.info["imm_actor"] = actor.user.id
@@ -363,7 +365,7 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
     if not row:
         sequence = db.scalar(text("SELECT nextval('immunotherapy_order_number_seq')"))
         from app.services.business_numbers import format_number
-        row = Order(id=uuid.uuid4(), number=format_number("immunotherapy", sequence),
+        row = Order(id=document_order_id, number=format_number("immunotherapy", sequence),
             date=body.orderDate or datetime.now(ZoneInfo("Asia/Kolkata")).date(), version=1, created_by=actor.user.id, created_at=now)
         db.add(row)
     else:
@@ -378,6 +380,8 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
     row.updated_at = now
     row.snapshot_ciphertext = seal(keys, "orders", row.id, data)
     db.flush()
+    from app.services.immunotherapy_prescriptions import finalize
+    finalize(db, row, body.attachmentIds)
     db.execute(delete(Item).where(Item.order_id == row.id))
     db.execute(delete(Attachment).where(Attachment.order_id == row.id))
     for pos, group in enumerate(data["groups"]):
@@ -392,6 +396,8 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
     db.flush()
     from app.services.order_notifications import placed
     placed(db, keys, "immunotherapy", row, previous, snapshot=data)
+    from app.services.immunotherapy_box_labels import synchronize
+    synchronize(db, keys, row, data)
     return project(keys, row)
 
 

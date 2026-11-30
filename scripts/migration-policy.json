@@ -2,6 +2,8 @@
   "version": 2,
   "default": "automatic",
   "revisions": {
+    "0124_it_order_documents": "automatic",
+    "0125_document_staged_merge": "automatic",
     "0122_it_finished_inventory": "automatic",
     "0123_finished_staged_merge": "automatic",
     "0120_doctor_email_release": "operator_only",

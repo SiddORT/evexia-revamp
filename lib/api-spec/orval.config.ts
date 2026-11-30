@@ -71,6 +71,7 @@ export default defineConfig({
           downloadLanguageSample: { requestOptions: { responseType: "blob" } },
           exportStockProducts: { requestOptions: { responseType: "blob" } },
           downloadStockProductSample: { requestOptions: { responseType: "blob" } },
+          openImmunotherapyBoxLabels: { requestOptions: { responseType: "blob" } },
         },
         fetch: {
           includeHttpResponseReturnType: false,

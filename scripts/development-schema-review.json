@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "target": "0122_it_finished_inventory",
-  "policy_sha256": "9c7de8fd379007ab901a440e783d26a0408c964db67c330e67317b93e22e92cb",
+  "target": "0124_it_order_documents",
+  "policy_sha256": "44950818d1aa9bd9f11cceaae3de2b4bfb4c7e10435f15bb06f0be342241a51b",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -140,7 +140,9 @@
     "0120_doctor_email_release": "2c9058eba55b1d61e9403c900938cd5e097f419ce73bb4bbfdc20e15d9cf3583",
     "0121_doctor_release_merge": "b71b1c6ebb58ca78dc36abca556e8cf773a8ee8890e93f58691271c3bda01f65",
     "0122_it_finished_inventory": "76c3607cb650d5222ba8e64cff9a7f04ab92cd1536a82237d9a0bb4cbe447acf",
-    "0123_finished_staged_merge": "bcbfd1d9b740d221c7327e3f0b5a963b9b67849d3cc5e2f55aec35c3dc915553"
+    "0123_finished_staged_merge": "bcbfd1d9b740d221c7327e3f0b5a963b9b67849d3cc5e2f55aec35c3dc915553",
+    "0124_it_order_documents": "a46313b49169cee06e58312e0913007d7c658568e1514d10e1d5db73d18027df",
+    "0125_document_staged_merge": "7e4592e05fc53da28267371331e6b60bc59c03460a9d29bc74647aa431c137b3"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",

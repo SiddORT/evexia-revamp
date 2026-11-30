@@ -250,6 +250,8 @@ def write(db, actor, body, crypto):
     )
     db.add(revision)
     db.flush()
+    from app.services.immunotherapy_box_labels import company_changed
+    company_changed(db, values)
     request.state, request.version = "committed", version
     result = view(crypto, revision)
     # The settings source IS the latest immutable history revision. There is

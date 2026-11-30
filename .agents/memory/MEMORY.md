@@ -114,6 +114,7 @@
 - [Immunotherapy prescription policy](immunotherapy-prescription-policy.md) — verified patient prescriptions are mandatory for writes; historical fileless reads and bottle IDs remain intact.
 - [Historical encryption inventories](historical-encryption-inventories.md) — new encrypted fields must not rewrite the field contracts used by historical staging and retirement.
 - [Development upload storage](development-upload-storage.md) — user wants private project-local S3-compatible folders for now; generic CDN HEAD failures do not prove freshclam is blocked.
+- [Immunotherapy order documents](immunotherapy-order-document-policy.md) — approval-triggered one-card-per-SUB boxes; Invoice Details authority; new orders and IT-0003 only.
 - [Kits Business Parking](kits-business-parking.md) — independent invoice-neutral Parking; approved percentage/fixed contribution formulas, with dashboard integration deferred.
 - [Private order viewing](private-order-viewing-scope.md) — MR saved previews, Super Admin saved Lupin and Kits summary/editor previews are approved; other staff and unsaved uploads stay unchanged.
 - [MR contact masking scope](mr-contact-scope.md) — mask Doctor/Patient contacts only; preserve identities, demographics, MR self details and authoritative snapshots.

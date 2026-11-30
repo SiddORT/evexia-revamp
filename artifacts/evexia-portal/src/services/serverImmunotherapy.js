@@ -253,7 +253,7 @@ export async function prescriptionBlob(file, signal) {
   }
   return blob;
 }
-export const uploadPrescription = (file, patientId) => immunotherapyFileRequest('', { file, patientId });
+export const uploadPrescription = (file, patientId, context = {}) => immunotherapyFileRequest('', { file, patientId, ...context });
 export const prescriptionMetadata = (id) => immunotherapyFileRequest(`/${id}`);
 export function validateAttachments(files, existing = [], maxBytes = 10485760) {
   if (files.length + existing.length > 10) return 'Select at most ten prescription files.';

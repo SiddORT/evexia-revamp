@@ -140,7 +140,7 @@ function Editor({ order, mode, draft }) {
     busy, setValues: setV, initialDosage: initial.current.dosage,
   });
   const { uploads, addFiles, removeUpload, retryUpload, clearUploads } = usePrescriptionSelections({
-    patientId: v.patientId, attachments: v.attachments, policy, allowed: can.upload_attachment,
+    patientId: v.patientId, orderId: order?.id, attachments: v.attachments, policy, allowed: can.upload_attachment,
     busy, alive, setPending, attachVerified, setFileMsg,
   });
   const patients = useImmunotherapyReferences('patients', order ? [order.patient] : [], v.patientId);

@@ -1648,7 +1648,43 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   return data;
 }
 
-export async function immunotherapyFileRequest(path = '', { file, patientId, signal, download = false, kits = false, lupin = false, uploadId } = {}) {
+// Dedicated retained-document transport. It does not broaden order writes,
+// generic file operations, product transfers or their response validators.
+export async function immunotherapyBoxLabelRequest(orderId, operation = '', signal) {
+  if (!privateFileId(orderId) || !['', 'retry', 'prepare', 'pdf'].includes(operation)) {
+    throw new SessionError('Unsupported box-label operation.');
+  }
+  const guard = reportingIdentityGuard();
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, portalOf(state.user));
+  guard();
+  if (state.user?.identity_kind !== 'mr' && !hasCapability(state.user, 'immunotherapy', 'print')) {
+    throw new SessionError('Print permission is required.', 403);
+  }
+  const writing = operation === 'retry' || operation === 'prepare';
+  const response = await fetch(`/api/v1/admin/immunotherapy-orders/${orderId}/box-labels${operation ? `/${operation}` : ''}`, {
+    method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+    headers: { Authorization: `Bearer ${token}`, ...(writing ? { 'Content-Type': 'application/json' } : {}) },
+    ...(writing ? { body: '{}' } : {}), signal,
+  });
+  const data = response.ok && operation === 'pdf' ? await response.blob() : await response.json();
+  guard();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, portalOf(state.user));
+    if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession(false, 'admin');
+    throw new SessionError(data?.error?.message || 'Box labels are unavailable. Retry explicitly.', response.status);
+  }
+  if (operation === 'pdf') {
+    if (data.type !== 'application/pdf' || !data.size) throw new SessionError('The retained PDF response is invalid.');
+    serverDownloads.set(data, guard);
+  } else if (!['unavailable', 'pending', 'ready', 'failed', 'blocked'].includes(data?.state)
+      || typeof data.message !== 'string' || (data.revision !== null && !privateFileId(data.revision))) {
+    throw new SessionError('Box-label status is unreadable. Retry explicitly.');
+  }
+  return data;
+}
+
+export async function immunotherapyFileRequest(path = '', { file, patientId, signal, download = false, kits = false, lupin = false, uploadId, contextFileId, orderId } = {}) {
   if (!/^(?:|\/[0-9a-f-]{36}(?:\/download)?)$/i.test(path)) throw new SessionError('Unsupported prescription operation.');
   const guard = reportingIdentityGuard();
   if (pending) await pending;
@@ -1670,7 +1706,10 @@ export async function immunotherapyFileRequest(path = '', { file, patientId, sig
     return error;
   };
   try {
-    response = await fetch(file ? (lupin ? `/api/v1/admin/lupin-orders/attachments?upload_id=${encodeURIComponent(uploadId || '')}` : kits ? '/api/v1/admin/kits-orders/attachments' : `/api/v1/admin/immunotherapy-orders/prescriptions/${patientId}`) : `/api/v1/files${path}`, {
+    const context = new URLSearchParams();
+    if (contextFileId) context.set('context_file_id', contextFileId);
+    if (orderId) context.set('order_id', orderId);
+    response = await fetch(file ? (lupin ? `/api/v1/admin/lupin-orders/attachments?upload_id=${encodeURIComponent(uploadId || '')}` : kits ? '/api/v1/admin/kits-orders/attachments' : `/api/v1/admin/immunotherapy-orders/prescriptions/${patientId}${context.size ? `?${context}` : ''}`) : `/api/v1/files${path}`, {
       method: file ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}` },
       ...(form ? { body: form } : {}), signal: signal || AbortSignal.timeout(60000),
