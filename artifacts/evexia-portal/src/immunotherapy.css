@@ -19,21 +19,27 @@
 .imm-listing .order-listing-disclosure[open] summary svg:last-child { transform: rotate(180deg); }
 .imm-listing .order-listing-disclosure summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .imm-listing .order-listing-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; padding: 0 12px 12px; }
-/* Admin Immunotherapy alone opts into the consolidated listing toolbar. */
-.imm-listing .order-listing-filters--compact { display: block; }
-.imm-listing .order-listing-filters--compact .order-listing-toolbar { align-items: center; gap: 10px 16px; }
-.imm-listing .order-listing-filters--compact .order-listing-search { flex: 1 1 240px; }
-.imm-listing .order-listing-filters--compact .order-listing-toolbar__actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-left: auto; min-width: 0; max-width: 100%; }
-.imm-listing .order-listing-filters--compact .order-listing-toolbar__refresh-filters { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; max-width: 100%; }
-.imm-listing .order-listing-filters--compact .master-filter-actions { flex: 0 1 auto; margin: 0; }
-.imm-listing .order-listing-filters--compact :is(.order-transfer-actions, .imm-toolbar__actions) { flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
-.imm-listing .order-listing-filters--compact .admin-button { min-width: 0; max-width: 100%; padding: 8px 10px; white-space: normal; overflow-wrap: anywhere; }
-.imm-listing .order-listing-filters--compact .admin-button svg { flex-shrink: 0; }
-.imm-listing .order-listing-filters--compact .order-listing-extra { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 200px)); gap: 12px; margin-top: 12px; }
-.imm-listing .order-listing-filters--compact .order-listing-extra[hidden] { display: none; }
-@media (max-width: 600px) {
-  .imm-listing .order-listing-filters--compact .order-listing-search { flex-basis: 100%; }
-  .imm-listing .order-listing-filters--compact .order-listing-toolbar__actions { flex-basis: 100%; }
+/* Match the standard order listing spacing without changing MR or entry/detail screens.
+   The existing transfer owner wraps the header, counts and panel on Admin IT. */
+.imm-admin-listing > .order-transfers { display: grid; gap: 14px; margin-bottom: 0; }
+.imm-admin-listing .imm-list-head { gap: 14px; margin-bottom: 0; }
+.imm-admin-listing :is(.admin-panel, .order-transfer-actions, .admin-table-scroll, .imm-toolbar__actions) { min-width: 0; max-width: 100%; }
+.imm-admin-listing .order-listing-toolbar { align-items: center; gap: 10px; }
+.imm-admin-listing .order-listing-search { align-items: center; gap: 10px; }
+.imm-admin-listing :is(.admin-button, .order-listing-filters input, .order-listing-filters select) { box-sizing: border-box; min-height: 40px; max-width: 100%; }
+.imm-admin-listing .admin-button { min-width: 0; height: auto; font-size: 12px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+.imm-admin-listing .admin-button svg { flex-shrink: 0; }
+.imm-admin-listing .order-listing-filter-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); align-items: start; }
+.imm-admin-listing .order-listing-filter-grid > * { min-width: 0; }
+@media (max-width: 640px) {
+  .imm-admin-listing .imm-list-head__actions { width: 100%; justify-content: flex-start; }
+  .imm-admin-listing .imm-list-head > :first-child { flex-basis: auto; }
+  .imm-admin-listing .order-listing-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .imm-admin-listing .order-listing-search { grid-column: 1 / -1; }
+  .imm-admin-listing .order-listing-toolbar .master-filter-actions { grid-column: 1 / -1; justify-self: end; margin-left: 0; }
+  .imm-admin-listing .master-filter-actions .admin-button { width: 100%; }
+  .imm-admin-listing .admin-pagination__controls { justify-content: flex-start; }
+  .imm-admin-listing .admin-pagination__total { white-space: normal; overflow-wrap: anywhere; }
 }
 .imm .imm-shipping-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
 .imm-shipping-choices .imm-radio > input { flex: 0 0 auto; }

@@ -27,7 +27,6 @@ export const StatusPill = ({ status }) => <span className={`imm-status imm-statu
 export default function ImmunotherapyOrders() {
   const can = useOrderActions('immunotherapy');
   const { portal } = useOrderPortal();
-  const compactToolbar = portal === 'admin';
   const BASE = useOrderBase('immunotherapy');
   const { date } = useAdminDateFormatters();
   const [result, setResult] = useState({ items: [], total: 0, counts: {}, nextCursor: null, filtered: null });
@@ -137,22 +136,22 @@ export default function ImmunotherapyOrders() {
 
   // Reuse the transfer render callback for one listing composition; its controls
   // and dialog focus refs remain owned by the existing transfer component.
-  return <AdminLayout title="IMMUNOTHERAPY"><div className="imm">
+  return <AdminLayout title="IMMUNOTHERAPY"><div className={`imm${portal === 'admin' ? ' imm-admin-listing' : ''}`}>
     <OrderListingHeader kind="immunotherapy" rows={rows} snapshot={snap} adapter={transferAdapter} total={result.filtered ?? result.total} renderActions={(actions) => <>
     <div className="admin-page-head imm-list-head">
       <div><p className="admin-page-head__eyebrow">Orders</p><h1>Immunotherapy</h1>
         <p className="admin-page-head__description">Review patient dosage, allergen suborders and saved pricing.</p></div>
-      {!compactToolbar && <div className="imm-list-head__actions">
+      <div className="imm-list-head__actions">
         {actions}
         {entryActions}
-      </div>}
+      </div>
     </div>
     {error && <div className="imm-errors" role="alert">{error} <button type="button" className="imm-link-btn" onClick={() => setRevision((n) => n + 1)}>Retry</button></div>}
     {loading && <p role="status">Loading saved orders…</p>}
     <OrderCountSummary statuses={STATUSES} total={result.total} counts={result.counts} loading={loading} selectedStatus={status === 'All' ? '' : status}
       onStatusChange={(next) => { setStatus(next || 'All'); resetPage(); }} />
     <section className="admin-panel imm-listing" aria-label="Immunotherapy orders" tabIndex={-1}>
-      <OrderListingFilters masterDisclosure compactToolbar={compactToolbar} actions={compactToolbar ? <>{actions}{entryActions}{selectionActions}</> : null}
+      <OrderListingFilters masterDisclosure
         onRefresh={() => { resetPage(); setRevision((n) => n + 1); }} onReset={reset} resetDisabled={!filtered && pager.page === 1} resetTestId="button-imm-reset" search={
         <label className="imm-field imm-field--grow">
           <span style={{ position: 'relative', display: 'block' }}><Search size={15} aria-hidden="true" style={{ position: 'absolute', left: 12, top: 13, color: 'var(--admin-muted)' }} />
@@ -162,7 +161,7 @@ export default function ImmunotherapyOrders() {
         <label className="imm-field">From<input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} data-testid="input-imm-from" /></label>
         <label className="imm-field">To<input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} data-testid="input-imm-to" /></label>
       </OrderListingFilters>
-      {!compactToolbar && <div className="imm-toolbar">{selectionActions}</div>}
+      <div className="imm-toolbar">{selectionActions}</div>
       <DataTable columns={columns} rows={pager.pageRows} rowOffset={pager.startIndex} rowKey={(o) => o.id} label="Immunotherapy orders (scrolls horizontally)" testIdPrefix="imm"
         empty={<div className="imm-empty" data-testid="empty-imm"><ClipboardList size={28} aria-hidden="true" /><strong>{loading ? 'Loading…' : error ? 'Orders unavailable' : result.total ? 'No matches in this section' : 'No immunotherapy orders yet'}</strong><p>{result.nextCursor ? 'Continue to the next section to search more saved records.' : result.total ? 'Adjust the search, status or dates.' : 'Saved orders will appear here.'}</p>{result.total ? <button type="button" className="admin-button admin-button--secondary" onClick={reset}>Reset filters</button> : can.add && <Link href={`${BASE}/new`} className="admin-button">Add Order</Link>}</div>} />
       <TablePagination cursorMode sectionCount={rows.length} page={pager.page} pageCount={pager.pageCount} pageSize={pager.pageSize} filtered={result.filtered} total={result.total} label="orders" testId="text-imm-count" onPageChange={pager.setPage} onPageSizeChange={pager.setPageSize} />
