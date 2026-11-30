@@ -69,3 +69,46 @@
   .expiry-facts { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .expiry-skeleton div { animation: none; } }
+
+/* Disposal and its legacy expired alias only. Expiring soon keeps its layout. */
+.disposal-page .admin-page-head { margin-bottom: 12px; gap: 8px; }
+.disposal-page .admin-page-head > div { min-width: 0; max-width: 100%; }
+.disposal-page .admin-page-head__eyebrow { margin-bottom: 4px; }
+.disposal-page .admin-page-head h1 { font-size: clamp(26px, 3vw, 32px); overflow-wrap: anywhere; }
+.disposal-page .admin-page-head__description { margin-top: 5px; overflow-wrap: anywhere; }
+.disposal-page .expiry-ledger { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin-bottom: 12px; }
+.disposal-page .expiry-ledger__cell { padding: 10px 12px; gap: 4px; }
+.disposal-page .expiry-ledger__cell span { letter-spacing: .035em; overflow-wrap: anywhere; }
+.disposal-page .expiry-ledger__cell strong { font-size: 18px; line-height: 1.3; }
+.disposal-page .expiry-ledger__cell--lead strong { font-size: 20px; }
+.disposal-page .expiry-ledger__note { padding: 8px 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.disposal-page .stock-panel { min-width: 0; max-width: 100%; }
+.disposal-page .expiry-tabs { flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 4px 12px 0; }
+.disposal-page .expiry-tab { min-width: 0; max-width: 100%; padding: 10px; font-size: 13px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.disposal-page .expiry-tab:focus-visible,
+.disposal-page .expiry-rules summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; border-radius: 4px; }
+.disposal-page .stock-toolbar { padding: 12px; gap: 12px; }
+.disposal-page .stock-search-group { flex: 1 1 540px; max-width: none; gap: 10px; }
+.disposal-page .stock-search { flex: 1 1 220px; }
+.disposal-page .disposal-product-type { flex: 0 1 170px; }
+.disposal-page .stock-toolbar :is(.admin-search, .admin-select) { height: 40px; box-sizing: border-box; }
+.disposal-page .disposal-toolbar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; flex: 1 1 520px; gap: 8px; margin-left: auto; min-width: 0; max-width: 100%; }
+.disposal-page .disposal-toolbar-actions .master-filter-actions { flex: 0 1 auto; margin-left: 0; }
+.disposal-page .stock-toolbar .admin-button { min-width: 0; max-width: 100%; height: auto; min-height: 40px; padding: 9px 12px; white-space: normal; overflow-wrap: anywhere; }
+.disposal-page .stock-toolbar .admin-button > svg { flex: none; }
+.disposal-page .expiry-rules { margin: 0; padding: 0 12px 12px; font-size: 12px; overflow-wrap: anywhere; }
+.disposal-page .expiry-rules summary { max-width: 100%; }
+.disposal-page .expiry-rules summary > svg { flex: none; }
+.disposal-page .expiry-rules ul { line-height: 1.5; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(1) { width: 22%; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(4) { width: 13%; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(8) { width: 14%; }
+.disposal-page .expiry-pager { flex-wrap: wrap; margin: 0; padding: 12px; border-top: 1px solid var(--admin-border); }
+.disposal-page .expiry-pager > span { min-width: 0; overflow-wrap: anywhere; }
+.disposal-page .expiry-pager > div { flex-wrap: wrap; margin-left: auto; }
+.disposal-page > .inv-banner { flex-wrap: wrap; min-width: 0; }
+.disposal-page > .inv-banner > p { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .disposal-page .stock-search-group { flex-basis: 100%; }
+  .disposal-page .disposal-product-type { flex: 1 1 170px; }
+}
