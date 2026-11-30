@@ -20,10 +20,6 @@
 .imm-admin-edit .imm-edit-person-facts dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .imm-admin-edit .imm-shipping-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
 .imm-admin-edit .imm-edit-quote { display: block; padding: 12px 14px; border: 1px solid var(--admin-border); border-left: 3px solid var(--admin-secondary); border-radius: 8px; background: var(--admin-state-link); margin: 0; }
-.imm-admin-edit .imm-edit-history { min-width: 0; border: 1px solid var(--admin-border); border-radius: 8px; padding: 10px 14px; overflow-wrap: anywhere; }
-.imm-admin-edit .imm-edit-history > summary { cursor: pointer; font-weight: 600; }
-.imm-admin-edit .imm-edit-history > summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
-.imm-admin-edit .imm-edit-history .admin-panel { margin-top: 10px; padding: 12px; box-shadow: none; }
 .imm-admin-edit h3 { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .imm-admin-edit .imm-sub__head { padding: 8px 12px; background: var(--admin-state-link); border-radius: 8px 8px 0 0; }
 .imm-admin-edit .imm-sub__body { padding: 8px 12px 12px; }

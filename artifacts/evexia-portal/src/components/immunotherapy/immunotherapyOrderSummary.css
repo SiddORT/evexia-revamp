@@ -61,10 +61,6 @@
 .imm-admin .imm-totals dd { margin: 0; max-width: 100%; overflow-wrap: anywhere; }
 .imm-admin .imm-totals__grand { border-bottom: 0; font-weight: 700; font-size: 16px; }
 .imm-admin .imm-totals__grand dt { color: inherit; }
-.imm-admin .imm-audit { margin: 0; }
-.imm-admin .imm-audit > summary { cursor: pointer; font-weight: 600; padding: 10px 2px; }
-.imm-admin .imm-audit .admin-panel { box-shadow: none; }
-.imm-admin .imm-audit__block ul { padding-left: 18px; font-size: 13px; }
 @container imm-saved-order (max-width: 40rem) {
   .imm-admin .imm-table thead { display: none; }
   .imm-admin .imm-table, .imm-admin .imm-table tbody, .imm-admin .imm-table tr, .imm-admin .imm-table td { display: block; width: 100%; }

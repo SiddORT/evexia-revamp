@@ -152,19 +152,6 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
                 : null} />)}
           </OrderFileList>
         </section>
-        <details className="imm-history imm-audit"><summary>Pricing, material and clinical history</summary>
-          <MaterialPricingEvidence order={order} mr={false} />
-          {groups.some((g) => (g.items || []).some((i) => i.clinicalAssignment)) && <section className="imm-audit__block"><h3>Placement assignment evidence</h3>
-            <ul>{groups.flatMap((g, gi) => (g.items || []).map((item, ii) => item.clinicalAssignment ? <li key={`${gi}-${ii}`}><strong>{g.id || `Group ${gi + 1}`} / {item.allergen?.name || 'Not recorded'}:</strong> <ClinicalAssignment item={item} /></li> : null))}</ul>
-          </section>}
-          {groups.some((g) => g.compositionPolicy === MR_GROUPING_POLICY) && <p className="kits-hint">Saved MR category/Mix grouping; membership and SUB identity do not change when masters change.</p>}
-          {canonical && order.historicalGroups?.length > 0 && <section className="imm-audit__block">
-            <h3>Original grouping</h3>
-            <p>Original pricing basis: {order.historicalPricingBasis || 'Not recorded'}. Original total: {money(order.historicalTotalMinor == null ? null : BigInt(order.historicalTotalMinor))}.</p>
-            {order.historicalGroups.map((g) => <div key={g.id}><h3>Original group {g.id}</h3><p>Original bottle MRP: {g.mrp ?? 'Not recorded'}</p><ul>{g.items.map((i, n) => <li key={n}>{i.suborderId || 'Not assigned'} — {i.allergen?.name || 'Not recorded'}; original result {i.result ?? 'Not recorded'} mm; original rate INR {i.rate ?? 'Not recorded'}</li>)}</ul></div>)}
-          </section>}
-          <p className="kits-hint">Pricing basis: {legacy ? 'Legacy bottle MRP' : canonical ? 'Suborder MRP' : 'Allergen rates'}. Saved order facts only; status is not evidence of treatment administration.</p>
-        </details>
       </div>
       <div className="kits-side">
         <section className="admin-panel kits-panel"><h2>Shipping ({order.shipping === 'patient' ? 'Patient' : order.shipping === 'doctor' ? 'Doctor' : 'Not recorded'})</h2><Person person={order.recipient} /></section>

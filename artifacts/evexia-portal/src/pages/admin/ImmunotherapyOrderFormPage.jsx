@@ -18,7 +18,6 @@ import usePreviousOrderDosage from '../../hooks/usePreviousOrderDosage.js';
 import ReferenceState from '../../components/immunotherapy/ReferenceState.jsx';
 import ImmunotherapyOrderSummary from '../../components/immunotherapy/ImmunotherapyOrderSummary.jsx';
 import MaterialPricingEvidence from '../../components/immunotherapy/MaterialPricingEvidence.jsx';
-import AdminEditorHistory from '../../components/immunotherapy/AdminEditorHistory.jsx';
 import AdminPricingGST from '../../components/immunotherapy/AdminPricingGST.jsx';
 import ImmunotherapyConflictDetails from '../../components/immunotherapy/ImmunotherapyConflictDetails.jsx';
 import SuborderCards from '../../components/immunotherapy/SuborderCards.jsx';
@@ -659,7 +658,6 @@ function Editor({ order, mode, draft }) {
           <p className="imm-hint">{compactAdminEdit ? 'Update / Save changes saves all pending edits together after server confirmation; it does not approve, reject or change order status.' : 'Update or Save writes the whole order atomically, including all other pending edits. Changes are saved only after the server confirms success. Saving does not approve or reject the order.'}</p>
           {!isNew && <div className="imm-btn-row"><button type="button" className="admin-button" disabled={Boolean(pending) || reviewBusy || persistent.locked} onClick={save} data-testid="button-imm-save">{pending === 'save' ? 'Saving…' : uncertain ? 'Retry same save safely' : 'Save changes'}</button><button type="button" className="admin-button admin-button--secondary" onClick={() => guarded(BASE)}>Cancel</button></div>}
         </section>}
-        {compactAdminEdit && <AdminEditorHistory order={order} groups={v.groups} canonical={canonical} legacy={legacy} />}
       </div>
       <aside className="imm-aside" aria-label={compactAdminEdit ? 'Shipping and historical people' : 'Order summary'}>
         {compactAdminEdit ? <ReviewPerson title="Shipping" person={recipient} compact>{shippingFields}</ReviewPerson> : <div className="admin-panel imm-section"><h2>Summary</h2><dl className="imm-facts imm-facts--side">
