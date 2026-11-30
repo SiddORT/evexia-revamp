@@ -19,6 +19,7 @@ import ReferenceState from '../../components/immunotherapy/ReferenceState.jsx';
 import ImmunotherapyOrderSummary from '../../components/immunotherapy/ImmunotherapyOrderSummary.jsx';
 import MaterialPricingEvidence from '../../components/immunotherapy/MaterialPricingEvidence.jsx';
 import AdminEditorHistory from '../../components/immunotherapy/AdminEditorHistory.jsx';
+import AdminPricingGST from '../../components/immunotherapy/AdminPricingGST.jsx';
 import ImmunotherapyConflictDetails from '../../components/immunotherapy/ImmunotherapyConflictDetails.jsx';
 import SuborderCards from '../../components/immunotherapy/SuborderCards.jsx';
 import useOrderMaterialStock, { stockQuantity } from '../../components/immunotherapy/useOrderMaterialStock.js';
@@ -675,6 +676,7 @@ function Editor({ order, mode, draft }) {
             {canonical ? v.groups.map((g) => <div key={g.id}><span>{g.id}</span><span>{money(parseAmount(g.mrp))}</span></div>)
               : legacy ? v.groups.map((g) => <div key={g.id}><span>{g.id} (historical)</span><span>{money(parseAmount(g.mrp))}</span></div>)
                 : v.groups.flatMap((g) => g.items.map((i) => <div key={`${g.id}-${i.allergenId}`}><span>{i.suborderId || 'Pending save'}</span><span>{money(parseAmount(i.rate))}</span></div>))}
+            {compactAdminEdit && <AdminPricingGST ownerId={owner.current} />}
             <div className="imm-total"><span>Total{dirty ? ' (draft)' : ''}</span><span data-testid="text-imm-total">{money(total)}</span></div>
           </div>
           <p className="imm-hint">{compactAdminEdit ? 'Missing prices mean Awaiting pricing, not zero.' : 'A missing MRP means Awaiting pricing, not zero. No tax, payment, invoice or stock movement is inferred.'}</p>

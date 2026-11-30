@@ -29,3 +29,14 @@ authorized this table presentation without authorizing new tax calculations.
 and preserve the distinction between current GST and possibly future-dated
 saved combination prices. Unavailable or confirmation-required policy must
 not supply an inferred percentage.
+
+The saved Admin Immunotherapy editor may also show current shared GST policy
+as display-only context, with its server business date. This does not authorize
+tax calculations, applied-tax snapshots, or adding tax to MRP or Total.
+
+**Why:** The user approved a GST percentage row in that editor's Pricing card
+while explicitly preserving saved prices, draft overrides and order operations.
+
+**How to apply:** Keep this approval separate from MR pages, saved summaries,
+invoices and other order families. Failed or unconfirmed reads must not supply
+an inferred rate or block editing and saving.
