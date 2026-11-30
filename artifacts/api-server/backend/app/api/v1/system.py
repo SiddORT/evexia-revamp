@@ -86,7 +86,7 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         if revisions == ["0126_it_bottle_labels"]:
-            from app.services.immunotherapy_box_labels import ready as labels_ready
+            from app.services.immunotherapy_box_labels import bottle_labels_ready as labels_ready
             labels_ready(db)
             revisions = ["0125_document_staged_merge"]
         if revisions in (["0124_it_order_documents"], ["0125_document_staged_merge"]):

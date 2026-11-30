@@ -20,9 +20,9 @@ def lock(db):
 
 
 def ready(db):
-    db.execute(text("SELECT order_id,kind,revision,fingerprint,input_ciphertext,state,error,attempts,"
+    db.execute(text("SELECT order_id,revision,fingerprint,input_ciphertext,state,error,attempts,"
                     "lease_token,lease_until,next_attempt,active_object FROM imm_label_states LIMIT 0"))
-    db.execute(text("SELECT id,order_id,kind,key,state,checksum,size,retry_after FROM imm_document_objects LIMIT 0"))
+    db.execute(text("SELECT id,order_id,key,state,checksum,size,retry_after FROM imm_document_objects LIMIT 0"))
     db.execute(text("SELECT id,creator_id,patient_id,created_at FROM imm_document_scopes LIMIT 0"))
     db.execute(text("SELECT imm_order_id,imm_staging_id,imm_source_id,imm_finalized FROM files LIMIT 0"))
     if db.scalar(text("""
@@ -32,6 +32,13 @@ def ready(db):
           AND NOT tgisinternal AND tgenabled = 'O'
     """)) is not True:
         raise ImmError("Order document ownership guards are unavailable.", 503, "imm_document_schema")
+
+
+def bottle_labels_ready(db):
+    """The bottle-label successor adds kinds; retain the base document probes."""
+    ready(db)
+    db.execute(text("SELECT kind FROM imm_label_states LIMIT 0"))
+    db.execute(text("SELECT kind FROM imm_document_objects LIMIT 0"))
 
 
 def company(db):
