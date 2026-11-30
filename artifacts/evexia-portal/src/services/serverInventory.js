@@ -1,6 +1,7 @@
 import { presentExportTable } from './exportDatePresentation.js';
 import { quantityHundredths, displayQuantity } from './quantities.js';
 import { getSession, inventoryRequest as request } from '../auth/adminSession.js';
+import { orderConsumptionSchemas } from '@workspace/api-zod';
 
 export const UNIT = 'procurement quantity units';
 export const STOCK_STATUSES = [
@@ -14,6 +15,27 @@ const clean = (params) => Object.fromEntries(Object.entries(params || {}).filter
 
 export const listStock = (params, signal) => request('/stock', { params: clean({ ...params, product_ids: params?.product_ids?.join?.(',') ?? params?.product_ids }), signal });
 export const stockHistory = (id, params, signal) => request(`/stock/${id}/history`, { params: clean(params), signal });
+export async function listOrderConsumption(params, signal) {
+  const sent = clean({ ...params, offset: params?.offset ?? 0, limit: Math.min(25, Number(params?.limit) || 25) });
+  const response = await request('/consumption', { params: sent, signal });
+  try {
+    const data = orderConsumptionSchemas.ListOrderConsumptionResponse.parse(response);
+    if (![data.total, data.filtered, data.offset, data.limit].every(Number.isSafeInteger)
+      || data.total < data.filtered || data.filtered < 0 || data.offset !== sent.offset || data.limit !== sent.limit
+      || data.items.length !== Math.max(0, Math.min(data.limit, data.filtered - data.offset))
+      || new Set(data.items.map((row) => row.id)).size !== data.items.length) throw new Error();
+    for (const row of data.items) {
+      if (![row.allergenId, row.lotId, row.locationId, row.orderId].every((id) => uuid.test(id))
+        || !row.orderNumber || !row.allergenName || !row.locationName
+        || (row.attribution === 'unavailable') !== (row.suborder === null)
+        || !/^\d+\.\d{2}$/.test(row.quantity)) throw new Error();
+      displayQuantity(row.quantity);
+    }
+    return data;
+  } catch {
+    throw new Error('Consumption returned unreadable information. No partial result is shown. Retry or ask the operator to reconcile the saved evidence.');
+  }
+}
 export const getAdjustment = (id, signal) => request(`/adjustments/${id}`, { signal });
 export const isReserveLine = (lot) => lot?.sourceKind === 'reserve' || lot?.source === 'in_house_reserve' || lot?.reserveOnly === true;
 export const isDilutedLot = (lot) => Boolean(lot?.reserveId) && lot?.sourceKind !== 'reserve' && lot?.source !== 'in_house_reserve' && !lot?.reserveOnly;

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
@@ -14,6 +14,7 @@ from app.services.auth import Identity
 from app.services import inventory as service
 from app.services import inventory_ledger, inventory_adjustments
 from app.schemas.low_stock import LowStockAlertPage
+from app.schemas.order_consumption import OrderConsumptionPage
 from app.schemas.inventory_ledger import (
     AdjustmentInput, AdjustmentCreate, AdjustmentReview, AdjustmentSaved,
     AdjustmentChoices, AdjustmentReconciliation, LedgerPage,
@@ -26,6 +27,19 @@ movement_reader = operation_router("stock_movement", {
     "listing": None, "detail": None, "references": None, "preview": "create", "create": "create",
     "reconcile": "create", "activity": "activity", "analytics": "analytics",
 })
+
+
+@router.get("/consumption", response_model=OrderConsumptionPage, operation_id="listOrderConsumption")
+def consumption(response: Response, query: str = Query("", max_length=200),
+                suborder: str = Query("", max_length=100), allergen: str = Query("", max_length=200),
+                allergen_id: uuid.UUID | None = None, batch: str = Query("", max_length=200),
+                location: str = Query("", max_length=200), from_date: date | None = None, to_date: date | None = None,
+                offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=25),
+                actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    from app.services.order_consumption import listing
+    response.headers["Cache-Control"] = "no-store, private"
+    return listing(db, actor, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
+                   batch=batch, location=location, from_date=from_date, to_date=to_date, offset=offset, limit=limit)
 
 
 @router.get("/low-stock-alerts", response_model=LowStockAlertPage, operation_id="listLowStockAlerts")

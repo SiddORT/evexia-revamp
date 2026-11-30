@@ -1,0 +1,145 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'wouter';
+import { ArrowLeft, ChevronDown, Filter, LayoutGrid, RefreshCw, Search, Table2, X } from 'lucide-react';
+import AdminLayout from '../../components/admin/AdminLayout.jsx';
+import DataTable from '../../components/admin/DataTable.jsx';
+import TablePagination from '../../components/admin/TablePagination.jsx';
+import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
+import { useAdminSession } from '../../auth/AdminBoundary.jsx';
+import { useResourceActions } from '../../auth/useMasterActions.js';
+import { canReadResource } from '../../auth/capabilities.js';
+import { listOrderConsumption } from '../../services/serverInventory.js';
+import { displayQuantity } from '../../services/quantities.js';
+import { STOCK_PRODUCT_ID, STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
+import '../../stockStatus.css';
+import '../../inventoryServer.css';
+import '../../mr.css';
+import '../../staff.css';
+
+const EMPTY = { query: '', suborder: '', allergen: '', batch: '', location: '', from_date: '', to_date: '' };
+const TEXT = [['query', 'Order reference'], ['suborder', 'Suborder'], ['allergen', 'Allergen (name or ID)'], ['batch', 'Batch or lot ID'], ['location', 'Location (name or ID)']];
+function urlAllergenId() {
+  return new URLSearchParams(window.location.search).get('allergen_id') || '';
+}
+
+export default function OrderConsumption() {
+  const can = useResourceActions('stock_status');
+  const { user } = useAdminSession();
+  if (!can.protected) return <AdminLayout title="Order consumption"><div className="admin-empty" role="alert" data-testid="status-consumption-denied"><strong>Access restricted</strong><p>Available to Super Admin only.</p></div></AdminLayout>;
+  return <OrderConsumptionInner key={user?.id} />;
+}
+
+function OrderConsumptionInner() {
+  const { user } = useAdminSession();
+  const owner = user?.id || '';
+  const { timestamp } = useAdminDateFormatters();
+  const [returnContext] = useState(() => stockListContext(window.history.state, owner));
+  const [allergenId, setAllergenId] = useState(urlAllergenId);
+  const [draft, setDraft] = useState(EMPTY);
+  const [applied, setApplied] = useState(EMPTY);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [view, setView] = useState('table');
+  const [tick, setTick] = useState(0);
+  const [result, setResult] = useState(null);
+  const showOrderLink = canReadResource(user, 'immunotherapy');
+
+  useEffect(() => { const t = setTimeout(() => setApplied({ ...draft, query: draft.query.trim(), suborder: draft.suborder.trim(), allergen: draft.allergen.trim(), batch: draft.batch.trim(), location: draft.location.trim() }), 300); return () => clearTimeout(t); }, [draft]);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (allergenId) url.searchParams.set('allergen_id', allergenId); else url.searchParams.delete('allergen_id');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+  }, [allergenId]);
+  useEffect(() => {
+    const sync = () => { setAllergenId(urlAllergenId()); setPage(1); };
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+
+  const filtersPending = Object.keys(EMPTY).some((key) => draft[key].trim() !== applied[key]);
+  const dateError = draft.from_date && draft.to_date && draft.from_date > draft.to_date ? 'From date must be on or before To date.' : '';
+  const shortcutError = allergenId && !STOCK_PRODUCT_ID.test(allergenId) ? 'Invalid allergen reference. Reset the filters or return to Stock Status.' : '';
+  const params = useMemo(() => ({ ...applied, allergen_id: allergenId, offset: (page - 1) * pageSize, limit: pageSize }), [applied, allergenId, page, pageSize]);
+  // Render-time key: any change of account, filters, page or retry hides prior results immediately.
+  const requestKey = JSON.stringify([owner, params, tick, draft]);
+
+  useEffect(() => {
+    if (!owner || dateError || shortcutError || filtersPending) return undefined;
+    const c = new AbortController();
+    listOrderConsumption(params, c.signal)
+      .then((data) => { if (!c.signal.aborted) setResult({ key: requestKey, data }); })
+      .catch((e) => { if (!c.signal.aborted) setResult({ key: requestKey, error: e.message || 'Consumption could not be loaded.' }); });
+    return () => c.abort();
+  }, [requestKey, owner, params, dateError, shortcutError, filtersPending]);
+
+  const current = result?.key === requestKey ? result : null;
+  const loading = !dateError && !shortcutError && !current;
+  const error = dateError || shortcutError || current?.error || '';
+  const items = current?.data?.items || [];
+  const filtered = current?.data?.filtered ?? 0;
+  const pageCount = Math.max(1, Math.ceil(filtered / pageSize));
+  useEffect(() => { if (current?.data && page > pageCount) setPage(pageCount); }, [current, page, pageCount]);
+
+  const hasFilters = Boolean(allergenId || Object.values(draft).some(Boolean));
+  const activeCount = Object.entries(draft).filter(([k, v]) => k !== 'query' && v).length + (allergenId ? 1 : 0);
+  const change = (key, value) => { setDraft((d) => ({ ...d, [key]: value })); setPage(1); };
+  const reset = () => { setDraft(EMPTY); setApplied(EMPTY); setAllergenId(''); setPage(1); };
+  const retry = () => setTick((t) => t + 1);
+
+  const fields = [
+    { key: 'consumed', label: 'Consumed', render: (r) => timestamp(r.consumedAt) },
+    { key: 'order', label: 'Order', render: (r) => <>{showOrderLink && r.orderId
+      ? <Link href={`/admin/orders/immunotherapy/${encodeURIComponent(r.orderId)}`} data-testid={`link-consumption-order-${r.id}`}>{r.orderNumber}</Link>
+      : <span className="inv-mono">{r.orderNumber}</span>}</> },
+    { key: 'suborder', label: 'Suborder', render: (r) => <>{r.suborder || 'Unavailable'}{r.attribution === 'unique_historical' && <span className="stock-sub">Unique historical</span>}</> },
+    { key: 'allergen', label: 'Allergen', render: (r) => <strong className="admin-table__name">{r.allergenName}</strong> },
+    { key: 'batch', label: 'Batch', render: (r) => <>{r.batchNo || 'Batch unavailable'}<span className="stock-sub inv-mono">{r.lotId}</span></> },
+    { key: 'location', label: 'Storage location', render: (r) => r.locationName },
+    { key: 'qty', label: 'Consumed quantity', render: (r) => <span className="inv-mono" data-testid={`text-consumption-qty-${r.id}`}>{displayQuantity(r.quantity)} {r.unit}</span> },
+  ];
+  const columns = [{ key: 'sr', label: 'Sr No', render: (_r, i) => i + 1 }, ...fields];
+  const offset = (page - 1) * pageSize;
+
+  return <AdminLayout title="Order consumption"><div className="stock-page">
+    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Stock</p><h1>Order consumption</h1></div>
+      <div className="stock-actions">
+        <Link href={STOCK_STATUS_PATH} state={returnContext ? { stockStatusList: returnContext } : undefined} className="admin-button admin-button--secondary" data-testid="link-consumption-back"><ArrowLeft size={15} /> Stock status</Link>
+      </div></div>
+    <section className="admin-panel stock-panel">
+      <div className="stock-toolbar">
+        <div className="master-filter-toolbar">
+          <div className="stock-search-group">
+            <button type="button" className="admin-button admin-button--secondary" onClick={retry} disabled={loading} data-testid="button-refresh-consumption"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
+            <div className="admin-filter stock-search"><div className="admin-search"><Search size={16} aria-hidden="true" />
+              <input type="search" aria-label="Search order or suborder reference" maxLength={200} value={draft.query} placeholder="Order or suborder reference" onChange={(e) => change('query', e.target.value)} data-testid="input-consumption-search" /></div></div>
+            <div role="group" aria-label="Layout" className="stock-row-actions">
+              <button type="button" className="admin-button admin-button--secondary" aria-pressed={view === 'table'} onClick={() => setView('table')} data-testid="button-consumption-table"><Table2 size={15} aria-hidden="true" /> Table</button>
+              <button type="button" className="admin-button admin-button--secondary" aria-pressed={view === 'grid'} onClick={() => setView('grid')} data-testid="button-consumption-grid"><LayoutGrid size={15} aria-hidden="true" /> Grid</button>
+            </div>
+          </div>
+          <MasterFilterReset disabled={!hasFilters} onClick={reset} testId="button-reset-consumption-filters" />
+        </div>
+        {allergenId && <p className="stock-sub" data-testid="text-consumption-allergen-id">Allergen ID <span className="inv-mono">{allergenId}</span> <button type="button" className="admin-icon-button" aria-label="Clear allergen shortcut" onClick={() => { setAllergenId(''); setPage(1); }} data-testid="button-clear-consumption-allergen"><X size={14} /></button></p>}
+        <details className="stock-filter-disclosure">
+          <summary><Filter size={15} aria-hidden="true" /> Filter records{activeCount > 0 && ` · ${activeCount} active`}<ChevronDown size={15} aria-hidden="true" /></summary>
+          <div className="stock-filters">
+            {TEXT.slice(1).map(([key, label]) => <label key={key} className="ms-field">{label}<input className="mr-form__control" maxLength={key === 'suborder' ? 100 : 200} value={draft[key]} onChange={(e) => change(key, e.target.value)} data-testid={`input-consumption-${key}`} /></label>)}
+            <label className="ms-field">From date (UTC)<input className="mr-form__control" type="date" value={draft.from_date} max={draft.to_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('from_date', e.target.value)} data-testid="input-consumption-from" /></label>
+            <label className="ms-field">To date (UTC)<input className="mr-form__control" type="date" value={draft.to_date} min={draft.from_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('to_date', e.target.value)} data-testid="input-consumption-to" /></label>
+          </div>
+        </details>
+      </div>
+      {error ? <div className="admin-empty" role="alert" data-testid="status-consumption-error"><strong>Consumption could not be loaded</strong><p>{error}</p>{shortcutError ? <button type="button" className="admin-button" onClick={reset}>Reset filters</button> : !dateError && <button type="button" className="admin-button" onClick={retry} data-testid="button-retry-consumption">Try again</button>}</div>
+        : loading ? <div role="status" aria-live="polite" className="admin-empty" data-testid="status-consumption-loading"><strong>Loading consumption…</strong></div>
+        : !items.length ? <div className="admin-empty" role="status" data-testid="status-consumption-empty"><strong>{hasFilters ? 'No consumption matches these filters' : 'No order consumption recorded'}</strong>{hasFilters && <button type="button" className="admin-button admin-button--secondary" onClick={reset}>Reset filters</button>}</div>
+        : view === 'table' ? <DataTable columns={columns} rows={items} rowOffset={offset} rowKey={(r) => r.id} label="Order consumption" testIdPrefix="consumption" />
+        : <div role="list" aria-label="Order consumption" className="admin-staff-mobile" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: 12 }}>
+          {items.map((r, i) => <article key={r.id} role="listitem" className="admin-staff-card" data-testid={`card-consumption-${r.id}`}>
+            <div className="admin-staff-card__head"><div><small>#{offset + i + 1}</small></div></div>
+            <dl className="admin-staff-card__meta">{fields.map((f) => <div key={f.key}><dt>{f.label}</dt><dd>{f.render(r)}</dd></div>)}</dl>
+          </article>)}</div>}
+      {!error && current?.data && <TablePagination page={page} pageSize={pageSize} pageCount={pageCount} filtered={filtered} total={current.data.total ?? filtered} label="consumption records" onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(Math.min(25, n)); setPage(1); }} testId="text-consumption-count" />}
+    </section>
+  </div></AdminLayout>;
+}

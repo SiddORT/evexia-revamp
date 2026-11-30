@@ -338,6 +338,16 @@ activation/recovery handoff; process repair is not live email recovery.
 
 # EVEXIA Portal
 
+Stock Status → Consumption is a protected Super Admin-only, read-only page of
+committed IT order allocations. New approvals add encrypted exact suborder
+portions to the existing actual lot/location evidence without changing longer-life
+selection or posting. Historical shared-material attribution stays unavailable;
+never guess splits or infer consumption from requirements. See
+`docs/order-allergen-consumption.md` for bounds, saved-identity filters and access.
+This delivery is source/diff-only with narrow offline contract generation:
+no tests/builds/typechecks, release/regression/validation wrappers, browser/runtime
+probes, previews, service actions, migrations or deployment. Runtime is unverified.
+
 MR and Doctor territory responsibility uses explicit reviewed MR scope (whole
 Zone, whole selected HQs, or selected Areas only) and one exact Doctor
 Zone/HQ/Area. Missing legacy collections never imply broad responsibility.

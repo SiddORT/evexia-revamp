@@ -1,0 +1,158 @@
+"""Protected, bounded read of committed IT postings and encrypted evidence.
+
+No current balances/catalogue membership, repairs, parallel ledger or writes.
+Date bounds limit the posting discovery scope; all allocations of each discovered
+order are reconciled before any filtered page or count is released.
+"""
+import uuid
+from datetime import datetime, time, timezone
+from sqlalchemy import select
+from app.db.immunotherapy_models import ImmunotherapyOrder as Order
+from app.db.inventory_models import InventoryPosting as Posting, InventoryLot as Lot
+from app.services import inventory as inv, purchase_received as receipts
+from app.services.directory_runtime import crypto_scope
+from app.services.directory_inventory import DirectoryCryptoError
+from app.services.immunotherapy import unseal
+from app.services.order_consumption_evidence import amount, attributed, MAX_PARTS
+from app.schemas.order_consumption import OrderConsumptionPage
+
+PREFIX = "it-approval:"
+
+
+def fail():
+    raise inv.PRError("Consumption evidence is incomplete or unreadable. No partial result is shown. Ask the operator to reconcile the saved order and inventory postings.",
+                      409, "inventory_consumption_evidence")
+
+
+def scope_error():
+    raise inv.PRError("Consumption exceeds the safe reporting scope. Narrow the consumption dates; no partial result is shown.",
+                      422, "inventory_consumption_scope")
+
+
+def bounded(db, statement):
+    rows = list(db.scalars(statement.limit(inv.LIMIT + 1)))
+    if len(rows) > inv.LIMIT:
+        scope_error()
+    return rows
+
+
+def text(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Missing saved label")
+    return value
+
+
+def order_rows(order, snapshot, postings, lots):
+    consumption = snapshot.get("materialConsumption")
+    if not consumption:
+        fail()  # A missing snapshot is not zero consumption.
+    if (consumption["status"] != "consumed" or consumption["source"] != PREFIX + str(order.id)
+            or consumption["orderId"] != str(order.id) or consumption["unit"] != "ml"
+            or type(consumption["transitionVersion"]) is not int
+            or not 1 <= consumption["transitionVersion"] <= order.version):
+        fail()
+    allocations = consumption["allocations"]
+    if not isinstance(allocations, list) or not 0 < len(allocations) <= inv.LIMIT:
+        fail()
+    by_key = {(str(p.lot_id), str(p.location_id)): p for p in postings}
+    if len(by_key) != len(postings) or len(allocations) != len(postings):
+        fail()
+    seen, resolved = set(), []
+    for allocation in allocations:
+        mid = str(uuid.UUID(allocation["materialId"]))
+        lot_id = str(uuid.UUID(allocation["lotId"]))
+        location_id = str(uuid.UUID(allocation["locationId"]))
+        key = (lot_id, location_id)
+        posting, lot = by_key.get(key), lots.get(uuid.UUID(lot_id))
+        if posting is None or lot is None or key in seen or str(lot.product_id) != mid:
+            fail()
+        seen.add(key)
+        ml = amount(allocation["quantityMl"])
+        if (ml <= 0 or posting.delta >= 0 or ml != -posting.delta
+                or amount(allocation["before"]) != posting.before
+                or amount(allocation["after"]) != posting.after
+                or posting.before - posting.after != ml
+                or str(posting.actor_id) != consumption["actorId"]
+                or posting.movement_id is not None):
+            fail()
+        batch = allocation.get("batchNo")
+        if batch is not None and not isinstance(batch, str):
+            fail()
+        resolved.append(dict(
+            allergenId=mid, allergenName=text(allocation["name"]),
+            lotId=lot_id, batchNo=batch or None, locationId=location_id,
+            locationName=text(allocation["locationName"]), orderId=str(order.id),
+            orderNumber=text(order.number), unit=consumption["unit"],
+            consumedAt=posting.created_at, _posting=posting,
+        ))
+    result = []
+    for index, sid, ml, attribution in attributed(snapshot, consumption):
+        row = resolved[index]
+        posting = row["_posting"]
+        result.append({key: value for key, value in dict(
+            **row, id=f"{posting.id}:{sid or 'order'}", suborder=sid,
+            attribution=attribution, quantity=inv.q(ml),
+        ).items() if key != "_posting"})
+    return result
+
+
+def listing(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
+            batch="", location="", from_date=None, to_date=None, offset=0, limit=25):
+    if from_date and to_date and from_date > to_date:
+        raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
+
+    def work(_, _receipt_crypto):
+        statement = select(Posting).where(Posting.source_key.startswith(PREFIX, autoescape=True))
+        if from_date:
+            statement = statement.where(Posting.created_at >= datetime.combine(from_date, time.min, timezone.utc))
+        if to_date:
+            statement = statement.where(Posting.created_at <= datetime.combine(to_date, time.max, timezone.utc))
+        discovered = bounded(db, statement.order_by(Posting.created_at.desc(), Posting.id))
+        if not discovered:
+            return OrderConsumptionPage(items=[], filtered=0, total=0, offset=offset, limit=limit).model_dump(mode="json")
+        sources = {p.source_key for p in discovered}
+        identities = {uuid.UUID(source.removeprefix(PREFIX)) for source in sources}
+        # Fetch entire orders' postings, not just the requested material or date.
+        postings = bounded(db, select(Posting).where(Posting.source_key.in_(sources)).order_by(Posting.id))
+        orders = bounded(db, select(Order).where(Order.id.in_(identities)).order_by(Order.id))
+        if {o.id for o in orders} != identities:
+            fail()
+        lots = {lot.id: lot for lot in bounded(db, select(Lot).where(
+            Lot.id.in_({p.lot_id for p in postings})).order_by(Lot.id))}
+        by_source = {source: [] for source in sources}
+        for posting in postings:
+            by_source[posting.source_key].append(posting)
+        rows = []
+        with crypto_scope(db) as keys:
+            for order in orders:
+                snapshot = unseal(keys, "orders", order.id, order.snapshot_ciphertext)
+                rows.extend(order_rows(order, snapshot, by_source[PREFIX + str(order.id)], lots))
+                if len(rows) > MAX_PARTS:
+                    scope_error()
+        # Compare dates and exact saved identities, never present catalogue names.
+        # The total is all portions in the requested UTC date scope; text/identity
+        # filters affect filtered and page rows together.
+        rows = [r for r in rows if (not from_date or r["consumedAt"].astimezone(timezone.utc).date() >= from_date)
+                and (not to_date or r["consumedAt"].astimezone(timezone.utc).date() <= to_date)]
+        total = len(rows)
+        def matches(needle, *values):
+            return not needle.strip() or any(needle.strip().casefold() in str(v).casefold() for v in values if v is not None)
+        rows = [r for r in rows if matches(query, r["orderNumber"], r["suborder"])
+                and (not suborder.strip() or (r["suborder"] is not None and matches(suborder, r["suborder"])))
+                and (allergen_id is None or r["allergenId"] == str(allergen_id))
+                and matches(allergen, r["allergenName"], r["allergenId"])
+                and matches(batch, r["batchNo"], r["lotId"])
+                and matches(location, r["locationName"], r["locationId"])]
+        rows.sort(key=lambda r: r["id"])
+        rows.sort(key=lambda r: r["consumedAt"], reverse=True)
+        return OrderConsumptionPage(items=rows[offset:offset + limit], filtered=len(rows), total=total,
+                                    offset=offset, limit=limit).model_dump(mode="json")
+    try:
+        # Same protected Super Admin authorization as the existing ledger, but
+        # deliberately no inventory lock/precision initialization on page reads.
+        return receipts.transaction(db, actor, work)
+    except (ValueError, KeyError, TypeError, ArithmeticError, AttributeError, IndexError):
+        fail()
+    except DirectoryCryptoError:
+        raise inv.PRError("Encrypted consumption evidence is unavailable. No partial result is shown.",
+                          503, "inventory_consumption_unavailable") from None

@@ -18,6 +18,8 @@ export type {
 export { setBaseUrl, setAuthTokenGetter } from "./custom-fetch";
 export * as adminDashboardApi from "./admin-dashboard-generated/dashboard";
 export * as adminDashboardTypes from "./admin-dashboard-generated/dashboard.schemas";
+export * as orderConsumptionApi from "./order-consumption-generated/consumption";
+export * as orderConsumptionTypes from "./order-consumption-generated/consumption.schemas";
 export type { AuthTokenGetter } from "./custom-fetch";
 export * as extractBulkApi from "./extract-bulk-generated/bulk";
 export * as mrEmailApi from "./mr-email-generated/email";

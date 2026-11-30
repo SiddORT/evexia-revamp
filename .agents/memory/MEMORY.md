@@ -152,3 +152,4 @@
 - [Development catalog statistics](development-catalog-statistics.md) — zero live-row/scan counters can disagree with planner estimates; unknown reset windows cannot prove inactivity.
 - [Admin dashboard reporting](admin-dashboard-reporting-policy.md) — confirmed current saved MR Zone attribution; global reporting stays separate from MR-self access.
 - [IT batch life preference](it-batch-life-preference.md) — six-calendar-month preference changes actual approval deductions; usable shorter-life fallback remains nonblocking.
+- [Order consumption attribution](order-consumption-policy.md) — committed IT portions only; never guess historical shared-material suborder splits or change batch preference.

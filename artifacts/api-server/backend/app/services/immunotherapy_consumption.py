@@ -165,6 +165,14 @@ def consume(db, actor, row, snapshot, reviewed_token):
                 raise ImmError("Kolkata business date changed. Refresh batch review; no deductions were committed.",
                                409, "imm_batch_review_stale")
         require_same_day()
+        # Add attribution to the existing selected allocations, not a second
+        # stock plan. Any mismatch aborts the same approval transaction.
+        from app.services.order_consumption_evidence import split
+        try:
+            attribution = split(snapshot, view["allocations"])
+        except (ValueError, KeyError, TypeError, ArithmeticError):
+            raise ImmError("Saved suborder requirements cannot be reconciled with actual allocations. Nothing was deducted.",
+                           409, "imm_consumption_evidence") from None
         evidence = []
         for lot, location, amount, allocation in allocations:
             balances = inventory.post(db, lot, location.id, -amount, source, actor)
@@ -175,6 +183,7 @@ def consume(db, actor, row, snapshot, reviewed_token):
             orderId=str(row.id), actorId=str(actor.user.id), at=utcnow().isoformat(), unit="ml",
             materials=[{key: item[key] for key in ("materialId", "name", "quantityMl")} for item in view["materials"]],
             allocations=evidence,
+            suborderAttribution=attribution,
             preference=dict(policy=POLICY, businessDate=view["businessDate"], cutoffDate=view["cutoffDate"],
                             timezone=view["timezone"], reviewToken=reviewed_token, warnings=view["warnings"]))
     except PRError as error:
