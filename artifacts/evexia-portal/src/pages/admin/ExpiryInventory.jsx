@@ -179,6 +179,7 @@ function ExpiryWorkspace({ kind }) {
         <small>{s?.uncostedQuantities?.length ? s.uncostedQuantities.map((u) => `${u.quantity} ${u.unit}`).join(' · ') : 'No uncosted quantity'}</small></div>
       <div className="expiry-ledger__cell"><span>Unknown expiry</span><strong className="inv-mono" data-testid="text-unknown-expiry">{s ? (s.unknownExpiryBatches ?? 0) : '...'}</strong><small>Excluded from usable stock</small></div>
       <div className="expiry-ledger__cell"><span>Daily digest</span><strong>{!data?.digest ? 'Not sent' : data.digest.status === 'accepted' ? 'Accepted by provider' : String(data.digest.status ?? 'Unknown')}</strong><small>{data?.digest ? `${date(data.digest.day)}${data.digest.category ? ` · ${data.digest.category}` : ''}${data.digest.status === 'accepted' ? ' · Not proof of recipient delivery' : ''}` : 'No digest for this scope'}</small></div>
+      {isDisposal && <div className="expiry-ledger__cell" aria-hidden="true" />}
       <p className="expiry-ledger__note">Totals cover the whole filtered scope, not this page{data?.asOf ? ` · As of ${timestamp(data.asOf)}` : ''}.</p>
     </section>
 
