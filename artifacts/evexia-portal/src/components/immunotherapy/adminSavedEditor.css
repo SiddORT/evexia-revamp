@@ -27,19 +27,20 @@
 .imm-admin-edit h3 { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .imm-admin-edit .imm-sub__head { padding: 8px 12px; background: var(--admin-state-link); border-radius: 8px 8px 0 0; }
 .imm-admin-edit .imm-sub__body { padding: 8px 12px 12px; }
-/* The main column is intentionally narrower than the full page, as in View. */
-.imm-admin-edit .imm-sub__row { grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--admin-border); }
-.imm-admin-edit .imm-sub__row--head { display: none; }
-.imm-admin-edit .imm-sub__row > span::before { content: attr(data-label) ": "; font-weight: 600; }
-.imm-admin-edit .imm-sub__row > span { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 4px 10px; }
-.imm-admin-edit .imm-sub__row > .imm-sub__name { display: block; }
-.imm-admin-edit .imm-sub__row .imm-error { grid-column: 1 / -1; }
-.imm-admin-edit .imm-sub__row .admin-icon-button { justify-self: start; }
+/* Keep all seven columns even beside the historical-person sidebar.
+   These scoped selectors also override the shared viewport/container stacking. */
+.imm-admin-edit .imm-sub__scroll { min-width: 0; width: 100%; max-width: 100%; overflow-x: auto; }
+.imm-admin-edit .imm-sub__scroll:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
+.imm-admin-edit .imm-sub__table { min-width: 54rem; container-type: normal; }
+.imm-admin-edit .imm-sub__row { display: grid; grid-template-columns: 3rem minmax(11rem, 2fr) 8rem 7rem 8rem 8rem 3.5rem; gap: 8px; border-top: 1px solid var(--admin-border); }
+.imm-admin-edit .imm-sub__row--head { display: grid; border-top: 0; }
+.imm-admin-edit .imm-sub__row > span::before { content: none; }
+.imm-admin-edit .imm-sub__row > span { display: block; }
+.imm-admin-edit .imm-sub__row :is(small, .imm-error) { display: block; margin-top: 4px; }
 .imm-admin-edit .imm-sub__row .imm-cell-sub { font-weight: 400; }
 @container imm-admin-edit (min-width: 60rem) {
   .imm-admin-edit .imm-layout { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 }
 @container imm-admin-edit (max-width: 26rem) {
-  .imm-admin-edit .imm-edit-person-facts > div,
-  .imm-admin-edit .imm-sub__row > span { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .imm-admin-edit .imm-edit-person-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }

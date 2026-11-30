@@ -6,6 +6,14 @@ import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { MR_GROUPING_POLICY, mrCompositionError } from '../../services/immunotherapyGrouping.js';
 import ClinicalAssignment from './ClinicalAssignment.jsx';
 
+function AllergenTableScroll({ enabled, suborderId, children }) {
+  if (!enabled) return children;
+  return <div className="imm-sub__scroll" role="region" tabIndex={0}
+    aria-label={`Allergen table for suborder ${suborderId}; scroll horizontally to see all columns`}>
+    {children}
+  </div>;
+}
+
 // Canonical suborder cards: header SUB id + MRP, expandable rows. No bottle UI.
 export default function SuborderCards({ groups, savedGroups = [], standards = [], onChange, errors, disabled, readOnly, admin, allergenOptions, allergens, allergenList, dosage, entries, setEntries, onUpdate, hideSuborders = false, compactAdminEdit = false }) {
   const [open, setOpen] = useState(() => new Set(groups.slice(0, 1).map((g) => g.id)));
@@ -58,6 +66,7 @@ export default function SuborderCards({ groups, savedGroups = [], standards = []
         {errors[`mrp-${g.id}`] && <p className="imm-error" id={`imm-mrp-error-${gi}`} role="alert">{errors[`mrp-${g.id}`]}</p>}
         {isOpen && <div className="imm-sub__body" id={`imm-sub-body-${gi}`}>
           {!compactAdminEdit && !hideSuborders && g.compositionPolicy === MR_GROUPING_POLICY && <p className="imm-hint">Saved MR grouping: up to three Mix allergens from one category; No Mix stays alone. Existing children retain their placement basis, even if masters change. Edits never repack or renumber saved SUBs.</p>}
+          <AllergenTableScroll enabled={compactAdminEdit} suborderId={g.id}>
           <div className="imm-sub__table" role="table" aria-label={hideSuborders ? 'Allergen details' : `Allergens in suborder ${g.id}`}>
             <div className={`imm-sub__row imm-sub__row--head${hideSuborders && gi > 0 ? ' imm-sub__row--continuation' : ''}`} role="row">{['Sr. No.', 'Allergen Name', 'Skin Test Result (mm)', 'Available quantity', 'Extract (ml)', 'Dilution (ml)', 'Action'].map((h) => <span role="columnheader" key={h}>{h}</span>)}</div>
             {g.items.map((it, ii) => { const k = `${g.id}-${it.allergenId}`; const rk = `result-${k}`;
@@ -68,16 +77,17 @@ export default function SuborderCards({ groups, savedGroups = [], standards = []
                 <span role="cell" data-label="Allergen" className="imm-sub__name">{it.allergen?.name || a?.name || 'Saved allergen'}
                   {concentration.trim() && <span className="imm-cell-sub">Concentration: {concentration}</span>}
                   {admin && !compactAdminEdit && <ClinicalAssignment item={it} />}</span>
-                <span data-label="Skin Test Result (mm)">{disabled || readOnly ? it.result : <input inputMode="decimal" id={`imm-r-${gi}-${ii}`} aria-label={`Skin test result in mm for ${it.allergen?.name || 'allergen'} in ${g.id}`} value={it.result} aria-invalid={Boolean(errors[rk])} onChange={(ev) => updItem(g.id, it.allergenId, { result: ev.target.value })} />}{errors[rk] && <em className="imm-error" role="alert">{errors[rk]}</em>}</span>
-                <span data-label="Available quantity">Unavailable</span>
-                {['extract', 'dilution'].map((f) => <span data-label={f === 'extract' ? 'Extract (ml)' : 'Dilution (ml)'} key={f}><>
+                <span role={compactAdminEdit ? 'cell' : undefined} data-label="Skin Test Result (mm)">{disabled || readOnly ? it.result : <input inputMode="decimal" id={`imm-r-${gi}-${ii}`} aria-label={`Skin test result in mm for ${it.allergen?.name || 'allergen'} in ${g.id}`} value={it.result} aria-invalid={Boolean(errors[rk])} onChange={(ev) => updItem(g.id, it.allergenId, { result: ev.target.value })} />}{errors[rk] && <em className="imm-error" role="alert">{errors[rk]}</em>}</span>
+                <span role={compactAdminEdit ? 'cell' : undefined} data-label="Available quantity">Unavailable</span>
+                {['extract', 'dilution'].map((f) => <span role={compactAdminEdit ? 'cell' : undefined} data-label={f === 'extract' ? 'Extract (ml)' : 'Dilution (ml)'} key={f}><>
                   <input inputMode="decimal" id={`imm-${f}-${k}`} aria-label={`${f} quantity in ml for ${it.allergen?.name || 'allergen'} in ${g.id}`} value={it[f] ?? ''} disabled={disabled || readOnly} placeholder="Not recorded" aria-invalid={Boolean(errors[`${f}-${k}`])} onChange={(ev) => updItem(g.id, it.allergenId, { [f]: ev.target.value })} data-testid={`input-imm-${f}-${gi}-${ii}`} />
                   {it.clinicalAssignment && <small>Standard: {it.clinicalAssignment[f] ?? 'not configured'} ml
                     {it[f] != null && String(it[f]) !== String(it.clinicalAssignment[f]) ? ' · Edited' : ''}</small>}
                   {errors[`${f}-${k}`] && <em className="imm-error" role="alert">{errors[`${f}-${k}`]}</em>}</></span>)}
-                <span data-label="Action">{!disabled && !readOnly && g.items.length > 1 && <button type="button" className="admin-icon-button admin-icon-button--danger" aria-label={`Remove ${it.allergen?.name || 'allergen'} from suborder ${g.id}`} onClick={() => remove(g, it)}><Trash2 size={16} aria-hidden="true" /></button>}</span>
+                <span role={compactAdminEdit ? 'cell' : undefined} data-label="Action">{!disabled && !readOnly && g.items.length > 1 && <button type="button" className="admin-icon-button admin-icon-button--danger" aria-label={`Remove ${it.allergen?.name || 'allergen'} from suborder ${g.id}`} onClick={() => remove(g, it)}><Trash2 size={16} aria-hidden="true" /></button>}</span>
               </div>; })}
           </div>
+          </AllergenTableScroll>
           {!disabled && !readOnly && <div className="imm-allergen-entry">
             <div className="imm-field"><label htmlFor={`imm-add-${gi}`}>Allergen Name</label>
               <SearchableSelect viewportMenu id={`imm-add-${gi}`} label={`Allergen Name for suborder ${g.id}`} value={e.allergenId} options={allergenOptions} onSearch={allergens.onSearch} searchOptions={() => allergenOptions}
