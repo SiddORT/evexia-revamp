@@ -179,6 +179,7 @@ def main() -> None:
         selected = {path: item for path, item in contract["paths"].items()
                      if (args.scope == "it-box-labels" and (
                          path.startswith("/v1/admin/immunotherapy-orders/{record_id}/box-labels")
+                         or path.startswith("/v1/admin/immunotherapy-orders/{record_id}/bottle-labels")
                          or path == "/v1/admin/immunotherapy-orders/prescriptions/{patient_id}"))
                     or (args.scope == "finished-inventory" and (
                          path.startswith("/v1/admin/inventory/expiry")

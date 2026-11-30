@@ -19,12 +19,12 @@ _KEY = re.compile(
     rf"^(patients|mrs|kits|lupin|invoice-settings)/({_UUID})/(profile|documents)/({_UUID})\.(jpg|jpeg|png|pdf|webp|enc)$"
 )
 _ORDER_KEY = re.compile(
-    rf"^(orders|staging)/immunotherapy/({_UUID})/(prescriptions|box-labels|invoices)/({_UUID})\.(jpg|jpeg|png|pdf|webp)$"
+    rf"^(orders|staging)/immunotherapy/({_UUID})/(prescriptions|box-labels|bottle-labels|invoices)/({_UUID})\.(jpg|jpeg|png|pdf|webp)$"
 )
 
 
 def immunotherapy_key(order_id, category, document_id, extension="pdf", *, staging=False):
-    if category not in ("prescriptions", "box-labels", "invoices"):
+    if category not in ("prescriptions", "box-labels", "bottle-labels", "invoices"):
         raise ValueError("Unsupported order document category")
     if extension not in ("jpg", "jpeg", "png", "pdf", "webp"):
         raise ValueError("Unsupported order document extension")

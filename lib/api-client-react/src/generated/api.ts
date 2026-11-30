@@ -54230,3 +54230,433 @@ export const useRetryImmunotherapyBoxLabels = <
 > => {
   return useMutation(getRetryImmunotherapyBoxLabelsMutationOptions(options));
 };
+
+export const getImmunotherapyBottleLabelStatusUrl = (recordId: string) => {
+  return `/api/v1/admin/immunotherapy-orders/${recordId}/bottle-labels`;
+};
+
+export const immunotherapyBottleLabelStatus = async (
+  recordId: string,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<BoxLabelStatus> => {
+  return customFetch<BoxLabelStatus>(
+    getImmunotherapyBottleLabelStatusUrl(recordId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getImmunotherapyBottleLabelStatusQueryKey = (recordId: string) => {
+  return [
+    `/api/v1/admin/immunotherapy-orders/${recordId}/bottle-labels`,
+  ] as const;
+};
+
+export const getImmunotherapyBottleLabelStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof immunotherapyBottleLabelStatus>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  recordId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof immunotherapyBottleLabelStatus>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getImmunotherapyBottleLabelStatusQueryKey(recordId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof immunotherapyBottleLabelStatus>>
+  > = ({ signal }) =>
+    immunotherapyBottleLabelStatus(recordId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: recordId !== null && recordId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof immunotherapyBottleLabelStatus>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ImmunotherapyBottleLabelStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof immunotherapyBottleLabelStatus>>
+>;
+
+export type ImmunotherapyBottleLabelStatusQueryError = ErrorType<ErrorEnvelope>;
+
+export function useImmunotherapyBottleLabelStatus<
+  TData = Awaited<ReturnType<typeof immunotherapyBottleLabelStatus>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  recordId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof immunotherapyBottleLabelStatus>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getImmunotherapyBottleLabelStatusQueryOptions(
+    recordId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getOpenImmunotherapyBottleLabelsUrl = (recordId: string) => {
+  return `/api/v1/admin/immunotherapy-orders/${recordId}/bottle-labels/pdf`;
+};
+
+export const openImmunotherapyBottleLabels = async (
+  recordId: string,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<Blob> => {
+  return customFetch<Blob>(getOpenImmunotherapyBottleLabelsUrl(recordId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getOpenImmunotherapyBottleLabelsQueryKey = (recordId: string) => {
+  return [
+    `/api/v1/admin/immunotherapy-orders/${recordId}/bottle-labels/pdf`,
+  ] as const;
+};
+
+export const getOpenImmunotherapyBottleLabelsQueryOptions = <
+  TData = Awaited<ReturnType<typeof openImmunotherapyBottleLabels>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  recordId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof openImmunotherapyBottleLabels>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getOpenImmunotherapyBottleLabelsQueryKey(recordId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof openImmunotherapyBottleLabels>>
+  > = ({ signal }) =>
+    openImmunotherapyBottleLabels(recordId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: recordId !== null && recordId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof openImmunotherapyBottleLabels>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type OpenImmunotherapyBottleLabelsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof openImmunotherapyBottleLabels>>
+>;
+
+export type OpenImmunotherapyBottleLabelsQueryError = ErrorType<ErrorEnvelope>;
+
+export function useOpenImmunotherapyBottleLabels<
+  TData = Awaited<ReturnType<typeof openImmunotherapyBottleLabels>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  recordId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof openImmunotherapyBottleLabels>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getOpenImmunotherapyBottleLabelsQueryOptions(
+    recordId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getPrepareRequestedImmunotherapyBottleLabelsUrl = (
+  recordId: string,
+) => {
+  return `/api/v1/admin/immunotherapy-orders/${recordId}/bottle-labels/prepare`;
+};
+
+export const prepareRequestedImmunotherapyBottleLabels = async (
+  recordId: string,
+  boxLabelRetry: BoxLabelRetry,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<BoxLabelStatus> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return customFetch<BoxLabelStatus>(
+    getPrepareRequestedImmunotherapyBottleLabelsUrl(recordId),
+    {
+      ...options,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getHeaders(options?.headers),
+      },
+      body: JSON.stringify(boxLabelRetry),
+    },
+  );
+};
+
+export const getPrepareRequestedImmunotherapyBottleLabelsMutationKey = () =>
+  ["prepareRequestedImmunotherapyBottleLabels"] as const;
+
+export const getPrepareRequestedImmunotherapyBottleLabelsMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof prepareRequestedImmunotherapyBottleLabels>>,
+    TError,
+    PrepareRequestedImmunotherapyBottleLabelsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof prepareRequestedImmunotherapyBottleLabels>>,
+  TError,
+  PrepareRequestedImmunotherapyBottleLabelsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPrepareRequestedImmunotherapyBottleLabelsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof prepareRequestedImmunotherapyBottleLabels>>,
+    PrepareRequestedImmunotherapyBottleLabelsMutationVariables
+  > = (props) => {
+    const { recordId, data } = props ?? {};
+
+    return prepareRequestedImmunotherapyBottleLabels(
+      recordId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PrepareRequestedImmunotherapyBottleLabelsMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof prepareRequestedImmunotherapyBottleLabels>>
+  >;
+
+export type PrepareRequestedImmunotherapyBottleLabelsMutationBody =
+  BodyType<BoxLabelRetry>;
+
+export type PrepareRequestedImmunotherapyBottleLabelsMutationError =
+  ErrorType<ErrorEnvelope>;
+
+export type PrepareRequestedImmunotherapyBottleLabelsMutationVariables = {
+  recordId: string;
+  data: BodyType<BoxLabelRetry>;
+};
+
+export const usePrepareRequestedImmunotherapyBottleLabels = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof prepareRequestedImmunotherapyBottleLabels>>,
+    TError,
+    PrepareRequestedImmunotherapyBottleLabelsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof prepareRequestedImmunotherapyBottleLabels>>,
+  TError,
+  PrepareRequestedImmunotherapyBottleLabelsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getPrepareRequestedImmunotherapyBottleLabelsMutationOptions(options),
+  );
+};
+
+export const getRetryImmunotherapyBottleLabelsUrl = (recordId: string) => {
+  return `/api/v1/admin/immunotherapy-orders/${recordId}/bottle-labels/retry`;
+};
+
+export const retryImmunotherapyBottleLabels = async (
+  recordId: string,
+  boxLabelRetry: BoxLabelRetry,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<BoxLabelStatus> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return customFetch<BoxLabelStatus>(
+    getRetryImmunotherapyBottleLabelsUrl(recordId),
+    {
+      ...options,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getHeaders(options?.headers),
+      },
+      body: JSON.stringify(boxLabelRetry),
+    },
+  );
+};
+
+export const getRetryImmunotherapyBottleLabelsMutationKey = () =>
+  ["retryImmunotherapyBottleLabels"] as const;
+
+export const getRetryImmunotherapyBottleLabelsMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retryImmunotherapyBottleLabels>>,
+    TError,
+    RetryImmunotherapyBottleLabelsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof retryImmunotherapyBottleLabels>>,
+  TError,
+  RetryImmunotherapyBottleLabelsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRetryImmunotherapyBottleLabelsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof retryImmunotherapyBottleLabels>>,
+    RetryImmunotherapyBottleLabelsMutationVariables
+  > = (props) => {
+    const { recordId, data } = props ?? {};
+
+    return retryImmunotherapyBottleLabels(recordId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RetryImmunotherapyBottleLabelsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof retryImmunotherapyBottleLabels>>
+>;
+
+export type RetryImmunotherapyBottleLabelsMutationBody =
+  BodyType<BoxLabelRetry>;
+
+export type RetryImmunotherapyBottleLabelsMutationError =
+  ErrorType<ErrorEnvelope>;
+
+export type RetryImmunotherapyBottleLabelsMutationVariables = {
+  recordId: string;
+  data: BodyType<BoxLabelRetry>;
+};
+
+export const useRetryImmunotherapyBottleLabels = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retryImmunotherapyBottleLabels>>,
+    TError,
+    RetryImmunotherapyBottleLabelsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof retryImmunotherapyBottleLabels>>,
+  TError,
+  RetryImmunotherapyBottleLabelsMutationVariables,
+  TContext
+> => {
+  return useMutation(getRetryImmunotherapyBottleLabelsMutationOptions(options));
+};

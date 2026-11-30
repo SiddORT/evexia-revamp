@@ -1650,9 +1650,9 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
 
 // Dedicated retained-document transport. It does not broaden order writes,
 // generic file operations, product transfers or their response validators.
-export async function immunotherapyBoxLabelRequest(orderId, operation = '', signal) {
-  if (!privateFileId(orderId) || !['', 'retry', 'prepare', 'pdf'].includes(operation)) {
-    throw new SessionError('Unsupported box-label operation.');
+export async function immunotherapyBoxLabelRequest(orderId, operation = '', signal, kind = 'box-labels') {
+  if (!['box-labels', 'bottle-labels'].includes(kind) || !privateFileId(orderId) || !['', 'retry', 'prepare', 'pdf'].includes(operation)) {
+    throw new SessionError('Unsupported label operation.');
   }
   const guard = reportingIdentityGuard();
   if (pending) await pending;
@@ -1662,7 +1662,7 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
     throw new SessionError('Print permission is required.', 403);
   }
   const writing = operation === 'retry' || operation === 'prepare';
-  const response = await fetch(`/api/v1/admin/immunotherapy-orders/${orderId}/box-labels${operation ? `/${operation}` : ''}`, {
+  const response = await fetch(`/api/v1/admin/immunotherapy-orders/${orderId}/${kind}${operation ? `/${operation}` : ''}`, {
     method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
     headers: { Authorization: `Bearer ${token}`, ...(writing ? { 'Content-Type': 'application/json' } : {}) },
     ...(writing ? { body: '{}' } : {}), signal,
@@ -1672,14 +1672,14 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
   if (!response.ok) {
     if (response.status === 401) await verifySession(true, portalOf(state.user));
     if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession(false, 'admin');
-    throw new SessionError(data?.error?.message || 'Box labels are unavailable. Retry explicitly.', response.status);
+    throw new SessionError(data?.error?.message || 'Labels are unavailable. Retry explicitly.', response.status);
   }
   if (operation === 'pdf') {
     if (data.type !== 'application/pdf' || !data.size) throw new SessionError('The retained PDF response is invalid.');
     serverDownloads.set(data, guard);
   } else if (!['unavailable', 'pending', 'ready', 'failed', 'blocked'].includes(data?.state)
       || typeof data.message !== 'string' || (data.revision !== null && !privateFileId(data.revision))) {
-    throw new SessionError('Box-label status is unreadable. Retry explicitly.');
+    throw new SessionError('Label status is unreadable. Retry explicitly.');
   }
   return data;
 }

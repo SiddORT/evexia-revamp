@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { immunotherapyBoxLabelRequest, reportingIdentityGuard, serverDownloadGuard } from '../../auth/adminSession.js';
 import ImmDialog from './ImmDialog.jsx';
 
-export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose }) {
+export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kind = 'box-labels' }) {
   const [status, setStatus] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -30,7 +30,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose }) {
     async function read() {
       try {
         guard.current();
-        const value = await immunotherapyBoxLabelRequest(order.id, '', abort.signal);
+        const value = await immunotherapyBoxLabelRequest(order.id, '', abort.signal, kind);
         guard.current();
         if (abort.signal.aborted) return;
         setStatus(value); setError('');
@@ -41,14 +41,14 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose }) {
     }
     void read();
     return () => { abort.abort(); clearTimeout(timer); };
-  }, [order.id, refresh]);
+  }, [order.id, refresh, kind]);
 
   async function retry(operation) {
     if (busy) return;
     setBusy(operation); setError('');
     try {
       guard.current();
-      const value = await immunotherapyBoxLabelRequest(order.id, operation, controller.current?.signal);
+      const value = await immunotherapyBoxLabelRequest(order.id, operation, controller.current?.signal, kind);
       guard.current();
       if (alive.current) { setStatus(value); setRefresh((n) => n + 1); }
     } catch (cause) {
@@ -70,7 +70,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose }) {
     setBusy('pdf');
     try {
       guard.current();
-      const blob = await immunotherapyBoxLabelRequest(order.id, 'pdf', controller.current?.signal);
+      const blob = await immunotherapyBoxLabelRequest(order.id, 'pdf', controller.current?.signal, kind);
       const identity = serverDownloadGuard(blob);
       guard.current(); identity();
       if (!alive.current || tab.closed) { tab.close(); return; }
@@ -95,9 +95,11 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose }) {
     }
   }
 
-  return <ImmDialog title="Box labels" eyebrow={`Order ${order.number}`}
+  return <ImmDialog title={kind === 'bottle-labels' ? 'Bottle labels' : 'Box labels'} eyebrow={`Order ${order.number}`}
     className="imm-dialog--sm imm-document-dialog" returnFocusRef={returnFocusRef} onClose={onClose}
-    description="One saved PDF contains one box-label card per saved suborder. Opening it does not regenerate it.">
+    description={kind === 'bottle-labels'
+      ? 'One saved PDF contains exactly three bottle labels per saved suborder, numbered VIAL 1–3, with its saved allergens and summed extract ml. Opening it does not regenerate it.'
+      : 'One saved PDF contains one box-label card per saved suborder. Opening it does not regenerate it.'}>
     <p role="status" aria-live="polite">{status?.message || (error ? 'Label status is unavailable.' : 'Loading saved label status…')}</p>
     {error && <p className="imm-errors" role="alert">{error}</p>}
     <div className="admin-dialog__actions">

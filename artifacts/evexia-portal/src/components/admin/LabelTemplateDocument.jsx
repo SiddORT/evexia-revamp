@@ -48,60 +48,18 @@ function BoxLabel({ m }) {
   </svg>;
 }
 
-function Vial({ v, m, x, y }) {
-  const W = 800, H = 170;
-  return <g transform={`translate(${x} ${y})`}>
-    <rect x="2" y="2" width={W - 4} height={H - 4} fill="#fff" stroke="#000" strokeWidth="2" />
-    <rect x="8" y="8" width="62" height={H - 16} fill={v.color} />
-    <text x="39" y="42" textAnchor="middle" fontSize="20" fontWeight="700" className="label-document__white">Vial</text>
-    <text x="39" y="125" textAnchor="middle" fontSize="72" fontWeight="700" className="label-document__white">{v.number}</text>
-    <rect x="76" y="8" width="280" height={H - 16} fill={v.color} />
-    <rect x="82" y="48" width="268" height="84" fill="#fff" />
-    <text x="216" y="37" textAnchor="middle" fontSize="29" fontWeight="700" className="label-document__white">STALLERGO™</text>
-    <text x="216" y="64" textAnchor="middle" fontSize="13" fontWeight="700">Aqueous Extract {v.volume}</text>
-    <text x="216" y="78" textAnchor="middle" fontSize="9" fontWeight="700">{m.allergen}</text>
-    <text x="87" y="112" fontSize="10">Dosage: As determined by the physician</text>
-    <text x="87" y="125" fontSize="10">Storage: Store between +4°C &amp; +8°C</text>
-    <text x="216" y="153" textAnchor="middle" fontSize="21" fontWeight="700" className="label-document__white">evexia life sciences</text>
-    <rect x="362" y="8" width="44" height="154" fill="none" stroke="#000" />
-    <g transform="translate(364 158) rotate(-90)" fontSize="11">
-      <text x="0" y="9" fontWeight="500">Warning: To be supplied</text>
-      <text x="0" y="23">only against prescription</text>
-      <text x="0" y="37">from a specialist</text>
-    </g>
-    <g transform="translate(410 158) rotate(-90)" fontSize="11" fontWeight="700">
-      <text x="0" y="9">Aqueous Allergen Extract</text>
-      <text x="0" y="23">NOT FOR INJECTION</text>
-      <text x="0" y="37">{v.strength}</text>
-    </g>
-    <g transform="translate(458 158) rotate(-90)" fontSize="8.5">
-      <text x="0" y="10">Manufactured in India by:</text>
-      <text x="0" y="23">CDM Pvt. Ltd.</text>
-      <text x="0" y="36">D-296, Vashi Plaza, Sector 17,</text>
-      <text x="0" y="49">Vashi, Navi Mumbai, 400705</text>
-      <text x="0" y="62">At: Plot No. A-698, M.I.D.C.,</text>
-      <text x="0" y="75">Mahape, Navi Mumbai</text>
-      <text x="0" y="88">400710.</text>
-      <text x="0" y="103" fontWeight="700">&quot;Shake well before use&quot;</text>
-    </g>
-    <g fontSize="11" fontWeight="500">
-      <text x="577" y="23" fontWeight="700">Mfg. Lic. No. KD 2758A</text>
-      <text x="577" y="39" lang="mr">उत्पादन परवाना क्रः</text>
-      <text x="577" y="56" fontWeight="700">Batch No.</text>
-      <text x="577" y="72"><tspan lang="hi">बैच नं. : </tspan>{m.batchNumber}</text>
-      <text x="577" y="89" fontWeight="700">Mfg. Date</text>
-      <text x="577" y="105"><tspan lang="hi">उत्पादन तिथि : </tspan>{m.manufactured}</text>
-      <text x="577" y="122" fontWeight="700">Exp. Date</text>
-      <text x="577" y="138"><tspan lang="hi">समाप्ति तिथि : </tspan>{m.expires}</text>
-      <text x="577" y="157" fontWeight="700">OD NO. {m.orderNumber}</text>
-    </g>
-  </g>;
-}
-
 function BottleLabel({ m }) {
-  return <svg className="label-document__svg" viewBox="0 0 1612 352" aria-hidden="true" focusable="false">
-    <rect width="1612" height="352" fill="#fff" />
-    {m.vials.map((v, i) => <Vial key={v.number} v={v} m={m} x={(i % 2) * 812} y={Math.floor(i / 2) * 182} />)}
+  // The same stripped source artwork is used by the retained PDF renderer.
+  // Only static branding/panels are rasterized here; names and volume are text.
+  const slots = [[0, 0], [365.754, -2.25], [0, 78]];
+  return <svg className="label-document__svg" viewBox="0 0 725 156" aria-hidden="true" focusable="false">
+    <image href={`${import.meta.env.BASE_URL}images/bottle-label-static.png`} x="0" y="0" width="725" height="156" />
+    {slots.map(([x, y], i) => <g key={i} transform={`translate(${x} ${y})`}>
+      <text x="104.5" y="25.9" textAnchor="middle" fontSize="5.1">Aqueous Extract {m.extractMl} ml</text>
+      {m.allergens.map((name, j) => <text key={j} x="104.5" y={35.5 + j * 5.2} textAnchor="middle" fontSize="4.5">{name}</text>)}
+      <text x="328" y="25.5" fontSize="3.5">{m.batchNumber}</text>
+      <text x="318" y="69" fontSize="4">{m.orderNumber}</text>
+    </g>)}
   </svg>;
 }
 
@@ -124,9 +82,9 @@ export default function LabelTemplateDocument({ document }) {
         <p>USE - Ready product Immune therapy from the Allergic Expert with method of Indian FDA.</p>
         <p>Evexia Life Sciences Pvt. Ltd. Reg. off - 2nd Floor, Laud Mansion, Mumbai - 400 004. E-mail: info@evexialifesciences.com. Customer Care No.: +91 865854797. HANDLE WITH CARE.</p>
       </> : <>
-        <p>STALLERGO TM. Allergen: {m.allergen}. Order {m.orderNumber}. Batch {m.batchNumber}. Manufactured {m.manufactured}. Expires {m.expires}. Mfg. Lic. No. KD 2758A.</p>
-        <p>Warning: To be supplied only against prescription from a specialist. Aqueous Allergen Extract, NOT FOR INJECTION. Manufactured in India by: CDM Pvt. Ltd. D-296, Vashi Plaza, Sector 17, Vashi, Navi Mumbai, 400705. At: Plot No. A-698, M.I.D.C., Mahape, Navi Mumbai 400710. "Shake well before use". Dosage: As determined by the physician. Storage: Store between +4°C &amp; +8°C.</p>
-        <ul>{m.vials.map((v) => <li key={v.number}>Vial {v.number}: Aqueous Extract {v.volume}, strength {v.strength}.</li>)}</ul>
+        <p>Aller&apos;gone. EVEXIA. Allergens: {m.allergens.join('; ')}. Order {m.orderNumber}. Batch {m.batchNumber}. Manufacture and expiry blank; no finished-product date evidence. Retail Lic. No: 291267/68. किरकोळ परवाना क्रः. Batch No. बैच नं. Mfg. Date उत्पादन तिथि. Exp. Date समाप्ति तिथि.</p>
+        <p>Warning: To be supplied only against prescription from a physician. Dispensed &amp; Marketed by Evexia. Aqueous Allergen Extract. NOT FOR INJECTION - PNU. Extracts sourced from &amp; Manufactured By: Creative Diagnostics Medicare Pvt Ltd. Mfg. Lic. No: KD 2758A. Shop No 7, G floor, Plot no 604/472, Sea Breeze, Juhugav, Sector 11, Vashi, Dist Thane, Navi Mumbai 400073. At A-698, TTC, MIDC, Mahape, Navi Mumbai 400710. &quot;Shake well before use&quot;. Dosage: As determined by physician | Storage: +4°C to +8°C.</p>
+        <ul>{m.vials.map((v) => <li key={v.number}>VIAL {v.number}: Aqueous Extract {m.extractMl} ml; the same saved suborder composition on each label.</li>)}</ul>
       </>}
     </section>
   </div>;

@@ -22,6 +22,7 @@ class ImmLabelState(Base):
         Index("ix_imm_labels_work", "state", "next_attempt"),
     )
     order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("immunotherapy_orders.id"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(24), primary_key=True, default="box-labels", server_default="box-labels")
     revision: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     fingerprint: Mapped[str] = mapped_column(String(64))
     input_ciphertext: Mapped[str] = mapped_column(Text)
@@ -38,10 +39,11 @@ class ImmDocumentObject(Base):
     __tablename__ = "imm_document_objects"
     __table_args__ = (
         CheckConstraint("state IN ('writing','active','delete')", name="imm_document_object_state"),
-        Index("uq_imm_document_active", "order_id", unique=True, postgresql_where=text("state = 'active'")),
+        Index("uq_imm_document_active", "order_id", "kind", unique=True, postgresql_where=text("state = 'active'")),
     )
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("immunotherapy_orders.id"))
+    kind: Mapped[str] = mapped_column(String(24), default="box-labels", server_default="box-labels")
     key: Mapped[str] = mapped_column(String(200), unique=True)
     state: Mapped[str] = mapped_column(String(16))
     checksum: Mapped[str | None] = mapped_column(String(64))

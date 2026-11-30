@@ -20,9 +20,9 @@ def lock(db):
 
 
 def ready(db):
-    db.execute(text("SELECT order_id,revision,fingerprint,input_ciphertext,state,error,attempts,"
+    db.execute(text("SELECT order_id,kind,revision,fingerprint,input_ciphertext,state,error,attempts,"
                     "lease_token,lease_until,next_attempt,active_object FROM imm_label_states LIMIT 0"))
-    db.execute(text("SELECT id,order_id,key,state,checksum,size,retry_after FROM imm_document_objects LIMIT 0"))
+    db.execute(text("SELECT id,order_id,kind,key,state,checksum,size,retry_after FROM imm_document_objects LIMIT 0"))
     db.execute(text("SELECT id,creator_id,patient_id,created_at FROM imm_document_scopes LIMIT 0"))
     db.execute(text("SELECT imm_order_id,imm_staging_id,imm_source_id,imm_finalized FROM files LIMIT 0"))
     if db.scalar(text("""
@@ -139,18 +139,40 @@ def replace(db, keys, state, data):
     supersede(db, state)
     state.revision = uuid.uuid4()
     state.fingerprint = fingerprint(data)
-    state.input_ciphertext = seal(keys, "box_label_inputs", state.revision, data)
-    state.error = preparation_error(data)
+    state.input_ciphertext = seal(keys, input_domain(state.kind), state.revision, data)
+    state.error = definition(state.kind).preparation_error(data)
     state.state = "blocked" if state.error else "pending"
     state.attempts, state.next_attempt = 0, utcnow()
 
 
-def synchronize(db, keys, row, saved, *, retry=False):
+def definition(kind):
+    if kind == "bottle-labels":
+        from app.services import immunotherapy_bottle_labels
+        return immunotherapy_bottle_labels
+    if kind == "box-labels":
+        import sys
+        return sys.modules[__name__]
+    raise ValueError("Unsupported document kind")
+
+
+def input_domain(kind):
+    definition(kind)
+    return "bottle_label_inputs" if kind == "bottle-labels" else "box_label_inputs"
+
+
+def synchronize_all(db, keys, row, saved):
+    """One transaction, one queue, independent current revisions."""
+    for kind in ("box-labels", "bottle-labels"):
+        synchronize(db, keys, row, saved, kind=kind)
+
+
+def synchronize(db, keys, row, saved, *, retry=False, kind="box-labels", enqueue=True):
     # Historic orders outside the explicit scope are not queued or relocated.
     if not allowed_scope(db, row):
         return None
     lock(db)
-    state = db.scalar(select(ImmLabelState).where(ImmLabelState.order_id == row.id).with_for_update())
+    state = db.scalar(select(ImmLabelState).where(
+        ImmLabelState.order_id == row.id, ImmLabelState.kind == kind).with_for_update())
     if not approved(row, saved):
         if state:
             supersede(db, state)
@@ -163,9 +185,17 @@ def synchronize(db, keys, row, saved, *, retry=False):
         # The explicit preparation operation, never a status read, creates the
         # approved historical copies. No ready PDF can bypass that prerequisite.
         return None
-    data = inputs(row, saved, company(db))
+    spec = definition(kind)
+    data = spec.inputs(row, saved, company(db) if kind == "box-labels" else None)
+    if not enqueue:
+        # Retrieval/status never create jobs. An unexpected old renderer/input
+        # cannot remain downloadable; explicit retry or revision maintenance queues it.
+        if state and state.fingerprint != fingerprint(data):
+            supersede(db, state)
+            state.state, state.error = "blocked", "Saved label inputs or renderer changed. Retry preparation explicitly."
+        return state
     if not state:
-        state = ImmLabelState(order_id=row.id, revision=uuid.uuid4(), fingerprint="",
+        state = ImmLabelState(order_id=row.id, kind=kind, revision=uuid.uuid4(), fingerprint="",
                               input_ciphertext="", state="pending", attempts=0, next_attempt=utcnow())
         db.add(state)
     if (state.fingerprint != fingerprint(data) or (retry and state.state in ("failed", "blocked"))
@@ -179,7 +209,7 @@ def company_changed(db, details):
     lock(db)
     from app.services.directory_runtime import crypto_scope
     with crypto_scope(db) as keys:
-        for state in db.scalars(select(ImmLabelState).order_by(ImmLabelState.order_id).with_for_update()):
+        for state in db.scalars(select(ImmLabelState).where(ImmLabelState.kind == "box-labels").order_by(ImmLabelState.order_id).with_for_update()):
             data = unseal(keys, "box_label_inputs", state.revision, state.input_ciphertext)
             selected = {key: details.get(key, "") for key in COMPANY_FIELDS}
             if data["company"] != selected:
@@ -187,24 +217,26 @@ def company_changed(db, details):
                 replace(db, keys, state, data)
 
 
-def status_view(state):
+def status_view(state, kind="box-labels"):
     if state is None:
         return {"state": "unavailable", "message": "Labels are available only after explicit approval for a new order or prepared IT-0003.",
                 "revision": None}
+    label = "Bottle labels" if kind == "bottle-labels" else "Box labels"
     return {"state": "pending" if state.state == "leased" else state.state,
-            "message": state.error or ("Box labels are ready." if state.state == "ready" else "Box labels are being prepared in the background."),
+            "message": state.error or (f"{label} are ready." if state.state == "ready" else f"{label} are being prepared in the background."),
             "revision": str(state.revision)}
 
 
-def status(db, actor, order_id, *, retry=False):
+def status(db, actor, order_id, *, retry=False, kind="box-labels"):
     from app.services.immunotherapy import find
     from app.services.directory_runtime import crypto_scope
     authorize_labels(db, actor)
     row = find(db, order_id)
     with crypto_scope(db) as keys:
         saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
-        state = synchronize(db, keys, row, saved, retry="rebuild" if retry else False)
-        result = status_view(state)
+        state = synchronize(db, keys, row, saved, retry="rebuild" if retry else False,
+                            kind=kind, enqueue=retry or kind == "box-labels")
+        result = status_view(state, kind)
     db.commit()
     return result
 
@@ -218,16 +250,16 @@ def authorize_labels(db, actor):
     return current
 
 
-def prepare_it0003(db, actor, order_id):
+def prepare_it0003(db, actor, order_id, *, kind="box-labels"):
     """Authenticated entry point; MR access remains restricted to its saved order."""
     from app.services.immunotherapy import find
     def access():
         authorize_labels(db, actor)
         return find(db, order_id)
-    return prepare_requested(db, access, actor=actor)
+    return prepare_requested(db, access, actor=actor, kind=kind)
 
 
-def prepare_requested(db, access, *, actor=None):
+def prepare_requested(db, access, *, actor=None, kind="box-labels"):
     """Shared API/operator product operation; no business snapshots are modified."""
     from app.services.directory_runtime import crypto_scope
     from app.services.immunotherapy_prescriptions import reserve_historical_copy, finalize
@@ -239,8 +271,9 @@ def prepare_requested(db, access, *, actor=None):
         if not approved(row, saved):
             raise ImmError(f"IT-0003 is {row.status}; explicit saved approval into In process is required. No approval or state change was made.",
                            409, "imm_label_approval")
-        data = inputs(row, saved, company(db))
-        error = preparation_error(data)
+        spec = definition(kind)
+        data = spec.inputs(row, saved, company(db) if kind == "box-labels" else None)
+        error = spec.preparation_error(data)
         if error:
             raise ImmError(error, 409, "imm_label_inputs")
         copy_ids = reserve_historical_copy(db, row, saved)
@@ -251,8 +284,8 @@ def prepare_requested(db, access, *, actor=None):
         if not approved(row, saved):
             raise ImmError("IT-0003 no longer has qualifying saved approval.", 409, "imm_label_approval")
         finalize(db, row, copy_ids)
-        state = synchronize(db, keys, row, saved, retry=True)
-        result = status_view(state)
+        state = synchronize(db, keys, row, saved, retry=True, kind=kind)
+        result = status_view(state, kind)
         from app.db.models import AuditEvent
         db.add(AuditEvent(actor_id=actor.user.id if actor else None,
             session_id=getattr(actor, "session_id", None) if actor else None,

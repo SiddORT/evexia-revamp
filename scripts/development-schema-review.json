@@ -1,7 +1,7 @@
 {
   "version": 1,
   "target": "0124_it_order_documents",
-  "policy_sha256": "44950818d1aa9bd9f11cceaae3de2b4bfb4c7e10435f15bb06f0be342241a51b",
+  "policy_sha256": "25f77720cd4aa14424b747aecc3b738a3851e79378c98b4ba59315e93965acd0",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -142,7 +142,8 @@
     "0122_it_finished_inventory": "76c3607cb650d5222ba8e64cff9a7f04ab92cd1536a82237d9a0bb4cbe447acf",
     "0123_finished_staged_merge": "bcbfd1d9b740d221c7327e3f0b5a963b9b67849d3cc5e2f55aec35c3dc915553",
     "0124_it_order_documents": "a46313b49169cee06e58312e0913007d7c658568e1514d10e1d5db73d18027df",
-    "0125_document_staged_merge": "7e4592e05fc53da28267371331e6b60bc59c03460a9d29bc74647aa431c137b3"
+    "0125_document_staged_merge": "7e4592e05fc53da28267371331e6b60bc59c03460a9d29bc74647aa431c137b3",
+    "0126_it_bottle_labels": "76f3349bf95ef0bd7055ee8aaba9bd264de49c0867d1fc040f64701d05b6adc2"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",

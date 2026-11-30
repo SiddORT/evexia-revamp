@@ -12,7 +12,7 @@ from app.db.immunotherapy_document_models import ImmLabelState, ImmDocumentObjec
 from app.services.directory_runtime import crypto_scope
 from app.services.storage import get_storage, immunotherapy_key
 from app.services.immunotherapy import unseal, seal
-from app.services.immunotherapy_box_labels import synchronize, MAX_PDF_BYTES
+from app.services.immunotherapy_box_labels import synchronize, input_domain, MAX_PDF_BYTES
 
 logger = logging.getLogger(__name__)
 LEASE = timedelta(minutes=10)
@@ -37,13 +37,13 @@ def claim(db, order_id=None):
         return None
     try:
         with crypto_scope(db) as keys:
-            data = unseal(keys, "box_label_inputs", state.revision, state.input_ciphertext)
+            data = unseal(keys, input_domain(state.kind), state.revision, state.input_ciphertext)
             if state.attempts:
                 # Each retry receives a new immutable PDF revision. Reusing an
                 # expired writer's key would allow its late put to collide with
                 # the current attempt, even when both represent the same input.
                 state.revision = uuid.uuid4()
-                state.input_ciphertext = seal(keys, "box_label_inputs", state.revision, data)
+                state.input_ciphertext = seal(keys, input_domain(state.kind), state.revision, data)
     except Exception:
         state.state, state.error = "blocked", "Saved label inputs could not be decrypted. Restore configured keys, then retry preparation."
         state.lease_token, state.lease_until = None, None
@@ -52,10 +52,10 @@ def claim(db, order_id=None):
     token = uuid.uuid4()
     state.state, state.lease_token, state.lease_until = "leased", token, now + LEASE
     state.attempts += 1
-    key = immunotherapy_key(state.order_id, "box-labels", state.revision)
-    db.add(ImmDocumentObject(id=token, order_id=state.order_id, key=key, state="writing",
+    key = immunotherapy_key(state.order_id, state.kind, state.revision)
+    db.add(ImmDocumentObject(id=token, order_id=state.order_id, kind=state.kind, key=key, state="writing",
                             retry_after=now + LEASE + timedelta(minutes=1)))
-    result = state.order_id, state.revision, token, key, data
+    result = state.order_id, state.kind, state.revision, token, key, data
     db.commit()
     return result
 
@@ -65,10 +65,13 @@ def process_one(order_id=None):
         job = claim(db, order_id)
     if not job:
         return False
-    order_id, revision, token, key, data = job
+    order_id, kind, revision, token, key, data = job
     try:
         # No approval transaction/session is held while rendering or storing.
-        from app.services.immunotherapy_box_pdf import render
+        if kind == "bottle-labels":
+            from app.services.immunotherapy_bottle_pdf import render
+        else:
+            from app.services.immunotherapy_box_pdf import render
         with render(data) as stream:
             settings = get_settings().model_copy(update={"max_upload_bytes": MAX_PDF_BYTES})
             meta = get_storage(settings).put(key, stream, "application/pdf")
@@ -76,7 +79,7 @@ def process_one(order_id=None):
             row = db.scalar(select(ImmunotherapyOrder).where(ImmunotherapyOrder.id == order_id).with_for_update())
             with crypto_scope(db) as keys:
                 saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
-                state = synchronize(db, keys, row, saved)
+                state = synchronize(db, keys, row, saved, kind=kind)
             obj = db.get(ImmDocumentObject, token)
             if (state and state.revision == revision and state.state == "leased"
                     and state.lease_token == token and state.lease_until > utcnow()):
@@ -90,7 +93,8 @@ def process_one(order_id=None):
     except Exception as error:
         from app.services.immunotherapy_box_pdf import LabelRenderingError
         with session_factory()() as db:
-            state = db.scalar(select(ImmLabelState).where(ImmLabelState.order_id == order_id).with_for_update())
+            state = db.scalar(select(ImmLabelState).where(
+                ImmLabelState.order_id == order_id, ImmLabelState.kind == kind).with_for_update())
             obj = db.get(ImmDocumentObject, token)
             if obj and obj.state != "active":
                 obj.state, obj.retry_after = "delete", utcnow() + timedelta(minutes=1)
@@ -101,7 +105,7 @@ def process_one(order_id=None):
                 state.next_attempt = utcnow() + timedelta(seconds=min(900, 15 * 2 ** state.attempts))
                 state.lease_token, state.lease_until = None, None
             db.commit()
-        logger.warning("Immunotherapy box-label attempt failed (%s)", type(error).__name__)
+        logger.warning("Immunotherapy %s attempt failed (%s)", kind, type(error).__name__)
     return True
 
 
@@ -140,7 +144,10 @@ async def run(stop):
         try:
             # Do not create tables or run migrations from a background worker.
             with session_factory()() as db:
-                enabled = db.scalar(text("SELECT to_regclass('public.imm_label_states') IS NOT NULL"))
+                enabled = db.scalar(text("""SELECT EXISTS (
+                    SELECT 1 FROM information_schema.columns
+                    WHERE table_schema='public' AND table_name='imm_label_states' AND column_name='kind'
+                )"""))
             if enabled:
                 await asyncio.to_thread(process_one)
                 await asyncio.to_thread(cleanup_one)

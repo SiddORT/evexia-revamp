@@ -259,3 +259,34 @@ def box_label_pdf(record_id: uuid.UUID, actor=Depends(current_identity), db: Ses
         "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; sandbox",
     })
+
+
+@router.get("/{record_id}/bottle-labels", response_model=BoxLabelStatus, operation_id="immunotherapyBottleLabelStatus")
+def bottle_label_status(record_id: uuid.UUID, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_labels import status
+    return status(db, actor, record_id, kind="bottle-labels")
+
+
+@router.post("/{record_id}/bottle-labels/retry", response_model=BoxLabelStatus, operation_id="retryImmunotherapyBottleLabels")
+def bottle_label_retry(record_id: uuid.UUID, body: BoxLabelRetry, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_labels import status
+    return status(db, actor, record_id, retry=True, kind="bottle-labels")
+
+
+@router.post("/{record_id}/bottle-labels/prepare", response_model=BoxLabelStatus, operation_id="prepareRequestedImmunotherapyBottleLabels")
+def bottle_label_prepare(record_id: uuid.UUID, body: BoxLabelRetry, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_labels import prepare_it0003
+    return prepare_it0003(db, actor, record_id, kind="bottle-labels")
+
+
+@router.get("/{record_id}/bottle-labels/pdf", operation_id="openImmunotherapyBottleLabels",
+            response_class=Response,
+            responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def bottle_label_pdf(record_id: uuid.UUID, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_download import current
+    content, revision = current(db, actor, record_id, kind="bottle-labels")
+    return Response(content, media_type="application/pdf", headers={
+        "Content-Disposition": f'inline; filename="bottle-labels-{revision}.pdf"',
+        "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+    })

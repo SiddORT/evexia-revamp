@@ -47,7 +47,7 @@ def main():
         # The exact same worker used after approval, restricted to this order.
         process_one(identity)
         with session_factory()() as db:
-            result = status_view(db.get(ImmLabelState, identity))
+            result = status_view(db.get(ImmLabelState, (identity, "box-labels")))
             print(f"IT-0003: {result['state']}. {result['message']}")
             return 0 if result["state"] == "ready" else 2
     except ImmError as error:

@@ -11,18 +11,19 @@ from app.services.immunotherapy_box_labels import synchronize, authorize_labels,
 from app.services.storage import get_storage
 
 
-def current(db, actor, order_id):
+def current(db, actor, order_id, *, kind="box-labels"):
     def checked():
         current_actor = authorize_labels(db, actor)
         row = find(db, order_id)
         with crypto_scope(db) as keys:
-            state = synchronize(db, keys, row, unseal(keys, "orders", row.id, row.snapshot_ciphertext))
+            state = synchronize(db, keys, row, unseal(keys, "orders", row.id, row.snapshot_ciphertext),
+                                kind=kind, enqueue=kind == "box-labels")
         if not state or state.state != "ready" or not state.active_object:
             db.commit()  # Preserve a newly discovered invalidation.
-            raise ImmError("Current box labels are not ready. Check preparation status and retry.", 409, "imm_label_pending")
+            raise ImmError("Current labels are not ready. Check preparation status and retry.", 409, "imm_label_pending")
         obj = db.get(ImmDocumentObject, state.active_object)
-        if not obj or obj.state != "active":
-            raise ImmError("Current box label storage is unavailable.", 503, "imm_label_storage")
+        if not obj or obj.state != "active" or obj.order_id != row.id or obj.kind != kind:
+            raise ImmError("Current label storage is unavailable.", 503, "imm_label_storage")
         return current_actor, state.revision, obj.id, obj.key, obj.size, obj.checksum
     identity, revision, object_id, key, size, checksum = checked()
     db.commit()
@@ -40,7 +41,7 @@ def current(db, actor, order_id):
         if (len(content), digest.hexdigest()) != (size, checksum) or not content.startswith(b"%PDF-"):
             raise ValueError("PDF integrity mismatch")
     except Exception:
-        raise ImmError("The retained box-label PDF could not be read or verified. Retry preparation; stale or damaged content was not served.",
+        raise ImmError("The retained label PDF could not be read or verified. Retry preparation; stale or damaged content was not served.",
                        503, "imm_label_storage") from None
     # Revalidate ownership/session, configuration and exact revision after I/O.
     identity, current_revision, current_object, *_ = checked()
@@ -48,7 +49,7 @@ def current(db, actor, order_id):
         db.commit()
         raise ImmError("Labels changed while opening. Open the current labels again.", 409, "imm_label_changed")
     db.add(AuditEvent(actor_id=identity.user.id, session_id=identity.session_id,
-        action="immunotherapy_box_labels_opened", resource_type="immunotherapy_order",
+        action="immunotherapy_bottle_labels_opened" if kind == "bottle-labels" else "immunotherapy_box_labels_opened", resource_type="immunotherapy_order",
         resource_id=order_id, outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
     db.commit()
     return content, revision

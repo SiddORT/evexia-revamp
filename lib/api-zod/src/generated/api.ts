@@ -57621,3 +57621,43 @@ export const RetryImmunotherapyBoxLabelsResponse = zod.object({
   revision: zod.union([zod.string().uuid(), zod.null()]),
   state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
 });
+
+export const ImmunotherapyBottleLabelStatusParams = zod.object({
+  record_id: zod.coerce.string().uuid(),
+});
+
+export const ImmunotherapyBottleLabelStatusResponse = zod.object({
+  message: zod.string(),
+  revision: zod.union([zod.string().uuid(), zod.null()]),
+  state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+});
+
+export const OpenImmunotherapyBottleLabelsParams = zod.object({
+  record_id: zod.coerce.string().uuid(),
+});
+
+export const OpenImmunotherapyBottleLabelsResponse = zod.unknown();
+
+export const PrepareRequestedImmunotherapyBottleLabelsParams = zod.object({
+  record_id: zod.coerce.string().uuid(),
+});
+
+export const PrepareRequestedImmunotherapyBottleLabelsBody = zod.object({});
+
+export const PrepareRequestedImmunotherapyBottleLabelsResponse = zod.object({
+  message: zod.string(),
+  revision: zod.union([zod.string().uuid(), zod.null()]),
+  state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+});
+
+export const RetryImmunotherapyBottleLabelsParams = zod.object({
+  record_id: zod.coerce.string().uuid(),
+});
+
+export const RetryImmunotherapyBottleLabelsBody = zod.object({});
+
+export const RetryImmunotherapyBottleLabelsResponse = zod.object({
+  message: zod.string(),
+  revision: zod.union([zod.string().uuid(), zod.null()]),
+  state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+});

@@ -9,10 +9,10 @@ const root = process.cwd();
 const boxLabels = process.argv.includes('--box-labels');
 const stage = path.join(root, boxLabels ? 'generated-artifacts/box-label-codegen' : 'generated-artifacts/finished-codegen');
 const operations = boxLabels
-  ? /ImmunotherapyBoxLabel|RequestedImmunotherapyBoxLabels|UploadImmunotherapyPrescription/i
+  ? /Immunotherapy(?:Box|Bottle)Label|RequestedImmunotherapy(?:Box|Bottle)Labels|UploadImmunotherapyPrescription/i
   : /FinishedInventory|FinishedDisposal|ReturnedImmunotherapy|NearExpiry/i;
 const types = boxLabels
-  ? /^(BoxLabel|ImmunotherapyBoxLabel|RetryImmunotherapyBoxLabel|PrepareRequestedImmunotherapyBoxLabel|OpenImmunotherapyBoxLabel|UploadImmunotherapyPrescription)/
+  ? /^(BoxLabel|Immunotherapy(?:Box|Bottle)Label|RetryImmunotherapy(?:Box|Bottle)Label|PrepareRequestedImmunotherapy(?:Box|Bottle)Label|OpenImmunotherapy(?:Box|Bottle)Label|UploadImmunotherapyPrescription)/
   : /^(Finished|ImmFinished|ImmBatchReviewFinished|ImmRecordFinished|ListFinished|GetFinished|ReviewFinished|CommitFinished|MatchReturned|ReviewNearExpiry|FlushNearExpiry|ListInventoryExpiry|RefreshInventoryExpiry)/;
 const modified = new Set(boxLabels ? [] : ['ImmInput', 'ImmWrite', 'ImmRecord', 'ImmBatchReview', 'InventoryExpiryRow', 'InventoryExpiryRowSourceKind', 'InventoryExpiryRowCostTargetKind']);
 function nodes(source) {
@@ -86,4 +86,4 @@ for (const file of fs.readdirSync(`${stage}/zod/types`)) {
   const source = fs.readFileSync(`${stage}/zod/types/${file}`, 'utf8');
   if (nodes(source).some((n) => n.name && schemaSelect(n))) fs.writeFileSync(`${root}/lib/api-zod/src/generated/types/${file}`, source);
 }
-console.log(boxLabels ? 'Merged only box-label and prescription-context contracts.' : 'Merged only finished inventory contracts and directly affected generated declarations.');
+console.log(boxLabels ? 'Merged only retained-label and prescription-context contracts.' : 'Merged only finished inventory contracts and directly affected generated declarations.');

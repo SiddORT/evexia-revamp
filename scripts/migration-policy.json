@@ -2,6 +2,7 @@
   "version": 2,
   "default": "automatic",
   "revisions": {
+    "0126_it_bottle_labels": "operator_only",
     "0124_it_order_documents": "automatic",
     "0125_document_staged_merge": "automatic",
     "0122_it_finished_inventory": "automatic",

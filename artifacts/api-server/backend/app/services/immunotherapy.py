@@ -396,8 +396,8 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
     db.flush()
     from app.services.order_notifications import placed
     placed(db, keys, "immunotherapy", row, previous, snapshot=data)
-    from app.services.immunotherapy_box_labels import synchronize
-    synchronize(db, keys, row, data)
+    from app.services.immunotherapy_box_labels import synchronize_all
+    synchronize_all(db, keys, row, data)
     return project(keys, row)
 
 

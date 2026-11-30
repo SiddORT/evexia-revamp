@@ -277,8 +277,8 @@ def approve(db, actor, identity, body, kind, *, decision="approve"):
                 outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
             db.flush()
             if kind == "immunotherapy":
-                from app.services.immunotherapy_box_labels import synchronize
-                synchronize(db, keys, row, snapshot)
+                from app.services.immunotherapy_box_labels import synchronize_all
+                synchronize_all(db, keys, row, snapshot)
             from app.services.order_notifications import emit
             emit(db, keys, kind, row, "order_confirmed" if decision == "approve" else "order_rejected",
                  f"decision:{row.version}")
@@ -286,8 +286,8 @@ def approve(db, actor, identity, body, kind, *, decision="approve"):
         def recover_labels(original, result):
             if kind == "immunotherapy":
                 row = service.find(db, identity)
-                from app.services.immunotherapy_box_labels import synchronize
-                synchronize(db, keys, row, service.unseal(keys, "orders", row.id, row.snapshot_ciphertext))
+                from app.services.immunotherapy_box_labels import synchronize_all
+                synchronize_all(db, keys, row, service.unseal(keys, "orders", row.id, row.snapshot_ciphertext))
             return result
         return service.idempotent(db, current, keys, body.idempotencyKey,
             {"operation": decision, "id": str(identity), "body": body.model_dump(mode="json", exclude_unset=True)}, write,

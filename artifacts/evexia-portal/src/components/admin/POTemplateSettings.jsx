@@ -51,7 +51,7 @@ const DOCUMENT_TYPES = {
   bottle: {
     ...bottleTemplatePreference, label: 'Bottle label', templates: BOTTLE_TEMPLATES,
     sample: makeSampleBottleLabelDocument, Renderer: LabelTemplateDocument, isLabel: true,
-    description: 'Four-vial bottle label sample based on the supplied reference. Batch, manufacture, expiry and order values are fictional examples, not calculated clinical data. Settings-only setup; no live order label printing or downloading.',
+    description: "Aller'gone three-vial reference with fictional allergens, summed extract volume, batch and order values. Manufacture and expiry remain blank. Approved orders retain this design as a background-prepared PDF; this browser preference does not start generation.",
   },
   instructions: sampleDocumentType('instructions', 'Instructions', INSTRUCTIONS_TEMPLATES, instructionsTemplatePreference,
     'Supplied double-dilution Instructions sample only. English/Hindi wording and bottle schedules are reproduced for layout review, not medically validated or extended to other regimens. No live order generation.'),
@@ -97,7 +97,7 @@ export default function POTemplateSettings() {
   const [docType, setDocType] = useState('po');
   return <section className="admin-panel admin-settings__section" aria-labelledby="templates-heading">
     <h2 id="templates-heading">Templates</h2>
-    <p>Choose PO invoice, PR receipt, Box labels, Bottle labels, Instructions, Abroad letter, Shipping address, Immunotherapy order invoice and MR invoice templates. All nine style defaults are saved independently in this browser only. PO and PR retain their existing previews and on-device PDFs. Labels, the four Immunotherapy documents and MR invoice are Settings samples only, not connected to live order actions, printing, payments or downloads.</p>
+    <p>Choose PO invoice, PR receipt, Box labels, Bottle labels, Instructions, Abroad letter, Shipping address, Immunotherapy order invoice and MR invoice templates. All nine style defaults are saved independently in this browser only. PO and PR retain their existing previews and on-device PDFs. These previews use sample values; choosing a browser default does not generate order documents. Approved Immunotherapy orders use independently retained label PDFs. The four other Immunotherapy documents and MR invoice remain Settings samples only.</p>
     <div className="admin-settings__field">
       <label htmlFor="document-type">Document type</label>
       <select id="document-type" className="admin-select" value={docType} onChange={(event) => setDocType(event.target.value)}>

@@ -34,6 +34,7 @@ def readiness(db: Session = Depends(get_db)):
         accepted = [[SCHEMA_REVISION]]
         if SCHEMA_REVISION == "0124_it_order_documents":
             accepted.append(["0125_document_staged_merge"])
+            accepted.append(["0126_it_bottle_labels"])
         if SCHEMA_REVISION == "0122_it_finished_inventory":
             accepted.append(["0123_finished_staged_merge"])
         if SCHEMA_REVISION == "0120_doctor_email_release":
@@ -84,6 +85,10 @@ def readiness(db: Session = Depends(get_db)):
         # Catalogue-only successor inherits every predecessor readiness probe.
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
+        if revisions == ["0126_it_bottle_labels"]:
+            from app.services.immunotherapy_box_labels import ready as labels_ready
+            labels_ready(db)
+            revisions = ["0125_document_staged_merge"]
         if revisions in (["0124_it_order_documents"], ["0125_document_staged_merge"]):
             from app.services.immunotherapy_box_labels import ready as box_ready
             box_ready(db)
