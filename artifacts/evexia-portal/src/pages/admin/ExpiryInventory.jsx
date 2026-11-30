@@ -80,6 +80,8 @@ function ExpiryWorkspace({ kind }) {
   const [notice, setNotice] = useState('');
   const [dispose, setDispose] = useState(null);
   const [cost, setCost] = useState(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpButtonRef = useRef(null);
   const pending = usePendingExpiry();
   const seq = useRef(0);
 
@@ -128,7 +130,8 @@ function ExpiryWorkspace({ kind }) {
     { key: 'cs', label: 'Cost at disposal', render: (r) => { const unit = r.costSnapshot?.unitCost ?? r.unitCost; const prov = r.costSnapshot?.provenance ?? r.costSnapshot?.costProvenance ?? r.costProvenance;
       return unit == null ? <span className="expiry-uncosted">Uncosted at disposal</span> : <><span className="inv-mono">{inr(unit)}</span><span className="stock-sub">{provenanceLabel(prov)}</span>{r.expiredValue != null && <span className="stock-sub">Loss {inr(r.expiredValue)}</span>}</>; } },
   ];
-  const columns = view === 'history' ? historyCols : [...baseCols, actionCol];
+  const serialCols = isDisposal ? [{ key: 'serial', label: 'Sr. No.', render: (_row, index) => index + 1 }] : [];
+  const columns = [...serialCols, ...(view === 'history' ? historyCols : [...baseCols, actionCol])];
   const rowKey = (r) => r.id || `${r.sourceKind}-${r.batchId}-${r.locationId || 'none'}`;
   const todayRows = view === 'soon' && group === 'all' ? items.filter((r) => r.status === 'today') : [];
   const laterRows = view === 'soon' && group === 'all' ? items.filter((r) => r.status !== 'today') : [];
@@ -151,6 +154,13 @@ function ExpiryWorkspace({ kind }) {
     {isDisposal && <Link href={`${BASE}/finished-floor`} className="admin-button admin-button--secondary">Finished Floor</Link>}
   </>;
   const resetFilters = <MasterFilterReset disabled={!hasFilters} onClick={() => { setSearch(''); setQuery(''); setGroup('all'); setProductType(view === 'soon' ? 'allergens' : 'all'); setOffset(0); }} testId="button-reset-expiry-filters" />;
+  const guidance = <ul>
+    <li><strong>Cost unavailable</strong> means no purchase or manufacturing cost per unit was captured for the batch. {isDisposal ? 'Its value is excluded from totals and counted as uncosted. Costs cannot be entered on this screen; saved disposal cost snapshots remain unchanged.' : 'Its value is excluded from totals and counted as uncosted until an administrator records a cost.'}</li>
+    <li>The catalogue selling price is never substituted for a missing cost.</li>
+    <li>Batches with an <strong>unknown expiry</strong> are excluded from usable stock until corrected.</li>
+    <li>Batches expiring <strong>today</strong> are already unusable and can be disposed.</li>
+    {isDisposal && <><li>Near-expiry allergens remain usable until an explicit reviewed flush.</li><li>Finished bottles must be pushed here from Finished Floor before physical disposal.</li></>}
+  </ul>;
   return <AdminLayout title={title}><div className={`stock-page expiry-page${isDisposal ? ' disposal-page' : ''}`}>
     <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Expiry</p><h1>{title}</h1>
       <p className="admin-page-head__description">{kind === 'expiring' ? 'The existing 15-day view and daily email are unchanged. The optional six-calendar-month window is a warning, not quarantine.' : 'Review pending stock and saved disposal history for allergen batches and finished IT bottles.'}</p></div>
@@ -190,13 +200,9 @@ function ExpiryWorkspace({ kind }) {
         {isDisposal ? <div className="disposal-toolbar-actions">{navigation}{resetFilters}</div> : resetFilters}
       </div></div>
 
-      <details className="expiry-rules"><summary><ShieldCheck size={15} aria-hidden="true" /> How costs and expiry are treated</summary><ul>
-        <li><strong>Cost unavailable</strong> means no purchase or manufacturing cost per unit was captured for the batch. {isDisposal ? 'Its value is excluded from totals and counted as uncosted. Costs cannot be entered on this screen; saved disposal cost snapshots remain unchanged.' : 'Its value is excluded from totals and counted as uncosted until an administrator records a cost.'}</li>
-        <li>The catalogue selling price is never substituted for a missing cost.</li>
-        <li>Batches with an <strong>unknown expiry</strong> are excluded from usable stock until corrected.</li>
-        <li>Batches expiring <strong>today</strong> are already unusable and can be disposed.</li>
-        {isDisposal && <><li>Near-expiry allergens remain usable until an explicit reviewed flush.</li><li>Finished bottles must be pushed here from Finished Floor before physical disposal.</li></>}
-      </ul></details>
+      {isDisposal ? <div className="disposal-help">
+        <button type="button" ref={helpButtonRef} className="admin-button admin-button--secondary" aria-haspopup="dialog" onClick={() => setHelpOpen(true)} data-testid="button-disposal-help"><ShieldCheck size={15} aria-hidden="true" /> How costs and expiry are treated</button>
+      </div> : <details className="expiry-rules"><summary><ShieldCheck size={15} aria-hidden="true" /> How costs and expiry are treated</summary>{guidance}</details>}
 
       {loadError && <div className="admin-feedback admin-feedback--error inv-banner" role="alert"><p>{loadError}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => load()} data-testid="button-retry-expiry">Retry</button></div>}
       {loading ? <div className="expiry-skeleton" role="status" aria-live="polite"><span className="sr-only">Loading expiry records</span>{Array.from({ length: 6 }, (_, i) => <div key={i} />)}</div>
@@ -213,6 +219,10 @@ function ExpiryWorkspace({ kind }) {
           <button type="button" className="admin-button admin-button--secondary" disabled={loading || offset + EXPIRY_LIMIT >= filtered} onClick={() => setOffset(offset + EXPIRY_LIMIT)} aria-label="Next page" data-testid="button-expiry-next"><ChevronRight size={15} /></button></div>
       </div>}
     </section>
+    {isDisposal && helpOpen && <Dialog eyebrow="Inventory / Disposal" title="How costs and expiry are treated" className="disposal-help-dialog" returnFocusRef={helpButtonRef} onClose={() => setHelpOpen(false)}
+      footer={<button type="button" className="admin-button admin-button--secondary" onClick={() => setHelpOpen(false)}>Close</button>}>
+      {guidance}
+    </Dialog>}
     {dispose && (dispose.sourceKind === 'finished' ? <FinishedDisposalAction row={dispose} operation="flush" blocked={pending.blocked} onClose={() => setDispose(null)} onDone={() => done('Physical disposal recorded in the shared history.')} onUncertain={() => { setDispose(null); pending.read(); }} />
       : <DisposeDialog row={dispose} date={date} blocked={pending.blocked} onClose={() => setDispose(null)} onDone={() => done('Disposal recorded. It now appears in Disposal history.')} onUncertain={() => { setDispose(null); pending.read(); }} />)}
     {!isDisposal && cost && <CostDialog row={cost} blocked={pending.blocked} onClose={() => setCost(null)} onDone={() => done('Cost recorded for this batch.')} onUncertain={() => { setCost(null); pending.read(); }} />}

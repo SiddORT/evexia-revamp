@@ -1,6 +1,6 @@
 .expiry-page { --expiry-alarm: 8 62% 44%; --expiry-amber: 36 78% 40%; }
-/* These schemas have no serial column. Keep their widths/alignment independent
-   of Stock Status and contain wide tables in DataTable's labelled region. */
+/* Keep schemas independent of Stock Status and contain wide tables in
+   DataTable's labelled region. Disposal has its own nine-column mappings below. */
 .expiry-page :is(.expiry-group, .expiry-table, .expiry-table .admin-table-scroll) { min-width: 0; max-width: 100%; }
 .expiry-page .expiry-table .admin-table { table-layout: fixed; }
 .expiry-page .expiry-table .admin-table :is(th, td) { padding: 10px; line-height: 1.4; text-align: left; white-space: normal; overflow-wrap: anywhere; }
@@ -9,27 +9,17 @@
 .expiry-page .expiry-table .expiry-tag { max-width: 100%; box-sizing: border-box; }
 /* Product, Batch, Location, Expiry/status, Quantity, Unit cost, Value, Actions. */
 .expiry-page .expiry-table--batches .admin-table { min-width: 1280px; }
-.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(1) { width: 24%; }
-.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(2) { width: 10%; }
-.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(3) { width: 11%; }
-.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(4) { width: 15%; }
-.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(5) { width: 10%; text-align: right; }
-.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(6) { width: 11%; text-align: right; }
-.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(7) { width: 9%; text-align: right; }
-.expiry-page .expiry-table--batches .admin-table :is(th, td):nth-child(8) { width: 10%; text-align: center; }
+.expiry-page:not(.disposal-page) .expiry-table--batches .admin-table :is(th, td):nth-child(1) { width: 24%; }
+.expiry-page:not(.disposal-page) .expiry-table--batches .admin-table :is(th, td):nth-child(2) { width: 10%; }
+.expiry-page:not(.disposal-page) .expiry-table--batches .admin-table :is(th, td):nth-child(3) { width: 11%; }
+.expiry-page:not(.disposal-page) .expiry-table--batches .admin-table :is(th, td):nth-child(4) { width: 15%; }
+.expiry-page:not(.disposal-page) .expiry-table--batches .admin-table :is(th, td):nth-child(5) { width: 10%; text-align: right; }
+.expiry-page:not(.disposal-page) .expiry-table--batches .admin-table :is(th, td):nth-child(6) { width: 11%; text-align: right; }
+.expiry-page:not(.disposal-page) .expiry-table--batches .admin-table :is(th, td):nth-child(7) { width: 9%; text-align: right; }
+.expiry-page:not(.disposal-page) .expiry-table--batches .admin-table :is(th, td):nth-child(8) { width: 10%; text-align: center; }
 .expiry-page .expiry-table--batches .stock-row-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-width: 0; }
 .expiry-page .expiry-table--batches .stock-row-actions .admin-button { min-width: 0; max-width: 100%; height: auto; min-height: 34px; padding: 7px 9px; white-space: normal; overflow-wrap: anywhere; }
 .expiry-page .expiry-table--batches .stock-row-actions .admin-button > svg { flex: none; }
-/* Disposed/actor, Product, Batch, Location, Expiry, Quantity, Reason, Cost. */
-.expiry-page .expiry-table--history .admin-table { min-width: 1440px; }
-.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(1) { width: 15%; }
-.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(2) { width: 20%; }
-.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(3) { width: 9%; }
-.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(4) { width: 10%; }
-.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(5) { width: 13%; }
-.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(6) { width: 9%; text-align: right; }
-.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(7) { width: 14%; }
-.expiry-page .expiry-table--history .admin-table :is(th, td):nth-child(8) { width: 10%; text-align: right; }
 .expiry-ledger { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 1px; margin: 0 0 16px; border: 1px solid var(--admin-border, rgba(60, 70, 80, .16)); border-radius: 10px; overflow: hidden; background: var(--admin-border, rgba(60, 70, 80, .16)); }
 .expiry-ledger__cell { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; background: var(--admin-surface, #fbfaf7); min-width: 0; }
 .expiry-ledger__cell span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .72; }
@@ -86,7 +76,7 @@
 .disposal-page .expiry-tabs { flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 4px 12px 0; }
 .disposal-page .expiry-tab { min-width: 0; max-width: 100%; padding: 10px; font-size: 13px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .disposal-page .expiry-tab:focus-visible,
-.disposal-page .expiry-rules summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; border-radius: 4px; }
+.disposal-page .disposal-help .admin-button:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; border-radius: 4px; }
 .disposal-page .stock-toolbar { padding: 12px; gap: 12px; }
 .disposal-page .stock-search-group { flex: 1 1 540px; max-width: none; gap: 10px; }
 .disposal-page .stock-search { flex: 1 1 220px; }
@@ -96,13 +86,33 @@
 .disposal-page .disposal-toolbar-actions .master-filter-actions { flex: 0 1 auto; margin-left: 0; }
 .disposal-page .stock-toolbar .admin-button { min-width: 0; max-width: 100%; height: auto; min-height: 40px; padding: 9px 12px; white-space: normal; overflow-wrap: anywhere; }
 .disposal-page .stock-toolbar .admin-button > svg { flex: none; }
-.disposal-page .expiry-rules { margin: 0; padding: 0 12px 12px; font-size: 12px; overflow-wrap: anywhere; }
-.disposal-page .expiry-rules summary { max-width: 100%; }
-.disposal-page .expiry-rules summary > svg { flex: none; }
-.disposal-page .expiry-rules ul { line-height: 1.5; }
-.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(1) { width: 22%; }
-.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(4) { width: 13%; }
-.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(8) { width: 14%; }
+.disposal-page .disposal-help { padding: 0 12px 12px; min-width: 0; }
+.disposal-page .disposal-help .admin-button { max-width: 100%; min-width: 0; height: auto; padding: 8px 10px; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.disposal-page .disposal-help .admin-button > svg { flex: none; }
+.disposal-page .disposal-help-dialog { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.disposal-page .disposal-help-dialog ul { margin: 18px 0 0; padding-left: 20px; display: grid; gap: 10px; font-size: 13px; line-height: 1.6; }
+/* Sr. No., Product, Batch, Location, Expiry/status, Quantity, Unit cost, Value, Actions. */
+.disposal-page .expiry-table--batches .admin-table { min-width: 1400px; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(1) { width: 4%; text-align: center; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(2) { width: 21%; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(3) { width: 9%; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(4) { width: 9%; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(5) { width: 13%; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(6) { width: 10%; text-align: right; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(7) { width: 11%; text-align: right; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(8) { width: 9%; text-align: right; }
+.disposal-page .expiry-table--batches .admin-table :is(th, td):nth-child(9) { width: 14%; text-align: center; }
+/* Sr. No., Disposed/actor, Product, Batch, Location, Expiry, Quantity, Reason, Cost. */
+.disposal-page .expiry-table--history .admin-table { min-width: 1500px; }
+.disposal-page .expiry-table--history .admin-table :is(th, td):nth-child(1) { width: 4%; text-align: center; }
+.disposal-page .expiry-table--history .admin-table :is(th, td):nth-child(2) { width: 14%; }
+.disposal-page .expiry-table--history .admin-table :is(th, td):nth-child(3) { width: 19%; }
+.disposal-page .expiry-table--history .admin-table :is(th, td):nth-child(4) { width: 8%; }
+.disposal-page .expiry-table--history .admin-table :is(th, td):nth-child(5) { width: 9%; }
+.disposal-page .expiry-table--history .admin-table :is(th, td):nth-child(6) { width: 12%; }
+.disposal-page .expiry-table--history .admin-table :is(th, td):nth-child(7) { width: 9%; text-align: right; }
+.disposal-page .expiry-table--history .admin-table :is(th, td):nth-child(8) { width: 14%; }
+.disposal-page .expiry-table--history .admin-table :is(th, td):nth-child(9) { width: 11%; text-align: right; }
 .disposal-page .expiry-pager { flex-wrap: wrap; margin: 0; padding: 12px; border-top: 1px solid var(--admin-border); }
 .disposal-page .expiry-pager > span { min-width: 0; overflow-wrap: anywhere; }
 .disposal-page .expiry-pager > div { flex-wrap: wrap; margin-left: auto; }
