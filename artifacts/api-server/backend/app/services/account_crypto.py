@@ -212,8 +212,15 @@ def ready(db):
         ["0118_patient_doctor_mapping"],
         ["0119_patient_mapping_merge"],
         ["0120_doctor_email_release"], ["0121_doctor_release_merge"],
+        # Finished-bottle inventory does not alter account ciphertext or anchors.
+        ["0122_it_finished_inventory"], ["0123_finished_staged_merge"],
     ):
         raise AccountCryptoError()
+    # Check the added capability, then retain every predecessor account probe.
+    if revisions in (["0122_it_finished_inventory"], ["0123_finished_staged_merge"]):
+        from app.services.finished_inventory import ready as finished_ready
+        finished_ready(db)
+        revisions = ["0121_doctor_release_merge"] if revisions == ["0123_finished_staged_merge"] else ["0120_doctor_email_release"]
     # Reviewed release evidence has an independent AAD and inherits all account
     # and directory predecessor probes; no future schema is inferred safe.
     if revisions in (["0120_doctor_email_release"], ["0121_doctor_release_merge"]):
