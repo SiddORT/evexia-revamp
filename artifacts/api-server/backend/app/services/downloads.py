@@ -29,6 +29,7 @@ MODULES = {
     "stock_status": "Stock Status", "purchase_received": "Purchase Received",
     "purchase_order": "Purchase Orders",
     "po_invoice": "Purchase Orders", "pr_receipt": "Purchase Received",
+    "documents": "Documents",
     "sessions": "Sessions", "activity": "Activity Logs", "private_attachment": "Private Files",
 }
 # Metadata combinations represent actual supported actions, not arbitrary extensions.
@@ -52,6 +53,7 @@ BROWSER = {
     "purchase_received": {"export": {"CSV"}},
     "purchase_order": {"export": {"CSV"}},
     "po_invoice": {"invoice": {"PDF"}},
+    "documents": {"guide": {"PDF"}},
     "pr_receipt": {"searchable": {"PDF"}, "image": {"PDF"}},
     "sessions": {"export": {"CSV"}}, "activity": {"export": {"CSV"}},
 }
@@ -74,6 +76,8 @@ SERVER["pricing_rules"] = {"export": {"CSV"}, "template": {"CSV", "XLSX"}}
 
 
 def label(source, kind):
+    if source == "documents":
+        return "Dashboard Calculations guide"
     if source == "po_invoice":
         return "PO invoice template" if kind == "template" else "PO invoice"
     if source == "pr_receipt":
@@ -96,7 +100,7 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
     except AuthError:
         db.rollback()
         raise HTTPException(401, "Authentication required") from None
-    if source in ("shipments", "in_house_stock", "pricing_rules"):
+    if source in ("shipments", "in_house_stock", "pricing_rules", "documents"):
         from app.services.capability_policy import is_super_admin
         if not is_super_admin(verified):
             db.rollback()

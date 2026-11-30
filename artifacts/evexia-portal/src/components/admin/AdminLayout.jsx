@@ -350,6 +350,9 @@ export default function AdminLayout({ title, children }) {
                     </span> : <span className="admin-profile__metadata">Authenticated Super Admin</span>}
                   </DropdownMenu.Label>
                   <DropdownMenu.Separator className="admin-dropdown__separator" />
+                  {isSuperAdminIdentity(user) && <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/documents')} data-testid="link-admin-documents">
+                    <ScrollText size={15} aria-hidden="true" /> Documents
+                  </DropdownMenu.Item>}
                   {!staff && <>
                   <DropdownMenu.Item className="admin-dropdown__item" onSelect={() => go('/admin/settings')} data-testid="link-admin-settings">
                     <Settings size={15} aria-hidden="true" /> Settings

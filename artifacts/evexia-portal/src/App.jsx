@@ -71,6 +71,7 @@ const StaffManagement = lazyRoute(() => import('./pages/admin/StaffManagement.js
 const StaffAccessDirectory = lazyRoute(() => import('./pages/admin/StaffAccessDirectory.jsx'));
 const RolesPermissions = lazyRoute(() => import('./pages/admin/RolesPermissions.jsx'));
 const AdminSettings = lazyRoute(() => import('./pages/admin/AdminSettings.jsx'));
+const Documents = lazyRoute(() => import('./pages/admin/Documents.jsx'));
 const PurchaseOrders = lazyRoute(() => import('./pages/admin/PurchaseOrders.jsx'));
 const PurchaseOrderFormPage = lazyRoute(() => import('./pages/admin/PurchaseOrderFormPage.jsx'));
 const PurchaseOrderDetail = lazyRoute(() => import('./components/admin/PurchaseOrderDetail.jsx'));
@@ -101,6 +102,7 @@ function App() {
       <Route path="/admin" component={Dashboard} />
       <Route path="/admin/mr-outstanding" component={MROutstanding} />
       <Route path="/admin/settings" component={AdminSettings} />
+      <Route path="/admin/documents" component={Documents} />
       <Route path="/admin/activity-logs" component={ActivityLogs} />
       <Route path="/admin/download-logs" component={DownloadLogs} />
       <Route path="/admin/email-logs" component={EmailLogs} />

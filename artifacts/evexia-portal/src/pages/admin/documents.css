@@ -1,0 +1,40 @@
+.admin-docs__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; max-width: 980px; min-width: 0; }
+.admin-docs__doc { padding: clamp(18px, 2.6vw, 32px); }
+.admin-docs__head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.admin-docs__badge { width: 44px; height: 44px; display: grid; place-items: center; flex: none; border-radius: 10px; background: var(--orange-soft); color: var(--accent); }
+.admin-shell[data-admin-theme="modern"] .admin-docs__badge { background: var(--admin-info-soft); color: var(--admin-success); }
+.admin-docs__titles { flex: 1 1 220px; min-width: 0; }
+.admin-docs__titles h2 { margin: 0; color: var(--ink); font-family: var(--font-display); font-weight: 500; font-size: clamp(22px, 2.4vw, 28px); letter-spacing: -.03em; line-height: 1.2; overflow-wrap: anywhere; }
+.admin-docs__index { color: var(--accent); }
+.admin-docs__rev { margin: 4px 0 0; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.admin-docs__feedback { margin: 16px 0 0; }
+.admin-docs__feedback--ok { background: var(--admin-badge-success-bg); border-color: var(--admin-success); }
+.admin-docs__error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.admin-docs__spin { animation: admin-docs-spin 900ms linear infinite; }
+@keyframes admin-docs-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .admin-docs__spin { animation: none; } }
+.admin-docs__intro { margin: 20px 0 0; color: var(--ink); font-size: 14px; line-height: 1.65; max-width: 72ch; }
+.admin-docs__toc { margin: 22px 0 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--admin-state-link); }
+.admin-docs__toc-label { margin: 0 0 8px; color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.admin-docs__toc ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 2px 14px; }
+.admin-docs__toc a { display: flex; gap: 9px; padding: 6px 8px; border-radius: 7px; color: var(--ink); font-size: 12px; font-weight: 600; text-decoration: none; line-height: 1.4; }
+.admin-docs__toc a span { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.admin-docs__toc a:hover { background: var(--admin-state-hover); }
+.admin-docs__toc a:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.admin-docs__section { padding-top: 26px; scroll-margin-top: 16px; }
+.admin-docs__section h3 { display: flex; gap: 10px; align-items: baseline; margin: 0 0 10px; color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.35; }
+.admin-docs__section h3:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 4px; }
+.admin-docs__num { color: var(--accent); font-size: 12px; font-variant-numeric: tabular-nums; }
+.admin-docs__section p { margin: 0 0 10px; color: var(--ink-soft); font-size: 13px; line-height: 1.65; max-width: 72ch; }
+.admin-docs__items { margin: 6px 0 12px; display: grid; gap: 8px; }
+.admin-docs__items div { padding: 10px 14px; border-left: 3px solid var(--admin-border); background: var(--admin-state-row); border-radius: 0 8px 8px 0; }
+.admin-docs__items dt { color: var(--ink); font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+.admin-docs__items dd { margin: 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.6; }
+.admin-docs__table-scroll { position: relative; max-width: 100%; overflow-x: auto; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 9px; }
+.admin-docs__table { width: 100%; min-width: 560px; border-collapse: collapse; text-align: left; }
+.admin-docs__table thead th { padding: 10px 12px; background: var(--admin-table-head); color: var(--muted); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; font-weight: 700; }
+.admin-docs__table td, .admin-docs__table tbody th { padding: 10px 12px; border-top: 1px solid var(--line); color: var(--ink); font-size: 12px; line-height: 1.5; vertical-align: top; }
+.admin-docs__table tbody th { font-weight: 700; }
+.admin-docs__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.admin-docs__body, .admin-docs__doc { min-width: 0; overflow-wrap: anywhere; }
+.admin-docs__table { min-width: 840px; }
