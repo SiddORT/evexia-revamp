@@ -91,7 +91,13 @@ function Editor({ order, mode, draft }) {
   // Only server-loaded saved associations or successful verified uploads count.
   // A filename, local metadata, pending upload or transfer claim is not evidence.
   const verifiedFiles = useRef(new Map((order?.attachments || draft?.payload.values.attachments || []).map((f) => [f.id, order?.patientId || draft?.payload.values.patientId])));
-  const [v, setV] = useState(initial.current);
+  const [v, setV] = useState(() => {
+    // Old local drafts may still carry the removed standards-reset choice.
+    // Only editor values are sanitized; an attempted mutation stays immutable.
+    const { refreshQuote, ...values } = initial.current;
+    initial.current = values;
+    return values;
+  });
   const [errors, setErrors] = useState({});
   const [groupMsg, setGroupMsg] = useState({});
   const [allergenEntries, setAllergenEntries] = useState(draft?.payload.allergenEntries || {});
@@ -320,7 +326,8 @@ function Editor({ order, mode, draft }) {
     if (uploads.some((u) => ['queued', 'uploading'].includes(u.state))) { setErrors({ attachments: 'Wait for uploads to finish. Only verified prescriptions count.' }); requestAnimationFrame(() => summaryRef.current?.focus()); return; }
     // An unconfirmed submission must retain its exact payload/key, not be
     // revalidated or changed into a different mutation during a safe retry.
-    const submission = decision ? { ...v, status: decision === 'approve' ? 'In process' : 'Rejected', decision } : v;
+    const submission = { ...v, refreshQuote: false,
+      ...(decision ? { status: decision === 'approve' ? 'In process' : 'Rejected', decision } : {}) };
     if (!mutation.current) {
       const problems = orderErrors(submission, v.attachments.some((f) => verifiedFiles.current.get(f.id) === v.patientId), { mr: mrPortal, previous: saveBase.current });
       if (Object.keys(problems).length) { setErrors(problems); requestAnimationFrame(() => summaryRef.current?.focus()); return; }
@@ -460,10 +467,6 @@ function Editor({ order, mode, draft }) {
     {!compactAdminEdit && <dl className="imm-facts"><div><dt>Order Batch No</dt><dd>{orderBatchLabel(order)}</dd></div></dl>}
     {['configured_material_ml_v1', 'category_count_total_mrp_v1', 'configured_combination_mrp_v1'].includes(order?.pricingPolicy) && <>
       {!compactAdminEdit && <MaterialPricingEvidence order={order} mr={mrPortal} />}
-      {!readOnly && <label className={`imm-hint${compactAdminEdit ? ' imm-edit-quote' : ''}`}><input type="checkbox" checked={Boolean(v.refreshQuote)} disabled={Boolean(pending) || uncertain}
-        onChange={(event) => setV((current) => ({ ...current, refreshQuote: event.target.checked }))} />
-        {' '}Replace this order’s MRP and quantities with current standards on save. Review every replacement in financial confirmation before saving; cancel to retain your entries. Original saved evidence remains preserved.
-      </label>}
     </>}
     {uncertain && <section className="imm-boundary imm-recovery" role="alert" tabIndex={-1} ref={summaryRef} aria-labelledby="imm-recovery-title">
       <h2 id="imm-recovery-title">Save outcome is unconfirmed</h2>

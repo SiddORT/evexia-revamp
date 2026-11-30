@@ -3,6 +3,7 @@
 export default function ImmunotherapyFinancialReview({ review, ineligible }) {
   return <div className="financial-review">
     <section aria-label="Effective order values"><h3>Order values to save</h3>
+      <p className="financial-review__notice" role="note">{review.saveWarning}</p>
       <p>Total MRP: {review.orderAmount}. These quantities will be consumed only on approval.</p>
       {review.effectiveGroups?.map((g, index) => <div key={index}>
         <strong>SUB {index + 1}: ₹{g.amount}</strong>
@@ -39,7 +40,8 @@ export default function ImmunotherapyFinancialReview({ review, ineligible }) {
       <h3>Approval & payment evidence</h3>
       <p>{review.refreshQuote
         ? 'Confirming saves this refreshed quote for explicit Admin review.'
-        : 'Placement awaits explicit Admin approval.'} Stock is consumed only on approval.</p>
+        : review.savingExisting ? 'Saving changes does not approve this order.'
+          : 'Placement awaits explicit Admin approval.'} Stock is consumed only on approval.</p>
     </section>
   </div>;
 }

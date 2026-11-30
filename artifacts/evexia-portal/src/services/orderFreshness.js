@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getSession, purchaseOrderRequest, reportingIdentityGuard } from '../auth/adminSession.js';
+import { normalizeQuantity } from './quantities.js';
 
 const EVENT = 'evexia:saved-order-change';
 const CHANNEL = 'evexia-order-refresh';
@@ -9,6 +10,28 @@ let confirmEligibility = null;
 // decision that could hide a successful placement. Confirmed payloads remain
 // memory-only and are released with their editor/request body; never persisted.
 const attempted = new WeakMap();
+const IMM_SAVE_WARNING = 'The entered MRP and Extract/Dilution quantities will be saved and may differ from current standards. Review the values below before continuing. Saving does not consume stock; stock is consumed only on explicit approval.';
+
+// No-quote saves retain existing values, including historical pricing bases.
+// This is display-only; it must never fill defaults or modify the frozen request.
+function retainedImmunotherapyValues(body) {
+  const amount = (value) => value == null || value === '' ? 'Not recorded' : `₹${value}`;
+  if (body.pricingBasis !== 'suborder_mrp_v1') {
+    return body.groups.map((group, index) => [
+      `Saved group ${index + 1}${body.pricingBasis === 'allergen_rates' ? '' : ` — MRP: ${amount(group.mrp)}`}`,
+      ...group.items.map((item) => `Allergen ${item.allergenId}${body.pricingBasis === 'allergen_rates' ? ` — rate: ${amount(item.rate)}` : ''}`),
+    ].join('\n')).join('\n\n') + '\n\nHistorical Extract/Dilution quantities remain unchanged; this save does not submit replacement quantities.';
+  }
+  const quantity = (value) => {
+    if (value == null || value === '') return 'Not recorded';
+    const [whole, fraction] = value.split('.');
+    return `${normalizeQuantity((whole.replace(/^0+/, '') || '0') + (fraction == null ? '' : `.${fraction}`), { maximum: '999999.999999' })} ml`;
+  };
+  return body.groups.map((group, index) => [
+    `SUB ${index + 1} — MRP: ${amount(group.mrp)}`,
+    ...group.items.map((item) => `Allergen ${item.allergenId}: Extract ${quantity(item.extract)}; Dilution ${quantity(item.dilution)}.`),
+  ].join('\n')).join('\n\n');
+}
 
 export function registerEligibilityConfirmation(confirm) {
   confirmEligibility = confirm;
@@ -34,6 +57,8 @@ async function beforePlacement(path, options, resource) {
   const serialized = JSON.stringify(body);
   const frozen = JSON.parse(serialized);
   const match = /^\/([0-9a-f-]{36})\/(edit|resubmit)$/i.exec(path);
+  const immunotherapySave = resource === 'immunotherapy-orders' && match?.[2] !== 'resubmit';
+  const saveAction = match ? 'Confirm & save changes' : 'Confirm & place order';
   const preview = await purchaseOrderRequest('/eligibility', {
     body: { orderId: match?.[1] || null, resubmit: match?.[2] === 'resubmit', values: frozen },
     signal: options.signal,
@@ -63,10 +88,14 @@ async function beforePlacement(path, options, resource) {
     const warnings = preview.stockAdvice.filter((advice) => advice.state !== 'healthy');
     const accepted = await confirmEligibility('Review the saved financial facts before confirming. Your draft remains available if you return to the order.', {
       title: 'Immunotherapy financial confirmation',
-      actionLabel: body.refreshQuote ? 'Confirm refreshed quote' : 'Confirm & place order',
+      actionLabel: body.refreshQuote ? 'Confirm refreshed quote' : saveAction,
       cancelLabel: 'Return to order', destructive: false,
       actionDisabled: !preview.eligible,
       financialReview: {
+        saveWarning: body.refreshQuote
+          ? 'Review the replacement MRP and Extract/Dilution quantities below before saving this refreshed quote. Stock is consumed only on explicit approval.'
+          : IMM_SAVE_WARNING,
+        savingExisting: Boolean(match),
         orderDate: preview.priceQuote.orderDate ?? 'Unavailable',
         totalSuborderMrps,
         doctorPending: amount(preview.doctorPendingBalance),
@@ -91,13 +120,20 @@ async function beforePlacement(path, options, resource) {
       },
     });
     if (!preview.eligible) throw eligibilityError(preview.reasons.map((reason) => reason.message).join(' '), preview.reasons[0]?.code);
-    if (!accepted) throw eligibilityError('Placement cancelled. Your order details and verified uploads remain available.');
+    if (!accepted) throw eligibilityError('Save cancelled. Your order details and verified uploads remain available.');
     frozen.quoteToken = preview.quoteToken;
   } else if (!preview.eligible) {
     throw eligibilityError(preview.reasons.map((reason) => reason.message).join(' '), preview.reasons[0]?.code || 'mr_eligibility_unavailable');
   }
   const warnings = preview.stockAdvice.filter((advice) => advice.state !== 'healthy');
-  if (warnings.length && !preview.priceQuote) {
+  if (immunotherapySave && !preview.priceQuote && !preview.replay) {
+    if (!confirmEligibility) throw eligibilityError('Save confirmation is unavailable. Keep this draft open and retry.');
+    const accepted = await confirmEligibility(
+      `${IMM_SAVE_WARNING}\n\n${retainedImmunotherapyValues(frozen)}${warnings.length ? `\n\nStock advice (advisory only):\n${warnings.map((advice) => `${advice.name}: ${advice.message}`).join('\n')}` : ''}`,
+      { title: 'Review Immunotherapy values before saving', actionLabel: saveAction, cancelLabel: 'Return to order', destructive: false, preserveLines: true },
+    );
+    if (!accepted) throw eligibilityError('Save cancelled. Your order details and verified uploads remain available.');
+  } else if (warnings.length && !preview.priceQuote) {
     if (!confirmEligibility) throw eligibilityError('Stock advice is available, but confirmation is not ready. Keep this draft open and retry.');
     const accepted = await confirmEligibility(
       `${warnings.map((advice) => `${advice.name}: ${advice.message}`).join('\n\n')}\n\nThese are advisory warnings, not placement restrictions. Continue placing this unchanged order?`,
