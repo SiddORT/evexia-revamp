@@ -76,6 +76,10 @@
 .recovery-card .submit-button { min-height: 52px; height: auto; padding: 14px 12px; font-size: 0.9rem; width: 100%; }
 .recovery-card { min-width: 0; overflow-wrap: anywhere; }
 .recovery-hint { margin: -8px 0 0; color: var(--ink-soft); font-size: 0.84rem; line-height: 1.55; }
+.recovery-invitation-email { min-width: 0; font-size: 0.95rem; line-height: 1.5; }
+.recovery-invitation-email__label { display: block; margin-bottom: 6px; font-size: 0.84rem; font-weight: 600; }
+.recovery-invitation-email p { margin: 0; white-space: normal; overflow-wrap: anywhere; word-break: normal; }
+.recovery-invitation-email__status { color: var(--admin-muted, var(--ink-soft)); font-size: 0.84rem; }
 .recovery-note { margin: 18px 0 0; color: var(--ink-soft); font-size: 0.84rem; line-height: 1.55; }
 .recovery-alert, .recovery-success { margin: 18px 0 0; padding: 13px 14px; border-radius: 8px; border: 1px solid; border-left-width: 4px; font-size: 0.9rem; line-height: 1.55; overflow-wrap: anywhere; }
 .recovery-alert { background: var(--red-soft); border-color: var(--accent-deep); color: #6e2418; }

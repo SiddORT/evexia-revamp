@@ -13,6 +13,7 @@ from app.services import auth as service
 from app.services.auth import Identity
 from app.services import password_recovery, recovery_mail, email_delivery, template_test_mail
 from app.schemas.auth import RecoveryRequest, RecoveryResponse, ResetPasswordRequest, ResetPasswordResponse
+from app.schemas.auth import DoctorInvitationContextRequest, DoctorInvitationContextResponse
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -89,6 +90,23 @@ def set_invited_password(body: ResetPasswordRequest, request: Request, response:
         raise HTTPException(400, "This invitation link is invalid, expired or already used. Ask your administrator for a new invitation.") from None
     clear_refresh_cookie(response, settings)
     return {"message": "Password set. Sign in with your new password.", "identity_kind": kind}
+
+
+@router.post("/doctor-invitation-context", response_model=DoctorInvitationContextResponse,
+             dependencies=[Depends(require_cookie_origin)], operation_id="getDoctorInvitationContext")
+def doctor_invitation_context(body: DoctorInvitationContextRequest, request: Request,
+                              response: Response, db: Session = Depends(get_db),
+                              settings: Settings = Depends(get_settings)):
+    response.headers["Cache-Control"] = "no-store"
+    ip = request.client.host if request.client else "unknown"
+    if not password_recovery.rate_limit(db, settings, "invitation-context-ip", [ip], 30):
+        raise HTTPException(429, "Too many attempts. Try again later.")
+    try:
+        email = password_recovery.doctor_invitation_context(db, settings, body.token)
+    except service.AuthError:
+        db.rollback()
+        raise HTTPException(400, "This invitation link is invalid, expired or already used. Ask your administrator for a new invitation.") from None
+    return {"email": email}
 
 
 def set_refresh_cookie(response: Response, token: str, settings: Settings,

@@ -26,7 +26,7 @@ async function send(path, body) {
     const message = ['reset-password', 'set-password'].includes(path) && response.status === 400
       && (data?.error?.message ?? data?.detail) === 'Choose a password different from your current password.'
       ? 'Choose a password different from your current password.'
-      : path === 'set-password' && response.status === 400
+      : ['set-password', 'doctor-invitation-context'].includes(path) && response.status === 400
       ? 'This invitation link is invalid, expired or already used. Ask your administrator for a new invitation.'
       : response.status === 429 ? 'Too many attempts. Try again later.'
       : response.status === 503 ? 'Password recovery is temporarily unavailable. Try again later or contact your administrator.'
@@ -34,6 +34,12 @@ async function send(path, body) {
         : path === 'reset-password' ? 'This recovery link is invalid, expired or already used. Request a new link.'
           : 'Unable to request password recovery. Please try again.';
     throw new Error(message);
+  }
+  if (path === 'doctor-invitation-context') {
+    if (!data || typeof data.email !== 'string' || !data.email.trim() || data.email.length > 320) {
+      throw new Error('Invitation email is unavailable. Try opening your invitation again.');
+    }
+    return data;
   }
   if (!data || typeof data.message !== 'string'
       || (['reset-password', 'set-password'].includes(path) && !['admin', 'mr', 'doctor'].includes(data.identity_kind))) {
@@ -48,3 +54,5 @@ export const resetPassword = (token, newPassword) =>
   send('reset-password', { token, new_password: newPassword });
 export const setInvitedPassword = (token, newPassword) =>
   send('set-password', { token, new_password: newPassword });
+export const getDoctorInvitationContext = token =>
+  send('doctor-invitation-context', { token });

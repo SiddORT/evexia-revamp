@@ -28826,6 +28826,23 @@
         "title": "ReserveSnapshot",
         "type": "object"
       },
+      "DoctorInvitationContextRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "token": { "type": "string", "minLength": 1, "maxLength": 2048, "title": "Token" }
+        },
+        "required": ["token"],
+        "title": "DoctorInvitationContextRequest",
+        "type": "object"
+      },
+      "DoctorInvitationContextResponse": {
+        "properties": {
+          "email": { "type": "string", "format": "email", "title": "Email" }
+        },
+        "required": ["email"],
+        "title": "DoctorInvitationContextResponse",
+        "type": "object"
+      },
       "ResetPasswordRequest": {
         "additionalProperties": false,
         "properties": {
@@ -166462,6 +166479,45 @@
         "tags": [
           "authentication"
         ]
+      }
+    },
+    "/v1/auth/doctor-invitation-context": {
+      "post": {
+        "operationId": "getDoctorInvitationContext",
+        "summary": "Doctor Invitation Context",
+        "description": "Resolve only a valid Doctor invitation's saved recipient. Requires an allowed same-origin request and the fragment token in the POST body. Does not consume the invitation. Responses, including errors, are no-store.",
+        "tags": ["authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/DoctorInvitationContextRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved recipient email",
+            "headers": { "Cache-Control": { "schema": { "type": "string", "const": "no-store" } } },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DoctorInvitationContextResponse" } }
+            }
+          },
+          "400": {
+            "description": "Invalid, expired, used or ineligible invitation",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } }
+          },
+          "403": {
+            "description": "Origin not allowed",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } }
+          },
+          "429": {
+            "description": "Too many attempts",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } }
+          }
+        }
       }
     },
     "/v1/auth/set-password": {

@@ -151,7 +151,8 @@ def deliver(bind, settings, identifier, identity_kind):
         logger.error("Password recovery delivery failed; operator investigation required.")
 
 
-def reset(db, settings, token, new_password, request_id, purpose="password_recovery"):
+def _validated_identity(db, settings, token, purpose, *, required_kind=None):
+    """Shared locked validation, without consuming the token or changing identity."""
     try:
         claims = jwt.decode(
             token, _key(settings, purpose), algorithms=["HS256"], issuer=settings.jwt_issuer,
@@ -162,9 +163,13 @@ def reset(db, settings, token, new_password, request_id, purpose="password_recov
         if (claims["purpose"] != purpose or claims["kind"] not in ("admin", "mr", "doctor")
                 or type(claims["ver"]) is not int or type(claims["iver"]) is not int
                 or not isinstance(claims["recipient"], str)
-                or not isinstance(claims["jti"], str) or len(claims["jti"]) != 43):
+                or not isinstance(claims["jti"], str) or len(claims["jti"]) != 43
+                or type(claims["exp"]) not in (int, float)
+                or (required_kind is not None and claims["kind"] != required_kind)):
             raise ValueError()
         user_id = uuid.UUID(claims["sub"])
+        if claims.get("correlation"):
+            uuid.UUID(claims["correlation"])
     except Exception:
         raise auth.AuthError(INVALID) from None
     account_crypto.ready(db)
@@ -175,10 +180,11 @@ def reset(db, settings, token, new_password, request_id, purpose="password_recov
         raise auth.AuthError(INVALID)
     try:
         identity = auth._load_identity(db, user, lock=True, allow_password_setup=True)
+        recipient = _recipient(identity, settings)
         if (not _eligible(identity, purpose) or _kind(identity) != claims["kind"]
                 or (identity.doctor is not None and claims.get("doctor") != str(identity.doctor.id))
                 or not hmac.compare_digest(claims["recipient"],
-                                           _binding(settings, _recipient(identity, settings)))):
+                                           _binding(settings, recipient))):
             raise auth.AuthError()
         if purpose == "account_invitation":
             if identity.staff is not None and identity.staff.custom_role_id is None:
@@ -190,6 +196,21 @@ def reset(db, settings, token, new_password, request_id, purpose="password_recov
                     raise auth.AuthError()
     except auth.AuthError:
         raise auth.AuthError(INVALID) from None
+    return claims, identity, recipient
+
+
+def doctor_invitation_context(db, settings, token):
+    _, _, recipient = _validated_identity(
+        db, settings, token, "account_invitation", required_kind="doctor")
+    # End the read transaction and release locks; only the separate rate limiter
+    # writes anything. Never consume, audit setup, revoke sessions or send mail.
+    db.rollback()
+    return recipient
+
+
+def reset(db, settings, token, new_password, request_id, purpose="password_recovery"):
+    claims, identity, _ = _validated_identity(db, settings, token, purpose)
+    user = identity.user
     if verify_password(new_password, user.password_hash):
         raise auth.AuthError("Choose a password different from your current password.")
     user.password_hash = hash_password(new_password)

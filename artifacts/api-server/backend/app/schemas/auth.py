@@ -45,6 +45,14 @@ class ResetPasswordRequest(StrictModel):
     new_password: str = Field(min_length=12, max_length=128)
 
 
+class DoctorInvitationContextRequest(StrictModel):
+    token: str = Field(min_length=1, max_length=2048)
+
+
+class DoctorInvitationContextResponse(BaseModel):
+    email: EmailStr
+
+
 class RecoveryResponse(BaseModel):
     message: str
 
