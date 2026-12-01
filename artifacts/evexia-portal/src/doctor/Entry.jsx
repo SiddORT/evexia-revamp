@@ -34,17 +34,21 @@ export function Login({ go, message = '' }) {
       <BrandMark /><h1>Doctor sign in</h1>
       <p>Use the email saved in Doctor Master after accepting your administrator’s invitation.</p>
       <form className="dr-form" onSubmit={submit} aria-busy={busy}>
-        <label htmlFor="dr-email">Email</label>
-        <input id="dr-email" type="email" autoComplete="username" required maxLength={320}
-          value={email} onChange={(e) => setEmail(e.target.value)} disabled={busy} />
-        <label htmlFor="dr-password">Password</label>
-        <span className="dr-pass">
-          <input id="dr-password" type={show ? 'text' : 'password'} autoComplete="current-password" required maxLength={128}
-            value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
-          <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>
-            {show ? <EyeOff size={17} /> : <Eye size={17} />}
-          </button>
-        </span>
+        <div className="dr-entry__field">
+          <label htmlFor="dr-email">Email</label>
+          <input id="dr-email" type="email" autoComplete="username" required maxLength={320}
+            value={email} onChange={(e) => setEmail(e.target.value)} disabled={busy} />
+        </div>
+        <div className="dr-entry__field">
+          <label htmlFor="dr-password">Password</label>
+          <span className="dr-pass">
+            <input id="dr-password" type={show ? 'text' : 'password'} autoComplete="current-password" required maxLength={128}
+              value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
+            <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>
+              {show ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
+          </span>
+        </div>
         {(error || message) && <p role="alert">{error || message}</p>}
         <button type="submit" className="admin-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
