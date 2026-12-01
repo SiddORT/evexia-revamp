@@ -9,9 +9,9 @@ import OrderReviewStatus from './OrderReviewStatus.jsx';
 import FinancialReview from './FinancialReview.jsx';
 import { useOrderCancellation } from './OrderCancellation.jsx';
 import { OrderIRNSummary } from './OrderIRN.jsx';
-import BatchAllocationReview, { SavedBatchConsumption } from '../immunotherapy/BatchAllocationReview.jsx';
+import BatchAllocationReview, { SavedBatchConsumption, SavedBatchConsumptionDialog } from '../immunotherapy/BatchAllocationReview.jsx';
 
-export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel }) {
+export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel, savedConsumptionPresentation = 'inline' }) {
   const can = useOrderActions(kind);
   const { portal } = useOrderPortal();
   const { timestamp } = useAdminDateFormatters();
@@ -25,10 +25,13 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   const [financial, setFinancial] = useState(null), [approvalReason, setApprovalReason] = useState('');
   const [financialRevision, setFinancialRevision] = useState(0);
   const [batchReview, setBatchReview] = useState(null), [batchRevision, setBatchRevision] = useState(0);
+  const [savedBatchesOpen, setSavedBatchesOpen] = useState(false);
+  const savedBatchesTrigger = useRef(null);
   const session = useSyncExternalStore(subscribeSession, getSession);
   const accountKey = `${session.user?.id || ''}:${sessionEpoch()}`;
   const batchesRequired = kind === 'immunotherapy';
   const adminImmunotherapy = batchesRequired && portal !== 'mr';
+  const savedBatchesInDialog = adminImmunotherapy && savedConsumptionPresentation === 'dialog';
   const currentBatches = batchReview?.orderId === order.id && batchReview?.version === order.version
     && batchReview?.accountKey === accountKey ? batchReview : null;
   const batchesReady = !batchesRequired || Boolean(currentBatches && ['ready', 'not_applicable'].includes(currentBatches.state));
@@ -71,6 +74,10 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   const cancellationAction = cancellation.action(order);
   const renderActions = (batchAction = null) => (cancellationAction || permitted) && <div className="order-approval__actions order-approval__toolbar" role="group" aria-label="Saved order actions">
     {cancellationAction}
+    {permitted && savedBatchesInDialog && order.materialConsumption && <button type="button"
+      className="admin-button admin-button--secondary" ref={savedBatchesTrigger}
+      aria-haspopup="dialog" aria-expanded={savedBatchesOpen}
+      onClick={() => setSavedBatchesOpen(true)}>Review batches</button>}
     {batchAction}
     {permitted && <>
       <button type="button" className="admin-button" disabled={busy || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || !batchesReady || (deferred && approvalReason.length > 2000) || (reviewRequired && !currentFinancial))} onClick={() => decide('approve')}>{busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}</button>
@@ -141,7 +148,10 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
         : order.status === 'Draft' ? 'Draft · not submitted'
           : eligible ? 'Submitted · awaiting Admin decision' : 'No recorded approval evidence'}</p>}
     {permitted && <>
-      {batchesRequired && order.materialConsumption && <SavedBatchConsumption consumption={order.materialConsumption} />}
+      {batchesRequired && order.materialConsumption && (savedBatchesInDialog
+        ? savedBatchesOpen && <SavedBatchConsumptionDialog order={order}
+          onClose={() => setSavedBatchesOpen(false)} returnFocusRef={savedBatchesTrigger} />
+        : <SavedBatchConsumption consumption={order.materialConsumption} />)}
       {reviewRequired && eligible && (pricingReady || (compact && dirty)) && <FinancialReview order={order} request={request}
         compact={compact} refreshKey={financialRevision}
         proposedValues={dirty ? proposedValues : null} onEvidence={setFinancial} disabled={busy || uncertain || blocked} />}

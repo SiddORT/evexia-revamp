@@ -40,6 +40,19 @@ export function SavedBatchConsumption({ consumption }) {
   </section>;
 }
 
+export function SavedBatchConsumptionDialog({ order, onClose, returnFocusRef }) {
+  // Saved evidence only: opening this dialog never mounts the proposal requester.
+  return <ImmDialog title="Batch review" eyebrow={order.number} onClose={onClose}
+    returnFocusRef={returnFocusRef} className="imm-batch-review__dialog">
+    <div className="imm-batch-review__body">
+      <SavedBatchConsumption consumption={order.materialConsumption} />
+    </div>
+    <div className="imm-batch-review__actions">
+      <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Close</button>
+    </div>
+  </ImmDialog>;
+}
+
 export default function BatchAllocationReview({ order, request, disabled, onEvidence, refreshKey, accountKey, renderActions }) {
   const [result, setResult] = useState(null), [error, setError] = useState('');
   const [loading, setLoading] = useState(true), [revision, setRevision] = useState(0);

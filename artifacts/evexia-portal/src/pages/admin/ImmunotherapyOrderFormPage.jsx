@@ -488,6 +488,7 @@ function Editor({ order, mode, draft }) {
       <button type="button" className="admin-button" disabled={Boolean(pending)} onClick={() => save()}>{pending === 'save' ? 'Recovering same save…' : 'Recover this same save safely'}</button>
     </section>}
     {order && <OrderApproval kind="immunotherapy" order={decisionRecord} request={request}
+      savedConsumptionPresentation={compactAdminEdit ? 'dialog' : 'inline'}
       dirty={dirty || hasAllergenEntry || uploads.length > 0} blocked={Boolean(pending) || uncertain || Boolean(reg)}
       onLockChange={setReviewBusy} onApproved={(saved) => {
         setDecisionRecord(saved);

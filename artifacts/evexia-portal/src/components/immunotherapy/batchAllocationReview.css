@@ -26,9 +26,10 @@
 .imm-batch-review--compact > [role="status"] { font-size: .8125rem; color: var(--admin-text-soft); }
 .order-approval--immunotherapy > .imm-batch-review { margin: 4px 0; }
 .order-approval--immunotherapy > .imm-batch-review--saved { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface); }
-.order-approval--immunotherapy > .imm-batch-review--saved h3 { margin: 0; font-size: .9375rem; font-weight: 600; line-height: 1.4; }
-.order-approval--immunotherapy > .imm-batch-review--saved p { flex: none; font-size: .8125rem; line-height: 1.5; }
-.order-approval--immunotherapy > .imm-batch-review--saved > p:not(.imm-batch-review__notice) { color: var(--admin-text-soft); }
+.imm-batch-review--saved h3 { margin: 0; font-size: .9375rem; font-weight: 600; line-height: 1.4; }
+.imm-batch-review--saved p { flex: none; font-size: .8125rem; line-height: 1.5; }
+.imm-batch-review--saved > p:not(.imm-batch-review__notice) { color: var(--admin-text-soft); }
+.imm-batch-review__body > .imm-batch-review--saved { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; }
 .admin-dialog.imm-batch-review__dialog { box-sizing: border-box; width: min(1040px, 100%); max-height: calc(100dvh - 32px); min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 20px; overflow: hidden; color: var(--admin-text); }
 .imm-batch-review__dialog > h2 { margin: 0 0 8px; flex: none; overflow-wrap: anywhere; }
 /* Override the enclosing .order-approval p flex basis on this header only. */
