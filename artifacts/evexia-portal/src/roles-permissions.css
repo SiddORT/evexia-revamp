@@ -89,12 +89,21 @@
 
 /* ---- Directory / permissions layout ---- */
 .rp--directory { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
-.rp--permissions { grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: 12px; }
+.rp--permissions { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .rp--directory .rp-matrix { display: none; }
 .rp--permissions .rp-meta { display: none; }
 .rp-roles { border-radius: 16px; }
 .rp-work { border-radius: 16px; }
-.rp--permissions .rp-roles { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.rp-role-picker { display: flex; flex-wrap: wrap; align-items: start; gap: 8px 16px; min-width: 0; padding-bottom: 12px; border-bottom: 1px solid var(--admin-border); }
+.rp-role-picker__field { display: grid; gap: 6px; flex: 1 1 260px; min-width: 0; max-width: 100%; }
+.rp-role-picker__field label { font-size: 12px; font-weight: 700; color: var(--admin-text); }
+.rp-role-picker select { width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; }
+.rp-role-picker select:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.rp-role-picker__actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; padding-top: 22px; }
+.rp-role-picker__actions .admin-button { min-width: 0; max-width: 100%; height: fit-content; white-space: normal; overflow-wrap: anywhere; }
+.rp-role-picker__actions svg { flex-shrink: 0; }
+.rp-role-picker__selection, .rp-role-picker__status { margin: 0; font-size: 12px; line-height: 1.5; color: var(--admin-text-soft); overflow-wrap: anywhere; }
+.rp-role-picker__status, .rp-role-picker > .rp-alert { flex: 1 1 100%; min-width: 0; }
 
 /* ---- Role cards ---- */
 .rp-role-card { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; border: 1px solid transparent; border-radius: 12px; background: transparent; }
@@ -153,8 +162,6 @@
 }
 
 /* ---- Compact matrix table ---- */
-.rp--permissions .rp-roles { max-height: none; }
-.rp--permissions .rp-roles__scroll { max-height: min(70vh, 40rem); max-height: min(70dvh, 40rem); }
 .rp--permissions .rp-work { padding: 12px 14px; gap: 8px; }
 .rp--permissions .rp-head__main h2 { font-size: 15px; }
 .rp--permissions .rp-head[hidden] { display: none; }
@@ -200,3 +207,16 @@
 .rp-custom { display: grid; gap: 8px; padding: 12px; min-width: 0; }
 .rp-custom h3 { margin: 0; font-size: .875rem; }
 .rp-custom .rp-check { padding: 10px; gap: 8px; }
+
+/* The Permissions tab uses the former role column for module navigation.
+   Keep these overrides scoped so the separate Roles tab is unchanged. */
+.rp--permissions .rp-body { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); align-items: start; }
+.rp--permissions .rp-rail { border-right: 1px solid var(--admin-border); border-bottom: 0; padding: 6px; gap: 4px; align-self: stretch; }
+.rp--permissions .rp-rail > * { padding: 4px 6px; }
+.rp--permissions .rp-rail__label span { flex-shrink: 0; }
+.rp--permissions .rp-matrix { min-width: 0; }
+@media (max-width: 600px) {
+  .rp--permissions .rp-body { grid-template-columns: minmax(0, 1fr); }
+  .rp--permissions .rp-rail { border-right: 0; border-bottom: 1px solid var(--admin-border); max-height: 16rem; overflow-y: auto; }
+  .rp-role-picker__actions { padding-top: 0; }
+}

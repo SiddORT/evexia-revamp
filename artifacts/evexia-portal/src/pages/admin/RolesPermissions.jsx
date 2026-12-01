@@ -420,7 +420,7 @@ export default function RolesPermissions() {
     </div>
     {guarded && tab === 'roles' && <div className="rp-scope" role="status">A permission draft for {role?.name} is kept. <button type="button" className="admin-button admin-button--secondary" onClick={() => changeTab('permissions')}>Review permission draft</button> Save or discard it before changing roles.</div>}
     <div id={`rp-panel-${tab}`} role="tabpanel" aria-labelledby={`rp-tab-${tab}`} className={`rp rp--${tab === 'roles' ? 'directory' : 'permissions'}`}>
-      <aside className="admin-panel rp-roles" aria-label="Roles" aria-busy={loading}>
+      {tab === 'roles' && <aside className="admin-panel rp-roles" aria-label="Roles" aria-busy={loading}>
         <h2 className="rp-roles__title">Roles <span data-testid="text-role-count">{page.items.length} loaded</span></h2>
         <div ref={scrollRegion} className="rp-roles__scroll" role="region" aria-label="Roles directory" tabIndex={0} onScroll={nearBottom} data-testid="region-roles-directory">
         {loading && <div role="status" data-testid="status-roles-loading">Loading roles…</div>}
@@ -443,9 +443,34 @@ export default function RolesPermissions() {
         <button type="button" className="admin-button admin-button--secondary" onClick={refreshAll} disabled={loading || permBusy} data-testid="button-refresh-roles"><RefreshCw size={14} aria-hidden="true" /> Refresh roles</button>
         {tab === 'roles' && <button type="button" className="rp-add" disabled={!can.add || loading || status !== 'ready' || busy || blocked} onClick={() => mutateRole(() => { setNotice(''); openForm('add'); })} data-testid="button-add-role"><Plus size={15} aria-hidden="true" /> Add role</button>}
         </div>
-      </aside>
+      </aside>}
 
       <section className="admin-panel rp-work" aria-label="Role details">
+        {tab === 'permissions' && <div className="rp-role-picker" aria-busy={loading || append.loading}>
+          <div className="rp-role-picker__field">
+            <label htmlFor="rp-permission-role">Role</label>
+            <select id="rp-permission-role" value={role?.id || ''} onChange={(e) => selectRole(e.target.value)}
+              disabled={busy || loading || (!role && page.items.length === 0)} aria-describedby="rp-role-picker-status rp-role-picker-selection" data-testid="select-permission-role">
+              {!role && <option value="" disabled>{loading ? 'Loading roles…' : 'Select a role'}</option>}
+              {role && !found && <option value={role.id} disabled={gone}>{role.name}{gone ? ' (deleted)' : ''}</option>}
+              {page.items.map((r) => <option key={r.id} value={r.id} disabled={gone && r.id === role?.id}>{r.id === role?.id ? role.name : r.name}{gone && r.id === role?.id ? ' (deleted)' : ''}</option>)}
+            </select>
+            <p id="rp-role-picker-selection" className="rp-role-picker__selection">{role ? `Selected role: ${role.name}${gone ? ' (deleted; reference only)' : ''}` : 'Choose an existing saved role to view its permissions.'}</p>
+          </div>
+          <div className="rp-role-picker__actions">
+            <button type="button" className="admin-button admin-button--secondary" onClick={refreshAll} disabled={loading || permBusy} data-testid="button-refresh-roles"><RefreshCw size={14} aria-hidden="true" /> Refresh roles</button>
+            {(page.has_more || append.error) && <button type="button" className="admin-button admin-button--secondary" onClick={() => loadMore(Boolean(append.error))}
+              disabled={busy || loading || append.loading || status !== 'ready'} data-testid={append.error ? 'button-retry-more-roles' : 'button-load-more-roles'}>
+              {append.loading ? 'Loading more roles…' : append.error ? 'Retry loading more roles' : 'Load more roles'}
+            </button>}
+          </div>
+          <p id="rp-role-picker-status" className="rp-role-picker__status" role="status" aria-live="polite" aria-atomic="true">
+            {loading ? 'Loading roles…' : append.loading ? 'Loading more roles…' : `${page.items.length} roles loaded.${page.has_more ? ' Load more roles to see additional choices.' : ''}`}
+            {status === 'ready' && page.items.length === 0 && !role && ' No saved roles are available.'}
+          </p>
+          {status === 'unavailable' && <div className="rp-alert" role="alert" data-testid="status-roles-unavailable"><strong>Roles could not be refreshed</strong><p>{listError}</p><p>Loaded roles and your selection are kept. Use Refresh roles to try again.</p></div>}
+          {append.error && <div className="rp-alert" role="alert" data-testid="status-roles-append-error"><strong>More roles could not be loaded</strong><p>{append.error}</p><p>Your loaded roles and selection are kept. Use Retry loading more roles to continue.</p></div>}
+        </div>}
         {role ? <>
           <div className="rp-head" hidden={tab === 'permissions'}>
             <div className="rp-head__main"><h2 data-testid="text-active-role">{role.name}</h2></div>
@@ -473,7 +498,7 @@ export default function RolesPermissions() {
           </div>
         </> : <div className="admin-empty" role="status">
           <strong>{loading ? 'Loading roles' : status === 'unavailable' ? 'Roles could not be loaded' : 'No role selected'}</strong>
-          <p>{status === 'unavailable' ? 'Use Refresh roles to try again.' : 'Select or add a role to configure its master permissions.'}</p>
+          <p>{status === 'unavailable' ? 'Use Refresh roles to try again.' : tab === 'permissions' ? 'Select an existing role above to view its permissions.' : 'Select or add a role to configure its master permissions.'}</p>
           <span className="sr-only" data-testid="text-permission-count">0 permissions</span>
         </div>}
       </section>
