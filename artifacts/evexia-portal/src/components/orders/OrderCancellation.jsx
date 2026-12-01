@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Ban } from 'lucide-react';
 import { useOrderActions, useOrderPortal } from './OrderPortalContext.jsx';
 import ImmDialog from '../immunotherapy/ImmDialog.jsx';
 import { getSession, purchaseOrderRequest } from '../../auth/adminSession.js';
@@ -128,11 +129,13 @@ export function useOrderCancellation(kind, onDone, { blocked = false, onLockChan
       if (heading) { if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1'); heading.focus(); }
     });
   } };
-  const action = saved => permitted && eligibleStatus(saved) ? <button type="button"
-    className="admin-button admin-button--secondary order-cancellation-trigger"
+  const action = (saved, { iconOnly = false } = {}) => permitted && eligibleStatus(saved) ? <button type="button"
+    className={iconOnly ? 'admin-icon-button order-view-action order-cancellation-trigger--icon' : 'admin-button admin-button--secondary order-cancellation-trigger'}
+    aria-label={iconOnly ? `Cancel order ${saved.number}` : undefined}
+    title={iconOnly ? 'Cancel order' : undefined}
     disabled={blocked || locked} onClick={event => {
       trigger.current = event.currentTarget; setDisposition(''); setOrder(saved); setOutcome(null); setError('');
-    }}>Cancel order</button> : null;
+    }}>{iconOnly ? <Ban size={16} aria-hidden="true" focusable="false" /> : 'Cancel order'}</button> : null;
   const recovery = permitted && (pending || journalError) && !order ? <div role="alert" className="order-cancellation-notice">
     {journalError || <>Unresolved cancellation: {pending.order.number}. No replacement cancellation is allowed.</>}
     {pending?.kind === kind && <button type="button" className="admin-button admin-button--secondary" disabled={busy}

@@ -120,7 +120,7 @@ export default function ImmunotherapyOrders() {
       <Link href={`${BASE}/${o.id}`} className="admin-icon-button order-view-action" aria-label={`View ${o.number}`} data-testid={`link-imm-view-${o.id}`}><Eye size={16} aria-hidden="true" /></Link>
       {can.edit && !orderLocked(o) && (portal !== 'mr' || mrEditable(o)) && <Link href={`${BASE}/${o.id}/edit`} className="admin-icon-button order-view-action" aria-label={`Edit ${o.number}`} data-testid={`link-imm-edit-${o.id}`}><Pencil size={16} aria-hidden="true" /></Link>}
       {irn.action(o)}
-      {can.cancel && cancellation.action(o)}
+      {can.cancel && cancellation.action(o, { iconOnly: true })}
       {(can.documents || can.print) && eligible(o) && <ImmDocumentActions order={o} labelsOnly={!can.documents} onChoose={(action, order, returnFocusRef) => setDocumentRequest({ action, order: { id: order.id, number: order.number }, returnFocusRef })} />}</div> },
   ];  const columns = withAuditColumns(baseColumns, audit);
 

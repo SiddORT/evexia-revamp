@@ -1,4 +1,6 @@
 .order-cancellation-trigger { font-size: .78rem; white-space: nowrap; }
+.order-cancellation-trigger--icon svg { min-width: 16px; flex-shrink: 0; }
+.order-cancellation-trigger--icon:disabled { cursor: not-allowed; opacity: .6; }
 .order-cancellation-dialog { max-width: 640px; }
 .order-cancellation-dialog fieldset { display: grid; gap: 12px; border: 1px solid var(--admin-border); padding: 16px; border-radius: 8px; min-width: 0; }
 .order-cancellation-dialog label { display: flex; align-items: flex-start; gap: 8px; }
