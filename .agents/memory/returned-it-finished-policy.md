@@ -32,3 +32,13 @@ ledger. Minimal ownership-scoped order advice must not expose source people,
 orders, attachments or pricing, or grant the full finished directory to MRs.
 This delivery is source-only; checks, probes, service actions, migration and
 operational activation require separately authorized scope.
+
+The shared Disposal read contract must stay independent of staged cancellation
+schema requirements, while retaining complete evidence on compatible successors.
+
+**Why:** Cancellation is independently staged; fixing an existing read does not
+authorize activating cancellation or making it a prerequisite.
+
+**How to apply:** Keep read projections bounded to their approved stored-data
+contract. Missing storage or unreadable evidence must still fail explicitly,
+never become empty stock or partial totals.

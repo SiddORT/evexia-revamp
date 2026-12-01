@@ -1,3 +1,24 @@
+# Disposal loading compatibility — source only
+
+Disposal's finished-bottle projection explicitly loads only its original stored
+contract, with unexpected deferred-column access blocked. It must not require
+the staged cancellation columns or activate that schema. Existing status/expiry
+filters, bounded completeness failures, ciphertext evidence, history and totals
+are unchanged, including on compatible successor schemas.
+
+Inventory read failures now use fixed inventory/expiry guidance, retain known
+safe error codes, HTTP status and UUID request references, and distinguish
+received service failures from requests that could not be reached or timed out.
+Mutation handling, session checks, role gates and pending-save recovery remain
+unchanged. Failed loads do not claim no uncosted quantity or no digest.
+
+Source inspection establishes the incompatible full-entity column dependency;
+it does not establish the exact SQL behind the previously reported HTTP 503s.
+Only source/diff inspection was performed. No tests, builds, typechecks,
+regression/release/completion-validation wrappers, runtime/API/browser probes,
+workflow/service actions, migrations or activation were run. Runtime loading
+remains unverified and requires separately authorized operational scope.
+
 # Compact Immunotherapy batch review — source only
 
 The saved Admin approval area opens its supplying-batch review in the existing

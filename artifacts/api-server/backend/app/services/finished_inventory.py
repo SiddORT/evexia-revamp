@@ -9,6 +9,7 @@ from copy import deepcopy
 from datetime import date
 from decimal import Decimal
 from sqlalchemy import select, text, func
+from sqlalchemy.orm import load_only
 from app.core.config import get_settings
 from app.core.security import utcnow
 from app.db.finished_models import FinishedUnit as Unit, FinishedEvent as Event, FinishedReturn as Return
@@ -417,7 +418,13 @@ def disposal_row(db, crypto, unit):
 
 def disposal_rows(db, crypto, *, include_available=False):
     statuses = ["available", "disposal"] if include_available else ["disposal"]
-    return [disposal_row(db, crypto, u) for u in inv.bounded(db, select(Unit).where(
+    # Disposal uses the original finished-inventory contract, including on
+    # successor schemas. Do not implicitly select staged cancellation columns
+    # (registered_at/source_kind), or lazy-load them during this projection.
+    statement = select(Unit).options(load_only(
+        Unit.id, Unit.source_suborder, Unit.expiry, Unit.version,
+        Unit.payload_ciphertext, raiseload=True))
+    return [disposal_row(db, crypto, u) for u in inv.bounded(db, statement.where(
         Unit.status.in_(statuses), Unit.expiry <= today()).order_by(Unit.id))]
 
 

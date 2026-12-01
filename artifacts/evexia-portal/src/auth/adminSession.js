@@ -5,6 +5,7 @@ import { privateUploadMessage, privateRequestReference, privateFileId } from './
 import { validOrderDraft } from './orderDraftResponse.js';
 import { extractSettingsFailure } from './extractSettingsErrors.js';
 import { pricingReadMessage } from './pricingReadErrors.js';
+import { inventoryReadFailure } from './inventoryReadErrors.js';
 import { EXTRACT_POLICY, expectedExtractSaveRows, validExtractBulkReply } from '../services/extractSettingsContract.js';
 const AUTH_URL = '/api/v1/auth';
 const LOCK_NAME = 'evexia-auth-cookie';
@@ -1386,6 +1387,10 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const form = file === undefined ? null : new FormData();
   if (form) form.append('file', file);
   const uncertain = (reason = 'delivery') => {
+    if (resource === 'inventory' && !mutation) {
+      const details = inventoryReadFailure(path, { response, data, reason });
+      return Object.assign(new SessionError(details.message, details.status), details);
+    }
     if (extractSettingsOperation) return extractSettingsFailure({
       mutation, reason, status: response?.status || 0, code: data?.error?.code,
       requestId: response?.headers.get('X-Request-ID') || data?.error?.request_id,
@@ -1454,10 +1459,12 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession(false, 'admin');
     if (response.status === 401) {
       await verifySession(true, mrOrder ? 'mr' : 'admin');
+      if (resource === 'inventory' && !mutation) throw uncertain('service');
       const error = new SessionError('Session checked. Your draft is preserved; retry explicitly.', 401);
       error.ambiguous = mutation;
       throw error;
     }
+    if (resource === 'inventory' && !mutation) throw uncertain('service');
     // Only the generic router 404 means endpoint availability is in question.
     // Preserve imm_not_found, authorization, stale-order and other domain errors.
     const missingBatchEndpoint = immBatchRead && response.status === 404
