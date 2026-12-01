@@ -11,7 +11,7 @@ from app.schemas.phone import DialCountry, normalize_phone
 from app.schemas.master_validation import MasterWriteFields
 
 
-class PatientFields(MasterWriteFields):
+class PatientEnrollmentFields(MasterWriteFields):
     master_names = {"name": ("patient name", True)}
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=200)
@@ -20,7 +20,6 @@ class PatientFields(MasterWriteFields):
     dialCountry: DialCountry = "IN"
     email: str = Field(default="", max_length=320)
     dateOfBirth: date
-    doctorId: uuid.UUID
     instructionsLanguage: str = Field(min_length=1, max_length=200)
     status: Literal["active", "inactive"] = "active"
     addressLine1: str = Field(min_length=1, max_length=300)
@@ -58,6 +57,10 @@ class PatientFields(MasterWriteFields):
         if not re.fullmatch(r"\d{6}" if self.country.lower() == "india" else r"[a-zA-Z0-9][a-zA-Z0-9 -]{1,11}", self.pincode):
             raise ValueError("Invalid postal code")
         return self
+
+
+class PatientFields(PatientEnrollmentFields):
+    doctorId: uuid.UUID
 
 
 class PatientEdit(PatientFields):

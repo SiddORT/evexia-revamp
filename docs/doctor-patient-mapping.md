@@ -1,5 +1,43 @@
 # Doctor Patient Mapping — prepared source only
 
+## Doctor Patient Master creation extension — source only
+
+The Doctor portal now prepares fresh shared-directory Patient enrollment at
+`/doctor/patients/new`. This is not a Doctor mapping-management permission.
+The Doctor-specific POST body reuses the Admin enrollment fields and validators
+but omits `doctorId`; extra properties are forbidden, including MR ownership,
+Doctor assignment, code, ID and edit/version metadata. The service revalidates
+the session, derives the Doctor from that identity, then holds the existing
+policy, actor, graph, Doctor, Zone and MR-owner locks through fresh enrollment.
+Existing new-assignment eligibility is reused without historical-retention
+exceptions. Missing/inactive MR/Zone ownership produces a creation error, not
+an ownership selector or inferred replacement.
+
+The normal encrypted insertion path allocates PAT numbers and records initial
+mapping evidence and actor/session audit atomically. The create response exposes
+only ID/code, never Admin contact/relationship projections. Existing mapping,
+edit, deletion, transfer, historical and Admin/MR authorization rules remain.
+
+Doctor language choices expose only bounded current names; Doctor PIN assistance
+reuses the existing fixed provider, quota, response/cache bounds and post-I/O
+reauthorization. Geography remains the bundled local catalogue. No Doctor
+reference endpoint, MR chooser or Admin directory calls are introduced.
+
+The shared form preserves field validation and drafts on failures, prevents
+concurrent submits, and never automatically repeats a save. Unknown outcomes
+pause further saves until the user leaves to inspect Patient Master. Temporary
+session verification retains the hidden, inert draft. Confirmed success
+unmounts the form, returns to Patient Master and fetches the scoped list again.
+Listing and count still exclude deleted and other Doctors' Patients, while
+showing honest active/inactive status with existing paging and recovery states.
+
+Only source and diff inspection was performed. No tests, checks, codegen,
+builds/typechecks, completion-validation commands, browser/API/runtime probes,
+service/workflow actions, migrations, activation or deployment were run.
+The OpenAPI source includes the new contracts; generated clients are intentionally
+untouched because generation invokes typechecks. Runtime behavior remains
+unverified and needs separately authorized validation.
+
 Admin destination: `/admin/masters/doctor-patient-mapping`. Existing Patient
 read capabilities control access; Patient edit controls mutations. This adds
 no MR or Doctor mapping-management permission and no browser-local overlay.

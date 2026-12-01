@@ -58,6 +58,9 @@ def master_field_errors(path, errors):
     """
     prefix = "/api/v1/admin/"
     resource = path[len(prefix):].split("/", 1)[0] if path.startswith(prefix) else ""
+    doctor_patient = path == "/api/v1/doctor/patients" or path.startswith("/api/v1/doctor/patients/")
+    if doctor_patient:
+        resource = "patients"
     if resource not in {
         "zones", "languages", "courier-partners", "designations", "mrs", "doctors",
         "patients", "vendors", "product-categories", "storage-locations", "headquarters",
@@ -70,7 +73,7 @@ def master_field_errors(path, errors):
     from app.schemas.designations import DesignationFields
     from app.schemas.mrs import MRCreate
     from app.schemas.doctors import DoctorFields
-    from app.schemas.patients import PatientFields
+    from app.schemas.patients import PatientFields, PatientEnrollmentFields
     from app.schemas.vendors import VendorFields
     from app.schemas.product_categories import ProductCategoryFields
     from app.schemas.locations import LocationFields
@@ -86,7 +89,7 @@ def master_field_errors(path, errors):
         "hsn": HsnFields,
         "zones": ZoneFields, "languages": LanguageFields, "courier-partners": CourierFields,
         "designations": DesignationFields, "mrs": MRCreate, "doctors": DoctorFields,
-        "patients": PatientFields, "vendors": VendorFields, "product-categories": ProductCategoryFields,
+        "patients": PatientEnrollmentFields if doctor_patient else PatientFields, "vendors": VendorFields, "product-categories": ProductCategoryFields,
         "storage-locations": LocationFields, "headquarters": HeadquarterCreate,
         "products": ProductCreate, "allergens": AllergenFields, "sales-targets": SalesTargetFields,
         "opening-balances": OpeningBalanceFields, "opening-stock": OpeningCreate,

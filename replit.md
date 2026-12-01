@@ -1,7 +1,7 @@
-# Doctor workspace and assigned Patients — source only
+# Doctor Patient Master — source only
 
 The live authenticated Doctor workspace follows the MR presentation and responsive
-navigation, with Dashboard and Patients only. Dashboard intentionally has no
+navigation, with Dashboard and Patient Master only. Dashboard intentionally has no
 widgets. The profile menu shows the saved Doctor identity and Logout; the existing
 session verification, confirmation and unconfirmed-logout recovery remain.
 Legacy fictional Doctor modules are not mounted.
@@ -12,8 +12,26 @@ selectors. Both paging and counts exclude deleted, unassigned and other Doctors'
 Patients. Only code, name, gender, status and record ID are returned, including
 honest active/inactive status. Admin/MR directory permissions are unchanged.
 
-Source/diff inspection and narrowly scoped offline contract/client generation
-only. No tests, builds, typechecks, regression/release checks, completion-validation
+Patient Master adds `/doctor/patients/new`, reusing the Admin identity/contact,
+DOB/age, language, status and address form fields without a Doctor selector or
+mapping controls. `POST /api/v1/doctor/patients` rejects supplied assignment,
+ownership, identifier and edit fields. It revalidates the Doctor session, derives
+the Doctor and MR server-side, and uses the existing fresh enrollment transaction
+for encrypted fields, duplicate protection, PAT allocation, initial mapping and
+actor audit. Creation requires the existing active Doctor/MR/Zone eligibility.
+The response contains only ID and code; listing remains minimal and current-only.
+
+Doctor-only `/language-choices` and `/postal/{pin}` under this endpoint supply
+bounded language names and the existing quota-limited public PIN assistance.
+Geography uses the existing bundled catalogue. No Admin directory request or grant
+is added. Confirmed saves navigate to a fresh listing. Service failures retain
+the mounted draft; uncertain saves pause further submission without replay.
+Transient Doctor session renewal hides/locks rather than unmounts the form.
+
+Source/diff inspection only for this extension. The API specification source was
+updated manually; generated clients were not regenerated because codegen invokes
+prohibited typechecks. The Doctor UI uses its scoped handwritten transport.
+No tests, builds, typechecks, regression/release checks, completion-validation
 commands, runtime/API/browser probes, previews, workflow/service actions,
 migrations, activation or deployment were run. Runtime behavior remains unverified.
 

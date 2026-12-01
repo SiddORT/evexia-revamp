@@ -65,7 +65,10 @@ def lookup(db, actor, pin, fetcher=provider, *, resource="mr", action="add"):
         raise mrs.MRError("Enter a complete six-digit Indian PIN. Manual entry remains available.", 422, "mr_pin_invalid")
     def quota():
         from app.services.master_policy import authorize_master
-        if resource == "doctor" and actor.role == "mr":
+        if resource == "doctor_patient":
+            from app.services.doctor_patients import authorize
+            current = authorize(db, actor, lock=True)
+        elif resource == "doctor" and actor.role == "mr":
             from app.services.doctors import authorize
             current = authorize(db, actor, action)
         else:
@@ -110,7 +113,10 @@ def lookup(db, actor, pin, fetcher=provider, *, resource="mr", action="add"):
     # Network work held no transaction or row locks. Reauthorize after slow I/O.
     def finish():
         from app.services.master_policy import authorize_master
-        if resource == "doctor" and actor.role == "mr":
+        if resource == "doctor_patient":
+            from app.services.doctor_patients import authorize
+            authorize(db, actor)
+        elif resource == "doctor" and actor.role == "mr":
             from app.services.doctors import authorize
             authorize(db, actor, action)
         else:

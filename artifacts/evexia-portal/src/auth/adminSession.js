@@ -34,7 +34,74 @@ function publish(next) {
 export const getSession = () => state;
 export const subscribeSession = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
 
-// GET-only Doctor-self transport. No directory permissions or actor selectors.
+// Doctor creation support is deliberately separate from Admin master transport.
+// Never replay a POST, including after renewal or a lost response.
+export async function doctorPatientFormRequest(path, { body, params = {}, signal } = {}) {
+  const create = path === '' && body !== undefined;
+  if (!create && !(body === undefined && (path === '/language-choices' || /^\/postal\/[1-9][0-9]{5}$/.test(path)))) {
+    throw new SessionError('Unsupported Doctor Patient request.');
+  }
+  const epoch = generation, owner = state.user?.id, doctor = state.user?.doctor_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || !doctor || state.user?.id !== owner
+        || state.user?.doctor_id !== doctor || state.user?.identity_kind !== 'doctor'
+        || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  check();
+  let response, data;
+  const uncertain = () => Object.assign(new SessionError(
+    'Patient save could not be confirmed. Your draft is kept. Return to Patient Master and review saved records before starting another enrollment.',
+  ), { ambiguous: true });
+  try {
+    response = await fetch(`/api/v1/doctor/patients${path}?${new URLSearchParams(params)}`, {
+      method: create ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(create ? { 'Content-Type': 'application/json' } : {}) },
+      ...(create ? { body: JSON.stringify(body) } : {}),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+    });
+    data = await response.json();
+  } catch (cause) {
+    if (create) throw uncertain();
+    if (signal?.aborted) throw cause;
+    throw new SessionError('Patient form assistance is unavailable. Your draft is kept. Retry explicitly.');
+  }
+  if (pending) await pending;
+  try { check(); } catch (cause) { if (create) throw uncertain(); throw cause; }
+  if (!response.ok) {
+    if (create && response.status >= 500) throw uncertain();
+    const code = data?.error?.code;
+    const message = code === 'doctor_patient_assignment'
+      ? 'Patient creation requires your active Doctor assignment with an active MR and Zone. Ask an administrator to review it.'
+      : ['patient_duplicate', 'patient_conflict'].includes(code)
+        ? 'This Patient identity conflicts with a saved record. Review Patient Master before retrying.'
+        : code === 'patient_language' ? 'Select a current instructions language and retry.'
+          : response.status === 401 ? 'Your session needs verification. Use the session retry before saving again.'
+            : response.status === 403 ? 'This action requires your active saved Doctor identity.'
+              : response.status === 422 ? 'Review the required fields, phone, email, date of birth and postal code.'
+                : response.status === 429 ? 'PIN lookup limit reached. Retry later or use the geography catalogue.'
+                  : 'Patient form assistance is unavailable. Your draft is kept. Retry explicitly.';
+    const failure = new SessionError(message, response.status);
+    if (create && response.status === 422 && Array.isArray(data?.error?.fields)) {
+      const allowed = new Set(['name', 'gender', 'phone', 'dialCountry', 'email', 'dateOfBirth',
+        'instructionsLanguage', 'status', 'addressLine1', 'addressLine2', 'landmark', 'pincode', 'city', 'state', 'country']);
+      failure.fields = Object.fromEntries(data.error.fields.slice(0, 20).flatMap((item) => {
+        const key = typeof item?.field === 'string' ? item.field.replace(/^body\./, '') : '';
+        return allowed.has(key) ? [[key, 'Review this field and its required format.']] : [];
+      }));
+    }
+    throw failure;
+  }
+  if (create && (response.status !== 201 || !data || typeof data.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(data.id)
+      || typeof data.code !== 'string' || !/^PAT-\d{3,}$/.test(data.code))) throw uncertain();
+  return data;
+}
+
+// GET-only Doctor-self listing. No directory permissions or actor selectors.
 export async function doctorPatientsRequest({ limit = 25, offset = 0, signal } = {}) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100
       || !Number.isInteger(offset) || offset < 0 || offset > 1000000) {

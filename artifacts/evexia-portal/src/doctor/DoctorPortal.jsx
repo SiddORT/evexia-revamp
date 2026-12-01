@@ -8,13 +8,14 @@ import { useAdminPreferences } from '../components/admin/adminPreferences.js';
 import { usePlatformConfirm } from '../components/PlatformConfirmation.jsx';
 import { Login } from './Entry.jsx';
 import Patients from './Patients.jsx';
+import PatientFormPage from './PatientFormPage.jsx';
 import '../admin.css';
 import '../mr/mrWorkspace.css';
 import './doctor.css';
 import './doctorWorkspace.css';
 
-const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patients', '/doctor/patients', Users]];
-const KNOWN = new Set(['/doctor/home', '/doctor/patients']);
+const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users]];
+const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new']);
 
 function Frame({ prefs, children }) {
   return <div className="admin-shell mrw drw" data-admin-theme={prefs.theme} data-admin-appearance={prefs.appearance}>{children}</div>;
@@ -64,11 +65,15 @@ export default function DoctorPortal() {
   const prefs = useAdminPreferences();
   const [busy, setBusy] = useState(false);
   const [logoutError, setLogoutError] = useState('');
+  const [patientsRevision, setPatientsRevision] = useState(0);
+  const [savedFor, setSavedFor] = useState(null);
   const confirm = usePlatformConfirm();
   const epoch = sessionEpoch();
   const mainRef = useRef(null);
   const first = useRef(true);
   const authorized = session.status === 'authenticated' && session.user?.identity_kind === 'doctor';
+  // Retain mounted drafts during transient verification, but authorize nothing.
+  const retainedDoctor = session.user?.identity_kind === 'doctor' && ['renewing', 'renewal-error'].includes(session.status);
   const clean = path.replace(/\/+$/, '') || '/doctor';
   useEffect(() => { void verifySession(false, 'doctor'); }, [path]);
   useEffect(() => { setLogoutError(''); }, [session.user?.id, epoch]);
@@ -95,7 +100,7 @@ export default function DoctorPortal() {
       setLogoutError('Local access ended, but server logout could not be confirmed. Retry logout before signing in again.');
     } finally { setBusy(false); }
   }
-  if (!authorized) {
+  if (!authorized && !retainedDoctor) {
     if (['idle', 'checking', 'renewing'].includes(session.status)) return <Frame prefs={prefs}><main className="mrw-main" role="status">Checking Doctor session…</main></Frame>;
     if (['error', 'renewal-error'].includes(session.status)) return <Frame prefs={prefs}><main className="mrw-main"><section className="mrw-card">
       <p role="alert">{session.message || 'Doctor session could not be verified.'}</p>
@@ -108,17 +113,25 @@ export default function DoctorPortal() {
   const user = session.user;
   const listKey = `${user.id}/doctor/${user.doctor_id ?? ''}/${epoch}`;
   return <Frame prefs={prefs}>
+    {retainedDoctor && <section className="mrw-card" role={session.status === 'renewal-error' ? 'alert' : 'status'}>
+      <p>{session.status === 'renewing' ? 'Checking Doctor session… Your Patient draft is kept.' : (session.message || 'Session verification failed. Your Patient draft is kept.')}</p>
+      {session.status === 'renewal-error' && <button type="button" className="admin-button" onClick={() => verifySession(false, 'doctor')}>Retry session check</button>}
+    </section>}
+    <div hidden={!authorized} inert={!authorized ? true : undefined}>
     <header className="mrw-top"><div className="mrw-top__bar">
       <Link href="/doctor/home" className="mrw-brand" aria-label="EVEXIA Doctor dashboard"><BrandMark /></Link>
       <nav className="mrw-nav" aria-label="Doctor navigation">{NAV.map(([l, h, Icon]) =>
-        <Link key={h} href={h} aria-current={clean === h ? 'page' : undefined} data-testid={`link-nav-${l.toLowerCase()}`}>
+        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/patients' && clean === '/doctor/patients/new') ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : l.toLowerCase()}`}>
           <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}</nav>
       <Profile user={user} onLogout={logout} busy={busy} error={logoutError} />
     </div></header>
     <main className="mrw-main" ref={mainRef} data-testid="page-doctor">
-      {clean === '/doctor/patients'
-        ? <Patients key={listKey} />
+      {clean === '/doctor/patients/new'
+        ? <PatientFormPage key={listKey} onCreated={() => { setSavedFor(listKey); setPatientsRevision((n) => n + 1); }} />
+        : clean === '/doctor/patients'
+        ? <Patients key={`${listKey}/${patientsRevision}`} saved={savedFor === listKey} />
         : <div className="mrw-head"><div><h1 tabIndex={-1}>Dashboard</h1></div></div>}
     </main>
+    </div>
   </Frame>;
 }

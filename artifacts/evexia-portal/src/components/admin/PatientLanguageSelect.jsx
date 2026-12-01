@@ -4,7 +4,7 @@ import { patientLanguageChoices } from '../../services/serverPatients.js';
 
 const INITIAL = { items: [], nextCursor: null, loading: true, error: '' };
 
-export default function PatientLanguageSelect({ value, original, blocked, error, onChange }) {
+export default function PatientLanguageSelect({ value, original, blocked, error, onChange, loadChoices = patientLanguageChoices }) {
   const [search, setSearch] = useState({ query: '', cursor: null, revision: 0 });
   const [state, setState] = useState(INITIAL);
   const request = useRef(0);
@@ -27,7 +27,7 @@ export default function PatientLanguageSelect({ value, original, blocked, error,
     setState((old) => ({ ...old, loading: true, error: '' }));
     const timer = setTimeout(async () => {
       try {
-        const data = await patientLanguageChoices({
+        const data = await loadChoices({
           query: search.query, cursor: search.cursor, limit: 50,
         }, abort.signal);
         if (abort.signal.aborted || current !== request.current) return;
@@ -42,7 +42,7 @@ export default function PatientLanguageSelect({ value, original, blocked, error,
       }
     }, 250);
     return () => { clearTimeout(timer); abort.abort(); };
-  }, [search, blocked]);
+  }, [search, blocked, loadChoices]);
 
   const feedback = state.loading ? 'Loading languages…' : state.error
     || (!state.items.length ? (search.query.trim() ? 'No matching languages.' : 'Language Master has no current languages.')

@@ -244,10 +244,13 @@ def choices(db, actor, query="", limit=100, offset=0, include_saved=None, cursor
     return transaction(db, work)
 
 
-def language_choices(db, actor, query="", limit=50, cursor=None, *, order_workflow=False):
+def language_choices(db, actor, query="", limit=50, cursor=None, *, order_workflow=False, doctor_workflow=False):
     """Patient-authorized name-only read; no catalogue administration/history."""
     def work():
-        if order_workflow:
+        if doctor_workflow:
+            from app.services.doctor_patients import authorize as authorize_doctor
+            authorize_doctor(db, actor)
+        elif order_workflow:
             from app.services.mr_orders import authorize as authorize_orders
             authorize_orders(db, actor)
         else:

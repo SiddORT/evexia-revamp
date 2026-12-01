@@ -42493,6 +42493,38 @@
         "title": "DoctorPatient",
         "type": "object"
       },
+      "DoctorPatientEnrollment": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Fresh Doctor-self Patient enrollment. The authenticated Doctor and current MR owner are derived exclusively by the server. No assignment, ownership, identifier or edit fields are accepted.",
+        "properties": {
+          "name": { "$ref": "#/components/schemas/PatientFields/properties/name" },
+          "gender": { "$ref": "#/components/schemas/PatientFields/properties/gender" },
+          "phone": { "$ref": "#/components/schemas/PatientFields/properties/phone" },
+          "dialCountry": { "$ref": "#/components/schemas/PatientFields/properties/dialCountry" },
+          "email": { "$ref": "#/components/schemas/PatientFields/properties/email" },
+          "dateOfBirth": { "$ref": "#/components/schemas/PatientFields/properties/dateOfBirth" },
+          "instructionsLanguage": { "$ref": "#/components/schemas/PatientFields/properties/instructionsLanguage" },
+          "status": { "$ref": "#/components/schemas/PatientFields/properties/status" },
+          "addressLine1": { "$ref": "#/components/schemas/PatientFields/properties/addressLine1" },
+          "addressLine2": { "$ref": "#/components/schemas/PatientFields/properties/addressLine2" },
+          "landmark": { "$ref": "#/components/schemas/PatientFields/properties/landmark" },
+          "pincode": { "$ref": "#/components/schemas/PatientFields/properties/pincode" },
+          "city": { "$ref": "#/components/schemas/PatientFields/properties/city" },
+          "state": { "$ref": "#/components/schemas/PatientFields/properties/state" },
+          "country": { "$ref": "#/components/schemas/PatientFields/properties/country" }
+        },
+        "required": ["name", "gender", "phone", "dateOfBirth", "instructionsLanguage", "addressLine1", "landmark", "pincode", "city", "state", "country"]
+      },
+      "DoctorPatientCreated": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "code": { "type": "string" }
+        },
+        "required": ["id", "code"]
+      },
       "DoctorPatientPage": {
         "additionalProperties": false,
         "properties": {
@@ -197773,6 +197805,26 @@
       }
     },
     "/v1/doctor/patients": {
+      "post": {
+        "operationId": "createDoctorAssignedPatient",
+        "tags": ["Doctor Patients"],
+        "security": [{ "HTTPBearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DoctorPatientEnrollment" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Patient enrolled with server-derived assignment and PAT identifier.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DoctorPatientCreated" } } }
+          },
+          "401": { "description": "Session no longer valid.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "403": { "description": "Doctor identity required.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "409": { "description": "Duplicate Patient or unavailable current assignment.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "422": { "description": "Invalid enrollment or forged server-owned fields.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "503": { "description": "Service unavailable; do not automatically replay the save.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      },
       "get": {
         "operationId": "listDoctorAssignedPatients",
         "parameters": [
@@ -198059,6 +198111,40 @@
         "tags": [
           "Doctor Patients"
         ]
+      }
+    },
+    "/v1/doctor/patients/language-choices": {
+      "get": {
+        "operationId": "listDoctorPatientLanguages",
+        "tags": ["Doctor Patients"],
+        "security": [{ "HTTPBearer": [] }],
+        "parameters": [
+          { "in": "query", "name": "query", "schema": { "type": "string", "maxLength": 200, "default": "" } },
+          { "in": "query", "name": "limit", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 } },
+          { "in": "query", "name": "cursor", "schema": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] } }
+        ],
+        "responses": {
+          "200": { "description": "Bounded current language names only.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PatientLanguageChoices" } } } },
+          "401": { "description": "Invalid session.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "403": { "description": "Doctor identity required.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "422": { "description": "Invalid bounded query.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/v1/doctor/patients/postal/{pin}": {
+      "get": {
+        "operationId": "lookupDoctorPatientPincode",
+        "tags": ["Doctor Patients"],
+        "security": [{ "HTTPBearer": [] }],
+        "parameters": [{ "in": "path", "name": "pin", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Public Indian PIN suggestions; no directory information.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PostalResponse" } } } },
+          "401": { "description": "Invalid session.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "403": { "description": "Doctor identity required.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "422": { "description": "Invalid PIN.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "429": { "description": "PIN lookup quota or concurrency limit reached.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "503": { "description": "Postal provider unavailable; retain address draft.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
       }
     }
   },

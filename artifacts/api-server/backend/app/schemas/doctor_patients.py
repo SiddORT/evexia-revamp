@@ -1,8 +1,19 @@
-"""Minimal Doctor-self read contract; no contact or relationship metadata."""
+"""Doctor-self enrollment and minimal reads; no assignment input or relationship projection."""
 import uuid
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+from app.schemas.patients import PatientEnrollmentFields
+
+
+class DoctorPatientEnrollment(PatientEnrollmentFields):
+    """Fresh enrollment only. Assignment, ownership and identifiers are forbidden."""
+
+
+class DoctorPatientCreated(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: uuid.UUID
+    code: str
 
 
 class DoctorPatient(BaseModel):
