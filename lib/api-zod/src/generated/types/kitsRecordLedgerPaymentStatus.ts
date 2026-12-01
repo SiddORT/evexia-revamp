@@ -20,4 +20,5 @@ export const KitsRecordLedgerPaymentStatus = {
   Unavailable: "Unavailable",
   Pending_pricing: "Pending pricing",
   Free_kit: "Free kit",
+  Cancelled: "Cancelled",
 } as const;

@@ -67,12 +67,21 @@ def process_one():
         identity, token = claimed
         submitting = False
         try:
+            # Same boundary as cancellation: never take a delivery row then
+            # wait for a financial/order lock held by its cancelling writer.
+            from app.services.order_eligibility import lock as financial_lock
+            financial_lock(db)
             row = db.scalar(select(Delivery).where(Delivery.id == identity).with_for_update()
                             .execution_options(populate_existing=True))
             if row.status != "leased" or row.lease_token != token or row.lease_until <= utcnow():
                 db.rollback()
                 return
             event = db.scalar(select(Event).where(Event.id == row.event_id).with_for_update())
+            from app.services.order_cancellation import service_for
+            source = service_for(event.kind)
+            order = db.get(source.Order, event.order_id)
+            if not order or order.status == "Cancelled":
+                raise Blocked("order_cancelled")
             from app.services.immunotherapy_placement_notification import scoped
             if scoped(event):
                 from app.db.email_template_models import EmailTemplate

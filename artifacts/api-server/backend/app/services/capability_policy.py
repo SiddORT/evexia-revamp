@@ -21,7 +21,9 @@ def allowed(identity, resource, action):
 
 def readable(identity, resource):
     """Legacy action grants retain minimum list/detail access, not auxiliary powers."""
-    return any(allowed(identity, resource, action) for action in RESOURCE_ACTIONS.get(resource, ()))
+    # Cancellation always supplements ordinary family access; it never creates
+    # independent access to clinical/order history.
+    return any(allowed(identity, resource, action) for action in RESOURCE_ACTIONS.get(resource, ()) if action != "cancel")
 
 
 def authorize(db, actor, resource, action=None, *, error=None):

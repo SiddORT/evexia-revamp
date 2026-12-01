@@ -31,6 +31,7 @@ import type { KitsRecordStatus } from "./kitsRecordStatus";
 import type { OrderIRN } from "./orderIRN";
 
 export interface KitsRecord {
+  cancellation?: { [key: string]: unknown } | null;
   parkingEditable?: boolean;
   /** @maxLength 12 */
   applicators?: string;

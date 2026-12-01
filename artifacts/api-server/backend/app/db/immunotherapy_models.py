@@ -24,7 +24,7 @@ class ImmunotherapyOrder(Base):
     __table_args__ = (
         CheckConstraint("version > 0", name="ck_imm_version"),
         CheckConstraint(
-            "status IN ('Confirmed','Approved','In process','Shipped','Delivered','Rejected','Returned')",
+            "status IN ('Confirmed','Approved','In process','Shipped','Delivered','Rejected','Returned','Cancelled')",
             name="ck_imm_status",
         ),
     )

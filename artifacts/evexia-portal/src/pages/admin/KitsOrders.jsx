@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { reviewLabel } from '../../components/orders/OrderReviewStatus.jsx';
 import { useOrderIRN } from '../../components/orders/OrderIRN.jsx';
+import { useOrderCancellation } from '../../components/orders/OrderCancellation.jsx';
 import { useOrderListFreshness } from '../../services/orderFreshness.js';
 import { Link } from 'wouter';
 import { Eye, Pencil, Plus, Search } from 'lucide-react';
@@ -56,6 +57,7 @@ export default function KitsOrders() {
   const resetPage = () => { setPage(1); setCursors([null]); };
   const refresh = () => { resetPage(); setRevision((n) => n + 1); };
   const irn = useOrderIRN('kits', request, refresh);
+  const cancellation = useOrderCancellation('kits', refresh);
   useOrderListFreshness('kits', refresh);
   const reset = () => { setDraft(EMPTY); setApplied(EMPTY); resetPage(); };
   const set = (patch) => setDraft((v) => ({ ...v, ...patch }));
@@ -77,6 +79,7 @@ export default function KitsOrders() {
   const { portal } = useOrderPortal();
   const audit = useAuditColumns(portal);
   const baseColumns = [
+    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => cancellation.action(o) }] : []),
     { key: 'sr', label: 'Sr. No.', render: (_o, i) => i + 1 },
     { key: 'number', label: 'Order', render: (o) => <><strong>{o.number}</strong><span className="kits-sub">{date(o.date)}</span></> },
     { key: 'items', label: 'Order details', render: (o) => <OrderItemDetails order={o} /> },
@@ -121,5 +124,6 @@ export default function KitsOrders() {
         </>}
     </section>
     {irn.dialog}
+    {cancellation.dialog}
   </div></AdminLayout>;
 }

@@ -22,7 +22,7 @@ from app.schemas.quantities import rounded_quantity
 from app.services.quantity_precision import checkpoints, verify_chain, source_residual
 
 TYPES = {"precision", "opening", "receipt", "receipt_correction", "transfer", "allocation", "dilution", "order_consumption",
-         "assembly_consumption", "adjustment", "disposal"}
+         "order_cancellation", "assembly_consumption", "adjustment", "disposal"}
 
 
 def fail(message):
@@ -163,6 +163,15 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                 sid = first.source_key.split(":")[1]
                 reference = "Approved Immunotherapy material consumption"
                 reason = "Authorized saved order-material consumption; original approval evidence retained."
+            elif first.source_key.startswith("it-cancel:"):
+                tx, kind = "order_cancellation", "immunotherapy"
+                _, sid, original_id = first.source_key.split(":")
+                original = db.get(inv.Posting, uuid.UUID(original_id))
+                if (not original or original.source_key != f"it-approval:{sid}" or first.delta != -original.delta
+                        or original.lot_id != first.lot_id or original.location_id != first.location_id):
+                    fail("A cancellation compensation does not match its original deduction.")
+                reference = f"Cancellation of Immunotherapy order {sid}"
+                reason = f"Exact compensation of immutable posting {original_id}; original cost and expiry retained."
             elif first.source_key.startswith("dilution:"):
                 movement = db.get(inv.Movement, first.movement_id)
                 if not movement:

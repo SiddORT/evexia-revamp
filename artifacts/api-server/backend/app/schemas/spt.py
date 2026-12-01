@@ -7,7 +7,7 @@ from pydantic import Field, model_validator
 from app.schemas.immunotherapy import Strict
 
 Status = Literal["Draft", "Saved", "Rejected", "In process", "Shipped", "Delivered"]
-ReadStatus = Literal["Draft", "Saved", "Approved", "In process", "Shipped", "Delivered", "Returned", "Rejected"]
+ReadStatus = Literal["Draft", "Saved", "Approved", "In process", "Shipped", "Delivered", "Returned", "Rejected", "Cancelled"]
 Gender = Literal["Male", "Female", "Other", "Prefer not to say"]
 
 
@@ -76,6 +76,7 @@ from app.schemas.order_irn import OrderIRN
 
 
 class SptRecord(Strict):
+    cancellation: dict | None = None
     adminEditable: bool = False
     irn: OrderIRN | None = None
     irnCanRecord: bool = False

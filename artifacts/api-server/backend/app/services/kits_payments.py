@@ -52,6 +52,10 @@ def with_status(db, keys, records, *, budget=None):
         credit = active_total(credits[("Kit", identity)])
         total = saved_total("Kit", record)
         state = payment_position(total, paid[identity], credit)
+        if record["status"] == "Cancelled":
+            if not record.get("cancellation", {}).get("financialClearance") or paid[identity] or credit:
+                fail("Cancelled Kits order has unresolved financial evidence.", 409, "settlement_cancellation_evidence")
+            state = "Cancelled"
         if total is None and not paid[identity] and not credit and pending_pricing("Kit", record, record["status"]):
             state = "Pending pricing"
         from app.services.settlements import fmt

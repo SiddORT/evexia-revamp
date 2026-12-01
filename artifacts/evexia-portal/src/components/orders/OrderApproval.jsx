@@ -7,15 +7,18 @@ import { setNavigationGuard } from '../../auth/navigationGuard.js';
 import './orderApproval.css';
 import OrderReviewStatus from './OrderReviewStatus.jsx';
 import FinancialReview from './FinancialReview.jsx';
+import OrderCancellation from './OrderCancellation.jsx';
 import { OrderIRNSummary } from './OrderIRN.jsx';
 import BatchAllocationReview, { SavedBatchConsumption } from '../immunotherapy/BatchAllocationReview.jsx';
 
-export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel }) {
+export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel }) {
   const can = useOrderActions(kind);
   const { portal } = useOrderPortal();
   const { timestamp } = useAdminDateFormatters();
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [uncertain, setUncertain] = useState(false);
+  const [cancelLocked, setCancelLocked] = useState(false);
+  const blocked = externallyBlocked || cancelLocked;
   const [confirmReject, setConfirmReject] = useState(false);
   const [reason, setReason] = useState(''), [ignoreDraft, setIgnoreDraft] = useState(false);
   const [conflict, setConflict] = useState('');
@@ -46,7 +49,10 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   const owner = useRef(getSession().user?.id).current;
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  useEffect(() => { onLockChange?.(busy || uncertain); }, [busy, uncertain, onLockChange]);
+  useEffect(() => {
+    onLockChange?.(busy || uncertain || cancelLocked);
+    return () => onLockChange?.(false);
+  }, [busy, uncertain, cancelLocked, onLockChange]);
   const resubmittable = portal === 'mr' && order.status === 'Rejected' && order.mrEditable && order.correctionSaved;
   useEffect(() => {
     if (!busy && !uncertain) return undefined;
@@ -114,6 +120,10 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
     <OrderIRNSummary order={order} />
     <OrderReviewStatus order={order} compact={compact} showReviewHistory={showReviewHistory}
       statusLabel={pendingReview ? pendingReviewLabel : undefined} />
+    <OrderCancellation kind={kind} order={order} blocked={externallyBlocked || busy || uncertain || dirty}
+      onLockChange={setCancelLocked} onDone={() => {
+        request(`/${order.id}`).then(onApproved).catch(() => setError('Cancellation committed. Reopen the saved view to load its latest history.'));
+      }} />
     {!pendingReview && (!compact || order.approval || order.rejection)
       && (kind !== 'immunotherapy' || order.approval || order.rejection || order.status === 'Draft' || !eligible) && <p>{order.approval
       ? <>Approved{order.approval.approvedAt ? ` · ${timestamp(order.approval.approvedAt)}` : ''}{order.approval.approvedBy ? ` · ${order.approval.approvedBy}` : ''}</>

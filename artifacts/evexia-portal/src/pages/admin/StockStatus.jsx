@@ -2,6 +2,7 @@ import { captureExportPreferences } from '../../services/exportPreferences.js';
 import { downloadBlob } from '../../services/downloads.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useOrderListFreshness } from '../../services/orderFreshness.js';
 import { Link } from 'wouter';
 import { AlertTriangle, CalendarClock, BookOpen, SlidersHorizontal, ChevronDown, Eye, FileDown, FileText, Filter, History, RefreshCw, Search } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
@@ -70,6 +71,7 @@ export default function StockStatus() {
       if (!silent) { setLoadError(e.message || 'Stock could not be loaded.'); setLoading(false); }
     }
   }, []);
+  useOrderListFreshness('immunotherapy', () => load({ silent: true }));
 
   useEffect(() => { const c = new AbortController(); load({ signal: c.signal }); return () => { c.abort(); seq.current++; }; }, [filters, load]);
   useEffect(() => {

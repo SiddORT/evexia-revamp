@@ -9,6 +9,6 @@
 export interface FinishedCandidate {
   expiryDate: string;
   notice: string;
-  returnedAt: string;
+  returnedAt: string | null;
   unitId: string;
 }

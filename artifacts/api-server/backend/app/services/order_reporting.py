@@ -93,7 +93,7 @@ def project(db, start, end, *, mr_ids=None, filters=None, budget=None):
             with db.begin_nested(), crypto_scope(db) as keys:
                 model = SOURCES[kind].Order
                 scope = (admin_clauses(model, filters) if filters else
-                         [model.mr_id.in_(mr_ids), model.status != "Draft"])
+                         [model.mr_id.in_(mr_ids), model.status.notin_(("Draft", "Cancelled"))])
                 scope.append(period_candidates(model, kind, start, end))
                 if kind == "Kit":
                     from app.services.free_kits import chargeable_clause

@@ -17,6 +17,7 @@ import type { SptRecordReviewHistoryItem } from "./sptRecordReviewHistoryItem";
 import type { SptRecordStatus } from "./sptRecordStatus";
 
 export interface SptRecord {
+  cancellation?: { [key: string]: unknown } | null;
   approval?: SptRecordApproval;
   audit?: SptRecordAudit;
   correctionSaved?: boolean;

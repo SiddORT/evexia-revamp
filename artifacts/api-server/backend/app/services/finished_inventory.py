@@ -18,7 +18,7 @@ from app.services.immunotherapy import ImmError
 from app.services.expiry_policy import today
 from app.services.order_consumption_evidence import amount
 
-NOTICE = ("Returned product: exact software formulation match only. Not a sterility, "
+NOTICE = ("Finished product from return or confirmed prepared cancellation: exact software formulation match only. Not a sterility, "
           "storage-integrity or clinical-interchangeability certification. Eligibility "
           "ends at Kolkata midnight on the earliest supplying allergen expiry (or an "
           "earlier explicit product expiry), not a medically established shelf life.")
@@ -160,7 +160,7 @@ def consume(db, crypto, actor, row, snapshot, uses):
     db.flush()
 
 
-def prepare_shipment(db, actor, row, snapshot):
+def prepare_shipment(db, actor, row, snapshot, *, origin="shipment"):
     """Shipping is physical evidence; approval/requirements by themselves are not."""
     from app.services.order_consumption_evidence import attributed, PORTION_POLICY
     inv.lock(db)
@@ -234,8 +234,9 @@ def prepare_shipment(db, actor, row, snapshot):
         except (ValueError, KeyError, TypeError, ArithmeticError, IndexError):
             result.append(dict(state="unavailable", suborderId=sid,
                 reason="Persistent bottle/formulation, actual supplying portions or source expiry cannot be established. Reconciliation required; no finished stock created."))
-    snapshot["finishedPreparation"] = dict(orderId=str(row.id), shipmentVersion=row.version + 1,
-        shippedAt=utcnow().isoformat(), bottles=result)
+    snapshot["finishedPreparation"] = dict(orderId=str(row.id), bottles=result,
+        **(dict(shipmentVersion=row.version + 1, shippedAt=utcnow().isoformat()) if origin == "shipment"
+           else dict(cancellationVersion=row.version + 1)))
 
 
 def register_return(db, actor, row, snapshot):
@@ -306,7 +307,7 @@ def match_snapshot(db, crypto, snapshot, offset=0, limit=10):
             raise ImmError("Finished formulation index and encrypted evidence differ. Reconciliation required.", 409, "finished_evidence")
         result.append(dict(groupIndex=index, state="available", recipeToken=hashes[crypto.active],
             filtered=count, offset=offset, limit=limit,
-            items=[dict(unitId=str(u.id), expiryDate=u.expiry.isoformat(), returnedAt=u.returned_at.isoformat(),
+            items=[dict(unitId=str(u.id), expiryDate=u.expiry.isoformat(), returnedAt=u.returned_at.isoformat() if u.returned_at else None,
                         notice=NOTICE) for u in rows]))
     return dict(groups=result, businessDate=today().isoformat(), notice=NOTICE)
 
@@ -337,7 +338,9 @@ def project(db, crypto, unit, *, history=False):
     expired = unit.expiry <= today()
     result = dict(id=str(unit.id), sourceKind="finished", batchId=str(unit.id), version=unit.version,
         status=status, expired=expired, expiryDate=unit.expiry.isoformat(),
-        returnedAt=unit.returned_at.isoformat(), sourceOrderId=str(unit.source_order_id),
+        returnedAt=unit.returned_at.isoformat() if unit.returned_at else None,
+        registeredAt=(unit.registered_at or unit.returned_at).isoformat() if (unit.registered_at or unit.returned_at) else None,
+        origin=unit.source_kind, sourceOrderId=str(unit.source_order_id),
         sourceOrderNumber=original["sourceOrderNumber"], sourceSuborder=unit.source_suborder,
         destinationOrderId=str(unit.destination_order_id) if unit.destination_order_id else None,
         destinationSuborder=unit.destination_suborder, original=original, notice=NOTICE,
@@ -381,7 +384,7 @@ def listing(db, actor, status="", offset=0, limit=25):
             elif status:
                 conditions = [Unit.status == status]
             total = db.scalar(select(func.count()).select_from(Unit).where(*conditions))
-            rows = db.scalars(select(Unit).where(*conditions).order_by(Unit.returned_at.desc(), Unit.id).offset(offset).limit(limit))
+            rows = db.scalars(select(Unit).where(*conditions).order_by(func.coalesce(Unit.registered_at, Unit.returned_at).desc(), Unit.id).offset(offset).limit(limit))
             results = [project(db, crypto, u) for u in rows]
             return dict(items=results, filtered=total, offset=offset, limit=limit, asOf=utcnow().isoformat())
         return dict(items=results[offset:offset + limit], filtered=len(results),

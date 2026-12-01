@@ -19,6 +19,7 @@ import type { LupinRecordStatus } from "./lupinRecordStatus";
 import type { OrderIRN } from "./orderIRN";
 
 export interface LupinRecord {
+  cancellation?: { [key: string]: unknown } | null;
   approval?: LupinRecordApproval;
   /** @maxItems 10 */
   attachmentIds?: string[];

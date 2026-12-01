@@ -11,7 +11,7 @@ class KitsOrder(Base):
     __table_args__ = (
         CheckConstraint("version > 0", name="ck_kits_version"),
         CheckConstraint("order_for IN ('doctor','mr') AND (order_for <> 'mr' OR mr_id IS NOT NULL)", name="ck_kits_order_for"),
-        CheckConstraint("status IN ('Confirmed','In process','Shipped','Delivered','Rejected','Returned')", name="ck_kits_status"),
+        CheckConstraint("status IN ('Confirmed','In process','Shipped','Delivered','Rejected','Returned','Cancelled')", name="ck_kits_status"),
         CheckConstraint("payment_status IN ('Unpaid','Paid','Partial')", name="ck_kits_payment"),
     )
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)

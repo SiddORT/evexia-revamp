@@ -26,6 +26,7 @@ import type { ImmRecordStatus } from "./immRecordStatus";
 import type { ImmOrderIRN } from "./immOrderIRN";
 
 export interface ImmRecord {
+  cancellation?: { [key: string]: unknown } | null;
   approval?: ImmRecordApproval;
   attachments: ImmRecordAttachmentsItem[];
   audit?: ImmRecordAudit;

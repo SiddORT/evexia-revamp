@@ -215,9 +215,16 @@ def ready(db):
         # Finished-bottle inventory does not alter account ciphertext or anchors.
         ["0122_it_finished_inventory"], ["0123_finished_staged_merge"], ["0124_it_order_documents"], ["0125_document_staged_merge"],
         ["0126_it_bottle_labels"],
+        ["0127_order_cancellation"],
     ):
         raise AccountCryptoError()
     # Check the added capability, then retain every predecessor account probe.
+    if revisions == ["0127_order_cancellation"]:
+        from app.services.order_cancellation import ready as cancellation_ready
+        cancellation_ready(db)
+        # The other merged parent adds catalogue grants only, no account fields.
+        # Retain label, finished-inventory and all preceding account probes.
+        revisions = ["0126_it_bottle_labels"]
     if revisions == ["0126_it_bottle_labels"]:
         from app.services.immunotherapy_box_labels import bottle_labels_ready as labels_ready
         labels_ready(db)

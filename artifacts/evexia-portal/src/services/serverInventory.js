@@ -150,6 +150,7 @@ export const LEDGER_TYPES = [
   { value: 'disposal', label: 'Expired-stock disposal' },
   { value: 'dilution', label: 'In-house dilution' },
   { value: 'precision', label: 'Two-decimal precision boundary' }, { value: 'order_consumption', label: 'Approved order consumption' },
+  { value: 'order_cancellation', label: 'Cancelled order restoration' },
 ];
 export const typeLabel = (t) => LEDGER_TYPES.find((o) => o.value === t)?.label || String(t || 'Entry');
 const adjKey = () => `evexia.adjust.pending:${ownerMove()}`;

@@ -80,7 +80,7 @@ export async function loadKitsGST(recordId, signal) {
   return evidence;
 }
 export const KIT_PRODUCTS = Object.freeze(['200', '250', '100', '85', '70', '58', 'Customized']);
-export const STATUSES = Object.freeze(['Confirmed', 'In process', 'Shipped', 'Delivered', 'Rejected', 'Returned']);
+export const STATUSES = Object.freeze(['Confirmed', 'In process', 'Shipped', 'Delivered', 'Rejected', 'Returned', 'Cancelled']);
 export const PAYMENT_STATUSES = Object.freeze(['Unpaid', 'Paid', 'Part paid', 'Unavailable', 'Pending pricing', 'Free kit']);
 // Never fall back to the legacy paymentStatus used by protected saves/imports.
 // Ledger label; credit-settled orders are never shown as cash Paid.

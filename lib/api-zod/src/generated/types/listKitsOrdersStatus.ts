@@ -16,4 +16,5 @@ export const ListKitsOrdersStatus = {
   Delivered: "Delivered",
   Rejected: "Rejected",
   Returned: "Returned",
+  Cancelled: "Cancelled",
 } as const;

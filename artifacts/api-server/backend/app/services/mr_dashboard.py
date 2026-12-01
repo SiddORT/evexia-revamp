@@ -82,7 +82,7 @@ def report(db, actor, start_year=None, period="all"):
         for kind in KINDS:
             model = SOURCES[kind].Order
             clauses = (model.mr_id == mr_id, model.date >= start, model.date <= end,
-                       model.status != "Draft")
+                       model.status.notin_(("Draft", "Cancelled")))
             # SQL aggregates count every submitted order, including Kits-to-MR;
             # there is intentionally no Doctor join or recipient restriction.
             for saved_status, total in db.execute(select(model.status, func.count()).where(

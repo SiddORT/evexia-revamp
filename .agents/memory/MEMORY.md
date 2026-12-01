@@ -156,3 +156,4 @@
 - [Order consumption attribution](order-consumption-policy.md) — committed IT portions only; never guess historical shared-material suborder splits or change batch preference.
 - [Returned IT finished policy](returned-it-finished-policy.md) — separate physical bottles, explicit exact-match reuse and one shared disposal ledger; never restore ingredients.
 - [Bottle label policy](bottle-label-policy.md) — three vials per saved SUB share its exact extract sum; reference blanks do not authorize finished-product date inference.
+- [Order cancellation policy](order-cancellation-policy.md) — never-shipped staff-only cancellation, financial clearance and explicit IT disposition; no Settings reversal or refunds.

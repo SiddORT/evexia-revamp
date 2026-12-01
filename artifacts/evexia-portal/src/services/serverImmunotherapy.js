@@ -6,7 +6,7 @@ import { MR_GROUPING_POLICY, mrCompositionError } from './immunotherapyGrouping.
 
 export const request = (path = '', options) => orderRequest(path, options, 'immunotherapy-orders');
 const optionalPO = (value) => typeof value === 'string' && !value.trim() ? null : value || null;
-export const STATUSES = Object.freeze(['Confirmed', 'In process', 'Shipped', 'Delivered', 'Rejected', 'Returned']);
+export const STATUSES = Object.freeze(['Confirmed', 'In process', 'Shipped', 'Delivered', 'Rejected', 'Returned', 'Cancelled']);
 export const PRELIMINARY_DOSES = Object.freeze(['PD', 'DD']);
 export const DOSES = Object.freeze([...PRELIMINARY_DOSES, ...Array.from({ length: 8 }, (_, i) => `B${i + 1}`)]);
 export const GENDERS = Object.freeze(['male', 'female', 'other', 'prefer not to say']);
@@ -47,7 +47,7 @@ export const orderTotalMinor = (order) => order.totalMinor == null ? null : BigI
 // Presentation only: never derive a batch from editable dosage or client time.
 export const orderBatchLabel = (order) => order ? order.orderBatchNo || 'Unavailable' : 'Generated on placement';
 export const money = (minor) => minor === null ? 'Awaiting pricing' : `₹${(minor / 100n).toLocaleString('en-IN')}.${String(minor % 100n).padStart(2, '0')}`;
-export const orderLocked = (o) => Boolean(o && (o.status === 'Returned'
+export const orderLocked = (o) => Boolean(o && (['Returned', 'Cancelled'].includes(o.status) || o.cancellation
   || (!canEditSavedOrder(getSession().user, 'immunotherapy', o) && (o.approval || ['In process', 'Shipped', 'Delivered'].includes(o.status)))));
 export const mrEditable = (order) => Boolean(order.mrEditable);
 // Callers retain issued IDs for the editor lifetime, including removed bottles.

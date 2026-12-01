@@ -62,7 +62,7 @@ export default function ReturnedBottleChoices({ values, order, disabled, onChang
               <option value="">Prepare new</option>
               {choice && !g.items.some((u) => u.unitId === choice.unitId) && <option value={choice.unitId}>Selected bottle — refresh/revalidation required</option>}
               {g.items.map((u) => <option key={u.unitId} value={u.unitId} disabled={selections.some((s) => s.groupIndex !== g.groupIndex && s.unitId === u.unitId)}>
-                Use finished product {u.unitId} · returned {timestamp(u.returnedAt)} · cutoff {date(u.expiryDate)}
+                Use finished product {u.unitId} · {u.returnedAt ? `returned ${timestamp(u.returnedAt)}` : 'prepared stock; no return event'} · cutoff {date(u.expiryDate)}
               </option>)}
             </select></label>
             <p className="imm-hint">{g.filtered ? `${g.filtered} matching bottle(s). ${offset + 1}–${Math.min(offset + 10, g.filtered)} shown.` : 'No available exact match; prepare new unless you retain an unresolved explicit selection.'}</p>

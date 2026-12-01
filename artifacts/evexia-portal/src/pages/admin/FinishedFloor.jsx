@@ -6,6 +6,7 @@ import Dialog from '../../components/admin/Dialog.jsx';
 import FinishedDisposalAction from '../../components/admin/FinishedDisposalAction.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
+import { useOrderListFreshness } from '../../services/orderFreshness.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import InHouseAccessDenied from './InHouseAccessDenied.jsx';
 import { EXPIRY_PENDING_EVENT, listFinished, getFinished, pendingExpiry, expiryRequestOutcome, forgetExpiry, inr } from '../../services/serverInventory.js';
@@ -30,6 +31,7 @@ function Floor() {
   const [pending, setPending] = useState(null);
   const [journalError, setJournalError] = useState('');
   const [message, setMessage] = useState('');
+  useOrderListFreshness('immunotherapy', () => { refresh((n) => n + 1); setDetail((current) => current ? { ...current, retry: (current.retry || 0) + 1 } : current); });
   useEffect(() => {
     const read = () => { try { setPending(pendingExpiry()); setJournalError(''); } catch (e) { setJournalError(e.message); } };
     read(); window.addEventListener('storage', read); window.addEventListener(EXPIRY_PENDING_EVENT, read);
@@ -63,7 +65,7 @@ function Floor() {
     { key: 'evidence', label: 'Reconciliation required', render: (r) => r.bottles.filter((b) => b.state === 'unavailable').map((b) => <p key={b.suborderId}><strong>{b.suborderId}</strong> — {b.reason}</p>) },
   ] : [
     { key: 'source', label: 'Original bottle', render: (r) => <>{r.sourceOrderNumber}<span className="stock-sub">{r.sourceSuborder}</span><span className="stock-sub">{r.id}</span></> },
-    { key: 'return', label: 'Returned', render: (r) => timestamp(r.returnedAt) },
+    { key: 'return', label: 'Source event', render: (r) => <>{r.origin === 'cancellation' ? 'Prepared cancellation' : 'Return'}<span className="stock-sub">{timestamp(r.registeredAt || r.returnedAt)}</span></> },
     { key: 'expiry', label: 'Eligibility cutoff', render: (r) => <>{date(r.expiryDate)}<span className="stock-sub">{r.expired ? 'Expired / unusable' : 'Earliest supplying allergen / explicit earlier expiry'}</span></> },
     { key: 'status', label: 'State', render: (r) => r.expired && r.status === 'available' ? 'Expired — not available' : r.status },
     { key: 'destination', label: 'Last committed destination', render: (r) => r.destinationSuborder ? <>{r.destinationSuborder}<span className="stock-sub">{r.destinationOrderId}</span></> : 'Not used' },
@@ -75,7 +77,7 @@ function Floor() {
   ];
   return <AdminLayout title="Finished Floor"><div className="stock-page finished-floor-page">
     <header className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory</p><h1>Finished Floor</h1>
-      <p className="admin-page-head__description">Individual returned IT bottles. Original ingredients remain provenance, never restored raw stock. A software match is not a clinical, sterility or storage certification.</p></div></header>
+      <p className="admin-page-head__description">Individual IT bottles from returns or explicitly confirmed prepared cancellations. Original ingredients remain provenance, never restored raw stock. A software match is not a clinical, sterility or storage certification.</p></div></header>
     {message && <p role="status" className="admin-feedback">{message}</p>}
     {journalError && <p role="alert" className="admin-feedback admin-feedback--error">{journalError}</p>}
     {pending && <div role="alert" className="admin-feedback admin-feedback--error">An earlier inventory action is unresolved. <button type="button" className="admin-button" onClick={recover}>Check outcome</button></div>}

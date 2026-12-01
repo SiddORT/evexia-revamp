@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { reviewLabel } from '../../components/orders/OrderReviewStatus.jsx';
 import { useOrderIRN } from '../../components/orders/OrderIRN.jsx';
+import { useOrderCancellation } from '../../components/orders/OrderCancellation.jsx';
 import { useOrderListFreshness } from '../../services/orderFreshness.js';
 import { Link } from 'wouter';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
@@ -59,6 +60,7 @@ export default function ImmunotherapyOrders() {
     resetPage(); setRevision((n) => n + 1);
   });
   useOrderListFreshness('immunotherapy', () => { resetPage(); setRevision((n) => n + 1); });
+  const cancellation = useOrderCancellation('immunotherapy', () => { resetPage(); setRevision((n) => n + 1); });
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError(''); setResult((r) => ({ ...r, counts: null }));
@@ -103,6 +105,7 @@ export default function ImmunotherapyOrders() {
 
   const audit = useAuditColumns(portal);
   const baseColumns = [
+    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => cancellation.action(o) }] : []),
     { key: 'sel', label: <input type="checkbox" className="imm-check" aria-label="Select eligible In process orders on this page" checked={allPage} disabled={!pageEligible.length} onChange={togglePage} data-testid="check-imm-page" />, render: (o) => <input type="checkbox" className="imm-check" aria-label={eligible(o) ? `Select ${o.number}` : `${o.number} is ${o.status}; only In process orders can be printed`} checked={selected.has(o.id)} disabled={!eligible(o)} onChange={() => toggle(o.id)} data-testid={`check-imm-${o.id}`} /> },
     { key: 'serial', label: 'Sr No.', render: (_o, index) => <span className="imm-num">{index + 1}</span> },
     { key: 'number', label: 'Order', render: (o) => <><strong>{o.number}</strong><span className="imm-cell-sub">{date(o.date)}</span></> },
@@ -174,6 +177,7 @@ export default function ImmunotherapyOrders() {
     </section>
     </>} />
     {irn.dialog}
+    {cancellation.dialog}
     {printKind && <ImmPrintDialog kind={printKind} orders={printOrders} returnFocusRef={printTrigger} onClose={() => setPrintKind('')} />}
     {['box-labels', 'bottle-labels'].includes(documentRequest?.action.key) && <ImmBoxLabelsDialog key={`${documentRequest.order.id}:${documentRequest.action.key}`} order={documentRequest.order} kind={documentRequest.action.key}
       canPrint={Boolean(can.print)} canPrepareHistorical={portal === 'mr' || can.protected}

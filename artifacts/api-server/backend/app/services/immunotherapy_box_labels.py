@@ -180,6 +180,10 @@ def synchronize(db, keys, row, saved, *, retry=False, kind="box-labels", enqueue
     lock(db)
     state = db.scalar(select(ImmLabelState).where(
         ImmLabelState.order_id == row.id, ImmLabelState.kind == kind).with_for_update())
+    if row.status == "Cancelled":
+        # Cancellation retains historical documents. Do not treat a terminal
+        # status read/retry as a new revision, deletion or preparation request.
+        return state
     if not approved(row, saved):
         if state:
             supersede(db, state)

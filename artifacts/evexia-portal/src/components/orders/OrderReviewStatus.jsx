@@ -1,4 +1,7 @@
+import { useAdminDateFormatters } from '../admin/adminPreferences.js';
+
 function lifecycleLabel(order) {
+  if (order.status === 'Cancelled') return 'Cancelled · retained history';
   if (order.status === 'Rejected') return 'Rejected · reason and corrections in View';
   if (order.approval) return `Approved · ${order.status}`;
   if (['Confirmed', 'Saved'].includes(order.status)) return `${order.status} · Awaiting review`;
@@ -10,8 +13,14 @@ export function reviewLabel(order) {
 }
 
 export default function OrderReviewStatus({ order, compact = false, showReviewHistory = true, statusLabel }) {
+  const { timestamp } = useAdminDateFormatters();
   return <div className="order-review-status">
     <p role="status">{statusLabel || reviewLabel(order)}</p>
+    {order.status === 'Cancelled' && <p>Cancelled by {order.cancellation?.actorId || 'Unavailable actor'}
+      {order.cancellation?.at && <> · {timestamp(order.cancellation.at)}</>}
+      {order.cancellation?.disposition && <> · {order.cancellation.disposition === 'restore' ? 'Restore inventory' : 'Add to Finished Floor'}</>}
+      . Retained history only; cannot be edited or reopened.</p>}
+    {order.cancellation?.inventoryChanged === false && <p>Cancellation had no inventory effect.</p>}
     {!compact && order.pricingState === 'Pending pricing' && <p>Pending pricing · amount not recorded. Not a payment or approval.</p>}
     {order.status === 'Rejected' && <div>
       <strong>Rejection reason</strong>

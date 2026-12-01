@@ -16,7 +16,7 @@ def volume(value):
 
 
 Volume = Annotated[str, Field(pattern=r"^[0-9]{1,6}(?:\.[0-9]{1,6})?$")]
-Status = Literal["Confirmed", "In process", "Shipped", "Delivered", "Rejected", "Returned"]
+Status = Literal["Confirmed", "In process", "Shipped", "Delivered", "Rejected", "Returned", "Cancelled"]
 Dosage = Literal["PD", "DD", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]
 
 
@@ -78,7 +78,7 @@ class ImmInput(Strict):
     groups: list[ImmBottle] = Field(min_length=1, max_length=1000)
     remarks: str = Field(default="", max_length=4000)
     shipping: Literal["patient", "doctor"]
-    status: Status = "Confirmed"
+    status: Literal["Confirmed", "In process", "Shipped", "Delivered", "Rejected", "Returned"] = "Confirmed"
     poNumber: str | None = Field(default=None, min_length=1, max_length=100)
     attachmentIds: list[uuid.UUID] = Field(default_factory=list, max_length=10)
 
@@ -130,6 +130,7 @@ from app.schemas.order_irn import ImmOrderIRN, ImmIRNCorrectionReceipt
 
 
 class ImmRecord(BaseModel):
+    cancellation: dict | None = None
     adminEditable: bool = False
     finishedSelections: list[dict] = Field(default_factory=list)
     irn: ImmOrderIRN | None = None

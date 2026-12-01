@@ -20,9 +20,12 @@ def public_result(actor, resource, value):
         if isinstance(child, list):
             return [without_fulfillment(item) for item in child]
         if isinstance(child, dict):
+            if "cancellation" in child and isinstance(child["cancellation"], dict):
+                child = {**child, "cancellation": {key: item for key, item in child["cancellation"].items()
+                    if key in {"actorId", "at", "disposition", "version", "financialClearance", "inventoryChanged"}}}
             return {key: without_fulfillment(item) for key, item in child.items()
                     if key not in {"shipment", "shipmentHistory", "finishedPreparation", "finishedReturn", "finishedReuse", "finishedFormulationBasis", "businessRevisions"}
-                    and (key != "actualCost" or is_super_admin(actor))}
+                    and (key not in {"actualCost", "actualValue", "sources"} or is_super_admin(actor))}
         return child
     value = without_fulfillment(value)
     from app.services.order_corrections import can_edit

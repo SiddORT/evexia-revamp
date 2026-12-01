@@ -3882,6 +3882,7 @@ export const ImmRecordStatus = {
   Delivered: "Delivered",
   Rejected: "Rejected",
   Returned: "Returned",
+  Cancelled: "Cancelled",
 } as const;
 
 export type ImmRecordApproval = { [key: string]: unknown } | null;
@@ -3913,6 +3914,7 @@ export type ImmRecordRejection = { [key: string]: unknown } | null;
 export type ImmRecordReviewHistoryItem = { [key: string]: unknown };
 
 export interface ImmRecord {
+  cancellation?: { [key: string]: unknown } | null;
   approval?: ImmRecordApproval;
   attachments: ImmRecordAttachmentsItem[];
   audit?: ImmRecordAudit;
@@ -4976,6 +4978,7 @@ export const KitsRecordLedgerPaymentStatus = {
   Unavailable: "Unavailable",
   Pending_pricing: "Pending pricing",
   Free_kit: "Free kit",
+  Cancelled: "Cancelled",
 } as const;
 
 export type KitsRecordOrderFor =
@@ -5045,6 +5048,7 @@ export const KitsRecordStatus = {
   Delivered: "Delivered",
   Rejected: "Rejected",
   Returned: "Returned",
+  Cancelled: "Cancelled",
 } as const;
 
 export type KitsRecordApproval = { [key: string]: unknown } | null;
@@ -5072,6 +5076,7 @@ export type KitsRecordRejection = { [key: string]: unknown } | null;
 export type KitsRecordReviewHistoryItem = { [key: string]: unknown };
 
 export interface KitsRecord {
+  cancellation?: { [key: string]: unknown } | null;
   parkingEditable?: boolean;
   /** @maxLength 12 */
   applicators?: string;
@@ -5825,6 +5830,7 @@ export const LupinRecordStatus = {
   Delivered: "Delivered",
   Rejected: "Rejected",
   Returned: "Returned",
+  Cancelled: "Cancelled",
 } as const;
 
 export type LupinRecordApproval = { [key: string]: unknown } | null;
@@ -5846,6 +5852,7 @@ export type LupinRecordRejection = { [key: string]: unknown } | null;
 export type LupinRecordReviewHistoryItem = { [key: string]: unknown };
 
 export interface LupinRecord {
+  cancellation?: { [key: string]: unknown } | null;
   approval?: LupinRecordApproval;
   /** @maxItems 10 */
   attachmentIds?: string[];
@@ -11923,6 +11930,7 @@ export const SettlementRecordPaymentStatus = {
   Paid: "Paid",
   Unavailable: "Unavailable",
   Pending_pricing: "Pending pricing",
+  Cancelled: "Cancelled",
 } as const;
 
 export type SettlementTransactionMode =
@@ -12243,6 +12251,7 @@ export const SptRecordStatus = {
   Delivered: "Delivered",
   Returned: "Returned",
   Rejected: "Rejected",
+  Cancelled: "Cancelled",
 } as const;
 
 export type SptRecordApproval = { [key: string]: unknown } | null;
@@ -12260,6 +12269,7 @@ export type SptRecordRejection = { [key: string]: unknown } | null;
 export type SptRecordReviewHistoryItem = { [key: string]: unknown };
 
 export interface SptRecord {
+  cancellation?: { [key: string]: unknown } | null;
   approval?: SptRecordApproval;
   audit?: SptRecordAudit;
   correctionSaved?: boolean;
@@ -16249,6 +16259,7 @@ export const ListImmunotherapyOrdersStatus = {
   Delivered: "Delivered",
   Rejected: "Rejected",
   Returned: "Returned",
+  Cancelled: "Cancelled",
 } as const;
 
 export type ExportImmunotherapyOrdersParams = {
@@ -16272,6 +16283,7 @@ export const ExportImmunotherapyOrdersStatus = {
   Delivered: "Delivered",
   Rejected: "Rejected",
   Returned: "Returned",
+  Cancelled: "Cancelled",
 } as const;
 
 export type MrOrderPatientLanguagesParams = {
@@ -16639,6 +16651,7 @@ export const ListKitsOrdersStatus = {
   Delivered: "Delivered",
   Rejected: "Rejected",
   Returned: "Returned",
+  Cancelled: "Cancelled",
 } as const;
 
 export type ListKitsOrdersPaymentStatus =
@@ -16692,6 +16705,7 @@ export const ExportKitsOrdersStatus = {
   Delivered: "Delivered",
   Rejected: "Rejected",
   Returned: "Returned",
+  Cancelled: "Cancelled",
 } as const;
 
 export type ExportKitsOrdersPaymentStatus =
@@ -16848,6 +16862,7 @@ export const ListLupinOrdersStatus = {
   Delivered: "Delivered",
   Rejected: "Rejected",
   Returned: "Returned",
+  Cancelled: "Cancelled",
 } as const;
 
 export type ListLupinOrdersPaymentStatus =
@@ -16892,6 +16907,7 @@ export const ExportLupinOrdersStatus = {
   Delivered: "Delivered",
   Rejected: "Rejected",
   Returned: "Returned",
+  Cancelled: "Cancelled",
 } as const;
 
 export type ExportLupinOrdersPaymentStatus =
@@ -18686,6 +18702,7 @@ export const ListSptOrdersStatus = {
   Delivered: "Delivered",
   Returned: "Returned",
   Rejected: "Rejected",
+  Cancelled: "Cancelled",
 } as const;
 
 export type ExportSptOrdersParams = {
@@ -18713,6 +18730,7 @@ export const ExportSptOrdersStatus = {
   Delivered: "Delivered",
   Returned: "Returned",
   Rejected: "Rejected",
+  Cancelled: "Cancelled",
 } as const;
 
 export type SptReferencesParams = {
@@ -19749,7 +19767,7 @@ export interface FinishedAction {
 export interface FinishedCandidate {
   expiryDate: string;
   notice: string;
-  returnedAt: string;
+  returnedAt: string | null;
   unitId: string;
 }
 

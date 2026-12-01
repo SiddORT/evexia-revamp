@@ -17,7 +17,7 @@ def can_edit(actor, kind, previous, *, parking=False):
     from app.services.free_kits import is_free
     if previous is None:
         return False
-    if previous.get("status") == "Returned" or (kind == "kits" and is_free(previous)):
+    if previous.get("status") in {"Returned", "Cancelled"} or previous.get("cancellation") or (kind == "kits" and is_free(previous)):
         return False
     if actor.role == "mr":
         return not parking and editable(kind, previous)

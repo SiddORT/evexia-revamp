@@ -96,7 +96,7 @@ class SettlementRecord(BaseModel):
     version: int
     status: str
     payable: bool
-    paymentStatus: Literal["Unpaid", "Part paid", "Paid", "Unavailable", "Pending pricing"]
+    paymentStatus: Literal["Unpaid", "Part paid", "Paid", "Unavailable", "Pending pricing", "Cancelled"]
     doctor: SettlementPerson | None
     mr: SettlementPerson | None
     patients: list[SettlementPerson]

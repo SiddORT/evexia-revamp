@@ -222,3 +222,4 @@ from app.db import order_draft_models as _order_draft_models  # noqa: E402,F401
 from app.db import quantity_precision_models as _quantity_precision_models  # noqa: E402,F401
 from app.db import doctor_release_models as _doctor_release_models  # noqa: E402,F401
 from app.db import immunotherapy_document_models as _immunotherapy_document_models  # noqa: E402,F401
+from app.db import order_cancellation_models as _order_cancellation_models  # noqa: E402,F401

@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 from app.schemas.immunotherapy import Strict
 
-LupinStatus = Literal["Confirmed", "In process", "Shipped", "Delivered", "Rejected", "Returned"]
+LupinStatus = Literal["Confirmed", "In process", "Shipped", "Delivered", "Rejected", "Returned", "Cancelled"]
 LupinPayment = Literal["Unpaid", "Paid", "Partial"]
 
 
@@ -20,7 +20,7 @@ class LupinInput(Strict):
     price: str | None = Field(default=None, max_length=32)
     remarks: str = Field(default="", max_length=4000)
     attachmentIds: list[uuid.UUID] = Field(default_factory=list, max_length=10)
-    status: LupinStatus = "Confirmed"
+    status: Literal["Confirmed", "In process", "Shipped", "Delivered", "Rejected", "Returned"] = "Confirmed"
     paymentStatus: LupinPayment = "Unpaid"
 
     @model_validator(mode="after")
@@ -58,6 +58,8 @@ from app.schemas.order_irn import OrderIRN
 
 
 class LupinRecord(LupinInput):
+    status: LupinStatus = "Confirmed"
+    cancellation: dict | None = None
     adminEditable: bool = False
     irn: OrderIRN | None = None
     irnCanRecord: bool = False

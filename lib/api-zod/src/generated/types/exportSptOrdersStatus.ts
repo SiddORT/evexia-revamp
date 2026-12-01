@@ -18,4 +18,5 @@ export const ExportSptOrdersStatus = {
   Delivered: "Delivered",
   Returned: "Returned",
   Rejected: "Rejected",
+  Cancelled: "Cancelled",
 } as const;

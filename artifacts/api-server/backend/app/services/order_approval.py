@@ -10,6 +10,8 @@ from app.services.immunotherapy import ImmError
 def editable(kind, previous):
     if not previous:
         return previous is None
+    if previous.get("status") == "Cancelled" or previous.get("cancellation"):
+        return False
     from app.services.free_kits import is_free
     if kind == "kits" and is_free(previous):
         return False

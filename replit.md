@@ -976,3 +976,9 @@ This work is untested and not operationally activated. Offline client generation
 is not a build, runtime verification or permission to activate the expansion.
 
 The supplied transparent EVEXIA logo is displayed by the shared brand component on the landing and login form panels, not over the role photography. Keep the original artwork intact; the local PNG is only cropped to remove transparent margins. The logo is a small raster source, so do not stretch it unnecessarily or redraw it.
+
+Ordinary unshipped-order cancellation is prepared as source only. See
+`docs/order-cancellation.md` for grants, financial/physical blockers, immutable
+request recovery and reporting boundaries. Its forward cancellation schema is
+operator-only and unapplied; no runtime checks or operational activation were
+authorized. This is not Settings Order Reversal, deletion, reopening or refunds.

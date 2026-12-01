@@ -26,7 +26,7 @@ class FinishedCommit(FinishedAction):
 
 class FinishedCandidate(BaseModel):
     unitId: uuid.UUID
-    returnedAt: str
+    returnedAt: str | None
     expiryDate: str
     notice: str
 

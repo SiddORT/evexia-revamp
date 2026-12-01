@@ -11,7 +11,7 @@ from app.schemas.kits_contributions import KitsContribution
 from app.schemas.immunotherapy import Strict, Status, ImmReferencePage, ImmImportReview, ImmUploadPolicy
 
 Payment = Literal["Unpaid", "Paid", "Partial"]
-LedgerPayment = Literal["Unpaid", "Paid", "Part paid", "Unavailable", "Pending pricing", "Free kit"]
+LedgerPayment = Literal["Unpaid", "Paid", "Part paid", "Unavailable", "Pending pricing", "Free kit", "Cancelled"]
 # Keep old bookmarked Partial filters compatible, but use Accounts terminology.
 PaymentFilter = Literal["Unpaid", "Paid", "Part paid", "Unavailable", "Partial", "Pending pricing", "Free kit"]
 
@@ -56,7 +56,7 @@ class KitsInput(Strict):
     shipping: Literal["doctor", "mr", "other"] = "doctor"
     other: KitsRecipient = Field(default_factory=KitsRecipient)
     remarks: str = Field(default="", max_length=4000)
-    status: Status = "Confirmed"
+    status: Literal["Confirmed", "In process", "Shipped", "Delivered", "Rejected", "Returned"] = "Confirmed"
     paymentStatus: Payment = "Unpaid"
     attachmentIds: list[uuid.UUID] = Field(default_factory=list, max_length=10)
     pricing: KitsPricingInput | None = None
@@ -137,6 +137,8 @@ from app.schemas.free_kits import FreeKitEvidence
 
 
 class KitsRecord(KitsInput):
+    status: Status = "Confirmed"
+    cancellation: dict | None = None
     adminEditable: bool = False
     parkingEditable: bool = False
     freeKit: FreeKitEvidence | None = None

@@ -10,7 +10,7 @@ from app.services.order_lifecycle import filter_status
 
 
 def clauses(model, filters, start=None, end=None):
-    result = [model.status != "Draft", *owner_clauses(model, filters),
+    result = [model.status.notin_(("Draft", "Cancelled")), *owner_clauses(model, filters),
               ~select(DoctorDirectory.id).where(
                   DoctorDirectory.id == model.doctor_id,
                   DoctorDirectory.deleted_at.is_not(None)).exists()]

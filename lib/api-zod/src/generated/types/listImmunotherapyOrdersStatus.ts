@@ -17,4 +17,5 @@ export const ListImmunotherapyOrdersStatus = {
   Delivered: "Delivered",
   Rejected: "Rejected",
   Returned: "Returned",
+  Cancelled: "Cancelled",
 } as const;

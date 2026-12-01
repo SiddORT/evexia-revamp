@@ -12109,7 +12109,7 @@ export const ListImmunotherapyOrdersQueryParams = zod.object({
         "Shipped",
         "Delivered",
         "Rejected",
-        "Returned",
+        "Returned", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -12214,10 +12214,11 @@ export const ListImmunotherapyOrdersResponse = zod.object({
         "Shipped",
         "Delivered",
         "Rejected",
-        "Returned",
+        "Returned", "Cancelled",
       ]),
       totalMinor: zod.union([zod.number().int(), zod.null()]),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
   nextCursor: zod.union([zod.string().uuid(), zod.null()]),
@@ -12465,10 +12466,11 @@ export const CreateImmunotherapyOrderResponse = zod.object({
     "Shipped",
     "Delivered",
     "Rejected",
-    "Returned",
+    "Returned", "Cancelled",
   ]),
   totalMinor: zod.union([zod.number().int(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -12787,7 +12789,7 @@ export const ExportImmunotherapyOrdersQueryParams = zod.object({
         "Shipped",
         "Delivered",
         "Rejected",
-        "Returned",
+        "Returned", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -12885,10 +12887,11 @@ export const ExportImmunotherapyOrdersResponse = zod.object({
         "Shipped",
         "Delivered",
         "Rejected",
-        "Returned",
+        "Returned", "Cancelled",
       ]),
       totalMinor: zod.union([zod.number().int(), zod.null()]),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
   nextCursor: zod.union([zod.string().uuid(), zod.null()]),
@@ -13195,10 +13198,11 @@ export const CommitImmunotherapyImportResponse = zod.object({
         "Shipped",
         "Delivered",
         "Rejected",
-        "Returned",
+        "Returned", "Cancelled",
       ]),
       totalMinor: zod.union([zod.number().int(), zod.null()]),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
 });
@@ -13978,10 +13982,11 @@ export const GetImmunotherapyOrderResponse = zod.object({
     "Shipped",
     "Delivered",
     "Rejected",
-    "Returned",
+    "Returned", "Cancelled",
   ]),
   totalMinor: zod.union([zod.number().int(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -14093,10 +14098,11 @@ export const ApproveImmunotherapyOrderResponse = zod.object({
     "Shipped",
     "Delivered",
     "Rejected",
-    "Returned",
+    "Returned", "Cancelled",
   ]),
   totalMinor: zod.union([zod.number().int(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -14340,10 +14346,11 @@ export const EditImmunotherapyOrderResponse = zod.object({
     "Shipped",
     "Delivered",
     "Rejected",
-    "Returned",
+    "Returned", "Cancelled",
   ]),
   totalMinor: zod.union([zod.number().int(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -14442,10 +14449,11 @@ export const RejectImmunotherapyOrderResponse = zod.object({
     "Shipped",
     "Delivered",
     "Rejected",
-    "Returned",
+    "Returned", "Cancelled",
   ]),
   totalMinor: zod.union([zod.number().int(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -14551,10 +14559,11 @@ export const ResubmitImmunotherapyOrderResponse = zod.object({
     "Shipped",
     "Delivered",
     "Rejected",
-    "Returned",
+    "Returned", "Cancelled",
   ]),
   totalMinor: zod.union([zod.number().int(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -18626,7 +18635,7 @@ export const ListKitsOrdersQueryParams = zod.object({
         "Shipped",
         "Delivered",
         "Rejected",
-        "Returned",
+        "Returned", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -18872,7 +18881,7 @@ export const ListKitsOrdersResponse = zod.object({
             "Part paid",
             "Unavailable",
             "Pending pricing",
-            "Free kit",
+            "Free kit", "Cancelled",
           ]),
           zod.null(),
         ])
@@ -19064,6 +19073,7 @@ export const ListKitsOrdersResponse = zod.object({
         .max(listKitsOrdersResponseItemsItemTrayMax)
         .default(listKitsOrdersResponseItemsItemTrayDefault),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
   nextCursor: zod.union([zod.string().uuid(), zod.null()]),
@@ -19488,7 +19498,7 @@ export const CreateKitsOrderResponse = zod.object({
         "Part paid",
         "Unavailable",
         "Pending pricing",
-        "Free kit",
+        "Free kit", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -19652,6 +19662,7 @@ export const CreateKitsOrderResponse = zod.object({
     .max(createKitsOrderResponseTrayMax)
     .default(createKitsOrderResponseTrayDefault),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -20307,7 +20318,7 @@ export const ExportKitsOrdersQueryParams = zod.object({
         "Shipped",
         "Delivered",
         "Rejected",
-        "Returned",
+        "Returned", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -20553,7 +20564,7 @@ export const ExportKitsOrdersResponse = zod.object({
             "Part paid",
             "Unavailable",
             "Pending pricing",
-            "Free kit",
+            "Free kit", "Cancelled",
           ]),
           zod.null(),
         ])
@@ -20749,6 +20760,7 @@ export const ExportKitsOrdersResponse = zod.object({
         .max(exportKitsOrdersResponseItemsItemTrayMax)
         .default(exportKitsOrdersResponseItemsItemTrayDefault),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
   nextCursor: zod.union([zod.string().uuid(), zod.null()]),
@@ -21274,7 +21286,7 @@ export const CommitKitsImportResponse = zod.object({
             "Part paid",
             "Unavailable",
             "Pending pricing",
-            "Free kit",
+            "Free kit", "Cancelled",
           ]),
           zod.null(),
         ])
@@ -21472,6 +21484,7 @@ export const CommitKitsImportResponse = zod.object({
         .max(commitKitsImportResponseOrdersItemTrayMax)
         .default(commitKitsImportResponseOrdersItemTrayDefault),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
 });
@@ -22039,7 +22052,7 @@ export const GetKitsOrderResponse = zod.object({
         "Part paid",
         "Unavailable",
         "Pending pricing",
-        "Free kit",
+        "Free kit", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -22198,6 +22211,7 @@ export const GetKitsOrderResponse = zod.object({
     .max(getKitsOrderResponseTrayMax)
     .default(getKitsOrderResponseTrayDefault),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -22428,7 +22442,7 @@ export const ApproveKitsOrderResponse = zod.object({
         "Part paid",
         "Unavailable",
         "Pending pricing",
-        "Free kit",
+        "Free kit", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -22592,6 +22606,7 @@ export const ApproveKitsOrderResponse = zod.object({
     .max(approveKitsOrderResponseTrayMax)
     .default(approveKitsOrderResponseTrayDefault),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -23017,7 +23032,7 @@ export const UpdateKitsOrderResponse = zod.object({
         "Part paid",
         "Unavailable",
         "Pending pricing",
-        "Free kit",
+        "Free kit", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -23181,6 +23196,7 @@ export const UpdateKitsOrderResponse = zod.object({
     .max(updateKitsOrderResponseTrayMax)
     .default(updateKitsOrderResponseTrayDefault),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -23409,7 +23425,7 @@ export const RejectKitsOrderResponse = zod.object({
         "Part paid",
         "Unavailable",
         "Pending pricing",
-        "Free kit",
+        "Free kit", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -23573,6 +23589,7 @@ export const RejectKitsOrderResponse = zod.object({
     .max(rejectKitsOrderResponseTrayMax)
     .default(rejectKitsOrderResponseTrayDefault),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -23803,7 +23820,7 @@ export const ResubmitKitsOrderResponse = zod.object({
         "Part paid",
         "Unavailable",
         "Pending pricing",
-        "Free kit",
+        "Free kit", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -23967,6 +23984,7 @@ export const ResubmitKitsOrderResponse = zod.object({
     .max(resubmitKitsOrderResponseTrayMax)
     .default(resubmitKitsOrderResponseTrayDefault),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -24484,7 +24502,7 @@ export const ListLupinOrdersQueryParams = zod.object({
         "Shipped",
         "Delivered",
         "Rejected",
-        "Returned",
+        "Returned", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -24599,6 +24617,7 @@ export const ListLupinOrdersResponse = zod.object({
         .default(listLupinOrdersResponseItemsItemStatusDefault),
       total: zod.union([zod.string(), zod.null()]),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
   nextCursor: zod.union([zod.string().uuid(), zod.null()]),
@@ -24744,6 +24763,7 @@ export const CreateLupinOrderResponse = zod.object({
     .default(createLupinOrderResponseStatusDefault),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -25023,7 +25043,7 @@ export const ExportLupinOrdersQueryParams = zod.object({
         "Shipped",
         "Delivered",
         "Rejected",
-        "Returned",
+        "Returned", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -25138,6 +25158,7 @@ export const ExportLupinOrdersResponse = zod.object({
         .default(exportLupinOrdersResponseItemsItemStatusDefault),
       total: zod.union([zod.string(), zod.null()]),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
   nextCursor: zod.union([zod.string().uuid(), zod.null()]),
@@ -25328,6 +25349,7 @@ export const CommitLupinImportResponse = zod.object({
         .default(commitLupinImportResponseOrdersItemStatusDefault),
       total: zod.union([zod.string(), zod.null()]),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
 });
@@ -25561,6 +25583,7 @@ export const GetLupinOrderResponse = zod.object({
     .default(getLupinOrderResponseStatusDefault),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -25673,6 +25696,7 @@ export const ApproveLupinOrderResponse = zod.object({
     .default(approveLupinOrderResponseStatusDefault),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -25818,6 +25842,7 @@ export const UpdateLupinOrderResponse = zod.object({
     .default(updateLupinOrderResponseStatusDefault),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -25928,6 +25953,7 @@ export const RejectLupinOrderResponse = zod.object({
     .default(rejectLupinOrderResponseStatusDefault),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -26045,6 +26071,7 @@ export const ResubmitLupinOrderResponse = zod.object({
     .default(resubmitLupinOrderResponseStatusDefault),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -32411,10 +32438,11 @@ export const SubmitOrderDraftResponse = zod.union([
       "Shipped",
       "Delivered",
       "Rejected",
-      "Returned",
+      "Returned", "Cancelled",
     ]),
     totalMinor: zod.union([zod.number().int(), zod.null()]),
     version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
   }),
   zod.object({
     adminEditable: zod.boolean().optional().default(false),
@@ -32586,7 +32614,7 @@ export const SubmitOrderDraftResponse = zod.union([
           "Part paid",
           "Unavailable",
           "Pending pricing",
-          "Free kit",
+          "Free kit", "Cancelled",
         ]),
         zod.null(),
       ])
@@ -32760,6 +32788,7 @@ export const SubmitOrderDraftResponse = zod.union([
       .max(submitOrderDraftResponseTwoTrayMax)
       .default(submitOrderDraftResponseTwoTrayDefault),
     version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
   }),
   zod.object({
     adminEditable: zod.boolean().optional().default(false),
@@ -32851,6 +32880,7 @@ export const SubmitOrderDraftResponse = zod.union([
       .default(submitOrderDraftResponseThreeStatusDefault),
     total: zod.union([zod.string(), zod.null()]),
     version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
   }),
 ]);
 
@@ -43763,7 +43793,7 @@ export const ListSettlementsResponse = zod.object({
         "Part paid",
         "Paid",
         "Unavailable",
-        "Pending pricing",
+        "Pending pricing", "Cancelled",
       ]),
       status: zod.string(),
       total: zod.union([zod.string(), zod.null()]),
@@ -43920,7 +43950,7 @@ export const SettlementOrderHistoryResponse = zod.object({
     "Part paid",
     "Paid",
     "Unavailable",
-    "Pending pricing",
+    "Pending pricing", "Cancelled",
   ]),
   status: zod.string(),
   total: zod.union([zod.string(), zod.null()]),
@@ -44200,7 +44230,7 @@ export const VerifySettlementTransactionResponse = zod.object({
     "Part paid",
     "Paid",
     "Unavailable",
-    "Pending pricing",
+    "Pending pricing", "Cancelled",
   ]),
   status: zod.string(),
   total: zod.union([zod.string(), zod.null()]),
@@ -44544,7 +44574,7 @@ export const ListSptOrdersQueryParams = zod.object({
     .default(listSptOrdersQuerySearchDefault),
   status: zod
     .union([
-      zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+      zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
       zod.null(),
     ])
     .optional(),
@@ -44624,9 +44654,10 @@ export const ListSptOrdersResponse = zod.object({
         .array(zod.record(zod.string(), zod.unknown()))
         .optional(),
       sourceId: zod.string().uuid(),
-      status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+      status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
       total: zod.union([zod.string(), zod.null()]),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
   nextCursor: zod.union([zod.string().uuid(), zod.null()]),
@@ -44734,9 +44765,10 @@ export const CreateSptOrderResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 export const previewSptEligibilityBodyValuesOnePatientsItemAmountDefault = ``;
 
@@ -44891,7 +44923,7 @@ export const ExportSptOrdersQueryParams = zod.object({
     .default(exportSptOrdersQuerySearchDefault),
   status: zod
     .union([
-      zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+      zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
       zod.null(),
     ])
     .optional(),
@@ -44971,9 +45003,10 @@ export const ExportSptOrdersResponse = zod.object({
         .array(zod.record(zod.string(), zod.unknown()))
         .optional(),
       sourceId: zod.string().uuid(),
-      status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+      status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
       total: zod.union([zod.string(), zod.null()]),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
   nextCursor: zod.union([zod.string().uuid(), zod.null()]),
@@ -45118,9 +45151,10 @@ export const CommitSptImportResponse = zod.object({
         .array(zod.record(zod.string(), zod.unknown()))
         .optional(),
       sourceId: zod.string().uuid(),
-      status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+      status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
       total: zod.union([zod.string(), zod.null()]),
       version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
     }),
   ),
 });
@@ -45322,9 +45356,10 @@ export const GetSptOrderResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -45409,9 +45444,10 @@ export const ApproveSptOrderResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -45516,9 +45552,10 @@ export const EditSptDraftResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -45601,9 +45638,10 @@ export const RejectSptOrderResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -45688,9 +45726,10 @@ export const ResubmitSptOrderResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -55502,10 +55541,11 @@ export const RecordImmunotherapyIRNResponse = zod.object({
     "Shipped",
     "Delivered",
     "Rejected",
-    "Returned",
+    "Returned", "Cancelled",
   ]),
   totalMinor: zod.union([zod.number().int(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -55726,7 +55766,7 @@ export const RecordKitsIRNResponse = zod.object({
         "Part paid",
         "Unavailable",
         "Pending pricing",
-        "Free kit",
+        "Free kit", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -55885,6 +55925,7 @@ export const RecordKitsIRNResponse = zod.object({
     .max(recordKitsIRNResponseTrayMax)
     .default(recordKitsIRNResponseTrayDefault),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -55989,6 +56030,7 @@ export const RecordLupinIRNResponse = zod.object({
     .default(recordLupinIRNResponseStatusDefault),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -56063,9 +56105,10 @@ export const RecordSptIRNResponse = zod.object({
   reviewDecision: zod.union([zod.string(), zod.null()]).optional(),
   reviewHistory: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   sourceId: zod.string().uuid(),
-  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered"]),
+  status: zod.enum(["Draft","Saved","Approved","In process","Shipped","Returned","Rejected","Delivered", "Cancelled"]),
   total: zod.union([zod.string(), zod.null()]),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -56410,7 +56453,7 @@ export const MarkFreeKitResponse = zod.object({
         "Part paid",
         "Unavailable",
         "Pending pricing",
-        "Free kit",
+        "Free kit", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -56569,6 +56612,7 @@ export const MarkFreeKitResponse = zod.object({
     .max(markFreeKitResponseTrayMax)
     .default(markFreeKitResponseTrayDefault),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 /**
@@ -57854,7 +57898,7 @@ export const MatchReturnedImmunotherapyResponse = zod.object({
         zod.object({
           expiryDate: zod.string(),
           notice: zod.string(),
-          returnedAt: zod.string(),
+          returnedAt: zod.string().nullable(),
           unitId: zod.string().uuid(),
         }),
       ),
@@ -58557,7 +58601,7 @@ export const SaveKitsBusinessParkingResponse = zod.object({
         "Part paid",
         "Unavailable",
         "Pending pricing",
-        "Free kit",
+        "Free kit", "Cancelled",
       ]),
       zod.null(),
     ])
@@ -58734,6 +58778,7 @@ export const SaveKitsBusinessParkingResponse = zod.object({
     .max(saveKitsBusinessParkingResponseTrayMax)
     .default(saveKitsBusinessParkingResponseTrayDefault),
   version: zod.number().int(),
+  "cancellation": zod.record(zod.string(), zod.unknown()).nullable().optional(),
 });
 
 

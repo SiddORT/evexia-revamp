@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { reviewLabel } from '../../components/orders/OrderReviewStatus.jsx';
 import { useOrderIRN } from '../../components/orders/OrderIRN.jsx';
+import { useOrderCancellation } from '../../components/orders/OrderCancellation.jsx';
 import { useOrderListFreshness } from '../../services/orderFreshness.js';
 import { Link } from 'wouter';
 import { ClipboardList, Eye, Pencil, Plus, Search } from 'lucide-react';
@@ -35,6 +36,7 @@ export default function SptOrders() {
   const resetPage = () => { setPage(1); setCursors([null]); setOffsets([0]); };
   const refresh = () => { resetPage(); setRevision((n) => n + 1); };
   const irn = useOrderIRN('spt', request, refresh);
+  const cancellation = useOrderCancellation('spt', refresh);
   useOrderListFreshness('spt', refresh);
   const clear = () => { setDraft(EMPTY); setApplied(EMPTY); resetPage(); };
   const set = (patch) => setDraft((v) => ({ ...v, ...patch }));
@@ -59,6 +61,7 @@ export default function SptOrders() {
 
   const audit = useAuditColumns(portal);
   const baseColumns = [
+    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => cancellation.action(o) }] : []),
     { key: 'sr', label: 'Sr. No.', render: (_o, i) => i + 1 },
     { key: 'number', label: 'Order no.', render: (o) => <strong>{o.number}</strong> },
     { key: 'date', label: applied.status === 'Draft' ? 'Draft saved' : 'Date', render: (o) => o.status === 'Draft' ? (o.draftSavedAt ? timestamp(o.draftSavedAt) : 'Saved time unavailable') : date(o.date) },
@@ -120,6 +123,7 @@ export default function SptOrders() {
               </>}
         </section>
         {irn.dialog}
+        {cancellation.dialog}
       </div>
     </AdminLayout>
   );

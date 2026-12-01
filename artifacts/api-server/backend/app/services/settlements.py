@@ -199,6 +199,12 @@ def projection(kind, row, saved, receipts, *, credits, mr_scope=False):
     from app.services.order_financial_review import pending_pricing
     if total is None and not paid and pending_pricing(kind, saved, row.status):
         payment_status = "Pending pricing"
+    cancelled = row.status == "Cancelled"
+    if cancelled:
+        if not saved.get("cancellation", {}).get("financialClearance") or paid or credit:
+            fail("Cancelled order has unresolved financial evidence. No zero exposure can be inferred.",
+                 409, "settlement_cancellation_evidence")
+        payment_status = "Cancelled"
     verification = ("No transactions" if not receipts else
                     "Verified" if all(t["verification"] == "Verified" for t in receipts) else "Not verified")
     return dict(key=f"{kind}:{row.id}", kind=kind, id=str(row.id), number=row.number,
@@ -211,9 +217,9 @@ def projection(kind, row, saved, receipts, *, credits, mr_scope=False):
                 total=fmt(total) if total is not None else None, paid=fmt(paid),
                 credited=fmt(credit), invoiceReference=saved_invoice(kind, row, saved),
                 credits=[{**item, "doctor": person(item["doctor"], mask_contacts=mr_scope),
-                          "canRevert": not mr_scope and item["status"] == "Active"
+                          "canRevert": not cancelled and not mr_scope and item["status"] == "Active"
                           and total is not None and total > paid + credit} for item in credits],
-                balance=fmt(total - paid - credit) if total is not None else None,
+                balance=fmt(ZERO) if cancelled else fmt(total - paid - credit) if total is not None else None,
                 verification=verification, transactions=receipts)
 
 
@@ -227,7 +233,7 @@ def candidate_orders(db, *, kind="All", order_from=None, order_to=None, all_save
             continue
         model = source.Order
         # Approved is the legacy persisted spelling of the same approved stage.
-        clauses = [model.status != "Draft", *mr_orders.scope(db, model)]
+        clauses = [model.status.notin_(("Draft", "Cancelled")), *mr_orders.scope(db, model)]
         if label == "Kit":
             from app.services.free_kits import chargeable_clause
             clauses.append(chargeable_clause(model))

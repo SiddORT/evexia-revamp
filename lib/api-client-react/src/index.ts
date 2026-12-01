@@ -24,6 +24,7 @@ export * as orderConsumptionTypes from "./order-consumption-generated/consumptio
 export type { AuthTokenGetter } from "./custom-fetch";
 export * as extractBulkApi from "./extract-bulk-generated/bulk";
 export * as mrEmailApi from "./mr-email-generated/email";
+export * as orderCancellationApi from "./generated/orderCancellation";
 export type { MREmailCandidate, MREmailAvailability } from "./mr-email-generated/email.schemas";
 export type { ImmExtractSelection, ImmExtractTarget, ImmExtractBulkWrite, ImmExtractBulkView } from "./extract-bulk-generated/bulk.schemas";
 // Dashboard endpoints and types are included in the canonical generated API.

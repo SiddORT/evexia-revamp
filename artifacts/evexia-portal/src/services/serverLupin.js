@@ -4,7 +4,7 @@ import { orderRequest } from './orderFreshness.js';
 export { validateAttachments, fileSize } from './serverKits.js';
 
 export const request = (path = '', options) => orderRequest(path, options, 'lupin-orders');
-export const STATUSES = Object.freeze(['Confirmed', 'In process', 'Shipped', 'Delivered', 'Rejected', 'Returned']);
+export const STATUSES = Object.freeze(['Confirmed', 'In process', 'Shipped', 'Delivered', 'Rejected', 'Returned', 'Cancelled']);
 export const PAYMENT_STATUSES = Object.freeze(['Unpaid', 'Paid', 'Partial']);
 export const blankOrder = () => ({ doctorId: '', mrId: '', patientIds: [], patientCount: '', price: '', remarks: '', attachments: [] });
 export function priceMinor(value) {

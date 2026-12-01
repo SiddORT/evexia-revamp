@@ -74,7 +74,7 @@ def summaries(db, actor, doctor_ids):
     queries = []
     financial_candidates = {identity: 0 for identity in doctor_ids}
     for kind, model, service, pending in DOMAINS:
-        clauses = [model.doctor_id.in_(doctor_ids), *scope(db, model)]
+        clauses = [model.doctor_id.in_(doctor_ids), model.status != "Cancelled", *scope(db, model)]
         # SPT's Draft is an incomplete persisted editor, not a saved order.
         if kind == "spt":
             clauses.append(model.status == "Saved")

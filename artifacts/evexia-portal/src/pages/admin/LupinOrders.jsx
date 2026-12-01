@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { reviewLabel } from '../../components/orders/OrderReviewStatus.jsx';
 import { useOrderIRN } from '../../components/orders/OrderIRN.jsx';
+import { useOrderCancellation } from '../../components/orders/OrderCancellation.jsx';
 import { useOrderListFreshness } from '../../services/orderFreshness.js';
 import { Link } from 'wouter';
 import { Eye, Pencil, Plus, Search } from 'lucide-react';
@@ -32,6 +33,7 @@ export default function LupinOrders() {
   const resetPage = () => { setPage(1); setCursors([null]); };
   const refresh = () => { resetPage(); setRevision((n) => n + 1); };
   const irn = useOrderIRN('lupin', request, refresh);
+  const cancellation = useOrderCancellation('lupin', refresh);
   useOrderListFreshness('lupin', refresh);
   const reset = () => { setDraft(EMPTY); setApplied(EMPTY); resetPage(); setRevision((n) => n + 1); };
   const set = (patch) => setDraft((v) => ({ ...v, ...patch }));
@@ -52,6 +54,7 @@ export default function LupinOrders() {
   };
   const audit = useAuditColumns(portal);
   const baseColumns = [
+    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => cancellation.action(o) }] : []),
     { key: 'sn', label: 'S.No', render: (_o, i) => i + 1 },
     { key: 'order', label: 'Order details', render: (o) => <><strong>{o.number}</strong><span className="lupin-sub">{date(o.date)}</span><span className="lupin-sub">{o.patientCount} patients, {amountMoney(o.total)}</span></> },
     { key: 'dm', label: 'Doctor / MR', render: (o) => <>{o.doctor.name}<span className="lupin-sub">{o.mr.name}</span></> },
@@ -95,5 +98,6 @@ export default function LupinOrders() {
           </>}
     </section>
     {irn.dialog}
+    {cancellation.dialog}
   </div></AdminLayout>;
 }

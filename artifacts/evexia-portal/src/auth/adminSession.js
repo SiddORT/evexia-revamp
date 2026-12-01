@@ -1239,6 +1239,8 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const responseResource = draftSubmission ? `${draftKind}-orders` : resource;
   const allowed = unifiedDraftRead ? /^$/ : draftResource
     ? /^(?:|\/[0-9a-f-]{36}(?:\/submit)?)$/i
+    : resource === 'order-cancellations'
+    ? /^\/(?:immunotherapy|kits|spt|lupin)\/[0-9a-f-]{36}\/(?:review|cancel|requests\/[0-9a-f-]{36})$/i
     : resource === 'pricing-rules'
     ? /(?!)/
     : resource === 'gst-settings'
@@ -1548,6 +1550,18 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     // contracts. FreeKitSettings also checks its version, caps and save receipt.
     // These are never PurchaseOrder records or generic local actions.
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw uncertain('response');
+    return data;
+  }
+  if (resource === 'order-cancellations') {
+    const [, , identity, operation] = path.split('/');
+    if (operation === 'review') {
+      if (data?.orderId !== identity || data.version !== body.expected_version
+        || typeof data.eligible !== 'boolean' || !Array.isArray(data.reasons) || !Array.isArray(data.effects)
+        || !/^[0-9a-f]{64}$/.test(data.token || '') || data.disposition !== (body.disposition ?? null)) throw uncertain('response');
+    } else if (!['committed', 'rejected', 'absent'].includes(data?.state)
+      || (data.state === 'committed' && (data.orderId !== identity || data.version !== body.expected_version + 1
+        || data.cancellation?.disposition !== (body.disposition ?? null)
+        || data.cancellation?.actorId !== owner || typeof data.cancellation?.at !== 'string'))) throw uncertain('response');
     return data;
   }
   if (mutation && resource === 'settlements') {

@@ -15,4 +15,5 @@ export const SettlementRecordPaymentStatus = {
   Paid: "Paid",
   Unavailable: "Unavailable",
   Pending_pricing: "Pending pricing",
+  Cancelled: "Cancelled",
 } as const;

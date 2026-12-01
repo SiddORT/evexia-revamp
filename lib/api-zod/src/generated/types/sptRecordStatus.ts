@@ -18,4 +18,5 @@ export const SptRecordStatus = {
   Delivered: "Delivered",
   Returned: "Returned",
   Rejected: "Rejected",
+  Cancelled: "Cancelled",
 } as const;

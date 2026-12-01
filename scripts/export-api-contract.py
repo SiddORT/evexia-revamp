@@ -152,6 +152,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=OUTPUT)
     parser.add_argument("--scope", choices=["role-corrections", "it-box-labels", "finished-inventory", "order-consumption", "it-batches", "admin-dashboard", "reporting-accounts", "patient-mapping", "doctor-invitations", "achievement-history", "pricing-scope", "pricing-controls", "extract-bulk", "free-kits", "mr-dashboard", "low-stock", "languages", "hsn-allergens", "catalogue-prices", "gst-kits", "count-tariffs", "combination-pricing", "combination-groups", "pricing-retirement", "territories", "doctor-mapping", "unified-drafts", "deferred-order-review", "kits-contributions", "settlement-credits", "order-irns", "mr-email"], help="Merge only the selected contract, retaining unrelated refinements.")
     parser.add_argument("--base-contract", type=Path, help="Existing contract to retain for a scoped export.")
+    # Source-only cancellation scope deliberately uses no build/check wrapper.
+    parser._option_string_actions["--scope"].choices.append("order-cancellation")
     args = parser.parse_args()
 
     contract = normalize_spec(app.openapi())
@@ -177,7 +179,8 @@ def main() -> None:
             args.output.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return
         selected = {path: item for path, item in contract["paths"].items()
-                     if (args.scope == "role-corrections" and (path in (
+                     if (args.scope == "order-cancellation" and path.startswith("/v1/admin/order-cancellations/"))
+                     or (args.scope == "role-corrections" and (path in (
                          "/v1/admin/reporting/documents/preview", "/v1/admin/gst-settings/reference") or any(
                          path == prefix or path.startswith(prefix + "/") for prefix in (
                              "/v1/admin/roles", "/v1/admin/kits-orders", "/v1/admin/lupin-orders",
@@ -292,6 +295,18 @@ def main() -> None:
                     collect(item)
 
         collect(selected)
+        if args.scope == "order-cancellation":
+            needed.update(("ImmRecord", "KitsRecord", "SptRecord", "LupinRecord", "FinishedCandidate", "SettlementRecord"))
+            # Add only Cancelled to the existing directory/export status filter.
+            for family in ("immunotherapy", "kits", "spt", "lupin"):
+                for suffix in ("", "/export"):
+                    path = f"/v1/admin/{family}-orders{suffix}"
+                    item = json.loads(json.dumps(existing["paths"][path]))
+                    fresh = contract["paths"][path]["get"]["parameters"]
+                    status_parameter = next(p for p in fresh if p["name"] == "status")
+                    item["get"]["parameters"] = [
+                        status_parameter if p["name"] == "status" else p for p in item["get"]["parameters"]]
+                    selected[path] = item
         if args.scope == "free-kits":
             collect(contract["components"]["schemas"]["KitsRecord"]["properties"]["freeKit"])
         if args.scope == "settlement-credits":
@@ -316,6 +331,11 @@ def main() -> None:
                 selected[path] = item
         schema_updates = {}
         deferred_fields = {
+            **{name: ("status", "cancellation") for name in ("ImmRecord", "SptRecord", "LupinRecord")},
+            "KitsRecord": ("status", "cancellation", "ledgerPaymentStatus"),
+            "SettlementRecord": ("paymentStatus",),
+            "FinishedCandidate": ("returnedAt",),
+        } if args.scope == "order-cancellation" else {
             "ImmInput": ("finishedSelections",), "ImmWrite": ("finishedSelections",),
             "ImmRecord": ("finishedSelections",), "ImmBatchReview": ("finishedUses",),
             "InventoryExpiryRow": ("sourceKind", "costTargetKind", "finishedVersion", "costState", "businessDate", "disposalMode"),

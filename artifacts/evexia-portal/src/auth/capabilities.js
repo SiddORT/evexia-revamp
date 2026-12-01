@@ -48,7 +48,7 @@ export const MASTER_KEYS = Object.freeze(MASTER_PERMISSIONS.map(({ key }) => key
 const MASTER_ACTIONS = Object.freeze(['view', 'add', 'edit', 'delete', 'import', 'export']);
 const PROCUREMENT_ACTIONS = Object.freeze(['view', 'add', 'edit', 'delete', 'export', 'print', 'history', 'activity', 'analytics']);
 export const ACTION_LABELS = Object.freeze({
-  view: 'View', add: 'Add', edit: 'Edit', delete: 'Delete', import: 'Import', export: 'Export',
+  view: 'View', add: 'Add', edit: 'Edit', delete: 'Delete', cancel: 'Cancel order', import: 'Import', export: 'Export',
   print: 'Print / PDF', history: 'History', activity: 'Activity', analytics: 'Analytics',
   create: 'Create', upload_attachment: 'Upload file',
   read_attachment: 'Read file', status: 'Status',
@@ -73,11 +73,11 @@ export const PERMISSION_MODULES = Object.freeze([
   { key: 'orders', label: 'Orders',
     info: 'Approval/rejection, payment decisions, IRN corrections and Free KIT classification retain their protected actor rules. The late-edit exception never grants those actions. File grants cover upload or view/download of verified associated prescriptions/attachments without relaxing ownership. Unapproved live Immunotherapy document actions stay unavailable until their distinct templates are approved.',
     resources: [
-    { key: 'immunotherapy', label: 'Immunotherapy', actions: ['view', 'add', 'edit', 'import', 'export', 'upload_attachment', 'read_attachment', 'print'],
+    { key: 'immunotherapy', label: 'Immunotherapy', actions: ['view', 'add', 'edit', 'import', 'export', 'upload_attachment', 'read_attachment', 'print', 'cancel'],
       hints: { print: 'Current approved Box/Bottle labels: status, generation/retry and private PDF opening. No other row documents, bulk reference layouts or historical prescription-folder preparation. Existing approval and saved-file association prerequisites still apply.' } },
-    { key: 'spt', label: 'SPT', actions: ['view', 'add', 'edit', 'import', 'export'] },
-    { key: 'kits', label: 'Kits & Consumables', actions: ['view', 'add', 'edit', 'import', 'export', 'upload_attachment', 'read_attachment'] },
-    { key: 'lupin', label: 'Lupin', actions: ['view', 'add', 'edit', 'import', 'export', 'upload_attachment', 'read_attachment'] },
+    { key: 'spt', label: 'SPT', actions: ['view', 'add', 'edit', 'import', 'export', 'cancel'] },
+    { key: 'kits', label: 'Kits & Consumables', actions: ['view', 'add', 'edit', 'import', 'export', 'upload_attachment', 'read_attachment', 'cancel'] },
+    { key: 'lupin', label: 'Lupin', actions: ['view', 'add', 'edit', 'import', 'export', 'upload_attachment', 'read_attachment', 'cancel'] },
   ] },
   { key: 'users', label: 'User Management',
     info: 'Staff metadata and role metadata do not grant credentials, login/access assignment, permission changes, protected-system-account operations, password resets or global session revocation.',
@@ -104,7 +104,7 @@ export const STAFF_VISIBLE_PERMISSIONS = Object.freeze(['workspace.access', ...A
 
 export const hasCapability = (user, resource, action) => ASSIGNABLE_KEYS.includes(`${resource}.${action}`)
   && (isSuperAdminIdentity(user) || (isStaffIdentity(user) && user.permissions?.includes(`${resource}.${action}`)));
-export const canReadResource = (user, resource) => ASSIGNABLE_KEYS.some((key) => key.startsWith(`${resource}.`)
+export const canReadResource = (user, resource) => ASSIGNABLE_KEYS.some((key) => key.startsWith(`${resource}.`) && !key.endsWith('.cancel')
   && (isSuperAdminIdentity(user) || (isStaffIdentity(user) && user.permissions?.includes(key))));
 
 export const isSuperAdminIdentity = (user) => Boolean(user && user.identity_kind === 'super_admin' && user.permissions?.includes('admin.access'));
@@ -141,6 +141,13 @@ const RESOURCE_NAMES = Object.freeze({
   'spt-orders': 'spt', 'kits-orders': 'kits', 'lupin-orders': 'lupin',
 });
 export const workflowAllowed = (user, resource, path = '', { body, method, file, params = {} } = {}) => {
+  if (resource === 'order-cancellations') {
+    const match = /^\/(immunotherapy|kits|spt|lupin)\/[0-9a-f-]{36}\/(?:review|cancel|requests\/[0-9a-f-]{36})$/i.exec(path);
+    return Boolean(match && body && !file && (method === undefined || method === 'POST')
+      && hasCapability(user, match[1], 'cancel')
+      && ASSIGNABLE_KEYS.some(key => key.startsWith(`${match[1]}.`) && !key.endsWith('.cancel')
+        && hasCapability(user, match[1], key.split('.')[1])));
+  }
   if ((['immunotherapy-orders', 'spt-orders', 'kits-orders', 'lupin-orders'].includes(resource)
       && /^\/[0-9a-f-]{36}\/irn$/i.test(path))
       || (resource === 'immunotherapy-orders' && /^\/[0-9a-f-]{36}\/irn\/correct$/i.test(path))) {

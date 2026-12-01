@@ -17,12 +17,12 @@ export function useOrderActions(kind) {
   const { portal } = useOrderPortal();
   const capabilities = useResourceActions(kind);
   const { user } = useAdminSession();
-  if (portal !== 'mr') return { ...capabilities, documents: capabilities.protected,
+  if (portal !== 'mr') return { ...capabilities, cancel: capabilities.cancel && capabilities.read, documents: capabilities.protected,
     canEditRecord: order => canEditSavedOrder(user, kind, order),
     canManageParking: order => canManageKitsParking(user, order) };
   // MR routes retain their existing ownership-scoped service authorization.
   // They never inherit staff or protected-administration authority.
-  return { ...Object.fromEntries(Object.keys(capabilities).map((action) => [action, action !== 'protected'])), documents: true,
+  return { ...Object.fromEntries(Object.keys(capabilities).map((action) => [action, !['protected', 'cancel'].includes(action)])), documents: true,
     canEditRecord: order => Boolean(order?.mrEditable), canManageParking: () => false };
 }
 
