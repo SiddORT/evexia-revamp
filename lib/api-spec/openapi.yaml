@@ -42100,6 +42100,19 @@
       },
       "BoxLabelStatus": {
         "properties": {
+          "preparationAction": {
+            "anyOf": [
+              {
+                "enum": ["prepare", "retry"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Preparationaction"
+          },
           "message": {
             "title": "Message",
             "type": "string"

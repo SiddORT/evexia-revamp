@@ -104,9 +104,9 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     {error && <p className="imm-errors" role="alert">{error}</p>}
     <div className="admin-dialog__actions">
       {status?.state === 'ready' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={openPDF}>{busy === 'pdf' ? 'Opening…' : 'Open saved PDF'}</button>}
-      {(status?.state === 'failed' || status?.state === 'blocked') && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>Retry preparation</button>}
-      {canPrepareHistorical && status?.state === 'unavailable' && order.number === 'IT-0003' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('prepare')}>Prepare IT-0003 labels</button>}
-      {(error || status?.state === 'ready' || status?.state === 'unavailable') && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => setRefresh((n) => n + 1)}>Refresh status</button>}
+      {status?.preparationAction === 'retry' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>{busy === 'retry' ? 'Retrying…' : 'Retry preparation'}</button>}
+      {canPrepareHistorical && status?.preparationAction === 'prepare' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('prepare')}>{busy === 'prepare' ? 'Preparing…' : 'Prepare saved labels'}</button>}
+      {(error || ['ready', 'unavailable', 'blocked', 'failed'].includes(status?.state)) && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => setRefresh((n) => n + 1)}>Refresh status</button>}
       {status?.state === 'ready' && error && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>Rebuild saved PDF</button>}
       <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Close</button>
     </div>

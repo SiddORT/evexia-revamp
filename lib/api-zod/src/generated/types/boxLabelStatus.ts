@@ -11,4 +11,5 @@ export interface BoxLabelStatus {
   message: string;
   revision: string | null;
   state: BoxLabelStatusState;
+  preparationAction?: "prepare" | "retry" | null;
 }

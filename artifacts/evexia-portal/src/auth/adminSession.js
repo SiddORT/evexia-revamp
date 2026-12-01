@@ -1718,7 +1718,8 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
     if (data.type !== 'application/pdf' || !data.size) throw new SessionError('The retained PDF response is invalid.');
     serverDownloads.set(data, guard);
   } else if (!['unavailable', 'pending', 'ready', 'failed', 'blocked'].includes(data?.state)
-      || typeof data.message !== 'string' || (data.revision !== null && !privateFileId(data.revision))) {
+      || typeof data.message !== 'string' || (data.revision !== null && !privateFileId(data.revision))
+      || (data.preparationAction != null && !['prepare', 'retry'].includes(data.preparationAction))) {
     throw new SessionError('Label status is unreadable. Retry explicitly.');
   }
   return data;

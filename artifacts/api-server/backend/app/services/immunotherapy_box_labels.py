@@ -239,24 +239,67 @@ def company_changed(db, details):
 
 def status_view(state, kind="box-labels"):
     if state is None:
-        return {"state": "unavailable", "message": "Labels are available only after explicit approval for a new order or prepared IT-0003.",
-                "revision": None}
+        return {"state": "unavailable", "message": "No saved labels have been prepared for this order and document kind.",
+                "revision": None, "preparationAction": None}
     label = "Bottle labels" if kind == "bottle-labels" else "Box labels"
     return {"state": "pending" if state.state == "leased" else state.state,
             "message": state.error or (f"{label} are ready." if state.state == "ready" else f"{label} are being prepared in the background."),
-            "revision": str(state.revision)}
+            "revision": str(state.revision),
+            "preparationAction": "retry" if state.state in ("failed", "blocked") else None}
 
 
 def status(db, actor, order_id, *, retry=False, kind="box-labels"):
     from app.services.immunotherapy import find
     from app.services.directory_runtime import crypto_scope
-    authorize_labels(db, actor)
+    from app.services.capability_policy import is_super_admin
+    from sqlalchemy.exc import SQLAlchemyError
+    current = authorize_labels(db, actor)
     row = find(db, order_id)
+    # Report document prerequisites without starting migrations or guessing a
+    # historical identity from a display-number suffix.
+    try:
+        ready(db)
+        supported = supports_kind(db, kind)
+    except (SQLAlchemyError, ImmError):
+        db.rollback()
+        return {"state": "blocked", "message": "The required order-document schema or ownership guards could not be read. Ask an administrator to restore the document prerequisites; do not reapprove the order.",
+                "revision": None, "preparationAction": None}
+    if not supported:
+        db.rollback()
+        return {"state": "blocked", "message": "This document requires its separately activated schema. No schema change or order reapproval was performed.",
+                "revision": None, "preparationAction": None}
     with crypto_scope(db) as keys:
         saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
-        state = synchronize(db, keys, row, saved, retry="rebuild" if retry else False,
-                            kind=kind, enqueue=retry or kind == "box-labels")
-        result = status_view(state, kind)
+        historical = historical_document_order(row) and (not requested_box_order(row) or kind == "box-labels")
+        if not allowed_scope(db, row, kind):
+            result = {"state": "unavailable", "message": "This historical order is not enabled for this document kind.",
+                      "revision": None, "preparationAction": None}
+        elif row.status != "Cancelled" and not approved(row, saved):
+            result = {"state": "blocked", "message": "Qualifying saved approval is missing. Labels require an explicitly approved order; label preparation does not approve or edit it.",
+                      "revision": None, "preparationAction": None}
+        elif row.status != "Cancelled" and historical and not historical_copies_ready(db, row, saved):
+            can_prepare = current.role == "mr" or is_super_admin(current)
+            result = {"state": "unavailable",
+                      "message": ("Saved approval is present. Historical preparation must retain verified order-owned prescription copies before labels can be prepared. "
+                                  + ("Choose Prepare saved labels." if can_prepare else "Ask a protected administrator to prepare this historical record.")),
+                      "revision": None, "preparationAction": "prepare" if can_prepare else None}
+        else:
+            state = synchronize(db, keys, row, saved, retry="rebuild" if retry else False,
+                                kind=kind, enqueue=retry or kind == "box-labels")
+            result = status_view(state, kind)
+            if row.status == "Cancelled":
+                result["preparationAction"] = None
+                if state is None:
+                    result["message"] = "This cancelled order has no retained labels. New preparation is not available."
+            elif state is None:
+                # E.g. the separate bottle-label path on a supported schema:
+                # reads do not enqueue it, but an explicit operation can.
+                can_prepare = historical and (current.role == "mr" or is_super_admin(current))
+                result["preparationAction"] = "prepare" if can_prepare else "retry" if not historical else None
+                result["message"] = ("Saved approval is present; these labels have not been prepared. "
+                                     + ("Choose Prepare saved labels." if can_prepare else
+                                        "Ask a protected administrator to prepare this historical record." if historical else
+                                        "Choose Retry preparation."))
     db.commit()
     return result
 

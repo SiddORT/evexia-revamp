@@ -7,6 +7,7 @@ class BoxLabelStatus(BaseModel):
     state: Literal["unavailable", "pending", "ready", "failed", "blocked"]
     message: str
     revision: UUID | None
+    preparationAction: Literal["prepare", "retry"] | None = None
 
 
 class BoxLabelRetry(BaseModel):

@@ -2,7 +2,48 @@
 
 ## Activation and verification boundary
 
-This implementation is source-prepared. No regression/release/completion
+### Current IT-000003 recovery
+
+The order-specific product operation completed successfully against the
+configured development database and private storage:
+
+```
+python3 -B scripts/prepare-it0003-box-labels.py --order IT-000003
+```
+
+It returned **ready** and retrieved the current checksum-verified private PDF:
+199,349 bytes, revision `60f6a278-7d6f-4ca2-94e8-8f4b23837565`.
+The operation compared the saved order's business fields before and after and
+found them unchanged. It used the existing preparation path, restricted the
+renderer to this one order and document kind, and retrieved through the shared
+current-revision private download service. It did not create an authenticated
+browser session or a public file. A ready result does not establish whether the
+PDF was newly rendered or valid retained output was reused.
+
+Open the saved order **IT-000003 → Print box labels → Open saved PDF**.
+This retrieval is host-operator evidence, not a claimed browser click-through.
+The dialog source now consumes an authoritative `preparationAction` from the
+protected status response instead of matching the displayed order number.
+Historical preparation still requires a protected administrator or the owning
+MR with print access. IT-0003 access remains; the exact reviewed immutable
+IT-000003 identity is box-only, never suffix/padding matched.
+
+Missing approval, document-schema/ownership prerequisites and historical
+prescription preparation now have distinct status guidance. Storage/rendering
+errors retain explicit retry, and ready PDFs retain identity-bound opening.
+The status contract and its generated client/validator declarations were
+updated using only narrow offline source generation, not a check wrapper.
+
+No regression/release checks, suites, builds, typechecks, browser probes,
+managed workflow starts/restarts, migrations, unrelated workers or deployment
+were run. Services were not restarted to load source changes because their
+startup hooks can activate unrelated schema changes. The PDF was actually
+retrieved; the revised dialog/status source still follows the normal task
+merge and service-loading lifecycle.
+
+### Earlier implementation evidence
+
+The original implementation was source-prepared. No regression/release/completion
 checks, builds, typechecks, browser tests, managed workflow starts/restarts,
 migrations or deployment were run for this change.
 
@@ -99,11 +140,13 @@ excluding all draft/order references. Cleanup includes a possible orphan target
 left by a rolled-back placement. It never touches other historical patient
 objects. A newly placed order cannot select a historical patient-owned file.
 
-Only IT-0003 has historical-copy preparation. Its independent verified copies
+IT-0003 and the separately reviewed immutable IT-000003 identity have
+historical-copy preparation; IT-000003 is restricted to box labels.
+Their independent verified copies
 retain a source-file reference, original uploader/scanner/checksum evidence and
 the untouched historical attachments; original objects are never moved/deleted.
 Copy intents survive storage failures, and incomplete copies are not readable.
-IT-0003 labels cannot be published until all saved prescription copies finalize.
+These labels cannot be published until all saved prescription copies finalize.
 Other historical orders retain their existing paths/access and are not backfilled.
 Their consolidation is not enabled by this change.
 

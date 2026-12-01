@@ -58466,6 +58466,7 @@ export const ImmunotherapyBoxLabelStatusResponse = zod.object({
   message: zod.string(),
   revision: zod.union([zod.string().uuid(), zod.null()]),
   state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+  preparationAction: zod.enum(["prepare", "retry"]).nullable().optional(),
 });
 
 export const OpenImmunotherapyBoxLabelsParams = zod.object({
@@ -58484,6 +58485,7 @@ export const PrepareRequestedImmunotherapyBoxLabelsResponse = zod.object({
   message: zod.string(),
   revision: zod.union([zod.string().uuid(), zod.null()]),
   state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+  preparationAction: zod.enum(["prepare", "retry"]).nullable().optional(),
 });
 
 export const RetryImmunotherapyBoxLabelsParams = zod.object({
@@ -58496,6 +58498,7 @@ export const RetryImmunotherapyBoxLabelsResponse = zod.object({
   message: zod.string(),
   revision: zod.union([zod.string().uuid(), zod.null()]),
   state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+  preparationAction: zod.enum(["prepare", "retry"]).nullable().optional(),
 });
 
 export const ImmunotherapyBottleLabelStatusParams = zod.object({
@@ -58506,6 +58509,7 @@ export const ImmunotherapyBottleLabelStatusResponse = zod.object({
   message: zod.string(),
   revision: zod.union([zod.string().uuid(), zod.null()]),
   state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+  preparationAction: zod.enum(["prepare", "retry"]).nullable().optional(),
 });
 
 export const OpenImmunotherapyBottleLabelsParams = zod.object({
@@ -58524,6 +58528,7 @@ export const PrepareRequestedImmunotherapyBottleLabelsResponse = zod.object({
   message: zod.string(),
   revision: zod.union([zod.string().uuid(), zod.null()]),
   state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+  preparationAction: zod.enum(["prepare", "retry"]).nullable().optional(),
 });
 
 export const RetryImmunotherapyBottleLabelsParams = zod.object({
@@ -58536,6 +58541,7 @@ export const RetryImmunotherapyBottleLabelsResponse = zod.object({
   message: zod.string(),
   revision: zod.union([zod.string().uuid(), zod.null()]),
   state: zod.enum(["unavailable", "pending", "ready", "failed", "blocked"]),
+  preparationAction: zod.enum(["prepare", "retry"]).nullable().optional(),
 });
 
 
