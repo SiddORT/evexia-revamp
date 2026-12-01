@@ -5,6 +5,55 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
+export type ImmFinancialInputVersion = typeof ImmFinancialInputVersion[keyof typeof ImmFinancialInputVersion];
+
+export const ImmFinancialInputVersion = {
+  NUMBER_1: 1,
+} as const;
+
+export interface ImmFinancialInput {
+  version: ImmFinancialInputVersion;
+  /** @pattern ^\d{1,10}(?:\.\d{1,2})?$ */
+  taxableAmount: string;
+  /** @pattern ^\d{1,10}(?:\.\d{1,2})?$ */
+  preDiscountAmount: string;
+  /** @pattern ^\d{1,10}(?:\.\d{1,2})?$ */
+  gstAmount: string;
+  /** @pattern ^\d{1,10}(?:\.\d{1,2})?$ */
+  discountAmount: string;
+  /** @pattern ^\d{1,10}(?:\.\d{1,2})?$ */
+  finalPayable: string;
+}
+
+export type ImmFinancialRecordVersion = typeof ImmFinancialRecordVersion[keyof typeof ImmFinancialRecordVersion];
+
+export const ImmFinancialRecordVersion = {
+  NUMBER_1: 1,
+} as const;
+
+export type ImmFinancialRecordSource = typeof ImmFinancialRecordSource[keyof typeof ImmFinancialRecordSource];
+
+export const ImmFinancialRecordSource = {
+  admin_manual_v1: 'admin_manual_v1',
+} as const;
+
+export interface ImmFinancialRecord {
+  version: ImmFinancialRecordVersion;
+  /** @pattern ^\d{1,10}(?:\.\d{1,2})?$ */
+  taxableAmount: string;
+  /** @pattern ^\d{1,10}(?:\.\d{1,2})?$ */
+  preDiscountAmount: string;
+  /** @pattern ^\d{1,10}(?:\.\d{1,2})?$ */
+  gstAmount: string;
+  /** @pattern ^\d{1,10}(?:\.\d{1,2})?$ */
+  discountAmount: string;
+  /** @pattern ^\d{1,10}(?:\.\d{1,2})?$ */
+  finalPayable: string;
+  source: ImmFinancialRecordSource;
+  recordedBy: string;
+  recordedAt: string;
+}
+
 export interface ImmBatchAllocation {
   batchNo: string | null;
   expiryDate: string;
@@ -3593,6 +3642,7 @@ export const ImmWriteStatus = {
 } as const;
 
 export interface ImmWrite {
+  financialBreakdown?: ImmFinancialInput;
   /** @maxItems 10 */
   attachmentIds?: string[];
   decision?: ImmWriteDecision;
@@ -3914,6 +3964,7 @@ export type ImmRecordRejection = { [key: string]: unknown } | null;
 export type ImmRecordReviewHistoryItem = { [key: string]: unknown };
 
 export interface ImmRecord {
+  financialBreakdown?: ImmFinancialRecord | null;
   cancellation?: { [key: string]: unknown } | null;
   approval?: ImmRecordApproval;
   attachments: ImmRecordAttachmentsItem[];

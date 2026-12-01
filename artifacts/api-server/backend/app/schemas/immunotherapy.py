@@ -100,11 +100,44 @@ class ImmInput(Strict):
         return self
 
 
+class ImmFinancialInput(Strict):
+    """Explicit INR facts; no catalogue/GST-policy inference."""
+    version: Literal[1]
+    taxableAmount: Amount
+    preDiscountAmount: Amount
+    gstAmount: Amount
+    discountAmount: Amount
+    finalPayable: Amount
+
+    @model_validator(mode="after")
+    def reconcile(self):
+        fields = ("taxableAmount", "preDiscountAmount", "gstAmount", "discountAmount", "finalPayable")
+        if any(Decimal(getattr(self, f)) > Decimal("100000000") for f in fields):
+            raise ValueError("Each amount must not exceed INR 10 crore")
+        if Decimal(self.preDiscountAmount) + Decimal(self.gstAmount) - Decimal(self.discountAmount) != Decimal(self.finalPayable):
+            raise ValueError("Pre-discount amount plus GST minus discount must equal final payable")
+        return self
+
+
+class ImmFinancialRecord(ImmFinancialInput):
+    source: Literal["admin_manual_v1"]
+    recordedBy: uuid.UUID
+    recordedAt: str
+
+
 class ImmWrite(ImmInput):
+    financialBreakdown: ImmFinancialInput | None = None
     quoteToken: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     decision: Literal["approve", "reject"] | None = None
     idempotencyKey: uuid.UUID
     expected_version: int | None = Field(default=None, ge=1, strict=True)
+
+    @field_validator("financialBreakdown")
+    @classmethod
+    def no_clearing(cls, value):
+        if value is None:
+            raise ValueError("Omit unchanged evidence; null cannot erase saved evidence")
+        return value
 
 
 class ImmFinishedMatchInput(Strict):
@@ -130,6 +163,7 @@ from app.schemas.order_irn import ImmOrderIRN, ImmIRNCorrectionReceipt
 
 
 class ImmRecord(BaseModel):
+    financialBreakdown: ImmFinancialRecord | None = None
     cancellation: dict | None = None
     adminEditable: bool = False
     finishedSelections: list[dict] = Field(default_factory=list)

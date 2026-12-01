@@ -40,13 +40,26 @@ remain mandatory.
 
 ## Saved-evidence limitations
 
-- IT currently saves `totalMinor` / pricing evidence as MRP. It does **not**
-  separately save an authoritative taxable amount, GST amount and discount
-  amount. Total Sales, Gross Sales and achievement are therefore unavailable
-  for affected approved IT orders. A total is not reinterpreted as a
-  pre-discount/tax base. In particular, never subtract two discounts from a
-  payable that already deducted one. Verified Actual and Due remain
-  independently readable from saved payable and complete financial history.
+- IT can save a versioned `financialBreakdown` in its encrypted order snapshot.
+  An authorized Admin explicitly enters taxable amount, pre-discount order
+  amount, GST amount, discount amount and final payable during pricing.
+  Each is an exact nonnegative INR string (at most two decimals, ₹10 crore).
+  All five are required together; confirmed zero is accepted, blank is unknown.
+  Pre-discount amount + GST − discount must equal final payable and the
+  existing `totalMinor`. Taxable amount is independently confirmed, never
+  inferred from MRP or today's tax policy. The server records actor/time/source
+  provenance and encrypted correction history.
+  Total Sales uses saved taxable amount; Gross uses pre-discount + GST − discount;
+  achievement uses pre-discount + GST − twice discount. Subtract active credits
+  once from each, with existing date and eligibility rules. All shared Admin,
+  MR-self, direct-report and Targets projections use this same evidence.
+  Missing legacy breakdowns remain unavailable; no automatic historical
+  backfill occurs. Existing edit/status/financial locks still apply. Omitted
+  evidence is retained, null cannot erase it, imports cannot supply it, and MR
+  requests cannot write it. A price edit that invalidates saved evidence must
+  explicitly reconcile a complete breakdown. It does not itself rewrite SUB
+  MRPs, payable, receipts, stock, clinical quantities or issued documents.
+  Verified Actual and Due retain their independent saved-payable/history sources.
 - Lupin saves a final total (`patientCount × saved price`), not a separate
   taxable base. Gross, Actual and achievement use that saved final total;
   Total Sales is unavailable where the taxable component was not saved.
@@ -79,8 +92,8 @@ balances, immutable history and reversal rules are unchanged.
 
 ## Verification status
 
-Prepared by source and diff inspection only. No regressions, release checks,
-completion-validation wrappers, broad suites, browser/runtime checks,
-workflow starts/restarts, migrations, deployments or startup/post-merge
-automation were executed. Runtime behavior is **not verified**. Narrow offline
-contract generation does not constitute runtime validation.
+For this repair, regression/release suites, completion-validation commands,
+migrations and deployment are prohibited. Do not start/restart the managed API:
+its startup performs automatic schema synchronization. Narrow offline contract
+generation is not runtime verification. See the task delivery for the manual
+checks actually performed and any unavailable authorized save/reload checks.

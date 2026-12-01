@@ -34,8 +34,8 @@ export function SalesRules() {
   return <p className="mrw-notice">The portal-order contribution counts only approved saved orders, including orders progressed to Shipped or Delivered.
     Legacy Approved and In process mean the same approved stage. Saved MR ownership applies.
     Drafts, pending submissions, rejected, cancelled/voided, returned and free KIT orders do not count.
-    IT achievement is (saved order amount + GST) − 2 × saved discount. Saved IT MRP alone cannot establish
-    those components, so affected IT achievement is unavailable; GST and discount are never assumed zero.
+    IT achievement is (saved pre-discount order amount + GST) − 2 × saved discount, using the Admin-confirmed
+    saved financial breakdown. Orders without that evidence remain unavailable; GST and discount are never assumed zero.
     KIT uses saved Business Parking, without discount deduction or invoice prerequisite.
     Lupin uses its saved final total, without payment evidence. These three use saved order dates, not approval dates.
     SPT uses verified allocations by saved payment date, including payments on older orders.

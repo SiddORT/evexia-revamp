@@ -96,7 +96,7 @@ export default function DashboardContent({ inputs }) {
           <div className="dash-financial-help">
             <h2 id="dash-money" className="dash-sr">Financial overview</h2>
             <InfoDisclosure id="dash-money-help" title="financial scope" testId="button-dashboard-financial-info"
-              text="All four types are configured. Missing saved components remain unavailable, not zero: IT lacks separate GST/discount evidence; Lupin lacks a separate taxable base. Active credits reduce each sales measure once; returned orders do not sell." />
+              text="All four types are configured. IT requires a saved Admin-confirmed financial breakdown; missing legacy evidence stays unavailable, not zero. Lupin still lacks a separate taxable base. Active credits reduce each sales measure once; returned orders do not sell." />
           </div>
           <div className="dash-grid">
             <Metric icon={BadgeIndianRupee} label="Total Sales" value={money(data.totals.totalSales)} note="Taxable IT/Lupin + KIT Parking + SPT verified payments; net credits" testId="card-total-sales" />

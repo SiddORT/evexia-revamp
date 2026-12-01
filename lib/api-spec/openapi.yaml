@@ -8845,6 +8845,7 @@
       },
       "ImmRecord": {
         "properties": {
+          "financialBreakdown": {"anyOf": [{"$ref": "#/components/schemas/ImmFinancialRecord"}, {"type": "null"}], "default": null},
           "adminEditable": {
             "default": false,
             "title": "Admineditable",
@@ -9356,9 +9357,40 @@
         "title": "ImmUploadPolicy",
         "type": "object"
       },
+      "ImmFinancialInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Manually confirmed INR evidence. Omit unchanged evidence; null and partial entries are rejected. Each amount is at most 100000000 INR. Pre-discount + GST - discount must equal finalPayable and the existing order payable; no payable is changed. Only direct authorized Admin writes may submit this field, not imports or MR writes.",
+        "required": ["version", "taxableAmount", "preDiscountAmount", "gstAmount", "discountAmount", "finalPayable"],
+        "properties": {
+          "version": {"type": "integer", "enum": [1]},
+          "taxableAmount": {"type": "string", "pattern": "^\\d{1,10}(?:\\.\\d{1,2})?$"},
+          "preDiscountAmount": {"type": "string", "pattern": "^\\d{1,10}(?:\\.\\d{1,2})?$"},
+          "gstAmount": {"type": "string", "pattern": "^\\d{1,10}(?:\\.\\d{1,2})?$"},
+          "discountAmount": {"type": "string", "pattern": "^\\d{1,10}(?:\\.\\d{1,2})?$"},
+          "finalPayable": {"type": "string", "pattern": "^\\d{1,10}(?:\\.\\d{1,2})?$"}
+        }
+      },
+      "ImmFinancialRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "taxableAmount", "preDiscountAmount", "gstAmount", "discountAmount", "finalPayable", "source", "recordedBy", "recordedAt"],
+        "properties": {
+          "version": {"type": "integer", "enum": [1]},
+          "taxableAmount": {"type": "string", "pattern": "^\\d{1,10}(?:\\.\\d{1,2})?$"},
+          "preDiscountAmount": {"type": "string", "pattern": "^\\d{1,10}(?:\\.\\d{1,2})?$"},
+          "gstAmount": {"type": "string", "pattern": "^\\d{1,10}(?:\\.\\d{1,2})?$"},
+          "discountAmount": {"type": "string", "pattern": "^\\d{1,10}(?:\\.\\d{1,2})?$"},
+          "finalPayable": {"type": "string", "pattern": "^\\d{1,10}(?:\\.\\d{1,2})?$"},
+          "source": {"type": "string", "enum": ["admin_manual_v1"]},
+          "recordedBy": {"type": "string", "format": "uuid"},
+          "recordedAt": {"type": "string"}
+        }
+      },
       "ImmWrite": {
         "additionalProperties": false,
         "properties": {
+          "financialBreakdown": {"$ref": "#/components/schemas/ImmFinancialInput"},
           "attachmentIds": {
             "items": {
               "format": "uuid",

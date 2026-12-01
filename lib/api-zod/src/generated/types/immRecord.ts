@@ -25,7 +25,10 @@ import type { ImmRecordReviewHistoryItem } from "./immRecordReviewHistoryItem";
 import type { ImmRecordStatus } from "./immRecordStatus";
 import type { ImmOrderIRN } from "./immOrderIRN";
 
+import type { ImmFinancialRecord } from './immFinancialRecord';
+
 export interface ImmRecord {
+  financialBreakdown?: ImmFinancialRecord | null;
   cancellation?: { [key: string]: unknown } | null;
   approval?: ImmRecordApproval;
   attachments: ImmRecordAttachmentsItem[];

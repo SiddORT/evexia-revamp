@@ -61,9 +61,8 @@ def achievement_amount(kind, saved):
         parking = saved.get("businessParking")
         return None if parking is None else exact(parking)
     if kind == "IT":
-        # totalMinor is saved MRP, not evidence of separate GST and discount.
-        # Never subtract twice from a payable which already deducted discount.
-        return None
+        from app.services.immunotherapy_financials import bases
+        return bases(saved)[2]
     if kind == "SPT":
         return None  # Requires verified payment-date and issue-date credit history.
     return saved_total(kind, saved)

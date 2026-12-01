@@ -46,12 +46,13 @@ export default function AdminPricingGST({ ownerId, subtotal, draft = false }) {
   }, [key, owner, epoch]);
 
   return <>
-    <div><span>Order amount{draftLabel}</span><span data-testid="text-imm-total">{money(subtotal)}</span></div>
+    <div><span>Order payable{draftLabel}</span><span data-testid="text-imm-total">{money(subtotal)}</span></div>
+    <p className="imm-hint">Current-policy illustration only — not saved GST or an addition to the payable. Enter confirmed historical amounts separately below.</p>
     <div role="status" data-testid="status-imm-pricing-gst">
-      <span>GST{rateLabel}{draftLabel}</span>
+      <span>Estimated GST{rateLabel}{draftLabel}</span>
       <span data-testid="text-imm-gst-amount">{tax === null ? estimateLabel : money(tax)}</span>
     </div>
-    <div className="imm-total"><span>Total order amount including GST{draftLabel}</span>
+    <div className="imm-total"><span>Illustrative amount plus estimated GST{draftLabel}</span>
       <span data-testid="text-imm-total-including-gst">{tax === null ? estimateLabel : money(subtotal + tax)}</span></div>
     {!loading && key && (current?.error || gst?.requires_confirmation) &&
       <button type="button" className="imm-link-btn" data-testid="button-imm-retry-gst"

@@ -124,6 +124,8 @@ def review_policy(db, body, previous):
     """One boundary for direct writes and import review/commit, before resolution."""
     from app.services.mr_orders import scope_identity
     from app.services.immunotherapy_pricing import basis, financials, RATE_BASIS, LEGACY_BASIS, SUBORDER_BASIS
+    if scope_identity(db) and "financialBreakdown" in body.model_fields_set:
+        raise ImmError("MR cannot create or overwrite Admin financial evidence.", 403, "imm_financial_access")
     if previous:
         from app.services.order_corrections import require_write
         require_write(db.info["order_actor"], "immunotherapy", previous)
@@ -328,6 +330,8 @@ def resolved(db, body, previous=None, *, matching=False):
     elif not previous or previous.get("pricingPolicy") not in ("configured_material_ml_v1", "category_count_total_mrp_v1", "configured_combination_mrp_v1"):
         raise ImmError("Quote refresh is only available for supported configured-price orders. Historical and unrestricted Admin orders retain their saved pricing path.",
                        422, "imm_quote_refresh")
+    from app.services.immunotherapy_financials import retain as retain_financials
+    retain_financials(value, body, previous, mr=bool(scope_identity(db)))
     return value
 
 
@@ -382,6 +386,8 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
     issue(data, previous, row.number)
     from app.services.immunotherapy_order_values import record as record_order_values
     record_order_values(data, previous, actor.user.id)
+    from app.services.immunotherapy_financials import record as record_financials
+    record_financials(data, previous, actor.user.id)
     from app.services.immunotherapy_batches import issue as issue_batch
     issue_batch(db, data, previous, order_date=row.date)
     row.patient_id, row.doctor_id, row.mr_id = body.patientId, body.doctorId, body.mrId
@@ -461,7 +467,8 @@ def save(db, actor, body, record_id=None, *, before_commit=None):
             from app.services.order_corrections import retry_access
             retry_access(a, "immunotherapy", project(keys, find(db, record_id)))
         return idempotent(db, a, keys, body.idempotencyKey,
-            [str(record_id), body.model_dump(mode="json")],
+            [str(record_id), body.model_dump(mode="json", exclude=(
+                {"financialBreakdown"} if "financialBreakdown" not in body.model_fields_set else set()))],
             lambda: apply(db, a, keys, body, record_id, body.expected_version), terminal_rejections=True)
     return transaction(db, actor, work,
         action="edit" if record_id else "add", response_model=ImmRecord, before_commit=before_commit)

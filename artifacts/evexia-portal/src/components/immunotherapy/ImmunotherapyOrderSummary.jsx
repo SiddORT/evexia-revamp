@@ -12,6 +12,7 @@ import ClinicalAssignment from './ClinicalAssignment.jsx';
 import MaterialPricingEvidence from './MaterialPricingEvidence.jsx';
 import { displayQuantity } from '../../services/quantities.js';
 import AdminSavedSuborders from './AdminSavedSuborders.jsx';
+import { SavedFinancialBreakdown } from './FinancialBreakdown.jsx';
 import '../../kitsOrders.css';
 import './immunotherapyOrderSummary.css';
 
@@ -141,6 +142,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
           ]} />
         </section>
         <AdminSavedSuborders order={order} />
+        <div className="admin-panel kits-panel"><SavedFinancialBreakdown evidence={order.financialBreakdown} /></div>
         <section className="admin-panel kits-panel" aria-labelledby="imm-s-more"><h2 id="imm-s-more">Remarks and prescriptions</h2>
           <Facts rows={[['Remarks', order.remarks || 'None']]} />
           <h3>Private prescription files</h3>

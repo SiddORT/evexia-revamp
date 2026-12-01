@@ -8,6 +8,180 @@
 import * as zod from "zod";
 import { ImmOrderIRNSchema } from "../order-irn";
 
+export const listImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const listImmunotherapyOrdersResponseItemsItemFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const listImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const listImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const listImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const createImmunotherapyOrderBodyFinancialBreakdownTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const createImmunotherapyOrderBodyFinancialBreakdownPreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const createImmunotherapyOrderBodyFinancialBreakdownGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const createImmunotherapyOrderBodyFinancialBreakdownDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const createImmunotherapyOrderBodyFinancialBreakdownFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const createImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const createImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const createImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const createImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const createImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const previewImmunotherapyEligibilityBodyValuesOneFinancialBreakdownTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const previewImmunotherapyEligibilityBodyValuesOneFinancialBreakdownPreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const previewImmunotherapyEligibilityBodyValuesOneFinancialBreakdownGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const previewImmunotherapyEligibilityBodyValuesOneFinancialBreakdownDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const previewImmunotherapyEligibilityBodyValuesOneFinancialBreakdownFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const commitImmunotherapyImportResponseOrdersItemFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const commitImmunotherapyImportResponseOrdersItemFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const commitImmunotherapyImportResponseOrdersItemFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const commitImmunotherapyImportResponseOrdersItemFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const commitImmunotherapyImportResponseOrdersItemFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const getImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const getImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const getImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const getImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const getImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const approveImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const approveImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const approveImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const approveImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const approveImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const editImmunotherapyOrderBodyFinancialBreakdownTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const editImmunotherapyOrderBodyFinancialBreakdownPreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const editImmunotherapyOrderBodyFinancialBreakdownGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const editImmunotherapyOrderBodyFinancialBreakdownDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const editImmunotherapyOrderBodyFinancialBreakdownFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const editImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const editImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const editImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const editImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const editImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const rejectImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const rejectImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const rejectImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const rejectImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const rejectImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const resubmitImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const resubmitImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const resubmitImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const resubmitImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const resubmitImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const submitOrderDraftResponseOneFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const submitOrderDraftResponseOneFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const submitOrderDraftResponseOneFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const submitOrderDraftResponseOneFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const submitOrderDraftResponseOneFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const correctImmunotherapyIRNResponseOneFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const correctImmunotherapyIRNResponseOneFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const correctImmunotherapyIRNResponseOneFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const correctImmunotherapyIRNResponseOneFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const correctImmunotherapyIRNResponseOneFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const recordImmunotherapyIRNResponseFinancialBreakdownOneTaxableAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const recordImmunotherapyIRNResponseFinancialBreakdownOnePreDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const recordImmunotherapyIRNResponseFinancialBreakdownOneGstAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const recordImmunotherapyIRNResponseFinancialBreakdownOneDiscountAmountRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const recordImmunotherapyIRNResponseFinancialBreakdownOneFinalPayableRegExp = new RegExp('^\\d{1,10}(?:\\.\\d{1,2})?$');
+
+export const listImmunotherapyOrdersResponseItemsItemFinancialBreakdownDefault = null;
+
+export const createImmunotherapyOrderResponseFinancialBreakdownDefault = null;
+
+export const exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownDefault = null;
+
+export const commitImmunotherapyImportResponseOrdersItemFinancialBreakdownDefault = null;
+
+export const getImmunotherapyOrderResponseFinancialBreakdownDefault = null;
+
+export const approveImmunotherapyOrderResponseFinancialBreakdownDefault = null;
+
+export const editImmunotherapyOrderResponseFinancialBreakdownDefault = null;
+
+export const rejectImmunotherapyOrderResponseFinancialBreakdownDefault = null;
+
+export const resubmitImmunotherapyOrderResponseFinancialBreakdownDefault = null;
+
+export const submitOrderDraftResponseOneFinancialBreakdownDefault = null;
+
+export const correctImmunotherapyIRNResponseOneFinancialBreakdownDefault = null;
+
+export const recordImmunotherapyIRNResponseFinancialBreakdownDefault = null;
+
 export const listInventoryExpiryQueryProductTypeDefault = `all`;
 export const refreshInventoryExpiryQueryProductTypeDefault = `all`;
 
@@ -12132,7 +12306,18 @@ export const ListImmunotherapyOrdersResponse = zod.object({
   filtered: zod.union([zod.number().int(), zod.null()]),
   items: zod.array(
     zod.object({
-      adminEditable: zod.boolean().optional().default(false),
+      "financialBreakdown": zod.union([zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(listImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(listImmunotherapyOrdersResponseItemsItemFinancialBreakdownOnePreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(listImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneGstAmountRegExp),
+  "discountAmount": zod.string().regex(listImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(listImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneFinalPayableRegExp),
+  "source": zod.enum(['admin_manual_v1']),
+  "recordedBy": zod.string().uuid(),
+  "recordedAt": zod.string()
+}),zod.null()]).default(listImmunotherapyOrdersResponseItemsItemFinancialBreakdownDefault),
+  adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -12234,6 +12419,14 @@ export const createImmunotherapyOrderBodyRemarksDefault = ``;
 export const createImmunotherapyOrderBodyStatusDefault = `Confirmed`;
 
 export const CreateImmunotherapyOrderBody = zod.object({
+  "financialBreakdown": zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(createImmunotherapyOrderBodyFinancialBreakdownTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(createImmunotherapyOrderBodyFinancialBreakdownPreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(createImmunotherapyOrderBodyFinancialBreakdownGstAmountRegExp),
+  "discountAmount": zod.string().regex(createImmunotherapyOrderBodyFinancialBreakdownDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(createImmunotherapyOrderBodyFinancialBreakdownFinalPayableRegExp)
+}).optional().describe('Manually confirmed INR evidence. Omit unchanged evidence; null and partial entries are rejected. Each amount is at most 100000000 INR. Pre-discount + GST - discount must equal finalPayable and the existing order payable; no payable is changed. Only direct authorized Admin writes may submit this field, not imports or MR writes.'),
   attachmentIds: zod
     .array(zod.string().uuid())
     .max(createImmunotherapyOrderBodyAttachmentIdsMax)
@@ -12392,6 +12585,17 @@ export const CreateImmunotherapyOrderBody = zod.object({
 export const createImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const CreateImmunotherapyOrderResponse = zod.object({
+  "financialBreakdown": zod.union([zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(createImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(createImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(createImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp),
+  "discountAmount": zod.string().regex(createImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(createImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp),
+  "source": zod.enum(['admin_manual_v1']),
+  "recordedBy": zod.string().uuid(),
+  "recordedAt": zod.string()
+}),zod.null()]).default(createImmunotherapyOrderResponseFinancialBreakdownDefault),
   adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
@@ -12488,7 +12692,15 @@ export const PreviewImmunotherapyEligibilityBody = zod.object({
     .default(previewImmunotherapyEligibilityBodyResubmitDefault),
   values: zod.union([
     zod.object({
-      attachmentIds: zod
+      "financialBreakdown": zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(previewImmunotherapyEligibilityBodyValuesOneFinancialBreakdownTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(previewImmunotherapyEligibilityBodyValuesOneFinancialBreakdownPreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(previewImmunotherapyEligibilityBodyValuesOneFinancialBreakdownGstAmountRegExp),
+  "discountAmount": zod.string().regex(previewImmunotherapyEligibilityBodyValuesOneFinancialBreakdownDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(previewImmunotherapyEligibilityBodyValuesOneFinancialBreakdownFinalPayableRegExp)
+}).optional().describe('Manually confirmed INR evidence. Omit unchanged evidence; null and partial entries are rejected. Each amount is at most 100000000 INR. Pre-discount + GST - discount must equal finalPayable and the existing order payable; no payable is changed. Only direct authorized Admin writes may submit this field, not imports or MR writes.'),
+  attachmentIds: zod
         .array(zod.string().uuid())
         .max(previewImmunotherapyEligibilityBodyValuesOneAttachmentIdsMax)
         .optional(),
@@ -12805,7 +13017,18 @@ export const ExportImmunotherapyOrdersResponse = zod.object({
   filtered: zod.union([zod.number().int(), zod.null()]),
   items: zod.array(
     zod.object({
-      adminEditable: zod.boolean().optional().default(false),
+      "financialBreakdown": zod.union([zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownOnePreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneGstAmountRegExp),
+  "discountAmount": zod.string().regex(exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownOneFinalPayableRegExp),
+  "source": zod.enum(['admin_manual_v1']),
+  "recordedBy": zod.string().uuid(),
+  "recordedAt": zod.string()
+}),zod.null()]).default(exportImmunotherapyOrdersResponseItemsItemFinancialBreakdownDefault),
+  adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -13112,7 +13335,18 @@ export const CommitImmunotherapyImportResponse = zod.object({
   imported: zod.number().int(),
   orders: zod.array(
     zod.object({
-      adminEditable: zod.boolean().optional().default(false),
+      "financialBreakdown": zod.union([zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(commitImmunotherapyImportResponseOrdersItemFinancialBreakdownOneTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(commitImmunotherapyImportResponseOrdersItemFinancialBreakdownOnePreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(commitImmunotherapyImportResponseOrdersItemFinancialBreakdownOneGstAmountRegExp),
+  "discountAmount": zod.string().regex(commitImmunotherapyImportResponseOrdersItemFinancialBreakdownOneDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(commitImmunotherapyImportResponseOrdersItemFinancialBreakdownOneFinalPayableRegExp),
+  "source": zod.enum(['admin_manual_v1']),
+  "recordedBy": zod.string().uuid(),
+  "recordedAt": zod.string()
+}),zod.null()]).default(commitImmunotherapyImportResponseOrdersItemFinancialBreakdownDefault),
+  adminEditable: zod.boolean().optional().default(false),
       approval: zod
         .union([zod.record(zod.string(), zod.unknown()), zod.null()])
         .optional(),
@@ -13908,6 +14142,17 @@ export const GetImmunotherapyOrderParams = zod.object({
 export const getImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const GetImmunotherapyOrderResponse = zod.object({
+  "financialBreakdown": zod.union([zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(getImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(getImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(getImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp),
+  "discountAmount": zod.string().regex(getImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(getImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp),
+  "source": zod.enum(['admin_manual_v1']),
+  "recordedBy": zod.string().uuid(),
+  "recordedAt": zod.string()
+}),zod.null()]).default(getImmunotherapyOrderResponseFinancialBreakdownDefault),
   adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
@@ -14024,6 +14269,17 @@ export const ApproveImmunotherapyOrderBody = zod.object({
 export const approveImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const ApproveImmunotherapyOrderResponse = zod.object({
+  "financialBreakdown": zod.union([zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(approveImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(approveImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(approveImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp),
+  "discountAmount": zod.string().regex(approveImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(approveImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp),
+  "source": zod.enum(['admin_manual_v1']),
+  "recordedBy": zod.string().uuid(),
+  "recordedAt": zod.string()
+}),zod.null()]).default(approveImmunotherapyOrderResponseFinancialBreakdownDefault),
   adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
@@ -14117,6 +14373,14 @@ export const editImmunotherapyOrderBodyRemarksDefault = ``;
 export const editImmunotherapyOrderBodyStatusDefault = `Confirmed`;
 
 export const EditImmunotherapyOrderBody = zod.object({
+  "financialBreakdown": zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(editImmunotherapyOrderBodyFinancialBreakdownTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(editImmunotherapyOrderBodyFinancialBreakdownPreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(editImmunotherapyOrderBodyFinancialBreakdownGstAmountRegExp),
+  "discountAmount": zod.string().regex(editImmunotherapyOrderBodyFinancialBreakdownDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(editImmunotherapyOrderBodyFinancialBreakdownFinalPayableRegExp)
+}).optional().describe('Manually confirmed INR evidence. Omit unchanged evidence; null and partial entries are rejected. Each amount is at most 100000000 INR. Pre-discount + GST - discount must equal finalPayable and the existing order payable; no payable is changed. Only direct authorized Admin writes may submit this field, not imports or MR writes.'),
   attachmentIds: zod
     .array(zod.string().uuid())
     .max(editImmunotherapyOrderBodyAttachmentIdsMax)
@@ -14272,6 +14536,17 @@ export const EditImmunotherapyOrderBody = zod.object({
 export const editImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const EditImmunotherapyOrderResponse = zod.object({
+  "financialBreakdown": zod.union([zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(editImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(editImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(editImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp),
+  "discountAmount": zod.string().regex(editImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(editImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp),
+  "source": zod.enum(['admin_manual_v1']),
+  "recordedBy": zod.string().uuid(),
+  "recordedAt": zod.string()
+}),zod.null()]).default(editImmunotherapyOrderResponseFinancialBreakdownDefault),
   adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
@@ -14375,6 +14650,17 @@ export const RejectImmunotherapyOrderBody = zod.object({
 export const rejectImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const RejectImmunotherapyOrderResponse = zod.object({
+  "financialBreakdown": zod.union([zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(rejectImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(rejectImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(rejectImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp),
+  "discountAmount": zod.string().regex(rejectImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(rejectImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp),
+  "source": zod.enum(['admin_manual_v1']),
+  "recordedBy": zod.string().uuid(),
+  "recordedAt": zod.string()
+}),zod.null()]).default(rejectImmunotherapyOrderResponseFinancialBreakdownDefault),
   adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
@@ -14485,6 +14771,17 @@ export const ResubmitImmunotherapyOrderBody = zod.object({
 export const resubmitImmunotherapyOrderResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const ResubmitImmunotherapyOrderResponse = zod.object({
+  "financialBreakdown": zod.union([zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(resubmitImmunotherapyOrderResponseFinancialBreakdownOneTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(resubmitImmunotherapyOrderResponseFinancialBreakdownOnePreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(resubmitImmunotherapyOrderResponseFinancialBreakdownOneGstAmountRegExp),
+  "discountAmount": zod.string().regex(resubmitImmunotherapyOrderResponseFinancialBreakdownOneDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(resubmitImmunotherapyOrderResponseFinancialBreakdownOneFinalPayableRegExp),
+  "source": zod.enum(['admin_manual_v1']),
+  "recordedBy": zod.string().uuid(),
+  "recordedAt": zod.string()
+}),zod.null()]).default(resubmitImmunotherapyOrderResponseFinancialBreakdownDefault),
   adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])
@@ -32351,7 +32648,18 @@ export const submitOrderDraftResponseThreeStatusDefault = `Confirmed`;
 
 export const SubmitOrderDraftResponse = zod.union([
   zod.object({
-    adminEditable: zod.boolean().optional().default(false),
+    "financialBreakdown": zod.union([zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(submitOrderDraftResponseOneFinancialBreakdownOneTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(submitOrderDraftResponseOneFinancialBreakdownOnePreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(submitOrderDraftResponseOneFinancialBreakdownOneGstAmountRegExp),
+  "discountAmount": zod.string().regex(submitOrderDraftResponseOneFinancialBreakdownOneDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(submitOrderDraftResponseOneFinancialBreakdownOneFinalPayableRegExp),
+  "source": zod.enum(['admin_manual_v1']),
+  "recordedBy": zod.string().uuid(),
+  "recordedAt": zod.string()
+}),zod.null()]).default(submitOrderDraftResponseOneFinancialBreakdownDefault),
+  adminEditable: zod.boolean().optional().default(false),
     approval: zod
       .union([zod.record(zod.string(), zod.unknown()), zod.null()])
       .optional(),
@@ -55467,6 +55775,17 @@ export const RecordImmunotherapyIRNBody = zod.object({
 export const recordImmunotherapyIRNResponsePricingBasisDefault = `legacy_bottle_mrp`;
 
 export const RecordImmunotherapyIRNResponse = zod.object({
+  "financialBreakdown": zod.union([zod.object({
+  "version": zod.literal(1),
+  "taxableAmount": zod.string().regex(recordImmunotherapyIRNResponseFinancialBreakdownOneTaxableAmountRegExp),
+  "preDiscountAmount": zod.string().regex(recordImmunotherapyIRNResponseFinancialBreakdownOnePreDiscountAmountRegExp),
+  "gstAmount": zod.string().regex(recordImmunotherapyIRNResponseFinancialBreakdownOneGstAmountRegExp),
+  "discountAmount": zod.string().regex(recordImmunotherapyIRNResponseFinancialBreakdownOneDiscountAmountRegExp),
+  "finalPayable": zod.string().regex(recordImmunotherapyIRNResponseFinancialBreakdownOneFinalPayableRegExp),
+  "source": zod.enum(['admin_manual_v1']),
+  "recordedBy": zod.string().uuid(),
+  "recordedAt": zod.string()
+}),zod.null()]).default(recordImmunotherapyIRNResponseFinancialBreakdownDefault),
   adminEditable: zod.boolean().optional().default(false),
   approval: zod
     .union([zod.record(zod.string(), zod.unknown()), zod.null()])

@@ -100,9 +100,13 @@ def financials(db, filters, start, end, search, offset, limit, budget):
     filtered = [r for r in due_rows if search.strip().casefold() in r["name"].casefold()]
     warnings = []
     if any(not projection[k]["totals"][f]["complete"] for k in configured for f in FIELDS):
-        warnings.append("Some financial fields are unavailable, not zero. IT has no separately saved GST/discount components; Lupin has no separately saved taxable base. Missing or inconsistent history is never estimated.")
+        warnings.append("Some financial fields are unavailable, not zero. Missing or inconsistent saved history is never estimated.")
+    if "IT" in configured and any(not projection["IT"]["totals"][f]["complete"] for f in FIELDS[:2]):
+        warnings.append("IT sales evidence is incomplete: one or more selected orders lack a complete, reconciled Admin-confirmed financial breakdown or consistent credit history.")
+    if "Lupin" in configured and not projection["Lupin"]["totals"]["totalSales"]["complete"]:
+        warnings.append("Lupin Total Sales is unavailable: its separately saved taxable base is missing. Completing IT evidence cannot resolve this limitation.")
     if any(not projection[k]["achieved"]["complete"] for k in configured):
-        warnings.append("Achievement is incomplete. IT MRP alone cannot establish (order amount + GST) − 2 × discount; no zero GST or discount is inferred.")
+        warnings.append("Achievement is incomplete where saved financial components or history are missing. IT requires a reconciled Admin-confirmed breakdown; MRP alone never establishes GST or discount.")
     return dict(totals=totals, achieved=add([projection[k]["achieved"] for k in configured]),
         byType=[dict(kind=k, orders=0, state="configured", totals=projection[k]["totals"],
                      achieved=projection[k]["achieved"]) for k in KINDS],

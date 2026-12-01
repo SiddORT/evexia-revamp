@@ -3,6 +3,7 @@ import { canEditSavedOrder } from '../auth/capabilities.js';
 import { downloadServerBlob } from './downloads.js';
 import { orderRequest } from './orderFreshness.js';
 import { MR_GROUPING_POLICY, mrCompositionError } from './immunotherapyGrouping.js';
+import { breakdownError } from './immunotherapyFinancials.js';
 
 export const request = (path = '', options) => orderRequest(path, options, 'immunotherapy-orders');
 const optionalPO = (value) => typeof value === 'string' && !value.trim() ? null : value || null;
@@ -82,6 +83,7 @@ export function orderInput(v) {
   const mr = getSession().user?.identity_kind === 'mr';
   return Object.fromEntries(Object.entries({
     ...(v.refreshQuote ? { refreshQuote: true } : {}),
+    ...(!mr && v.financialBreakdown ? { financialBreakdown: v.financialBreakdown } : {}),
     finishedSelections: v.finishedSelections || [],
     patientId: v.patientId, doctorId: v.doctorId, mrId: v.mrId, dosage: v.dosage, histamine: v.histamine, saline: v.saline,
     ...(v.pricingBasis === SUBORDER_BASIS || (!mr && v.pricingBasis) ? { pricingBasis: v.pricingBasis } : {}),
@@ -123,6 +125,9 @@ const financialFingerprint = (groups) => JSON.stringify(groups.map((g) => [
 
 export function orderErrors(v, hasPrescription, { mr = false, previous = null } = {}) {
   const errors = {};
+  const financialError = !mr && breakdownError(v.financialBreakdown,
+    v.pricingBasis === 'legacy_bottle_mrp' && previous ? orderTotalMinor(previous) : totalMinor(v.groups, v.pricingBasis));
+  if (financialError) errors.financialBreakdown = financialError;
   for (const [field, label] of [['patientId', 'patient'], ['doctorId', 'Doctor'], ['mrId', 'MR']]) {
     if (!v[field]) errors[field] = `Select a ${label}.`;
   }
@@ -203,6 +208,7 @@ export function saveErrors(cause, v) {
     else if (key === 'status') errors.status = 'Choose a listed order status.';
     else if (key === 'remarks') errors.remarks = 'Use at most 4,000 characters.';
     else if (key === 'poNumber') errors.poNumber = 'Leave PO number blank, or use at most 100 characters.';
+    else if (key === 'financialBreakdown' || key.startsWith('financialBreakdown.')) errors.financialBreakdown = 'Enter a complete reconciled financial breakdown, with explicit zero only where confirmed. All amounts must match the existing payable.';
     else if (key === 'pricingBasis') errors.groups = 'Use a supported saved pricing basis. Admin review changes require explicit suborder-MRP adoption.';
     else if (/^attachmentIds(?:\.\d+)?$/.test(key)) errors.attachments = PRESCRIPTION_HELP;
     else if (key === 'groups') errors.groups = 'Use one to 100 saved groups, retaining their internal IDs, and at most 1,000 allergen suborders.';
@@ -227,6 +233,7 @@ export function saveErrors(cause, v) {
   }
   if (cause.code === 'mr_order_assignment') errors.mrId = 'The order must use your signed-in saved MR assignment. Re-select an associated patient and Doctor.';
   if (cause.code === 'imm_total') errors.groups = 'Order value must not exceed ₹10 crore.';
+  if (cause.code === 'imm_financial_reconcile') errors.financialBreakdown = cause.message;
   if (cause.code === 'imm_grouping') errors.groups = 'A grouped SUB allows at most three Mix allergens from one category. No Mix allergens must remain alone. Saved SUBs cannot be automatically repacked; review this composition.';
   if (cause.code === 'imm_pricing') errors.form = 'Approval requires one MRP per SUB, extract/dilution for every child and a verified patient prescription. PO is optional. Drafts and rejection need no invented values.';
   if (cause.code === 'imm_pricing_basis') errors.groups = 'Historical pricing stays unchanged until Admin explicitly adopts suborder MRP. Individual historical rates and bottle MRPs are read-only.';

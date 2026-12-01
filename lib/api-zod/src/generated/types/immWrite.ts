@@ -13,7 +13,10 @@ import type { ImmWritePricingBasis } from './immWritePricingBasis';
 import type { ImmWriteShipping } from './immWriteShipping';
 import type { ImmWriteStatus } from './immWriteStatus';
 
+import type { ImmFinancialInput } from './immFinancialInput';
+
 export interface ImmWrite {
+  financialBreakdown?: ImmFinancialInput;
   /** @maxItems 10 */
   attachmentIds?: string[];
   decision?: ImmWriteDecision;

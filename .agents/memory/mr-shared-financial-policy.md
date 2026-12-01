@@ -37,6 +37,21 @@ matrix must hold on Admin, MR-self, direct-report and Targets surfaces.
 bounded complete scans, privacy, Admin Zone/deleted-master exclusions and
 independent metric availability. Missing financial components are unavailable,
 not zero, inferred tax/discount, current-catalogue pricing or a partial complete
-subtotal. Do not add new input workflows to manufacture historical evidence.
+subtotal.
+
+The user explicitly selected **Enter amounts during Admin pricing** for IT:
+save manually confirmed taxable amount, pre-discount order amount, GST,
+discount and final payable with the order. This is not approval for automatic
+GST/discount calculation, invoice-total formula substitution or historical
+backfills. Existing Admin edit safeguards still apply; this does not authorize
+unlocking closed orders or new editing privileges.
+
+**Why:** IT's absent financial evidence is a capture gap, not lost database
+values. The user chose explicit Admin evidence rather than inferred history.
+
+**How to apply:** Preserve the reporting formulas above and the saved payable.
+Keep current-policy estimates separate from authoritative amounts, accept
+confirmed zero without turning unknown into zero, and retain Lupin's separate
+taxable-base limitation.
 Remove Lupin from cash entry/listings and reject new direct cash posts, while
 preserving historical receipts and the separate protected credit-note workflow.

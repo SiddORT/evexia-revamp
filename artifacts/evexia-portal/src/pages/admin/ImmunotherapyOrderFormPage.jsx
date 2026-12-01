@@ -19,6 +19,7 @@ import ReferenceState from '../../components/immunotherapy/ReferenceState.jsx';
 import ImmunotherapyOrderSummary from '../../components/immunotherapy/ImmunotherapyOrderSummary.jsx';
 import MaterialPricingEvidence from '../../components/immunotherapy/MaterialPricingEvidence.jsx';
 import AdminPricingGST from '../../components/immunotherapy/AdminPricingGST.jsx';
+import FinancialBreakdown from '../../components/immunotherapy/FinancialBreakdown.jsx';
 import ImmunotherapyConflictDetails from '../../components/immunotherapy/ImmunotherapyConflictDetails.jsx';
 import SuborderCards from '../../components/immunotherapy/SuborderCards.jsx';
 import ReturnedBottleChoices from '../../components/immunotherapy/ReturnedBottleChoices.jsx';
@@ -408,6 +409,7 @@ function Editor({ order, mode, draft }) {
   const errList = Object.entries(errors);
   const gIndex = (gid) => v.groups.findIndex((g) => g.id === gid);
   const labelFor = (k) => {
+    if (k === 'financialBreakdown') return 'Financial breakdown';
     if (ERROR_LABEL[k]) return ERROR_LABEL[k];
     if (k.startsWith('group-')) return `Group ${gIndex(k.slice(6)) + 1}`;
     if (k.startsWith('mrp-')) return 'Suborder MRP (INR)';
@@ -676,6 +678,9 @@ function Editor({ order, mode, draft }) {
             {compactAdminEdit ? <AdminPricingGST ownerId={owner.current} subtotal={total} draft={dirty} />
               : <div className="imm-total"><span>Total{dirty ? ' (draft)' : ''}</span><span data-testid="text-imm-total">{money(total)}</span></div>}
           </div>
+          <FinancialBreakdown value={v.financialBreakdown} saved={order?.financialBreakdown} total={total}
+            disabled={dis} onChange={(financialBreakdown) => set({ financialBreakdown })}
+            error={errors.financialBreakdown} />
           {!compactAdminEdit && <p className="imm-hint">A missing MRP means Awaiting pricing, not zero. No tax, payment, invoice or stock movement is inferred.</p>}
         </div>}
         {adminReview && order && <><ReviewPerson title="Patient (historical)" person={order.patient} patient compact={compactAdminEdit} /><ReviewPerson title="Billing doctor (historical)" person={order.doctor} compact={compactAdminEdit} />{compactAdminEdit && <ReviewPerson title="MR (historical)" person={order.mr} compact />}</>}

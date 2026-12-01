@@ -1,7 +1,7 @@
 """Dashboard-only policy over immutable saved facts. Never changes the ledger.
 
-Money components are deliberately independent. IT saves MRP, not explicit GST /
-discount facts; Lupin saves a final total, not a separate taxable base.
+Money components are deliberately independent. IT needs manually confirmed saved
+breakdown evidence; Lupin saves a final total, not a separate taxable base.
 """
 from datetime import date
 from decimal import Decimal
@@ -57,7 +57,8 @@ def saved_bases(kind, saved):
         total = settlements.saved_total(kind, saved)
         return None, total, total
     if kind == "IT":
-        return None, None, None
+        from app.services.immunotherapy_financials import bases
+        return bases(saved)
     return ZERO, ZERO, ZERO  # SPT comes solely from history, never its invoice.
 
 
