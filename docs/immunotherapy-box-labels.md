@@ -517,6 +517,15 @@ or directly invoke a generation endpoint.
 The temporary API was then stopped and the original artifact development
 command, `sh ../../scripts/start-development-api.sh`, restored through the
 validated configuration operation without restarting it. The early-closure
-timer was cancelled. Normal API operation is paused pending a separate decision
-to run its schema synchronization, scanner and background workers. No
-regression/release checks or migration commands were run in this session.
+timer was cancelled. Normal API operation was left paused pending a separate
+decision to run its schema synchronization, scanner and background workers. No
+regression/release checks or migration commands were run in that maintenance
+session.
+
+The user subsequently approved **Resume normal API startup**. Only the existing
+API workflow was restarted with its restored normal command. Startup completed
+successfully with the scanner signature databases reported up to date. This
+authorized normal startup includes its configured schema synchronization and
+lifespan workers; it is separate from the preceding worker-disabled session.
+All release workflows remained not started. No additional label generation or
+PDF request was issued during this resumption.
