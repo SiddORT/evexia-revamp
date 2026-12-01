@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ArrowLeft, Eye, Pencil, Plus, Trash2, UserPlus, Paperclip, X } from 'lucide-react';
+import { ArrowLeft, Eye, Pencil, Plus, RefreshCw, Trash2, UserPlus, Paperclip, X } from 'lucide-react';
 import AdminLayout, { useOrderBase, useOrderPortal, useOrderActions } from '../../components/orders/OrderPortalContext.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
@@ -566,23 +566,20 @@ function Editor({ order, mode, draft }) {
           </div>
         </section>
 
-        <section className="admin-panel imm-section" aria-labelledby="imm-h-allergens"><h2 id="imm-h-allergens" tabIndex={-1}>Allergen Details</h2>
-          {compactAdminEdit && canonical && <>
-            <p className="imm-hint">Available quantity matches the saved summary: current usable stock across locations, including Unallocated.
-              Physical stock can also include unknown-expiry openings; those cannot be consumed. Displayed quantities do not authorize use of Unallocated stock or reserve stock for this order.</p>
-            <div className="imm-stock-toolbar">
-              <p className="imm-hint" role="status">{editorStock.state === 'loading' ? 'Loading current stock…'
-                : editorStock.state === 'error' ? 'Current stock is unavailable. Retry the stock read; your pending edits are retained.'
-                : stockMissing ? 'Stock is unavailable for some allergens. Missing quantities are not zero.'
-                : 'Current stock loaded. Quantities are not reserved.'}</p>
-              <button type="button" className="admin-button admin-button--secondary" onClick={editorStock.refresh}
-                disabled={editorStock.state === 'loading'}>{editorStock.state === 'loading' ? 'Loading stock…'
-                  : editorStock.state === 'error' || stockMissing ? 'Retry stock' : 'Refresh stock'}</button>
-            </div>
-          </>}
-          {!readOnly && canonical && <p className="imm-hint">MRP and each child’s Extract/Dilution are order-specific values. Zero is explicit; blank is not zero.
-            {isNew && <button type="button" className="imm-link-btn" disabled={dis || hasAllergenEntry} onClick={loadDefaults}>Load missing standard defaults</button>}
-          </p>}
+        <section className="admin-panel imm-section" aria-labelledby="imm-h-allergens">
+          <div className="imm-allergen-heading">
+            <h2 id="imm-h-allergens" tabIndex={-1}>Allergen Details</h2>
+            {compactAdminEdit && canonical && <>
+              <button type="button" className="admin-icon-button imm-allergen-refresh" onClick={editorStock.refresh}
+                title="Refresh stock" aria-label="Refresh allergen stock"
+                disabled={editorStock.state === 'loading'}><RefreshCw size={16} aria-hidden="true" /></button>
+              <span className="imm-allergen-stock-state" role="status" aria-atomic="true">{editorStock.state === 'loading' ? 'Loading stock…'
+                : editorStock.state === 'error' ? 'Stock unavailable — retry refresh.'
+                : stockMissing ? 'Some quantities unavailable (not zero).'
+                : ''}</span>
+            </>}
+          </div>
+          {!readOnly && canonical && isNew && <button type="button" className="imm-link-btn" disabled={dis || hasAllergenEntry} onClick={loadDefaults}>Load missing standard defaults</button>}
           {!compactAdminEdit && <p className="imm-hint">{mrPortal ? 'Select an allergen, enter its Skin Test Result (mm), then press Add.'
             : canonical ? 'Each SUB has one MRP, regardless of child count. Extract and dilution are independent ml entries, not calculated recipes. These quantities may remain blank when saving a draft.' : 'Select an allergen, enter its Skin Test Result (mm), then press Add. Each allergen can appear only once in the same saved group.'}</p>}
           {!canonical && adminReview && order && !readOnly && <div className="imm-reprice">

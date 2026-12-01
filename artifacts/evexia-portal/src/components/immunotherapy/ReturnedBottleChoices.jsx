@@ -48,11 +48,10 @@ export default function ReturnedBottleChoices({ values, order, disabled, onChang
   };
   return <section className="imm-section" aria-label="Returned finished bottle choices">
     <h3>Returned finished products</h3>
-    <p className="imm-hint">Prepare new is the default. No bottle is reserved or used until explicit approval. Returned products are not certified for sterility, storage integrity or clinical interchangeability.</p>
     {invalidated && <p role="status">Entry changed. Previous finished-product choices were cleared; review the new formulation and choose again.</p>}
     {state.incomplete ? <p className="imm-hint">Complete the current order references and allergen entry to check the full effective formulation.</p>
       : state.loading ? <p role="status">Checking matching returned bottles…</p>
-      : state.error ? <div role="alert"><p>{state.error} No replacement was selected.</p><button type="button" className="admin-button admin-button--secondary" disabled={disabled} onClick={() => retry((n) => n + 1)}>Retry suggestions</button></div>
+      : state.error ? <div className="imm-returned-match-unavailable"><span role="alert">Returned-product matching unavailable.</span><button type="button" className="imm-link-btn" disabled={disabled} onClick={() => retry((n) => n + 1)}>Retry suggestions</button></div>
       : state.data?.groups.map((g) => {
         const choice = selections.find((s) => s.groupIndex === g.groupIndex);
         return <div className="admin-panel" key={g.groupIndex}>
