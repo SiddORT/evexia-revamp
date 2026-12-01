@@ -10,6 +10,7 @@ import { csvCell } from '../../services/reportingCSV.js';
 import ProcurementDocumentActions from '../../components/admin/ProcurementDocumentActions.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import DataTable from '../../components/admin/DataTable.jsx';
+import RowActions from '../../components/admin/RowActions.jsx';
 import PurchaseOrderReferenceSelect from '../../components/admin/PurchaseOrderReferenceSelect.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import {
@@ -137,17 +138,17 @@ export default function PurchaseOrders() {
   }, [tab, reloadOverview, reloadOrders, reloadActivity, reloadAnalytics]);
   const changePageSize = (size) => { setPageSize(size); setPage(1); setActivityPage(1); };
 
-  const actions = (order) => <div className="po-actions po-listing-actions">
-    <ProcurementDocumentActions key={order.id} kind="po" record={order} iconOnly />
-    <Link className="po-icon-action" href={`${BASE}/${order.id}`} aria-label={`View record for ${order.number}`} title={`View record for ${order.number}`}><Eye size={17} aria-hidden="true" /></Link>
-    {receivingAccess.add && order.status === 'open' && receivingEligibility.status === 'ready' && receivingEligibility.data.has(order.id) &&
-      <Link className="po-icon-action" href={`/admin/inventory/purchase-received/new?poId=${encodeURIComponent(order.id)}`}
-        aria-label={`Create PR for ${order.number}`} title={`Create PR for ${order.number}`}><ClipboardPlus size={17} aria-hidden="true" /></Link>}
-    {can.edit && order.status === 'open' && !order.activeReceiptCount && <Link className="po-icon-action" href={`${BASE}/${order.id}?edit=1`} aria-label={`Edit ${order.number}`} title={`Edit ${order.number}`}><Pencil size={17} aria-hidden="true" /></Link>}
-    {receivingAccess.read && !!order.activeReceiptCount && <Link className="po-icon-action" href={`/admin/inventory/purchase-received?poId=${order.id}`}
-      aria-label={`View ${order.activeReceiptCount} active ${order.activeReceiptCount === 1 ? 'receipt' : 'receipts'} for ${order.number}; active receipts prevent PO editing`}
-      title={`View ${order.activeReceiptCount} active ${order.activeReceiptCount === 1 ? 'receipt' : 'receipts'} for ${order.number}; active receipts prevent PO editing`}><ClipboardCheck size={17} aria-hidden="true" /></Link>}
-  </div>;
+  const actions = (order) => <ProcurementDocumentActions key={order.id} kind="po" record={order} iconOnly
+    renderActions={(documents) => <RowActions recordLabel={order.number} className="po-actions po-listing-actions" actions={[
+      ...documents,
+      { key: 'view', label: `View record for ${order.number}`, icon: Eye, href: `${BASE}/${order.id}`, className: 'po-icon-action' },
+      receivingAccess.add && order.status === 'open' && receivingEligibility.status === 'ready' && receivingEligibility.data.has(order.id) &&
+        { key: 'receive', label: `Create PR for ${order.number}`, icon: ClipboardPlus, href: `/admin/inventory/purchase-received/new?poId=${encodeURIComponent(order.id)}`, className: 'po-icon-action' },
+      can.edit && order.status === 'open' && !order.activeReceiptCount &&
+        { key: 'edit', label: `Edit ${order.number}`, icon: Pencil, href: `${BASE}/${order.id}?edit=1`, className: 'po-icon-action' },
+      receivingAccess.read && !!order.activeReceiptCount &&
+        { key: 'receipts', label: `View ${order.activeReceiptCount} active ${order.activeReceiptCount === 1 ? 'receipt' : 'receipts'} for ${order.number}; active receipts prevent PO editing`, icon: ClipboardCheck, href: `/admin/inventory/purchase-received?poId=${order.id}`, className: 'po-icon-action' },
+    ]} />} />;
   const columns = [
     { key: 'serial', label: 'Sr. no.', render: (_order, index) => (page - 1) * pageSize + index + 1 },
     { key: 'number', label: 'Purchase order', render: (order) => <><Link className="po-number po-link" href={`${BASE}/${order.id}`}>{order.number}</Link><span className="po-secondary">{order.lines.length} {order.lines.length === 1 ? 'item' : 'items'}</span></> },

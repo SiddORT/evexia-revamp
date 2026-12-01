@@ -7,6 +7,7 @@ import { useResourceActions } from '../../auth/useMasterActions.js';
 import ProcurementDocumentActions from '../../components/admin/ProcurementDocumentActions.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import DataTable from '../../components/admin/DataTable.jsx';
+import RowActions from '../../components/admin/RowActions.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import ReceiptRetryRecovery from '../../components/admin/ReceiptRetryRecovery.jsx';
 import SelectIndicator from '../../components/admin/SelectIndicator.jsx';
@@ -78,10 +79,11 @@ export default function PurchaseReceived() {
     } catch (cause) { setActionError(cause.message); }
     finally { setBusy(false); }
   }
-  const actions = (r) => <div className="po-actions po-listing-actions">
-    <button type="button" className="po-icon-action" title={`View record for ${r.number}`} aria-label={`View record for ${r.number}`} onClick={() => open(r)}><ArrowUpRight size={17} aria-hidden="true" /></button>
-    <ProcurementDocumentActions key={r.id} kind="pr" record={r} iconOnly />
-  </div>;
+  const actions = (r) => <ProcurementDocumentActions key={r.id} kind="pr" record={r} iconOnly
+    renderActions={(documents) => <RowActions recordLabel={r.number} className="po-actions po-listing-actions" actions={[
+      { key: 'view', label: `View record for ${r.number}`, icon: ArrowUpRight, className: 'po-icon-action', onSelect: () => open(r) },
+      ...documents,
+    ]} />} />;
   const columns = [
     { key: 's', label: 'Sr. No.', render: (_r, i) => i + 1 },
     { key: 'n', label: 'PR Number', render: (r) => <><button type="button" className="po-link po-number" onClick={() => open(r)}>{r.number}</button>{r.status === 'deleted' && <span className="po-status po-status--draft">deleted</span>}</> },

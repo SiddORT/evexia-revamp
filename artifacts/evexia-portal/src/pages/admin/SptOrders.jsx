@@ -9,6 +9,7 @@ import { useAuditColumns, withAuditColumns } from '../../components/orders/order
 import AdminLayout, { useOrderBase, useOrderPortal, useOrderActions } from '../../components/orders/OrderPortalContext.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import DataTable from '../../components/admin/DataTable.jsx';
+import RowActions from '../../components/admin/RowActions.jsx';
 import OrderListingFilters from '../../components/admin/OrderListingFilters.jsx';
 import OrderListingHeader from '../../components/orders/OrderListingHeader.jsx';
 import OrderCountSummary from '../../components/orders/OrderCountSummary.jsx';
@@ -59,9 +60,19 @@ export default function SptOrders() {
     setPage(next);
   };
 
+  const rowActions = (o) => [
+    { key: 'view', label: `View ${o.number}`, icon: Eye, href: `${BASE}/${o.id}`, className: 'admin-icon-button order-view-action', testId: `link-spt-open-${o.id}` },
+    can.edit && (portal === 'mr' ? o.mrEditable : can.canEditRecord(o)) && {
+      key: 'edit', label: `${o.status === 'Draft' ? 'Resume draft' : 'Edit'} ${o.number}`, icon: Pencil, href: `${BASE}/${o.id}/edit`,
+      className: o.status === 'Draft' ? 'admin-button admin-button--secondary' : 'admin-icon-button order-view-action', inlineText: o.status === 'Draft' && 'Resume draft',
+    },
+    irn.describeAction(o),
+    can.cancel && cancellation.describeAction(o),
+  ].filter(Boolean);
+  const crowded = (o) => rowActions(o).length > 3;
   const audit = useAuditColumns(portal);
   const baseColumns = [
-    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => cancellation.action(o) }] : []),
+    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => !crowded(o) && cancellation.action(o) }] : []),
     { key: 'sr', label: 'Sr. No.', render: (_o, i) => i + 1 },
     { key: 'number', label: 'Order no.', render: (o) => <strong>{o.number}</strong> },
     { key: 'date', label: applied.status === 'Draft' ? 'Draft saved' : 'Date', render: (o) => o.status === 'Draft' ? (o.draftSavedAt ? timestamp(o.draftSavedAt) : 'Saved time unavailable') : date(o.date) },
@@ -70,7 +81,7 @@ export default function SptOrders() {
     { key: 'count', label: 'Patients', render: (o) => o.patients.length },
     { key: 'total', label: 'Total (INR)', render: (o) => <span className="spt-num">{o.total ?? 'Pending pricing'}</span> },
     { key: 'status', label: 'Status', render: (o) => <span className={`admin-badge${o.status === 'Draft' ? ' admin-badge--inactive' : ''}`}>{reviewLabel(o)}</span> },
-    { key: 'action', label: 'Action', render: (o) => <div className="spt-actions"><Link className="admin-icon-button order-view-action" href={`${BASE}/${o.id}`} aria-label={`View ${o.number}`} data-testid={`link-spt-open-${o.id}`}><Eye size={16} aria-hidden="true" /></Link>{can.edit && (portal === 'mr' ? o.mrEditable : can.canEditRecord(o)) && <Link href={`${BASE}/${o.id}/edit`} className={o.status === 'Draft' ? 'admin-button admin-button--secondary' : 'admin-icon-button order-view-action'} aria-label={`${o.status === 'Draft' ? 'Resume draft' : 'Edit'} ${o.number}`}><Pencil size={16} aria-hidden="true" />{o.status === 'Draft' && 'Resume draft'}</Link>}{irn.action(o)}</div> },
+    { key: 'action', label: 'Action', render: (o) => <RowActions recordLabel={o.number} className="spt-actions" actions={rowActions(o).filter(action => crowded(o) || action.key !== 'cancel')} /> },
   ];
   const columns = withAuditColumns(baseColumns, audit);
 

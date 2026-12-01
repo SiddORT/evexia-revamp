@@ -9,6 +9,7 @@ import { useAuditColumns, withAuditColumns } from '../../components/orders/order
 import AdminLayout, { useOrderBase, useOrderActions, useOrderPortal } from '../../components/orders/OrderPortalContext.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import DataTable from '../../components/admin/DataTable.jsx';
+import RowActions from '../../components/admin/RowActions.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import OrderListingFilters from '../../components/admin/OrderListingFilters.jsx';
 import OrderListingHeader from '../../components/orders/OrderListingHeader.jsx';
@@ -77,16 +78,26 @@ export default function KitsOrders() {
     setPage(next);
   };
   const { portal } = useOrderPortal();
+  const rowActions = (o) => [
+    { key: 'view', label: `View ${o.number}`, icon: Eye, href: `${BASE}/${o.id}`, className: 'admin-icon-button order-view-action' },
+    !o.freeKit && can.edit && (portal === 'mr' ? o.mrEditable : can.canEditRecord(o)) &&
+      { key: 'edit', label: `Edit ${o.number}`, icon: Pencil, href: `${BASE}/${o.id}/edit`, className: 'admin-icon-button order-view-action' },
+    irn.describeAction(o),
+    can.cancel && cancellation.describeAction(o),
+  ].filter(Boolean);
+  // Keep the existing separate Cancellation cell for uncrowded rows. A fourth
+  // visible control moves every row action into the same dropdown.
+  const crowded = (o) => rowActions(o).length > 3;
   const audit = useAuditColumns(portal);
   const baseColumns = [
-    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => cancellation.action(o) }] : []),
+    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => !crowded(o) && cancellation.action(o) }] : []),
     { key: 'sr', label: 'Sr. No.', render: (_o, i) => i + 1 },
     { key: 'number', label: 'Order', render: (o) => <><strong>{o.number}</strong><span className="kits-sub">{date(o.date)}</span></> },
     { key: 'items', label: 'Order details', render: (o) => <OrderItemDetails order={o} /> },
     { key: 'who', label: 'Doctor / MR / Patient', render: (o) => <>{o.doctor.name}<span className="kits-sub">{o.orderFor === 'mr' ? 'MR order' : 'Doctor order'}</span><span className="kits-sub">MR: {o.mr?.name || 'Not selected'}</span><span className="kits-sub">Patient: {o.patient?.name || 'Not selected'}</span></> },
     { key: 'status', label: 'Status', render: (o) => <span className="kits-pill">{reviewLabel(o)}</span> },
     { key: 'pay', label: 'Payment status', render: (o) => <span className="kits-pill">{paymentStatusLabel(o)}</span> },
-    { key: 'act', label: 'Action', render: (o) => <div className="kits-actions"><Link href={`${BASE}/${o.id}`} className="admin-icon-button order-view-action" aria-label={`View ${o.number}`}><Eye size={16} aria-hidden="true" /></Link>{!o.freeKit && can.edit && (portal === 'mr' ? o.mrEditable : can.canEditRecord(o)) && <Link href={`${BASE}/${o.id}/edit`} className="admin-icon-button order-view-action" aria-label={`Edit ${o.number}`}><Pencil size={16} aria-hidden="true" /></Link>}{irn.action(o)}</div> },
+    { key: 'act', label: 'Action', render: (o) => <RowActions recordLabel={o.number} className="kits-actions" actions={rowActions(o).filter(action => crowded(o) || action.key !== 'cancel')} /> },
   ];
   const columns = withAuditColumns(baseColumns, audit);
 

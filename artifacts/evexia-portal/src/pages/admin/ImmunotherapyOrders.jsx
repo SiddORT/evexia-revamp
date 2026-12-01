@@ -10,6 +10,7 @@ import { ClipboardList, Eye, Pencil, Plus, Printer, Search, ChevronDown } from '
 import AdminLayout, { useOrderBase, useOrderActions, useOrderPortal } from '../../components/orders/OrderPortalContext.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import DataTable from '../../components/admin/DataTable.jsx';
+import RowActions from '../../components/admin/RowActions.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import OrderListingFilters from '../../components/admin/OrderListingFilters.jsx';
 import OrderListingHeader from '../../components/orders/OrderListingHeader.jsx';
@@ -116,12 +117,19 @@ export default function ImmunotherapyOrders() {
     { key: 'value', label: 'Value', render: (o) => <span className="imm-num">{money(orderTotalMinor(o))}</span> },
     { key: 'ship', label: 'Ship to', render: (o) => <>{shippingRecipient(o, snap.patients)?.name || '-'}<span className="imm-cell-sub">{o.shipping === 'doctor' ? 'Doctor' : 'Patient'}</span></> },
     { key: 'status', label: 'Status', render: (o) => <><StatusPill status={o.status} /><span className="imm-cell-sub">{reviewLabel(o)}</span>{o.poNumber && <span className="imm-cell-sub">PO: {o.poNumber}</span>}</> },
-    { key: 'actions', label: 'Actions', render: (o) => <div className="admin-table__actions">
-      <Link href={`${BASE}/${o.id}`} className="admin-icon-button order-view-action" aria-label={`View ${o.number}`} data-testid={`link-imm-view-${o.id}`}><Eye size={16} aria-hidden="true" /></Link>
-      {can.edit && !orderLocked(o) && (portal !== 'mr' || mrEditable(o)) && <Link href={`${BASE}/${o.id}/edit`} className="admin-icon-button order-view-action" aria-label={`Edit ${o.number}`} data-testid={`link-imm-edit-${o.id}`}><Pencil size={16} aria-hidden="true" /></Link>}
-      {irn.action(o)}
-      {can.cancel && cancellation.action(o, { iconOnly: true })}
-      {(can.documents || can.print) && eligible(o) && <ImmDocumentActions order={o} labelsOnly={!can.documents} onChoose={(action, order, returnFocusRef) => setDocumentRequest({ action, order: { id: order.id, number: order.number }, returnFocusRef })} />}</div> },
+    { key: 'actions', label: 'Actions', render: (o) => {
+      const cancel = can.cancel && cancellation.describeAction(o);
+      const render = (documents) => <RowActions recordLabel={o.number} actions={[
+        { key: 'view', label: `View ${o.number}`, icon: Eye, href: `${BASE}/${o.id}`, className: 'admin-icon-button order-view-action', testId: `link-imm-view-${o.id}` },
+        can.edit && !orderLocked(o) && (portal !== 'mr' || mrEditable(o)) && { key: 'edit', label: `Edit ${o.number}`, icon: Pencil, href: `${BASE}/${o.id}/edit`, className: 'admin-icon-button order-view-action', testId: `link-imm-edit-${o.id}` },
+        irn.describeAction(o),
+        cancel && { ...cancel, inline: cancellation.action(o, { iconOnly: true }) },
+        documents,
+      ]} />;
+      return (can.documents || can.print) && eligible(o)
+        ? <ImmDocumentActions order={o} labelsOnly={!can.documents} renderAction={render} onChoose={(action, order, returnFocusRef) => setDocumentRequest({ action, order: { id: order.id, number: order.number }, returnFocusRef })} />
+        : render(null);
+    } },
   ];  const columns = withAuditColumns(baseColumns, audit);
 
 

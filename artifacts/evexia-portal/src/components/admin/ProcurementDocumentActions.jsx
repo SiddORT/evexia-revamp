@@ -139,7 +139,7 @@ function ChangesDrawer({ kind, record, onClose, openDocument, actionError, actio
 }
 
 /** Shared entry points used in listing Actions and saved record detail pages. */
-export default function ProcurementDocumentActions({ kind, record, iconOnly = false }) {
+export default function ProcurementDocumentActions({ kind, record, iconOnly = false, renderActions }) {
   const can = useResourceActions(kind === 'po' ? 'purchase_order' : 'purchase_received');
   const [history, setHistory] = useState(false);
   const [document, setDocument] = useState(null);
@@ -173,12 +173,20 @@ export default function ProcurementDocumentActions({ kind, record, iconOnly = fa
   }
   const Preview = kind === 'po' ? POInvoicePreview : PRDocumentPreview;
   const actionClass = iconOnly ? 'po-icon-action' : 'po-link';
+  const actions = [
+    { key: 'document', icon: FileSearch, label: `View document for ${record.number}`, inlineText: !iconOnly && 'View document', className: actionClass,
+      disabled: busy || !can.print, onSelect: (e) => open(undefined, false, e.currentTarget) },
+    { key: 'pdf', icon: FileDown, label: `Download PDF for ${record.number}`, inlineText: !iconOnly && 'Download PDF', className: actionClass,
+      disabled: busy || !can.print, onSelect: (e) => open(undefined, true, e.currentTarget) },
+    { key: 'history', icon: History, label: `Changes history for ${record.number}`, inlineText: !iconOnly && 'Changes history', className: actionClass,
+      disabled: !can.history, onSelect: () => setHistory(true) },
+  ];
   return <span className={`po-document-actions${iconOnly ? ' po-document-actions--icons' : ''}`}>
-    <span className="po-actions" role="group" aria-label={`${record.number} document actions`}>
+    {renderActions ? renderActions(actions) : <span className="po-actions" role="group" aria-label={`${record.number} document actions`}>
       <button type="button" className={actionClass} aria-label={`View document for ${record.number}`} title={iconOnly ? `View document for ${record.number}` : undefined} disabled={busy || !can.print} onClick={(e) => open(undefined, false, e.currentTarget)}>{iconOnly ? <FileSearch size={17} aria-hidden="true" /> : 'View document'}</button>
       <button type="button" className={actionClass} aria-label={`Download PDF for ${record.number}`} title={iconOnly ? `Download PDF for ${record.number}` : undefined} disabled={busy || !can.print} onClick={(e) => open(undefined, true, e.currentTarget)}>{iconOnly ? <FileDown size={17} aria-hidden="true" /> : 'Download PDF'}</button>
       <button type="button" className={actionClass} aria-label={`Changes history for ${record.number}`} title={iconOnly ? `Changes history for ${record.number}` : undefined} disabled={!can.history} onClick={() => setHistory(true)}>{iconOnly ? <History size={17} aria-hidden="true" /> : 'Changes history'}</button>
-    </span>
+    </span>}
     {busy && <span role="status">Loading saved document…</span>}
     {error && <span role="alert">{error} <button type="button" className="po-link" disabled={busy} onClick={(e) => open(retry?.revision, retry?.download, e.currentTarget)}>Retry document</button></span>}
     {history && can.history && <ChangesDrawer kind={kind} record={record} onClose={() => { sequence.current++; setBusy(false); setHistory(false); }} openDocument={open} actionError={error} actionBusy={busy} />}

@@ -6,6 +6,7 @@ import { getSession } from '../../auth/adminSession.js';
 import { setNavigationGuard } from '../../auth/navigationGuard.js';
 import { useOrderActions, useOrderPortal } from './OrderPortalContext.jsx';
 import './orderIRN.css';
+import { inlineRowAction } from '../admin/RowActions.jsx';
 
 const invalidNumber = (value) => {
   const number = value.trim();
@@ -25,17 +26,19 @@ export function useOrderIRN(kind, request, onSaved) {
   const [selected, setSelected] = useState(null);
   const focus = useRef(null), fallback = useRef(null);
   const permitted = portal !== 'mr' && (['kits', 'lupin'].includes(kind) ? can.protected : can.edit);
+  const describeAction = (order) => permitted && (order.irn || order.irnCanRecord === true) ? {
+    key: 'irn', label: `${order.irn ? 'View IRN' : 'Add IRN number'} for ${order.number}`, icon: FileKey,
+    title: order.irn ? 'View IRN' : 'Add IRN number', className: 'admin-icon-button order-view-action',
+    testId: `button-order-irn-${kind}-${order.id}`,
+    onSelect: (event) => {
+      focus.current = event.currentTarget;
+      fallback.current = event.currentTarget.closest('section[aria-label]');
+      setSelected({ order, owner: user?.id });
+    },
+  } : null;
   return {
-    action: (order) => permitted && (order.irn || order.irnCanRecord === true) ? <button
-      type="button" className="admin-icon-button order-view-action"
-      aria-label={`${order.irn ? 'View IRN' : 'Add IRN number'} for ${order.number}`}
-      title={order.irn ? 'View IRN' : 'Add IRN number'}
-      data-testid={`button-order-irn-${kind}-${order.id}`}
-      onClick={(event) => {
-        focus.current = event.currentTarget;
-        fallback.current = event.currentTarget.closest('section[aria-label]');
-        setSelected({ order, owner: user?.id });
-      }}><FileKey size={16} aria-hidden="true" /></button> : null,
+    describeAction,
+    action: (order) => inlineRowAction(describeAction(order)),
     dialog: <>
       {selected && <IRNDialog key={`${selected.owner}/${selected.order.id}`} {...selected} kind={kind} request={request}
         returnFocusRef={{ get current() { return focus.current?.isConnected ? focus.current : fallback.current; } }}

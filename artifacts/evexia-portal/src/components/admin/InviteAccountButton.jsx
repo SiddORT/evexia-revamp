@@ -4,8 +4,9 @@ import { Mail } from 'lucide-react';
 import Dialog from './Dialog.jsx';
 import { inviteAccount } from '../../services/emailDelivery.js';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
+import { inlineRowAction } from './RowActions.jsx';
 
-export default function InviteAccountButton({ kind, record, disabled = false, className = 'admin-icon-button' }) {
+export default function InviteAccountButton({ kind, record, disabled = false, className = 'admin-icon-button', renderAction }) {
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null), [error, setError] = useState('');
   const [review, setReview] = useState(null), [releaseReason, setReleaseReason] = useState('');
@@ -47,15 +48,21 @@ export default function InviteAccountButton({ kind, record, disabled = false, cl
       }
     } finally { gate.current = false; if (alive.current) setBusy(false); }
   }
+  const action = {
+    key: 'invite', ref: triggerRef, className, disabled: disabled || busy, icon: Mail,
+    label: `Invite ${record.name} to ${kind === 'doctor' ? 'Doctor portal' : 'portal'} by email`,
+    title: 'Invite to portal', testId: `button-invite-${kind}-${record.id}`,
+    onSelect: (event) => {
+      triggerRef.current = event.currentTarget;
+      setOpen(true); setResult(null); setError(''); setReview(null); setConfirmed(false); setReleaseReason('');
+    },
+  };
   return <>
-    <button type="button" ref={triggerRef} className={className} disabled={disabled || busy}
-      aria-label={`Invite ${record.name} to ${kind === 'doctor' ? 'Doctor portal' : 'portal'} by email`} title="Invite to portal"
-      data-testid={`button-invite-${kind}-${record.id}`}
-      onClick={() => { setOpen(true); setResult(null); setError(''); setReview(null); setConfirmed(false); setReleaseReason(''); }}><Mail size={16} aria-hidden="true" /></button>
+    {renderAction ? renderAction(action) : inlineRowAction(action)}
     {/* Stay inside the themed shell, but outside table/fieldset layout and inheritance. */}
     {open && createPortal(<Dialog className="admin-invitation-dialog" title={review ? 'Release deleted Staff email and invite?' : 'Send email invitation?'} eyebrow={kind === 'doctor' ? 'Doctor Master' : kind === 'mr' ? 'MR Master' : 'Staff Management'}
       description={`Send a one-use, 15-minute set-password link to ${record.name} (${record.email || 'no saved email address'}) for the ${kind === 'doctor' ? 'Doctor' : kind === 'mr' ? 'MR' : 'Admin'} portal? No password is emailed. ${kind === 'doctor' ? 'This explicitly creates a Doctor-only login if needed. Verification, assignments, directory status and business permissions are unchanged. Live clinical, ordering and financial services remain unavailable.' : 'Existing credentials keep working until the link is accepted; roles and access are unchanged.'}`}
-      onClose={() => { if (!gate.current) { setOpen(false); setReview(null); } }}
+      returnFocusRef={triggerRef} onClose={() => { if (!gate.current) { setOpen(false); setReview(null); } }}
       footer={<><button type="button" className="admin-button admin-button--secondary" disabled={busy}
         onClick={() => { setOpen(false); setReview(null); }}>{result || error || reason ? 'Close' : 'Cancel'}</button>
         {!result && !error && <button type="button" className="admin-button"

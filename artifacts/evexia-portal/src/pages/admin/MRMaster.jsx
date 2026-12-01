@@ -13,6 +13,7 @@ import MRZoneMultiSelect from '../../components/admin/MRZoneMultiSelect.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
 import MRDoctorAssignments from '../../components/admin/MRDoctorAssignments.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
+import RowActions from '../../components/admin/RowActions.jsx';
 import RecordDetails from '../../components/admin/RecordDetails.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
@@ -135,13 +136,16 @@ export default function MRMaster() {
 
   function actions(record, compact = false) {
     const cls = compact ? 'admin-mr-card__action' : 'admin-icon-button';
-    return <fieldset disabled={pending} style={{ border: 0, margin: 0, padding: 0 }} className={compact ? 'admin-mr-card__actions' : 'admin-table__actions'}>
-      {can.protected && <InviteAccountButton kind="mr" record={record} disabled={pending} className={cls} />}
-      <button type="button" className={cls} aria-label={`View doctors for ${record.name}`} title="View doctors" onClick={() => setDoctorView(record)} data-testid={`button-doctors-mr-${record.id}`}><UsersRound size={16} aria-hidden="true" />{compact && 'Doctors'}</button>
-      {can.edit && <button type="button" className={cls} aria-label={`Edit ${record.name}`} title="Edit" onClick={() => { setFeedback(''); navigate(`/admin/masters/mrs/${encodeURIComponent(record.id)}`); }} data-testid={`button-edit-mr-${record.id}`}><Pencil size={16} aria-hidden="true" />{compact && 'Edit'}</button>}
-      {can.edit && <button type="button" className={cls} aria-label={`${record.status === 'active' ? 'Inactivate' : 'Activate'} ${record.name}`} title={record.status === 'active' ? 'Inactivate' : 'Activate'} onClick={() => request(record, 'status')} data-testid={`button-toggle-mr-${record.id}`}><CirclePower size={16} aria-hidden="true" />{compact && (record.status === 'active' ? 'Inactivate' : 'Activate')}</button>}
-      {can.protected && <button type="button" className={cls} aria-label={`Reset password for ${record.name}`} title="Reset password" onClick={() => request(record, 'reset')} data-testid={`button-reset-mr-${record.id}`}><KeyRound size={16} aria-hidden="true" />{compact && 'Reset password'}</button>}
-    </fieldset>;
+    const toggle = record.status === 'active' ? 'Inactivate' : 'Activate';
+    const render = (invite) => <RowActions recordLabel={record.name} disabled={pending}
+      className={compact ? 'admin-mr-card__actions' : 'admin-table__actions'} actions={[
+        invite,
+        { key: 'doctors', label: `View doctors for ${record.name}`, title: 'View doctors', icon: UsersRound, className: cls, disabled: pending, inlineText: compact && 'Doctors', onSelect: () => setDoctorView(record), testId: `button-doctors-mr-${record.id}` },
+        can.edit && { key: 'edit', label: `Edit ${record.name}`, title: 'Edit', icon: Pencil, className: cls, disabled: pending, inlineText: compact && 'Edit', onSelect: () => { setFeedback(''); navigate(`/admin/masters/mrs/${encodeURIComponent(record.id)}`); }, testId: `button-edit-mr-${record.id}` },
+        can.edit && { key: 'status', label: `${toggle} ${record.name}`, title: toggle, icon: CirclePower, className: cls, disabled: pending, inlineText: compact && toggle, onSelect: () => request(record, 'status'), testId: `button-toggle-mr-${record.id}` },
+        can.protected && { key: 'reset', label: `Reset password for ${record.name}`, title: 'Reset password', icon: KeyRound, className: cls, disabled: pending, inlineText: compact && 'Reset password', onSelect: () => request(record, 'reset'), testId: `button-reset-mr-${record.id}` },
+      ]} />;
+    return can.protected ? <InviteAccountButton kind="mr" record={record} disabled={pending} className={cls} renderAction={render} /> : render(null);
   }
   function details(record, showName = true) {
     return <RecordDetails name={record.name} showName={showName} testId={`text-mr-details-${record.id}`} rows={[

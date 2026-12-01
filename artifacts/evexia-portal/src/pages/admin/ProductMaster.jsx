@@ -10,6 +10,7 @@ import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
+import RowActions from '../../components/admin/RowActions.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import ProductDrawer from '../../components/admin/ProductDrawer.jsx';
@@ -107,12 +108,12 @@ export default function ProductMaster() {
     { key: 'mrp', label: 'MRP', render: (r) => formatPrice(r.mrp) },
     { key: 'sp', label: 'Selling price', render: (r) => formatPrice(r.sellingPrice) },
     { key: 'st', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.id} kind="product" /> },
-    { key: 'act', label: 'Actions', render: (r) => { const t = r.status === 'active' ? 'Inactivate' : 'Activate'; return <div className="admin-table__actions">
-      <button type="button" className="admin-icon-button" aria-label={`View details, ${r.name}`} title="Details, activity and analytics" onClick={() => setViewing(r.id)} data-testid={`button-view-product-${r.id}`}><Eye size={16} /></button>
-      <button type="button" disabled={!can.edit} className="admin-icon-button" aria-label={`Edit ${r.name}`} onClick={() => navigate(`${BASE}/${r.id}`)} data-testid={`button-edit-product-${r.id}`}><Pencil size={16} /></button>
-      {can.protected && <button type="button" className="admin-icon-button" aria-label={`Assemble ${r.name}`} title="Assemble combos" disabled={r.status !== 'active'} onClick={() => navigate(`${BASE}/assemble?product=${r.id}`)} data-testid={`button-assemble-product-${r.id}`}><Layers size={16} /></button>}
-      <button type="button" disabled={!can.edit} className="admin-icon-button" aria-label={`${t} ${r.name}`} onClick={() => request(r, t.toLowerCase())} data-testid={`button-status-product-${r.id}`}><CirclePower size={16} /></button>
-    </div>; } },
+    { key: 'act', label: 'Actions', render: (r) => { const t = r.status === 'active' ? 'Inactivate' : 'Activate'; return <RowActions recordLabel={r.name} actions={[
+      { key: 'view', label: `View details, ${r.name}`, title: 'Details, activity and analytics', icon: Eye, onSelect: () => setViewing(r.id), testId: `button-view-product-${r.id}` },
+      { key: 'edit', label: `Edit ${r.name}`, icon: Pencil, disabled: !can.edit, onSelect: () => navigate(`${BASE}/${r.id}`), testId: `button-edit-product-${r.id}` },
+      can.protected && { key: 'assemble', label: `Assemble ${r.name}`, title: 'Assemble combos', icon: Layers, disabled: r.status !== 'active', onSelect: () => navigate(`${BASE}/assemble?product=${r.id}`), testId: `button-assemble-product-${r.id}` },
+      { key: 'status', label: `${t} ${r.name}`, icon: CirclePower, disabled: !can.edit, onSelect: () => request(r, t.toLowerCase()), testId: `button-status-product-${r.id}` },
+    ]} />; } },
   ];
   const name = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Product Master"><div className="product-master-page">

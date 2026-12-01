@@ -9,6 +9,7 @@ import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
+import RowActions from '../../components/admin/RowActions.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import StockAllergenSelect from '../../components/admin/StockAllergenSelect.jsx';
 import StockLedger from '../../components/admin/StockLedger.jsx';
@@ -141,10 +142,12 @@ export default function StockStatus() {
       const { dates, hasUndated } = stockExpiryPresentation(r.physicalLots);
       return <>{dates.length ? <ul className="stock-expiry-dates" aria-label="Saved lot expiry dates">{dates.map((date) => <li key={date}>{displayDate(date)}</li>)}</ul> : '—'}{dates.length > 0 && hasUndated && <span className="stock-sub">Some lots have no saved expiry</span>}</>;
     } },
-    { key: 'v', label: 'Actions', render: (r) => <div className="stock-row-actions"><Link className="admin-button admin-button--secondary stock-view" href={`${STOCK_STATUS_PATH}/${encodeURIComponent(r.productId)}`} state={{ stockStatusList: listContext }} aria-label={`View ${r.name} ${r.concentration}`} data-testid={`button-view-stock-${r.productId}`}><Eye size={14} /> View</Link>
-      {can.ledger && r.itemKind !== 'combo' && <button type="button" className="admin-button admin-button--secondary stock-view" onClick={() => setLedger(r)} aria-label={`Ledger for ${r.name} ${r.concentration}`} data-testid={`button-ledger-stock-${r.productId}`}><BookOpen size={14} /> Ledger</button>}
-      {can.consumption && r.itemKind !== 'combo' && <Link className="admin-button admin-button--secondary stock-view" href={`${STOCK_STATUS_PATH}/consumption?allergen_id=${encodeURIComponent(r.productId)}`} state={{ stockStatusList: listContext }} aria-label={`Consumption for ${r.name} ${r.concentration}`} data-testid={`link-consumption-stock-${r.productId}`}><History size={14} /> Consumption</Link>}
-      {r.itemKind !== 'combo' && isSuperAdmin() && <button type="button" className="admin-button admin-button--secondary stock-view" onClick={() => setAdjust(r)} aria-label={`Manual adjustment for ${r.name} ${r.concentration}`} data-testid={`button-adjust-stock-${r.productId}`}><SlidersHorizontal size={14} /> Manual adjustment</button>}</div> },
+    { key: 'v', label: 'Actions', render: (r) => <RowActions recordLabel={`${r.name} ${r.concentration}`} className="stock-row-actions" inlineIconSize={14} actions={[
+      { key: 'view', label: `View ${r.name} ${r.concentration}`, icon: Eye, className: 'admin-button admin-button--secondary stock-view', inlineText: ' View', href: `${STOCK_STATUS_PATH}/${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `button-view-stock-${r.productId}` },
+      can.ledger && r.itemKind !== 'combo' && { key: 'ledger', label: `Ledger for ${r.name} ${r.concentration}`, icon: BookOpen, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Ledger', onSelect: () => setLedger(r), testId: `button-ledger-stock-${r.productId}` },
+      can.consumption && r.itemKind !== 'combo' && { key: 'consumption', label: `Consumption for ${r.name} ${r.concentration}`, icon: History, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Consumption', href: `${STOCK_STATUS_PATH}/consumption?allergen_id=${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `link-consumption-stock-${r.productId}` },
+      r.itemKind !== 'combo' && isSuperAdmin() && { key: 'adjust', label: `Manual adjustment for ${r.name} ${r.concentration}`, icon: SlidersHorizontal, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Manual adjustment', onSelect: () => setAdjust(r), testId: `button-adjust-stock-${r.productId}` },
+    ]} /> },
   ];
   const filtersCurrent = Boolean(snap) && search.trim() === appliedSearch && snap.filters === filters;
   const disabled = loading || silent || Boolean(loadError) || !snap || unavailable || !filtersCurrent;

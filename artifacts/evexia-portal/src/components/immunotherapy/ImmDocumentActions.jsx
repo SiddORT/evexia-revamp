@@ -1,14 +1,24 @@
 import { useRef } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Files } from 'lucide-react';
+import { Files, Printer, Download } from 'lucide-react';
 import { useAdminPreferences } from '../admin/adminPreferences.js';
 import { IMMUNOTHERAPY_DOCUMENT_ACTIONS } from '../../services/immunotherapyDocumentActions.js';
 
-export default function ImmDocumentActions({ order, onChoose, labelsOnly = false }) {
+export default function ImmDocumentActions({ order, onChoose, labelsOnly = false, renderAction }) {
   const { theme, appearance } = useAdminPreferences();
   const trigger = useRef(null);
   const pendingAction = useRef(null);
 
+  const choices = IMMUNOTHERAPY_DOCUMENT_ACTIONS.filter(action => !labelsOnly || ['box-labels', 'bottle-labels'].includes(action.key));
+  if (renderAction) return renderAction({
+    key: 'documents', label: `Documents for ${order.number}`, icon: Files,
+    // The existing menu remains the inline control at the <=3 boundary.
+    inline: <ImmDocumentActions key="documents" order={order} onChoose={onChoose} labelsOnly={labelsOnly} />,
+    items: choices.map(action => ({
+      key: action.key, label: action.label, icon: action.intent === 'print' ? Printer : Download,
+      onSelect: (_event, returnFocusRef) => onChoose(action, order, returnFocusRef),
+    })),
+  });
   return <DropdownMenu.Root>
     <DropdownMenu.Trigger asChild>
       <button ref={trigger} type="button" className="admin-icon-button" aria-label={`Document actions for ${order.number}`}>
@@ -26,7 +36,7 @@ export default function ImmDocumentActions({ order, onChoose, labelsOnly = false
           pendingAction.current = null;
           onChoose(action, order, trigger);
         }}>
-        {IMMUNOTHERAPY_DOCUMENT_ACTIONS.filter(action => !labelsOnly || ['box-labels', 'bottle-labels'].includes(action.key)).map((action) => <DropdownMenu.Item key={action.key} className="admin-dropdown__item"
+        {choices.map((action) => <DropdownMenu.Item key={action.key} className="admin-dropdown__item"
           onSelect={() => { pendingAction.current = action; }}>{action.label}</DropdownMenu.Item>)}
       </DropdownMenu.Content>
     </DropdownMenu.Portal>

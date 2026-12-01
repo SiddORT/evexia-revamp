@@ -1,0 +1,7 @@
+.row-actions__trigger { min-height: 32px; padding: 6px 9px; gap: 5px; white-space: nowrap; }
+.row-actions__menu { min-width: 190px; max-width: calc(100vw - 24px); max-height: var(--radix-dropdown-menu-content-available-height, 70vh); overflow-y: auto; }
+.row-actions__menu .admin-dropdown__item { text-decoration: none; white-space: normal; overflow-wrap: anywhere; }
+.row-actions__menu .admin-dropdown__item > svg { flex: none; }
+.row-actions__menu .admin-dropdown__item[data-disabled] { opacity: .45; cursor: default; }
+.row-actions__menu .admin-dropdown__item[data-state="open"] { background: var(--admin-state-hover); }
+.row-actions__trigger:focus-visible { outline: 2px solid var(--admin-accent, currentColor); outline-offset: 2px; }

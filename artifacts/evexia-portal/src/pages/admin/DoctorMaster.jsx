@@ -8,6 +8,7 @@ import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { formatAdminDate, formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
+import RowActions from '../../components/admin/RowActions.jsx';
 import RecordDetails from '../../components/admin/RecordDetails.jsx';
 import { TransferDialog } from '../../components/admin/doctorMapping/MappingParts.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
@@ -121,15 +122,17 @@ export default function DoctorMaster() {
   function actions(record, compact = false) {
     if (!can.edit && !can.protected) return null;
     const suffix = `${compact ? 'mobile-' : ''}${record.id}`;
-    return <fieldset disabled={pending || loading || Boolean(error)} style={{ border: 0, padding: 0, margin: 0 }} className="doctor-master__actions">
-      {can.protected && <InviteAccountButton kind="doctor" record={record} />}
-      {can.protected && <button type="button" className="doctor-master__payment-action" aria-label={`Payment history for ${record.name}`} onClick={() => navigate(`/admin/masters/doctors/${encodeURIComponent(record.id)}/payments`)} data-testid={`button-payments-doctor-${suffix}`}><ReceiptText size={15} aria-hidden="true" /> Payment history</button>}
-      {can.edit && <>
-      <button type="button" className="admin-icon-button" title="Edit doctor" aria-label={`Edit ${record.name}`} onClick={() => { clearFeedback(); navigate(`/admin/masters/doctors/${encodeURIComponent(record.id)}`); }} data-testid={`button-edit-doctor-${suffix}`}><Pencil size={16} aria-hidden="true" /></button>
-      <button type="button" className="admin-icon-button" title={record.verification === 'verified' ? 'Unverify' : 'Verify'} aria-label={`${record.verification === 'verified' ? 'Unverify' : 'Verify'} ${record.name}`} onClick={() => openConfirmation({ type: 'verification', ids: [record.id], value: record.verification === 'verified' ? 'unverified' : 'verified' })} data-testid={`button-verification-doctor-${suffix}`}>{record.verification === 'verified' ? <ShieldX size={16} aria-hidden="true" /> : <ShieldCheck size={16} aria-hidden="true" />}</button>
-      <button type="button" className="admin-icon-button" title={record.status === 'active' ? 'Inactivate' : 'Activate'} aria-label={`${record.status === 'active' ? 'Inactivate' : 'Activate'} ${record.name}`} onClick={() => openConfirmation({ type: 'status', id: record.id, name: record.name, value: record.status === 'active' ? 'inactive' : 'active' })} data-testid={`button-toggle-doctor-${suffix}`}><CirclePower size={16} aria-hidden="true" /></button>
-      </>}
-    </fieldset>;
+    const disabled = pending || loading || Boolean(error);
+    const verification = record.verification === 'verified' ? 'Unverify' : 'Verify';
+    const toggle = record.status === 'active' ? 'Inactivate' : 'Activate';
+    const render = (invite) => <RowActions recordLabel={record.name} disabled={disabled} className="doctor-master__actions" actions={[
+      invite,
+      can.protected && { key: 'payments', label: `Payment history for ${record.name}`, icon: ReceiptText, inlineIconSize: 15, className: 'doctor-master__payment-action', inlineText: ' Payment history', disabled, onSelect: () => navigate(`/admin/masters/doctors/${encodeURIComponent(record.id)}/payments`), testId: `button-payments-doctor-${suffix}` },
+      can.edit && { key: 'edit', label: `Edit ${record.name}`, title: 'Edit doctor', icon: Pencil, disabled, onSelect: () => { clearFeedback(); navigate(`/admin/masters/doctors/${encodeURIComponent(record.id)}`); }, testId: `button-edit-doctor-${suffix}` },
+      can.edit && { key: 'verification', label: `${verification} ${record.name}`, title: verification, icon: record.verification === 'verified' ? ShieldX : ShieldCheck, disabled, onSelect: () => openConfirmation({ type: 'verification', ids: [record.id], value: record.verification === 'verified' ? 'unverified' : 'verified' }), testId: `button-verification-doctor-${suffix}` },
+      can.edit && { key: 'status', label: `${toggle} ${record.name}`, title: toggle, icon: CirclePower, disabled, onSelect: () => openConfirmation({ type: 'status', id: record.id, name: record.name, value: record.status === 'active' ? 'inactive' : 'active' }), testId: `button-toggle-doctor-${suffix}` },
+    ]} />;
+    return can.protected ? <InviteAccountButton kind="doctor" record={record} disabled={disabled} renderAction={render} /> : render(null);
   }
   function identity(record, mobile = false) {
     const suffix = `${mobile ? 'mobile-' : ''}${record.id}`;

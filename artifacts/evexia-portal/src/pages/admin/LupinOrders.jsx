@@ -9,6 +9,7 @@ import { useAuditColumns, withAuditColumns } from '../../components/orders/order
 import AdminLayout, { useOrderBase, useOrderPortal, useOrderActions } from '../../components/orders/OrderPortalContext.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import DataTable from '../../components/admin/DataTable.jsx';
+import RowActions from '../../components/admin/RowActions.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import OrderListingFilters from '../../components/admin/OrderListingFilters.jsx';
 import OrderListingHeader from '../../components/orders/OrderListingHeader.jsx';
@@ -52,15 +53,23 @@ export default function LupinOrders() {
     else if (next > 1 && !cursors[next - 1]) return;
     setPage(next);
   };
+  const rowActions = (o) => [
+    { key: 'view', label: `View ${o.number}`, icon: Eye, href: `${BASE}/${o.id}`, className: 'admin-icon-button order-view-action', testId: `link-lupin-view-${o.id}` },
+    can.edit && (portal === 'mr' ? o.mrEditable : can.canEditRecord(o)) &&
+      { key: 'edit', label: `Edit ${o.number}`, icon: Pencil, href: `${BASE}/${o.id}/edit`, className: 'admin-icon-button order-view-action' },
+    irn.describeAction(o),
+    can.cancel && cancellation.describeAction(o),
+  ].filter(Boolean);
+  const crowded = (o) => rowActions(o).length > 3;
   const audit = useAuditColumns(portal);
   const baseColumns = [
-    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => cancellation.action(o) }] : []),
+    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => !crowded(o) && cancellation.action(o) }] : []),
     { key: 'sn', label: 'S.No', render: (_o, i) => i + 1 },
     { key: 'order', label: 'Order details', render: (o) => <><strong>{o.number}</strong><span className="lupin-sub">{date(o.date)}</span><span className="lupin-sub">{o.patientCount} patients, {amountMoney(o.total)}</span></> },
     { key: 'dm', label: 'Doctor / MR', render: (o) => <>{o.doctor.name}<span className="lupin-sub">{o.mr.name}</span></> },
     { key: 'status', label: 'Order status', render: (o) => <span className="lupin-pill">{reviewLabel(o)}</span> },
     { key: 'pay', label: 'Payment flag (legacy)', render: (o) => <span className={`lupin-pill${o.paymentStatus === 'Unpaid' ? ' lupin-pill--unpaid' : ''}`}>{o.paymentStatus}</span> },
-    { key: 'act', label: 'Action', render: (o) => <div className="lupin-actions"><Link href={`${BASE}/${o.id}`} className="admin-icon-button order-view-action" aria-label={`View ${o.number}`} data-testid={`link-lupin-view-${o.id}`}><Eye size={16} aria-hidden="true" /></Link>{can.edit && (portal === 'mr' ? o.mrEditable : can.canEditRecord(o)) && <Link href={`${BASE}/${o.id}/edit`} className="admin-icon-button order-view-action" aria-label={`Edit ${o.number}`}><Pencil size={16} aria-hidden="true" /></Link>}{irn.action(o)}</div> },
+    { key: 'act', label: 'Action', render: (o) => <RowActions recordLabel={o.number} className="lupin-actions" actions={rowActions(o).filter(action => crowded(o) || action.key !== 'cancel')} /> },
   ];
   const columns = withAuditColumns(baseColumns, audit);
 

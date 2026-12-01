@@ -113,7 +113,6 @@
 - [Proxy client identity](proxy-client-identity.md) — strict forwarding rules must preserve per-client authentication quotas, not collapse users into a shared proxy bucket.
 - [Historical inventory filters](historical-inventory-filters.md) — preserve saved assembly membership; finished-product openings without recipe evidence must not inherit today’s components.
 - [Immunotherapy prescription policy](immunotherapy-prescription-policy.md) — verified patient prescriptions are mandatory for writes; historical fileless reads and bottle IDs remain intact.
-- [Historical encryption inventories](historical-encryption-inventories.md) — new encrypted fields must not rewrite the field contracts used by historical staging and retirement.
 - [Development upload storage](development-upload-storage.md) — user wants private project-local S3-compatible folders for now; generic CDN HEAD failures do not prove freshclam is blocked.
 - [Immunotherapy order documents](immunotherapy-order-document-policy.md) — approval-triggered one-card-per-SUB boxes; Invoice Details authority; new orders and IT-0003 only.
 - [Kits Business Parking](kits-business-parking.md) — independent invoice-neutral Parking; approved percentage/fixed contribution formulas, with dashboard integration deferred.

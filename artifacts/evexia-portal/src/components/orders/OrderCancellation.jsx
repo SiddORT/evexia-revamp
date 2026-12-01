@@ -129,6 +129,12 @@ export function useOrderCancellation(kind, onDone, { blocked = false, onLockChan
       if (heading) { if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1'); heading.focus(); }
     });
   } };
+  const describeAction = (saved) => permitted && eligibleStatus(saved) ? {
+    key: 'cancel', label: `Cancel order ${saved.number}`, icon: Ban, disabled: blocked || locked,
+    onSelect: event => {
+      trigger.current = event.currentTarget; setDisposition(''); setOrder(saved); setOutcome(null); setError('');
+    },
+  } : null;
   const action = (saved, { iconOnly = false } = {}) => permitted && eligibleStatus(saved) ? <button type="button"
     className={iconOnly ? 'admin-icon-button order-view-action order-cancellation-trigger--icon' : 'admin-button admin-button--secondary order-cancellation-trigger'}
     aria-label={iconOnly ? `Cancel order ${saved.number}` : undefined}
@@ -183,7 +189,7 @@ export function useOrderCancellation(kind, onDone, { blocked = false, onLockChan
         : <button type="button" className="admin-button admin-button--danger" disabled={busy || blocked || loading || !review?.eligible || Boolean(journalError)} onClick={() => commit()}>{busy ? 'Cancelling…' : 'Confirm cancellation'}</button>)}
     </div>
   </ImmDialog> : null;
-  return { action, dialog: <>{recovery}{dialog}</> };
+  return { action, describeAction, dialog: <>{recovery}{dialog}</> };
 }
 
 export default function OrderCancellation({ kind, order, onDone, blocked, onLockChange }) {
