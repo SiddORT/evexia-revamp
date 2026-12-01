@@ -105,7 +105,6 @@ export default function ImmunotherapyOrders() {
 
   const audit = useAuditColumns(portal);
   const baseColumns = [
-    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => cancellation.action(o) }] : []),
     { key: 'sel', label: <input type="checkbox" className="imm-check" aria-label="Select eligible In process orders on this page" checked={allPage} disabled={!pageEligible.length} onChange={togglePage} data-testid="check-imm-page" />, render: (o) => <input type="checkbox" className="imm-check" aria-label={eligible(o) ? `Select ${o.number}` : `${o.number} is ${o.status}; only In process orders can be printed`} checked={selected.has(o.id)} disabled={!eligible(o)} onChange={() => toggle(o.id)} data-testid={`check-imm-${o.id}`} /> },
     { key: 'serial', label: 'Sr No.', render: (_o, index) => <span className="imm-num">{index + 1}</span> },
     { key: 'number', label: 'Order', render: (o) => <><strong>{o.number}</strong><span className="imm-cell-sub">{date(o.date)}</span></> },
@@ -121,6 +120,7 @@ export default function ImmunotherapyOrders() {
       <Link href={`${BASE}/${o.id}`} className="admin-icon-button order-view-action" aria-label={`View ${o.number}`} data-testid={`link-imm-view-${o.id}`}><Eye size={16} aria-hidden="true" /></Link>
       {can.edit && !orderLocked(o) && (portal !== 'mr' || mrEditable(o)) && <Link href={`${BASE}/${o.id}/edit`} className="admin-icon-button order-view-action" aria-label={`Edit ${o.number}`} data-testid={`link-imm-edit-${o.id}`}><Pencil size={16} aria-hidden="true" /></Link>}
       {irn.action(o)}
+      {can.cancel && cancellation.action(o)}
       {(can.documents || can.print) && eligible(o) && <ImmDocumentActions order={o} labelsOnly={!can.documents} onChoose={(action, order, returnFocusRef) => setDocumentRequest({ action, order: { id: order.id, number: order.number }, returnFocusRef })} />}</div> },
   ];  const columns = withAuditColumns(baseColumns, audit);
 
