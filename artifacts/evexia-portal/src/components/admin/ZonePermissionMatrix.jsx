@@ -72,8 +72,6 @@ export default function ZonePermissionMatrix({ roleName, selected, saved, disabl
         })}
       </nav>
       <div className="rp-main">
-        {activeModule.info && <InfoDisclosure id={`permission-scope-${activeModule.key}`} title={`${activeModule.label} scope`}
-          text={activeModule.info}><span>Scope</span></InfoDisclosure>}
         {rows.length === 0 && <div className="admin-empty" role="status" data-testid="status-permissions-no-results"><strong>No matching permissions</strong><p>Try another search. Your selections are unchanged.</p></div>}
         {activeModule.key === 'custom' && rows.length > 0 && <div className="rp-custom">
           <h3>Custom permissions</h3>
