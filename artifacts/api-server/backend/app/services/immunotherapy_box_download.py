@@ -36,7 +36,7 @@ def _current(db, access, order_id, *, kind):
         _, ImmDocumentObject = document_models(db)
         with crypto_scope(db) as keys:
             state = synchronize(db, keys, row, unseal(keys, "orders", row.id, row.snapshot_ciphertext),
-                                kind=kind, enqueue=kind == "box-labels")
+                                kind=kind, enqueue=False)
         if not state or state.state != "ready" or not state.active_object:
             db.commit()  # Preserve a newly discovered invalidation.
             raise ImmError("Current labels are not ready. Check preparation status and retry.", 409, "imm_label_pending")

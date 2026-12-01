@@ -2,7 +2,92 @@
 
 ## Activation and verification boundary
 
-### Current IT-000003 recovery
+### Current stalled-job diagnosis and recovery (2026-12-01)
+
+Current configured-development evidence, not a replay of the earlier retrieval:
+
+- Exact reviewed identity: `60aef5ec-04b1-46c7-a724-5f926e47eeaf`,
+  number **IT-000003**, status **In process**.
+- Declared schema: `0124_it_order_documents`; neither document table has a
+  `kind` column. The continuous worker deliberately skips that schema. Its
+  compatible claim path requires both an explicit order and `box-labels`.
+- The current revision was `1e2b248a-460f-48e4-9f09-770a416a7b47`,
+  pending since its due time `2026-12-01T04:08:06.076595Z`, with zero attempts,
+  no lease and no active object. There were **no document objects** for this
+  order. The only matching preparation/open audit evidence was requested
+  preparation at `04:08:05.932940Z`, not a successful PDF opening.
+- The encrypted queued payload matched its fingerprint and current canonical
+  inputs exactly. No input field had changed; prerequisites and verified
+  order-owned prescription copies were ready. There is no evidence here that
+  a replacement revision superseded the earlier recorded PDF. That earlier
+  retrieval must not be used as proof of this database's current output.
+- The observed API process started at `04:55:01Z` without reload mode. The
+  worker/status files on disk at diagnosis predated that start. The live schema,
+  untouched job and source's schema gate explain the stall; rendering, storage
+  failure and an occupied lease do not explain a zero-attempt job. No
+  compatibility diagnostic was called: that endpoint can run preflight.
+
+The explicitly requested product command was run for **IT-000003 only**:
+
+```
+python3 -B scripts/prepare-it0003-box-labels.py --order IT-000003
+```
+
+It rendered and retrieved **199,349 checksum-verified private PDF bytes** at
+the same current revision `1e2b248a-460f-48e4-9f09-770a416a7b47`.
+A second invocation after the source edits reused that ready revision and
+retrieved the same byte count. Both invocations compared all saved order
+business columns before/after and found them unchanged. PDF bytes were not
+written to a public asset, log or workspace file.
+
+#### Source behavior prepared by this repair
+
+- Box status and download reads validate current inputs but never enqueue
+  replacement work. A mismatch blocks stale retrieval and requires an
+  explicit retry; a matching ready revision stays intact.
+- On the exact predecessor schema, authorized historical prepare/retry
+  operations may execute **one** scoped box-worker claim. Only the reviewed
+  IT-000003 identity and existing IT-0003 compatibility qualify. No continuous
+  worker, cleanup, other order or document family is activated. Existing
+  claim backoff, live lease, revision/token checks and private integrity
+  validation remain authoritative. An explicit retry can reset an exhausted,
+  due, non-live predecessor attempt without taking a live lease.
+- Pending responses distinguish a live lease, backoff and a queue with no
+  continuous processor. Recovery remains limited to the owning MR/protected
+  administrator and existing print authorization; cancellation never offers
+  fresh preparation.
+- The box dialog always offers Refresh status, exposes the server's retry
+  action and stops passive polling after at most twenty reads. Bottle-label
+  behavior and the existing status-response schema are unchanged.
+
+#### Runtime handoff and access limits
+
+The already-running API process remained the same process after edits; no
+restart/reload was requested. Therefore the new API lifecycle/recovery code is
+**not established as loaded**. Starting its managed workflow would execute
+automatic schema synchronization, so it was not used to load this repair.
+The recovered matching ready PDF is in current shared storage independently of
+those source edits, but future mismatch recovery still needs the new code
+loaded through a separately authorized safe service lifecycle.
+
+One unauthenticated request through the existing preview ingress to this exact
+order's box-status route returned **401 authentication_required**. No browser
+session was created, borrowed or impersonated. Thus the preview API route is
+reachable and protected; **authenticated dialog access and Open saved PDF were
+not demonstrated**. The successful host-operator private retrieval is separate
+evidence, not a browser click-through. The user's existing action remains
+**IT-000003 → Print box labels → Open saved PDF**.
+
+No suites, builds, typechecks, release/completion wrappers, browser checks,
+preview screenshots, workflow starts/restarts, migrations, unrelated queue
+operations or deployment were invoked for this repair. On first process
+inspection, release-check workflows and a migration child were **already
+running**, with start times preceding this work's inspection. Their remaining
+process trees were stopped; the preview services were not targeted. It would
+be inaccurate to claim no checks ran in the environment, or to report those
+pre-existing processes as successful validation.
+
+### Earlier IT-000003 recovery record (not current-runtime proof)
 
 The order-specific product operation completed successfully against the
 configured development database and private storage:

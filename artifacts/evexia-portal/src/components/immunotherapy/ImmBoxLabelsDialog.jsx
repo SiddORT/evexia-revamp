@@ -27,6 +27,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     const abort = new AbortController();
     controller.current = abort;
     let timer;
+    let polls = 0;
     async function read() {
       try {
         guard.current();
@@ -34,7 +35,12 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
         guard.current();
         if (abort.signal.aborted) return;
         setStatus(value); setError('');
-        if (value.state === 'pending') timer = setTimeout(read, 3000);
+        // Do not suggest that polling itself can execute predecessor jobs.
+        // Also bound passive waiting when a shared worker is unavailable.
+        if (value.state === 'pending' && (kind !== 'box-labels' ||
+          (value.preparationAction !== 'retry' && ++polls < 20))) {
+          timer = setTimeout(read, 3000);
+        }
       } catch (cause) {
         if (!abort.signal.aborted) { setStatus(null); setError(cause.message); }
       }
@@ -106,7 +112,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
       {status?.state === 'ready' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={openPDF}>{busy === 'pdf' ? 'Opening…' : 'Open saved PDF'}</button>}
       {status?.preparationAction === 'retry' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>{busy === 'retry' ? 'Retrying…' : 'Retry preparation'}</button>}
       {canPrepareHistorical && status?.preparationAction === 'prepare' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('prepare')}>{busy === 'prepare' ? 'Preparing…' : 'Prepare saved labels'}</button>}
-      {(error || ['ready', 'unavailable', 'blocked', 'failed'].includes(status?.state)) && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => setRefresh((n) => n + 1)}>Refresh status</button>}
+      {(error || ['ready', 'unavailable', 'blocked', 'failed'].includes(status?.state) || (kind === 'box-labels' && status)) && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => setRefresh((n) => n + 1)}>Refresh status</button>}
       {status?.state === 'ready' && error && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>Rebuild saved PDF</button>}
       <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Close</button>
     </div>

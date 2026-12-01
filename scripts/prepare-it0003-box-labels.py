@@ -58,7 +58,7 @@ def main():
         with session_factory()() as db:
             ImmLabelState, _ = document_models(db)
             result = status_view(db.scalar(select(ImmLabelState).where(
-                ImmLabelState.order_id == identity, ImmLabelState.kind == "box-labels")))
+                ImmLabelState.order_id == identity, ImmLabelState.kind == "box-labels")), can_recover=True)
             print(f"{args.order}: {result['state']}. {result['message']}")
             if result["state"] == "ready" and args.order == "IT-000003":
                 # Shared checksum/current-revision retrieval, without writing

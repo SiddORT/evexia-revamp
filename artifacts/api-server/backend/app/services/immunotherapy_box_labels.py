@@ -5,7 +5,7 @@ from sqlalchemy import select, text
 from app.core.config import get_settings
 from app.core.security import utcnow
 from app.db.immunotherapy_document_models import ImmDocumentScope
-from app.services.immunotherapy_document_compat import document_models, supports_kind
+from app.services.immunotherapy_document_compat import document_models, supports_kind, BoxLabelState
 from app.services.immunotherapy_document_scope import historical_document_order, requested_box_order
 from app.services.immunotherapy import ImmError, encode, seal, unseal
 
@@ -217,7 +217,13 @@ def synchronize(db, keys, row, saved, *, retry=False, kind="box-labels", enqueue
         state = ImmLabelState(order_id=row.id, kind=kind, revision=uuid.uuid4(), fingerprint="",
                               input_ciphertext="", state="pending", attempts=0, next_attempt=utcnow())
         db.add(state)
+    exhausted_explicit_attempt = (retry and isinstance(state, BoxLabelState) and state.attempts >= 5
+                                 and state.next_attempt <= utcnow()
+                                 and (state.state == "pending" or (
+                                     state.state == "leased" and state.lease_until
+                                     and state.lease_until <= utcnow())))
     if (state.fingerprint != fingerprint(data) or (retry and state.state in ("failed", "blocked"))
+            or exhausted_explicit_attempt
             or (retry == "rebuild" and state.state == "ready")):
         replace(db, keys, state, data)
     return state
@@ -237,15 +243,62 @@ def company_changed(db, details):
                 replace(db, keys, state, data)
 
 
-def status_view(state, kind="box-labels"):
+def status_view(state, kind="box-labels", *, can_recover=False):
     if state is None:
         return {"state": "unavailable", "message": "No saved labels have been prepared for this order and document kind.",
                 "revision": None, "preparationAction": None}
     label = "Bottle labels" if kind == "bottle-labels" else "Box labels"
-    return {"state": "pending" if state.state == "leased" else state.state,
-            "message": state.error or (f"{label} are ready." if state.state == "ready" else f"{label} are being prepared in the background."),
-            "revision": str(state.revision),
-            "preparationAction": "retry" if state.state in ("failed", "blocked") else None}
+    if kind != "box-labels":
+        # This recovery does not change the separately activated bottle path.
+        return {"state": "pending" if state.state == "leased" else state.state,
+                "message": state.error or (f"{label} are ready." if state.state == "ready" else
+                                           f"{label} are being prepared in the background."),
+                "revision": str(state.revision),
+                "preparationAction": "retry" if state.state in ("failed", "blocked") else None}
+    result = {"state": "pending" if state.state == "leased" else state.state,
+              "message": state.error or (f"{label} are ready." if state.state == "ready" else
+                                         f"{label} preparation needs attention."),
+              "revision": str(state.revision),
+              "preparationAction": "retry" if state.state in ("failed", "blocked") else None}
+    explicit_only = isinstance(state, BoxLabelState)
+    now = utcnow()
+    if state.state in ("pending", "leased"):
+        live_lease = state.state == "leased" and state.lease_until and state.lease_until > now
+        if live_lease:
+            result["message"] = f"{label} have an active preparation lease. Refresh status after the attempt finishes."
+        elif state.next_attempt and state.next_attempt > now:
+            result["message"] = (f"{label} are waiting until {state.next_attempt.isoformat()} before another attempt is allowed."
+                                 + (" Background processing is not enabled on this box-only schema; retry explicitly after that time."
+                                    if explicit_only else ""))
+        elif explicit_only:
+            result["message"] = (f"{label} are queued, but background processing is not enabled on this box-only schema. "
+                                 + ("Choose Retry preparation to run one attempt for this order."
+                                    if can_recover else "Ask a protected administrator to prepare this approved historical order."))
+            result["preparationAction"] = "retry" if can_recover else None
+        else:
+            # A queued row is not evidence that any worker is currently running.
+            result["message"] = f"{label} are queued; no active preparation lease is recorded. Refresh status to check progress."
+    if explicit_only and not can_recover:
+        result["preparationAction"] = None
+    return result
+
+
+def recover_box_once(db, row, kind):
+    """Only an explicit authorized operation may execute predecessor work.
+
+    No sweep, cleanup, schema activation or rendering inside a status GET.
+    The normal claim contract retains live leases, backoff and attempt limits.
+    """
+    if kind != "box-labels" or not historical_document_order(row):
+        return False
+    state_model, _ = document_models(db)
+    if state_model is not BoxLabelState:
+        return False
+    order_id = row.id
+    db.commit()  # Release request locks before bounded rendering/private I/O.
+    from app.services.immunotherapy_box_worker import process_one
+    process_one(order_id, kind="box-labels")
+    return True
 
 
 def status(db, actor, order_id, *, retry=False, kind="box-labels"):
@@ -268,6 +321,9 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
         db.rollback()
         return {"state": "blocked", "message": "This document requires its separately activated schema. No schema change or order reapproval was performed.",
                 "revision": None, "preparationAction": None}
+    if retry and kind == "box-labels" and historical_document_order(row):
+        # Recovery of historical copies/jobs retains protected actor rules.
+        authorize_labels(db, actor, historical=True)
     with crypto_scope(db) as keys:
         saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
         historical = historical_document_order(row) and (not requested_box_order(row) or kind == "box-labels")
@@ -285,8 +341,9 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
                       "revision": None, "preparationAction": "prepare" if can_prepare else None}
         else:
             state = synchronize(db, keys, row, saved, retry="rebuild" if retry else False,
-                                kind=kind, enqueue=retry or kind == "box-labels")
-            result = status_view(state, kind)
+                                kind=kind, enqueue=bool(retry))
+            result = status_view(state, kind, can_recover=historical and (
+                current.role == "mr" or is_super_admin(current)))
             if row.status == "Cancelled":
                 result["preparationAction"] = None
                 if state is None:
@@ -301,6 +358,9 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
                                         "Ask a protected administrator to prepare this historical record." if historical else
                                         "Choose Retry preparation."))
     db.commit()
+    if retry and result["state"] == "pending" and row.status != "Cancelled" and recover_box_once(db, row, kind):
+        # Reauthorize and reread after I/O; never return a stale ready promise.
+        return status(db, actor, order_id, kind=kind)
     return result
 
 
@@ -324,7 +384,11 @@ def prepare_it0003(db, actor, order_id, *, kind="box-labels"):
     def access():
         authorize_labels(db, actor, historical=True)
         return find(db, order_id)
-    return prepare_requested(db, access, actor=actor, kind=kind)
+    result = prepare_requested(db, access, actor=actor, kind=kind)
+    row = access()
+    if recover_box_once(db, row, kind):
+        return status(db, actor, order_id, kind=kind)
+    return result
 
 
 def prepare_requested(db, access, *, actor=None, kind="box-labels"):
