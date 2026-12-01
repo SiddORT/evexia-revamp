@@ -44,3 +44,13 @@ an isolated box-only prerequisite, not unrelated staged feature activation.
 **How to apply:** Bind this exception to the reviewed saved identity, not
 arbitrary padding/suffix normalization. Prefer compatible existing box storage
 over advancing through unrelated staged migrations merely to generate a label.
+
+Presentation-only layout approval does not authorize bulk regeneration or
+automatic invalidation of other retained PDFs.
+
+**Why:** After approving the reorganized card sample, the user explicitly chose
+"Apply to this order only."
+
+**How to apply:** Scope replacement to the reviewed order and document kind,
+preserve saved label inputs and business facts, and keep other retained
+documents intact rather than globally invalidating them to apply a layout.

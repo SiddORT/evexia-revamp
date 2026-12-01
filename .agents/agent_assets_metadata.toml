@@ -154,3 +154,17 @@ mtime_ms = 1796096416353
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0/94dada6b-0ab6-45ef-a564-d8ddf3ed1d88/5c5095b0-04d9-44a7-8fae-8724489fd0be"
 storage_version_token = "1796096440561165"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "5b2RqkonUaLzzLpGlXL2F"
+uri = "file://docs/previews/box-label-layout-sample.pdf"
+type = "pdf"
+title = "Reorganized box-label layout"
+description = "Fictional three-card sample: aligned details and allergens, wider company footer, balanced header and full-width dosage strip. Existing private order PDFs are unchanged."
+logical_id = "3c9901b8-7f4c-413a-b00d-f33b8308cc33"
+content_hash = "sha256:b0fac47d156b347ae624e5e446019f38df143d7e3b98012649731fbbd2ca3a16"
+size = 199409
+mtime_ms = 1796103420580
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0/3c9901b8-7f4c-413a-b00d-f33b8308cc33/5745cca0-c7a8-4942-910a-c9c66b7fba0e"
+storage_version_token = "1796103491574998"
+content_type = "application/pdf"

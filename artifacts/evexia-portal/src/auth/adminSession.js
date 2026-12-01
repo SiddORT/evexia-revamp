@@ -1690,6 +1690,7 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
   }
   const identityGuard = reportingIdentityGuard();
   const guard = () => {
+    signal?.throwIfAborted();
     identityGuard();
     if (state.user?.identity_kind !== 'mr' && !hasCapability(state.user, 'immunotherapy', 'print')) {
       throw new SessionError('Print permission is required.', 403);
@@ -1702,25 +1703,74 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, portalOf(state.user));
   guard();
   const writing = operation === 'retry' || operation === 'prepare';
-  const response = await fetch(`/api/v1/admin/immunotherapy-orders/${orderId}/${kind}${operation ? `/${operation}` : ''}`, {
-    method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
-    headers: { Authorization: `Bearer ${token}`, ...(writing ? { 'Content-Type': 'application/json' } : {}) },
-    ...(writing ? { body: '{}' } : {}), signal,
-  });
-  const data = response.ok && operation === 'pdf' ? await response.blob() : await response.json();
+  const failure = (message, code, status = 0) => {
+    const error = new SessionError(message, status);
+    error.code = code;
+    return error;
+  };
+  const networkFailure = () => failure(writing
+    ? 'The label preparation response was lost or timed out. Its outcome is unknown. Use Refresh status before deciding whether to retry preparation; it was not automatically retried.'
+    : operation === 'pdf'
+      ? 'The saved PDF could not be received because the connection failed or timed out. Use Refresh status, then choose Open saved PDF again. This does not mean the PDF is missing; no preparation was requested.'
+      : 'Saved label status could not be received because the connection failed or timed out. Check your connection and choose Refresh status to retry. No preparation was requested.',
+  'label_transport');
+  let response;
+  try {
+    response = await fetch(`/api/v1/admin/immunotherapy-orders/${orderId}/${kind}${operation ? `/${operation}` : ''}`, {
+      method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+      // A private document request must not follow a redirect to a login page
+      // or another host. Keep routing failures separate from document state.
+      redirect: 'manual',
+      headers: { Authorization: `Bearer ${token}`, ...(writing ? { 'Content-Type': 'application/json' } : {}) },
+      ...(writing ? { body: '{}' } : {}),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000),
+    });
+  } catch {
+    if (pending) await pending;
+    guard();
+    throw networkFailure();
+  }
+  if (pending) await pending;
+  guard();
+  if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+    throw failure('The label request was redirected instead of reaching the private label service. Restore preview access, then choose Refresh status. No request was automatically retried.',
+      'label_redirect', response.status);
+  }
+  let data;
+  try {
+    data = response.ok && operation === 'pdf' ? await response.blob() : await response.json();
+  } catch (cause) {
+    guard();
+    // Preserve HTTP authentication/permission/service errors even when a proxy
+    // returns HTML or an empty body instead of the API's error envelope.
+    if (response.ok) {
+      if (!(cause instanceof SyntaxError)) throw networkFailure();
+      throw failure(writing
+        ? 'The label preparation response is unreadable. Its outcome is unknown. Choose Refresh status before retrying preparation.'
+        : 'The label service returned an unreadable response. Choose Refresh status to retry; this is not a document preparation result.',
+      'label_response', response.status);
+    }
+  }
+  if (pending) await pending;
   guard();
   if (!response.ok) {
     if (response.status === 401) await verifySession(true, portalOf(state.user));
     if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession(false, 'admin');
-    throw new SessionError(data?.error?.message || 'Labels are unavailable. Retry explicitly.', response.status);
+    throw failure(response.status === 401 ? 'Your session required verification. Sign in if needed, then choose Refresh status; the label request was not retried.'
+      : response.status === 403 ? 'Access to these labels was denied. Your current identity needs permission to print this order.'
+      : (typeof data?.error?.message === 'string' && data.error.message)
+        || `The label service returned HTTP ${response.status}. Choose Refresh status; no request was automatically retried.`,
+    typeof data?.error?.code === 'string' ? data.error.code : 'label_http', response.status);
   }
   if (operation === 'pdf') {
-    if (data.type !== 'application/pdf' || !data.size) throw new SessionError('The retained PDF response is invalid.');
+    if (data.type !== 'application/pdf' || !data.size) throw failure('The retained PDF response is unreadable. Choose Refresh status, then try Open saved PDF again. No preparation was requested.', 'label_response');
     serverDownloads.set(data, guard);
   } else if (!['unavailable', 'pending', 'ready', 'failed', 'blocked'].includes(data?.state)
       || typeof data.message !== 'string' || (data.revision !== null && !privateFileId(data.revision))
       || (data.preparationAction != null && !['prepare', 'retry'].includes(data.preparationAction))) {
-    throw new SessionError('Label status is unreadable. Retry explicitly.');
+    throw failure(writing
+      ? 'The label preparation response is unreadable. Its outcome is unknown. Choose Refresh status before retrying preparation.'
+      : 'Label status is unreadable. Choose Refresh status to retry; no preparation was requested.', 'label_response');
   }
   return data;
 }

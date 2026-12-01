@@ -30,3 +30,16 @@ previously blocked preview; server-side probes alone had not reproduced it.
 probes, never cross-origin credentials. Keep redirect rejection, identity
 matching and fail-closed readiness checks; do not treat the platform cookie as
 an authenticated application session.
+
+Compare the user's actual request origin with the task container's development
+origin before touching service owners. A task fork can serve current source at
+a suffixed hostname while the user's original preview serves older behavior.
+
+**Why:** An authorized original-preview status response used a pending message
+absent from the current source's matching branch, while the task-origin route
+was independently reachable. Restarting the task's services would not establish
+a repair at the original origin.
+
+**How to apply:** Keep user-supplied authorized response evidence separate from
+fork process/log evidence. Require an origin-specific service-owner handoff;
+do not infer that a fork's healthy response proves the original preview fixed.

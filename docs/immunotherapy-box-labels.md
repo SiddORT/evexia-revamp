@@ -2,6 +2,174 @@
 
 ## Activation and verification boundary
 
+### Approved exact-order layout replacement (2026-12-01)
+
+After reviewing the fictional sample, the user chose **Apply to this order
+only**. The scoped host operation was then run once:
+
+```sh
+python3 -B scripts/prepare-it0003-box-labels.py --order IT-000003 --rebuild-ready
+```
+
+The operation required the reviewed immutable identity, an existing ready
+private PDF, the supported box-only lifecycle, unchanged canonical/encrypted
+label inputs, saved approval and already verified prescription copies. It did
+not run historical prescription preparation, enable a continuous worker or
+sweep other orders. It requested a new revision using the shared explicit
+rebuild path and ran one worker claim scoped to that order and box labels.
+
+Result: **ready**, private current revision
+`de9cc701-e4d1-49ed-94f5-0b8742a5544a`, **199,456 bytes** retrieved through the
+shared current-revision/checksum path. All saved order business columns matched
+their pre-operation values. Private PDF bytes were not exported to the workspace
+or presented as a public asset. Other retained labels were not invalidated by a
+global renderer/fingerprint change. No service start/restart, migration,
+regression/release check, test, build or typecheck was run.
+
+This is host-operation/private-retrieval evidence, not a claim that the user's
+browser has opened the replacement revision. The user's screenshot established
+the earlier private-viewer path. Existing PDF tabs keep their old blob; close
+them and use Box labels → Refresh status → Open saved PDF to fetch the replacement.
+
+### User-requested card arrangement (2026-12-01)
+
+The user confirmed that box labels are now generated and supplied a screenshot
+of the private PDF viewer. They requested a better arrangement inside each
+bordered card, with no regression or release checks.
+
+The renderer now uses the full card width: a balanced urgent/logo/arrows
+header, a full-width dosage strip, aligned details and allergen columns, and
+a wider two-column company/handling footer. SUB identity and Box No. share a
+consistent baseline. Measured paragraph heights govern all sections; long
+content retains the existing growth/continuation path. Card width, saved
+membership, wording, clinical values and private-document handling are unchanged.
+
+`docs/previews/box-label-layout-sample.pdf` is an offline fictional three-card
+layout sample created by `scripts/render-box-label-layout-sample.py` using the
+actual renderer. Its page was rasterized and visually inspected for spacing.
+This is sample-asset creation, not an automated test or live order regeneration.
+No regression/release checks, builds, typechecks, service actions, database
+queries, queue processing or private-document requests were performed for this
+layout update.
+
+At the sample-review stage, no retained PDF had been replaced and no fingerprint
+was changed to force invalidation on a status read. The subsequently authorized
+exact-order replacement is recorded above; the sample itself remains fictional.
+
+### User-confirmed original-preview response (2026-12-01)
+
+The user supplied the exact authorized status request for IT-000003. It
+returned HTTP **200** with:
+
+```json
+{
+  "state": "pending",
+  "message": "Box labels are being prepared in the background.",
+  "revision": "1e2b248a-460f-48e4-9f09-770a416a7b47",
+  "preparationAction": null
+}
+```
+
+The supplied request uses the original development hostname. This task's
+`REPLIT_DEV_DOMAIN` is a different, suffixed hostname. Consequently, the task
+container's process ownership and its unauthenticated 401 response cannot
+establish the runtime loaded at the user's original origin.
+
+The current source's Box-label pending branch always reports a live lease,
+backoff, or a queue without an active lease; it cannot produce the supplied
+generic pending message through that branch. This is direct evidence of a
+served-behavior mismatch with the current source at the user's origin. It does
+not identify that origin's process owner or prove whether the mismatch comes
+from an older checkout, a previously loaded process, or routing to another
+backend. Restarting the task-container API would not establish a repair there.
+
+The original reported fetch failure is not present in this supplied response:
+the user's authorized status read succeeded. The returned pending status is
+not evidence that the worker is active, nor that the earlier operator-retrieved
+PDF is retained in this origin's current database. No preparation or PDF
+retrieval was requested by this task.
+
+Remaining blocker: obtain an original-preview service-owner handoff to load
+the reviewed source with migrations/background work disabled, then repeat
+only the authorized exact-order status read. Do not regenerate a document
+merely to make that status ready. If it is genuinely pending after runtime
+alignment, report that separate saved-document condition and obtain explicit
+authorization before any preparation work. Actual ready-status/private-PDF
+opening remains unverified.
+
+### Current routed request evidence (2026-12-01)
+
+After the user approved a temporary service-only session, the required
+pre-start ownership check found that services had already started independently:
+
+- API Uvicorn PID 1069 owned port 8080; its parent was the normal development
+  startup script. Portal Vite PID 970 owned port 25965. Both process trees
+  belonged to this workspace's existing artifact services.
+- Managed status reported both services running, with the portal ready and
+  listening on its registered port. All listed release workflows were failed,
+  not running. No service was started, stopped, restarted or reconfigured by
+  this task. The approved replacement session was not begun because its
+  precondition—unoccupied app ports—was no longer true.
+- Exactly one unauthenticated GET to the reviewed order's `/box-labels` path
+  through the current HTTPS development preview returned **401**,
+  **application/json**, **authentication_required**, without following
+  redirects or sending an application bearer.
+
+This establishes current routed access to a protected API response, not the
+user's authorized document status. No `/pdf` request was made without an
+authorized ready status. The earlier duplicate-start logs remain historical
+evidence and are not the current loading blocker. The original screenshot's
+transport cause is still unconfirmed; there is no basis to change routing,
+origins, queues or PDF content.
+
+The remaining step requires the user's own authenticated preview: IT-000003 →
+Box labels → Refresh status, then Open saved PDF only if ready. No credentials
+may be borrowed and no preparation/rebuild is authorized. No automated tests,
+builds, typechecks, release checks, completion wrappers, screenshots, migrations
+or document generation were run. The independently started normal API was
+left untouched; this task cannot certify its startup's side effects.
+
+### Earlier stopped-container inspection and source changes (2026-12-01)
+
+This source update does **not** establish that the user's preview has been
+restored. The original screenshot's underlying transport cause remains
+unconfirmed.
+
+- The retained-document helper previously let fetch rejection and response
+  parsing errors reach the dialog without classification. It now distinguishes
+  connection/time-out, redirect, unreadable response, HTTP authentication/access
+  and server-reported document failures. Same-origin credentials, identity
+  guards, print permissions and private blob opening remain in place.
+- Requests have a bounded time-out and do not follow redirects. Failed reads
+  require explicit Refresh status; no automatic write retry was added. Lost
+  preparation responses report an unknown outcome and require a status read
+  before another preparation decision.
+- A connection or parsing failure no longer offers Rebuild saved PDF.
+  That action requires the PDF endpoint's explicit `imm_label_storage` error.
+  A failed preparation response clears the old action/status rather than
+  presenting stale preparation instructions.
+- Saved portal startup logs report port **25965** already occupied. The later
+  saved API startup log reports bind failure on **8080** after application
+  startup. These are historical duplicate-start evidence, not proof that
+  either process currently serves the user's routed preview.
+- Current task-container process inspection found no Vite or Uvicorn process,
+  and no listeners on those two ports. Therefore there is no loaded app runtime
+  here to compare with the edited source. The original browser's authenticated
+  request and the current retained PDF were not accessed or borrowed.
+- No HTTP preview request was issued from this stopped environment: restoring
+  managed preview access can start the Project release workflows. The API
+  startup script also runs automatic schema synchronization, and a direct API
+  startup would launch background workers. Safe service loading needs separate
+  authorization and a plan avoiding those side effects.
+
+Only source/diff inspection, existing-log reads and process/listener inspection
+were performed. No automated tests, builds, typechecks, release checks,
+validation/completion wrappers, screenshots, workflow starts/restarts,
+migrations, queue recovery or PDF generation were run. Authorized status and
+Open saved PDF through the user's routed preview remain **unverified**, so this
+task remains blocked rather than complete. The records below describe earlier
+work and must not be treated as current preview proof.
+
 ### Current stalled-job diagnosis and recovery (2026-12-01)
 
 Current configured-development evidence, not a replay of the earlier retrieval:

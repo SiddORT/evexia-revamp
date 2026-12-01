@@ -5,6 +5,7 @@ import ImmDialog from './ImmDialog.jsx';
 export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kind = 'box-labels', canPrint = false, canPrepareHistorical = false }) {
   const [status, setStatus] = useState(null);
   const [error, setError] = useState('');
+  const [pdfStorageError, setPdfStorageError] = useState(false);
   const [busy, setBusy] = useState('');
   const [refresh, setRefresh] = useState(0);
   const alive = useRef(true);
@@ -26,6 +27,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
   useEffect(() => {
     const abort = new AbortController();
     controller.current = abort;
+    setStatus(null); setError(''); setPdfStorageError(false);
     let timer;
     let polls = 0;
     async function read() {
@@ -51,14 +53,14 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
 
   async function retry(operation) {
     if (busy) return;
-    setBusy(operation); setError('');
+    setBusy(operation); setError(''); setPdfStorageError(false);
     try {
       guard.current();
       const value = await immunotherapyBoxLabelRequest(order.id, operation, controller.current?.signal, kind);
       guard.current();
       if (alive.current) { setStatus(value); setRefresh((n) => n + 1); }
     } catch (cause) {
-      if (alive.current) setError(cause.message);
+      if (alive.current) { setStatus(null); setError(cause.message); }
     } finally {
       if (alive.current) setBusy('');
     }
@@ -66,7 +68,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
 
   async function openPDF() {
     if (busy) return;
-    setError('');
+    setError(''); setPdfStorageError(false);
     // A trusted click opens the window before any asynchronous request. No
     // untrusted HTML, permanent URL or patient data is placed in that tab.
     const tab = window.open('about:blank', '_blank');
@@ -95,7 +97,11 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     } catch (cause) {
       if (!tab.closed) tab.close();
       opening.current = null;
-      if (alive.current) setError(cause.message);
+      if (alive.current) {
+        setError(cause.message);
+        // A failed connection is not evidence that a retained PDF needs rebuilding.
+        setPdfStorageError(cause.code === 'imm_label_storage');
+      }
     } finally {
       if (alive.current) setBusy('');
     }
@@ -113,7 +119,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
       {status?.preparationAction === 'retry' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>{busy === 'retry' ? 'Retrying…' : 'Retry preparation'}</button>}
       {canPrepareHistorical && status?.preparationAction === 'prepare' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('prepare')}>{busy === 'prepare' ? 'Preparing…' : 'Prepare saved labels'}</button>}
       {(error || ['ready', 'unavailable', 'blocked', 'failed'].includes(status?.state) || (kind === 'box-labels' && status)) && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => setRefresh((n) => n + 1)}>Refresh status</button>}
-      {status?.state === 'ready' && error && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>Rebuild saved PDF</button>}
+      {status?.state === 'ready' && pdfStorageError && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>Rebuild saved PDF</button>}
       <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Close</button>
     </div>
   </ImmDialog>;

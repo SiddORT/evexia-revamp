@@ -149,26 +149,38 @@ def render(data):
         y = bottom - gap
 
     for ordinal, card in enumerate(data["cards"], 1):
+        # Use the full inner width rather than squeezing identity into the
+        # middle column and company details into the narrow left-hand gutter.
+        padding, details_width, allergen_width = 10, 208, 116
+        details_left, allergen_left = x + padding, x + 232
         rows = []
         for caption, value in (
             ("Patient Name", data["patient"]), ("Doctor Name", data["doctor"]),
             ("Order Date", date.fromisoformat(data["date"]).strftime("%d-%m-%Y")),
             ("Order Number", data["number"]),
         ):
-            label = paragraph(caption, 61, bold=True)
-            content = paragraph("- " + value, 94, bold=True)
+            label = paragraph(caption, 66, size=7.5, bold=True)
+            content = paragraph("- " + value, 136, size=7.5, bold=True)
             rows.append((label, content, max(label[1], content[1]) + 3))
         allergens = paragraph("\n".join(f"{i}. {item['name']}" for i, item in enumerate(card["allergens"], 1)),
-                              91, bold=True)
+                               allergen_width, size=7.5, bold=True)
+        allergen_heading = paragraph("ALLERGENS -", allergen_width, size=7, bold=True)
+        box_number = paragraph(f"Box No.{ordinal}", allergen_width, size=7.5, bold=True)
+        suborder = paragraph("SUB: " + card["id"], details_width, size=7)
         company = data["company"]
         business = paragraph("\n".join((company["company_name"], company["address"],
                                        "E-mail: " + company["email"], "Customer Care No.: " + company["customer_care"])),
-                             96, size=6.5)
+                              164, size=7)
         use = paragraph("USE - Ready product Immune therapy from the Allergic Expert with method of Indian FDA",
-                        244, size=7)
-        body_height = max(sum(r[2] for r in rows), 13 + allergens[1] + 25)
-        footer_height = max(business[1], 24 + use[1])
-        height = max(214, 70 + body_height + 7 + footer_height + 24)
+                         158, size=7)
+        dosage = paragraph(DOSES[card["dosage"]], width - 2 * padding, size=9.5, bold=True, center=True)
+        dosage_height = max(18, dosage[1] + 6)
+        body_height = max(sum(r[2] for r in rows) + 8 + suborder[1],
+                          allergen_heading[1] + 5 + allergens[1] + 9 + box_number[1])
+        footer_height = max(business[1], 25 + use[1])
+        # Every block's measured height participates in the geometry. Long
+        # names/addresses grow the card or use the existing continuation path.
+        height = 58 + dosage_height + 10 + body_height + 10 + footer_height + 9 + 18
         if height > page_height - 2 * top:
             continued_card(card, ordinal)
             continue
@@ -178,39 +190,49 @@ def render(data):
         bottom = y - height
         pdf.setLineWidth(1)
         pdf.rect(x, bottom, width, height)
-        draw(paragraph("URGENT", 82, size=10, bold=True, center=True), x + 4, y - 13, 82)
-        pdf.rect(x + 4, y - 53, 84, 23)
-        draw(paragraph("On Reciept Store\nat 4°C to 8°C", 80, size=6.5, bold=True, center=True),
-             x + 6, y - 32, 80)
-        pdf.drawImage(str(logo), x + 120, y - 48, width=116, height=35,
+        draw(paragraph("URGENT", 86, size=10, bold=True, center=True), details_left, y - 11, 86)
+        pdf.rect(details_left, y - 50, 86, 23)
+        draw(paragraph("On Reciept Store\nat 4°C to 8°C", 82, size=6.5, bold=True, center=True),
+             details_left + 2, y - 30, 82)
+        pdf.drawImage(str(logo), x + 121, y - 40, width=116, height=31,
                       preserveAspectRatio=True, mask="auto")
-        pdf.setFont(FONT, 10)
-        pdf.drawString(x + 122, y - 51, "CE")
-        for arrow_x in (x + 294, x + 316):
+        draw(paragraph("CE", 116, size=8, center=True), x + 121, y - 44, 116)
+        for arrow_x in (x + 291, x + 313):
             path = pdf.beginPath()
             path.moveTo(arrow_x, y - 42)
             for dx, dy in ((0, -18), (-5, -18), (3, -9), (11, -18), (6, -18), (6, -42)):
                 path.lineTo(arrow_x + dx, y + dy)
             path.close()
             pdf.drawPath(path, stroke=1, fill=0)
-        pdf.line(x + 97, y - 54, x + 259, y - 54)
-        draw(paragraph(DOSES[card["dosage"]], 160, size=9.5, bold=True, center=True), x + 98, y - 55, 160)
-        pdf.line(x + 97, y - 67, x + 259, y - 67)
-        cursor = y - 73
+        dose_top = y - 58
+        pdf.setFillGray(0.94)
+        pdf.rect(x + 0.5, dose_top - dosage_height, width - 1, dosage_height, stroke=0, fill=1)
+        pdf.setFillGray(0)
+        pdf.setLineWidth(0.5)
+        pdf.line(x, dose_top, x + width, dose_top)
+        pdf.line(x, dose_top - dosage_height, x + width, dose_top - dosage_height)
+        draw(dosage, details_left, dose_top - (dosage_height - dosage[1]) / 2, width - 2 * padding)
+        body_top = dose_top - dosage_height - 10
+        cursor = body_top
         for caption, content, row_height in rows:
-            draw(caption, x + 99, cursor, 61)
-            draw(content, x + 162, cursor, 94)
+            draw(caption, details_left, cursor, 66)
+            draw(content, details_left + 72, cursor, 136)
             cursor -= row_height
-        draw(paragraph("ALLERGENS -", 91, size=6.5, bold=True), x + 264, y - 73, 91)
-        draw(allergens, x + 264, y - 86, 91)
-        draw(paragraph(f"Box No.{ordinal}", 91, bold=True), x + 269, y - 91 - allergens[1] - 7, 86)
         # Retain the saved identity in selectable document text, independently
         # of the Box No. display ordinal.
-        draw(paragraph("SUB: " + card["id"], 247, size=6.5), x + 102, bottom + footer_height + 25, 247)
-        footer_top = bottom + footer_height + 18
-        draw(business, x + 4, footer_top, 96)
+        draw(suborder, details_left, body_top - body_height + suborder[1], details_width)
+        draw(allergen_heading, allergen_left, body_top, allergen_width)
+        draw(allergens, allergen_left, body_top - allergen_heading[1] - 5, allergen_width)
+        draw(box_number, allergen_left, body_top - body_height + box_number[1], allergen_width)
+        pdf.setStrokeGray(0.65)
+        pdf.line(x + 224, body_top + 2, x + 224, body_top - body_height - 2)
+        footer_top = body_top - body_height - 10
+        pdf.line(details_left, footer_top + 4, x + width - padding, footer_top + 4)
+        pdf.setStrokeGray(0)
+        draw(business, details_left, footer_top, 164)
         # Handling symbols, not fabricated batch/manufacture/expiry values.
-        sx, sy = x + 104, footer_top - 2
+        footer_left = x + 190
+        sx, sy = footer_left, footer_top
         pdf.rect(sx, sy - 17, 15, 17)
         p = pdf.beginPath()
         p.moveTo(sx, sy)
@@ -219,17 +241,17 @@ def render(data):
         p.lineTo(sx + 15, sy - 17)
         p.close()
         pdf.drawPath(p, fill=0)
-        pdf.line(x + 139, sy - 17, x + 178, sy - 17)
+        pdf.line(footer_left + 22, sy - 17, footer_left + 60, sy - 17)
         # Factory pictogram and blank reference lines from the supplied layout.
         p = pdf.beginPath()
-        p.moveTo(x + 194, sy - 17)
-        for dx, dy in ((194, -10), (199, -14), (204, -10), (209, -14), (214, -8),
-                       (217, -8), (217, 0), (220, 0), (220, -17)):
-            p.lineTo(x + dx, sy + dy)
+        p.moveTo(footer_left + 77, sy - 17)
+        for dx, dy in ((77, -10), (82, -14), (87, -10), (92, -14), (97, -8),
+                       (100, -8), (100, 0), (103, 0), (103, -17)):
+            p.lineTo(footer_left + dx, sy + dy)
         p.close()
         pdf.drawPath(p, fill=0)
-        pdf.line(x + 238, sy - 17, x + 278, sy - 17)
-        draw(use, x + 104, footer_top - 24, 244)
+        pdf.line(footer_left + 116, sy - 17, footer_left + 154, sy - 17)
+        draw(use, footer_left, footer_top - 25, 158)
         pdf.line(x, bottom + 18, x + width, bottom + 18)
         draw(paragraph("HANDLE WITH CARE", width - 4, size=8.5, bold=True, center=True),
              x + 2, bottom + 15, width - 4)
