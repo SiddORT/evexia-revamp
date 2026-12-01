@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Link } from 'wouter';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { ChevronDown, ChevronRight, MoreHorizontal } from 'lucide-react';
+import { ChevronRight, MoreHorizontal } from 'lucide-react';
 import { useAdminPreferences } from './adminPreferences.js';
 import './rowActions.css';
 
@@ -18,7 +18,7 @@ export function inlineRowAction(action) {
     : <button key={key || label} {...props} type="button" disabled={disabled} onClick={onSelect}>{content}</button>;
 }
 
-export default function RowActions({ actions, recordLabel, className = 'admin-table__actions', disabled = false, inlineIconSize = 16, alwaysDropdown = false, iconOnly = false }) {
+export default function RowActions({ actions, recordLabel, className = 'admin-table__actions', disabled = false, inlineIconSize = 16, alwaysDropdown = false }) {
   const { theme, appearance } = useAdminPreferences();
   const trigger = useRef(null), pending = useRef(null);
   const visible = actions.filter(Boolean);
@@ -43,8 +43,8 @@ export default function RowActions({ actions, recordLabel, className = 'admin-ta
     </DropdownMenu.Item>;
   }
   return <div className={className}><DropdownMenu.Root>
-    <DropdownMenu.Trigger asChild><button type="button" ref={trigger} className={`admin-button admin-button--secondary row-actions__trigger${iconOnly ? ' row-actions__trigger--icon-only' : ''}`}
-      disabled={disabled} aria-label={`Actions for ${recordLabel}`}><MoreHorizontal size={16} aria-hidden="true" />{!iconOnly && <>Actions<ChevronDown size={13} aria-hidden="true" /></>}</button></DropdownMenu.Trigger>
+    <DropdownMenu.Trigger asChild><button type="button" ref={trigger} className="admin-button admin-button--secondary row-actions__trigger row-actions__trigger--icon-only"
+      disabled={disabled} aria-label={`Actions for ${recordLabel}`}><MoreHorizontal size={16} aria-hidden="true" /></button></DropdownMenu.Trigger>
     <DropdownMenu.Portal><DropdownMenu.Content {...menuProps} align="end" aria-label={`Actions for ${recordLabel}`}
       onCloseAutoFocus={(event) => {
         const action = pending.current;

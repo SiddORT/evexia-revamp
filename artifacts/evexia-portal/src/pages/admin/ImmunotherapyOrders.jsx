@@ -119,7 +119,7 @@ export default function ImmunotherapyOrders() {
     { key: 'status', label: 'Status', render: (o) => <><StatusPill status={o.status} /><span className="imm-cell-sub">{reviewLabel(o)}</span>{o.poNumber && <span className="imm-cell-sub">PO: {o.poNumber}</span>}</> },
     { key: 'actions', label: 'Actions', render: (o) => {
       const cancel = can.cancel && cancellation.describeAction(o);
-      const render = (documents) => <RowActions recordLabel={o.number} alwaysDropdown iconOnly actions={[
+      const render = (documents) => <RowActions recordLabel={o.number} alwaysDropdown actions={[
         { key: 'view', label: `View ${o.number}`, icon: Eye, href: `${BASE}/${o.id}`, className: 'admin-icon-button order-view-action', testId: `link-imm-view-${o.id}` },
         can.edit && !orderLocked(o) && (portal !== 'mr' || mrEditable(o)) && { key: 'edit', label: `Edit ${o.number}`, icon: Pencil, href: `${BASE}/${o.id}/edit`, className: 'admin-icon-button order-view-action', testId: `link-imm-edit-${o.id}` },
         irn.describeAction(o),
