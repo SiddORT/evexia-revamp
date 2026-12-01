@@ -2,6 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { immunotherapyBoxLabelRequest, reportingIdentityGuard, serverDownloadGuard } from '../../auth/adminSession.js';
 import ImmDialog from './ImmDialog.jsx';
 
+// Older services reported background work without lease/backoff evidence or an
+// explicit action. Do not turn that response into a write or a promise of progress.
+function legacyBoxPending(value, kind) {
+  return kind === 'box-labels' && value?.state === 'pending'
+    && value.preparationAction == null
+    && value.message === 'Box labels are being prepared in the background.';
+}
+
 export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kind = 'box-labels', canPrint = false, canPrepareHistorical = false }) {
   const [status, setStatus] = useState(null);
   const [error, setError] = useState('');
@@ -43,7 +51,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
         setStatus(value); setError('');
         // Do not suggest that polling itself can execute predecessor jobs.
         // Also bound passive waiting when a shared worker is unavailable.
-        if (value.state === 'pending' && (kind !== 'box-labels' ||
+        if (value.state === 'pending' && !legacyBoxPending(value, kind) && (kind !== 'box-labels' ||
           (value.preparationAction !== 'retry' && ++polls < 20))) {
           timer = setTimeout(read, 3000);
         }
@@ -126,7 +134,11 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     description={kind === 'bottle-labels'
       ? 'One saved PDF contains exactly three bottle labels per saved suborder, numbered VIAL 1–3, with its saved allergens and summed extract ml. Opening it does not regenerate it.'
       : 'One saved PDF contains one box-label card per saved suborder. Opening it does not regenerate it.'}>
-    <p role="status" aria-live="polite">{['prepare', 'retry'].includes(busy) ? 'Label preparation was requested. Waiting for the server response…' : status?.message || (error ? 'Label status is unavailable.' : 'Loading saved label status…')}</p>
+    <p role="status" aria-live="polite">{['prepare', 'retry'].includes(busy)
+      ? 'Label preparation was requested. Waiting for the server response…'
+      : legacyBoxPending(status, kind)
+        ? 'The label service reports pending labels, but has not supplied a generation action or confirmed an active attempt. Choose Refresh status. If this continues, ask an administrator to align this preview’s label service with the current generation version. Refreshing status does not generate labels.'
+        : status?.message || (error ? 'Label status is unavailable.' : 'Loading saved label status…')}</p>
     {error && <p className="imm-errors" role="alert">{error}</p>}
     <div className="admin-dialog__actions">
       {status?.state === 'ready' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={openPDF}>{busy === 'pdf' ? 'Opening…' : 'Open saved PDF'}</button>}

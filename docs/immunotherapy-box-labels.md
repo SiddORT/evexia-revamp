@@ -2,6 +2,69 @@
 
 ## Activation and verification boundary
 
+### Missing generation action investigation (2026-12-01)
+
+This investigation did **not** restore or verify the user's authenticated
+preview. The latest narrow read-only observation of the configured development
+database found the exact reviewed ID `60aef5ec-04b1-46c7-a724-5f926e47eeaf`,
+number **IT-000003**, still **In process**, on
+`0124_it_order_documents`. Neither document table has a `kind` column.
+The possible idle **shared-schema** recovery gap therefore does **not** apply
+to this observed record; shared-schema recovery was not expanded.
+
+The current job is pending at revision
+`1e2b248a-460f-48e4-9f09-770a416a7b47`, with zero attempts, no lease, a past
+due time, no active object and no document-object rows. Saved approval,
+order-owned verified prescription copies, company/label inputs and exact
+saved-number namespace prerequisites passed the application's read-only
+eligibility calculations. The queued fingerprint matches current inputs.
+No snapshot, names, prescription contents or private PDF bytes were exported.
+
+The current source's status projection for that row, **assuming an already
+authorized recovery actor**, returns `pending` with `preparationAction: "retry"`
+and the explicit box-only queue explanation. This is a source calculation in
+a read-only transaction, **not** an authenticated HTTP response or permission
+grant. The existing dialog maps that action to **Generate box labels**, using
+the existing authenticated helper and single-order worker claim. No second
+button, automatic preparation or permissive client fallback was added.
+The earlier user-supplied authorized HTTP response's generic pending message
+and null action cannot come from this source's box-only pending branch.
+
+The dialog now recognizes only that known legacy generic box-pending response:
+it stops passive polling and explains that neither an explicit generation
+action nor active-attempt evidence was supplied. It offers the existing
+manual status refresh and directs an administrator to align the preview
+service if the mismatch persists. Specific lease, backoff and prerequisite
+messages remain authoritative. Bottle labels, duplicate-click protection,
+unknown-outcome reconciliation and private saved-PDF opening are unchanged.
+
+At first process inspection, release runners and an Alembic child were
+**already running**. Their process trees were stopped immediately after
+discovery. Existing API/Vite services were not targeted or restarted.
+Consequently this investigation cannot claim that no checks or startup hooks
+ran in the environment, nor certify effects of their earlier execution.
+No checks, migrations, service starts/restarts or preview tools were invoked
+by this investigation. The two database inspections used explicit read-only
+transactions and were rolled back; no generation or PDF request was made.
+
+**Remaining runtime blocker:** the original-preview service owner must load
+the reviewed source without the normal automatic migration/release hooks or
+unrelated background work, then obtain the owning MR/protected administrator's
+exact-order status response. No existing authenticated browser session or
+credential was borrowed, and the original origin's loaded code was not
+established. A matching source file or running fork process is not proof of
+that origin's response. If the observed pending queue remains current, the
+expected action after alignment is **Generate box labels**, not Open saved PDF.
+Only an explicit authorized generation click may attempt it; Open saved PDF
+is appropriate only after a fresh authorized ready response. Historical ready
+retrievals below are not proof of a retained PDF in this observation.
+
+Verification was limited to source/diff and process inspection plus these
+read-only saved-record calculations. No tests, builds, typechecks, release
+checks, migration bundles, managed preview restoration, schema activation,
+document rendering, storage writes or business-data changes were performed
+by this investigation.
+
 ### Approved exact-order layout replacement (2026-12-01)
 
 After reviewing the fictional sample, the user chose **Apply to this order
