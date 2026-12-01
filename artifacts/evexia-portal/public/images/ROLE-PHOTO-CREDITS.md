@@ -1,12 +1,15 @@
 # Role entry photographs
 
-These are illustrative stock photographs, not photographs of EVEXIA personnel,
+## Retained portal-selection card photographs
+
+The three `*-role.jpg` files remain unchanged and are used only by portal-selection
+cards. These are illustrative stock photographs, not photographs of EVEXIA personnel,
 and do not indicate endorsement by the subjects or photographers. The MR image
 represents professional field-facing work; the source does not identify the
 subject as a medical representative. No nationality is inferred from appearance:
 the Indian context below comes from each source's published location/description.
 
-## Sources and credits
+### Card sources and credits
 
 | Local file | Photographer / source title | Source-documented Indian context |
 | --- | --- | --- |
@@ -14,7 +17,7 @@ the Indian context below comes from each source's published location/description
 | `mr-role.jpg` | Beard Kid — [A Businessman in an Elegant Suit](https://www.pexels.com/photo/a-businessman-in-an-elegant-suit-16749987/) | Source location: “KL, India”; description: “Businessman adjusting his suit indoors, exuding confidence and professionalism in KL, India.” |
 | `doctor-role.jpg` | Dr. Haror's Wellness — [Professional Female Doctor Portrait in Clinic](https://www.pexels.com/photo/professional-female-doctor-portrait-in-clinic-32428850/) | Source location: “Delhi, Delhi, India”; description: “Confident female doctor posing in a modern clinic corridor, symbolizing healthcare and professionalism.” |
 
-## Usage rights
+### Card usage rights
 
 Each source page links its “Free” license to the
 [Pexels License](https://www.pexels.com/license/), reviewed with the source pages
@@ -27,7 +30,7 @@ or wallpaper, or incorporate the photographs into a trademark/business mark.
 These photographs are decorative role-entry illustrations only, not staff
 identification, testimonials, or claims of clinical affiliation.
 
-## Local preparation and presentation
+### Card preparation and presentation
 
 Downloaded from the source image URLs below as compressed sRGB JPEGs at quality
 80, with the original composition retained and no added tint, gradient or wash:
@@ -36,10 +39,10 @@ Downloaded from the source image URLs below as compressed sRGB JPEGs at quality
 - MR: <https://images.pexels.com/photos/16749987/pexels-photo-16749987.jpeg?auto=compress&cs=tinysrgb&w=1440&q=80>
 - Doctor: <https://images.pexels.com/photos/32428850/pexels-photo-32428850.jpeg?auto=compress&cs=tinysrgb&w=1080&q=80>
 
-Both portal cards and login panels consume the existing shared role image paths.
-Shared role-specific object positions keep the subjects in frame when the
-existing responsive layouts crop the photographs. Empty alternative text is
-retained because the role titles and links already convey the functional meaning.
+Portal cards retain the existing `image` paths and `imagePosition` settings.
+Login panels now use independent `loginImage` and `loginImagePosition` settings.
+Empty alternative text is retained because the role titles and links already
+convey the functional meaning.
 
 The replacement Admin photograph and its linked Free/Pexels License were reviewed
 on 2026-11-03. It is served locally at the same shared path; the Admin-only
@@ -47,7 +50,53 @@ on 2026-11-03. It is served locally at the same shared path; the Admin-only
 in narrower crops. No image-wide gradient or color wash was added, and existing
 presentation styles were left unchanged.
 
-Review was limited to source files, downloaded assets and the diff. No builds,
+## Face-free login-panel photographs
+
+These replacements are for Admin, MR and Doctor (the current IMMUNO PORTAL)
+login panels only. They do not replace portal-selection card photographs.
+The objects and environments are illustrative, not claims about EVEXIA premises,
+equipment, staff belongings, clinical procedures or affiliation.
+
+### Login sources and credits
+
+Source pages and their linked Free/Pexels License were reviewed on 2026-12-01.
+
+| Local file | Photographer / source title | Login composition and object position |
+| --- | --- | --- |
+| `admin-login-workspace.webp` | cottonbro studio — [Black and Gray Office Chair Beside the Table](https://www.pexels.com/photo/black-and-gray-office-chair-beside-the-table-5483245/) | Orderly empty office desks and chairs; `55% 40%` keeps the central workstation in narrow panels. Naturally dark dividers support white foreground copy. |
+| `mr-login-essentials.webp` | Lum3n — [Smartphone Displaying Black Screen on Notebook Beside Pen and Sunglasses](https://www.pexels.com/photo/smartphone-displaying-black-screen-on-notebook-beside-pen-and-sunglasses-293229/) | Field-work essentials: notebook, pen, phone and leather satchel; `48% 65%` favors the notebook and pen with darker fabric below. |
+| `immuno-login-glassware.webp` | olia danilevich — [Close Up Shot of Flasks](https://www.pexels.com/photo/close-up-shot-of-flasks-8544939/) | Laboratory glassware against a naturally dark background; `62% 35%` retains the front beaker and rear bottle in narrow panels. |
+
+### Login usage rights
+
+Each source page identifies its image as Free under the
+[Pexels License](https://www.pexels.com/license/). It permits free website/app use
+and modification without required attribution; these voluntary credits retain
+provenance. The restrictions described above also apply to these replacements:
+no implied endorsement, unaltered resale, stock/wallpaper redistribution or
+trademark use. These images are decorative illustrations only.
+
+### Login preparation and source-only inspection
+
+Downloaded as compressed sRGB JPEGs at width 1600 and quality 85:
+
+- Admin: <https://images.pexels.com/photos/5483245/pexels-photo-5483245.jpeg?auto=compress&cs=tinysrgb&w=1600&q=85>
+- MR: <https://images.pexels.com/photos/293229/pexels-photo-293229.jpeg?auto=compress&cs=tinysrgb&w=1600&q=85>
+- IMMUNO: <https://images.pexels.com/photos/8544939/pexels-photo-8544939.jpeg?auto=compress&cs=tinysrgb&w=1600&q=85>
+
+Locally encoded as metadata-stripped WebP at quality 80, retaining the full
+1600 × 1067 composition (approximately 41 KiB Admin, 124 KiB MR, 22 KiB IMMUNO).
+No tint, full-image gradient or color wash was added. Existing styles, themes,
+branding, copy and authentication remain unchanged. Base-path URL handling and
+decorative empty alternative text remain in the login component.
+
+The downloaded photographs and final local WebP files were visually inspected,
+including the office windows, phone screen, sunglasses, pen and glassware
+reflections. No visible people, faces, posters or incidental portraits were
+found. The role-specific crop settings were chosen from the image compositions
+and existing panel styles, not from a running application.
+
+Review was limited to source files, downloaded/final assets and the diff. No builds,
 tests, regression/release checks, validation wrappers, service restarts or
 browser/runtime verification were performed. Responsive crop and overlay
 readability at runtime remain unverified.
