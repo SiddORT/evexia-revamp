@@ -6,6 +6,7 @@ import { defineConfig } from 'vite';
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 import { developmentCompatibilityPlugin } from '../../scripts/development-identity.mjs';
 import { frontendRuntimePlugin } from '../../scripts/frontend-runtime.mjs';
+import { prepareAddressGeography } from '../../scripts/prepare-address-geography.mjs';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const rawPort = process.env.PORT;
@@ -43,12 +44,16 @@ function exactDevelopmentHosts() {
 }
 
 export default defineConfig(({ command, isPreview }) => {
+  // Covers direct Vite, normal dev and packaging entrypoints without invoking
+  // any release/test wrapper. Vite serves/copies these ordinary public assets.
+  const geographyPath = prepareAddressGeography(dirname);
   const developmentTools = command === 'serve' && !isPreview &&
    (process.env.EVEXIA_TEST_DEVELOPMENT_GATE === '1' ||
     (Boolean(process.env.REPLIT_DEV_DOMAIN) && !(process.env.APP_ENV === 'test' && apiProxyTarget)));
  return ({
   base: basePath,
   define: {
+    __ADDRESS_GEOGRAPHY_PATH__: JSON.stringify(geographyPath),
     // Public host metadata only. Build/production preview never enable cookies.
     'import.meta.env.EVEXIA_PREVIEW_HOSTNAME': JSON.stringify(
       command === 'serve' && !isPreview ? process.env.REPLIT_DEV_DOMAIN || '' : ''),

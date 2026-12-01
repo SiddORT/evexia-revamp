@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import SearchableControl from './SearchableControl.jsx';
 import InfoDisclosure from './InfoDisclosure.jsx';
 import * as geography from '../../services/addressGeography.js';
@@ -7,15 +7,29 @@ import geographyLicenseText from 'country-state-city/LICENSE?raw';
 import './addressGeography.css';
 
 function useCatalogue(loader, parent) {
+  const latestLoader = useRef(loader);
+  latestLoader.current = loader;
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState({ parent: null, rows: [], loading: false, error: '' });
   useEffect(() => {
     let alive = true;
     if (parent === null) return undefined;
+    const controller = new AbortController();
+    let timer;
+    const settle = (rows, error = '') => {
+      if (!alive) return;
+      alive = false;
+      clearTimeout(timer);
+      if (error) controller.abort();
+      setResult({ parent, rows, loading: false, error });
+    };
     setResult({ parent, rows: [], loading: true, error: '' });
-    loader().then((rows) => { if (alive) setResult({ parent, rows, loading: false, error: '' }); })
-      .catch(() => { if (alive) setResult({ parent, rows: [], loading: false, error: 'Geography catalogue unavailable. Your saved selection is retained.' }); });
-    return () => { alive = false; };
+    timer = setTimeout(() => settle([], 'Geography catalogue took too long. Your address is retained. Retry the catalogue.'), 12000);
+    const load = latestLoader.current;
+    Promise.resolve().then(() => alive ? load(controller.signal) : [])
+      .then((rows) => settle(rows))
+      .catch(() => settle([], 'Geography catalogue unavailable. Your address is retained. Retry the catalogue.'));
+    return () => { alive = false; clearTimeout(timer); controller.abort(); };
   }, [parent, retry]);
   // Never show a previous parent's rows while its replacement effect starts.
   return { ...(result.parent === parent ? result : { rows: [], loading: parent !== null, error: '' }),
@@ -24,9 +38,9 @@ function useCatalogue(loader, parent) {
 export function useAddressCatalogue(address) {
   const countryList = useCatalogue(geography.countries, 'countries');
   const country = geography.findCountry(countryList.rows, address.values[address.countryField]);
-  const stateList = useCatalogue(() => geography.states(country.code), country?.code || null);
+  const stateList = useCatalogue((signal) => geography.states(country.code, signal), country?.code || null);
   const state = geography.findState(stateList.rows, address.values.state, country?.code);
-  const cityList = useCatalogue(() => geography.cities(country.code, state.code, state.cityStateCodes), country && state ? `${country.code}/${state.code}` : null);
+  const cityList = useCatalogue((signal) => geography.cities(country.code, state.code, state.cityStateCodes, signal), country && state ? `${country.code}/${state.code}` : null);
   return { countryList, stateList, cityList };
 }
 
@@ -101,6 +115,9 @@ export function GeographyControl({ address, catalogue, field, id, label, require
         address.change(field, value ? (country && address.countryCodes ? row.code || selected : row.name) : '');
       }} />
     {guidance && <p className="address-geography__hint" id={`${id}-guidance`} role="status">{guidance}</p>}
+    {result.error && !parentMissing && <button type="button" className="admin-button admin-button--secondary"
+      disabled={address.disabled} aria-describedby={`${id}-guidance`}
+      onClick={result.retry}>Retry {label.toLowerCase()} catalogue</button>}
   </>;
 }
 

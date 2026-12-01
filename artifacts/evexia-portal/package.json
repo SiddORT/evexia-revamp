@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prepare:geography": "node ../../scripts/prepare-address-geography.mjs",
     "dev": "sh ../../scripts/start-development-web.sh",
     "build": "vite build --config vite.config.js",
     "test:doctor-demo": "node --test src/doctor/doctorStore.test.js",

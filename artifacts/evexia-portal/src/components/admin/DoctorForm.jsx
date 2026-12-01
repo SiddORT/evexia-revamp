@@ -43,7 +43,6 @@ const FIELD_INFO = {
   gstNumber: 'GST Number is required for GST invoices. For Indian addresses, enter a 15-character GSTIN.',
   pincode: 'A six-digit Indian PIN fills country, state and city when exactly one place matches. Multiple places require selection. District is used as city when no city is returned. Other countries use the geography catalogue.',
 };
-const PASSWORD_INFO = 'Passwords cannot be entered, generated, saved or exported here. After saving, the protected Super Admin can use Invite to portal in Doctor Master. The Doctor sets their own password using a one-use email link. Editing the saved email ends existing Doctor credentials and requires a new invitation.';
 
 function initialValues(doctor) {
   return Object.fromEntries(FIELDS.map((key) => [
@@ -355,21 +354,6 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
           {renderField('dateOfJoining', 'Date of joining', { type: 'date' })}
           {renderField('registrationNumber', 'Registration Number', { placeholder: 'Registration number' })}
           {renderField('qualification', 'Qualification', { placeholder: 'Qualification' })}
-          <div className="doctor-form__password-row">
-            <div className="doctor-form__field">
-               <InfoDisclosure id="doctor-password-help" title="Password" text={PASSWORD_INFO} testId="button-doctor-password-info">
-                 <label className="doctor-form__label" htmlFor="doctor-password">Password</label>
-               </InfoDisclosure>
-              <div className="doctor-form__input-row">
-                 <input id="doctor-password" className="doctor-form__control" type="password" placeholder="Unavailable" disabled autoComplete="off" data-testid="input-doctor-password" />
-                 <button type="button" className="doctor-form__preview-action" disabled data-testid="button-generate-doctor-password">Generate password</button>
-              </div>
-            </div>
-            <div className="doctor-form__field">
-              <label className="doctor-form__label" htmlFor="doctor-confirm-password">Confirm password</label>
-               <input id="doctor-confirm-password" className="doctor-form__control" type="password" placeholder="Unavailable" disabled autoComplete="off" data-testid="input-doctor-confirm-password" />
-            </div>
-          </div>
         </div>
       </section>
       <section className="doctor-form__section" id="doctor-panel-clinic" role="tabpanel" aria-labelledby="doctor-tab-clinic" tabIndex={0} hidden={activeTab !== 'clinic'}>

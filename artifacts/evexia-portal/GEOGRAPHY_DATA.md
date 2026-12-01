@@ -10,9 +10,62 @@ The city field also links to a copy of that license included as a build asset.
 Upstream credits its geographical data source at
 https://github.com/dr5hn/countries-states-cities-database.
 
-Country, state and city JSON files are loaded in separate on-demand chunks.
-No address or PIN is sent to the dataset publisher. PIN requests continue to
-use the existing authenticated master-specific India Post adapters.
+## Local asset preparation and delivery
+
+`scripts/prepare-address-geography.mjs` partitions the installed, exactly pinned
+3.2.1 dataset into ordinary local JSON assets. The Vite configuration invokes it
+before development serving and packaging, including direct Vite invocations;
+`pnpm --filter @workspace/evexia-portal prepare:geography` is an optional
+preparation-only command. Neither preparation path invokes tests, release
+checks, migrations, or application services. A changed package version fails
+explicitly until its data contract has been reviewed.
+
+The country list retains every source country. Each country has a separate
+state list, and each source country/state pair has its own city-name file,
+including explicit empty files for states without cities. All city groups are
+retained, even if a group has no corresponding source state entry. Coordinates
+and unused country metadata are not sent to the browser. Only exact duplicate
+city names within a state are collapsed, as in the previous selector.
+
+Output lives in `public/address-geography/<fingerprint>/`. The fingerprint
+covers the preparation format, all three source JSON files and the license.
+A complete output directory is published atomically. These generated files are
+excluded from Git and deployment inputs and are recreated locally from the
+locked dependency; Vite includes them in the packaged site's public output.
+The complete upstream license and source metadata accompany that output.
+No generated dataset needs to be committed.
+
+The browser fetches the country list, the selected country's states and only
+the selected source state's city names. For example, Maharashtra uses
+`cities/IN/MH.json` while keeping the existing normalized state identity `27`.
+Indian alias aggregation still unions every applicable source-state file
+(including the merged Dadra and Nagar Haveli / Daman and Diu entries). City
+selection identities remain normalized-country/state plus encoded original
+name; country-name versus country-code save contracts do not change.
+
+These are same-origin, base-path-aware assets, not runtime imports of the
+worldwide JSON and not a remote geography provider. All data is bundled for
+local delivery without contacting the publisher. No address or PIN is sent to
+the dataset publisher. PIN requests continue to use the existing authenticated
+master-specific India Post adapters.
+
+## Loading and recovery
+
+Every country, state and city load in the shared selectors has a 12-second
+deadline. Success, failure, timeout, parent change and unmount clear the
+deadline; failure, timeout and cleanup abort that attempt's fetches. A late
+completion cannot replace a terminal result or another parent's choices.
+Changing parents also hides obsolete choices immediately, before effects run.
+No automatic retries, page reloads or address mutations are performed.
+
+Only successfully parsed and validated JSON arrays are cached. Pending promises
+and failures are not cached, and explicit retry starts a new, revalidated fetch
+for failed assets rather than reusing a rejected module import. Timeout and
+failure messages retain the entered address and offer a keyboard-accessible
+retry button outside the dropdown as well as the existing menu action.
+Historical and postal-only choices remain available under their original
+parents. The same behavior is shared by Doctor, MR, Patient and optional Storage
+Location geography; PIN lookup has its own independent feedback and retry.
 
 The catalogue is not an authoritative postal directory. Saved spellings and
 valid India Post results may differ and must not be silently replaced.
@@ -26,6 +79,25 @@ All existing master validation remains in place, including MR's existing
 six-digit PIN rule and Storage Location's supported-country and Indian-state
 validation. Foreign country selection does not trigger India Post requests.
 
-Verification for this change is limited to source review. No tests, builds,
-browser scripts, release gates, or runtime checks were run. Actual rendering,
-keyboard interaction, catalogue downloads and PIN requests remain untested.
+Source inspection found that the previous city loader dynamically imported
+the entire worldwide city JSON (8,064,491 bytes in the installed package) for
+one state, then filtered/transformed it in the browser. The shared catalogue
+hook had no deadline. These are confirmed source-level reliability defects,
+not proof of the specific runtime cause of the reported Maharashtra stall.
+No safe existing asset response was inspected, so asset-delivery failure,
+JSON transformation failure, an exception and a still-pending operation could
+not be distinguished at runtime. The authenticated PIN provider was not
+identified as the cause and was not changed.
+
+Verification for this repair was limited to reading source and diffs: asset
+preparation/resolution, Vite entrypoints, response validation, parent/alias
+mapping, timeout cleanup, retry/cache behavior, retained addresses and shared
+consumers. The shared Doctor Add/Edit identity section's disabled password
+controls, their tooltip and password-only CSS were removed; saved-record
+invitation actions and password onboarding code were left unchanged.
+
+No asset-preparation command, tests, builds, browser scripts, screenshots,
+regression suites, release checks, migrations, managed workflow starts/restarts
+or runtime requests were run. Actual asset generation/delivery, rendering,
+keyboard interaction, retry recovery and PIN requests remain unverified at
+runtime. This source review does not claim observed runtime success.

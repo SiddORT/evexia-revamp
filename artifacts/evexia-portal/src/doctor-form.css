@@ -18,7 +18,6 @@
 .doctor-form__section-note { margin: 0; color: var(--admin-muted); font-size: 11px; }
 .doctor-form__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 16px; align-items: start; }
 .doctor-form__grid--clinic { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.doctor-form__password-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; align-items: start; }
 .doctor-form__field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .doctor-form__field > .doctor-form__label,
 .doctor-form__field > .admin-info > .admin-info__row { min-height: 28px; }
@@ -39,10 +38,6 @@
 .doctor-form #doctor-panel-identity .admin-phone-input { flex-wrap: wrap; }
 .doctor-form #doctor-panel-identity .admin-phone-input > .admin-phone-input__country { flex: 1 1 7em; width: auto; }
 .doctor-form #doctor-panel-identity .admin-phone-input > input { flex: 2 1 8em; }
-.doctor-form__preview-action { box-sizing: border-box; flex: 0 0 auto; height: 42px; padding: 0 9px; border: 1px dashed var(--admin-border); border-radius: 8px; background: var(--admin-canvas); color: var(--admin-text-soft); font: inherit; font-size: 11px; font-weight: 700; cursor: not-allowed; }
-.doctor-form__password-row .doctor-form__input-row { flex-wrap: wrap; }
-.doctor-form__password-row .doctor-form__input-row > .doctor-form__control { flex-basis: 12em; }
-.doctor-form__password-row .doctor-form__preview-action { max-width: 100%; height: auto; min-height: 42px; overflow-wrap: anywhere; }
 .doctor-form__hint, .doctor-form__error { margin: 0; font-size: 11px; line-height: 1.4; }
 .doctor-form__hint { color: var(--admin-muted); }
 .doctor-form__contact-intro { margin-bottom: 18px; overflow-wrap: anywhere; }
@@ -73,8 +68,6 @@
   .doctor-form__tab { flex: 0 0 auto; min-height: 48px; padding: 10px 12px; font-size: 12px; }
   .doctor-form__body { padding: 22px 18px 28px; }
   .doctor-form__grid { grid-template-columns: minmax(0, 1fr); gap: 15px; }
-  .doctor-form__password-row { grid-template-columns: minmax(0, 1fr); gap: 15px; }
-  .doctor-form__password-row .doctor-form__input-row > .doctor-form__control { flex-basis: 100%; }
   .doctor-form__field--wide, .doctor-form__lookup { grid-column: auto; }
   .doctor-form__grid--address .doctor-form__field--wide,
   .doctor-form__grid--address .doctor-form__field--pincode { grid-column: auto; }
