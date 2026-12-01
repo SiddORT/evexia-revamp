@@ -1,21 +1,23 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, Link } from 'wouter';
-import { LayoutDashboard, LogOut, User, Users } from 'lucide-react';
+import { CalendarClock, LayoutDashboard, LogOut, User, Users } from 'lucide-react';
 import BrandMark from '../components/BrandMark.jsx';
 import { getSession, subscribeSession, verifySession, logoutAdmin, sessionEpoch } from '../auth/adminSession.js';
 import { flushActivityBeforeExit, recordPageVisit } from '../activity/activityTracker.js';
 import { useAdminPreferences } from '../components/admin/adminPreferences.js';
 import { usePlatformConfirm } from '../components/PlatformConfirmation.jsx';
+import { interceptNavigation } from '../auth/navigationGuard.js';
 import { Login } from './Entry.jsx';
 import Patients from './Patients.jsx';
 import PatientFormPage from './PatientFormPage.jsx';
+import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import '../admin.css';
 import '../mr/mrWorkspace.css';
 import './doctor.css';
 import './doctorWorkspace.css';
 
-const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users]];
-const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new']);
+const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock]];
+const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests']);
 
 function Frame({ prefs, children }) {
   return <div className="admin-shell mrw drw" data-admin-theme={prefs.theme} data-admin-appearance={prefs.appearance}>{children}</div>;
@@ -90,6 +92,10 @@ export default function DoctorPortal() {
     mainRef.current?.querySelector('h1')?.focus();
   }, [clean, authorized]);
   async function logout() {
+    if (interceptNavigation({ kind: 'run', run: logoutNow })) return;
+    return logoutNow();
+  }
+  async function logoutNow() {
     if (busy || !await confirm('Log out of the Doctor portal? Any unsaved local draft will be discarded.')) return;
     setBusy(true); setLogoutError('');
     try {
@@ -114,20 +120,22 @@ export default function DoctorPortal() {
   const listKey = `${user.id}/doctor/${user.doctor_id ?? ''}/${epoch}`;
   return <Frame prefs={prefs}>
     {retainedDoctor && <section className="mrw-card" role={session.status === 'renewal-error' ? 'alert' : 'status'}>
-      <p>{session.status === 'renewing' ? 'Checking Doctor session… Your Patient draft is kept.' : (session.message || 'Session verification failed. Your Patient draft is kept.')}</p>
+      <p>{session.status === 'renewing' ? 'Checking Doctor session… Your draft is kept.' : (session.message || 'Session verification failed. Your draft is kept.')}</p>
       {session.status === 'renewal-error' && <button type="button" className="admin-button" onClick={() => verifySession(false, 'doctor')}>Retry session check</button>}
     </section>}
     <div hidden={!authorized} inert={!authorized ? true : undefined}>
     <header className="mrw-top"><div className="mrw-top__bar">
       <Link href="/doctor/home" className="mrw-brand" aria-label="EVEXIA Doctor dashboard"><BrandMark /></Link>
       <nav className="mrw-nav" aria-label="Doctor navigation">{NAV.map(([l, h, Icon]) =>
-        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/patients' && clean === '/doctor/patients/new') ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : l.toLowerCase()}`}>
+        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/patients' && clean === '/doctor/patients/new') ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : h === '/doctor/allergy-tests' ? 'allergy-tests' : l.toLowerCase()}`}>
           <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}</nav>
       <Profile user={user} onLogout={logout} busy={busy} error={logoutError} />
     </div></header>
     <main className="mrw-main" ref={mainRef} data-testid="page-doctor">
       {clean === '/doctor/patients/new'
         ? <PatientFormPage key={listKey} onCreated={() => { setSavedFor(listKey); setPatientsRevision((n) => n + 1); }} />
+        : clean === '/doctor/allergy-tests'
+        ? <AllergySchedule key={listKey} role="doctor" />
         : clean === '/doctor/patients'
         ? <Patients key={`${listKey}/${patientsRevision}`} saved={savedFor === listKey} />
         : <div className="mrw-head"><div><h1 tabIndex={-1}>Dashboard</h1></div></div>}

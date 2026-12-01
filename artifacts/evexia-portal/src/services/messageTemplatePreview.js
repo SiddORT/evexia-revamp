@@ -14,7 +14,7 @@ export const SUPPORTED_TOKENS = Object.freeze([
   'patient_name',
   'placement_date',
 ]);
-export const EMAIL_ONLY_TOKENS = Object.freeze(['allergen_list', 'order_details_url']);
+export const EMAIL_ONLY_TOKENS = Object.freeze(['allergen_list', 'order_details_url', 'doctor_name', 'appointment_date', 'appointment_time', 'venue', 'appointment_status']);
 
 export const SAMPLE_VALUES = Object.freeze({
   recipient_name: 'Aarav Mehta',
@@ -28,6 +28,11 @@ export const SAMPLE_VALUES = Object.freeze({
   mr_name: 'Fictional MR Member',
   patient_name: 'Fictional Patient',
   placement_date: '03/11/2026',
+  doctor_name: 'Fictional Doctor',
+  appointment_date: '01/12/2026',
+  appointment_time: '14:30 IST (Asia/Kolkata)',
+  venue: 'Fictional saved clinic address',
+  appointment_status: 'Pending confirmation',
   allergen_list: 'Fictional group A\n• Fictional Allergen Alpha\n• Fictional Allergen Beta\n\nFictional group B\n• Fictional Allergen Alpha',
   order_details_url: 'https://email-sample.invalid/admin/orders/immunotherapy/00000000-0000-4000-8000-000000000000',
 });

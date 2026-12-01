@@ -74,13 +74,14 @@ def dispatch(db, settings, attempt_id, recipient, render, *, event=None, snapsho
         is_test = row.purpose == "template_test"
         is_invitation = row.purpose == "account_invitation"
         is_recovery = row.purpose == "password_recovery"
+        is_scheduling = row.purpose == "allergy_schedule"
         if is_recovery:
             category = "recovery_url_invalid"
         if is_invitation or is_recovery:
             # Real links retain the independent trusted URL boundary, without
             # requiring or selecting environment SMTP. Recheck at dispatch.
             recovery_mail.validate_link_configuration(settings)
-        if not (is_test or is_invitation or is_recovery):
+        if not (is_test or is_invitation or is_recovery or is_scheduling):
             raise ValueError("Unsupported email purpose.")
         category = "configuration"
         saved_transport = template_test_mail.resolve(db, settings)
@@ -91,6 +92,15 @@ def dispatch(db, settings, attempt_id, recipient, render, *, event=None, snapsho
             template, template_id, version = snapshot
             if (row.template_id, row.template_version) != (template_id, version):
                 raise ValueError("Test snapshot mismatch.")
+        elif is_scheduling:
+            from app.services.allergy_schedule_contract import EVENTS
+            if snapshot is not None or event not in EVENTS or row.portal != EVENTS[event][2]:
+                raise ValueError("Verified scheduling event required.")
+            template, template_id, version = email_templates.resolve_event(db, event)
+            # Persisted intent pins the version; changed templates block old
+            # work rather than silently substituting or replaying messages.
+            if (row.template_id, row.template_version) != (template_id, version):
+                raise ValueError("Scheduling template changed.")
         else:
             if snapshot is not None or event not in ("password_recovery", "account_invitation", "mr_invitation", "doctor_invitation"):
                 raise ValueError("Verified event required.")

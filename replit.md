@@ -725,6 +725,16 @@ EVEXIA Life Sciences portal with protected Admin and MR workspaces, a separate f
 
 ## Run & operate
 
+- Shared Allergy Test Scheduling is prepared for Doctor booking and intended-MR
+  confirmation with own-scope IST calendar/list views and two protected editable
+  email templates. See `docs/allergy-test-scheduling.md` for contract, original
+  recipient/venue custody, durable event intents and same-key retry rules.
+  `0128_allergy_scheduling` follows the staged cancellation head; it is unapplied.
+  Active development/operator targets are unchanged. Source/diff review only:
+  no checks, tests/builds/typechecks, runtime/API/browser probes, service actions,
+  migrations, live emails, staged activation or deployment were performed.
+  Separate operational authorization is required before activation/verification.
+
 - Product Master CSV/XLSX transfers are catalogue-recipe-only, protected Super
   Admin create-only review/atomic confirmation with actor-bound durable retry
   outcomes. Exports cover every search/status match or reject above 500 products /

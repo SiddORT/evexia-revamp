@@ -15,10 +15,21 @@ IMMUNOTHERAPY_TEMPLATE_ID = uuid.UUID("e7e80000-0000-4000-8000-000000000004")
 IMMUNOTHERAPY_EVENT = "mr_immunotherapy_placed"
 DOCTOR_INVITATION_TEMPLATE_ID = uuid.UUID("e7e80000-0000-4000-8000-000000000005")
 DOCTOR_INVITATION_EVENT = "doctor_invitation"
+ALLERGY_SCHEDULED_TEMPLATE_ID = uuid.UUID("e7e80000-0000-4000-8000-000000000006")
+ALLERGY_CONFIRMED_TEMPLATE_ID = uuid.UUID("e7e80000-0000-4000-8000-000000000007")
 REQUIRED_TEMPLATES = {RECOVERY_TEMPLATE_ID: RECOVERY_EVENT, INVITATION_TEMPLATE_ID: INVITATION_EVENT,
                       MR_INVITATION_TEMPLATE_ID: MR_INVITATION_EVENT,
                       IMMUNOTHERAPY_TEMPLATE_ID: IMMUNOTHERAPY_EVENT,
-                      DOCTOR_INVITATION_TEMPLATE_ID: DOCTOR_INVITATION_EVENT}
+                      DOCTOR_INVITATION_TEMPLATE_ID: DOCTOR_INVITATION_EVENT,
+                      ALLERGY_SCHEDULED_TEMPLATE_ID: "allergy_test_scheduled",
+                      ALLERGY_CONFIRMED_TEMPLATE_ID: "allergy_test_confirmed"}
+_IDS = ",".join(f"'{key}'" for key in REQUIRED_TEMPLATES)
+ASSIGNMENT_CONSTRAINT = " OR ".join(
+    f"(id='{key}' AND event_key IS NOT NULL AND event_key='{event}')"
+    for key, event in REQUIRED_TEMPLATES.items()
+) + f" OR (id NOT IN ({_IDS}) AND event_key IS NULL)"
+PROVENANCE_CONSTRAINT = (f"(provenance='migration_seed' AND id IN ({_IDS}) AND created_by IS NULL) "
+                         "OR (provenance='administrator' AND created_by IS NOT NULL)")
 
 
 class EmailTemplate(Timestamps, Base):
@@ -40,19 +51,7 @@ class EmailTemplate(Timestamps, Base):
                         "AND length(trim(subject)) BETWEEN 1 AND 200 "
                         "AND length(trim(html)) BETWEEN 1 AND 100000 "
                         "AND length(trim(text)) BETWEEN 1 AND 20000", name="ck_email_template_bounds"),
-        CheckConstraint("(id = 'e7e80000-0000-4000-8000-000000000001' AND event_key IS NOT NULL AND event_key = 'password_recovery') "
-                        "OR (id = 'e7e80000-0000-4000-8000-000000000002' AND event_key IS NOT NULL AND event_key = 'account_invitation') "
-                        "OR (id = 'e7e80000-0000-4000-8000-000000000003' AND event_key IS NOT NULL AND event_key = 'mr_invitation') "
-                        "OR (id = 'e7e80000-0000-4000-8000-000000000004' AND event_key IS NOT NULL AND event_key = 'mr_immunotherapy_placed') "
-                        "OR (id = 'e7e80000-0000-4000-8000-000000000005' AND event_key IS NOT NULL AND event_key = 'doctor_invitation') "
-                        "OR (id NOT IN ('e7e80000-0000-4000-8000-000000000001','e7e80000-0000-4000-8000-000000000002','e7e80000-0000-4000-8000-000000000003','e7e80000-0000-4000-8000-000000000004','e7e80000-0000-4000-8000-000000000005') AND event_key IS NULL)",
-                        name="ck_email_template_assignment"),
-        CheckConstraint("(provenance = 'migration_seed' AND id = 'e7e80000-0000-4000-8000-000000000001' "
-                        "AND created_by IS NULL) OR (provenance = 'migration_seed' AND id = 'e7e80000-0000-4000-8000-000000000002' "
-                        "AND created_by IS NULL) OR (provenance = 'migration_seed' AND id = 'e7e80000-0000-4000-8000-000000000003' "
-                        "AND created_by IS NULL) OR (provenance = 'migration_seed' AND id = 'e7e80000-0000-4000-8000-000000000004' "
-                        "AND created_by IS NULL) OR (provenance = 'migration_seed' AND id = 'e7e80000-0000-4000-8000-000000000005' "
-                        "AND created_by IS NULL) OR (provenance = 'administrator' AND created_by IS NOT NULL)",
-                        name="ck_email_template_provenance"),
+        CheckConstraint(ASSIGNMENT_CONSTRAINT, name="ck_email_template_assignment"),
+        CheckConstraint(PROVENANCE_CONSTRAINT, name="ck_email_template_provenance"),
         Index("uq_email_template_name", func.lower(name), unique=True),
     )

@@ -15,6 +15,9 @@ EVENTS.append(dict(key="doctor_invitation", label="Doctor invitation · Doctor p
 from app.services.immunotherapy_placement_notification import ASSIGNMENT, EMAIL_VARIABLES as PLACEMENT_VARIABLES
 EVENTS.append(dict(key=ASSIGNMENT, label="MR Immunotherapy order placement · Super Admin", required=True,
                    variables=list(PLACEMENT_VARIABLES)))
+from app.services.allergy_schedule_contract import EVENTS as SCHEDULE_EVENTS, VARIABLES as SCHEDULE_VARIABLES
+EVENTS.extend(dict(key=event, label=label, required=True, variables=list(SCHEDULE_VARIABLES))
+              for event, (_, label, _) in SCHEDULE_EVENTS.items())
 
 
 class EmailTemplateNotFound(HTTPException):
@@ -76,8 +79,8 @@ def operation(db, actor, *, body=None, row_id=None, action=None):
                 if row and row.id in REQUIRED_TEMPLATES and values["event_key"] != REQUIRED_TEMPLATES[row.id]:
                     reject(409, "Required email assignment cannot be changed.")
                 if action == "create":
-                    if len(list(db.scalars(select(EmailTemplate.id).limit(104)))) >= 104:
-                        reject(409, "The email library is full (104 templates). Delete an unassigned template first.")
+                    if len(list(db.scalars(select(EmailTemplate.id).limit(106)))) >= 106:
+                        reject(409, "The email library is full (106 templates). Delete an unassigned template first.")
                     if body.creation_id in REQUIRED_TEMPLATES or db.get(EmailTemplate, body.creation_id):
                         reject(409, "Creation identity already exists. Load latest templates to reconcile.")
                     row = EmailTemplate(id=body.creation_id, **values, version=1, provenance="administrator",
@@ -98,8 +101,8 @@ def operation(db, actor, *, body=None, row_id=None, action=None):
         if row_id and action is None:
             result = public(row)
         else:
-            rows = list(db.scalars(select(EmailTemplate).order_by(EmailTemplate.id).limit(105)))
-            if len(rows) > 104:
+            rows = list(db.scalars(select(EmailTemplate).order_by(EmailTemplate.id).limit(107)))
+            if len(rows) > 106:
                 reject(503, "Email library exceeds its bound. Contact the operator.")
             result = dict(items=[public(r) for r in rows], events=EVENTS)
         db.commit()

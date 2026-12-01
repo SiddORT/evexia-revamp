@@ -1,0 +1,25 @@
+---
+name: Allergy scheduling policy
+description: Explicit shared scheduling approval and original participant/recipient boundaries
+---
+
+Doctors may schedule an eligible currently assigned Patient only with their one
+currently linked eligible MR, at their saved Doctor address. There is no global
+MR chooser, many-MR mapping, alternative venue, availability/duration inference,
+clinical module or general staff/Admin calendar.
+
+**Why:** The user explicitly approved this narrow shared scheduling extension;
+the previous limited Doctor workspace did not authorize fictional clinical
+features or broader directory access.
+
+Saved requests retain their original participants, venue and email recipients
+after later mappings/contact changes. Scheduling facts do not confer current
+Patient-directory access. Booking emails go only to the requested MR;
+confirmation emails go only to the requesting Doctor.
+
+**Why:** The user required original recipient ownership, minimal appointment
+details and no silent rerouting, Patient/manager/staff copies or historical replay.
+
+**How to apply:** Future extensions must keep current-directory eligibility for
+new requests separate from saved scheduling evidence, and need explicit approval
+for rescheduling/cancellation, reminders, new recipients or broader visibility.

@@ -158,4 +158,5 @@
 - [Bottle label policy](bottle-label-policy.md) — three vials per saved SUB share its exact extract sum; reference blanks do not authorize finished-product date inference.
 - [Order cancellation policy](order-cancellation-policy.md) — never-shipped staff-only cancellation, financial clearance and explicit IT disposition; no Settings reversal or refunds.
 - [Saved-record deletion presentation](saved-record-deletion-presentation.md) — hide saved Delete/removal launch controls for every role; keep endpoints, grants, history and draft/operational actions.
-- [Doctor workspace scope](doctor-workspace-scope.md) — Dashboard and current Patient Master with fresh creation only; automatic self-assignment never grants mapping management.
+- [Doctor workspace scope](doctor-workspace-scope.md) — Dashboard, own Patient Master/creation and explicitly approved scheduling; no fictional clinical modules or mapping management.
+- [Allergy scheduling policy](allergy-scheduling-policy.md) — own-Patient booking with one linked MR at the saved Doctor venue; original recipients never silently reroute.

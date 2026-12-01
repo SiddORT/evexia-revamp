@@ -109,6 +109,23 @@ class DeliveryHTML(HTMLParser):
 
 
 def validate_template(subject, html, text, event_key):
+    from app.services.allergy_schedule_contract import EVENTS as SCHEDULE_EVENTS, VARIABLES as SCHEDULE_VARIABLES
+    if event_key in SCHEDULE_EVENTS:
+        for source in (subject, html, text):
+            tokens(source, SCHEDULE_VARIABLES)
+        if re.search(r"[\x00-\x1f\x7f-\x9f]", subject):
+            raise ValueError("Invalid subject header.")
+        parsed = DeliveryHTML(html)
+        # Appointments have no supported URL token: no arbitrary action links.
+        if parsed.links:
+            raise ValueError("Appointment email does not support links.")
+        visible = "".join(parsed.visible_text)
+        for field in ("patient_name", "doctor_name", "mr_name", "appointment_date",
+                      "appointment_time", "venue", "appointment_status"):
+            token = "{{" + field + "}}"
+            if token not in visible or token not in text:
+                raise ValueError("Appointment HTML and text require all supported appointment details.")
+        return "".join(parsed.output)
     from app.services.immunotherapy_placement_notification import ASSIGNMENT, EMAIL_VARIABLES as PLACEMENT_VARIABLES
     if event_key == ASSIGNMENT:
         for source in (subject, html, text):
@@ -176,6 +193,17 @@ def render_recovery(template, *, recipient_name, reset_url, expiry_minutes, port
 
 def render_test(template):
     """Narrow test renderer: no caller-provided values, URL, token or live render bypass."""
+    from app.services.allergy_schedule_contract import EVENTS as SCHEDULE_EVENTS, render as render_schedule
+    if template.event_key in SCHEDULE_EVENTS:
+        result = render_schedule(template, dict(
+            recipient_name="Fictional recipient", company_name="EVEXIA LIFE SCIENCES",
+            patient_name="Fictional Patient", doctor_name="Fictional Doctor", mr_name="Fictional MR",
+            appointment_date="01/12/2026", appointment_time="14:30 IST (Asia/Kolkata)",
+            venue="Fictional saved clinic address",
+            appointment_status="Pending confirmation" if template.event_key == "allergy_test_scheduled" else "Confirmed"))
+        return RenderedEmail("[TEST — EVEXIA] " + result.subject,
+                             "TEST EMAIL — no appointment created or confirmed.\n\n" + result.text,
+                             "<p>TEST EMAIL — no appointment created or confirmed.</p>" + result.html)
     from app.services.immunotherapy_placement_notification import ASSIGNMENT
     if template.event_key == ASSIGNMENT:
         from app.services.order_event_contract import render

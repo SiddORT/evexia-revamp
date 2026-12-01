@@ -335,13 +335,19 @@ def migration_owned_tables(connection, tables):
             # Historical stages still verify their frozen historical sources.
             modern = script.get_revision("0054_modern_email_tests").module.SEEDS
             seeds = [(seed, event) for event, seed in modern.items()]
+        if "0128_allergy_scheduling" in ancestry:
+            # Frozen successor seeds, never runtime templates. Include all
+            # predecessor event seeds without weakening pristine-row checking.
+            scheduling = script.get_revision("0128_allergy_scheduling").module
+            seeds.extend((seed, event) for event, seed in scheduling.PRISTINE_PREDECESSORS.items())
+            seeds.extend((seed, event) for event, seed in scheduling.SEEDS.items())
         rows = [dict(row) for row in connection.execute(text("""
             SELECT id::text AS id, name, description, subject, html, text,
                    version, event_key, provenance, created_by, updated_by,
                    created_at = updated_at AS timestamps_unchanged
             FROM email_templates ORDER BY id LIMIT :limit
         """), {"limit": len(seeds) + 1}).mappings()]
-        expected = [{**seed, "version": 1, "event_key": event,
+        expected = [{**seed, "version": seed.get("version", 1), "event_key": event,
                      "provenance": "migration_seed", "created_by": None,
                      "updated_by": None, "timestamps_unchanged": True}
                     for seed, event in seeds]

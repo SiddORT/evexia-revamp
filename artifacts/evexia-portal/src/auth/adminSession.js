@@ -101,6 +101,66 @@ export async function doctorPatientFormRequest(path, { body, params = {}, signal
   return data;
 }
 
+// Allergy Test scheduling for Doctor (own patients, linked MR) and MR (own schedules).
+// Role and identity are captured at call time; mutations are never replayed here.
+const ALLERGY_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export async function allergyScheduleRequest(path = '', { method = 'GET', body, params = {}, signal } = {}) {
+  const kind = state.user?.identity_kind;
+  const confirmPath = /^\/([0-9a-f-]{36})\/confirm$/i.exec(path);
+  const lookup = /^\/requests\/([0-9a-f-]{36})$/i.exec(path);
+  const mutation = method === 'POST';
+  const ok = (kind === 'doctor' || kind === 'mr') && (
+    (method === 'GET' && body === undefined && (path === '' || (kind === 'doctor' && (path === '/options' || (lookup && ALLERGY_UUID.test(lookup[1]))))))
+    || (mutation && body && typeof body === 'object' && ((path === '' && kind === 'doctor') || (confirmPath && kind === 'mr' && ALLERGY_UUID.test(confirmPath[1])))));
+  if (!ok) throw new SessionError('Unsupported Allergy Test request.');
+  const epoch = generation, owner = state.user?.id;
+  const actor = kind === 'doctor' ? state.user?.doctor_id : state.user?.mr_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    const now = kind === 'doctor' ? state.user?.doctor_id : state.user?.mr_id;
+    if (epoch !== generation || !owner || !actor || state.user?.id !== owner || state.user?.identity_kind !== kind
+        || now !== actor || state.status !== 'authenticated' || !token) {
+      throw new SessionError(`Your ${kind === 'doctor' ? 'Doctor' : 'MR'} session changed. Sign in again before retrying.`, 401);
+    }
+  };
+  const uncertain = () => Object.assign(new SessionError(
+    'The save could not be confirmed. Nothing was retried automatically. Check its status before acting again.'), { ambiguous: true });
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, kind);
+  check();
+  let response, data;
+  try {
+    const qs = new URLSearchParams(params).toString();
+    response = await fetch(`/api/v1/allergy-tests${path}${qs ? `?${qs}` : ''}`, {
+      method, credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(mutation ? { 'Content-Type': 'application/json' } : {}) },
+      ...(mutation ? { body: JSON.stringify(body) } : {}),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
+    });
+    data = await response.json().catch(() => null);
+  } catch (cause) {
+    if (mutation) throw uncertain();
+    if (signal?.aborted) throw cause;
+    throw new SessionError('Allergy Test schedules could not be loaded. Check your connection and retry.');
+  }
+  if (pending) await pending;
+  try { check(); } catch (cause) { if (mutation) throw uncertain(); throw cause; }
+  if (!response.ok) {
+    if (mutation && (response.status >= 500 || response.status === 408)) throw uncertain();
+    if (!mutation && response.status === 401) await verifySession(true, kind);
+    const code = data?.error?.code;
+    throw Object.assign(new SessionError(
+      response.status === 401 ? 'Your session needs verification. Retry explicitly after it is checked.'
+        : response.status === 403 ? 'This action requires your active saved identity.'
+          : response.status === 409 ? (typeof data?.error?.message === 'string' ? data.error.message.slice(0, 240)
+            : 'This request could not be accepted. Refresh the saved schedule and booking options before retrying.')
+            : response.status === 422 ? 'Review the patient, MR, date and time. All are required.'
+              : (data?.error?.message && typeof data.error.message === 'string' ? data.error.message.slice(0, 200) : 'The request could not be completed. Retry explicitly.'),
+      response.status), { code });
+  }
+  return data;
+}
+
 // GET-only Doctor-self listing. No directory permissions or actor selectors.
 export async function doctorPatientsRequest({ limit = 25, offset = 0, signal } = {}) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100

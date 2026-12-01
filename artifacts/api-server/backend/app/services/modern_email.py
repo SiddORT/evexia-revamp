@@ -3,6 +3,14 @@ from app.services.email_presentation import presentation, ACCOUNT_TITLES
 
 
 def modern_html(event):
+    from app.services.allergy_schedule_contract import EVENTS, VARIABLES
+    if event in EVENTS:
+        # Draft-only replacement uses the same safe literal detail contract;
+        # it neither reads appointments nor queues a notification.
+        fields = [field for field in VARIABLES if field not in ("recipient_name", "company_name")]
+        return presentation("<p>Hello {{recipient_name}},</p><p>{{company_name}}</p>" + "".join(
+            f"<p>{field.replace('_', ' ').title()}: {{{{{field}}}}}</p>" for field in fields),
+            title=EVENTS[event][1])
     if event == "mr_immunotherapy_placed":
         from app.services.immunotherapy_placement_notification import EMAIL_HTML
         return presentation(EMAIL_HTML, title=ACCOUNT_TITLES[event])

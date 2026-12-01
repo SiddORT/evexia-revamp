@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, Redirect, useLocation } from 'wouter';
-import { LayoutDashboard, LogOut, Stethoscope, Target, Settings as Cog, User } from 'lucide-react';
+import { CalendarClock, LayoutDashboard, LogOut, Stethoscope, Target, Settings as Cog, User } from 'lucide-react';
 import { useAdminSession } from '../auth/AdminBoundary.jsx';
 import { interceptNavigation } from '../auth/navigationGuard.js';
 import { logoutAdmin, sessionEpoch } from '../auth/adminSession.js';
@@ -17,9 +17,10 @@ import { DoctorDetail, DoctorForm, DoctorImport, DoctorList } from './Doctors.js
 import LiveOrders from './LiveOrders.jsx';
 import OrdersNavigation from './OrdersNavigation.jsx';
 import AccountsNavigation from './AccountsNavigation.jsx';
+import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import MRAccountsSettlements from './AccountsSettlements.jsx';
 
-const NAV = [['Dashboard', '/mr/home', 'home', LayoutDashboard], ['Doctors', '/mr/doctors', 'doctors', Stethoscope], ['Orders', '/mr/orders', 'orders'], ['Targets', '/mr/targets', 'targets', Target], ['Accounts', '/mr/accounts', 'accounts']];
+const NAV = [['Dashboard', '/mr/home', 'home', LayoutDashboard], ['Doctors', '/mr/doctors', 'doctors', Stethoscope], ['Orders', '/mr/orders', 'orders'], ['Targets', '/mr/targets', 'targets', Target], ['Accounts', '/mr/accounts', 'accounts'], ['Allergy Tests Schedules', '/mr/allergy-tests', 'allergy-tests', CalendarClock]];
 const dec = (s) => { try { return decodeURIComponent(s); } catch { return ''; } };
 
 function Provider({ owner, children }) {
@@ -40,6 +41,12 @@ function Provider({ owner, children }) {
   return <WsContext.Provider value={{ state, apply, flash, setFlash, clearFlash }}>{children}</WsContext.Provider>;
 }
 
+function AllergyRoute() {
+  const { user } = useAdminSession();
+  if (user?.identity_kind !== 'mr' || !user?.mr_id) return <div className="mrw-card"><Empty title="Not available" text="Allergy Test schedules require your active MR identity." to="/mr/home" action="Go to dashboard" /></div>;
+  return <AllergySchedule key={`${user.id}/mr/${user.mr_id}/${sessionEpoch()}`} role="mr" />;
+}
+
 function Routes() {
   const [path] = useLocation();
   const seg = path.replace(/\/+$/, '').split('/').slice(2).map(dec);
@@ -48,6 +55,7 @@ function Routes() {
   if (a === 'doctors') { if (!b) return <DoctorList />; if (b === 'new' && !c) return <DoctorForm />; if (b === 'import' && !c) return <DoctorImport />; if (!c) return <DoctorDetail key={b} id={b} />; }
   if (a === 'orders') return <LiveOrders />;
   if (a === 'targets' && !b) return <Targets />;
+  if (a === 'allergy-tests' && !b) return <AllergyRoute />;
   // Legacy demo Payments URLs (list, new, detail ids) never resolve to fictional receipts.
   if (a === 'payments') return <Redirect to="/mr/accounts" replace />;
   if (a === 'accounts') return b ? <Redirect to="/mr/accounts" replace /> : <MRAccountsSettlements />;

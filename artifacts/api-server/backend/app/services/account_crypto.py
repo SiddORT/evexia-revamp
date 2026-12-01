@@ -216,9 +216,14 @@ def ready(db):
         ["0122_it_finished_inventory"], ["0123_finished_staged_merge"], ["0124_it_order_documents"], ["0125_document_staged_merge"],
         ["0126_it_bottle_labels"],
         ["0127_order_cancellation"],
+        ["0128_allergy_scheduling"],
     ):
         raise AccountCryptoError()
     # Check the added capability, then retain every predecessor account probe.
+    if revisions == ["0128_allergy_scheduling"]:
+        from app.services.allergy_schedules import ready as scheduling_ready
+        scheduling_ready(db)
+        revisions = ["0127_order_cancellation"]
     if revisions == ["0127_order_cancellation"]:
         from app.services.order_cancellation import ready as cancellation_ready
         cancellation_ready(db)

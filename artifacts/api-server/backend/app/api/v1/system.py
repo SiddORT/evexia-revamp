@@ -85,6 +85,14 @@ def readiness(db: Session = Depends(get_db)):
         # Catalogue-only successor inherits every predecessor readiness probe.
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
+        if revisions == ["0128_allergy_scheduling"]:
+            from app.services.allergy_schedules import ready as scheduling_ready
+            from app.services.order_cancellation import ready as cancellation_ready
+            scheduling_ready(db)
+            cancellation_ready(db)
+            # Only reached when the independent coordinated schema target has
+            # been explicitly advanced. Preserve the full predecessor walk.
+            revisions = ["0126_it_bottle_labels"]
         if revisions == ["0126_it_bottle_labels"]:
             from app.services.immunotherapy_box_labels import bottle_labels_ready as labels_ready
             labels_ready(db)
