@@ -147,7 +147,8 @@
     "0125_document_staged_merge": "7e4592e05fc53da28267371331e6b60bc59c03460a9d29bc74647aa431c137b3",
     "0126_admin_inventory_pricing": "79d4568eb04f41c9e4b7bc5a19a24fae8efbb61126c762e1533221908f2f76b4",
     "0126_it_bottle_labels": "76f3349bf95ef0bd7055ee8aaba9bd264de49c0867d1fc040f64701d05b6adc2",
-    "0127_order_cancellation": "2c80baee63c28dd1643ba00bca436f0eaef49d15dd18e25760fbf967f3be20f8"
+    "0127_order_cancellation": "2c80baee63c28dd1643ba00bca436f0eaef49d15dd18e25760fbf967f3be20f8",
+    "0128_allergy_scheduling": "9fb19b54dad5bbbecec23d4f0febac604f2d3c76f42a7852276c64f818bccbbd"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",
