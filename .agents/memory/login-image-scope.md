@@ -1,16 +1,17 @@
 ---
 name: Login image scope
-description: Face-free role imagery applies to login panels only, not selection cards.
+description: Face-free role imagery is approved for matching login panels and selection cards.
 ---
 
 Use face-free object/environment photographs for Admin, MR and IMMUNO PORTAL
-login panels: orderly office workspace, field-work essentials and laboratory
-glassware or a clean clinical environment respectively. Leave portal-selection
-card photographs unchanged.
+login panels and matching portal-selection cards: orderly office workspace,
+field-work essentials and laboratory glassware respectively. Reuse the existing
+approved local assets; retain independent crops for each entry surface.
 
-**Why:** The user explicitly superseded earlier professional-portrait preferences
-on these login pages only; that change does not authorize other imagery changes.
+**Why:** The user explicitly extended the face-free login imagery to portal
+selection, superseding the earlier login-only restriction and portrait-retention
+expectation. This does not authorize unrelated imagery changes.
 
-**How to apply:** Keep login image choices independent from card images. Inspect
+**How to apply:** Keep login crops intact when adjusting portal-card crops. Inspect
 actual assets for people and faces, including reflections, posters and screens,
 and retain local optimized assets with source and usage-rights records.

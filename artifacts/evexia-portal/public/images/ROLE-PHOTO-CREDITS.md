@@ -1,9 +1,10 @@
 # Role entry photographs
 
-## Retained portal-selection card photographs
+## Historical portal-selection card photographs
 
-The three `*-role.jpg` files remain unchanged and are used only by portal-selection
-cards. These are illustrative stock photographs, not photographs of EVEXIA personnel,
+The three `*-role.jpg` files remain unchanged as historical assets, but are no
+longer selected for portal cards or login panels. Their provenance is retained
+below. These are illustrative stock photographs, not photographs of EVEXIA personnel,
 and do not indicate endorsement by the subjects or photographers. The MR image
 represents professional field-facing work; the source does not identify the
 subject as a medical representative. No nationality is inferred from appearance:
@@ -39,25 +40,25 @@ Downloaded from the source image URLs below as compressed sRGB JPEGs at quality
 - MR: <https://images.pexels.com/photos/16749987/pexels-photo-16749987.jpeg?auto=compress&cs=tinysrgb&w=1440&q=80>
 - Doctor: <https://images.pexels.com/photos/32428850/pexels-photo-32428850.jpeg?auto=compress&cs=tinysrgb&w=1080&q=80>
 
-Portal cards retain the existing `image` paths and `imagePosition` settings.
-Login panels now use independent `loginImage` and `loginImagePosition` settings.
-Empty alternative text is retained because the role titles and links already
-convey the functional meaning.
+Previously, portal cards used these `image` paths and portrait-specific
+`imagePosition` settings. The current shared face-free photographs and separate
+card/login crop settings are documented below.
 
 The replacement Admin photograph and its linked Free/Pexels License were reviewed
-on 2026-11-03. It is served locally at the same shared path; the Admin-only
-`35% 20%` object position favors the foreground professional holding documents
+on 2026-11-03. It was served locally at the same shared path; the former Admin-only
+`35% 20%` object position favored the foreground professional holding documents
 in narrower crops. No image-wide gradient or color wash was added, and existing
 presentation styles were left unchanged.
 
-## Face-free login-panel photographs
+## Face-free portal-card and login-panel photographs
 
-These replacements are for Admin, MR and Doctor (the current IMMUNO PORTAL)
-login panels only. They do not replace portal-selection card photographs.
+These approved local photographs are shared by the Admin, MR and Doctor
+(the current IMMUNO PORTAL) portal-selection cards and matching login panels.
+The explicit portal-card request supersedes the earlier login-only restriction.
 The objects and environments are illustrative, not claims about EVEXIA premises,
 equipment, staff belongings, clinical procedures or affiliation.
 
-### Login sources and credits
+### Shared sources and credits
 
 Source pages and their linked Free/Pexels License were reviewed on 2026-12-01.
 
@@ -67,7 +68,7 @@ Source pages and their linked Free/Pexels License were reviewed on 2026-12-01.
 | `mr-login-essentials.webp` | Lum3n — [Smartphone Displaying Black Screen on Notebook Beside Pen and Sunglasses](https://www.pexels.com/photo/smartphone-displaying-black-screen-on-notebook-beside-pen-and-sunglasses-293229/) | Field-work essentials: notebook, pen, phone and leather satchel; `48% 65%` favors the notebook and pen with darker fabric below. |
 | `immuno-login-glassware.webp` | olia danilevich — [Close Up Shot of Flasks](https://www.pexels.com/photo/close-up-shot-of-flasks-8544939/) | Laboratory glassware against a naturally dark background; `62% 35%` retains the front beaker and rear bottle in narrow panels. |
 
-### Login usage rights
+### Shared usage rights
 
 Each source page identifies its image as Free under the
 [Pexels License](https://www.pexels.com/license/). It permits free website/app use
@@ -76,7 +77,7 @@ provenance. The restrictions described above also apply to these replacements:
 no implied endorsement, unaltered resale, stock/wallpaper redistribution or
 trademark use. These images are decorative illustrations only.
 
-### Login preparation and source-only inspection
+### Shared preparation and source-only inspection
 
 Downloaded as compressed sRGB JPEGs at width 1600 and quality 85:
 
@@ -87,8 +88,25 @@ Downloaded as compressed sRGB JPEGs at width 1600 and quality 85:
 Locally encoded as metadata-stripped WebP at quality 80, retaining the full
 1600 × 1067 composition (approximately 41 KiB Admin, 124 KiB MR, 22 KiB IMMUNO).
 No tint, full-image gradient or color wash was added. Existing styles, themes,
-branding, copy and authentication remain unchanged. Base-path URL handling and
-decorative empty alternative text remain in the login component.
+branding, copy and authentication remain unchanged. Both entry components use
+application-base-path image URLs and decorative empty alternative text because
+the role titles and links already convey the functional meaning.
+
+### Portal-card crops
+
+Cards reuse the exact local WebP files above, without re-encoding or downloading
+new assets. Card `imagePosition` settings remain independent from the unchanged
+login `loginImagePosition` settings:
+
+| Portal card | Card object position | Composition intent |
+| --- | --- | --- |
+| Admin | `55% 40%` | Favor the central workstation and repeating office desks. |
+| MR | `48% 40%` | Favor the phone, notebook and pen rather than the lower satchel strap. |
+| IMMUNO PORTAL | `55% 60%` | Favor the central glassware and lower vessels in wider card crops. |
+
+These positions were selected from the local compositions and existing card
+dimensions in source, not from rendered cards. Card text, links, layout,
+branding and themes are unchanged; login images and crop settings are unchanged.
 
 The downloaded photographs and final local WebP files were visually inspected,
 including the office windows, phone screen, sunglasses, pen and glassware
