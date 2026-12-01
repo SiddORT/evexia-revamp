@@ -11,7 +11,7 @@ export default function SessionRecoveryCard({ title, message, children }) {
       <BrandMark />
       <p className="session-recovery-card__eyebrow">Workspace access</p>
       <h1 id={titleId} ref={heading} tabIndex={-1}>{title}</h1>
-      <p className="session-recovery-card__intro">{message}</p>
+      {message && <p className="session-recovery-card__intro">{message}</p>}
       {children}
     </section>
   );

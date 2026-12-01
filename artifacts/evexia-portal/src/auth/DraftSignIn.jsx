@@ -1,13 +1,18 @@
 import { useRef, useState } from 'react';
-import { loginAdmin } from './adminSession.js';
+import { useLocation } from 'wouter';
+import { loginAdmin, safeAdminReturn } from './adminSession.js';
 import SessionRecoveryCard from './SessionRecoveryCard.jsx';
 import { sessionEndedNotice } from './sessionPresentation.js';
 
 // Fresh password authentication only: never recover a revoked bearer through a
 // newer shared cookie. AdminBoundary binds retained children to their owner ID.
 export default function DraftSignIn({ session }) {
-  // Keep the original explanation while an explicit login clears session state.
-  const [notice] = useState(() => sessionEndedNotice(session));
+  const [path, navigate] = useLocation();
+  // Keep the original recovery kind while a denial's explicit login clears
+  // session state. Presentation text must not decide authorization handling.
+  const [{ notice, denied }] = useState(() => ({
+    notice: sessionEndedNotice(session), denied: session.notice === 'denied',
+  }));
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -21,6 +26,19 @@ export default function DraftSignIn({ session }) {
     try { await loginAdmin(identifier, password, false); }
     catch (cause) { setError(cause.message || 'Sign-in failed. Please try again.'); }
     finally { setPassword(''); setBusy(false); submitting.current = false; }
+  }
+  // Keep genuine permission denial's existing recovery flow separate. Ended
+  // sessions never accept credentials here or restore the retained workspace.
+  if (!denied) {
+    return <SessionRecoveryCard title="Session ended. Please log in again.">
+      <button className="session-recovery-action" type="button" onClick={() => {
+        // Deliberately use the router directly, not interceptNavigation: the
+        // retained editor is hidden/inert, including any discard prompt it owns.
+        // Only this explicit click leaves it; normal navigation guards elsewhere
+        // are unchanged. Login requires fresh credentials on the existing page.
+        navigate(`/admin/login?returnTo=${encodeURIComponent(safeAdminReturn(path))}`);
+      }}>Go to login</button>
+    </SessionRecoveryCard>;
   }
   return <SessionRecoveryCard title={notice.title} message={notice.message}>
     <form className="session-recovery-form" onSubmit={submit} aria-busy={busy} aria-describedby="retained-work-guidance">

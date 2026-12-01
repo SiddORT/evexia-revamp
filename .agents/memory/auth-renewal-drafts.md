@@ -7,13 +7,17 @@ Initial or denied authorization must never mount protected content. For an
 already-verified same-route workspace, hide and disable interaction during
 renewal or recoverable verification failure without unmounting its editor.
 For an already-mounted staff editor, a later permission denial or revoked session
-must also preserve the hidden, non-interactive draft. A fresh password sign-in
-may recover it for the same account after access is restored; never restore a
-known revoked bearer through a newer shared cookie. Drop the retained editor on
-identity change or explicit navigation away.
+must also preserve the hidden, non-interactive draft. Genuine permission denial
+retains its separate recovery flow. Ended Admin/staff sessions instead show only
+“Session ended. Please log in again.” and “Go to login”; the explicit action opens
+the existing Admin login page, bypassing inaccessible retained-editor prompts.
+Do not promise restoration after leaving. Never restore a known revoked bearer
+through a newer shared cookie. Drop the retained editor on identity change or
+explicit navigation away.
 
-**Why:** The user explicitly requires role/staff revocation not to lose mounted
-recoverable drafts. Local editor drafts live in React state. Conditional loading/error
+**Why:** The user requires retention until explicit navigation, but superseded
+inline reauthentication for ended sessions with a message and login action.
+Local editor drafts live in React state. Conditional loading/error
 screens that replace the protected subtree discard edits even when automatic
 renewal succeeds; dirty-navigation confirmations do not see that unmount.
 
