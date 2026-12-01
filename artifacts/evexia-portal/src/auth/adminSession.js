@@ -1749,7 +1749,7 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
     if (state.user?.identity_kind !== 'mr' && !hasCapability(state.user, 'immunotherapy', 'print')) {
       throw new SessionError('Print permission is required.', 403);
     }
-    if (operation === 'prepare' && !['mr', 'super_admin'].includes(state.user?.identity_kind)) {
+    if (operation === 'prepare' && kind !== 'box-labels' && !['mr', 'super_admin'].includes(state.user?.identity_kind)) {
       throw new SessionError('Historical prescription preparation retains its protected actor rules.', 403);
     }
   };

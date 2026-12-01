@@ -10,7 +10,7 @@ from app.core.config import get_settings
 from app.core.security import utcnow
 from app.db.file_models import FileRecord
 from app.db.immunotherapy_models import ImmunotherapyOrder, ImmunotherapyAttachment
-from app.db.immunotherapy_document_models import ImmDocumentScope, ImmDocumentObject
+from app.db.immunotherapy_document_models import ImmDocumentScope
 from app.services.storage import get_storage, immunotherapy_key
 from app.services.immunotherapy import ImmError
 from app.services.immunotherapy_document_scope import historical_document_order
@@ -136,24 +136,11 @@ def finalize(db, row, file_ids):
             raise ImmError("The source prescription is no longer verified.", 409, "imm_attachment")
         old_key = source.object_key
         extension = old_key.rsplit(".", 1)[-1]
-        target = immunotherapy_key(row.id, "prescriptions", file.id, extension)
+        from app.services.immunotherapy_document_namespace import saved_number, prescription_namespace_ready, verified_copy
+        prescription_namespace_ready(db)
+        target = immunotherapy_key(row.id, "prescriptions", file.id, extension, order_number=saved_number(db, row))
         try:
-            if not storage.exists(target):
-                with storage.get(old_key) as stream:
-                    storage.put(target, stream, file.content_type)
-            meta = storage.head(target)
-            if (meta.size, meta.checksum, meta.content_type) != (file.size, file.checksum, file.content_type):
-                raise ValueError("Prescription evidence mismatch")
-            # Local and S3 head both validate storage evidence; read actual bytes
-            # as well, because an S3 metadata checksum is not a content digest.
-            import hashlib
-            with storage.get(target) as stream:
-                digest, count = hashlib.sha256(), 0
-                while chunk := stream.read(65536):
-                    digest.update(chunk)
-                    count += len(chunk)
-                if (count, digest.hexdigest()) != (file.size, file.checksum):
-                    raise ValueError("Prescription bytes mismatch")
+            verified_copy(storage, old_key, target, file.size, file.checksum, file.content_type)
         except Exception:
             raise ImmError("Order prescription copy is not ready. Its reserved identity and original verified file are retained; retry the original save.",
                            503, "imm_prescription_copy") from None
@@ -161,6 +148,8 @@ def finalize(db, row, file_ids):
         if not file.imm_source_id:
             # Only creator staging is deleted. Historical sources never enter
             # this cleanup ledger, including IT-0003's independent copies.
+            from app.services.immunotherapy_document_compat import document_models
+            _, ImmDocumentObject = document_models(db)
             db.add(ImmDocumentObject(id=uuid.uuid4(), order_id=row.id, key=old_key,
                                     state="delete", retry_after=utcnow()))
 
@@ -188,7 +177,11 @@ def reserve_historical_copy(db, row, snapshot):
             identity = uuid.uuid4()
             copy = FileRecord(id=identity, patient_id=source.patient_id, category="documents",
                 imm_staging_id=identity, imm_order_id=row.id, imm_source_id=source.id, imm_finalized=False,
-                object_key=immunotherapy_key(row.id, "prescriptions", identity, source.object_key.rsplit(".", 1)[-1]),
+                # A reserved independent copy has no published object yet.
+                # Use creator-private UUID staging until finalize verifies its
+                # permanent saved-number target. Historical source stays put.
+                object_key=immunotherapy_key(identity, "prescriptions", identity,
+                                            source.object_key.rsplit(".", 1)[-1], staging=True),
                 display_name=source.display_name, content_type=source.content_type, size=source.size,
                 checksum=source.checksum, scanner_status=source.scanner_status, state=source.state,
                 uploader_id=source.uploader_id, version=1)
@@ -214,9 +207,18 @@ def clean_abandoned(db, storage):
         return
     # The file lock also serializes with reservation/finalization. Do not remove
     # an ambiguous final copy while a placed order references that file.
-    file.state = "pending_delete"
-    storage.delete(file.object_key)
+    keys = {file.object_key}
     if file.imm_order_id:
-        storage.delete(immunotherapy_key(file.imm_order_id, "prescriptions", file.id,
-                                        file.object_key.rsplit(".", 1)[-1]))
+        keys.add(immunotherapy_key(file.imm_order_id, "prescriptions", file.id,
+                                  file.object_key.rsplit(".", 1)[-1]))
+        order = db.get(ImmunotherapyOrder, file.imm_order_id)
+        if order:
+            from app.services.immunotherapy_document_namespace import saved_number
+            keys.add(immunotherapy_key(order.id, "prescriptions", file.id,
+                                      file.object_key.rsplit(".", 1)[-1],
+                                      order_number=saved_number(db, order)))
+    # Resolve/validate every namespace before any irreversible private I/O.
+    file.state = "pending_delete"
+    for key in keys:
+        storage.delete(key)
     file.state = "deleted"

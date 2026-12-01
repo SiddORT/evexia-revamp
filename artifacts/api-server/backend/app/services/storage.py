@@ -15,22 +15,39 @@ from typing import BinaryIO
 from app.core.config import Settings
 
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+_IMM_NUMBER = r"IT-[0-9]{1,45}"
 _KEY = re.compile(
     rf"^(patients|mrs|kits|lupin|invoice-settings)/({_UUID})/(profile|documents)/({_UUID})\.(jpg|jpeg|png|pdf|webp|enc)$"
 )
 _ORDER_KEY = re.compile(
-    rf"^(orders|staging)/immunotherapy/({_UUID})/(prescriptions|box-labels|bottle-labels|invoices)/({_UUID})\.(jpg|jpeg|png|pdf|webp)$"
+    rf"^(orders|staging)/immunotherapy/({_UUID}|{_IMM_NUMBER})/(prescriptions|box-labels|bottle-labels|invoices)/({_UUID})\.(jpg|jpeg|png|pdf|webp)$"
 )
 
 
-def immunotherapy_key(order_id, category, document_id, extension="pdf", *, staging=False):
+def immunotherapy_key(order_id, category, document_id, extension="pdf", *, staging=False, order_number=None):
     if category not in ("prescriptions", "box-labels", "bottle-labels", "invoices"):
         raise ValueError("Unsupported order document category")
     if extension not in ("jpg", "jpeg", "png", "pdf", "webp"):
         raise ValueError("Unsupported order document extension")
     if category != "prescriptions" and (staging or extension != "pdf"):
         raise ValueError("Generated documents must be order-owned PDFs")
-    return f"{'staging' if staging else 'orders'}/immunotherapy/{_canonical_uuid(order_id)}/{category}/{_canonical_uuid(document_id)}.{extension}"
+    identity = _canonical_uuid(order_id)
+    if order_number is not None:
+        if staging:
+            raise ValueError("Private staging must retain its UUID namespace")
+        if category not in ("prescriptions", "box-labels"):
+            raise ValueError("Readable folders are limited to prescriptions and box labels")
+        identity = immunotherapy_number_segment(order_number)
+    # Omitting order_number is reserved for legacy reads/cleanup. Permanent
+    # writers supply the authoritative saved number, never a formatted UUID.
+    return f"{'staging' if staging else 'orders'}/immunotherapy/{identity}/{category}/{_canonical_uuid(document_id)}.{extension}"
+
+
+def immunotherapy_number_segment(number):
+    """Reject unsafe/unsupported saved numbers; never trim, pad or rename."""
+    if not isinstance(number, str) or not re.fullmatch(_IMM_NUMBER, number):
+        raise ValueError("Saved Immunotherapy number is not a safe folder segment")
+    return number
 _CONTENT_TYPES = {
     "enc": "application/octet-stream",
     "jpg": "image/jpeg",
@@ -86,6 +103,10 @@ def object_key(
 def _validate_key(key: str) -> tuple[str, str]:
     order = _ORDER_KEY.fullmatch(key) if isinstance(key, str) else None
     if order:
+        if order.group(1) == "staging":
+            _canonical_uuid(order.group(2))
+        if order.group(2).startswith("IT-") and order.group(3) not in ("prescriptions", "box-labels"):
+            raise ValueError("Unsupported readable document namespace")
         if order.group(3) != "prescriptions" and (order.group(1) != "orders" or order.group(5) != "pdf"):
             raise ValueError("Invalid generated document namespace")
         return order.group(5), order.group(4)

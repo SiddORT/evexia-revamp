@@ -59,7 +59,16 @@ def claim(db, order_id=None, *, kind=None):
     token = uuid.uuid4()
     state.state, state.lease_token, state.lease_until = "leased", token, now + LEASE
     state.attempts += 1
-    key = immunotherapy_key(state.order_id, state.kind, state.revision)
+    order = db.get(ImmunotherapyOrder, state.order_id)
+    if not order or order.status == "Cancelled":
+        db.rollback()
+        return None
+    if state.kind == "box-labels":
+        from app.services.immunotherapy_document_namespace import saved_number
+        number = saved_number(db, order)
+    else:
+        number = None  # Independent bottle-label namespace is unchanged.
+    key = immunotherapy_key(state.order_id, state.kind, state.revision, order_number=number)
     db.add(ImmDocumentObject(id=token, order_id=state.order_id, kind=state.kind, key=key, state="writing",
                             retry_after=now + LEASE + timedelta(minutes=1)))
     result = state.order_id, state.kind, state.revision, token, key, data
@@ -89,7 +98,7 @@ def process_one(order_id=None, *, kind=None):
                 saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
                 state = synchronize(db, keys, row, saved, kind=kind)
             obj = db.get(ImmDocumentObject, token)
-            if (state and state.revision == revision and state.state == "leased"
+            if (row.status != "Cancelled" and state and state.revision == revision and state.state == "leased"
                     and state.lease_token == token and state.lease_until > utcnow()):
                 obj.state, obj.checksum, obj.size = "active", meta.checksum, meta.size
                 state.active_object = token

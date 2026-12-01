@@ -118,6 +118,11 @@ def approved(row, saved):
 
 
 def allowed_scope(db, row, kind="box-labels"):
+    if kind == "box-labels":
+        # Saved identity plus current prerequisites, not a display-number
+        # allowlist, determines box eligibility. Historical source copying
+        # remains a separate, protected, narrowly reviewed operation.
+        return True
     # Creating its prescription scope must not opt the requested order into
     # bottle labels on a later multi-document schema.
     if requested_box_order(row):
@@ -137,6 +142,37 @@ def historical_copies_ready(db, row, saved):
         FileRecord.imm_finalized.is_(True), FileRecord.state == "verified", FileRecord.scanner_status == "clean")))
     secured = {str(file.id) for file in copies} | {str(file.imm_source_id) for file in copies if file.imm_source_id}
     return all(attachment["id"] in secured for attachment in attachments)
+
+
+def box_prescription_error(db, row, saved, *, allow_reviewed_sources=False):
+    """Current saved attachment evidence, never a patient-library substitute."""
+    from app.db.file_models import FileRecord
+    from app.db.immunotherapy_models import ImmunotherapyAttachment
+    attachments = saved.get("attachments", [])
+    if not attachments:
+        return "This saved order has no verified prescription. Box labels cannot be generated."
+    for attachment in attachments:
+        try:
+            identity = uuid.UUID(attachment["id"])
+        except (ValueError, TypeError, KeyError, AttributeError):
+            return "A saved prescription identity is unreadable."
+        if not db.get(ImmunotherapyAttachment, (row.id, identity)):
+            return "A saved prescription is no longer attached to this order."
+        file = db.get(FileRecord, identity)
+        if historical_document_order(row):
+            copy = db.scalar(select(FileRecord).where(
+                FileRecord.imm_order_id == row.id, FileRecord.imm_source_id == identity))
+            if copy and copy.imm_finalized:
+                file = copy
+        if (not file or file.patient_id != row.patient_id or file.category != "documents"
+                or file.state != "verified" or file.scanner_status != "clean"
+                or not file.checksum or not file.size):
+            return "A saved prescription is unavailable or not clean and verified. Box labels require verified prescription evidence."
+        if not (file.imm_order_id == row.id and file.imm_finalized):
+            if not (allow_reviewed_sources and historical_document_order(row) and file.imm_order_id is None):
+                return ("Verified order-owned prescription copies are not ready. "
+                        "This order is not authorized to copy unrelated historical patient documents.")
+    return None
 
 
 def supersede(db, state):
@@ -204,6 +240,13 @@ def synchronize(db, keys, row, saved, *, retry=False, kind="box-labels", enqueue
         # The explicit preparation operation, never a status read, creates the
         # approved historical copies. No ready PDF can bypass that prerequisite.
         return None
+    if kind == "box-labels":
+        error = box_prescription_error(db, row, saved)
+        if error:
+            if state:
+                supersede(db, state)
+                state.state, state.error = "blocked", error[:200]
+            return state
     spec = definition(kind)
     data = spec.inputs(row, saved, company(db) if kind == "box-labels" else None)
     if not enqueue:
@@ -272,8 +315,8 @@ def status_view(state, kind="box-labels", *, can_recover=False):
                                     if explicit_only else ""))
         elif explicit_only:
             result["message"] = (f"{label} are queued, but background processing is not enabled on this box-only schema. "
-                                 + ("Choose Retry preparation to run one attempt for this order."
-                                    if can_recover else "Ask a protected administrator to prepare this approved historical order."))
+                                  + ("Choose Generate box labels to run one attempt for this order."
+                                     if can_recover else "Ask an authorized administrator to prepare this approved order."))
             result["preparationAction"] = "retry" if can_recover else None
         else:
             # A queued row is not evidence that any worker is currently running.
@@ -289,7 +332,7 @@ def recover_box_once(db, row, kind):
     No sweep, cleanup, schema activation or rendering inside a status GET.
     The normal claim contract retains live leases, backoff and attempt limits.
     """
-    if kind != "box-labels" or not historical_document_order(row):
+    if kind != "box-labels":
         return False
     state_model, _ = document_models(db)
     if state_model is not BoxLabelState:
@@ -299,6 +342,61 @@ def recover_box_once(db, row, kind):
     from app.services.immunotherapy_box_worker import process_one
     process_one(order_id, kind="box-labels")
     return True
+
+
+def box_status(db, actor, current, row, *, retry=False):
+    """Read eligibility without enqueueing; explicit POST alone prepares work."""
+    from app.services.directory_runtime import crypto_scope
+    from app.services.capability_policy import is_super_admin
+    from app.services.immunotherapy_document_namespace import saved_number, prescription_namespace_ready
+
+    historical = historical_document_order(row)
+    can_prepare = not historical or current.role == "mr" or is_super_admin(current)
+    if retry and historical:
+        authorize_labels(db, actor, historical=True)
+    result = {"state": "blocked", "message": "", "revision": None, "preparationAction": None}
+    with crypto_scope(db) as keys:
+        saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+        if row.status == "Cancelled":
+            state = synchronize(db, keys, row, saved, enqueue=False)
+            result = status_view(state)
+            result["preparationAction"] = None
+            if state is None:
+                result["message"] = "This cancelled order has no retained labels. New preparation is not available."
+        elif not approved(row, saved):
+            result["message"] = ("Qualifying saved approval is missing. Labels require an explicitly approved order; "
+                                 "label preparation does not approve or edit it.")
+        else:
+            error = box_prescription_error(db, row, saved, allow_reviewed_sources=historical)
+            error = error or preparation_error(inputs(row, saved, company(db)))
+            copies_missing = historical and not historical_copies_ready(db, row, saved)
+            try:
+                saved_number(db, row)
+                if copies_missing:
+                    prescription_namespace_ready(db)
+            except ImmError as exc:
+                error = error or exc.message
+            if error:
+                result["message"] = error
+            elif copies_missing:
+                result.update(state="unavailable", message=(
+                    "Saved approval is present. Choose Generate box labels to retain verified order-owned prescription copies and prepare the PDF."
+                    if can_prepare else "Ask a protected administrator to prepare this historical record."),
+                    preparationAction="prepare" if can_prepare else None)
+            else:
+                state = synchronize(db, keys, row, saved, retry="rebuild" if retry is True else bool(retry),
+                                    enqueue=bool(retry))
+                result = status_view(state, can_recover=can_prepare)
+                if state is None:
+                    result.update(message=("Saved approval and verified prescriptions are present. Choose Generate box labels."
+                                           if can_prepare else "Ask a protected administrator to prepare this historical record."),
+                                  preparationAction="prepare" if can_prepare else None)
+                elif not can_prepare:
+                    result["preparationAction"] = None
+    db.commit()
+    if retry and result["state"] == "pending" and recover_box_once(db, row, "box-labels"):
+        return status(db, actor, row.id)
+    return result
 
 
 def status(db, actor, order_id, *, retry=False, kind="box-labels"):
@@ -321,9 +419,8 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
         db.rollback()
         return {"state": "blocked", "message": "This document requires its separately activated schema. No schema change or order reapproval was performed.",
                 "revision": None, "preparationAction": None}
-    if retry and kind == "box-labels" and historical_document_order(row):
-        # Recovery of historical copies/jobs retains protected actor rules.
-        authorize_labels(db, actor, historical=True)
+    if kind == "box-labels":
+        return box_status(db, actor, current, row, retry=retry)
     with crypto_scope(db) as keys:
         saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
         historical = historical_document_order(row) and (not requested_box_order(row) or kind == "box-labels")
@@ -379,8 +476,28 @@ def authorize_labels(db, actor, *, historical=False):
 
 
 def prepare_it0003(db, actor, order_id, *, kind="box-labels"):
-    """Authenticated entry point; MR access remains restricted to its saved order."""
+    """Legacy API service name; current boxes use the same authorized lifecycle."""
     from app.services.immunotherapy import find
+    authorize_labels(db, actor)
+    row = find(db, order_id)
+    if kind == "box-labels":
+        from sqlalchemy.exc import SQLAlchemyError
+        try:
+            ready(db)
+        except (SQLAlchemyError, ImmError):
+            db.rollback()
+            return status(db, actor, order_id, kind=kind)
+        historical = historical_document_order(row)
+        if historical:
+            authorize_labels(db, actor, historical=True)
+        from app.services.directory_runtime import crypto_scope
+        with crypto_scope(db) as keys:
+            saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+            copies_ready = historical_copies_ready(db, row, saved)
+        if not historical or copies_ready:
+            # Already-owned verified files need no new historical copy or DDL.
+            # Keep protected authorization above for reviewed historical jobs.
+            return status(db, actor, order_id, retry="generate", kind=kind)
     def access():
         authorize_labels(db, actor, historical=True)
         return find(db, order_id)
@@ -413,6 +530,14 @@ def prepare_requested(db, access, *, actor=None, kind="box-labels"):
         error = spec.preparation_error(data)
         if error:
             raise ImmError(error, 409, "imm_label_inputs")
+        if kind == "box-labels":
+            error = box_prescription_error(db, row, saved, allow_reviewed_sources=True)
+            if error:
+                raise ImmError(error, 409, "imm_prescription_copy")
+            from app.services.immunotherapy_document_namespace import saved_number, prescription_namespace_ready
+            saved_number(db, row)
+            if not historical_copies_ready(db, row, saved):
+                prescription_namespace_ready(db)
         copy_ids = reserve_historical_copy(db, row, saved)
     db.commit()  # Durable copy intent before private storage I/O.
     row = access()

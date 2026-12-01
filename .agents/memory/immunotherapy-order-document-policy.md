@@ -18,8 +18,8 @@ and email on the box labels.
 are not the live authority.
 
 Consolidated private document folders are approved for new Immunotherapy orders
-and IT-0003 only, beneath one immutable order-UUID namespace with separate
-prescriptions, box-labels and reserved invoices categories. New prescriptions
+and the reviewed historical exceptions below, with separate prescriptions,
+box-labels and reserved invoices categories. New prescriptions
 must be order-owned, with creator-private pre-order staging, not permanent
 patient-owned/shared sources. Other historical objects remain untouched except
 the separately approved box-only request below.
@@ -32,6 +32,23 @@ MR/patient directory layout, not the private local-provider preference.
 **How to apply:** Preserve scanner/checksum/provenance, save/draft privacy and
 authorization. Never approve/edit an order just to generate its labels or
 expand this scope to other document families or existing orders.
+
+Permanent order-owned prescriptions and box PDFs now use the exact saved
+human-readable order number as their folder segment, superseding the original
+UUID-folder policy. UUID primary keys, routes, file/revision IDs and private
+unsaved staging remain unchanged. Existing order-owned files may transition
+through verified copies; patient-owned historical originals must not move.
+
+**Why:** The user explicitly requested readable permanent folders, with no
+padding normalization or fabricated rename.
+
+**How to apply:** Treat IT-0003 and the separately reviewed IT-000003 as distinct
+records. Reject unsafe segments and conflicting saved identity. Keep legacy
+reads and originals during transition; do not activate unrelated schemas just
+to permit readable keys. Current approved saved orders with verified order-owned
+prescriptions may explicitly generate box labels, not just new placements or a
+historical number allowlist. Historical copying remains separately protected,
+and this expansion does not authorize bottle-label eligibility changes.
 
 The separately requested saved IT-000003 may receive its box labels and
 independent verified prescription copies. This is independent authorization,
