@@ -11,12 +11,14 @@ transactional-email integration.
 **How to apply:** Keep recovery delivery compatible with the existing SMTP
 deployment; do not replace it with another provider without asking.
 
-Public self-service recovery is for eligible staff and existing MR accounts,
-never Super Admin. The shared Admin entry must retain staff recovery even
-though Super Admin also signs in there.
+Public self-service recovery is for eligible staff, existing MR accounts and
+existing Doctor accounts after invitation setup is complete, never Super Admin.
+The shared Admin entry must retain staff recovery even though Super Admin also
+signs in there. Doctor recovery must not bypass first-time invitation setup.
 
 **Why:** The user explicitly required technical-team-only Super Admin password
-recovery, including refusal of previously issued public links.
+recovery, including refusal of previously issued public links, and later approved
+Doctor recovery without replacing invitation onboarding.
 
 **How to apply:** Preserve that policy across issuance and consumption changes;
 do not treat an Admin portal selection or a staff display-role label as an

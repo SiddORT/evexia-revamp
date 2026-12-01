@@ -78,9 +78,10 @@ export default function DoctorPortal() {
       <p role="alert">{session.message || 'Doctor session could not be verified.'}</p>
       <button type="button" className="admin-button" onClick={() => verifySession(false, 'doctor')}>Retry session check</button>
     </section></main></Frame>;
-    return <Frame prefs={prefs}><Login go={navigate} message={session.message} />{logoutError && <section role="alert">
+    // Sign-in shares the MR entry layout, outside the workspace's palette/font shell.
+    return <><Login go={navigate} message={session.message} />{logoutError && <section role="alert">
       <p>{logoutError}</p><button type="button" disabled={busy} onClick={logout}>Retry log out</button>
-    </section>}</Frame>;
+    </section>}</>;
   }
   return <Frame prefs={prefs}>
     <main className="dr-access-main">

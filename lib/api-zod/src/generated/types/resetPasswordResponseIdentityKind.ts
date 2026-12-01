@@ -12,4 +12,5 @@ export type ResetPasswordResponseIdentityKind =
 export const ResetPasswordResponseIdentityKind = {
   admin: "admin",
   mr: "mr",
+  doctor: "doctor",
 } as const;

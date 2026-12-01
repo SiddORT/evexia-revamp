@@ -1,59 +1,55 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Link } from 'wouter';
-import BrandMark from '../components/BrandMark.jsx';
-import { loginDoctor } from '../auth/adminSession.js';
+import AuthLayout from '../components/auth/AuthLayout.jsx';
+import Field from '../components/auth/Field.jsx';
+import { getSession, loginDoctor } from '../auth/adminSession.js';
 import { roleConfig } from '../config/roles.js';
 
 export function Login({ go, message = '' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(false);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const submitting = useRef(false);
   async function submit(event) {
     event.preventDefault();
-    if (busy) return;
+    if (submitting.current) return;
     if (!email.trim() || !password) { setError('Enter your saved Doctor email and password.'); return; }
+    submitting.current = true;
     setBusy(true); setError('');
     try {
-      await loginDoctor(email.trim(), password);
-      go('/doctor/home');
+      await loginDoctor(email.trim(), password, remember);
+      if (getSession().status === 'authenticated' && getSession().user?.identity_kind === 'doctor') go('/doctor/home');
     } catch (cause) { setError(cause.message); }
-    finally { setPassword(''); setBusy(false); }
+    finally { setPassword(''); setBusy(false); submitting.current = false; }
   }
-  return <main className="dr-entry dr-entry--photo">
-    <div className="dr-entry__photo" aria-hidden="true">
-      <img
-        src={`${import.meta.env.BASE_URL}${roleConfig.doctor.loginImage.replace(/^\//, '')}`}
-        alt=""
-        style={{ objectPosition: roleConfig.doctor.loginImagePosition }}
-      />
-    </div>
-    <section className="dr-entry__panel">
-      <BrandMark /><h1>Doctor sign in</h1>
-      <p>Use the email saved in Doctor Master after accepting your administrator’s invitation.</p>
-      <form className="dr-form" onSubmit={submit} aria-busy={busy}>
-        <div className="dr-entry__field">
-          <label htmlFor="dr-email">Email</label>
-          <input id="dr-email" type="email" autoComplete="username" required maxLength={320}
-            value={email} onChange={(e) => setEmail(e.target.value)} disabled={busy} />
+  return <AuthLayout role={roleConfig.doctor}
+    intro="Use the email saved in Doctor Master after accepting your administrator’s invitation."
+    legal="Invitation-only Doctor access. There is no public registration or demo entry. For first-time setup, ask your administrator for an invitation. For an existing password, use Forgot password. Remember me keeps a bounded session cookie; otherwise it lasts for this browser session.">
+      <form className="auth-form auth-form--doctor" onSubmit={submit} aria-busy={busy} data-testid="form-login-doctor">
+        <Field id="dr-email" label="Email" type="email" autoComplete="username" required maxLength={320}
+          placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={busy} />
+        <Field id="dr-password" label="Password" type={show ? 'text' : 'password'} autoComplete="current-password" required maxLength={128}
+          placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy}>
+          <button className="password-toggle" type="button" disabled={busy} onClick={() => setShow(!show)}
+            aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>
+            {show ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+          </button>
+        </Field>
+        <div className="form-row">
+          <label className="remember">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} disabled={busy} data-testid="checkbox-remember" />
+            Remember me
+          </label>
+          <Link href="/forgot-password?portal=doctor" className="forgot-button" data-testid="button-forgot-password">Forgot password?</Link>
         </div>
-        <div className="dr-entry__field">
-          <label htmlFor="dr-password">Password</label>
-          <span className="dr-pass">
-            <input id="dr-password" type={show ? 'text' : 'password'} autoComplete="current-password" required maxLength={128}
-              value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
-            <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>
-              {show ? <EyeOff size={17} /> : <Eye size={17} />}
-            </button>
-          </span>
-        </div>
-        {(error || message) && <p role="alert">{error || message}</p>}
-        <button type="submit" className="admin-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        {(error || message) && <div className="form-message" role="alert">{error || message}</div>}
+        <button type="submit" className="submit-button" disabled={busy} data-testid="button-submit-login">
+          {busy ? <span className="submit-button__loading">Checking access</span> : 'Log in'}
+        </button>
       </form>
-      <p className="dr-fine">There is no public registration or demo entry. Need to set or replace your password? Ask your administrator for a new invitation.</p>
-      <Link href="/">Back to portal selection</Link>
-    </section>
-  </main>;
+  </AuthLayout>;
 }

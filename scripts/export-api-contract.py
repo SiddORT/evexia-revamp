@@ -154,6 +154,7 @@ def main() -> None:
     parser.add_argument("--base-contract", type=Path, help="Existing contract to retain for a scoped export.")
     # Source-only cancellation scope deliberately uses no build/check wrapper.
     parser._option_string_actions["--scope"].choices.append("order-cancellation")
+    parser._option_string_actions["--scope"].choices.append("doctor-recovery")
     args = parser.parse_args()
 
     contract = normalize_spec(app.openapi())
@@ -180,6 +181,8 @@ def main() -> None:
             return
         selected = {path: item for path, item in contract["paths"].items()
                      if (args.scope == "order-cancellation" and path.startswith("/v1/admin/order-cancellations/"))
+                     or (args.scope == "doctor-recovery" and path in (
+                         "/v1/auth/forgot-password", "/v1/auth/reset-password"))
                      or (args.scope == "role-corrections" and (path in (
                          "/v1/admin/reporting/documents/preview", "/v1/admin/gst-settings/reference") or any(
                          path == prefix or path.startswith(prefix + "/") for prefix in (
@@ -385,6 +388,10 @@ def main() -> None:
         if args.scope == "finished-inventory":
             collect(contract["components"]["schemas"]["ImmInput"]["properties"]["finishedSelections"])
         for name in needed:
+            if args.scope == "doctor-recovery":
+                if name == "RecoveryRequest":
+                    schema_updates[name] = contract["components"]["schemas"][name]
+                continue
             if args.scope == "doctor-invitations":
                 if name.startswith(("Email", "BrowserActivity")) or name in (
                         "CurrentUser", "LoginRequest", "ResetPasswordResponse") or name not in existing["components"]["schemas"]:

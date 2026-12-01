@@ -4,6 +4,16 @@
 
 /* Keep identifier, masked password and revealed password on the same baseline.
    Entry screens intentionally remain light regardless of workspace appearance. */
+.entry-theme .auth-form--doctor .field__input-wrap:has(.password-toggle) input {
+  padding-right: 54px;
+}
+.entry-theme .auth-form--doctor .forgot-button {
+  text-decoration: none;
+}
+.entry-theme .auth-form--doctor .forgot-button:hover,
+.entry-theme .auth-form--doctor .forgot-button:focus-visible {
+  text-decoration: underline;
+}
 .entry-theme .auth-form--admin .field input {
   font-family: var(--font-sans);
   font-size: 1rem;

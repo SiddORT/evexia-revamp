@@ -52364,7 +52364,7 @@ export const ForgotPasswordApiV1AuthForgotPasswordPostBody = zod.object({
     .min(forgotPasswordApiV1AuthForgotPasswordPostBodyIdentifierMin)
     .max(forgotPasswordApiV1AuthForgotPasswordPostBodyIdentifierMax),
   identity_kind: zod
-    .enum(["admin", "mr"])
+    .enum(["admin", "mr", "doctor"])
     .default(forgotPasswordApiV1AuthForgotPasswordPostBodyIdentityKindDefault),
 });
 
@@ -52471,7 +52471,7 @@ export const ResetPasswordApiV1AuthResetPasswordPostBody = zod.object({
 });
 
 export const ResetPasswordApiV1AuthResetPasswordPostResponse = zod.object({
-  identity_kind: zod.enum(["admin", "mr"]),
+  identity_kind: zod.enum(["admin", "mr", "doctor"]),
   message: zod.string(),
 });
 
@@ -52537,7 +52537,7 @@ export const SetInvitedPasswordApiV1AuthSetPasswordPostBody = zod.object({
 });
 
 export const SetInvitedPasswordApiV1AuthSetPasswordPostResponse = zod.object({
-  identity_kind: zod.enum(["admin", "mr"]),
+  identity_kind: zod.enum(["admin", "mr", "doctor"]),
   message: zod.string(),
 });
 

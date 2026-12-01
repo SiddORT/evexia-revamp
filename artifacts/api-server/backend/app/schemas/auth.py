@@ -32,7 +32,7 @@ class ChangePasswordRequest(StrictModel):
 
 class RecoveryRequest(StrictModel):
     identifier: str = Field(min_length=3, max_length=320)
-    identity_kind: Literal["admin", "mr"] = "admin"
+    identity_kind: Literal["admin", "mr", "doctor"] = "admin"
 
     @field_validator("identifier")
     @classmethod

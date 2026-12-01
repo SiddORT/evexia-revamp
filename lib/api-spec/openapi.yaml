@@ -27820,7 +27820,8 @@
             "default": "admin",
             "enum": [
               "admin",
-              "mr"
+              "mr",
+              "doctor"
             ],
             "title": "Identity Kind",
             "type": "string"

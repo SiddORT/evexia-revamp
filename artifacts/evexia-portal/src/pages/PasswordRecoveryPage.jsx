@@ -23,7 +23,7 @@ export default function PasswordRecoveryPage({ reset = false }) {
   const [token, setToken] = useState(() => reset ? recoveryToken(window.location.hash) : '');
   const generation = useRef(0);
   const [kind, setKind] = useState(() =>
-    (reset ? ['mr', 'doctor'] : ['mr']).includes(new URLSearchParams(window.location.search).get('portal'))
+    ['mr', 'doctor'].includes(new URLSearchParams(window.location.search).get('portal'))
       ? new URLSearchParams(window.location.search).get('portal') : 'admin');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -68,7 +68,7 @@ export default function PasswordRecoveryPage({ reset = false }) {
     if (busy || done) return;
     if (isSuperAdminRecovery) { setMessage(''); setFailed(false); return; }
     const error = reset ? validateReset(password, confirmation)
-      : !identifier.trim() ? (kind === 'admin' ? 'Enter your saved Email ID.' : 'Enter your email or User ID.') : '';
+      : !identifier.trim() ? (kind === 'doctor' ? 'Enter your saved Doctor email.' : kind === 'admin' ? 'Enter your saved Email ID.' : 'Enter your email or User ID.') : '';
     if (error) { setMessage(error); setFailed(true); return; }
     const epoch = generation.current;
     setMessage(''); setFailed(false); setBusy(true);
@@ -103,7 +103,8 @@ export default function PasswordRecoveryPage({ reset = false }) {
         <h1 id="recovery-title">{invitation ? 'Set your EVEXIA password' : reset ? 'Reset password' : 'Forgot password'}</h1>
         <p className="auth-form-wrap__intro">
           {reset ? 'Choose a new password. All existing sessions will be signed out.'
-            : 'Enter your current account email or User ID. Staff should use their issued User ID.'}
+            : kind === 'doctor' ? 'Enter your saved Doctor email. First-time password setup still requires your administrator’s invitation.'
+              : 'Enter your current account email or User ID. Staff should use their issued User ID.'}
         </p>
         {isSuperAdminRecovery && (
           <p className="admin-recovery-callout" style={{ marginTop: -8, marginBottom: 20 }} data-testid="text-super-admin-recovery">
@@ -116,7 +117,7 @@ export default function PasswordRecoveryPage({ reset = false }) {
             {invitation ? 'This invitation is missing or invalid. Ask your administrator for a new invitation.' : 'This recovery link is missing or invalid. Request a new link.'}
           </div>
         ) : !done && (
-          <form className={`auth-form${invitation ? ' auth-form--admin' : ''}`} onSubmit={submit} noValidate aria-busy={busy} data-testid="form-password-recovery">
+          <form className={`auth-form${invitation ? ' auth-form--admin' : ''}`} onSubmit={submit} noValidate={kind !== 'doctor'} aria-busy={busy} data-testid="form-password-recovery">
             {reset ? <>
               <input type="text" name="username" autoComplete="username" value="" readOnly hidden />
               <Field id="new-password" type={showNew ? 'text' : 'password'} label="New password" autoComplete="new-password"
@@ -134,7 +135,8 @@ export default function PasswordRecoveryPage({ reset = false }) {
                 </button>
               </Field>
               <p className="recovery-hint">Use 12 to 128 characters. Longer passphrases are fine.</p>
-            </> : <Field id="recovery-identifier" label={kind === 'admin' ? 'Email ID' : 'Email or User ID'} autoComplete="username"
+            </> : <Field id="recovery-identifier" label={kind === 'doctor' ? 'Doctor email' : kind === 'admin' ? 'Email ID' : 'Email or User ID'} autoComplete="username"
+              type={kind === 'doctor' ? 'email' : 'text'} required={kind === 'doctor'} maxLength={kind === 'doctor' ? 320 : undefined} disabled={kind === 'doctor' ? busy : undefined}
               value={identifier} onChange={event => setIdentifier(event.target.value)} />}
             <button className="submit-button" disabled={busy} type="submit">
               {busy ? 'Please wait…' : invitation ? 'Set password' : reset ? 'Reset password' : 'Send recovery link'}

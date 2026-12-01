@@ -10714,6 +10714,7 @@ export type RecoveryRequestIdentityKind =
 export const RecoveryRequestIdentityKind = {
   admin: "admin",
   mr: "mr",
+  doctor: "doctor",
 } as const;
 
 export interface RecoveryRequest {
@@ -10964,6 +10965,7 @@ export type ResetPasswordResponseIdentityKind =
 export const ResetPasswordResponseIdentityKind = {
   admin: "admin",
   mr: "mr",
+  doctor: "doctor",
 } as const;
 
 export interface ResetPasswordResponse {

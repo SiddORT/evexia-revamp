@@ -106,8 +106,10 @@ fictional clinical, ordering, payment, MR, reporting and feedback modules are
 unavailable, including by deep link. Their source remains separate and unmounted;
 their in-memory state is reset on actor changes/logout, never migrated into
 real records. No live patient/order/clinical/financial endpoint is authorized.
-There is no public Doctor registration, demo entry, public Doctor recovery,
-self-service session report or activity-report destination.
+There is no public Doctor registration, demo entry, self-service session report
+or activity-report destination. The later, source-only
+[Doctor sign-in and recovery change](doctor-login-experience.md) permits public
+recovery for existing Doctors only after invitation setup is complete.
 
 ## Identity and concurrency
 
@@ -185,7 +187,10 @@ prior-session revocation and metadata-only setup audit commit atomically.
 Concurrent/replayed/expired/obsolete links fail; accepting one invalidates other
 links with the old version. Acceptance never signs in automatically and never
 emails a password. Explicit resend alone does not revoke a still-valid link.
-Broad password recovery remains limited to its existing Admin/staff/MR scope.
+Doctor password recovery now also permits existing accounts after invitation
+setup is complete, without changing Admin/staff/MR recovery policy. See
+[Doctor sign-in and recovery](doctor-login-experience.md) for its separate scope
+and verification limitations.
 
 ## Sessions, activity and reporting
 

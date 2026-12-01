@@ -1,4 +1,4 @@
-export default function Field({ id, label, type = 'text', value, onChange, error, placeholder, children, autoComplete }) {
+export default function Field({ id, label, type = 'text', value, onChange, error, placeholder, children, autoComplete, required, maxLength, disabled }) {
   return (
     <div className={`field${error ? ' field--error' : ''}`}>
       <label htmlFor={id}>{label}</label>
@@ -11,6 +11,9 @@ export default function Field({ id, label, type = 'text', value, onChange, error
           onChange={onChange}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          required={required}
+          maxLength={maxLength}
+          disabled={disabled}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
           data-testid={`input-${id}`}

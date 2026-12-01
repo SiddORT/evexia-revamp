@@ -39,7 +39,7 @@ def invite(db, actor, settings, kind, record_id, version, confirmation=None):
         raise HTTPException(409, "Set up staff workspace access and choose a custom role first. Inviting does not grant access.")
     try:
         identity = auth._load_identity(db, user, lock=True, allow_password_setup=True)
-        if (not password_recovery._eligible(identity)
+        if (not password_recovery._eligible(identity, purpose="account_invitation")
                 or ((identity.staff is not None) != (kind == "staff"))
                 or ((identity.doctor is not None) != (kind == "doctor"))):
             raise auth.AuthError()

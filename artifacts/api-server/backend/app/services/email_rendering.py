@@ -159,9 +159,12 @@ def render_recovery(template, *, recipient_name, reset_url, expiry_minutes, port
     if template.event_key not in ("password_recovery", "account_invitation", "mr_invitation", "doctor_invitation"):
         raise ValueError("Recovery event mapping unavailable.")
     url = urlsplit(reset_url)
+    # Doctor recovery keeps its non-secret presentation context. The caller
+    # derives portal_name from the persisted identity, not public query input.
+    recovery_queries = ("portal=doctor",) if portal_name == "Doctor portal" else ("",)
     expected_queries = {"account_invitation": ("invitation=1&portal=admin",),
                         "doctor_invitation": ("invitation=1&portal=doctor",),
-                        "mr_invitation": ("invitation=1&portal=mr",)}.get(template.event_key, ("",))
+                        "mr_invitation": ("invitation=1&portal=mr",)}.get(template.event_key, recovery_queries)
     if (url.scheme != "https" or not url.hostname or url.username or url.password or url.query not in expected_queries
             or url.path.rstrip("/") != "/reset-password"
             or not re.fullmatch(r"token=[A-Za-z0-9_.-]+", url.fragment)

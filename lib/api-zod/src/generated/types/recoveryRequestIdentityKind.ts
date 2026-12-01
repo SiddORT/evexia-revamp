@@ -12,4 +12,5 @@ export type RecoveryRequestIdentityKind =
 export const RecoveryRequestIdentityKind = {
   admin: "admin",
   mr: "mr",
+  doctor: "doctor",
 } as const;

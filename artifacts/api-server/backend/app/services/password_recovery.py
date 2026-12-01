@@ -50,11 +50,15 @@ def _kind(identity):
     return "mr" if identity.mr is not None else "admin"
 
 
-def _eligible(identity):
+def _eligible(identity, purpose="password_recovery"):
     # Portal intent is not authority: Admin sign-in serves staff AND Super Admin.
     # Recheck persisted identity at consumption so pre-policy links also fail.
     return (not identity.user.is_protected_system_admin
             and identity.user.system_role != "super_admin"
+            # Doctor recovery replaces an established password, never first-time
+            # invitation setup. Apply at issuance AND locked token consumption.
+            and (identity.doctor is None or purpose == "account_invitation"
+                 or not identity.user.password_setup_required)
             and (identity.staff is not None or identity.mr is not None or identity.doctor is not None))
 
 
@@ -124,7 +128,10 @@ def send_identity(db, settings, identity, recipient, purpose, attempt_id):
     # Fragment is removed immediately by the public page; portal/purpose are
     # non-secret hints only. Signed claims are the authority.
     login_id = recipient if identity.staff is not None or identity.doctor is not None else user.username
-    suffix = "" if purpose == "password_recovery" else "?invitation=1&portal=" + identity_kind
+    if purpose == "password_recovery":
+        suffix = "?portal=doctor" if identity_kind == "doctor" else ""
+    else:
+        suffix = "?invitation=1&portal=" + identity_kind
     url = settings.password_recovery_url.rstrip("/") + suffix + "#token=" + token
     email_delivery.dispatch(db, settings, attempt_id, recipient, lambda template:
         render_recovery(template, recipient_name="there", reset_url=url,
@@ -153,7 +160,6 @@ def reset(db, settings, token, new_password, request_id, purpose="password_recov
                                  "jti", "iat", "nbf", "exp"]},
         )
         if (claims["purpose"] != purpose or claims["kind"] not in ("admin", "mr", "doctor")
-                or (claims["kind"] == "doctor" and purpose != "account_invitation")
                 or type(claims["ver"]) is not int or type(claims["iver"]) is not int
                 or not isinstance(claims["recipient"], str)
                 or not isinstance(claims["jti"], str) or len(claims["jti"]) != 43):
@@ -169,7 +175,7 @@ def reset(db, settings, token, new_password, request_id, purpose="password_recov
         raise auth.AuthError(INVALID)
     try:
         identity = auth._load_identity(db, user, lock=True, allow_password_setup=True)
-        if (not _eligible(identity) or _kind(identity) != claims["kind"]
+        if (not _eligible(identity, purpose) or _kind(identity) != claims["kind"]
                 or (identity.doctor is not None and claims.get("doctor") != str(identity.doctor.id))
                 or not hmac.compare_digest(claims["recipient"],
                                            _binding(settings, _recipient(identity, settings)))):

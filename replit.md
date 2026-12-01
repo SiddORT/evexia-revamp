@@ -154,7 +154,9 @@ reports retain Doctor history with an explicit Doctor filter.
 Doctor entry is real authentication, but the workspace is an identity-only shell.
 Old fictional clinical/financial/order modules are unmounted and unavailable,
 including deep links. Do not treat login enablement as approval for live Doctor
-business services, broader recovery or Doctor self-service reporting.
+business services or Doctor self-service reporting. A later source-only
+Doctor entry change shares the MR sign-in layout and permits recovery only
+after invitation setup is complete; see `docs/doctor-login-experience.md`.
 Forward `0118_doctor_invitations` and optional DDL-free
 `0119_doctor_staged_merge` are prepared, not applied. Source schema pins were
 coordinated; operational schema-review evidence was not refreshed.
