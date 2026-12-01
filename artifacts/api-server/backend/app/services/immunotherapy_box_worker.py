@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.core.security import utcnow
 from app.db.session import session_factory
 from app.db.immunotherapy_models import ImmunotherapyOrder
-from app.db.immunotherapy_document_models import ImmLabelState, ImmDocumentObject
+from app.services.immunotherapy_document_compat import document_models, BoxLabelState
 from app.services.directory_runtime import crypto_scope
 from app.services.storage import get_storage, immunotherapy_key
 from app.services.immunotherapy import unseal, seal
@@ -18,7 +18,12 @@ logger = logging.getLogger(__name__)
 LEASE = timedelta(minutes=10)
 
 
-def claim(db, order_id=None):
+def claim(db, order_id=None, *, kind=None):
+    ImmLabelState, ImmDocumentObject = document_models(db)
+    # Predecessor compatibility is for explicit box operations, not a sweep.
+    if ImmLabelState is BoxLabelState and (order_id is None or kind != "box-labels"):
+        db.rollback()
+        return None
     now = utcnow()
     query = select(ImmLabelState).where(or_(
         (ImmLabelState.state == "pending") & (ImmLabelState.next_attempt <= now),
@@ -26,6 +31,8 @@ def claim(db, order_id=None):
     ))
     if order_id:
         query = query.where(ImmLabelState.order_id == order_id)
+    if kind:
+        query = query.where(ImmLabelState.kind == kind)
     state = db.scalar(query.order_by(ImmLabelState.next_attempt, ImmLabelState.order_id)
                       .limit(1).with_for_update(skip_locked=True))
     if not state:
@@ -60,9 +67,9 @@ def claim(db, order_id=None):
     return result
 
 
-def process_one(order_id=None):
+def process_one(order_id=None, *, kind=None):
     with session_factory()() as db:
-        job = claim(db, order_id)
+        job = claim(db, order_id, kind=kind)
     if not job:
         return False
     order_id, kind, revision, token, key, data = job
@@ -76,6 +83,7 @@ def process_one(order_id=None):
             settings = get_settings().model_copy(update={"max_upload_bytes": MAX_PDF_BYTES})
             meta = get_storage(settings).put(key, stream, "application/pdf")
         with session_factory()() as db:
+            _, ImmDocumentObject = document_models(db)
             row = db.scalar(select(ImmunotherapyOrder).where(ImmunotherapyOrder.id == order_id).with_for_update())
             with crypto_scope(db) as keys:
                 saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
@@ -93,6 +101,7 @@ def process_one(order_id=None):
     except Exception as error:
         from app.services.immunotherapy_box_pdf import LabelRenderingError
         with session_factory()() as db:
+            ImmLabelState, ImmDocumentObject = document_models(db)
             state = db.scalar(select(ImmLabelState).where(
                 ImmLabelState.order_id == order_id, ImmLabelState.kind == kind).with_for_update())
             obj = db.get(ImmDocumentObject, token)
@@ -111,6 +120,9 @@ def process_one(order_id=None):
 
 def cleanup_one():
     with session_factory()() as db:
+        ImmLabelState, ImmDocumentObject = document_models(db)
+        if ImmLabelState is BoxLabelState:
+            return  # No predecessor-wide cleanup is activated by compatibility.
         obj = db.scalar(select(ImmDocumentObject).where(
             ImmDocumentObject.state.in_(("writing", "delete")), ImmDocumentObject.retry_after < utcnow(),
         ).order_by(ImmDocumentObject.retry_after).limit(1).with_for_update(skip_locked=True))

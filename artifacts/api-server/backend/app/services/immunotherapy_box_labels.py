@@ -4,7 +4,9 @@ import uuid
 from sqlalchemy import select, text
 from app.core.config import get_settings
 from app.core.security import utcnow
-from app.db.immunotherapy_document_models import ImmLabelState, ImmDocumentObject, ImmDocumentScope
+from app.db.immunotherapy_document_models import ImmDocumentScope
+from app.services.immunotherapy_document_compat import document_models, supports_kind
+from app.services.immunotherapy_document_scope import historical_document_order, requested_box_order
 from app.services.immunotherapy import ImmError, encode, seal, unseal
 
 RENDERER = "evexia-box-suborder-a4-v1"
@@ -115,12 +117,16 @@ def approved(row, saved):
     return bool(saved.get("approval")) and row.status in ("In process", "Shipped", "Delivered", "Returned")
 
 
-def allowed_scope(db, row):
+def allowed_scope(db, row, kind="box-labels"):
+    # Creating its prescription scope must not opt the requested order into
+    # bottle labels on a later multi-document schema.
+    if requested_box_order(row):
+        return kind == "box-labels"
     return row.number == "IT-0003" or db.get(ImmDocumentScope, row.id) is not None
 
 
 def historical_copies_ready(db, row, saved):
-    if row.number != "IT-0003":
+    if not historical_document_order(row):
         return True
     from app.db.file_models import FileRecord
     attachments = saved.get("attachments", [])
@@ -135,6 +141,7 @@ def historical_copies_ready(db, row, saved):
 
 def supersede(db, state):
     if state.active_object:
+        _, ImmDocumentObject = document_models(db)
         stored = db.get(ImmDocumentObject, state.active_object)
         if stored:
             stored.state, stored.retry_after = "delete", utcnow()
@@ -175,8 +182,9 @@ def synchronize_all(db, keys, row, saved):
 
 def synchronize(db, keys, row, saved, *, retry=False, kind="box-labels", enqueue=True):
     # Historic orders outside the explicit scope are not queued or relocated.
-    if not allowed_scope(db, row):
+    if not allowed_scope(db, row, kind) or not supports_kind(db, kind):
         return None
+    ImmLabelState, _ = document_models(db)
     lock(db)
     state = db.scalar(select(ImmLabelState).where(
         ImmLabelState.order_id == row.id, ImmLabelState.kind == kind).with_for_update())
@@ -192,7 +200,7 @@ def synchronize(db, keys, row, saved, *, retry=False, kind="box-labels", enqueue
     if not historical_copies_ready(db, row, saved):
         if state:
             supersede(db, state)
-            state.state, state.error = "blocked", "IT-0003's verified order-owned prescription copies are not ready."
+            state.state, state.error = "blocked", f"{row.number}'s verified order-owned prescription copies are not ready."
         # The explicit preparation operation, never a status read, creates the
         # approved historical copies. No ready PDF can bypass that prerequisite.
         return None
@@ -218,6 +226,7 @@ def synchronize(db, keys, row, saved, *, retry=False, kind="box-labels", enqueue
 def company_changed(db, details):
     """Called inside the Invoice Details commit; no order business data changes."""
     lock(db)
+    ImmLabelState, _ = document_models(db)
     from app.services.directory_runtime import crypto_scope
     with crypto_scope(db) as keys:
         for state in db.scalars(select(ImmLabelState).where(ImmLabelState.kind == "box-labels").order_by(ImmLabelState.order_id).with_for_update()):
@@ -280,12 +289,17 @@ def prepare_requested(db, access, *, actor=None, kind="box-labels"):
     from app.services.directory_runtime import crypto_scope
     from app.services.immunotherapy_prescriptions import reserve_historical_copy, finalize
     row = access()
+    # Product prerequisites, before committing any prescription-copy intent.
+    ready(db)
     with crypto_scope(db) as keys:
         saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
-        if row.number != "IT-0003":
-            raise ImmError("Only IT-0003 is approved for historical preparation.", 403, "imm_document_scope")
+        if not historical_document_order(row) or not allowed_scope(db, row, kind):
+            raise ImmError("This order is not approved for historical preparation of this document.",
+                           403, "imm_document_scope")
+        if not supports_kind(db, kind):
+            raise ImmError("This document requires its separately activated schema.", 409, "imm_document_schema")
         if not approved(row, saved):
-            raise ImmError(f"IT-0003 is {row.status}; explicit saved approval into In process is required. No approval or state change was made.",
+            raise ImmError(f"{row.number} is {row.status}; explicit saved approval into In process is required. No approval or state change was made.",
                            409, "imm_label_approval")
         spec = definition(kind)
         data = spec.inputs(row, saved, company(db) if kind == "box-labels" else None)
@@ -298,7 +312,7 @@ def prepare_requested(db, access, *, actor=None, kind="box-labels"):
     with crypto_scope(db) as keys:
         saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
         if not approved(row, saved):
-            raise ImmError("IT-0003 no longer has qualifying saved approval.", 409, "imm_label_approval")
+            raise ImmError(f"{row.number} no longer has qualifying saved approval.", 409, "imm_label_approval")
         finalize(db, row, copy_ids)
         state = synchronize(db, keys, row, saved, retry=True, kind=kind)
         result = status_view(state, kind)

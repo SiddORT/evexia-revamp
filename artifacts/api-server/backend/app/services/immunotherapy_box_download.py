@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app.core.config import get_settings
 from app.core.security import utcnow
 from app.db.models import AuditEvent
-from app.db.immunotherapy_document_models import ImmDocumentObject
+from app.services.immunotherapy_document_compat import document_models
 from app.services.directory_runtime import crypto_scope
 from app.services.immunotherapy import find, unseal, ImmError
 from app.services.immunotherapy_box_labels import synchronize, authorize_labels, MAX_PDF_BYTES
@@ -12,9 +12,28 @@ from app.services.storage import get_storage
 
 
 def current(db, actor, order_id, *, kind="box-labels"):
+    def access():
+        return authorize_labels(db, actor), find(db, order_id)
+    return _current(db, access, order_id, kind=kind)
+
+
+def current_requested(db, access):
+    """Host-operator retrieval; no session creation or public download grant."""
+    from app.services.immunotherapy_document_scope import requested_box_order
+    def checked_access():
+        row = access()
+        if not requested_box_order(row):
+            raise ImmError("Only the explicitly requested saved box-label order may be retrieved.",
+                           403, "imm_document_scope")
+        return None, row
+    _, row = checked_access()
+    return _current(db, checked_access, row.id, kind="box-labels")
+
+
+def _current(db, access, order_id, *, kind):
     def checked():
-        current_actor = authorize_labels(db, actor)
-        row = find(db, order_id)
+        current_actor, row = access()
+        _, ImmDocumentObject = document_models(db)
         with crypto_scope(db) as keys:
             state = synchronize(db, keys, row, unseal(keys, "orders", row.id, row.snapshot_ciphertext),
                                 kind=kind, enqueue=kind == "box-labels")
@@ -48,7 +67,9 @@ def current(db, actor, order_id, *, kind="box-labels"):
     if (revision, object_id) != (current_revision, current_object):
         db.commit()
         raise ImmError("Labels changed while opening. Open the current labels again.", 409, "imm_label_changed")
-    db.add(AuditEvent(actor_id=identity.user.id, session_id=identity.session_id,
+    db.add(AuditEvent(actor_id=identity.user.id if identity else None,
+        session_id=identity.session_id if identity else None,
+        reason=None if identity else "host_retrieval",
         action="immunotherapy_bottle_labels_opened" if kind == "bottle-labels" else "immunotherapy_box_labels_opened", resource_type="immunotherapy_order",
         resource_id=order_id, outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
     db.commit()

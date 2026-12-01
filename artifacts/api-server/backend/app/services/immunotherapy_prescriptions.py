@@ -13,6 +13,7 @@ from app.db.immunotherapy_models import ImmunotherapyOrder, ImmunotherapyAttachm
 from app.db.immunotherapy_document_models import ImmDocumentScope, ImmDocumentObject
 from app.services.storage import get_storage, immunotherapy_key
 from app.services.immunotherapy import ImmError
+from app.services.immunotherapy_document_scope import historical_document_order
 
 
 def authorize_file(db, actor, row, action):
@@ -65,7 +66,7 @@ def reserve_binding(db, actor, file_ids, patient_id, record_id=None):
     if existing and not record_id:
         raise ImmError("These prescriptions have already been placed. Recover the original save instead of placing another order.",
                        409, "imm_attachment")
-    if record_id and existing and not scope and existing.number != "IT-0003":
+    if record_id and existing and not scope and not historical_document_order(existing):
         raise ImmError("Order-folder consolidation for this historical order is not enabled; its existing prescriptions are unchanged.",
                        409, "imm_attachment")
     if not scope:
@@ -103,7 +104,7 @@ def upload_scope(db, actor, patient_id, context_file_id=None, order_id=None):
         if not order_id:
             raise ImmError("That prescription context has already been placed.", 409, "imm_attachment")
         existing = find(db, identity)
-        if existing.patient_id != patient_id or (not scope and existing.number != "IT-0003"):
+        if existing.patient_id != patient_id or (not scope and not historical_document_order(existing)):
             raise ImmError("This historical order is not enabled for order-folder consolidation.", 409, "imm_attachment")
     elif order_id:
         raise ImmError("Saved order not found.", 404, "imm_not_found")
@@ -165,8 +166,8 @@ def finalize(db, row, file_ids):
 
 
 def reserve_historical_copy(db, row, snapshot):
-    if row.number != "IT-0003":
-        raise ImmError("Only IT-0003 is approved for historical preparation.", 403, "imm_document_scope")
+    if not historical_document_order(row):
+        raise ImmError("This order is not approved for historical preparation.", 403, "imm_document_scope")
     if not db.get(ImmDocumentScope, row.id):
         db.add(ImmDocumentScope(id=row.id, creator_id=row.created_by, patient_id=row.patient_id, created_at=utcnow()))
         db.flush()
@@ -175,11 +176,11 @@ def reserve_historical_copy(db, row, snapshot):
         source = db.scalar(select(FileRecord).where(FileRecord.id == uuid.UUID(attachment["id"])).with_for_update())
         if (not source or source.patient_id != row.patient_id or source.category != "documents" or source.state != "verified"
                 or source.scanner_status != "clean" or not source.checksum or not source.size):
-            raise ImmError("IT-0003 has an unavailable or unverified saved prescription; no order copy can be prepared.",
+            raise ImmError(f"{row.number} has an unavailable or unverified saved prescription; no order copy can be prepared.",
                            409, "imm_prescription_copy")
         if source.imm_order_id is not None:
             if source.imm_order_id != row.id or not source.imm_finalized:
-                raise ImmError("A saved prescription is not finalized for IT-0003.", 409, "imm_prescription_copy")
+                raise ImmError(f"A saved prescription is not finalized for {row.number}.", 409, "imm_prescription_copy")
             ids.append(source.id)
             continue
         copy = db.scalar(select(FileRecord).where(FileRecord.imm_order_id == row.id, FileRecord.imm_source_id == source.id))
@@ -194,7 +195,7 @@ def reserve_historical_copy(db, row, snapshot):
             db.add(copy)
         ids.append(copy.id)
     if not ids:
-        raise ImmError("IT-0003 has no saved verified prescription to copy.", 409, "imm_prescription_copy")
+        raise ImmError(f"{row.number} has no saved verified prescription to copy.", 409, "imm_prescription_copy")
     db.flush()
     return ids
 

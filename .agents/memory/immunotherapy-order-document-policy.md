@@ -21,7 +21,8 @@ Consolidated private document folders are approved for new Immunotherapy orders
 and IT-0003 only, beneath one immutable order-UUID namespace with separate
 prescriptions, box-labels and reserved invoices categories. New prescriptions
 must be order-owned, with creator-private pre-order staging, not permanent
-patient-owned/shared sources. Other historical objects remain untouched.
+patient-owned/shared sources. Other historical objects remain untouched except
+the separately approved box-only request below.
 IT-0003 receives independent verified copies retaining its historical sources.
 
 **Why:** The user rejected the patient/shared-file recommendation and limited
@@ -31,3 +32,15 @@ MR/patient directory layout, not the private local-provider preference.
 **How to apply:** Preserve scanner/checksum/provenance, save/draft privacy and
 authorization. Never approve/edit an order just to generate its labels or
 expand this scope to other document families or existing orders.
+
+The separately requested saved IT-000003 may receive its box labels and
+independent verified prescription copies. This is independent authorization,
+not evidence that it was renamed from IT-0003. Bottle labels and other historical
+orders are not included.
+
+**Why:** The user explicitly requested the screenshot's IT-000003 and approved
+an isolated box-only prerequisite, not unrelated staged feature activation.
+
+**How to apply:** Bind this exception to the reviewed saved identity, not
+arbitrary padding/suffix normalization. Prefer compatible existing box storage
+over advancing through unrelated staged migrations merely to generate a label.
