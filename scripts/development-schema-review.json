@@ -1,7 +1,7 @@
 {
   "version": 1,
   "target": "0124_it_order_documents",
-  "policy_sha256": "25f77720cd4aa14424b747aecc3b738a3851e79378c98b4ba59315e93965acd0",
+  "policy_sha256": "6ac0eaf0021471ef06656de4c956430f7693a35929f692a3686d11e10dba08f3",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -146,7 +146,8 @@
     "0125_admin_workflow_grants": "b269af5af7584c4991c03b366570e6f1fef2f95017337496286efcc04eb7b0f8",
     "0125_document_staged_merge": "7e4592e05fc53da28267371331e6b60bc59c03460a9d29bc74647aa431c137b3",
     "0126_admin_inventory_pricing": "79d4568eb04f41c9e4b7bc5a19a24fae8efbb61126c762e1533221908f2f76b4",
-    "0126_it_bottle_labels": "76f3349bf95ef0bd7055ee8aaba9bd264de49c0867d1fc040f64701d05b6adc2"
+    "0126_it_bottle_labels": "76f3349bf95ef0bd7055ee8aaba9bd264de49c0867d1fc040f64701d05b6adc2",
+    "0127_order_cancellation": "2c80baee63c28dd1643ba00bca436f0eaef49d15dd18e25760fbf967f3be20f8"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",
