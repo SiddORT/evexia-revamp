@@ -247,7 +247,7 @@ a { color: inherit; }
 .auth-page {
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(320px, 0.97fr) minmax(420px, 1.03fr);
+  grid-template-columns: minmax(0, 0.97fr) minmax(0, 1.03fr);
   background: var(--surface);
 }
 
@@ -259,6 +259,9 @@ a { color: inherit; }
 }
 
 .auth-visual img {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -303,6 +306,7 @@ a { color: inherit; }
 .auth-visual__note::before { content: ''; width: 7px; height: 7px; background: #f49a78; border-radius: 50%; }
 
 .auth-panel {
+  min-width: 0;
   min-height: 100dvh;
   display: flex;
   align-items: center;
@@ -352,17 +356,30 @@ a { color: inherit; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 1150px) {
-  .auth-page { display: block; }
-  .auth-visual { min-height: 0; height: clamp(390px, 40dvh, 440px); max-height: none; }
-  .auth-visual img { object-position: center 15%; }
+  .auth-panel { padding: 24px clamp(24px, 4vw, 46px); }
+}
+
+@media (max-height: 800px) {
+  .auth-panel { padding-block: 24px; }
+  .auth-form-wrap .brand-mark { margin-bottom: 18px; }
+  .auth-form-wrap__intro { margin-bottom: 22px; }
+  .auth-form { gap: 16px; }
+  .auth-back { margin-top: 20px; }
+  .auth-legal { margin-top: 22px; }
+}
+
+@media (max-width: 767px) {
+  .auth-page { grid-template-columns: minmax(0, 1fr); }
+  .auth-visual { min-height: 0; height: clamp(144px, 22dvh, 180px); }
   .auth-visual__overlay { padding: 23px 25px 26px; }
   .auth-visual__content { padding-bottom: 0; }
-  .auth-visual__content h2 { font-size: clamp(2.3rem, 11vw, 4rem); margin: 13px 0 8px; }
-  .auth-visual__content p { font-size: 0.82rem; max-width: 280px; }
-  .auth-visual__note { font-size: 0.65rem; }
-  .auth-panel { min-height: auto; padding: 43px 25px 48px; }
+  .auth-visual__content h2 { font-size: clamp(1.8rem, 6vw, 2.5rem); margin: 10px 0 0; }
+  .auth-visual__content p,
+  .auth-visual__note { display: none; }
+  .auth-panel { min-height: auto; padding: 24px; }
   .auth-form-wrap .brand-mark { margin-bottom: 20px; }
-  .auth-legal { margin-top: 34px; }
+  .auth-form-wrap__intro { margin-bottom: 22px; }
+  .auth-legal { margin-top: 22px; }
 }
 
 @media (max-width: 800px) {
@@ -381,7 +398,6 @@ a { color: inherit; }
 @media (max-width: 460px) {
   .topbar .brand-mark { width: 146px; }
   .auth-form-wrap .brand-mark { width: 156px; }
-  .auth-visual { min-height: 220px; height: 220px; max-height: none; }
   .auth-visual__content p,
   .auth-visual__note { display: none; }
   .portal-hero h1 { font-size: 3.15rem; }
