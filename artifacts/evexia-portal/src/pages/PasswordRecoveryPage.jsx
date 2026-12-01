@@ -3,6 +3,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { Link } from 'wouter';
 import BrandMark from '../components/BrandMark.jsx';
 import Field from '../components/auth/Field.jsx';
+import { roleConfig } from '../config/roles.js';
 import { useAdminPreferences } from '../components/admin/adminPreferences.js';
 import { forgetSessionAfterPasswordReset } from '../auth/adminSession.js';
 import { recoveryToken, requestRecovery, resetPassword, setInvitedPassword, validateReset } from '../services/passwordRecovery.js';
@@ -89,11 +90,13 @@ export default function PasswordRecoveryPage({ reset = false }) {
   }
 
   const invalidLink = reset && !token;
+  const role = roleConfig[['mr', 'doctor'].includes(kind) ? kind : 'admin'];
 
   return (
     <main className="auth-page app-shell entry-theme recovery-page" data-admin-theme={theme}>
       <img className="recovery-background"
-        src={`${import.meta.env.BASE_URL}images/${['mr', 'doctor'].includes(kind) ? kind : 'admin'}-role.jpg`}
+        src={`${import.meta.env.BASE_URL}${role.loginImage.replace(/^\//, '')}`}
+        style={{ objectPosition: role.loginImagePosition }}
         alt="" aria-hidden="true" />
       <section className="recovery-card" aria-labelledby="recovery-title">
         <BrandMark />

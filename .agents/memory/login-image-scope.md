@@ -31,3 +31,13 @@ reflections, posters and screens; artificial face blurring is not a substitute.
 Keep imagery naturally lit and professional, with no readable patient information,
 personal names or third-party hospital branding. Retain optimized local assets
 with source and usage-rights records.
+
+The matching approved role photographs also apply to forgot-password,
+reset-password and invitation set-password screens, including their success,
+error and invalid-link presentations.
+
+**Why:** The user explicitly requested consistent recovery imagery, without
+expanding recovery eligibility or changing authentication or layout.
+
+**How to apply:** Reuse the shared role photograph configuration; keep the
+existing role fallback, decorative accessibility and base-path handling.
