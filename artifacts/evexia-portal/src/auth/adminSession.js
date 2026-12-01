@@ -34,6 +34,60 @@ function publish(next) {
 export const getSession = () => state;
 export const subscribeSession = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
 
+// GET-only Doctor-self transport. No directory permissions or actor selectors.
+export async function doctorPatientsRequest({ limit = 25, offset = 0, signal } = {}) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100
+      || !Number.isInteger(offset) || offset < 0 || offset > 1000000) {
+    throw new SessionError('Invalid Patients page.');
+  }
+  const epoch = generation;
+  const owner = state.user?.id;
+  const doctor = state.user?.doctor_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || !doctor || state.user?.id !== owner
+        || state.user?.doctor_id !== doctor || state.user?.identity_kind !== 'doctor'
+        || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  check();
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/doctor/patients?${new URLSearchParams({ limit, offset })}`, {
+      credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+    });
+    data = await response.json();
+  } catch (error) {
+    if (pending) await pending;
+    check();
+    throw new SessionError('Patients could not be loaded. Check your connection and retry.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'doctor');
+    check();
+    throw new SessionError(response.status === 401 ? 'Session checked. Retry loading Patients.'
+      : response.status === 403 ? 'Patients requires your active saved Doctor identity.'
+      : 'Patients could not be loaded. Please retry.', response.status);
+  }
+  if (!data || !Array.isArray(data.items) || data.limit !== limit || data.offset !== offset
+      || !Number.isSafeInteger(data.total) || data.total < 0 || data.items.length > limit
+      || data.items.length > Math.max(0, data.total - offset)
+      || new Set(data.items.map((item) => item?.id)).size !== data.items.length
+      || data.items.some((item) => typeof item?.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(item.id)
+        || typeof item.code !== 'string' || !item.code || typeof item.name !== 'string' || !item.name
+        || !['male', 'female', 'other', 'prefer not to say'].includes(item.gender)
+        || !['active', 'inactive'].includes(item.status))) {
+    throw new SessionError('Patients returned an invalid response. Please retry.');
+  }
+  return data;
+}
+
 // Read-only MR reporting. Direct reports are server-derived aggregates only;
 // these exact paths never accept a workspace selector or write method.
 export async function mrSalesRequest(path = '', { params = {}, signal } = {}) {

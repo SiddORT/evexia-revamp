@@ -36,13 +36,14 @@ def current_identity(
         raise HTTPException(status_code=401, detail="Authentication required", headers={"WWW-Authenticate": "Bearer"})
     try:
         identity = identity_from_token(db, credentials.credentials, settings)
-        # Doctor login introduces no business API access, even where a legacy
-        # handler used only current_identity rather than a permission dependency.
+        # Keep the Doctor catalogue exact: the self-scoped read is the only
+        # business API, including where legacy handlers use current_identity.
         if identity.role == "doctor" and (request.method, request.url.path) not in {
             ("GET", "/api/v1/auth/me"), ("GET", "/api/v1/auth/session"),
             ("POST", "/api/v1/admin/reporting/activity"),
+            ("GET", "/api/v1/doctor/patients"),
         }:
-            raise HTTPException(403, "Doctor access is limited to the authenticated portal shell.")
+            raise HTTPException(403, "Doctor access is limited to the authenticated Doctor workspace.")
         return identity
     except AuthError as exc:
         headers = {"WWW-Authenticate": "Bearer", "Cache-Control": "no-store"}

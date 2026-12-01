@@ -1,3 +1,22 @@
+# Doctor workspace and assigned Patients — source only
+
+The live authenticated Doctor workspace follows the MR presentation and responsive
+navigation, with Dashboard and Patients only. Dashboard intentionally has no
+widgets. The profile menu shows the saved Doctor identity and Logout; the existing
+session verification, confirmation and unconfirmed-logout recovery remain.
+Legacy fictional Doctor modules are not mounted.
+
+`GET /api/v1/doctor/patients` is a separate Doctor-only read contract. Scope comes
+from the freshly verified Doctor account, never request-supplied assignment
+selectors. Both paging and counts exclude deleted, unassigned and other Doctors'
+Patients. Only code, name, gender, status and record ID are returned, including
+honest active/inactive status. Admin/MR directory permissions are unchanged.
+
+Source/diff inspection and narrowly scoped offline contract/client generation
+only. No tests, builds, typechecks, regression/release checks, completion-validation
+commands, runtime/API/browser probes, previews, workflow/service actions,
+migrations, activation or deployment were run. Runtime behavior remains unverified.
+
 # Disposal loading compatibility — source only
 
 Disposal's finished-bottle projection explicitly loads only its original stored

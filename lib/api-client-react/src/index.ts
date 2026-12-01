@@ -21,6 +21,8 @@ export * as adminDashboardApi from "./admin-dashboard-generated/dashboard";
 export * as adminDashboardTypes from "./admin-dashboard-generated/dashboard.schemas";
 export * as orderConsumptionApi from "./order-consumption-generated/consumption";
 export * as orderConsumptionTypes from "./order-consumption-generated/consumption.schemas";
+export * as doctorPatientsApi from "./doctor-patients-generated/patients";
+export type { DoctorPatient, DoctorPatientPage, ListDoctorAssignedPatientsParams } from "./doctor-patients-generated/types";
 export type { AuthTokenGetter } from "./custom-fetch";
 export * as extractBulkApi from "./extract-bulk-generated/bulk";
 export * as mrEmailApi from "./mr-email-generated/email";

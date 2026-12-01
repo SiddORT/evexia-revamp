@@ -155,6 +155,7 @@ def main() -> None:
     # Source-only cancellation scope deliberately uses no build/check wrapper.
     parser._option_string_actions["--scope"].choices.append("order-cancellation")
     parser._option_string_actions["--scope"].choices.append("doctor-recovery")
+    parser._option_string_actions["--scope"].choices.append("doctor-patients")
     args = parser.parse_args()
 
     contract = normalize_spec(app.openapi())
@@ -181,6 +182,7 @@ def main() -> None:
             return
         selected = {path: item for path, item in contract["paths"].items()
                      if (args.scope == "order-cancellation" and path.startswith("/v1/admin/order-cancellations/"))
+                     or (args.scope == "doctor-patients" and path == "/v1/doctor/patients")
                      or (args.scope == "doctor-recovery" and path in (
                          "/v1/auth/forgot-password", "/v1/auth/reset-password"))
                      or (args.scope == "role-corrections" and (path in (

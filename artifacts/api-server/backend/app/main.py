@@ -47,6 +47,7 @@ from app.services.mrs import MRError
 from app.services.directory_inventory import DirectoryCryptoError
 from app.api.v1.doctors import router as doctors_router
 from app.api.v1.patients import router as patients_router
+from app.api.v1.doctor_patients import router as doctor_patients_router
 from app.api.v1.product_categories import router as product_categories_router
 from app.services.product_categories import ProductCategoryError
 from app.api.v1.roles import router as roles_router
@@ -447,6 +448,7 @@ def create_app() -> FastAPI:
     app.include_router(mrs_router, prefix="/api/v1")
     app.include_router(doctors_router, prefix="/api/v1")
     app.include_router(patients_router, prefix="/api/v1")
+    app.include_router(doctor_patients_router, prefix="/api/v1")
     app.include_router(product_categories_router, prefix="/api/v1")
     app.include_router(opening_balances_router, prefix="/api/v1")
     app.include_router(allergens_router, prefix="/api/v1")

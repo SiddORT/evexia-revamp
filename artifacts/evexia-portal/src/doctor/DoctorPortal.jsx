@@ -1,44 +1,60 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, Link } from 'wouter';
-import { ChevronDown } from 'lucide-react';
+import { LayoutDashboard, LogOut, User, Users } from 'lucide-react';
 import BrandMark from '../components/BrandMark.jsx';
 import { getSession, subscribeSession, verifySession, logoutAdmin, sessionEpoch } from '../auth/adminSession.js';
 import { flushActivityBeforeExit, recordPageVisit } from '../activity/activityTracker.js';
-import { resetDemo } from './doctorStore.js';
 import { useAdminPreferences } from '../components/admin/adminPreferences.js';
 import { usePlatformConfirm } from '../components/PlatformConfirmation.jsx';
 import { Login } from './Entry.jsx';
+import Patients from './Patients.jsx';
 import '../admin.css';
+import '../mr/mrWorkspace.css';
 import './doctor.css';
+import './doctorWorkspace.css';
+
+const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patients', '/doctor/patients', Users]];
+const KNOWN = new Set(['/doctor/home', '/doctor/patients']);
 
 function Frame({ prefs, children }) {
-  return <div className="admin-shell dr-root dr-access-shell" data-admin-theme={prefs.theme}
-    data-admin-appearance={prefs.appearance}>{children}</div>;
+  return <div className="admin-shell mrw drw" data-admin-theme={prefs.theme} data-admin-appearance={prefs.appearance}>{children}</div>;
 }
 
-function Profile({ user, onLogout, busy }) {
+function Profile({ user, onLogout, busy, error }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const btn = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
-    const outside = (event) => { if (!ref.current?.contains(event.target)) setOpen(false); };
-    const escape = (event) => {
-      if (event.key === 'Escape') { setOpen(false); ref.current?.querySelector('button')?.focus(); }
-    };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
+    ref.current?.querySelector('[role="menuitem"]')?.focus();
+    const outside = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const key = (e) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus(); } };
+    document.addEventListener('pointerdown', outside); document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', key); };
   }, [open]);
-  return <div className="admin-profile dr-profile" ref={ref}>
-    <button type="button" className="admin-profile__trigger" aria-label="Doctor profile" aria-expanded={open}
-      aria-haspopup="true" onClick={() => setOpen(!open)}>
-      <span className="admin-profile__name">{user.display_name}</span><ChevronDown size={14} aria-hidden="true" />
+  function keys(e) {
+    const items = [...ref.current.querySelectorAll('[role="menuitem"]:not(:disabled)')];
+    if (!items.length) return;
+    const i = items.indexOf(document.activeElement);
+    const to = { ArrowDown: (i + 1) % items.length, ArrowUp: (i - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); items[to].focus();
+  }
+  return <div className="mrw-profile" ref={ref} onBlur={(e) => {
+    if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+  }}>
+    <button type="button" ref={btn} className="mrw-avatar" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? 'drw-profile-menu' : undefined}
+      aria-label={`Profile menu for ${user.display_name}. Doctor number: ${user.doctor_number}.`}
+      onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); } }}
+      onClick={() => setOpen(!open)} data-testid="button-profile-menu">
+      <User size={20} aria-hidden="true" /><span className="mrw-profile__identity"><strong>{user.display_name}</strong><span>{user.doctor_number}</span></span>
     </button>
-    {open && <div className="admin-dropdown__menu admin-profile__menu dr-menu">
-      <div className="admin-profile__identity"><strong>{user.display_name}</strong><span>{user.doctor_number}</span><span>{user.email}</span></div>
-      <button type="button" className="admin-dropdown__item admin-dropdown__item--danger"
-        disabled={busy} onClick={onLogout}>{busy ? 'Logging out…' : 'Log out'}</button>
+    {open && <div id="drw-profile-menu" className="mrw-menu" role="menu" aria-label="Profile" onKeyDown={keys}>
+      <div className="mrw-menu__id" data-testid="text-doctor-account"><strong>{user.display_name}</strong><span>{user.doctor_number}</span><br /><span>{user.email}</span></div>
+      <button type="button" role="menuitem" disabled={busy} onClick={() => { setOpen(false); btn.current?.focus(); onLogout(); }} data-testid="button-doctor-signout">
+        <LogOut size={16} aria-hidden="true" /> {busy ? 'Logging out…' : 'Logout'}</button>
     </div>}
+    {error && !open && <p className="drw-menu-error" role="alert">{error}</p>}
   </div>;
 }
 
@@ -50,52 +66,59 @@ export default function DoctorPortal() {
   const [logoutError, setLogoutError] = useState('');
   const confirm = usePlatformConfirm();
   const epoch = sessionEpoch();
+  const mainRef = useRef(null);
+  const first = useRef(true);
   const authorized = session.status === 'authenticated' && session.user?.identity_kind === 'doctor';
+  const clean = path.replace(/\/+$/, '') || '/doctor';
   useEffect(() => { void verifySession(false, 'doctor'); }, [path]);
-  // Old fictional clinical/financial modules are deliberately not mounted.
-  // Reset their in-memory state at every actor boundary, never migrate it.
-  useEffect(() => { resetDemo(); setLogoutError(''); }, [session.user?.id, epoch]);
+  useEffect(() => { setLogoutError(''); }, [session.user?.id, epoch]);
   useEffect(() => {
     if (authorized) {
-      if (path === '/doctor' || path === '/doctor/') navigate('/doctor/home', { replace: true });
+      // Root and any unknown/legacy Doctor URL resolve to the Dashboard; no sample pages exist.
+      if (!KNOWN.has(clean)) { navigate('/doctor/home', { replace: true }); return; }
       recordPageVisit(path);
     } else if (session.status === 'anonymous' && path !== '/doctor') navigate('/doctor', { replace: true });
-  }, [authorized, path, session.status, navigate]);
+  }, [authorized, clean, path, session.status, navigate]);
+  useEffect(() => {
+    if (!authorized) return;
+    if (first.current) { first.current = false; return; }
+    mainRef.current?.querySelector('h1')?.focus();
+  }, [clean, authorized]);
   async function logout() {
     if (busy || !await confirm('Log out of the Doctor portal? Any unsaved local draft will be discarded.')) return;
     setBusy(true); setLogoutError('');
     try {
       const revoked = await logoutAdmin({ beforeRevoke: flushActivityBeforeExit() });
       if (!revoked) throw new Error('Logout unconfirmed');
-      resetDemo(); navigate('/doctor', { replace: true });
+      navigate('/doctor', { replace: true });
     } catch {
       setLogoutError('Local access ended, but server logout could not be confirmed. Retry logout before signing in again.');
     } finally { setBusy(false); }
   }
   if (!authorized) {
-    if (['idle', 'checking', 'renewing'].includes(session.status)) return <Frame prefs={prefs}><main className="dr-entry dr-entry--single" role="status">Checking Doctor session…</main></Frame>;
-    if (['error', 'renewal-error'].includes(session.status)) return <Frame prefs={prefs}><main className="dr-entry dr-entry--single"><section>
+    if (['idle', 'checking', 'renewing'].includes(session.status)) return <Frame prefs={prefs}><main className="mrw-main" role="status">Checking Doctor session…</main></Frame>;
+    if (['error', 'renewal-error'].includes(session.status)) return <Frame prefs={prefs}><main className="mrw-main"><section className="mrw-card">
       <p role="alert">{session.message || 'Doctor session could not be verified.'}</p>
       <button type="button" className="admin-button" onClick={() => verifySession(false, 'doctor')}>Retry session check</button>
     </section></main></Frame>;
-    // Sign-in shares the MR entry layout, outside the workspace's palette/font shell.
-    return <><Login go={navigate} message={session.message} />{logoutError && <section role="alert">
-      <p>{logoutError}</p><button type="button" disabled={busy} onClick={logout}>Retry log out</button>
+    return <><Login go={navigate} message={session.message} />{logoutError && <section role="alert" className="drw-recovery">
+      <p>{logoutError}</p><button type="button" disabled={busy} onClick={logout}>{busy ? 'Logging out…' : 'Retry log out'}</button>
     </section>}</>;
   }
+  const user = session.user;
+  const listKey = `${user.id}/doctor/${user.doctor_id ?? ''}/${epoch}`;
   return <Frame prefs={prefs}>
-    <main className="dr-access-main">
-      <header className="admin-page-head dr-access-head"><BrandMark /><h1>Doctor portal</h1>
-        <Profile user={session.user} onLogout={logout} busy={busy} />
-      </header>
-      <section className="admin-panel">
-        <h2>{path === '/doctor/home' ? `Welcome, ${session.user.display_name}` : 'Service unavailable'}</h2>
-        <p>Your Doctor login is active. This page shows your saved Doctor identity only.</p>
-        <p>Patients, allergy tests, dosage, orders, payments, MR details, reports and feedback are not live Doctor services.
-          Fictional preview records and actions are unavailable here. No clinical or financial records have been linked to this account.</p>
-        {path !== '/doctor/home' && <Link href="/doctor/home">Return to Doctor home</Link>}
-      </section>
-      {logoutError && <p role="alert">{logoutError}</p>}
+    <header className="mrw-top"><div className="mrw-top__bar">
+      <Link href="/doctor/home" className="mrw-brand" aria-label="EVEXIA Doctor dashboard"><BrandMark /></Link>
+      <nav className="mrw-nav" aria-label="Doctor navigation">{NAV.map(([l, h, Icon]) =>
+        <Link key={h} href={h} aria-current={clean === h ? 'page' : undefined} data-testid={`link-nav-${l.toLowerCase()}`}>
+          <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}</nav>
+      <Profile user={user} onLogout={logout} busy={busy} error={logoutError} />
+    </div></header>
+    <main className="mrw-main" ref={mainRef} data-testid="page-doctor">
+      {clean === '/doctor/patients'
+        ? <Patients key={listKey} />
+        : <div className="mrw-head"><div><h1 tabIndex={-1}>Dashboard</h1></div></div>}
     </main>
   </Frame>;
 }

@@ -1,0 +1,26 @@
+/* Doctor workspace: reuses mrWorkspace.css; only Doctor-specific additions here. */
+.drw .mrw-nav { flex: 1; }
+@media (max-width: 960px) { .drw .mrw-nav > a { flex: 1 1 0; } }
+.drw-menu-error { margin: 6px 0 0; padding: 8px 12px; font-size: 12px; color: var(--admin-danger); }
+.drw-recovery { max-width: 520px; margin: 16px auto; padding: 16px; display: grid; gap: 10px; }
+.drw-patients { padding: 0; overflow: hidden; }
+.drw-table { min-width: 0; table-layout: fixed; }
+.drw-table td, .drw-table th { overflow-wrap: anywhere; white-space: normal; }
+.drw-label { display: none; }
+.drw-code { font-variant-numeric: tabular-nums; font-weight: 700; }
+.drw-pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--admin-border); }
+.drw-pager > span { color: var(--admin-text-soft); font-size: 12px; }
+.drw-pager .mrw-actions { flex-wrap: nowrap; }
+.drw-skel { height: 14px; border-radius: 6px; background: var(--admin-table-head); animation: drw-pulse 1.2s ease-in-out infinite; }
+@keyframes drw-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .drw-skel { animation: none; } }
+@media (max-width: 700px) {
+  .drw-table, .drw-table tbody { display: block; width: 100%; }
+  .drw-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .drw-table tr { display: grid; gap: 8px; padding: 12px 16px; }
+  .drw-table tbody tr + tr { border-top: 1px solid var(--admin-border); }
+  .drw-table td { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; padding: 0; border: 0; }
+  .drw-label { display: block; font-size: 12px; font-weight: 700; color: var(--admin-text-soft); }
+  .drw-pager .mrw-actions { flex: 1 1 100%; }
+  .drw-pager .mrw-actions > * { flex: 1 1 0; }
+}
