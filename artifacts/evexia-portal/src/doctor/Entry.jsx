@@ -3,6 +3,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { Link } from 'wouter';
 import BrandMark from '../components/BrandMark.jsx';
 import { loginDoctor } from '../auth/adminSession.js';
+import { roleConfig } from '../config/roles.js';
 
 export function Login({ go, message = '' }) {
   const [email, setEmail] = useState('');
@@ -21,7 +22,14 @@ export function Login({ go, message = '' }) {
     } catch (cause) { setError(cause.message); }
     finally { setPassword(''); setBusy(false); }
   }
-  return <main className="dr-entry dr-entry--single">
+  return <main className="dr-entry dr-entry--photo">
+    <div className="dr-entry__photo" aria-hidden="true">
+      <img
+        src={`${import.meta.env.BASE_URL}${roleConfig.doctor.loginImage.replace(/^\//, '')}`}
+        alt=""
+        style={{ objectPosition: roleConfig.doctor.loginImagePosition }}
+      />
+    </div>
     <section className="dr-entry__panel">
       <BrandMark /><h1>Doctor sign in</h1>
       <p>Use the email saved in Doctor Master after accepting your administrator’s invitation.</p>

@@ -140,3 +140,17 @@ mtime_ms = 1795414518005
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0/7331c568-f782-4d89-b072-7d66bcae5208/559e381f-c4a0-40fd-a6c8-58a538cc3a51"
 storage_version_token = "1795414546013441"
 content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+[[outputs]]
+id = "qld095GZ0O1iTpDqTbKMg"
+uri = "file://generated-artifacts/role-photos/entry-image-crops.jpg"
+type = "image"
+title = "Entry photograph crop comparison"
+description = "Admin and IMMUNO replacements, plus the proposed MR neutral indoor alternative. These are image-crop simulations, not runtime screenshots."
+logical_id = "94dada6b-0ab6-45ef-a564-d8ddf3ed1d88"
+content_hash = "sha256:cca9c7cae215215e0792524d58b43954d662e1652a8cf2f87866744bf2bf9b96"
+size = 229275
+mtime_ms = 1796096416353
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0/94dada6b-0ab6-45ef-a564-d8ddf3ed1d88/5c5095b0-04d9-44a7-8fae-8724489fd0be"
+storage_version_token = "1796096440561165"
+content_type = "image/jpeg"

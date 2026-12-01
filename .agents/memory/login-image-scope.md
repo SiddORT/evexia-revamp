@@ -1,17 +1,33 @@
 ---
 name: Login image scope
-description: Face-free role imagery is approved for matching login panels and selection cards.
+description: Faceless people in role-appropriate workwear are approved on both entry surfaces.
 ---
 
-Use face-free object/environment photographs for Admin, MR and IMMUNO PORTAL
-login panels and matching portal-selection cards: orderly office workspace,
-field-work essentials and laboratory glassware respectively. Reuse the existing
-approved local assets; retain independent crops for each entry surface.
+Use people in role-appropriate workwear with deliberately below-neck compositions
+or rear views for Admin, MR and IMMUNO PORTAL login panels and matching selection
+cards. Admin is a formal office professional at a laptop; MR is a representative
+in a collared shirt and trousers with a work bag/tablet;
+IMMUNO is a doctor in a white coat with a stethoscope reviewing a tablet/folder.
+Use the same photograph per role across both surfaces, with independent crops.
 
-**Why:** The user explicitly extended the face-free login imagery to portal
-selection, superseding the earlier login-only restriction and portrait-retention
-expectation. This does not authorize unrelated imagery changes.
+**Why:** The user approved the human-image direction, superseding the earlier
+no-people preference and IMMUNO laboratory direction. This does not authorize
+unrelated imagery changes.
 
-**How to apply:** Keep login crops intact when adjusting portal-card crops. Inspect
-actual assets for people and faces, including reflections, posters and screens,
-and retain local optimized assets with source and usage-rights records.
+The user explicitly approved the proposed neutral indoor MR photograph instead
+of the originally requested clinic corridor.
+
+**Why:** The inspected free photographs did not provide a suitable clinic-corridor
+match; the user chose the presented neutral indoor alternative.
+
+The user approved adding a matching photograph panel to the separate Doctor
+sign-in page while preserving its form, wording and authentication.
+
+**Why:** The current Doctor sign-in had no photo panel, unlike the task's earlier
+snapshot; the user explicitly authorized this limited layout addition.
+
+**How to apply:** Inspect actual assets for faces, including backgrounds,
+reflections, posters and screens; artificial face blurring is not a substitute.
+Keep imagery naturally lit and professional, with no readable patient information,
+personal names or third-party hospital branding. Retain optimized local assets
+with source and usage-rights records.

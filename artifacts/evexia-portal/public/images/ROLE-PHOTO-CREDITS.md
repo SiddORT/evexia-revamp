@@ -1,5 +1,61 @@
 # Role entry photographs
 
+## Current faceless professional photographs
+
+All three selection cards and their matching login panels use these photographs.
+The separate live Doctor sign-in now reads its image and crop from the shared
+role configuration. The user explicitly approved adding this decorative panel,
+with its existing form, wording and authentication unchanged.
+The user explicitly approved the proposed neutral indoor
+MR photograph instead of a clinic-corridor setting. People illustrate roles,
+not EVEXIA employees, endorsements, or affiliations. The MR source does not
+identify the subject as a medical representative or the location as a clinic.
+
+Source pages and the linked [Pexels License](https://www.pexels.com/license/)
+were reviewed on 2026-12-01. The license permits free website/app use and
+modification without required attribution. Do not imply endorsement, portray
+identifiable people offensively, sell unaltered copies, redistribute as stock
+or wallpaper, or use photographs as a trademark.
+
+| Local file | Photographer and source | Composition |
+| --- | --- | --- |
+| `admin-professional.webp` | Sora Shimazaki — [Crop faceless businessman typing on laptop in office](https://www.pexels.com/photo/5668793/) | Formal jacket, shirt and tie, hands typing at a laptop. The source is already below-neck, without a face. |
+| `mr-professional.webp` | cottonbro studio — [Man in White Dress Shirt Holding White Tablet Computer](https://www.pexels.com/photo/5083015/) | White collared shirt, dark trousers and tablet in a neutral indoor setting; the upper 25% of the source was removed permanently to exclude the entire face, not blurred or hidden only by CSS. |
+| `immuno-doctor.webp` | Tima Miroshnichenko — [Doctor holding an Ipad](https://www.pexels.com/photo/5452300/) | Below-neck white coat, stethoscope, pen and tablet; a second person's hands and device in the foreground, with no faces. Clearly clinical workwear, not a laboratory scene. |
+
+Downloaded from the following licensed image endpoints as sRGB JPEGs at width
+1800, quality 90; encoded locally as metadata-stripped WebP, quality 82:
+
+- Admin: <https://images.pexels.com/photos/5668793/pexels-photo-5668793.jpeg?auto=compress&cs=tinysrgb&w=1800&q=90>
+- MR: <https://images.pexels.com/photos/5083015/pexels-photo-5083015.jpeg?auto=compress&cs=tinysrgb&w=1800&q=90>
+- IMMUNO: <https://images.pexels.com/photos/5452300/pexels-photo-5452300.jpeg?auto=compress&cs=tinysrgb&w=1800&q=90>
+
+Admin is 1200 × 1800 (approximately 246 KiB); MR is 1800 × 2025 (approximately 73 KiB);
+IMMUNO is 1600 × 1067 (approximately 52 KiB). No artificial face blurring,
+tint, image-wide gradient, or color wash was added. Natural lighting is retained.
+
+| Role | Card object position | Login object position | Framing intent |
+| --- | --- | --- | --- |
+| Admin | `45% 32%` | `42% 35%` | Keep formal attire, typing hands and laptop together; avoid favoring only the desk accessories. |
+| MR | `50% 40%` | `50% 45%` | Center the tablet and working hands; retain the white shirt and trouser waist in tall panels. |
+| IMMUNO | `50% 42%` | `53% 45%` | Keep the stethoscope, white coat, hands and tablet visible. |
+
+The downloaded photographs and final face-free crops were visually inspected,
+including screens, window surfaces, papers and reflections: the final assets
+contain no faces, patient information, readable personal names or third-party
+hospital branding. Only the MR source contains a face, entirely excluded from
+the locally served crop. Card and login
+components retain their existing application-base-path resolution, decorative
+empty alt text, navigation, text, themes and authentication behavior.
+
+No preview process was running when this work began; one was already running
+when work resumed after MR approval. No workflow was started or restarted by
+this task. No builds, regression/release checks or authentication tests were run.
+Local assets and crop simulations were inspected, then the existing preview's
+three selection cards and Admin/MR login panels were visually reviewed at
+1440px and 390px widths. The separate Doctor sign-in's approved photo panel
+was also visually reviewed at these widths; authentication was not exercised.
+
 ## Historical portal-selection card photographs
 
 The three `*-role.jpg` files remain unchanged as historical assets, but are no
@@ -50,9 +106,9 @@ on 2026-11-03. It was served locally at the same shared path; the former Admin-o
 in narrower crops. No image-wide gradient or color wash was added, and existing
 presentation styles were left unchanged.
 
-## Face-free portal-card and login-panel photographs
+## Historical object-only portal-card and login-panel photographs
 
-These approved local photographs are shared by the Admin, MR and Doctor
+These previously approved local photographs were shared by the Admin, MR and Doctor
 (the current IMMUNO PORTAL) portal-selection cards and matching login panels.
 The explicit portal-card request supersedes the earlier login-only restriction.
 The objects and environments are illustrative, not claims about EVEXIA premises,

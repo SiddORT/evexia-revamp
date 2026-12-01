@@ -125,6 +125,9 @@ a.dr-row:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 
 /* Entry */
 .dr-entry { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); background: var(--canvas); }
 .dr-entry--single { grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px; }
+.dr-entry--photo { grid-template-rows: minmax(100dvh, auto); }
+.dr-entry__photo { position: relative; overflow: hidden; background: var(--admin-state-soft); }
+.dr-entry__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .dr-entry__visual { background: var(--admin-state-soft); padding: clamp(24px, 5vw, 72px); display: grid; align-content: center; gap: 14px; }
 .dr-entry__visual h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(28px, 3.4vw, 46px); letter-spacing: -.04em; margin: 0; max-width: 14ch; line-height: 1.1; }
 .dr-entry__kicker { margin: 0; color: var(--admin-accent); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; }
@@ -155,6 +158,7 @@ a.dr-row:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 
 
 @media (max-width: 900px) {
   .dr-entry { grid-template-columns: minmax(0, 1fr); }
+  .dr-entry--photo { grid-template-rows: clamp(220px, 36vw, 390px) auto; align-content: start; }
   .dr-entry__visual { padding: 24px; }
   .dr-art { max-width: 220px; }
 }

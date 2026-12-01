@@ -1,5 +1,5 @@
 - [Order listing priority](order-listing-policy.md) — oldest-created first, fulfilment statuses last; saved Kits Business Parking highlights the row.
-- [Login image scope](login-image-scope.md) — face-free office, field essentials and lab photos now approved for matching portal cards too; preserve login crops.
+- [Login image scope](login-image-scope.md) — faceless people in office, MR and doctor workwear supersede object-only photography; share each role photo across both entry surfaces.
 - [Identifier format requirements](identifier-format-requirements.md) — requested order/master prefixes, padding and Immunotherapy suborder labels.
 - [HSN mapping policy](hsn-mapping-policy.md) — one code per normalized GST rate; ordinary new products require explicit HSN/threshold, with historical and Dilution exceptions.
 - [GitHub API redirects](github-api-redirects.md) — renamed repository paths can return proxy Forbidden despite healthy credentials; use the canonical API path.
