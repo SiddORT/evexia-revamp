@@ -1,4 +1,5 @@
 from collections.abc import Callable
+import re
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -36,13 +37,19 @@ def current_identity(
         raise HTTPException(status_code=401, detail="Authentication required", headers={"WWW-Authenticate": "Bearer"})
     try:
         identity = identity_from_token(db, credentials.credentials, settings)
-        # Keep the Doctor catalogue exact: the self-scoped read is the only
-        # business API, including where legacy handlers use current_identity.
+        # Admit only Doctor-self listing, fresh enrollment and its assistance.
+        # Dedicated services still revalidate the saved Doctor and ownership;
+        # this is not access to Admin directories or existing-record mutations.
         if identity.role == "doctor" and (request.method, request.url.path) not in {
             ("GET", "/api/v1/auth/me"), ("GET", "/api/v1/auth/session"),
             ("POST", "/api/v1/admin/reporting/activity"),
             ("GET", "/api/v1/doctor/patients"),
-        }:
+            ("POST", "/api/v1/doctor/patients"),
+            ("GET", "/api/v1/doctor/patients/language-choices"),
+        } and not (
+            request.method == "GET"
+            and re.fullmatch(r"/api/v1/doctor/patients/postal/[1-9][0-9]{5}", request.url.path)
+        ):
             raise HTTPException(403, "Doctor access is limited to the authenticated Doctor workspace.")
         return identity
     except AuthError as exc:

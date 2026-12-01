@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,7 +22,13 @@ export function prepareAddressGeography(portalRoot) {
   const destination = path.join(output, version);
   // A completed directory is published atomically; interrupted preparation is
   // never mistaken for a complete catalogue by another development/build process.
-  if (existsSync(destination)) return `address-geography/${version}/`;
+  if (existsSync(destination)) {
+    // Older preparation retained mkdtemp's 0700 mode after publication.
+    // These public files must also be traversable by a static-server worker
+    // running as a different user from the build/preparation process.
+    chmodSync(destination, 0o755);
+    return `address-geography/${version}/`;
+  }
   const [countries, states, cities] = sources.map((source) => JSON.parse(source));
   const countryStates = new Map(countries.map(({ isoCode }) => [isoCode, []]));
   const stateCities = new Map();
@@ -57,10 +63,14 @@ export function prepareAddressGeography(portalRoot) {
     writeFileSync(path.join(temporary, 'LICENSE.txt'), license);
     write('source.json', { package: 'country-state-city', version: metadata.version, format: FORMAT,
       source: 'https://github.com/harpreetkhalsagtbit/country-state-city', license: 'GPL-3.0' });
+    // mkdtemp intentionally starts private. Publish public catalogue assets
+    // with a traversable root, including when copied from a root-run build.
+    chmodSync(temporary, 0o755);
     try { renameSync(temporary, destination); }
     catch (error) {
       // Another Vite process may have prepared the identical content meanwhile.
       if (!['EEXIST', 'ENOTEMPTY'].includes(error.code) || !existsSync(destination)) throw error;
+      chmodSync(destination, 0o755);
     }
   } finally {
     rmSync(temporary, { recursive: true, force: true });

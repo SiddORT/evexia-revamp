@@ -28,6 +28,15 @@ is added. Confirmed saves navigate to a fresh listing. Service failures retain
 the mounted draft; uncertain saves pause further submission without replay.
 Transient Doctor session renewal hides/locks rather than unmounts the form.
 
+The central Doctor route gate admits these existing assistance GETs and fresh
+Patient POST explicitly, with exact methods/paths and a nonzero-leading six-digit
+PIN path. All dedicated service/identity/assignment checks remain required.
+Geography preparation corrects the published public root's owner-only temporary
+directory permissions for cross-user static serving; nginx no longer returns
+SPA HTML for unavailable catalogue files. Local asset/source inspection does
+not prove the reported runtime cause or successful runtime recovery. See
+`artifacts/evexia-portal/GEOGRAPHY_DATA.md` for the delivery trace and limitations.
+
 Source/diff inspection only for this extension. The API specification source was
 updated manually; generated clients were not regenerated because codegen invokes
 prohibited typechecks. The Doctor UI uses its scoped handwritten transport.

@@ -35,6 +35,15 @@ locked dependency; Vite includes them in the packaged site's public output.
 The complete upstream license and source metadata accompany that output.
 No generated dataset needs to be committed.
 
+Published catalogue directories explicitly use mode `0755`. Preparation uses
+`mkdtemp`, whose owner-only `0700` root otherwise survives the atomic rename
+and a container build's copy into nginx. A worker with a different user cannot
+traverse that root even when the JSON files themselves are readable. Preparation
+also corrects the root mode when reusing an existing fingerprint directory;
+the fingerprint and data contract remain unchanged. nginx's catalogue location
+returns a real 404 for unavailable files instead of the SPA's HTML fallback,
+without bypassing host admission.
+
 The browser fetches the country list, the selected country's states and only
 the selected source state's city names. For example, Maharashtra uses
 `cities/IN/MH.json` while keeping the existing normalized state identity `27`.
@@ -101,3 +110,32 @@ regression suites, release checks, migrations, managed workflow starts/restarts
 or runtime requests were run. Actual asset generation/delivery, rendering,
 keyboard interaction, retry recovery and PIN requests remain unverified at
 runtime. This source review does not claim observed runtime success.
+
+## Doctor Add Patient assistance repair
+
+Source inspection confirmed the generated countries asset exists locally with
+`isoCode`/`name` rows, and Indian state/city excerpts match the client contracts.
+Vite preparation precedes public-file discovery, exposes the fingerprint through
+`__ADDRESS_GEOGRAPHY_PATH__`, and serves/copies the public directory. The client
+prefixes it with `import.meta.env.BASE_URL`; the registered portal base is `/`.
+The static container copies that packaged public output to nginx. No source
+evidence required a new provider, replacement dataset or Doctor/Admin grant.
+
+The existing local fingerprint root has owner-only permissions, matching the
+preparation defect described above. This establishes a cross-user static-serving
+failure condition, **not the observed cause of the Doctor preview report**:
+the running response, process identity, asset status and content type were not
+probed. Actual Doctor catalogue loading/retry and packaged delivery remain
+unverified. No preparation command was executed and existing generated assets
+were not changed manually.
+
+The repair leaves client parsing, success-only caching, explicit retries,
+deadlines, stale-response protection, parent dependencies and historical/postal
+address retention unchanged. The separate central API gate now admits only
+the existing Doctor language GET, six-digit nonzero-leading PIN GET and fresh
+Patient POST in addition to its previous routes. Dedicated identity validation,
+name-only bounded language paging, server-derived assignment and uncertain-save
+guards are unchanged; no Patient edit/delete/remap/import/export is admitted.
+Only source/file/diff reading was performed: no tests, builds, typechecks,
+regression/release/completion-validation commands, runtime/API/browser probes,
+service/workflow actions, migrations, activation or deployment.
