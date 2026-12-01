@@ -7,7 +7,7 @@ import { setNavigationGuard } from '../../auth/navigationGuard.js';
 import './orderApproval.css';
 import OrderReviewStatus from './OrderReviewStatus.jsx';
 import FinancialReview from './FinancialReview.jsx';
-import OrderCancellation from './OrderCancellation.jsx';
+import { useOrderCancellation } from './OrderCancellation.jsx';
 import { OrderIRNSummary } from './OrderIRN.jsx';
 import BatchAllocationReview, { SavedBatchConsumption } from '../immunotherapy/BatchAllocationReview.jsx';
 
@@ -64,6 +64,18 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
     window.addEventListener('beforeunload', unload);
     return () => { release(); window.removeEventListener('beforeunload', unload); };
   }, [busy, uncertain, onLockChange]);
+  const cancellation = useOrderCancellation(kind, () => {
+    request(`/${order.id}`).then(onApproved).catch(() => setError('Cancellation committed. Reopen the saved view to load its latest history.'));
+  }, { blocked: externallyBlocked || busy || uncertain || dirty, onLockChange: setCancelLocked });
+  const cancellationAction = cancellation.action(order);
+  const renderActions = (batchAction = null) => (cancellationAction || permitted) && <div className="order-approval__actions order-approval__toolbar" role="group" aria-label="Saved order actions">
+    {cancellationAction}
+    {batchAction}
+    {permitted && <>
+      <button type="button" className="admin-button" disabled={busy || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || !batchesReady || (deferred && approvalReason.length > 2000) || (reviewRequired && !currentFinancial))} onClick={() => decide('approve')}>{busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}</button>
+      <button type="button" className="admin-button admin-button--danger" disabled={busy || blocked || uncertain || !eligible || Boolean(conflict)} onClick={() => { setReason(''); setIgnoreDraft(false); setConfirmReject(true); }}>Reject order</button>
+    </>}
+  </div>;
   async function decide(decision) {
     if (sending.current || blocked || (!permitted && decision !== 'resubmit') || (conflict && !uncertain)) return;
     if (!owner || getSession().user?.id !== owner) {
@@ -120,10 +132,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
     <OrderIRNSummary order={order} />
     <OrderReviewStatus order={order} compact={compact} showReviewHistory={showReviewHistory}
       statusLabel={pendingReview ? pendingReviewLabel : undefined} />
-    <OrderCancellation kind={kind} order={order} blocked={externallyBlocked || busy || uncertain || dirty}
-      onLockChange={setCancelLocked} onDone={() => {
-        request(`/${order.id}`).then(onApproved).catch(() => setError('Cancellation committed. Reopen the saved view to load its latest history.'));
-      }} />
+    {cancellation.dialog}
     {!pendingReview && (!compact || order.approval || order.rejection)
       && (kind !== 'immunotherapy' || order.approval || order.rejection || order.status === 'Draft' || !eligible) && <p>{order.approval
       ? <>Approved{order.approval.approvedAt ? ` · ${timestamp(order.approval.approvedAt)}` : ''}{order.approval.approvedBy ? ` · ${order.approval.approvedBy}` : ''}</>
@@ -131,9 +140,6 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
         : order.status === 'Draft' ? 'Draft · not submitted'
           : eligible ? 'Submitted · awaiting Admin decision' : 'No recorded approval evidence'}</p>}
     {permitted && <>
-      {batchesRequired && eligible && <BatchAllocationReview key={`${order.id}:${order.version}:${accountKey}`}
-        order={order} request={request} accountKey={accountKey} refreshKey={batchRevision}
-        onEvidence={setBatchReview} disabled={busy || uncertain || blocked} />}
       {batchesRequired && order.materialConsumption && <SavedBatchConsumption consumption={order.materialConsumption} />}
       {reviewRequired && eligible && (pricingReady || (compact && dirty)) && <FinancialReview order={order} request={request}
         compact={compact} refreshKey={financialRevision}
@@ -147,11 +153,11 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
         <textarea value={approvalReason} maxLength={2000} disabled={busy || uncertain || blocked}
           onChange={(event) => setApprovalReason(event.target.value)} />
       </label>}
-      <div className="order-approval__actions">
-        <button type="button" className="admin-button" disabled={busy || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || !batchesReady || (deferred && approvalReason.length > 2000) || (reviewRequired && !currentFinancial))} onClick={() => decide('approve')}>{busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}</button>
-        <button type="button" className="admin-button admin-button--danger" disabled={busy || blocked || uncertain || !eligible || Boolean(conflict)} onClick={() => { setReason(''); setIgnoreDraft(false); setConfirmReject(true); }}>Reject order</button>
-      </div>
     </>}
+    {permitted && batchesRequired && eligible ? <BatchAllocationReview key={`${order.id}:${order.version}:${accountKey}`}
+      order={order} request={request} accountKey={accountKey} refreshKey={batchRevision}
+      onEvidence={setBatchReview} disabled={busy || uncertain || blocked} renderActions={renderActions} />
+      : renderActions()}
     {kind !== 'immunotherapy' && showSavedViewLink && !busy && !uncertain && (!compact || conflict || error) && <a className="admin-button admin-button--secondary" href={`/${portal}/orders/${kind === 'kits' ? 'kits-consumables' : kind}/${order.id}`} target="_blank" rel="noopener noreferrer">
       Open latest saved view separately
     </a>}

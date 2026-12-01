@@ -40,7 +40,7 @@ export function SavedBatchConsumption({ consumption }) {
   </section>;
 }
 
-export default function BatchAllocationReview({ order, request, disabled, onEvidence, refreshKey, accountKey }) {
+export default function BatchAllocationReview({ order, request, disabled, onEvidence, refreshKey, accountKey, renderActions }) {
   const [result, setResult] = useState(null), [error, setError] = useState('');
   const [loading, setLoading] = useState(true), [revision, setRevision] = useState(0);
   const [open, setOpen] = useState(false);
@@ -91,14 +91,13 @@ export default function BatchAllocationReview({ order, request, disabled, onEvid
   }, [order.id, order.version, request, revision, refreshKey, onEvidence, accountKey]);
   // The evidence owner stays mounted when the dialog closes. Visibility never
   // refreshes the request or clears the account/order/version-bound token.
-  return <section className="imm-batch-review imm-batch-review--compact" aria-label="Approval batch review">
-    <button type="button" className="admin-button admin-button--secondary" ref={trigger}
-      aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>Review batches</button>
-    <span role="status">{loading ? 'Loading…' : error ? 'Review unavailable'
+  const action = <button type="button" className="admin-button admin-button--secondary" ref={trigger}
+    aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>Review batches</button>;
+  const status = <span className="imm-batch-review__status" role="status">{loading ? 'Loading…' : error ? 'Review unavailable'
       : result?.state === 'insufficient' ? 'Stock shortage'
         : result?.state === 'not_applicable' ? 'No material recipe'
-          : result?.warnings.length ? 'Shorter-life stock' : 'Proposed batches ready'}</span>
-    {open && <ImmDialog title="Batch review" eyebrow={order.number} onClose={() => setOpen(false)}
+          : result?.warnings.length ? 'Shorter-life stock' : 'Proposed batches ready'}</span>;
+  const dialog = open && <ImmDialog title="Batch review" eyebrow={order.number} onClose={() => setOpen(false)}
       returnFocusRef={trigger} className="imm-batch-review__dialog">
     <div className="imm-batch-review__body" aria-busy={loading}>
     {loading && <p className="imm-batch-review__notice" role="status">Loading batches…</p>}
@@ -124,6 +123,11 @@ export default function BatchAllocationReview({ order, request, disabled, onEvid
     }}>{error ? 'Retry' : 'Refresh'}</button>
     <button type="button" className="admin-button admin-button--secondary" onClick={() => setOpen(false)}>Close</button>
     </div>
-    </ImmDialog>}
-  </section>;
+    </ImmDialog>;
+  // Only the launch control joins the saved-order toolbar. Keep status and the
+  // dialog outside it, with this same mounted component owning review evidence.
+  return renderActions ? <>{status}{renderActions(action)}{dialog}</>
+    : <section className="imm-batch-review imm-batch-review--compact" aria-label="Approval batch review">
+      {action}{status}{dialog}
+    </section>;
 }
