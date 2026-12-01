@@ -28,6 +28,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   const session = useSyncExternalStore(subscribeSession, getSession);
   const accountKey = `${session.user?.id || ''}:${sessionEpoch()}`;
   const batchesRequired = kind === 'immunotherapy';
+  const adminImmunotherapy = batchesRequired && portal !== 'mr';
   const currentBatches = batchReview?.orderId === order.id && batchReview?.version === order.version
     && batchReview?.accountKey === accountKey ? batchReview : null;
   const batchesReady = !batchesRequired || Boolean(currentBatches && ['ready', 'not_applicable'].includes(currentBatches.state));
@@ -130,7 +131,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   }
   return <section className={`order-approval${compact ? ' order-approval--kits' : ''}${batchesRequired && portal !== 'mr' ? ' order-approval--immunotherapy' : ''}`} aria-label="Admin order decision" ref={decisionFocus} tabIndex={-1}>
     <OrderIRNSummary order={order} />
-    <OrderReviewStatus order={order} compact={compact} showReviewHistory={showReviewHistory}
+    <OrderReviewStatus order={order} compact={compact} showReviewHistory={showReviewHistory && !adminImmunotherapy}
       statusLabel={pendingReview ? pendingReviewLabel : undefined} />
     {cancellation.dialog}
     {!pendingReview && (!compact || order.approval || order.rejection)
@@ -145,7 +146,8 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
         compact={compact} refreshKey={financialRevision}
         proposedValues={dirty ? proposedValues : null} onEvidence={setFinancial} disabled={busy || uncertain || blocked} />}
       {!eligibility && <p role="status">{compact ? 'Decision availability could not be loaded. Reopen the saved order.' : 'Decision availability is unavailable. Refresh the saved view; a compatible server/schema is required.'}</p>}
-      {eligibility?.approvalUnavailable && !(compact && dirty && eligible) && <p role="status">{compact
+      {eligibility?.approvalUnavailable && !(compact && dirty && eligible)
+        && !(adminImmunotherapy && eligibility.approvalUnavailable === 'This order has already been decided or is closed.') && <p role="status">{compact
         ? eligible ? editing || order.pricing ? 'Save valid pricing before approval.' : 'Use Edit order and pricing before approval.' : 'This order is already decided or closed.'
         : eligibility.approvalUnavailable}</p>}
       {dirty && <p role="status">{compact ? 'Save changes before approval. Rejection applies only to the saved order; your edits stay here.' : 'Save changes first, then approve the resulting saved version. Rejection can target the saved submission while keeping your unsaved draft here.'}</p>}
