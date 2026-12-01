@@ -479,3 +479,44 @@ owning-MR document access. PDFs are checksum-verified, reauthorized after storag
 I/O and served as no-store `application/pdf`, never as permanent public URLs.
 Actual serving records a protected order audit event; opening is not reported as
 proof that a printer printed a label.
+
+## Original-preview service-only session — 2026-12-01
+
+The user approved a ten-minute API-only maintenance window for restoring the
+preview label service. The workspace ID and development hostname matched the
+original preview. Its old API launcher and child API were identified before
+graceful shutdown; the launcher also stopped its owned upload scanner.
+
+The existing API artifact's development command was temporarily replaced through
+the validated artifact configuration operation. Its port and routing were
+unchanged. The replacement runs Uvicorn with `--lifespan off`, directly, under a
+600-second timeout; it does not invoke the schema-sync startup script or launch
+notification, expiry, low-stock or document workers. Production configuration
+was not changed.
+
+The original public preview's exact IT-000003 box-label status route returned
+HTTP 401 JSON `authentication_required` without credentials. This establishes
+protected routed access, not the authenticated saved status or PDF outcome.
+No generation, PDF retrieval, migration or regression/release suite was run.
+The user's existing signed-in dialog must supply the remaining status and
+private-PDF evidence.
+
+At the end of the approved window, stop the temporary API and restore the
+original development command without restarting it. Normal startup and its
+database/background processing are not authorized by this maintenance window.
+
+### User-confirmed outcome and session closure
+
+In the original signed-in preview the user first confirmed that **Generate box
+labels** was shown. After being instructed to select it once and open the
+retained output, the user confirmed **PDF opens successfully**. This is
+user-observed authenticated product-flow evidence, not an automated browser
+test or an agent-inspected PDF. The agent did not borrow a browser credential
+or directly invoke a generation endpoint.
+
+The temporary API was then stopped and the original artifact development
+command, `sh ../../scripts/start-development-api.sh`, restored through the
+validated configuration operation without restarting it. The early-closure
+timer was cancelled. Normal API operation is paused pending a separate decision
+to run its schema synchronization, scanner and background workers. No
+regression/release checks or migration commands were run in this session.

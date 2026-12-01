@@ -29,3 +29,18 @@ Chromium. Never reuse a registered artifact port for this harness.
 
 **Why:** Even a screenshot requested after starting an isolated listener can
 restore the managed app, occupy its registered port, and start release checks.
+
+An explicitly approved, time-bounded service-only recovery may use the existing
+artifact routing with a temporary direct Uvicorn command and `--lifespan off`.
+Do not run the ordinary startup wrapper or leave this mode enabled silently.
+Restore the normal command only after stopping the temporary service, without
+restarting normal processing unless separately authorized.
+
+**Why:** The user confirmed that explicit label generation and private PDF
+opening worked in the original signed-in preview during this bounded mode;
+ordinary API startup would also synchronize schema and activate unrelated jobs.
+
+**How to apply:** Inspect the complete lifespan and launcher first, disclose
+scanner/background-service interruption, preserve authentication and storage
+checks, and require actual signed-in product evidence rather than treating
+an unauthenticated response as proof of success.
