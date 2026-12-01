@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import InviteAccountButton from '../../components/admin/InviteAccountButton.jsx';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { ChevronDown, CirclePower, Download, Filter, Pencil, Plus, ReceiptText, Search, ShieldCheck, ShieldX, Trash2, Upload, UsersRound } from 'lucide-react';
+import { ChevronDown, CirclePower, Download, Filter, Pencil, Plus, ReceiptText, Search, ShieldCheck, ShieldX, Upload, UsersRound } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { formatAdminDate, formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
@@ -51,7 +51,7 @@ export default function DoctorMaster() {
   useEffect(() => () => exportController.current?.abort(), []);
   const filters = { query: debounced, zone_id: zoneFilter, mr_id: mrFilter, state: stateFilter, status: statusFilter };
   const normalizedFilters = Object.fromEntries(Object.entries(filters).map(([key, value]) => [key, value === 'all' ? '' : value]));
-  const { records, mrs: initialMRs, zones, states, missingMR, missingZone, total, filtered, partial, scanned, nextCursor, continueSearch, restartSearch, loading, pending, error, feedback, retry, clearFeedback, changeStatus, changeVerification, shiftMR, remove } = useDoctors({ ...normalizedFilters, limit: pageSize, offset: (page - 1) * pageSize });
+  const { records, mrs: initialMRs, zones, states, missingMR, missingZone, total, filtered, partial, scanned, nextCursor, continueSearch, restartSearch, loading, pending, error, feedback, retry, clearFeedback, changeStatus, changeVerification, shiftMR } = useDoctors({ ...normalizedFilters, limit: pageSize, offset: (page - 1) * pageSize });
   const [hydratedMRs, setHydratedMRs] = useState([]);
   const mrs = [...hydratedMRs, ...initialMRs.filter((row) => !hydratedMRs.some((item) => item.id === row.id))];
   const hydrateMRs = (items) => setHydratedMRs((old) => [...items, ...old.filter((row) => !items.some((item) => item.id === row.id))]);
@@ -61,17 +61,6 @@ export default function DoctorMaster() {
   const [shiftBlocked, setShiftBlocked] = useState(false);
   const [actionError, setActionError] = useState('');
   const refreshButton = useRef(null);
-  const [focusAfterDelete, setFocusAfterDelete] = useState(false);
-  useEffect(() => {
-    if (!focusAfterDelete || confirming || loading || pending) return;
-    const frame = requestAnimationFrame(() => {
-      if (refreshButton.current && !refreshButton.current.disabled) {
-        refreshButton.current.focus();
-        setFocusAfterDelete(false);
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [focusAfterDelete, confirming, loading, pending]);
   useEffect(() => { const timer = setTimeout(() => { setDebounced(search.trim()); setPage(1); }, 250); return () => clearTimeout(timer); }, [search]);
   useEffect(() => { setSelected([]); }, [page, pageSize, records]);
   const pageCount = Math.max(1, Math.ceil(filtered / pageSize));
@@ -104,10 +93,8 @@ export default function DoctorMaster() {
     if (!confirming || pending) return;
     let result;
     if (confirming.type === 'status') result = await changeStatus(confirming.snapshots[0], confirming.value);
-    if (confirming.type === 'delete') result = await remove(confirming.snapshots[0]);
     if (confirming.type === 'verification') result = await changeVerification(confirming.snapshots, confirming.value);
     if (result?.success) {
-      if (confirming.type === 'delete') setFocusAfterDelete(true);
       setConfirming(null); setActionError(''); setSelected([]);
     }
     else setActionError(result?.error || 'The change could not be saved. Refresh records and try again.');
@@ -132,6 +119,7 @@ export default function DoctorMaster() {
     } finally { exportBusy.current = false; if (!signal.aborted) setExporting(false); }
   }
   function actions(record, compact = false) {
+    if (!can.edit && !can.protected) return null;
     const suffix = `${compact ? 'mobile-' : ''}${record.id}`;
     return <fieldset disabled={pending || loading || Boolean(error)} style={{ border: 0, padding: 0, margin: 0 }} className="doctor-master__actions">
       {can.protected && <InviteAccountButton kind="doctor" record={record} />}
@@ -141,7 +129,6 @@ export default function DoctorMaster() {
       <button type="button" className="admin-icon-button" title={record.verification === 'verified' ? 'Unverify' : 'Verify'} aria-label={`${record.verification === 'verified' ? 'Unverify' : 'Verify'} ${record.name}`} onClick={() => openConfirmation({ type: 'verification', ids: [record.id], value: record.verification === 'verified' ? 'unverified' : 'verified' })} data-testid={`button-verification-doctor-${suffix}`}>{record.verification === 'verified' ? <ShieldX size={16} aria-hidden="true" /> : <ShieldCheck size={16} aria-hidden="true" />}</button>
       <button type="button" className="admin-icon-button" title={record.status === 'active' ? 'Inactivate' : 'Activate'} aria-label={`${record.status === 'active' ? 'Inactivate' : 'Activate'} ${record.name}`} onClick={() => openConfirmation({ type: 'status', id: record.id, name: record.name, value: record.status === 'active' ? 'inactive' : 'active' })} data-testid={`button-toggle-doctor-${suffix}`}><CirclePower size={16} aria-hidden="true" /></button>
       </>}
-      {can.delete && <button type="button" className="admin-icon-button" title="Delete doctor" aria-label={`Delete ${record.name}`} onClick={() => openConfirmation({ type: 'delete', id: record.id, name: record.name })} data-testid={`button-delete-doctor-${suffix}`}><Trash2 size={16} aria-hidden="true" /></button>}
     </fieldset>;
   }
   function identity(record, mobile = false) {
@@ -174,7 +161,7 @@ export default function DoctorMaster() {
     { key: 'status', label: 'Status', render: (record) => <StatusBadge status={record.status} id={record.id} kind="doctor" /> },
     { key: 'created', label: 'Created details', render: (record) => auditDetails(record.createdBy, record.createdAt) },
     { key: 'updated', label: 'Updated details', render: (record) => auditDetails(record.updatedBy, record.updatedAt) },
-    { key: 'actions', label: 'Actions', render: (record) => actions(record) },
+    ...(can.edit || can.protected ? [{ key: 'actions', label: 'Actions', render: (record) => actions(record) }] : []),
   ].filter((column) => column.key !== 'select' || can.edit);
   const count = confirming?.ids?.length || 1;
   return <AdminLayout title="Doctor Master">
@@ -234,7 +221,6 @@ export default function DoctorMaster() {
           {partial ? <DirectorySearchStatus count={records.length} scanned={scanned} nextCursor={nextCursor} loading={loading} onNext={continueSearch} onRestart={restartSearch} /> : !loading && <TablePagination page={page} pageSize={pageSize} pageCount={pageCount} filtered={filtered} total={total} label="doctors" onPageChange={(n) => { setPage(n); setSelected([]); }} onPageSizeChange={(n) => { setPageSize(n); setPage(1); setSelected([]); }} testId="text-doctor-count" />}
         </>}
       </section>
-      {confirming?.type === 'delete' && <ConfirmationDialog destructive pending={pending} blocked={loading || Boolean(error)} title="Delete doctor?" description={`Remove “${confirming.name}” from normal use? Stored relationships, Patients and Opening Balances remain. This does not change business status or reassign records.`} actionLabel="Delete doctor" onConfirm={handleConfirm} onClose={closeConfirmation} error={actionError} />}
       {confirming?.type === 'status' && <ConfirmationDialog pending={pending} blocked={Boolean(error)} title={`${confirming.value === 'active' ? 'Activate' : 'Inactivate'} doctor?`} description={`Change “${confirming.name}” to ${confirming.value}? Verification is separate and this change does not create login access.`} actionLabel={confirming.value === 'active' ? 'Activate doctor' : 'Inactivate doctor'} onConfirm={handleConfirm} onClose={closeConfirmation} error={actionError} />}
       {confirming?.type === 'verification' && <ConfirmationDialog pending={pending} blocked={Boolean(error)} title={`${confirming.value === 'verified' ? 'Verify' : 'Unverify'} ${count === 1 ? 'doctor' : `${count} doctors`}?`} description={`Set verification to ${confirming.value} for ${count} selected ${count === 1 ? 'doctor' : 'doctors'}? This does not change active status or create login access.`} actionLabel={confirming.value === 'verified' ? 'Confirm verification' : 'Confirm unverification'} onConfirm={handleConfirm} onClose={closeConfirmation} error={actionError} />}
       {confirming?.type === 'shift' && <TransferDialog doctors={confirming.snapshots.map(({ id }) => records.find((row) => row.id === id)).filter(Boolean)} draft={shiftDraft} onDraft={(draft) => { setShiftDraft(draft); setActionError(''); }} mrs={mrs} onHydrate={hydrateMRs} pending={pending}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { CirclePower, Download, KeyRound, Pencil, Plus, Search, Trash2, Upload, UsersRound } from 'lucide-react';
+import { CirclePower, Download, KeyRound, Pencil, Plus, Search, Upload, UsersRound } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import InviteAccountButton from '../../components/admin/InviteAccountButton.jsx';
@@ -18,7 +18,7 @@ import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import DirectorySearchStatus from '../../components/admin/DirectorySearchStatus.jsx';
 import useDirectoryContinuation from '../../hooks/useDirectoryContinuation.js';
-import { deleteMR, downloadMRFile, exportMRs, listMRs, mrAssignmentWarnings, resetMRPassword, statusMR } from '../../services/serverMRs.js';
+import { downloadMRFile, exportMRs, listMRs, mrAssignmentWarnings, resetMRPassword, statusMR } from '../../services/serverMRs.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { useMasterActions } from '../../auth/useMasterActions.js';
 import '../../mr.css';
@@ -103,13 +103,12 @@ export default function MRMaster() {
     const owner = getSession().user?.id;
     try {
       let result = null;
-      if (type === 'delete') await deleteMR(record);
-      else if (type === 'reset') result = await resetMRPassword(record);
+      if (type === 'reset') result = await resetMRPassword(record);
       else await statusMR(record, record.status === 'active' ? 'inactive' : 'active');
       if (!mounted.current || getSession().user?.id !== owner) return;
       if (result?.credentials) setCredentials([result.credentials]);
       setConfirming(null);
-      setFeedback({ delete: 'MR deleted. Login access is disabled and history is retained.', reset: 'Password reset. Existing sessions were revoked.' }[type] || 'MR status updated.');
+      setFeedback({ reset: 'Password reset. Existing sessions were revoked.' }[type] || 'MR status updated.');
       retry();
     } catch (cause) {
       if (!mounted.current) return;
@@ -142,7 +141,6 @@ export default function MRMaster() {
       {can.edit && <button type="button" className={cls} aria-label={`Edit ${record.name}`} title="Edit" onClick={() => { setFeedback(''); navigate(`/admin/masters/mrs/${encodeURIComponent(record.id)}`); }} data-testid={`button-edit-mr-${record.id}`}><Pencil size={16} aria-hidden="true" />{compact && 'Edit'}</button>}
       {can.edit && <button type="button" className={cls} aria-label={`${record.status === 'active' ? 'Inactivate' : 'Activate'} ${record.name}`} title={record.status === 'active' ? 'Inactivate' : 'Activate'} onClick={() => request(record, 'status')} data-testid={`button-toggle-mr-${record.id}`}><CirclePower size={16} aria-hidden="true" />{compact && (record.status === 'active' ? 'Inactivate' : 'Activate')}</button>}
       {can.protected && <button type="button" className={cls} aria-label={`Reset password for ${record.name}`} title="Reset password" onClick={() => request(record, 'reset')} data-testid={`button-reset-mr-${record.id}`}><KeyRound size={16} aria-hidden="true" />{compact && 'Reset password'}</button>}
-      {can.delete && <button type="button" className={cls} aria-label={`Delete ${record.name}`} title="Delete" onClick={() => request(record, 'delete')} data-testid={`button-delete-mr-${record.id}`}><Trash2 size={16} aria-hidden="true" />{compact && 'Delete'}</button>}
     </fieldset>;
   }
   function details(record, showName = true) {
@@ -173,9 +171,7 @@ export default function MRMaster() {
   ];
   const type = confirming?.type;
   const rec = confirming?.record;
-  const copy = !rec ? {} : type === 'delete'
-    ? { title: 'Delete MR?', description: `Delete “${rec.name}”? Their login is disabled and sessions end immediately. The record leaves lists; history is retained. Blocked while another MR reports to them.`, label: 'Delete MR' }
-    : type === 'reset' ? { title: 'Reset password?', description: `Generate a new one-time password for “${rec.name}”? Their current password stops working and all sessions are revoked. The new password is shown once.`, label: 'Reset password' }
+  const copy = !rec ? {} : type === 'reset' ? { title: 'Reset password?', description: `Generate a new one-time password for “${rec.name}”? Their current password stops working and all sessions are revoked. The new password is shown once.`, label: 'Reset password' }
     : { title: `${rec.status === 'active' ? 'Inactivate' : 'Activate'} MR?`, description: `Change “${rec.name}” to ${rec.status === 'active' ? 'inactive' : 'active'}? ${rec.status === 'active' ? 'Their login is disabled and sessions end.' : 'Their login is enabled; previously revoked sessions stay revoked.'}`, label: `${rec.status === 'active' ? 'Inactivate' : 'Activate'} MR` };
   return <AdminLayout title="MR Master">
     <div className="admin-page-head">
@@ -213,7 +209,7 @@ export default function MRMaster() {
         {data.partial ? <DirectorySearchStatus count={data.items.length} scanned={data.scanned} nextCursor={data.nextCursor} loading={loading} onNext={() => continuation.next(data)} onRestart={() => { continuation.restart(); setRevision((n) => n + 1); }} /> : <TablePagination {...pagination} filtered={data.filtered} total={data.total} label={data.total === 1 ? 'MR' : 'MRs'} onPageChange={setPage} onPageSizeChange={pagination.setPageSize} testId="text-mr-count" />}
       </>}
     </section>
-    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={copy.title} description={copy.description} actionLabel={copy.label} destructive={type === 'delete'} onConfirm={confirmAction} onClose={() => { setConfirming(null); setActionError(''); if (blocked) retry(); }} error={actionError} />}
+    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={copy.title} description={copy.description} actionLabel={copy.label} onConfirm={confirmAction} onClose={() => { setConfirming(null); setActionError(''); if (blocked) retry(); }} error={actionError} />}
     {credentials && <CredentialReveal credentials={credentials} title="Password reset. Copy the new credentials" onClose={() => setCredentials(null)} />}
     {doctorView && <Dialog title={`Doctors for ${doctorView.name}`} eyebrow="MR Master" onClose={() => setDoctorView(null)}>
       <MRDoctorAssignments mr={doctorView} />

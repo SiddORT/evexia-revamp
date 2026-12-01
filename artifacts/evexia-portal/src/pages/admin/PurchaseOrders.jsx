@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Activity, BarChart3, ChevronDown, ClipboardCheck, ClipboardList, ClipboardPlus, Plus, RefreshCw, Search, SlidersHorizontal, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Activity, BarChart3, ChevronDown, ClipboardCheck, ClipboardList, ClipboardPlus, Plus, RefreshCw, Search, SlidersHorizontal, Eye, Pencil } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { exportPurchaseOrders } from '../../services/serverPurchaseOrders.js';
@@ -11,11 +11,10 @@ import ProcurementDocumentActions from '../../components/admin/ProcurementDocume
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import DataTable from '../../components/admin/DataTable.jsx';
 import PurchaseOrderReferenceSelect from '../../components/admin/PurchaseOrderReferenceSelect.jsx';
-import PurchaseOrderDeleteDialog from '../../components/admin/PurchaseOrderDeleteDialog.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import {
   describeError, formatPaise, getPurchaseOrderAnalytics, getPurchaseOrderOverview, isPermissionError, listPurchaseOrderActivity,
-  consumeSaved, listPurchaseOrders, validDate, getPurchaseOrder, pendingPurchaseOrderDeletions,
+  consumeSaved, listPurchaseOrders, validDate,
 } from '../../services/serverPurchaseOrders.js';
 import '../../purchaseOrders.css';
 
@@ -72,31 +71,13 @@ export default function PurchaseOrders() {
   const [savedNotice] = useState(() => consumeSaved());
   const [showSaved, setShowSaved] = useState(Boolean(savedNotice));
   const [freshness, setFreshness] = useState(0);
-  const [deleting, setDeleting] = useState(null);
-  const [deleteNotice, setDeleteNotice] = useState('');
-  const [deleteRecovery, setDeleteRecovery] = useState(pendingPurchaseOrderDeletions);
-  const [recoveryBusy, setRecoveryBusy] = useState('');
-  const recoveryBusyRef = useRef(false);
-  const deleteFocus = useRef(null);
   const refreshButton = useRef(null);
-  const closeDelete = () => { setDeleting(null); setDeleteRecovery(pendingPurchaseOrderDeletions()); requestAnimationFrame(() => {
-    const target = deleteFocus.current;
-    if (target?.isConnected) target.focus(); else refreshButton.current?.focus();
-  }); };
-  async function recoverDeletion(id, trigger) {
-    if (recoveryBusyRef.current) return;
-    recoveryBusyRef.current = true; setRecoveryBusy(id);
-    deleteFocus.current = trigger;
-    try { setDeleting(await getPurchaseOrder(id)); setDeleteNotice(''); }
-    catch (cause) { setDeleteNotice(describeError(cause, 'The order could not be loaded for deletion reconciliation. Retry the same recovery action.')); }
-    finally { recoveryBusyRef.current = false; setRecoveryBusy(''); }
-  }
   useEffect(() => {
-    const refresh = () => { if (!document.hidden && !deleting) setFreshness((n) => n + 1); };
+    const refresh = () => { if (!document.hidden) setFreshness((n) => n + 1); };
     const timer = setInterval(refresh, 30000);
     window.addEventListener('focus', refresh);
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
-  }, [deleting]);
+  }, []);
 
   useEffect(() => { const timer = setTimeout(() => setDebounced(search.trim()), 300); return () => clearTimeout(timer); }, [search]);
 
@@ -162,13 +143,10 @@ export default function PurchaseOrders() {
     {receivingAccess.add && order.status === 'open' && receivingEligibility.status === 'ready' && receivingEligibility.data.has(order.id) &&
       <Link className="po-icon-action" href={`/admin/inventory/purchase-received/new?poId=${encodeURIComponent(order.id)}`}
         aria-label={`Create PR for ${order.number}`} title={`Create PR for ${order.number}`}><ClipboardPlus size={17} aria-hidden="true" /></Link>}
-    {order.status === 'open' && !order.activeReceiptCount && <>
-      {can.edit && <Link className="po-icon-action" href={`${BASE}/${order.id}?edit=1`} aria-label={`Edit ${order.number}`} title={`Edit ${order.number}`}><Pencil size={17} aria-hidden="true" /></Link>}
-      {can.delete && <button type="button" className="po-icon-action po-action--danger" aria-label={`Delete ${order.number}`} title={`Delete ${order.number}`} onClick={(event) => { deleteFocus.current = event.currentTarget; setDeleting(order); setDeleteNotice(''); }}><Trash2 size={17} aria-hidden="true" /></button>}
-    </>}
+    {can.edit && order.status === 'open' && !order.activeReceiptCount && <Link className="po-icon-action" href={`${BASE}/${order.id}?edit=1`} aria-label={`Edit ${order.number}`} title={`Edit ${order.number}`}><Pencil size={17} aria-hidden="true" /></Link>}
     {receivingAccess.read && !!order.activeReceiptCount && <Link className="po-icon-action" href={`/admin/inventory/purchase-received?poId=${order.id}`}
-      aria-label={`View ${order.activeReceiptCount} active ${order.activeReceiptCount === 1 ? 'receipt' : 'receipts'} for ${order.number}; active receipts prevent PO editing/deletion`}
-      title={`View ${order.activeReceiptCount} active ${order.activeReceiptCount === 1 ? 'receipt' : 'receipts'} for ${order.number}; active receipts prevent PO editing/deletion`}><ClipboardCheck size={17} aria-hidden="true" /></Link>}
+      aria-label={`View ${order.activeReceiptCount} active ${order.activeReceiptCount === 1 ? 'receipt' : 'receipts'} for ${order.number}; active receipts prevent PO editing`}
+      title={`View ${order.activeReceiptCount} active ${order.activeReceiptCount === 1 ? 'receipt' : 'receipts'} for ${order.number}; active receipts prevent PO editing`}><ClipboardCheck size={17} aria-hidden="true" /></Link>}
   </div>;
   const columns = [
     { key: 'serial', label: 'Sr. no.', render: (_order, index) => (page - 1) * pageSize + index + 1 },
@@ -194,12 +172,6 @@ export default function PurchaseOrders() {
       <button type="button" disabled={!can.add} className="admin-button" onClick={() => navigate(`${BASE}/new`)} data-testid="button-new-purchase-order"><Plus size={16} aria-hidden="true" /> New purchase order</button>
     </div></div>
     {showSaved && <div className="admin-feedback" role="status" data-testid="status-po-feedback">{savedNotice?.number ? `Purchase order ${savedNotice.number} saved.` : 'Purchase order saved.'}</div>}
-    {deleteNotice && <div className="admin-feedback" role="status">{deleteNotice}</div>}
-    {(deleteRecovery.error || deleteRecovery.ids.length > 0) && <div className="admin-feedback" role="status">
-      {deleteRecovery.error && <p>{deleteRecovery.error}</p>}
-      {deleteRecovery.ids.length > 0 && <><p>Earlier deletions are unconfirmed. Reconcile the original requests here, even if their rows are no longer on this page. No new deletion identity is created.</p>
-        <div className="po-actions">{deleteRecovery.ids.map((id, index) => <button key={id} type="button" className="admin-button admin-button--secondary" disabled={Boolean(recoveryBusy)} onClick={(event) => recoverDeletion(id, event.currentTarget)}>{recoveryBusy === id ? 'Loading order…' : `Review unconfirmed deletion ${index + 1}`}</button>)}</div></>}
-    </div>}
     {exportError && <p className="admin-feedback admin-feedback--error" role="alert">{exportError}</p>}
     {overview.status === 'error' && <div className="admin-feedback admin-feedback--error" role="alert">{overview.error} <button type="button" className="po-link" onClick={reloadOverview}>Retry overview</button></div>}
     {can.analytics && <div className="po-summary" aria-label="Purchase order overview">
@@ -266,6 +238,5 @@ export default function PurchaseOrders() {
           </>}
       </div>}
     </section>
-    {deleting && <PurchaseOrderDeleteDialog key={deleting.id} order={deleting} onClose={closeDelete} onDeleted={(saved) => { closeDelete(); setDeleteNotice(`${saved.number} deleted. Listing and summary refreshed.`); setFreshness((n) => n + 1); }} />}
   </div></AdminLayout>;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { ChevronDown, CirclePower, Download, Filter, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { ChevronDown, CirclePower, Download, Filter, Pencil, Plus, Search, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
@@ -36,7 +36,7 @@ export default function AllergenMaster() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const filters = { query: search.trim(), status, categoryId, locationId, mix };
-  const { records, total, filtered, loading, pending, error, feedback, clearFeedback, retry, remove, changeStatus } = useServerAllergens(filters, page, pageSize);
+  const { records, total, filtered, loading, pending, error, feedback, clearFeedback, retry, changeStatus } = useServerAllergens(filters, page, pageSize);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const busy = useRef(false);
@@ -63,7 +63,7 @@ export default function AllergenMaster() {
   async function confirmAction() {
     const guard = reportingIdentityGuard();
     const { record, type } = confirming;
-    const result = await (type === 'delete' ? remove(record) : changeStatus(record, type === 'activate' ? 'active' : 'inactive'));
+    const result = await changeStatus(record, type === 'activate' ? 'active' : 'inactive');
     try { guard(); } catch { return; }
     if (!alive.current) return;
     if (result.success) { setConfirming(null); setActionError(''); }
@@ -92,7 +92,6 @@ export default function AllergenMaster() {
     return <fieldset disabled={loading || pending} style={{ border: 0, margin: 0, padding: 0 }} className={mobile ? 'admin-zone-card__actions' : 'admin-table__actions'}>
       <button type="button" disabled={!can.edit} className={cls} aria-label={`Edit ${record.name}`} onClick={() => navigate(`${LIST_PATH}/${record.id}`)} data-testid={`button-edit-allergen-${record.id}`}><Pencil size={16} />{mobile && 'Edit'}</button>
       <button type="button" disabled={!can.edit} className={cls} aria-label={`${toggle} ${record.name}`} onClick={() => requestAction(record, toggle.toLowerCase())} data-testid={`button-status-allergen-${record.id}`}><CirclePower size={16} />{mobile && toggle}</button>
-      <button type="button" disabled={!can.delete} className={mobile ? `${cls} admin-zone-card__action--danger` : `${cls} admin-icon-button--danger`} aria-label={`Delete ${record.name}`} onClick={() => requestAction(record, 'delete')} data-testid={`button-delete-allergen-${record.id}`}><Trash2 size={16} />{mobile && 'Delete'}</button>
     </fieldset>;
   }
   const columns = [
@@ -111,7 +110,7 @@ export default function AllergenMaster() {
     { key: 'updated', label: 'Updated details', render: (r) => audit(r.updatedBy, r.updatedAt) },
     { key: 'actions', label: 'Actions', render: (r) => actions(r) },
   ];
-  const actionName = confirming?.type === 'delete' ? 'Delete' : confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
+  const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Allergen Master">
     <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Inventory</p><h1>Allergen Master</h1><p className="admin-page-head__description">Mix / No Mix is catalogue metadata only.</p></div>
       <div className="admin-mr-head-actions admin-allergen-head-actions">
@@ -167,6 +166,6 @@ export default function AllergenMaster() {
           <TablePagination page={page} pageSize={pageSize} pageCount={pageCount} filtered={filtered} total={total} label="products" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} testId="text-allergen-count" />
         </>}
     </section>
-    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={`${actionName} product?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.record.name}”?${confirming.type === 'delete' ? ' It disappears from ordinary lists and exports. Server deletion history is retained; no restore is available here.' : ''}`} actionLabel={`${actionName} product`} destructive={confirming.type === 'delete'} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
+    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={`${actionName} product?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.record.name}”?`} actionLabel={`${actionName} product`} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
   </AdminLayout>;
 }

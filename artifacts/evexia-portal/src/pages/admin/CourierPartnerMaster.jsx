@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { CirclePower, Download, Pencil, Plus, Search, Trash2, Truck, Upload } from 'lucide-react';
+import { CirclePower, Download, Pencil, Plus, Search, Truck, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
@@ -27,7 +27,7 @@ export default function CourierPartnerMaster() {
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const { records, total, filtered, loading, pending, error, feedback, clearFeedback, retry, add, edit, remove, changeStatus } = useCourierPartners(search, filter, page, pageSize);
+  const { records, total, filtered, loading, pending, error, feedback, clearFeedback, retry, add, edit, changeStatus } = useCourierPartners(search, filter, page, pageSize);
   const [exporting, setExporting] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportBusy = useRef(false);
@@ -63,7 +63,7 @@ export default function CourierPartnerMaster() {
   }
   async function confirmAction() {
     const { record, type } = confirming;
-    const result = await (type === 'delete' ? remove(record) : changeStatus(record, type === 'activate' ? 'active' : 'inactive'));
+    const result = await changeStatus(record, type === 'activate' ? 'active' : 'inactive');
     if (result.success) { setConfirming(null); setActionError(''); }
     else { setActionError(result.error); setBlocked(result.code === 'courier_stale' || Boolean(result.ambiguous)); }
   }
@@ -85,11 +85,11 @@ export default function CourierPartnerMaster() {
     }
   }
   function actions(record, mobile = false) {
+    if (!can.edit) return null;
     const toggle = record.status === 'active' ? 'Inactivate' : 'Activate';
     return <fieldset disabled={loading || pending} style={{ border: 0, margin: 0, padding: 0 }} className={mobile ? 'admin-zone-card__actions' : 'admin-table__actions'}>
       {can.edit && <button type="button" className={mobile ? 'admin-zone-card__action' : 'admin-icon-button'} aria-label={`Edit ${record.name}`} title="Edit" onClick={() => { clearFeedback(); setEditing(record); }} data-testid={`button-edit-courier-partner-${record.id}`}><Pencil size={mobile ? 14 : 16} aria-hidden="true" />{mobile && <span>Edit</span>}</button>}
       {can.edit && <button type="button" className={mobile ? 'admin-zone-card__action' : 'admin-icon-button'} aria-label={`${toggle} ${record.name}`} title={toggle} onClick={() => requestAction(record, toggle.toLowerCase())} data-testid={`button-toggle-courier-partner-${record.id}`}><CirclePower size={mobile ? 14 : 17} aria-hidden="true" />{mobile && <span>{toggle}</span>}</button>}
-      {can.delete && <button type="button" className={mobile ? 'admin-zone-card__action admin-zone-card__action--danger' : 'admin-icon-button admin-icon-button--danger'} aria-label={`Delete ${record.name}`} title="Delete" onClick={() => requestAction(record, 'delete')} data-testid={`button-delete-courier-partner-${record.id}`}><Trash2 size={mobile ? 14 : 16} aria-hidden="true" />{mobile && <span>Delete</span>}</button>}
     </fieldset>;
   }
   const columns = [
@@ -98,9 +98,9 @@ export default function CourierPartnerMaster() {
     { key: 'status', label: 'Status', render: (record) => <StatusBadge status={record.status} id={record.id} /> },
     { key: 'created', label: 'Created details', render: (record) => details(record.createdBy, record.createdAt) },
     { key: 'updated', label: 'Updated details', render: (record) => details(record.updatedBy, record.updatedAt) },
-    { key: 'actions', label: 'Actions', render: (record) => actions(record) },
+    ...(can.edit ? [{ key: 'actions', label: 'Actions', render: (record) => actions(record) }] : []),
   ];
-  const actionName = confirming?.type === 'delete' ? 'Delete' : confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
+  const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Courier Partner Master">
     <div className="admin-page-head">
       <div><p className="admin-page-head__eyebrow">Masters / Delivery</p><h1>Courier Partner Master</h1></div>
@@ -140,6 +140,6 @@ export default function CourierPartnerMaster() {
       </>}
     </section>
     {editing && <CourierPartnerForm partner={editing === 'new' ? null : editing} onSave={save} onClose={() => setEditing(null)} />}
-    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={`${actionName} courier partner?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.record.name}”?${confirming.type === 'delete' ? ' It will disappear from ordinary lists and exports. Server deletion history is retained; no restore is available here.' : ''}`} actionLabel={`${actionName} courier partner`} destructive={confirming.type === 'delete'} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
+    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={`${actionName} courier partner?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.record.name}”?`} actionLabel={`${actionName} courier partner`} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
   </AdminLayout>;
 }

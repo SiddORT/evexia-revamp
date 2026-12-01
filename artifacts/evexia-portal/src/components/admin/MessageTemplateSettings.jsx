@@ -5,7 +5,7 @@ import MessageTemplatePreview from './MessageTemplatePreview.jsx';
 import OrderEventTemplates from './OrderEventTemplates.jsx';
 import EmailTemplateLibrary from './EmailTemplateLibrary.jsx';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
-import { MESSAGE_TEMPLATES_KEY, SYSTEM_TEMPLATES, deleteMessageTemplate, loadMessageTemplates } from '../../services/messageTemplates.js';
+import { MESSAGE_TEMPLATES_KEY, SYSTEM_TEMPLATES, loadMessageTemplates } from '../../services/messageTemplates.js';
 
 function loadSms() {
   try { return { snap: loadMessageTemplates(), error: '' }; }
@@ -45,25 +45,18 @@ export default function MessageTemplateSettings({ onGuardChange }) {
 
 function SmsLibrary({ guard, onDirtyChange, onBusyChange }) {
   const [lib, setLib] = useState(loadSms);
-  const [editor, setEditor] = useState(null), [view, setView] = useState(null), [del, setDel] = useState(null);
-  const [error, setError] = useState(''), [status, setStatus] = useState(''), [busy, setBusy] = useState(false);
+  const [editor, setEditor] = useState(null), [view, setView] = useState(null);
+  const [status, setStatus] = useState('');
   const [q, setQ] = useState(''), [source, setSource] = useState('all');
   useEffect(() => {
     const storage = (e) => { if (e.key === null || e.key === MESSAGE_TEMPLATES_KEY) setLib(loadSms()); };
     window.addEventListener('storage', storage); return () => window.removeEventListener('storage', storage);
   }, []);
-  const open = async (draft) => { if (!await guard()) return; const l = loadSms(); onDirtyChange(false); setEditor({ key: Date.now(), draft, baseline: l.snap, loadError: l.error }); setView(null); setDel(null); setStatus(''); };
+  const open = async (draft) => { if (!await guard()) return; const l = loadSms(); onDirtyChange(false); setEditor({ key: Date.now(), draft, baseline: l.snap, loadError: l.error }); setView(null); setStatus(''); };
   const close = () => { onDirtyChange(false); setEditor(null); setLib(loadSms()); };
   const all = [...SYSTEM_TEMPLATES, ...(lib.snap?.record.templates || [])].filter((t) => t.channel === 'sms');
   const items = all.filter((t) => (source === 'all' || source === t.source) && t.name.toLowerCase().includes(q.trim().toLowerCase()));
   const reopen = (id) => { const l = loadSms(); setLib(l); const t = l.snap?.record.templates.find((r) => r.id === id && r.channel === 'sms'); if (t) { onDirtyChange(false); setEditor({ key: Date.now(), draft: t, baseline: l.snap, loadError: l.error }); } else if (!l.error) close(); };
-  const remove = async () => {
-    if (busy) return;
-    setBusy(true); onBusyChange(true);
-    try { const snap = await deleteMessageTemplate(del.baseline, del.tpl.id); setLib({ snap, error: '' }); setDel(null); setStatus('SMS template deleted from this browser.'); }
-    catch (e) { setError(e.message); }
-    finally { setBusy(false); onBusyChange(false); }
-  };
   return <>
     <div className="mt-head"><p className="mt-note"><strong>Legacy local SMS.</strong> SMS authoring and preview only. SMS templates remain in this browser; nothing is sent.</p>
       <button type="button" className="admin-button" onClick={() => open({ id: null, channel: 'sms', name: '', description: '', content: { body: '', providerTemplateId: '' } })} data-testid="button-template-new">New SMS template</button></div>
@@ -80,12 +73,8 @@ function SmsLibrary({ guard, onDirtyChange, onBusyChange }) {
         <div className="mt-tags"><span className="mt-tag">{t.source === 'system' ? 'System example' : 'User template'}</span><span className="mt-tag">SMS</span><span className="mt-tag">Provider/DLT ID: {t.content.providerTemplateId || 'unassigned, unregistered'}</span></div>
         <h3>{t.name}</h3><p>{t.description}</p><div className="mt-row">
           <button type="button" aria-expanded={view?.id === t.id} onClick={() => setView(view?.id === t.id ? null : t)} data-testid={`button-preview-template-${t.id}`}>{view?.id === t.id ? 'Hide preview' : 'Preview'}</button>
-          {t.source === 'user' && <><button type="button" onClick={() => open(t)} data-testid={`button-edit-template-${t.id}`}>Edit</button>
-            <button type="button" onClick={() => { const l = loadSms(); setDel({ tpl: t, baseline: l.snap }); setError(l.error); }} data-testid={`button-delete-template-${t.id}`}>Delete</button></>}</div>
+          {t.source === 'user' && <button type="button" onClick={() => open(t)} data-testid={`button-edit-template-${t.id}`}>Edit</button>}</div>
         {view?.id === t.id && <MessageTemplatePreview channel="sms" content={t.content} idPrefix="mtv" />}</li>)}</ul>
-      {del && <div role="alertdialog" aria-labelledby="mt-del-h" className="admin-feedback mt-del"><strong id="mt-del-h">Delete {del.tpl.name}?</strong> This removes it from this browser only.
-        {error && <p role="alert">{error}</p>}<div className="mt-row"><button type="button" disabled={busy || !del.baseline} onClick={remove} data-testid="button-confirm-delete-template">Delete</button><button type="button" disabled={busy} onClick={() => setDel(null)}>Cancel</button>
-          {error && <button type="button" onClick={() => { setLib(loadSms()); setDel(null); }}>Reload latest</button>}</div></div>}
     </>}
   </>;
 }

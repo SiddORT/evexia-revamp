@@ -158,3 +158,4 @@
 - [Returned IT finished policy](returned-it-finished-policy.md) — separate physical bottles, explicit exact-match reuse and one shared disposal ledger; never restore ingredients.
 - [Bottle label policy](bottle-label-policy.md) — three vials per saved SUB share its exact extract sum; reference blanks do not authorize finished-product date inference.
 - [Order cancellation policy](order-cancellation-policy.md) — never-shipped staff-only cancellation, financial clearance and explicit IT disposition; no Settings reversal or refunds.
+- [Saved-record deletion presentation](saved-record-deletion-presentation.md) — hide saved Delete/removal launch controls for every role; keep endpoints, grants, history and draft/operational actions.

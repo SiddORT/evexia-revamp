@@ -283,7 +283,6 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
               {saved?.qr || qr.action === 'replace' ? 'Choose replacement image' : 'Choose QR image'}
               <input type="file" accept="image/png,image/jpeg" className="sr-only" aria-describedby="invd-qr-help" data-testid="input-invoice-qr" onChange={chooseFile} />
             </label>
-            {saved?.qr && qr.action !== 'remove' && <button type="button" className="admin-button admin-button--secondary" data-testid="button-remove-qr" onClick={() => { setQr({ action: 'remove', file: null }); setQrError(''); }}>Remove saved QR</button>}
             {qr.action !== 'keep' && <button type="button" className="admin-button admin-button--secondary" data-testid="button-undo-qr" onClick={resetQR}>Undo QR change</button>}
           </div>
           {(qrError || fields.qr) && <p className="admin-feedback admin-feedback--error" role="alert">{qrError || fields.qr}</p>}

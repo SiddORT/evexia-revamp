@@ -4,7 +4,7 @@ import Dialog from './Dialog.jsx';
 import CommunicationForm, { CHANNEL_LABELS, TYPE_LABELS } from './CommunicationForm.jsx';
 import { useAdminSession, useMountedAdminOwner } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
-import { CHANNELS, loadCommunicationSnapshot, saveConfiguration, chooseCommunicationDefault, deleteConfiguration } from '../../services/communicationSettings.js';
+import { CHANNELS, loadCommunicationSnapshot, saveConfiguration, chooseCommunicationDefault } from '../../services/communicationSettings.js';
 
 export default function CommunicationSettings() {
   const session = useAdminSession();
@@ -15,9 +15,6 @@ export default function CommunicationSettings() {
   const [channel, setChannel] = useState('email');
   const [editor, setEditor] = useState(null);
   const [formError, setFormError] = useState(null);
-  const [del, setDel] = useState(null);
-  const [replacement, setReplacement] = useState('');
-  const [delConfirm, setDelConfirm] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,7 +41,7 @@ export default function CommunicationSettings() {
     try {
       const next = await loadCommunicationSnapshot();
       if (!mounted.current) return;
-      setSnapshot(next); setDel(null);
+      setSnapshot(next);
       if (editor) {
         setEditor((old) => ({ ...old, review: true }));
         setBlocked(true);
@@ -65,7 +62,7 @@ export default function CommunicationSettings() {
     try {
       const next = await run();
       if (!mounted.current) return;
-      setSnapshot(next); setEditor(null); setDel(null); setFormError(null);
+      setSnapshot(next); setEditor(null); setFormError(null);
       setStatus('Shared encrypted Communication settings updated. No provider connection or delivery was tested.');
     } catch (e) { if (mounted.current) fail(e, form); }
     finally { pending.current = false; if (mounted.current) setBusy(false); }
@@ -76,8 +73,6 @@ export default function CommunicationSettings() {
     setBlocked(false); setFormError(null);
   };
   const closeEditor = () => { if (!pending.current) { setEditor(null); setFormError(null); } };
-  const others = del ? items.filter((c) => c.id !== del.id) : [];
-  const needsRepl = del && data?.defaultId === del.id && others.length > 0;
   const open = (c = null) => {
     setFormError(null); setStatus('');
     setEditor({ id: c?.id || null, version: c?.version, initial: c, key: ++serial.current });
@@ -85,7 +80,7 @@ export default function CommunicationSettings() {
   const retryBtn = <button type="button" disabled={busy || loading} className="admin-button admin-button--secondary" onClick={reload} data-testid="button-communication-reload">Load latest settings</button>;
   const onTabKey = (e, i) => {
     const index = e.key === 'ArrowRight' ? (i + 1) % 3 : e.key === 'ArrowLeft' ? (i + 2) % 3 : e.key === 'Home' ? 0 : e.key === 'End' ? 2 : null;
-    if (index === null || busy || editor || del) return;
+    if (index === null || busy || editor) return;
     e.preventDefault(); setChannel(CHANNELS[index]);
     document.getElementById(`comm-tab-${CHANNELS[index]}`)?.focus();
   };
@@ -93,7 +88,7 @@ export default function CommunicationSettings() {
   return <section className="admin-panel admin-settings__section comm" aria-labelledby="comm-heading" aria-busy={loading || busy}>
     <div className="comm__head">
       <div><h2 id="comm-heading">Communication</h2><p>Shared encrypted sender configurations for Email, SMS and WABA.</p></div>
-      <div className="comm__actions">{retryBtn}<button type="button" className="admin-button" disabled={!can.add || !snapshot || busy || loading || blocked || !!editor || !!del} onClick={() => open()} data-testid="button-add-communication">Add configuration</button></div>
+      <div className="comm__actions">{retryBtn}<button type="button" className="admin-button" disabled={!can.add || !snapshot || busy || loading || blocked || !!editor} onClick={() => open()} data-testid="button-add-communication">Add configuration</button></div>
     </div>
     <p className="comm__notice">Configuration details and credentials are encrypted in shared storage. Saved credentials are write-only. Saving or selecting a default does not verify connectivity or send messages. Password recovery for MR and eligible staff, invitations and explicit template tests use only the saved default Email SMTP configuration, including its credential and sender name/address, with verified STARTTLS or TLS. Missing, duplicate, unreadable or invalid defaults, API/Platform defaults and security set to none prevent sending without environment or alternate-server fallback. Recovery and invitations also require a separately approved HTTPS reset URL configured by the operator. Check protected Email Logs for failure guidance; SMTP acceptance does not confirm inbox delivery. API/Platform, SMS and WhatsApp delivery are not activated.</p>
     {loading && <p role="status">Loading Communication settings…</p>}
@@ -101,7 +96,7 @@ export default function CommunicationSettings() {
     {error && <div className="admin-feedback admin-feedback--error" role="alert">{error} {retryBtn}</div>}
     {snapshot && <>
       <div className="admin-tabs" role="tablist" aria-label="Communication channels">
-        {CHANNELS.map((c, i) => <button key={c} type="button" role="tab" id={`comm-tab-${c}`} aria-selected={channel === c} aria-controls="comm-panel" tabIndex={channel === c ? 0 : -1} disabled={busy || !!editor || !!del} onClick={() => setChannel(c)} onKeyDown={(e) => onTabKey(e, i)} data-testid={`tab-communication-${c}`}>{CHANNEL_LABELS[c]}</button>)}
+        {CHANNELS.map((c, i) => <button key={c} type="button" role="tab" id={`comm-tab-${c}`} aria-selected={channel === c} aria-controls="comm-panel" tabIndex={channel === c ? 0 : -1} disabled={busy || !!editor} onClick={() => setChannel(c)} onKeyDown={(e) => onTabKey(e, i)} data-testid={`tab-communication-${c}`}>{CHANNEL_LABELS[c]}</button>)}
       </div>
       <div role="tabpanel" id="comm-panel" aria-labelledby={`comm-tab-${channel}`}>
         {channel === 'email' && <p className="comm__hint">One default is shared across SMTP, API and Platform types.</p>}
@@ -118,9 +113,8 @@ export default function CommunicationSettings() {
                 </dl><span className="comm__hint">Credential saved. Connection status not checked.</span>
               </div>
               <div className="comm__card-foot">
-                <button type="button" disabled={!can.edit || busy || loading || blocked || !!editor || !!del} onClick={() => open(c)} data-testid={`button-edit-communication-${c.id}`}>Edit</button>
-                <button type="button" disabled={!can.default || isDefault || busy || loading || blocked || !!editor || !!del} onClick={() => mutate(() => chooseCommunicationDefault(snapshot, channel, c.id))} data-testid={`button-default-communication-${c.id}`}>{isDefault ? 'Default' : 'Make default'}</button>
-                <button type="button" disabled={!can.delete || (isDefault && data.configurations.length > 1 && !can.default) || busy || loading || blocked || !!editor || !!del} onClick={() => { setDel(c); setReplacement(''); setDelConfirm(false); setError(''); }} data-testid={`button-delete-communication-${c.id}`}>Delete</button>
+                <button type="button" disabled={!can.edit || busy || loading || blocked || !!editor} onClick={() => open(c)} data-testid={`button-edit-communication-${c.id}`}>Edit</button>
+                <button type="button" disabled={!can.default || isDefault || busy || loading || blocked || !!editor} onClick={() => mutate(() => chooseCommunicationDefault(snapshot, channel, c.id))} data-testid={`button-default-communication-${c.id}`}>{isDefault ? 'Default' : 'Make default'}</button>
               </div>
             </li>;
           })}</ul>}
@@ -137,19 +131,6 @@ export default function CommunicationSettings() {
         </div>}
         onSubmit={(input) => mutate(() => saveConfiguration(snapshot, channel, input, editor.id, editor.version), true)}
         onCancel={closeEditor} onTypeChange={() => setFormError(null)} />
-    </Dialog>}
-    {del && <Dialog title="Delete configuration" eyebrow={CHANNEL_LABELS[channel]} description={`Delete ${del.name} from shared storage for all browsers?`} onClose={() => { if (!pending.current) setDel(null); }} footer={<>
-      <button type="button" disabled={busy} className="admin-button admin-button--secondary" onClick={() => setDel(null)}>Cancel</button>
-      <button type="button" disabled={!can.delete || (needsRepl && !can.default) || busy || loading || blocked} className="admin-button admin-button--danger" onClick={() => {
-        if (needsRepl && (!replacement || !delConfirm)) { setError('Choose a replacement default and confirm the change.'); return; }
-        return mutate(() => deleteConfiguration(snapshot, channel, del.id, needsRepl ? replacement : null));
-      }} data-testid="button-confirm-delete-communication">Delete</button></>}>
-      {needsRepl && <div className="comm__form">
-        <p className="comm__warn">This is the default configuration. Choose its replacement.</p>
-        <fieldset className="comm__radios" disabled={busy}><legend>Replacement default</legend>{others.map((o) => <label key={o.id}><input type="radio" name="comm-repl" checked={replacement === o.id} onChange={() => setReplacement(o.id)} />{o.name}</label>)}</fieldset>
-        <label><input type="checkbox" disabled={busy} checked={delConfirm} onChange={(e) => setDelConfirm(e.target.checked)} />I confirm the default will change.</label>
-      </div>}
-      {error && <p role="alert">{error} {retryBtn}</p>}
     </Dialog>}
   </section>;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { CirclePower, Download, Pencil, Plus, Search, Trash2, MapPinned, Upload } from 'lucide-react';
+import { CirclePower, Download, Pencil, Plus, Search, MapPinned, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
@@ -35,7 +35,7 @@ function ZoneWorkspace({ user }) {
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const { zones, total, filtered, loading, pending, error, feedback, clearFeedback, retry, add, edit, remove, changeStatus } = useZones(search, filter, page, pageSize);
+  const { zones, total, filtered, loading, pending, error, feedback, clearFeedback, retry, add, edit, changeStatus } = useZones(search, filter, page, pageSize);
   const [exporting, setExporting] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportBusy = useRef(false);
@@ -66,7 +66,7 @@ function ZoneWorkspace({ user }) {
 
   async function confirmAction() {
     const { zone, type } = confirming;
-    const result = await (type === 'delete' ? remove(zone) : changeStatus(zone, type === 'activate' ? 'active' : 'inactive'));
+    const result = await changeStatus(zone, type === 'activate' ? 'active' : 'inactive');
     if (result.success) { setConfirming(null); setActionError(''); }
     else { setActionError(result.error + (result.code === 'zone_stale' || result.ambiguous ? ' Cancel and refresh the table before confirming again.' : '')); setBlocked(result.code === 'zone_stale' || Boolean(result.ambiguous)); }
   }
@@ -97,7 +97,7 @@ function ZoneWorkspace({ user }) {
   }
 
   function renderActions(zone, mobile = false) {
-    if (!can('zone.edit') && !can('zone.delete')) return null;
+    if (!can('zone.edit')) return null;
     const toggleLabel = zone.status === 'active' ? 'Inactivate' : 'Activate';
     return <fieldset disabled={loading || pending} style={{ border: 0, padding: 0, margin: 0 }} className={mobile ? 'admin-zone-card__actions' : 'admin-table__actions'}>
       {can('zone.edit') && <button type="button" className={mobile ? 'admin-zone-card__action' : 'admin-icon-button'} aria-label={`Edit ${zone.name}`} title="Edit" onClick={() => { clearFeedback(); setEditing(zone); }} data-testid={`button-edit-zone-${zone.id}`}>
@@ -105,9 +105,6 @@ function ZoneWorkspace({ user }) {
       </button>}
       {can('zone.edit') && <button type="button" className={mobile ? 'admin-zone-card__action' : 'admin-icon-button'} aria-label={`${toggleLabel} ${zone.name}`} title={toggleLabel} onClick={() => requestAction(zone, toggleLabel.toLowerCase())} data-testid={`button-toggle-zone-${zone.id}`}>
         <CirclePower size={mobile ? 14 : 17} aria-hidden="true" />{mobile && <span>{toggleLabel}</span>}
-      </button>}
-      {can('zone.delete') && <button type="button" className={mobile ? 'admin-zone-card__action admin-zone-card__action--danger' : 'admin-icon-button admin-icon-button--danger'} aria-label={`Delete ${zone.name}`} title="Delete" onClick={() => requestAction(zone, 'delete')} data-testid={`button-delete-zone-${zone.id}`}>
-        <Trash2 size={mobile ? 14 : 16} aria-hidden="true" />{mobile && <span>Delete</span>}
       </button>}
     </fieldset>;
   }
@@ -118,10 +115,10 @@ function ZoneWorkspace({ user }) {
     { key: 'status', label: 'Status', render: (zone) => <StatusBadge status={zone.status} id={zone.id} /> },
     { key: 'created', label: 'Created details', render: (zone) => details(zone.createdBy, zone.createdAt) },
     { key: 'updated', label: 'Updated details', render: (zone) => details(zone.updatedBy, zone.updatedAt) },
-    ...(can('zone.edit') || can('zone.delete') ? [{ key: 'actions', label: 'Actions', render: (zone) => renderActions(zone) }] : []),
+    ...(can('zone.edit') ? [{ key: 'actions', label: 'Actions', render: (zone) => renderActions(zone) }] : []),
   ];
 
-  const actionName = confirming?.type === 'delete' ? 'Delete' : confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
+  const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
 
   return (
     <AdminLayout title="Zone Master">
@@ -193,7 +190,7 @@ function ZoneWorkspace({ user }) {
         )}
       </section>
       {editing && <ZoneForm zone={editing === 'new' ? null : editing} canSave={can(editing === 'new' ? 'zone.add' : 'zone.edit')} onSave={save} onClose={() => setEditing(null)} />}
-      {confirming && <ConfirmationDialog pending={pending} blocked={blocked || !can(confirming.type === 'delete' ? 'zone.delete' : 'zone.edit')} title={`${actionName} zone?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.zone.name}”?${confirming.type === 'delete' ? ' It will disappear from normal lists and exports. Server deletion history is retained.' : ''}`} actionLabel={`${actionName} zone`} destructive={confirming.type === 'delete'} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
+      {confirming && <ConfirmationDialog pending={pending} blocked={blocked || !can('zone.edit')} title={`${actionName} zone?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.zone.name}”?`} actionLabel={`${actionName} zone`} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
     </AdminLayout>
   );
 }

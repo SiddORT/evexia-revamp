@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { ChevronDown, CirclePower, Download, Filter, FolderOpen, History, Pencil, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { ChevronDown, CirclePower, Download, Filter, FolderOpen, History, Pencil, Plus, RefreshCw, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
@@ -46,7 +46,7 @@ function TargetWorkspace() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const filters = { query: search.trim(), status: applied.status, zoneId: applied.zone?.value, mrId: applied.mr?.value, startYear: applied.startYear, endYear: applied.endYear };
-  const { records, total, filtered, partial, scanned, nextCursor, continueSearch, restartSearch, totals, loading, pending, error, feedback, clearFeedback, retry, add, edit, remove, changeStatus } = useSalesTargets(filters, page, pageSize);
+  const { records, total, filtered, partial, scanned, nextCursor, continueSearch, restartSearch, totals, loading, pending, error, feedback, clearFeedback, retry, add, edit, changeStatus } = useSalesTargets(filters, page, pageSize);
   const { years } = useSalesTargetYears([draft.startYear, draft.endYear, applied.startYear, applied.endYear]);
   const [editing, setEditing] = useState(null);
   const [history, setHistory] = useState(null);
@@ -89,7 +89,7 @@ function TargetWorkspace() {
   function requestAction(record, type, event) { dialogTrigger.current = event.currentTarget.dataset.testid; clearFeedback(); setActionError(''); setBlocked(false); setConfirming({ record, type }); }
   async function confirmAction() {
     const { record, type } = confirming;
-    const result = await (type === 'delete' ? remove(record) : changeStatus(record, type === 'activate' ? 'active' : 'inactive'));
+    const result = await changeStatus(record, type === 'activate' ? 'active' : 'inactive');
     if (result.success) { setReturnFocus(dialogTrigger.current); setConfirming(null); setActionError(''); }
     else { setActionError(result.error); setBlocked(/_stale$/.test(result.code || '') || Boolean(result.ambiguous)); }
   }
@@ -115,7 +115,6 @@ function TargetWorkspace() {
       <button type="button" disabled={!can.edit} className={cls} aria-label={`Edit target for ${who}`} title="Edit" onClick={(event) => { dialogTrigger.current = event.currentTarget.dataset.testid; clearFeedback(); setEditing(record); }} data-testid={`button-edit-sales-target-${t}${record.id}`}><Pencil size={16} aria-hidden="true" />{mobile && <span>Edit</span>}</button>
       <button type="button" disabled={!can.read} className={cls} aria-label={`${historyLabel} for ${who}`} title={historyLabel} onClick={(event) => { dialogTrigger.current = event.currentTarget.dataset.testid; clearFeedback(); setHistory(record); }} data-testid={`button-history-sales-target-${t}${record.id}`}><History size={16} aria-hidden="true" />{mobile && <span>{historyLabel}</span>}</button>
       <button type="button" disabled={!can.edit} className={cls} aria-label={`${toggle} target for ${who}`} title={toggle} onClick={(event) => requestAction(record, toggle.toLowerCase(), event)} data-testid={`button-toggle-sales-target-${t}${record.id}`}><CirclePower size={16} aria-hidden="true" />{mobile && <span>{toggle}</span>}</button>
-      <button type="button" disabled={!can.delete} className={mobile ? `${cls} admin-zone-card__action--danger` : `${cls} admin-icon-button--danger`} aria-label={`Delete target for ${who}`} title="Delete" onClick={(event) => requestAction(record, 'delete', event)} data-testid={`button-delete-sales-target-${t}${record.id}`}><Trash2 size={16} aria-hidden="true" />{mobile && <span>Delete</span>}</button>
     </fieldset>;
   }
   const columns = [
@@ -131,7 +130,7 @@ function TargetWorkspace() {
     { key: 'updated', label: 'Updated', render: (r) => <Audit by={r.updatedBy} at={r.updatedAt} /> },
     { key: 'actions', label: 'Actions', render: (r) => actions(r) },
   ];
-  const verb = confirming?.type === 'delete' ? 'Delete' : confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
+  const verb = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   const summaryRows = [...QUARTERS, 'total'];
   return <AdminLayout title="Sales Target Master"><div className="admin-target-page">
     <div className="admin-page-head">
@@ -186,6 +185,6 @@ function TargetWorkspace() {
       {loading || error ? <p className="admin-empty" role="status" data-testid="status-summary-loading">{error || 'Refreshing totals for the current filters…'}</p> : <div className="admin-target-summary-dialog__rows"><div className="admin-target-summary-dialog__heading"><span>Type</span><span>Amount (in Rs)</span></div>{summaryRows.map((k) => <div key={k}><span>{k === 'total' ? 'Total' : `${k.toUpperCase()} target`}</span><strong data-testid={`text-summary-${k}`}>{formatAmount(totals[k])}</strong></div>)}</div>}</Dialog>}
     {history && <SalesTargetHistoryForm key={history.id} record={history} canEdit={Boolean(can.edit)} onClose={(changed) => { setReturnFocus(dialogTrigger.current); setHistory(null); if (changed) retry(); }} />}
     {editing && <SalesTargetForm key={editing === 'new' ? 'new' : editing.id} record={editing === 'new' ? null : editing} onSave={save} onClose={() => { setReturnFocus(dialogTrigger.current); setEditing(null); retry(); }} />}
-    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={`${verb} sales target?`} description={`Are you sure you want to ${verb.toLowerCase()} the target for ${confirming.record.mrName} (${period(confirming.record)})?${confirming.type === 'delete' ? ' It will disappear from ordinary lists and exports. Server deletion history is retained; no restore is available here.' : ''}`} actionLabel={`${verb} target`} destructive={confirming.type === 'delete'} onConfirm={confirmAction} onClose={() => { setReturnFocus(dialogTrigger.current); setConfirming(null); retry(); }} error={actionError} />}
+    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={`${verb} sales target?`} description={`Are you sure you want to ${verb.toLowerCase()} the target for ${confirming.record.mrName} (${period(confirming.record)})?`} actionLabel={`${verb} target`} onConfirm={confirmAction} onClose={() => { setReturnFocus(dialogTrigger.current); setConfirming(null); retry(); }} error={actionError} />}
   </div></AdminLayout>;
 }

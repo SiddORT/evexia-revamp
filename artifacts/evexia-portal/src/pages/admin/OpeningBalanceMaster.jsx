@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { CirclePower, Download, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from 'lucide-react';
+import { CirclePower, Download, Pencil, Plus, RefreshCw, Search, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
@@ -81,7 +81,6 @@ export default function OpeningBalanceMaster() {
     return <fieldset disabled={state.loading || state.pending} className={mobile ? 'admin-mr-card__actions ob-actions' : 'admin-table__actions ob-actions'}>
       <button type="button" disabled={!can.edit} className="admin-icon-button" aria-label={`Edit balance for ${record.doctorName}`} onClick={() => navigate(`${PATH}/${record.id}`)}><Pencil size={16} />{mobile && 'Edit'}</button>
       <button type="button" disabled={!can.edit} className="admin-icon-button" aria-label={`${toggle} balance for ${record.doctorName}`} onClick={() => request(record, record.status === 'active' ? 'inactive' : 'active')}><CirclePower size={16} />{mobile && toggle}</button>
-      <button type="button" disabled={!can.delete} className="admin-icon-button admin-icon-button--danger" aria-label={`Delete balance for ${record.doctorName}`} onClick={() => request(record, 'delete')}><Trash2 size={16} />{mobile && 'Delete'}</button>
     </fieldset>;
   }
   const columns = [
@@ -94,7 +93,7 @@ export default function OpeningBalanceMaster() {
     { key: 'updated', label: 'Updated details', render: (r) => audit(r.updatedBy, r.updatedAt) },
     { key: 'actions', label: 'Actions', render: (r) => actions(r) },
   ];
-  const actionName = confirming?.type === 'delete' ? 'Delete' : confirming?.type === 'active' ? 'Activate' : 'Inactivate';
+  const actionName = confirming?.type === 'active' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Opening Balance Master">
     <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Finance</p><h1>Opening Balance Master</h1><p className="admin-page-head__description">Shared financial-year starting positions. This register does not post ledger entries or calculate payment balances.</p></div>
       <div className="ob-head-actions">
@@ -117,7 +116,7 @@ export default function OpeningBalanceMaster() {
         {state.partial ? <DirectorySearchStatus count={state.items.length} scanned={state.scanned} nextCursor={state.nextCursor} loading={state.loading} onNext={state.continueSearch} onRestart={state.restartSearch} /> : <TablePagination page={page} pageSize={pageSize} pageCount={pageCount} filtered={state.filtered} total={state.total} label="balances" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} testId="text-opening-balance-count" />}
       </>}
     </section>
-    {confirming && <ConfirmationDialog pending={state.pending} blocked={blocked} title={`${actionName} opening balance?`} description={`${actionName} ${confirming.record.doctorName}’s balance for ${confirming.record.startYear}–${confirming.record.endYear}?${confirming.type === 'delete' ? ' It leaves ordinary lists and exports; versioned server deletion history is retained. No restore is available here.' : ''}`} actionLabel={`${actionName} balance`} destructive={confirming.type === 'delete'} error={error} onConfirm={confirm} onClose={() => { setConfirming(null); setError(''); state.retry(); }} />}
+    {confirming && <ConfirmationDialog pending={state.pending} blocked={blocked} title={`${actionName} opening balance?`} description={`${actionName} ${confirming.record.doctorName}’s balance for ${confirming.record.startYear}–${confirming.record.endYear}?`} actionLabel={`${actionName} balance`} error={error} onConfirm={confirm} onClose={() => { setConfirming(null); setError(''); state.retry(); }} />}
     {adding && <OpeningBalanceFormPage modal onClose={() => setAdding(false)} onSaved={() => { setAdding(false); setNotice('Opening balance saved.'); state.retry(); }} />}
   </AdminLayout>;
 }

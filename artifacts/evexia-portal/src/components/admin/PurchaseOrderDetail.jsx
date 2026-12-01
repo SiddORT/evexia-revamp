@@ -4,7 +4,6 @@ import AdminLayout from './AdminLayout.jsx';
 import { useAdminDateFormatters } from './adminPreferences.js';
 import { Editor, LineTable } from '../../pages/admin/PurchaseOrderFormPage.jsx';
 import { TaxBasis } from './PurchaseOrderTaxSummary.jsx';
-import PurchaseOrderDeleteDialog from './PurchaseOrderDeleteDialog.jsx';
 import POReceivingSection from './POReceivingSection.jsx';
 import ProcurementDocumentActions from './ProcurementDocumentActions.jsx';
 import { sourcePR } from '../../services/serverPurchaseReceived.js';
@@ -28,19 +27,18 @@ export default function PurchaseOrderDetail({ id }) {
   const allOrdersButton = useRef(null);
   const [nonce, setNonce] = useState(0);
   const [retry, setRetry] = useState(() => loadOrderMutation(id));
-  const [deleting, setDeleting] = useState(retry.pending?.operation === 'delete');
   const [notice, setNotice] = useState('');
   const [receiving, setReceiving] = useState(null);
   const [receivingError, setReceivingError] = useState('');
   const pending = retry.status === 'found' ? retry.pending : null;
   const blocked = retry.status === 'blocked' ? retry.message : '';
   useEffect(() => {
-    if (editing || deleting || pending || blocked) return undefined;
+    if (editing || pending || blocked) return undefined;
     const refresh = () => { if (!document.hidden) setNonce((n) => n + 1); };
     const timer = setInterval(refresh, 30000);
     window.addEventListener('focus', refresh);
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
-  }, [editing, deleting, pending, blocked]);
+  }, [editing, pending, blocked]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,7 +66,7 @@ export default function PurchaseOrderDetail({ id }) {
 
   function reload() {
     const next = loadOrderMutation(id);
-    setRetry(next); setEditing(false); setDeleting(next.pending?.operation === 'delete');
+    setRetry(next); setEditing(false);
     setNonce((n) => n + 1);
   }
 
@@ -95,13 +93,11 @@ export default function PurchaseOrderDetail({ id }) {
         <div className="po-review"><ProcurementDocumentActions key={order.id} kind="po" record={order} /></div>
         {order.status === 'open' && <div className="po-form-footer"><div className="po-actions">
           <button type="button" className="admin-button" disabled={!can.edit || Boolean(order.activeReceiptCount) || Boolean(blocked) || Boolean(pending)} onClick={() => { setRetry(loadOrderMutation(id)); setEditing(true); setNotice(''); }} data-testid="button-edit-po">Edit purchase order</button>
-          <button type="button" className="admin-button admin-button--secondary" disabled={!can.delete || (Boolean(order.activeReceiptCount) && !pending) || Boolean(blocked) || pending?.operation === 'edit'} onClick={() => { setDeleting(true); setNotice(''); }} data-testid="button-delete-po">{pending?.operation === 'delete' ? 'Reconcile deletion' : 'Delete purchase order'}</button>
         </div></div>}
         <div className="po-review"><button type="button" className="admin-button admin-button--secondary" onClick={reload}>Reload latest order</button></div>
-        {!!order.activeReceiptCount && <p className="admin-feedback">Active receipts prevent editing or deleting this PO. <button type="button" className="po-link" onClick={() => navigate(`/admin/inventory/purchase-received?poId=${id}`)}>View linked receipts ({order.activeReceiptCount})</button></p>}
+        {!!order.activeReceiptCount && <p className="admin-feedback">Active receipts prevent editing this PO. <button type="button" className="po-link" onClick={() => navigate(`/admin/inventory/purchase-received?poId=${id}`)}>View linked receipts ({order.activeReceiptCount})</button></p>}
         {receivingError && <p className="admin-feedback admin-feedback--error" role="alert">Receiving is unavailable: {receivingError}</p>}
         {receivingAccess.read && receiving && <><p className="admin-feedback">Fulfillment: <strong>{receiving.fulfillment}</strong> · separate from PO lifecycle ({order.status}).</p><POReceivingSection order={receiving} receipts={receiving.receipts} /></>}
       </section>}
-    {deleting && order && <PurchaseOrderDeleteDialog key={id} order={order} onClose={() => { setDeleting(false); setRetry(loadOrderMutation(id)); }} onDeleted={(saved) => { setOrder(saved); setDeleting(false); setRetry(loadOrderMutation(id)); setNotice('Purchase order deleted.'); requestAnimationFrame(() => allOrdersButton.current?.focus()); }} />}
   </div></AdminLayout>;
 }

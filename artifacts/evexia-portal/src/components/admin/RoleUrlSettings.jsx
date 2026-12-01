@@ -24,12 +24,9 @@ export default function RoleUrlSettings({ onGuardChange }) {
   const [error, setError] = useState('');
    const [recoveryBlocked, setBlocked] = useState(false); // conflict / uncertain: reload required
    const blocked = recoveryBlocked || session?.user?.identity_kind !== 'super_admin';
-  const [removing, setRemoving] = useState(null);
   const [notice, setNotice] = useState('');
   const headRef = useRef(null);
   const loadedOnce = useRef(false);
-  const dialogRef = useRef(null);
-  const removeTrigger = useRef(null);
   const dirty = Boolean(editing) && !same(draft, editing.base);
   const [domains, setDomains] = useState([]);
   const [bootstrapHosts, setBootstrapHosts] = useState([]);
@@ -60,9 +57,6 @@ export default function RoleUrlSettings({ onGuardChange }) {
     });
     return () => onGuardChange?.(null);
   }, [onGuardChange, confirm]);
-  useEffect(() => {
-    if (removing) dialogRef.current?.showModal();
-  }, [removing]);
 
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -110,18 +104,9 @@ export default function RoleUrlSettings({ onGuardChange }) {
     setBlocked(false);
     setNotice('Current mapping reviewed. Your draft is kept; saving will use the reviewed version.');
   };
-  const closeRemoval = () => {
-    setRemoving(null);
-    requestAnimationFrame(() => removeTrigger.current?.focus());
-  };
   const toggle = async (item) => {
     setBusy(true); setNotice(''); setError('');
     try { await roleUrlRequest(`/${item.id}/edit`, { hostname: item.hostname, role: item.role, enabled: !item.enabled, version: item.version }); setNotice(`${item.hostname} ${item.enabled ? 'disabled' : 'enabled'}.`); await load(); }
-    catch (err) { fail(err); } finally { setBusy(false); }
-  };
-  const remove = async () => {
-    setBusy(true); setError('');
-    try { await roleUrlRequest(`/${removing.id}/delete`, { version: removing.version }); setNotice(`${removing.hostname} removed.`); closeRemoval(); await load(); }
     catch (err) { fail(err); } finally { setBusy(false); }
   };
 
@@ -168,17 +153,8 @@ export default function RoleUrlSettings({ onGuardChange }) {
         <div className="role-urls__actions">
           <button type="button" onClick={() => open(i)} disabled={busy || blocked} aria-label={`Edit ${i.hostname}`}>Edit</button>
           <button type="button" onClick={() => toggle(i)} disabled={busy || blocked || Boolean(editing)} aria-label={`${i.enabled ? 'Disable' : 'Enable'} ${i.hostname}`}>{i.enabled ? 'Disable' : 'Enable'}</button>
-          <button type="button" className="role-urls__danger-btn" onClick={(event) => { removeTrigger.current = event.currentTarget; setRemoving(i); }} disabled={busy || blocked || Boolean(editing)} aria-label={`Remove ${i.hostname}`}>Remove</button>
         </div></li>)}</ul>}
     </section>
-    {removing && <dialog ref={dialogRef} onCancel={(e) => { e.preventDefault(); if (!busy) closeRemoval(); }} role="alertdialog" aria-labelledby="role-url-rm" aria-describedby="role-url-rm-description" className="role-urls__confirm" data-testid="dialog-role-url-remove">
-      <h3 id="role-url-rm">Remove Role URL?</h3>
-      <p id="role-url-rm-description">Remove <strong>{removing.hostname}</strong>? This changes the shared mapping for every user.</p>
-      <div className="role-urls__actions">
-        {error && <p role="alert">{error}</p>}
-        <button type="button" autoFocus onClick={closeRemoval} disabled={busy}>Keep</button>
-        <button type="button" className="role-urls__danger-btn" onClick={remove} disabled={busy || blocked} data-testid="button-role-url-confirm-remove">{busy ? 'Removing...' : 'Remove'}</button>
-      </div></dialog>}
     {(status === 'ready' || loadedOnce.current) && <PrimaryDomainPanel items={items} domains={domains} bootstrapHosts={bootstrapHosts} listReady={status === 'ready'} parentBusy={blocked || roleBusy || status !== 'ready' || Boolean(editing)} onReload={load} onSaved={load} onDomainUpdate={patchDomain} onDirtyChange={setPrimaryDirty} onBusyChange={setDomainBusy} />}
     <aside className="role-urls__deployment" aria-labelledby="role-urls-deployment-heading">
       <h3 className="role-urls__h" id="role-urls-deployment-heading">Connect each hostname separately</h3>

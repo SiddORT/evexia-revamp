@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { CirclePower, Download, Languages, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { CirclePower, Download, Languages, Pencil, Plus, Search, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { useAdminDateFormatters, useAdminPreferences } from '../../components/admin/adminPreferences.js';
@@ -48,7 +48,7 @@ function LanguageWorkspace() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const { languages, total, filtered, loading, pending, error, feedback, clearFeedback: clearHookFeedback, retry, add, edit, remove, changeStatus } = useLanguages(search, page, pageSize);
+  const { languages, total, filtered, loading, pending, error, feedback, clearFeedback: clearHookFeedback, retry, add, edit, changeStatus } = useLanguages(search, page, pageSize);
   const clearFeedback = () => { clearHookFeedback(); setDeleted(null); };
   const [editing, setEditing] = useState(null);
   const [confirming, setConfirming] = useState(null);
@@ -75,10 +75,9 @@ function LanguageWorkspace() {
   }
   async function confirmAction() {
     const { language, type } = confirming;
-    if (blocked || pending || !(type === 'delete' ? can.delete : can.edit)) return;
-    const result = await (type === 'delete' ? remove(language) : changeStatus(language, type === 'activate' ? 'active' : 'inactive'));
+    if (blocked || pending || !can.edit) return;
+    const result = await changeStatus(language, type === 'activate' ? 'active' : 'inactive');
     if (result.success) {
-      if (type === 'delete') setDeleted({ id: language.id, name: language.name });
       setConfirming(null); setActionError('');
     }
     else {
@@ -117,7 +116,6 @@ function LanguageWorkspace() {
     return <fieldset disabled={loading || pending} style={{ border: 0, padding: 0, margin: 0 }} className={mobile ? 'admin-zone-card__actions' : 'admin-table__actions'}>
       <button type="button" disabled={!can.edit} className={cls} aria-label={`Edit ${language.name}`} title="Edit" onClick={() => { clearFeedback(); setEditing(language); }} data-testid={`button-edit-language-${language.id}`}><Pencil size={size} aria-hidden="true" />{mobile && <span>Edit</span>}</button>
       <button type="button" disabled={!can.edit} className={cls} aria-label={`${toggleLabel} ${language.name}`} title={toggleLabel} onClick={() => requestAction(language, toggleLabel.toLowerCase())} data-testid={`button-toggle-language-${language.id}`}><CirclePower size={mobile ? 14 : 17} aria-hidden="true" />{mobile && <span>{toggleLabel}</span>}</button>
-      <button type="button" disabled={!can.delete} className={mobile ? 'admin-zone-card__action admin-zone-card__action--danger' : 'admin-icon-button admin-icon-button--danger'} aria-label={`Delete ${language.name}`} title="Delete" onClick={() => requestAction(language, 'delete')} data-testid={`button-delete-language-${language.id}`}><Trash2 size={size} aria-hidden="true" />{mobile && <span>Delete</span>}</button>
     </fieldset>;
   }
 
@@ -130,7 +128,7 @@ function LanguageWorkspace() {
     { key: 'actions', label: 'Actions', render: (l) => renderActions(l) },
   ];
 
-  const actionName = confirming?.type === 'delete' ? 'Delete' : confirming?.type === 'activate' ? 'Activate' : 'Deactivate';
+  const actionName = confirming?.type === 'activate' ? 'Activate' : 'Deactivate';
 
   return (
     <AdminLayout title="Language Master">
@@ -197,7 +195,7 @@ function LanguageWorkspace() {
         )}
       </section>
       {editing && <LanguageForm language={editing === 'new' ? null : editing} canSave={editing === 'new' ? can.add : can.edit} onSave={save} onClose={() => setEditing(null)} />}
-      {confirming && <ConfirmationDialog pending={pending} blocked={blocked || !(confirming.type === 'delete' ? can.delete : can.edit)} title={`${actionName} language?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.language.name}”?${confirming.type === 'delete' ? ' It will disappear from normal lists. Server history is retained.' : ''}`} actionLabel={`${actionName} language`} destructive={confirming.type === 'delete'} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
+      {confirming && <ConfirmationDialog pending={pending} blocked={blocked || !can.edit} title={`${actionName} language?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.language.name}”?`} actionLabel={`${actionName} language`} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
       {drawer && <LanguageDrawer key={drawer.id} id={drawer.id} name={drawer.name} onClose={() => setDrawer(null)} />}
     </AdminLayout>
   );

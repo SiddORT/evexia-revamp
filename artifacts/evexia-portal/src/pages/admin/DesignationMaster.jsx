@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { CirclePower, Download, Pencil, Plus, Search, Trash2, BriefcaseBusiness, Upload } from 'lucide-react';
+import { CirclePower, Download, Pencil, Plus, Search, BriefcaseBusiness, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import InfoDisclosure from '../../components/admin/InfoDisclosure.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
@@ -28,7 +28,7 @@ export default function DesignationMaster() {
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const { records, total, filtered, loading, pending, error, feedback, clearFeedback, retry, add, edit, remove, changeStatus } = useServerDesignations(search, filter, page, pageSize);
+  const { records, total, filtered, loading, pending, error, feedback, clearFeedback, retry, add, edit, changeStatus } = useServerDesignations(search, filter, page, pageSize);
   const [exporting, setExporting] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportBusy = useRef(false);
@@ -62,7 +62,7 @@ export default function DesignationMaster() {
   }
   async function confirmAction() {
     const { record, type } = confirming;
-    const result = await (type === 'delete' ? remove(record) : changeStatus(record, type === 'activate' ? 'active' : 'inactive'));
+    const result = await changeStatus(record, type === 'activate' ? 'active' : 'inactive');
     if (result.success) { setConfirming(null); setActionError(''); }
     else { setActionError(result.error); setBlocked(result.code === 'designation_stale' || Boolean(result.ambiguous)); }
   }
@@ -92,7 +92,6 @@ export default function DesignationMaster() {
     return <fieldset disabled={loading || pending} style={{ border: 0, margin: 0, padding: 0 }} className={mobile ? 'admin-zone-card__actions' : 'admin-table__actions'}>
       <button type="button" disabled={!can.edit} className={mobile ? 'admin-zone-card__action' : 'admin-icon-button'} aria-label={`Edit ${record.name}`} title="Edit" onClick={() => { clearFeedback(); navigate(`/admin/masters/designations/${record.id}`); }} data-testid={`button-edit-designation-${record.id}`}><Pencil size={mobile ? 14 : 16} aria-hidden="true" />{mobile && <span>Edit</span>}</button>
       <button type="button" disabled={!can.edit} className={mobile ? 'admin-zone-card__action' : 'admin-icon-button'} aria-label={`${toggle} ${record.name}`} title={toggle} onClick={() => requestAction(record, toggle.toLowerCase())} data-testid={`button-toggle-designation-${record.id}`}><CirclePower size={mobile ? 14 : 17} aria-hidden="true" />{mobile && <span>{toggle}</span>}</button>
-      <button type="button" disabled={!can.delete} className={mobile ? 'admin-zone-card__action admin-zone-card__action--danger' : 'admin-icon-button admin-icon-button--danger'} aria-label={`Delete ${record.name}`} title="Delete" onClick={() => requestAction(record, 'delete')} data-testid={`button-delete-designation-${record.id}`}><Trash2 size={mobile ? 14 : 16} aria-hidden="true" />{mobile && <span>Delete</span>}</button>
     </fieldset>;
   }
   const columns = [
@@ -104,7 +103,7 @@ export default function DesignationMaster() {
     { key: 'updated', label: 'Updated details', render: (record) => details(record.updatedBy, record.updatedAt) },
     { key: 'actions', label: 'Actions', render: (record) => actions(record) },
   ];
-  const actionName = confirming?.type === 'delete' ? 'Delete' : confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
+  const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Designation Master">
     <div className="admin-page-head">
       <div><p className="admin-page-head__eyebrow">Masters</p><InfoDisclosure id="designation-master-info" title="Designation Master" text="Designation labels do not grant staff permissions or change payroll. Short Name is optional; Add suggests editable uppercase initials until you edit or clear the field. Existing saved values are not regenerated."><h1>Designation Master</h1></InfoDisclosure></div>
@@ -143,6 +142,6 @@ export default function DesignationMaster() {
         <TablePagination {...pagination} filtered={filtered} total={total} label={total === 1 ? 'designation' : 'designations'} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} testId="text-designation-count" />
       </>}
     </section>
-    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={`${actionName} designation?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.record.name}”?${confirming.type === 'delete' ? ' It will disappear from ordinary lists and exports. Server deletion history is retained; no restore is available here.' : ''}`} actionLabel={`${actionName} designation`} destructive={confirming.type === 'delete'} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
+    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={`${actionName} designation?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.record.name}”?`} actionLabel={`${actionName} designation`} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
   </AdminLayout>;
 }

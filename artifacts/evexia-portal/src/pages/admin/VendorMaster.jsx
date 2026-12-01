@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { CirclePower, Download, Pencil, Plus, Search, Trash2, UsersRound, Upload } from 'lucide-react';
+import { CirclePower, Download, Pencil, Plus, Search, UsersRound, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
@@ -33,7 +33,7 @@ function VendorWorkspace() {
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const { records, total, filtered, loading, pending, error, feedback, clearFeedback, retry, add, edit, remove, changeStatus } = useVendors(search, filter, page, pageSize);
+  const { records, total, filtered, loading, pending, error, feedback, clearFeedback, retry, add, edit, changeStatus } = useVendors(search, filter, page, pageSize);
   const [exporting, setExporting] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportBusy = useRef(false);
@@ -55,7 +55,7 @@ function VendorWorkspace() {
   function requestAction(record, type) { clearFeedback(); setActionError(''); setBlocked(false); setConfirming({ record, type }); }
   async function confirmAction() {
     const { record, type } = confirming;
-    const result = await (type === 'delete' ? remove(record) : changeStatus(record, type === 'activate' ? 'active' : 'inactive'));
+    const result = await changeStatus(record, type === 'activate' ? 'active' : 'inactive');
     if (result.success) { setConfirming(null); setActionError(''); }
     else { setActionError(result.error); setBlocked(/_stale$/.test(result.code || '') || Boolean(result.ambiguous)); }
   }
@@ -79,7 +79,6 @@ function VendorWorkspace() {
     return <fieldset disabled={loading || pending} style={{ border: 0, margin: 0, padding: 0 }} className={mobile ? 'admin-zone-card__actions' : 'admin-table__actions'}>
       <button type="button" disabled={!can.edit} className={cls} aria-label={`Edit ${record.vendorName}`} title="Edit" onClick={() => { clearFeedback(); setEditing(record); }} data-testid={`button-edit-vendor-${mobile ? 'mobile-' : ''}${record.id}`}><Pencil size={16} aria-hidden="true" />{mobile && <span>Edit</span>}</button>
       <button type="button" disabled={!can.edit} className={cls} aria-label={`${toggle} ${record.vendorName}`} title={toggle} onClick={() => requestAction(record, toggle.toLowerCase())} data-testid={`button-toggle-vendor-${mobile ? 'mobile-' : ''}${record.id}`}><CirclePower size={16} aria-hidden="true" />{mobile && <span>{toggle}</span>}</button>
-      <button type="button" disabled={!can.delete} className={mobile ? `${cls} admin-zone-card__action--danger` : `${cls} admin-icon-button--danger`} aria-label={`Delete ${record.vendorName}`} title="Delete" onClick={() => requestAction(record, 'delete')} data-testid={`button-delete-vendor-${mobile ? 'mobile-' : ''}${record.id}`}><Trash2 size={16} aria-hidden="true" />{mobile && <span>Delete</span>}</button>
     </fieldset>;
   }
   const email = (r, t = '') => <a className="admin-vendor-link" href={`mailto:${r.emailId}`} data-testid={`link-vendor-${t}email-${r.id}`}>{r.emailId}</a>;
@@ -97,7 +96,7 @@ function VendorWorkspace() {
     { key: 'updated', label: 'Updated details', render: (r) => audit(r.updatedBy, r.updatedAt) },
     { key: 'actions', label: 'Actions', render: (r) => actions(r) },
   ];
-  const actionName = confirming?.type === 'delete' ? 'Delete' : confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
+  const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Vendor Master">
     <div className="admin-page-head">
       <div><p className="admin-page-head__eyebrow">Masters / Contacts</p><h1>Vendor Master</h1></div>
@@ -137,6 +136,6 @@ function VendorWorkspace() {
       </>}
     </section>
     {editing && <VendorForm vendor={editing === 'new' ? null : editing} onSave={save} onClose={() => setEditing(null)} />}
-    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={`${actionName} vendor?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.record.vendorName}”?${confirming.type === 'delete' ? ' It will disappear from ordinary lists and exports. Server deletion history is retained; no restore is available here.' : ''}`} actionLabel={`${actionName} vendor`} destructive={confirming.type === 'delete'} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
+    {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={`${actionName} vendor?`} description={`Are you sure you want to ${actionName.toLowerCase()} “${confirming.record.vendorName}”?`} actionLabel={`${actionName} vendor`} onConfirm={confirmAction} onClose={() => { setConfirming(null); retry(); }} error={actionError} />}
   </AdminLayout>;
 }

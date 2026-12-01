@@ -1,7 +1,7 @@
 import { downloadCSV as loggedCSV } from '../../services/downloads.js';
 import { captureExportPreferences } from '../../services/exportPreferences.js';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Download, Eye, Filter, KeyRound, EyeOff, Pencil, Plus, RefreshCw, Search, Trash2, Upload, UsersRound } from 'lucide-react';
+import { ChevronDown, Download, Eye, Filter, KeyRound, EyeOff, Pencil, Plus, RefreshCw, Search, Upload, UsersRound } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { formatAdminDate, formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import DataTable from '../../components/admin/DataTable.jsx';
@@ -20,7 +20,7 @@ const staffDesignationPage = async (query, offset, signal) => {
   return { items: page.items.map((row) => ({ value: row.id, label: row.name, raw: row })), total: page.total };
 };
 import { getSession, subscribeSession, reportingIdentityGuard } from '../../auth/adminSession.js';
-import { STAFF_COLUMNS, loadStaff, searchStaff, staffDesignationChoices, staffRoleChoices, getStaff, validateStaff, createStaff, updateStaff, setStaffStatus, deleteStaff, exportStaffCSV } from '../../services/staff.js';
+import { STAFF_COLUMNS, loadStaff, searchStaff, staffDesignationChoices, staffRoleChoices, getStaff, validateStaff, createStaff, updateStaff, setStaffStatus, exportStaffCSV } from '../../services/staff.js';
 import '../../staff.css';
 import '../../mr.css';
 import { initialCredentials } from '../../services/initialCredentials.js';
@@ -199,9 +199,6 @@ export default function StaffManagement() {
   const [editing, setEditing] = useState(undefined);
   const [credentials, setCredentials] = useState(null);
   const [accessFor, setAccessFor] = useState(null);
-  const [deleteFor, setDeleteFor] = useState(null);
-  const [deleteError, setDeleteError] = useState('');
-  const [deleteUncertain, setDeleteUncertain] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0);
@@ -283,7 +280,7 @@ export default function StaffManagement() {
     void refreshFilterChoices();
     const unsubscribe = subscribeSession(() => {
       if (getSession().status !== 'authenticated') setCredentials(null);
-      if (!getSession().user) { filterChoiceSequence.current++; setFilterChoices([]); setFilterChoiceCursor(null); setFilterChoiceError(''); setFilters(EMPTY_FILTERS); filtersRef.current = EMPTY_FILTERS; request.current?.abort(); setRecords([]); setDirectory(null); setDirectoryTerm(''); setDeleteFor(null); }
+      if (!getSession().user) { filterChoiceSequence.current++; setFilterChoices([]); setFilterChoiceCursor(null); setFilterChoiceError(''); setFilters(EMPTY_FILTERS); filtersRef.current = EMPTY_FILTERS; request.current?.abort(); setRecords([]); setDirectory(null); setDirectoryTerm(''); }
       // Retain owner-bound editor drafts through a revoked session, not fetched
       // directory data or one-time credentials. A different owner never inherits them.
       if (getSession().user?.id && getSession().user.id !== owner) { setEditing(undefined); setAccessFor(null); }
@@ -365,33 +362,11 @@ export default function StaffManagement() {
     try { reportingIdentityGuard()(); await downloadCSV(exportStaffCSV(records, preferences)); }
     catch (cause) { setActionError(cause.message); }
   }
-  async function confirmDelete() {
-    if (!can.delete || mutationGate.current || deleteUncertain) return;
-    mutationGate.current = true;
-    setBusy(true);
-    setDeleteError('');
-    const guard = reportingIdentityGuard();
-    try {
-      await deleteStaff(deleteFor);
-      guard();
-      if (!alive.current) return;
-      setDeleteFor(null);
-      setFeedback('Staff member deleted. Relationships and account history are retained; workspace sessions have been revoked.');
-      void refresh(0, directory ? { query: directory.query, cursor: null, checked: 0 } : null);
-    } catch (cause) {
-      if (alive.current) {
-        setDeleteError(cause.message || 'Delete failed.');
-        // A stale or uncertain action must be reviewed, never retried blindly.
-        setDeleteUncertain(Boolean(cause.ambiguous) || ['staff_stale', 'staff_outcome_unknown', 'not_found'].includes(cause.code));
-      }
-    } finally { mutationGate.current = false; if (alive.current) setBusy(false); }
-  }
   const rowActions = (record, mobile = false) => <>
     {!can.edit && <button type="button" className="admin-icon-button" title={`View ${record.name}`} aria-label={`View ${record.name}`} disabled={blocked} onClick={() => edit(record)}><Eye size={16} aria-hidden="true" /></button>}
     {can.protected && <InviteAccountButton kind="staff" record={record} disabled={blocked} />}
     <button type="button" className="admin-icon-button" title={`Edit ${record.name}`} aria-label={`Edit ${record.name}`} disabled={blocked || !can.edit} onClick={() => edit(record)} data-testid={`button-edit-staff-${mobile ? 'mobile-' : ''}${record.id}`}><Pencil size={16} aria-hidden="true" /></button>
     <button type="button" className="admin-icon-button" title="Assign Role and Enable / Disable Login are Super Admin-only" aria-label={`Access for ${record.name}`} disabled={blocked || !can.protected} onClick={() => { setFeedback(''); setActionError(''); setAccessFor(record); }} data-testid={`button-access-staff-${mobile ? 'mobile-' : ''}${record.id}`}><KeyRound size={16} aria-hidden="true" /></button>
-    <button type="button" className="admin-icon-button" title={`Delete ${record.name}`} aria-label={`Delete ${record.name}`} disabled={blocked || !can.delete} onClick={() => { setDeleteError(''); setDeleteUncertain(false); setDeleteFor(record); }} data-testid={`button-delete-staff-${mobile ? 'mobile-' : ''}${record.id}`}><Trash2 size={16} aria-hidden="true" /></button>
   </>;
   const columns = [
     { key: 'serial', label: 'Sr No.', render: (_, index) => <span className="admin-table__serial">{index + 1}</span> },
@@ -456,11 +431,5 @@ export default function StaffManagement() {
     {editing !== undefined && <StaffForm key={editing?.id || 'new'} record={editing} onSave={save} onClose={() => setEditing(undefined)} />}
     {accessFor && <StaffAccessDialog key={accessFor.id} record={accessFor} onClose={() => setAccessFor(null)} onSaved={(next) => { setAccessFor(null); setFeedback(`Access saved for ${next.name}: ${next.role}, workspace login ${next.workspace_login_enabled ? 'enabled' : 'disabled'}.`); void refresh(0, directory ? { query: directory.query, cursor: null, checked: 0 } : null); }} />}
     {credentials && <Credentials credentials={credentials} onClose={() => setCredentials(null)} />}
-    {deleteFor && <Dialog title="Delete staff member?" eyebrow="Staff Management" description={`Delete ${deleteFor.name}? This removes them from the directory and immediately revokes workspace sessions. Status, encrypted records, relationships and history are retained. There is no restore action.`}
-      onClose={() => { if (!mutationGate.current) setDeleteFor(null); }}
-      footer={<><button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={() => setDeleteFor(null)}>Cancel</button><button type="button" className="admin-button" disabled={busy || deleteUncertain || !can.delete} onClick={confirmDelete} data-testid="button-confirm-delete-staff">{busy ? 'Deleting…' : 'Delete staff member'}</button></>}>
-      {deleteError && <p role="alert">{deleteError}</p>}
-      {deleteUncertain && <p role="status">Close this confirmation and refresh the directory to review the current outcome before taking another action.</p>}
-    </Dialog>}
   </AdminLayout>;
 }

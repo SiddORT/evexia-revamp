@@ -123,26 +123,13 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
     const fresh = d.items.find((t) => t.id === editor.base.id);
     setEditor((e) => ({ ...e, base: fresh ? { ...blank(fresh.channel), ...fresh } : e.base, error: fresh || !e.base.id ? 'Latest saved list loaded. Your draft is unchanged; review the event assignment and save again.' : 'This template no longer exists. Your draft is kept; copy what you need.', conflict: false }));
   };
-  const remove = async (item) => {
-    if (busy) return;
-    if (!await guard()) return;
-    if (!await confirm(`Delete shared ${CH_LABEL[item.channel]} template "${item.name}" (version ${item.version})? This removes its event assignment for all browsers. Nothing will be sent.`)) return;
-    setBusy(true); onBusyChange(true);
-    try {
-      const r = await orderNotificationRequest(`/admin/order-event-templates/${item.id}/delete`, { version: item.version });
-      if (!alive.current) return;
-      if (r?.deleted !== true) throw new Error('Delete outcome could not be confirmed. Load latest.');
-      dropDraft(item.id); setStatus('Template deleted from the shared database.'); await load();
-    } catch (e) { if (alive.current) setError(e.message); }
-    finally { if (alive.current) { setBusy(false); onBusyChange(false); } }
-  };
 
   return <div className="oet">
     <div className="mt-head"><p className="mt-note">{fixedChannel === 'waba' ? <><strong>WABA templates.</strong> Manage shared WhatsApp Business template references, language and parameter mappings. Saving does not send a message or submit a template for provider approval.</> : <><strong>Shared order event templates.</strong> Stored in the shared database for all browsers. Saving or enabling a template never sends a message; messages go out only when an order event occurs and the channel provider configuration is ready.</>}</p>
       <div className="mt-row"><button type="button" className="admin-button" disabled={!can.add || !snap || busy || loading || total >= 102} onClick={() => startEdit(null)} data-testid="button-oet-new">New {CH_LABEL[channel]} template</button>
         <button type="button" className="admin-button admin-button--secondary" disabled={loading || busy} onClick={load} data-testid="button-oet-reload">Load latest</button></div></div>
     <p className="mt-note">MR Immunotherapy placement SMS and WABA records are authoring only: no delivery is queued or dispatched, even if enabled or provider metadata is entered. Edit the automatic Super Admin email in Email Templates.</p>
-    {total >= 102 && <p className="mt-note">The 102-template limit is reached. Delete an unused template to add another.</p>}
+    {total >= 102 && <p className="mt-note">The 102-template limit is reached. Existing templates can still be edited.</p>}
     {loading && !snap && <div className="oet-skel" aria-busy="true" aria-label="Loading templates"><span /><span /><span /></div>}
     {error && <div role="alert" className="admin-feedback admin-feedback--error">{error} <button type="button" onClick={load} disabled={loading}>Retry loading</button></div>}
     {status && <p role="status" data-testid="text-oet-status">{status}</p>}
@@ -158,8 +145,7 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
         <h3>{t.name}</h3>
         <p>Readiness: {readiness(t.readiness)}{t.enabled && t.readiness !== 'ready' && t.eventKey !== PLACEMENT ? ' (enabled for future eligible events only)' : ''}{gaps.length ? ` · Missing: ${gaps.join(', ')}` : ''}</p>
         <div className="mt-row"><button type="button" disabled={busy} onClick={async () => { if (await guard()) { onDirtyChange(false); setEditor(null); setView(t); } }} data-testid={`button-oet-preview-${t.id}`}>Preview</button>
-          <button type="button" disabled={!can.edit || busy} onClick={() => startEdit(t)} data-testid={`button-oet-edit-${t.id}`}>Edit</button>
-          <button type="button" disabled={!can.delete || (t.enabled && !mayActivate) || busy} onClick={() => void remove(t)} data-testid={`button-oet-delete-${t.id}`}>Delete</button></div></li>; })}</ul>
+          <button type="button" disabled={!can.edit || busy} onClick={() => startEdit(t)} data-testid={`button-oet-edit-${t.id}`}>Edit</button></div></li>; })}</ul>
     </>}
     {(editor || view) && <MessageTemplateDrawer onRequestClose={close} title={editor ? `${editor.base.id ? 'Edit' : 'New'} ${CH_LABEL[editor.draft.channel]} ${fixedChannel ? 'template' : 'order event template'}` : view.name}
       subtitle={editor ? 'Saves to the shared database. Saving does not send any message.' : `Shared · Version ${view.version} · ${evLabel(view.eventKey)}`}>

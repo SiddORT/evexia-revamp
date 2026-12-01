@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
-import { Activity, ArrowLeft, ClipboardCheck, History, Pencil, RefreshCw, Trash2, X } from 'lucide-react';
+import { Activity, ArrowLeft, ClipboardCheck, History, Pencil, RefreshCw, X } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
-import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
 import usePRBatchDefaults from '../../hooks/usePRBatchDefaults.js';
@@ -13,7 +12,7 @@ import ReceiptReferenceSelect from '../../components/admin/ReceiptReferenceSelec
 import ReceiptRetryRecovery from '../../components/admin/ReceiptRetryRecovery.jsx';
 import { setNavigationGuard, interceptNavigation } from '../../auth/navigationGuard.js';
 import ProcurementDocumentActions from '../../components/admin/ProcurementDocumentActions.jsx';
-import { getPOFulfillment, getPR, sourcePR, activityPR, reviewPR, savePR, removePR, validateDraftPR, inputPR, pendingPR, rememberPR, forgetPR, reconcilePR, ownerPR } from '../../services/serverPurchaseReceived.js';
+import { getPOFulfillment, getPR, sourcePR, activityPR, reviewPR, savePR, validateDraftPR, inputPR, pendingPR, rememberPR, forgetPR, reconcilePR, ownerPR } from '../../services/serverPurchaseReceived.js';
 import '../../mr.css';
 import '../../purchaseOrders.css';
 import '../../purchaseReceived.css';
@@ -264,9 +263,6 @@ export default function PurchaseReceivedFormPage({ id }) {
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [editing, setEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const deletingRef = useRef(false);
   const [showActivity, setShowActivity] = useState(false);
   const [version, setVersion] = useState(0);
   const [draftPoId, setDraftPoId] = useState(requestedPoId);
@@ -280,10 +276,10 @@ export default function PurchaseReceivedFormPage({ id }) {
   const [recovery, setRecovery] = useState(() => { try { return { pending: pendingPR() }; } catch (e) { return { error: e.message }; } });
   const [reloadTick, setReloadTick] = useState(0);
   const leaving = useRef({});
-  leaving.current = { deleting, unresolved: !!recovery.pending || !!recovery.error };
+  leaving.current = { unresolved: !!recovery.pending || !!recovery.error };
   useEffect(() => {
     if (isNew || editing) return;
-    const release = setNavigationGuard(() => leaving.current.deleting || leaving.current.unresolved);
+    const release = setNavigationGuard(() => leaving.current.unresolved);
     return release;
   }, [isNew, editing]);
   function go(path) { if (!interceptNavigation({ kind: 'href', href: path })) navigate(path); }
@@ -308,7 +304,7 @@ export default function PurchaseReceivedFormPage({ id }) {
   }, [isNew, requestedPoId, draftPoId, draftDirty, navigate]);
 
   async function refresh() {
-    if (savingRef.current || deleting) return;
+    if (savingRef.current) return;
     const seq = ++loadSeq.current;
     try {
       const receipt = isNew ? null : await getPR(id);
@@ -317,7 +313,7 @@ export default function PurchaseReceivedFormPage({ id }) {
       const activity = receipt ? await activityPR({ receipt_id: receipt.id, status: 'all', limit: 100 }) : { items: [], filtered: 0 };
       if (seq !== loadSeq.current) return;
       setSnapshot({ record: { receipts: source?.receipts || [], events: activity.items, eventTotal: activity.filtered }, poRecord: { orders: source ? [source] : [] }, refs: { vendors: [] } });
-      setLoadError(''); setActionError(''); setEditing(false); setConfirmDelete(false); setDraftDirty(false); setVersion((v) => v + 1);
+      setLoadError(''); setActionError(''); setEditing(false); setDraftDirty(false); setVersion((v) => v + 1);
     } catch (cause) { if (seq === loadSeq.current) { setSnapshot(null); setLoadError(cause.message || 'Purchase received could not be loaded.'); } }
   }
   useEffect(() => { refresh(); return () => { loadSeq.current++; }; }, [id, draftPoId, reloadTick]);
@@ -358,32 +354,13 @@ export default function PurchaseReceivedFormPage({ id }) {
     setDraftDirty(false);
     setPendingPoId(null);
   }
-  async function remove() {
-    if (!can.delete || deletingRef.current) return; deletingRef.current = true; setDeleting(true);
-    const attempt = { key: crypto.randomUUID(), id, operation: 'delete' };
-    let journaled = false;
-    try {
-      await rememberPR(attempt);
-      journaled = true;
-      const next = await removePR(record, attempt.key);
-      await forgetPR(attempt.key);
-      setSnapshot((s) => ({ ...s, record: { ...s.record, receipts: s.record.receipts.map((r) => r.id === id ? next : r) } }));
-      setConfirmDelete(false); setActionError(''); setNotice('Receipt deleted. Accepted quantities are back on the PO balance; details and activity remain.');
-      setReloadTick((n) => n + 1);
-    } catch (cause) {
-      if (!journaled) { setActionError(cause.message); return; }
-      if (cause.ambiguous || !cause.status || cause.status >= 500) { setRecovery({ pending: attempt }); setConfirmDelete(false); }
-      else { try { await forgetPR(attempt.key); } catch { setRecovery({ pending: attempt }); } setActionError(cause.message); }
-    }
-    finally { deletingRef.current = false; setDeleting(false); }
-  }
   const title = isNew ? 'New purchase received' : editing ? 'Edit purchase received' : record?.number || 'Purchase received';
 
   return <AdminLayout title={title}><div className={`po-page${!isNew && !editing ? ' pr-page--detail' : ''}`}>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Purchase received / {isNew ? 'New' : record?.number || 'Detail'}</p><h1>{title}</h1><p className="admin-page-head__description">{isNew ? 'Record goods received against a saved purchase order.' : 'Review received batches, balances and recorded changes.'}</p></div><div className="po-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => go(BASE)} data-testid="button-back-pr"><ArrowLeft size={16} /> All receipts</button>{!isNew && !editing && <button type="button" className="admin-button admin-button--secondary" disabled={deleting || !!recovery.pending || !!recovery.error} onClick={refresh} data-testid="button-refresh-pr-detail"><RefreshCw size={15} /> Refresh</button>}</div></div>
+    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Purchase received / {isNew ? 'New' : record?.number || 'Detail'}</p><h1>{title}</h1><p className="admin-page-head__description">{isNew ? 'Record goods received against a saved purchase order.' : 'Review received batches, balances and recorded changes.'}</p></div><div className="po-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => go(BASE)} data-testid="button-back-pr"><ArrowLeft size={16} /> All receipts</button>{!isNew && !editing && <button type="button" className="admin-button admin-button--secondary" disabled={!!recovery.pending || !!recovery.error} onClick={refresh} data-testid="button-refresh-pr-detail"><RefreshCw size={15} /> Refresh</button>}</div></div>
     {notice && <div className="admin-feedback" role="status" data-testid="status-pr-feedback">{notice}</div>}
      {savingNotice && saving && <div className="admin-feedback" role="status">Saving receipt… Wait for the current save to finish before switching purchase orders.</div>}
-    {actionError && !confirmDelete && <div className="admin-feedback admin-feedback--error" role="alert">{actionError} <button type="button" className="po-link" onClick={refresh}>Refresh records</button></div>}
+    {actionError && <div className="admin-feedback admin-feedback--error" role="alert">{actionError} <button type="button" className="po-link" onClick={refresh}>Refresh records</button></div>}
     {recovery.pending || recovery.error ? <ReceiptRetryRecovery {...recovery} onResolved={(r) => { setRecovery({}); if (r && r.id !== id) navigate(`${BASE}/${r.id}`); else refresh(); }} />
     : loadError || (snapshot && !isNew && !record) ? <section className="admin-panel po-recovery" role="alert"><h2>{loadError ? 'Purchase received is unavailable' : 'Receipt not found'}</h2><p>{loadError || 'This receipt does not exist or the link is incorrect.'}</p><div className="po-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)}>Back to receipts</button><button type="button" className="admin-button" onClick={refresh}>Try again</button></div></section>
     : !snapshot ? <section className="admin-panel" aria-label="Loading"><div className="po-skeleton" /><div className="po-skeleton" /><div className="po-skeleton" /></section>
@@ -395,7 +372,7 @@ export default function PurchaseReceivedFormPage({ id }) {
           <div className="po-actions pr-overview__actions">
              <button type="button" className="po-icon-action" title={`Activity (${snapshot.record.eventTotal}) for ${record.number}`} aria-label={`Activity (${snapshot.record.eventTotal}) for ${record.number}`} onClick={() => setShowActivity((v) => !v)} aria-expanded={showActivity} data-testid="button-pr-activity"><Activity size={17} aria-hidden="true" /></button>
             <ProcurementDocumentActions key={record.id} kind="pr" record={record} iconOnly />
-            {record.status === 'active' && <><button type="button" disabled={!can.edit} className="po-icon-action" title={`Edit ${record.number}`} aria-label={`Edit ${record.number}`} onClick={() => setEditing(true)} data-testid="button-edit-pr"><Pencil size={17} aria-hidden="true" /></button><button type="button" disabled={!can.delete} className="po-icon-action po-action--danger" title={`Delete ${record.number}`} aria-label={`Delete ${record.number}`} onClick={() => { setActionError(''); setConfirmDelete(true); }} data-testid="button-delete-pr"><Trash2 size={17} aria-hidden="true" /></button></>}
+            {record.status === 'active' && <button type="button" disabled={!can.edit} className="po-icon-action" title={`Edit ${record.number}`} aria-label={`Edit ${record.number}`} onClick={() => setEditing(true)} data-testid="button-edit-pr"><Pencil size={17} aria-hidden="true" /></button>}
           </div></div>
         <div className="po-review pr-lines-content">
           {record.status === 'deleted' && <p className="pr-note pr-warn">This receipt is deleted. Its accepted quantities no longer count toward the PO balance.</p>}
@@ -408,6 +385,5 @@ export default function PurchaseReceivedFormPage({ id }) {
       </section>
     </>}
      {pendingPoId !== null && isNew && <ConfirmationDialog title="Switch purchase order?" description="The link changed to another purchase order while this receipt has unsaved changes. Switching discards this draft. Choose Cancel to keep the draft and return the URL to the purchase order it was started with." actionLabel="Switch PO and discard" destructive onConfirm={switchPo} onClose={keepDraft} />}
-      {confirmDelete && record && <ConfirmationDialog title={`Delete ${record.number}?`} description="Its accepted quantities return to the PO balance. Details and activity remain on the server." actionLabel={deleting ? 'Deleting…' : 'Delete receipt'} destructive blocked={!can.delete} pending={deleting} onConfirm={remove} onClose={() => { if (!deleting) { setConfirmDelete(false); setActionError(''); } }} error={!can.delete ? 'Delete permission is required.' : actionError} />}
   </div></AdminLayout>;
 }

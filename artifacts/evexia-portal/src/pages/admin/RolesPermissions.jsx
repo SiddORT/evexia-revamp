@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
-import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Pencil, Plus, RefreshCw } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
@@ -9,7 +9,7 @@ import { ASSIGNABLE_KEYS as ZONE_KEYS, canReadResource, hasCapability } from '..
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { continueNavigation, setNavigationGuard } from '../../auth/navigationGuard.js';
 import { getSession, subscribeSession } from '../../auth/adminSession.js';
-import { listRoles, getRole, createRole, updateRole, deleteRole, setRolePermissions, samePermissions, validateRoleName, validateRoleDescription, ROLE_NAME_LIMIT, ROLE_DESCRIPTION_LIMIT } from '../../services/rolePermissions.js';
+import { listRoles, getRole, createRole, updateRole, setRolePermissions, samePermissions, validateRoleName, validateRoleDescription, ROLE_NAME_LIMIT, ROLE_DESCRIPTION_LIMIT } from '../../services/rolePermissions.js';
 import '../../roles-permissions.css';
 
 const errInfo = (e) => ({ code: e?.code || '', ambiguous: Boolean(e?.ambiguous), message: (e && e.message) || 'The role service could not complete this request.' });
@@ -85,7 +85,6 @@ export default function RolesPermissions() {
   const [reviewing, setReviewing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const [del, setDel] = useState(null);
   const [notice, setNotice] = useState('');
   const [draft, setDraft] = useState(null);
   const [leave, setLeave] = useState(null);
@@ -410,26 +409,6 @@ export default function RolesPermissions() {
   const adopt = () => { setForm((f) => ({ ...f, version: current.version })); setFormError(null); setCurrent(null); };
   const useCurrent = () => { setForm((f) => ({ ...f, version: current.version, name: current.name, description: current.description })); setFormError(null); setCurrent(null); };
 
-  async function confirmDelete() {
-    if (!can.delete || busyRef.current || blocked || !del) return;
-    setBusyBoth(true); setFormError(null);
-    try {
-      await deleteRole(del.id, del.version);
-      if (!mounted.current) return;
-      const name = del.name;
-      if (selectedId === del.id) setSelectedId(null);
-      setPinned((p) => (p && p.id === del.id ? null : p));
-      setDel(null); setNotice(`Deleted ${name}.`); setBusyBoth(false);
-      await load();
-    } catch (e) {
-      if (!mounted.current) return;
-      const info = errInfo(e);
-      setFormError(info); if (info.ambiguous) setBlocked(true);
-      setBusyBoth(false);
-    }
-  }
-  const closeDelete = () => { if (!busyRef.current) { setDel(null); setFormError(null); } };
-  const delGone = formError?.code === 'role_deleted' || formError?.code === 'role_stale';
 
   const loading = status === 'loading';
   return <AdminLayout title="Roles & Permissions">
@@ -451,7 +430,6 @@ export default function RolesPermissions() {
             <strong>{r.name}</strong><small data-testid={`text-role-permissions-${r.id}`}>{permissionAccess.view && r.permissions_visible ? `${countLabel(r.permissions.length)} saved` : 'Permission details restricted'}</small></button>
             {tab === 'roles' && <div className="rp-card-actions">
               <button type="button" className="admin-button admin-button--secondary" aria-label={`Edit ${r.name}`} disabled={!can.edit || loading || status !== 'ready' || busy || blocked} onClick={() => mutateRole(() => openForm('edit', r))} data-testid={r.id === selectedId ? 'button-edit-role' : `button-edit-role-${r.id}`}><Pencil size={14} aria-hidden="true" /> Edit</button>
-              <button type="button" className="admin-button admin-button--secondary" aria-label={`Delete ${r.name}`} disabled={!can.delete || loading || status !== 'ready' || busy || blocked} onClick={() => mutateRole(() => { setFormError(null); setDel(r); })} data-testid={r.id === selectedId ? 'button-delete-role' : `button-delete-role-${r.id}`}><Trash2 size={14} aria-hidden="true" /> Delete</button>
             </div>}</li>)}</ul>
         <div className="rp-roles__progress" role="status" aria-live="polite" aria-atomic="true" data-testid="status-roles-append">
           {append.loading ? 'Loading more roles…' : !append.error && status === 'ready' ? `${page.items.length} roles loaded.${page.has_more ? ' Scroll for more.' : ''}` : ''}
@@ -473,7 +451,6 @@ export default function RolesPermissions() {
             <div className="rp-head__main"><h2 data-testid="text-active-role">{role.name}</h2></div>
             {tab === 'roles' && !found && <div className="rp-head__actions">
               <button type="button" className="admin-button admin-button--secondary" disabled={!can.edit || loading || status !== 'ready' || busy || blocked || gone} onClick={() => mutateRole(() => openForm('edit', role))} data-testid="button-edit-role"><Pencil size={14} aria-hidden="true" /> Edit</button>
-              <button type="button" className="admin-button admin-button--secondary" disabled={!can.delete || loading || status !== 'ready' || busy || blocked || gone} onClick={() => mutateRole(() => { setFormError(null); setDel(role); })} data-testid="button-delete-role"><Trash2 size={14} aria-hidden="true" /> Delete</button>
             </div>}
           </div>
           {tab === 'roles' && <dl className="rp-meta">
@@ -506,16 +483,5 @@ export default function RolesPermissions() {
     {leave && <Dialog title="Unsaved permission changes" eyebrow="Roles & Permissions" onClose={() => setLeave(null)} description={`${role?.name || 'This role'} has permission changes that are not saved. Continuing discards them.`}
       footer={<><button type="button" className="admin-button admin-button--secondary" onClick={() => setLeave(null)} data-testid="button-keep-editing-permissions">Keep editing</button>
         <button type="button" className="admin-button rp-danger" onClick={proceed} disabled={permBusy} data-testid="button-discard-permissions-continue">Discard and continue</button></>}><p>Use Save permissions on the role to keep them.</p></Dialog>}
-    {del && <Dialog title="Delete role" eyebrow="Roles & Permissions" onClose={closeDelete} description={`Delete "${del.name}"? The role record and saved permissions are retained, but the role becomes unavailable and grants no access. Any staff assignment blocks deletion, including inactive, login-disabled and deleted staff. Explicitly unassign or reassign editable staff in Staff Management; retained deleted-staff links require operator resolution.`}
-      footer={<><button type="button" className="admin-button admin-button--secondary" onClick={closeDelete} disabled={busy} data-testid="button-cancel-role">Cancel</button>
-        <button type="button" className="admin-button rp-danger" onClick={confirmDelete} disabled={!can.delete || busy || blocked || delGone} data-testid="button-confirm-delete-role">{busy ? 'Deleting...' : 'Delete role'}</button></>}>
-      <div aria-live="polite">{formError && <div className="rp-alert" role="alert" data-testid="text-role-error">
-        <strong>{formError.code === 'role_deleted' ? 'Already deleted' : formError.code === 'role_stale' ? 'Role changed elsewhere' : formError.ambiguous ? 'Result unknown' : 'Not deleted'}</strong>
-        <p>{formError.message}</p>
-        {formError.ambiguous && <p>Deleting is blocked until you refresh roles.</p>}
-        {formError.ambiguous && <button type="button" className="admin-button admin-button--secondary" onClick={refreshAll} disabled={loading} data-testid="button-refresh-draft-roles">Refresh roles</button>}
-        {delGone && <p>Close this dialog and refresh roles to see the current state.</p>}
-      </div>}</div>
-    </Dialog>}
   </AdminLayout>;
 }

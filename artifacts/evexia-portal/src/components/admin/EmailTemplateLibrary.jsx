@@ -5,15 +5,14 @@ import MessageTemplateEditor from './MessageTemplateEditor.jsx';
 import MessageTemplateDrawer from './MessageTemplateDrawer.jsx';
 import MessageTemplatePreview from './MessageTemplatePreview.jsx';
 import EmailTemplateTestDialog from './EmailTemplateTestDialog.jsx';
-import { EMAIL_EVENT_LABELS, loadEmailTemplates, getEmailTemplate, deleteEmailTemplate } from '../../services/emailTemplates.js';
+import { EMAIL_EVENT_LABELS, loadEmailTemplates, getEmailTemplate } from '../../services/emailTemplates.js';
 
 export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChange }) {
   const can = useResourceActions('setting_templates');
   const mayTest = useAdminSession().user?.identity_kind === 'super_admin';
   const [snap, setSnap] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState('');
-  const [editor, setEditor] = useState(null), [view, setView] = useState(null), [del, setDel] = useState(null);
-  const [busy, setBusy] = useState(false), [status, setStatus] = useState(''), [delError, setDelError] = useState('');
-  const [uncertainDelete, setUncertainDelete] = useState(false);
+  const [editor, setEditor] = useState(null), [view, setView] = useState(null);
+  const [busy, setBusy] = useState(false), [status, setStatus] = useState('');
   const [test, setTest] = useState(null);
   const [q, setQ] = useState(''), [source, setSource] = useState('all'), [pane, setPane] = useState('preview');
   const alive = useRef(true), request = useRef(0), selection = useRef(0), locked = useRef(false);
@@ -28,12 +27,7 @@ export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChang
   useEffect(() => { void load(); }, []);
   const refresh = async () => {
     if (locked.current) return;
-    const latest = await load();
-    if (latest && del) {
-      const row = latest.record.templates.find((t) => t.id === del.id);
-      if (!row) { setDel(null); setStatus('Template is absent in the latest database list.'); }
-      else { setDel(row); setDelError('Latest saved version loaded. Review before explicitly deleting again.'); setUncertainDelete(false); }
-    }
+    await load();
   };
   const select = async (row, editing, discardConfirmed = false) => {
     if (locked.current || (!discardConfirmed && !await guard()) || !alive.current || locked.current) return;
@@ -43,7 +37,7 @@ export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChang
     try {
       const fresh = await getEmailTemplate(row.id);
       if (!alive.current || n !== selection.current) return;
-      onDirtyChange(false); setDel(null);
+      onDirtyChange(false);
       if (editing) { setView(null); setEditor({ key: crypto.randomUUID(), draft: fresh }); }
       else { setEditor(null); setView(fresh); setPane('preview'); }
     } catch (e) { if (alive.current && n === selection.current) setError(e.message); }
@@ -51,19 +45,12 @@ export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChang
   };
   const blank = async () => {
     if (locked.current || !await guard() || !alive.current || locked.current) return;
-    selection.current += 1; setView(null); setDel(null); setStatus('');
+    selection.current += 1; setView(null); setStatus('');
     onDirtyChange(false);
     setEditor({ key: crypto.randomUUID(), draft: { id: null, creationId: crypto.randomUUID(), channel: 'email', eventKey: null, name: '', description: '', content: { subject: '', html: '', text: '' } } });
   };
   const close = async () => { if (locked.current || !await guard() || !alive.current || locked.current) return; selection.current += 1; onDirtyChange(false); setEditor(null); setView(null); };
   const saved = (latest) => { request.current += 1; setLoading(false); onDirtyChange(false); setSnap(latest); setEditor(null); setView(null); setStatus('Email template saved to the shared database.'); };
-  const remove = async () => {
-    if (locked.current || uncertainDelete) return;
-    locked.current = true; setBusy(true); onBusyChange(true); setDelError('');
-    try { const latest = await deleteEmailTemplate(del); if (alive.current) { request.current += 1; setLoading(false); setSnap(latest); setDel(null); setStatus('Email template deleted from the shared database.'); } }
-    catch (e) { if (alive.current) { setDelError(e.message); setUncertainDelete(true); } }
-    finally { locked.current = false; if (alive.current) { setBusy(false); onBusyChange(false); } }
-  };
   const all = snap?.record.templates || [];
   const items = all.filter((t) => (source === 'all' || t.source === source) && t.name.toLowerCase().includes(q.trim().toLowerCase()));
   return <>
@@ -87,10 +74,7 @@ export default function EmailTemplateLibrary({ guard, onDirtyChange, onBusyChang
           <button type="button" disabled={busy || loading} onClick={() => select(t, false)} data-testid={`button-preview-template-${t.id}`}>Preview</button>
           <button type="button" disabled={!can.edit || busy || loading} onClick={() => select(t, true)} data-testid={`button-edit-template-${t.id}`}>Edit</button>
           <button type="button" disabled={!mayTest || busy || loading || !!editor || !!test} onClick={() => setTest(t)}>Send test email</button>
-          {!t.protected && <button type="button" disabled={!can.delete || busy || loading} onClick={async () => { if (await guard() && alive.current && !locked.current) { selection.current += 1; onDirtyChange(false); setEditor(null); setView(null); setDel(t); setDelError(''); setUncertainDelete(false); } }} data-testid={`button-delete-template-${t.id}`}>Delete</button>}</div></li>)}</ul></>}
-    {del && <div role="alertdialog" aria-labelledby="mt-del-h" className="admin-feedback mt-del"><strong id="mt-del-h">Delete {del.name}?</strong> This removes the shared database template for all browsers.
-      {delError && <p role="alert">{delError}</p>}<div className="mt-row"><button type="button" disabled={!can.delete || busy || uncertainDelete} onClick={remove} data-testid="button-confirm-delete-template">Delete</button>
-        <button type="button" disabled={busy} onClick={() => setDel(null)}>Cancel</button>{delError && <button type="button" disabled={busy || loading} onClick={refresh}>Load latest before retrying</button>}</div></div>}
+        </div></li>)}</ul></>}
     {(editor || view) && <MessageTemplateDrawer onRequestClose={close} title={editor ? `${editor.draft.id ? 'Edit' : 'New'} email template` : view.name}
       subtitle={editor ? 'Changes are saved to the shared database. No email is sent by this editor.' : `Saved version ${view.version} · Event: ${EMAIL_EVENT_LABELS[view.eventKey] || 'Unassigned — not triggered'}`}>
       {error && <div role="alert" className="admin-feedback admin-feedback--error">{error} Your open draft or preview is unchanged.</div>}
