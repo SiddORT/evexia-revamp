@@ -70,7 +70,7 @@ def instant(value, preferences):
         return "—"
 
 
-def normalized_import_dates(rows, invalid):
+def normalized_import_dates(rows, invalid, *, entry_errors=False):
     """Strip only our explicit context and restore ISO before existing validation.
 
     Legacy ISO files are untouched. Audit columns remain informational/create-only.
@@ -118,7 +118,13 @@ def normalized_import_dates(rows, invalid):
                     raise ValueError()
                 row[index] = parsed.isoformat()
             except ValueError:
-                invalid(f"Invalid {base}; use the date format declared in its header.")
+                if not entry_errors:
+                    invalid(f"Invalid {base}; use the date format declared in its header.")
+                # A recognized file/date context stays valid. Preserve a
+                # deliberately non-date value for the caller's row validation;
+                # never let failed conversion become an optional blank/default
+                # or accidentally valid ISO date under the wrong declared style.
+                row[index] = f"Invalid {base}; expected declared {style} format."
     return rows
 
 

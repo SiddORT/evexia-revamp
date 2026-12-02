@@ -130,5 +130,8 @@ class AllergenReview(BaseModel):
     digest: str
 
 
-class AllergenImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class AllergenImportResult(ImportOutcome):
     imported: int

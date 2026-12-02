@@ -5,10 +5,14 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
+import type { ImportSkippedCount } from './importSkippedCount';
+import type { ImportSkippedRows } from './importSkippedRows';
 
 export interface ProductImportResult {
+  skipped?: ImportSkippedCount;
+  skippedRows?: ImportSkippedRows;
   id: string;
   imported: number;
-  kind: "product_import";
+  kind: 'product_import';
   memberRows: number;
 }

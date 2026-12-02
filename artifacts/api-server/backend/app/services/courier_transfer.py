@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.db.courier_models import CourierPartner, normalized_name
 from app.schemas.couriers import CourierFields
 from app.services import couriers
+from app.services.import_review import eligible, outcome, review_stamp
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
@@ -81,9 +82,6 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     def work():
         current = couriers.authorize(db, actor, "import")
         fingerprint = review_digest(current, data, filename)
-        if confirm and not hmac.compare_digest(digest or "", fingerprint):
-            raise couriers.CourierError("File or session changed. Review again before confirming.", 409,
-                                       "courier_review_changed")
         # Invalid names must remain row-level errors, not become DB encoding
         # errors (e.g. an embedded NUL). Only validated names reach SQL.
         names = []
@@ -102,15 +100,17 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in existing:
                 row["errors"].append("A non-deleted courier partner already uses this name.")
             seen.add(key)
-        valid = not any(row["errors"] for row in rows)
+        fingerprint = review_stamp(fingerprint, rows)
+        accepted = eligible(rows)
+        valid = bool(accepted)
         if confirm:
-            if not valid:
-                raise couriers.CourierError("Invalid rows or new conflicts. Nothing was imported. Review again.",
+            if not valid or not hmac.compare_digest(digest or "", fingerprint):
+                raise couriers.CourierError("No eligible entries or changed review. Nothing was imported. Review again.",
                                            409, "courier_import_conflict")
-            for row in rows:
+            for row in accepted:
                 couriers.insert(db, current, CourierFields(name=row["name"], status=row["status"]))
             db.commit()
-            return {"imported": len(rows)}
+            return outcome(rows, len(accepted))
         db.commit()
         return dict(rows=rows, valid=valid, digest=fingerprint)
     return couriers.transaction(db, work)

@@ -16,6 +16,7 @@ from app.db.headquarter_models import Headquarter, normalized_name
 from app.db.zone_models import Zone
 from app.schemas.headquarters import HeadquarterFields, HeadquarterAreaInput, abbreviation
 from app.services import headquarters
+from app.services.import_review import eligible, outcome, review_stamp
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
@@ -145,8 +146,6 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     def work():
         current = headquarters.authorize(db, actor, "import")
         fingerprint = review_digest(current, data, filename)
-        if confirm and not hmac.compare_digest(digest or "", fingerprint):
-            raise headquarters.HeadquarterError("File or session changed. Review again before confirming.", 409, "headquarter_review_changed")
         groups = group_rows(db, parsed)
         rows = list(groups.values())
         existing = set(db.scalars(select(normalized_name(Headquarter.name)).where(
@@ -175,12 +174,16 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
                     for area, (_, _, code, _, _) in zip(row["areas"], plan):
                         area["code"] = code
                 except headquarters.HeadquarterError as exc:
+                    if exc.status >= 500:
+                        raise
                     row["errors"].append(exc.message)
-        valid = not any(row["errors"] for row in rows)
+        fingerprint = review_stamp(fingerprint, rows)
+        accepted = eligible(rows)
+        valid = bool(accepted)
         if confirm:
-            if not valid:
-                raise headquarters.HeadquarterError("Invalid rows or new conflicts. Nothing was imported. Review again.", 409, "headquarter_import_conflict")
-            for row in rows:
+            if not valid or not hmac.compare_digest(digest or "", fingerprint):
+                raise headquarters.HeadquarterError("No eligible groups or changed review. Nothing was imported. Review again.", 409, "headquarter_import_conflict")
+            for row in accepted:
                 parent = headquarters.insert(db, current, HeadquarterFields(name=row["name"], state_code=row["state_code"], status=row["status"]))
                 if not row["legacy"]:
                     headquarters.assign_zone(db, parent, uuid.UUID(row["zone_id"]))
@@ -188,7 +191,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
                     parent.updated_at = parent.created_at
             db.flush()
             db.commit()
-            return {"imported": len(rows), "imported_areas": sum(len(row["areas"]) for row in rows)}
+            return outcome(rows, len(accepted), imported_areas=sum(len(row["areas"]) for row in accepted))
         db.commit()
         return dict(rows=rows, valid=valid, digest=fingerprint, area_count=sum(len(row["areas"]) for row in rows))
     return headquarters.transaction(db, work)

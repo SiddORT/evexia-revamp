@@ -5,9 +5,11 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
-import type { ProductImportRow } from "./productImportRow";
+import type { ProductImportRow } from './productImportRow';
 
 export interface ProductImportReview {
+  eligibleProducts: number;
+  eligibleMemberRows: number;
   digest: string;
   memberRows: number;
   products: number;

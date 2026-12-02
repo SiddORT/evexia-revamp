@@ -78,5 +78,8 @@ class ZoneReview(BaseModel):
     digest: str
 
 
-class ZoneImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class ZoneImportResult(ImportOutcome):
     imported: int

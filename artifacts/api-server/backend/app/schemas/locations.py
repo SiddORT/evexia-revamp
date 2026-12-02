@@ -105,5 +105,8 @@ class LocationReview(BaseModel):
     digest: str
 
 
-class LocationImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class LocationImportResult(ImportOutcome):
     imported: int

@@ -68,5 +68,8 @@ class CourierReview(BaseModel):
     digest: str
 
 
-class CourierImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class CourierImportResult(ImportOutcome):
     imported: int

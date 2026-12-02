@@ -60,7 +60,7 @@ def parse(data, filename):
             invalid(exc.message)
     else:
         invalid("Only UTF-8 CSV and genuine XLSX are supported.")
-    rows = normalized_import_dates(rows, invalid)
+    rows = normalized_import_dates(rows, invalid, entry_errors=True)
     if not rows or rows[0] not in (LEGACY, HEADERS, OLD_CURRENT, CURRENT):
         invalid("Use the exact legacy 17-column or current Patient sample/export schema; unknown columns are rejected.")
     if len(rows) < 2:
@@ -89,6 +89,8 @@ def parse(data, filename):
 
 
 def resolve_doctor(db, reference, registration):
+    if "\0" in reference or "\0" in registration:
+        invalid("Doctor reference contains invalid control text.")
     if not reference and not registration:
         invalid("Unmapped exports are read-only backups: select a current Doctor Registration Number before create-only import. Import never remaps saved Patients.")
     direct = None
@@ -127,12 +129,15 @@ def review_state(db, parsed):
             if key in duplicates:
                 invalid("Duplicate name/phone/date-of-birth combination within this file.")
             duplicates.add(key)
-            bodies.append((body, code))
-            snapshot.append((body.model_dump(mode="json"), code, str(doctor.id), doctor.version,
-                             str(mr.id), mr.version, str(zone.id), zone.version))
+            if not errors:
+                bodies.append((body, code))
+                snapshot.append((body.model_dump(mode="json"), code, str(doctor.id), doctor.version,
+                                 str(mr.id), mr.version, str(zone.id), zone.version))
         except ValidationError as exc:
             errors.extend(["Invalid " + ".".join(map(str, e["loc"])) + ": " + e["msg"] for e in exc.errors()[:10]])
         except mrs.MRError as exc:
+            if exc.status >= 500:
+                raise
             errors.append(exc.message)
         rows.append(dict(row=row["row"], name=row["values"]["name"], code=row["values"]["code"], errors=errors))
     return rows, bodies, snapshot
@@ -145,13 +150,14 @@ def digest_for(actor, data, filename, snapshot):
 
 
 def transfer(db, actor, data, filename, confirm=False, digest=None):
+    from app.services.import_review import outcome, review_stamp
     parsed = parse(data, filename)
     def work():
         current = patients.authorize(db, actor, "import")
         mrs.graph_lock(db)
         rows, bodies, snapshot = review_state(db, parsed)
-        fingerprint = digest_for(current, data, filename, snapshot)
-        valid = not any(row["errors"] for row in rows)
+        fingerprint = review_stamp(digest_for(current, data, filename, snapshot), rows)
+        valid = bool(bodies)
         if confirm and (not valid or not hmac.compare_digest(digest or "", fingerprint)):
             raise patients.PatientError("File, session, assignments or conflicts changed. Nothing imported. Review again.", 409, "patient_review_changed")
         if confirm:
@@ -163,7 +169,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             _lock_mrs(db, {db.get(Doctor, body.doctorId).mrId for body, _ in bodies})
             for body, code in bodies:
                 patients.insert(db, current, body, code or None)
-            result = dict(imported=len(bodies))
+            result = outcome(rows, len(bodies))
         else:
             result = dict(rows=rows, valid=valid, digest=fingerprint)
         db.commit()

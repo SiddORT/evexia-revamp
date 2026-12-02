@@ -115,6 +115,7 @@ def fingerprint(actor, data, filename):
 
 
 def transfer(db, actor, data, filename, confirm=False, digest=None, key=None):
+    from app.services.import_review import outcome, review_stamp
     def work(current, crypto):
         token = fingerprint(current, data, filename)
         command = ["recipe-import:v1", filename, hashlib.sha256(data).hexdigest(), digest]
@@ -122,8 +123,6 @@ def transfer(db, actor, data, filename, confirm=False, digest=None, key=None):
             found, result, hashes = products.retry_result(db, current, crypto, key, command)
             if found:
                 return result
-            if not hmac.compare_digest(digest or "", token):
-                raise PRError("File or session changed. Review again.", 409, "product_review_changed")
         rows, groups = parse(data, filename)
         saved = inv.bounded(db, select(products.Product).where(products.Product.deleted_at.is_(None)).order_by(products.Product.id))
         names = {products.normalized(products.projection(db, crypto, p, False)["name"]): p.id for p in saved}
@@ -139,28 +138,40 @@ def transfer(db, actor, data, filename, confirm=False, digest=None, key=None):
             try:
                 body = ProductFields(name=first["name"], mrp=first["mrp"], sellingPrice=first["sellingPrice"],
                     status=first["status"], members=[dict(allergenId=m["allergenId"], quantity=m["quantity"]) for m in members])
-                fields.append(body)
                 products.recipe(db, body.members)
                 for row in members:
                     row.update(name=body.name, mrp=body.mrp, sellingPrice=body.sellingPrice)
             except ValidationError as exc:
                 problems.extend(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors(include_input=False))
             except PRError as exc:
+                if exc.status >= 500:
+                    raise
                 problems.append(exc.message)
             for row in members:
                 row["errors"].extend(problems)
-        valid = not any(r["errors"] for r in rows)
+            # A recipe is indivisible, including parser errors on any member.
+            if any(row["errors"] for row in members):
+                for row in members:
+                    if not row["errors"]:
+                        row["errors"].append("Another member row of this product is invalid. The whole recipe is skipped.")
+            else:
+                fields.append(body)
+        token = review_stamp(token, rows)
+        valid = bool(fields)
+        accepted_members = sum(not row["errors"] for row in rows)
         if not confirm:
-            return dict(rows=rows, products=len(groups), memberRows=len(rows), valid=valid, digest=token)
-        if not valid:
-            raise PRError("Invalid rows or new conflicts. Nothing was imported. Review again.", 409, "product_import_conflict")
+            return dict(rows=rows, products=len(groups), memberRows=len(rows), valid=valid, digest=token,
+                        eligibleProducts=len(fields), eligibleMemberRows=accepted_members)
+        if not valid or not hmac.compare_digest(digest or "", token):
+            raise PRError("No eligible recipes or changed review. Nothing was imported. Review again.", 409, "product_import_conflict")
         if len(saved) + len(fields) > inv.LIMIT:
             raise PRError("Import would exceed the 2,000-product catalogue scope. Nothing was imported.", 422, "product_scope")
         # Reuse the real encrypted CRUD writer inside this ONE outer transaction.
         for index, body in enumerate(fields):
             products.mutate(db, current, ProductCreate(**body.model_dump(), idempotencyKey=uuid.uuid5(key, f"member:{index}")),
                             transaction_context=(current, crypto), name_catalogue=names)
-        result = dict(id=str(key), kind="product_import", imported=len(fields), memberRows=len(rows))
+        result = outcome(rows, len(fields), skipped_count=len(groups) - len(fields),
+                         id=str(key), kind="product_import", memberRows=accepted_members)
         products.save_retry(db, current, crypto, key, hashes, result)
         return result
     return inv.transaction(db, actor, work, capability=("product", "import"))

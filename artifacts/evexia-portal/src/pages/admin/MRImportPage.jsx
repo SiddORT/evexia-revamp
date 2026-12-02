@@ -3,6 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
+import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
 import CredentialReveal from '../../components/admin/CredentialReveal.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewMRs, importMRs, sampleMRs, downloadMRFile } from '../../services/serverMRs.js';
@@ -59,7 +60,7 @@ export default function MRImportPage() {
         const result = await importMRs(file, digest);
         guard();
         if (!active()) return;
-        setMessage(`${result.imported} MRs imported with login accounts.`);
+        setMessage(importOutcome(result, `${result.imported} MRs imported with login accounts.`));
         setCredentials(result.credentials || []);
         setFile(null);
         if (picker.current) picker.current.value = '';
@@ -69,7 +70,7 @@ export default function MRImportPage() {
         guard();
         if (active()) {
           setReview({ ...result, filename: file.name }); setUncertain(false);
-          if (reconcile) setMessage(result.valid ? 'Current server checks found no conflicts. Confirm explicitly only if the earlier batch is not already saved.' : 'Current server checks found conflicts. Your earlier batch may already be saved; inspect MR Master before retrying.');
+          if (reconcile) setMessage(result.rows.every((row) => !row.errors.length) ? 'Current server checks found no conflicts. Confirm explicitly only if the earlier batch is not already saved.' : 'Current server checks found conflicts. Your earlier batch may already be saved; inspect MR Master before retrying.');
         }
       }
     } catch (cause) {
@@ -104,7 +105,7 @@ export default function MRImportPage() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/mrs')}><ArrowLeft size={16} aria-hidden="true" /> Back to MR Master</button>
       <div className="admin-page-head">
         <div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import MR data</h1>
-          <p className="admin-page-head__description">Download a sample, choose CSV or Excel and review each row. Review saves nothing; explicit confirmation creates MR records and login accounts, all-or-nothing.</p></div>
+          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid MRs with their login accounts and skips invalid entries. MRs depending on an invalid same-file manager are also skipped.</p></div>
         <span className="excel-import__mock">Shared server records</span>
       </div>
       <MasterImportTabs kind="mr" />
@@ -127,7 +128,7 @@ export default function MRImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records. All rows must be valid. Create-only: no upserts or partial imports. Creating accounts can take up to two minutes.</p>
+          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records. At least one valid MR is required. Create-only: invalid entries are skipped and existing records are never overwritten. Creating accounts can take up to two minutes.</p>
           <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="MR CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               disabled={pending === 'commit' || uncertain} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid="input-mr-import" /></label>
@@ -140,14 +141,14 @@ export default function MRImportPage() {
       {review && <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="mr-excel-report">
         <div className="excel-import__report-head">
           <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2>
-            <p>{review.valid ? 'All rows valid. Confirm to create these MRs and accounts.' : 'Nothing can be imported until all errors are corrected.'} No rows have been saved by this review.</p></div>
+            <p>{review.valid ? 'Confirm to create valid MRs and their accounts; invalid entries will be skipped.' : 'No valid MRs remain. Correct the file and review again.'} No rows have been saved by this review.</p></div>
           <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid</span></div>
         </div>
         <div className="excel-import__results">
           <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {row.name} <span>Valid</span></summary><dl><div><dt>User ID</dt><dd>{row.userId || '—'}</dd></div></dl></details>) : <p>No valid rows in this upload.</p>}</div>
           <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {row.name || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary><ul>{row.errors.map((text, index) => <li key={index}>{text}</li>)}</ul></details>) : <p>No errors found. Confirm explicitly to import this batch.</p>}</div>
         </div>
-        <button type="button" className="admin-button" disabled={Boolean(pending) || !review.valid || uncertain} onClick={() => run(true)} data-testid="button-confirm-mr-import">Confirm import of {rows.length} MRs</button>
+        <button type="button" className="admin-button" disabled={Boolean(pending) || !review.valid || uncertain} onClick={() => run(true)} data-testid="button-confirm-mr-import"><ImportConfirmation valid={valid.length} invalid={invalid.length} label="MRs" /></button>
       </section>}
     </div>
     {credentials && <CredentialReveal credentials={credentials} title="Import complete. Copy the login credentials" onClose={() => setCredentials(null)} />}

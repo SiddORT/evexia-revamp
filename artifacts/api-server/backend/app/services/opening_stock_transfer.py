@@ -51,7 +51,7 @@ def parse(data, filename):
             invalid(exc.message)
     else:
         invalid("Only UTF-8 CSV and genuine inert XLSX files are supported.")
-    rows = normalized_import_dates(rows, invalid)
+    rows = normalized_import_dates(rows, invalid, entry_errors=True)
     if not rows or rows[0] not in (HEADERS, LEGACY_HEADERS) or len(rows) < 2:
         invalid("Use the unchanged 13-column Opening Stock sample/backup or exact previous 12-column backup headers.")
     if rows[0] == LEGACY_HEADERS:
@@ -108,8 +108,8 @@ def review(db, actor, data, filename):
                 state = candidate["state"]
                 if state == "ready":
                     new_dates.add(when)
-                reviewed.append(candidate)
-                commands.append(row)
+                reviewed.append((number, candidate))
+                commands.append((number, row))
                 values = row.model_dump(mode="json")
             except ValidationError as exc:
                 labels = {"quantity": "Quantity: use 0–1000000 with up to six source decimals; saves round half-up to two places. Products still require whole quantities.",
@@ -122,6 +122,8 @@ def review(db, actor, data, filename):
             except (ValueError, ArithmeticError) as exc:
                 errors.append(str(exc) if isinstance(exc, ValueError) else "Quantity must be a plain exact decimal.")
             except PRError as exc:
+                if exc.status >= 500:
+                    raise
                 errors.append(exc.message)
             output.append(dict(row=number, values=values, errors=errors, state=state))
         if len(new_dates) > 1:
@@ -129,13 +131,17 @@ def review(db, actor, data, filename):
                 if row["state"] == "ready" and not row["errors"]:
                     row["errors"].append("Use one recorded date per new reviewed import operation, or leave dates blank for today.")
         invalid_count = sum(bool(r["errors"]) for r in output)
+        accepted = {r["row"] for r in output if not r["errors"] and r["state"] != "skipped"}
+        ready = sum(r["state"] == "ready" and not r["errors"] for r in output)
+        commands = [row for number, row in commands if number in accepted]
+        reviewed = [row for number, row in reviewed if number in accepted]
         command, token = None, None
-        if not invalid_count and commands:
+        if ready and commands:
             body = OpeningInput(rows=commands, recordedDate=next(iter(new_dates), utcnow().date()), mode="import")
             review_result = service.review_data(db, crypto, body)
             command, token = body.model_dump(mode="json"), review_result["reviewToken"]
-        return dict(rows=output, valid=not invalid_count, invalidCount=invalid_count,
-            validCount=sum(r["state"] == "ready" and not r["errors"] for r in output),
+        return dict(rows=output, valid=bool(ready), invalidCount=invalid_count,
+            validCount=ready,
             skippedCount=sum(r["state"] == "skipped" for r in output),
             alreadyImportedCount=sum(r["state"] == "already_imported" and not r["errors"] for r in output),
             reviewToken=token, command=command,

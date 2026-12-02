@@ -102,5 +102,8 @@ class OpeningBalanceReview(BaseModel):
     digest: str
 
 
-class OpeningBalanceImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class OpeningBalanceImportResult(ImportOutcome):
     imported: int

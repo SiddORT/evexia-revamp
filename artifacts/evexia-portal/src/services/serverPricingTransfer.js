@@ -1,6 +1,7 @@
 import { purchaseOrderRequest } from '../auth/adminSession.js';
 import { downloadServerBlob } from './downloads.js';
 import { MalformedResponseError } from './serverPricingRules.js';
+import { hasImportOutcome } from './importOutcome.js';
 
 export const PRICING_TRANSFER_COLUMNS = ['Product Category ID', 'Product Category Name', 'Dosage',
   'Allergen 1 ID', 'Allergen 1 Name', 'Allergen 2 ID', 'Allergen 2 Name', 'Allergen 3 ID', 'Allergen 3 Name',
@@ -19,14 +20,14 @@ export async function reviewPricingTransfer(file, signal) {
     || value.rows.some((row, index) => row?.row !== index + 2 || !Array.isArray(row.values) || row.values.length !== 12
       || row.values.some((v) => typeof v !== 'string') || !Array.isArray(row.errors)
       || row.errors.some((v) => typeof v !== 'string'))
-    || value.valid !== value.rows.every((row) => row.errors.length === 0)) malformed();
+    || value.valid !== value.rows.some((row) => row.errors.length === 0)) malformed();
   return value;
 }
 function outcome(value, key) {
   if (!value || value.requestId !== key || !['imported', 'rejected', 'cancelled'].includes(value.outcome)
     || !Number.isSafeInteger(value.imported) || value.imported < 0 || value.imported > 1000
     || (value.outcome === 'imported' ? !value.imported : value.imported !== 0)
-    || typeof value.message !== 'string') malformed();
+    || typeof value.message !== 'string' || !hasImportOutcome(value, { legacy: true })) malformed();
   return value;
 }
 export async function commitPricingTransfer(attempt, signal) {

@@ -1,6 +1,22 @@
 {
   "components": {
     "schemas": {
+      "ImportSkippedCount": {
+        "type": "integer", "minimum": 0, "default": 0,
+        "description": "Number of invalid entries skipped (whole groups for aggregate imports)."
+      },
+      "ImportSkippedRows": {
+        "type": "array",
+        "items": {"$ref": "#/components/schemas/SkippedImportRow"},
+        "description": "Authoritative skipped-entry reasons retained after successful confirmation."
+      },
+      "SkippedImportRow": {
+        "type": "object", "required": ["row", "errors"],
+        "properties": {
+          "row": {"type": "integer"},
+          "errors": {"type": "array", "items": {"type": "string"}}
+        }
+      },
       "PricingTransferFile": {
         "type": "object", "required": ["file"], "additionalProperties": false,
         "properties": {"file": {"type": "string", "format": "binary"}},
@@ -25,6 +41,8 @@
       "PricingTransferResult": {
         "type": "object", "additionalProperties": false, "required": ["requestId", "outcome", "imported", "message"],
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "requestId": {"type": "string", "format": "uuid"},
           "outcome": {"type": "string", "enum": ["imported", "rejected", "cancelled"]},
           "imported": {"type": "integer", "minimum": 0, "maximum": 1000},
@@ -918,6 +936,8 @@
       },
       "AllergenImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -2440,6 +2460,8 @@
       },
       "CourierImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -2884,6 +2906,8 @@
       },
       "DesignationImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -4581,6 +4605,8 @@
       },
       "DoctorImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -7495,6 +7521,8 @@
       },
       "HeadquarterImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -13789,6 +13817,8 @@
       },
       "LanguageImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -14570,6 +14600,8 @@
       },
       "LocationImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -18758,6 +18790,8 @@
       },
       "MRImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "credentials": {
             "items": {
               "$ref": "#/components/schemas/MRCredentials"
@@ -20512,6 +20546,8 @@
       },
       "OpeningBalanceImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -26292,6 +26328,8 @@
       },
       "PatientImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -26814,6 +26852,8 @@
       },
       "ProductCategoryImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -27251,6 +27291,8 @@
       },
       "ProductImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -27281,6 +27323,8 @@
       },
       "ProductImportReview": {
         "properties": {
+          "eligibleProducts": {"type": "integer"},
+          "eligibleMemberRows": {"type": "integer"},
           "digest": {
             "title": "Digest",
             "type": "string"
@@ -27309,6 +27353,8 @@
           "rows",
           "products",
           "memberRows",
+          "eligibleProducts",
+          "eligibleMemberRows",
           "valid",
           "digest"
         ],
@@ -29978,6 +30024,8 @@
       },
       "SalesTargetImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -34825,6 +34873,8 @@
       },
       "VendorImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"
@@ -35484,6 +35534,8 @@
       },
       "ZoneImportResult": {
         "properties": {
+          "skipped": {"$ref": "#/components/schemas/ImportSkippedCount"},
+          "skippedRows": {"$ref": "#/components/schemas/ImportSkippedRows"},
           "imported": {
             "title": "Imported",
             "type": "integer"

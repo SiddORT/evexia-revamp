@@ -105,6 +105,8 @@ def parse(data, filename):
 
 
 def resolve(db, model, identity, name, label, category_id=None):
+    if "\0" in identity or "\0" in name:
+        raise ValueError(f"{label} reference contains invalid control text.")
     if "\x00" in name:
         raise ValueError(f"{label} name contains an unsupported NUL character.")
     if len(name) > 200:
@@ -181,7 +183,8 @@ def reviewed(db, parsed):
                     Tariff.dosage == v[2], Tariff.member_key == key).limit(1)):
                 errors.append("This exact rule already exists, regardless of status or effective date. Imports never update it.")
             evidence.append([row["row"], stamp, category.name, category.version])
-            targets.append((category, groups[key], v[2], key, amount, effective, v[11]))
+            if not errors:
+                targets.append((category, groups[key], v[2], key, amount, effective, v[11]))
             v[0], v[1], v[9] = str(category.id), category.name, amount
             v[3:9] = [""] * 6
             for i, member in enumerate(groups[key]):
@@ -202,6 +205,7 @@ def fingerprint(actor, data, filename, evidence):
 
 
 def transfer(db, actor, data, filename, digest=None, request_id=None):
+    from app.services.import_review import outcome, review_stamp
     def work(current, crypto):
         request = dict(operation="pricing-transfer-v1", filename=filename,
                        fileHash=hashlib.sha256(data).hexdigest(), digest=digest)
@@ -211,8 +215,8 @@ def transfer(db, actor, data, filename, digest=None, request_id=None):
                 return prior_outcome(prior, current, crypto, request)
         parsed = parse(data, filename)
         targets, evidence = reviewed(db, parsed)
-        stamp = fingerprint(current, data, filename, evidence)
-        valid = not any(r["errors"] for r in parsed)
+        stamp = review_stamp(fingerprint(current, data, filename, evidence), parsed)
+        valid = bool(targets)
         if not request_id:
             return dict(rows=parsed, valid=valid, digest=stamp)
         if not valid or not hmac.compare_digest(digest, stamp):
@@ -232,7 +236,7 @@ def transfer(db, actor, data, filename, digest=None, request_id=None):
             db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
                 request_id=db.info.get("request_id"), action="it_combination_prices_imported",
                 resource_type="product_category", outcome="success"))
-            result = dict(requestId=str(request_id), outcome="imported", imported=len(targets),
+            result = outcome(parsed, len(targets), requestId=str(request_id), outcome="imported",
                           message="Exact rules imported. Saved orders and order pricing are unchanged.")
         store_outcome(db, current, crypto, request_id, request, result)
         return result

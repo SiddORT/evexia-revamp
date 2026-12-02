@@ -119,14 +119,12 @@ def review_digest(actor, data, filename):
 
 
 def transfer(db, actor, data, filename, confirm=False, digest=None):
+    from app.services.import_review import eligible, outcome, review_stamp
     def work():
         current = sales_targets.authorize(db, actor, "import")
         rows = parse(data, filename)
         fingerprint = review_digest(current, data, filename)
-        if confirm and not hmac.compare_digest(digest or "", fingerprint):
-            raise sales_targets.SalesTargetError("File or session changed. Review again before confirming.",
-                                                409, "sales_target_review_changed")
-        codes = {row["values"]["employeeCode"].lower() for row in rows}
+        codes = {row["values"]["employeeCode"].lower().replace("\0", "\ufffd") for row in rows}
         references = list(db.scalars(select(MRDirectory).where(func.lower(MRDirectory.employeeCode).in_(codes))))
         by_code = {mr.employeeCode.lower(): mr for mr in references}
         existing = set(db.execute(select(SalesTarget.mrId, SalesTarget.startYear).where(
@@ -157,7 +155,8 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
                 if key in seen:
                     row["errors"].append("Duplicate Employee Code and financial year within this file.")
                 seen.add(key)
-                clean.append(fields)
+                if not row["errors"]:
+                    clean.append(fields)
             except ValidationError as exc:
                 for error in exc.errors(include_input=False):
                     field = error["loc"][0] if error["loc"] else None
@@ -168,16 +167,18 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
                     else:
                         row["errors"].append("Financial end year must be the consecutive year after start year.")
         invalid_count = sum(bool(row["errors"]) for row in rows)
+        accepted = eligible(rows)
+        fingerprint = review_stamp([fingerprint, [fields.model_dump(mode="json") for fields in clean]], rows)
         if confirm:
-            if invalid_count:
-                raise sales_targets.SalesTargetError("Invalid rows or new conflicts. Nothing was imported. Review again.",
+            if not accepted or not hmac.compare_digest(digest or "", fingerprint):
+                raise sales_targets.SalesTargetError("No eligible entries or changed review. Nothing was imported. Review again.",
                                                     409, "sales_target_import_conflict")
             for fields in clean:
                 sales_targets.insert(db, current, fields)
             db.commit()
-            return {"imported": len(rows)}
+            return outcome(rows, len(clean))
         db.commit()
-        return dict(rows=rows, valid=not invalid_count, digest=fingerprint,
+        return dict(rows=rows, valid=bool(accepted), digest=fingerprint,
                     validCount=len(rows) - invalid_count, invalidCount=invalid_count)
     return sales_targets.transaction(db, work)
 

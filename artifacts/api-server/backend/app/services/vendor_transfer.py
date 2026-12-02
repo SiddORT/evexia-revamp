@@ -90,17 +90,16 @@ def review_digest(actor, data, filename):
 
 
 def transfer(db, actor, data, filename, confirm=False, digest=None):
+    from app.services.import_review import eligible, outcome, review_stamp
     rows = parse(data, filename)
     def work():
         current = vendors.authorize(db, actor, "import")
         fingerprint = review_digest(current, data, filename)
-        if confirm and not hmac.compare_digest(digest or "", fingerprint):
-            raise vendors.VendorError("File or session changed. Review again before confirming.", 409, "vendor_review_changed")
-        names = [row["values"]["vendorName"] for row in rows]
+        names = [row["values"]["vendorName"] if not row["errors"] else "" for row in rows]
         normalized = list(db.scalars(select(normalized_name(func.unnest(cast(names, ARRAY(Text)))))))
         existing_names = set(db.scalars(select(normalized_name(Vendor.vendorName)).where(
             Vendor.deleted_at.is_(None), normalized_name(Vendor.vendorName).in_(normalized))))
-        gst_numbers = [row["values"]["gstNo"].upper() for row in rows]
+        gst_numbers = [row["values"]["gstNo"].upper() if not row["errors"] else "" for row in rows]
         existing_gst = set(db.scalars(select(Vendor.gstNo).where(
             Vendor.deleted_at.is_(None), Vendor.gstNo.in_(gst_numbers))))
         seen_names, seen_gst = set(), set()
@@ -116,16 +115,18 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             seen_names.add(key)
             seen_gst.add(gst)
         invalid_count = sum(bool(row["errors"]) for row in rows)
+        accepted = eligible(rows)
+        fingerprint = review_stamp(fingerprint, rows)
         if confirm:
-            if invalid_count:
-                raise vendors.VendorError("Invalid rows or new conflicts. Nothing was imported. Review again.",
+            if not accepted or not hmac.compare_digest(digest or "", fingerprint):
+                raise vendors.VendorError("No eligible entries or changed review. Nothing was imported. Review again.",
                                           409, "vendor_import_conflict")
-            for row in rows:
+            for row in accepted:
                 vendors.insert(db, current, VendorFields(**row["values"]))
             db.commit()
-            return {"imported": len(rows)}
+            return outcome(rows, len(accepted))
         db.commit()
-        return dict(rows=rows, valid=not invalid_count, digest=fingerprint,
+        return dict(rows=rows, valid=bool(accepted), digest=fingerprint,
                     validCount=len(rows) - invalid_count, invalidCount=invalid_count)
     return vendors.transaction(db, work)
 

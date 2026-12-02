@@ -1,3 +1,4 @@
+- Master import selection is create-only and explicit: valid new entries may be imported while invalid entries are skipped, including a single valid entry; zero eligible entries cannot be confirmed. Product recipes and HQ/area groups remain indivisible, and an invalid same-file MR manager makes its dependants ineligible. Signed confirmation binds the fresh eligible content, not just uploaded bytes; changed eligibility requires re-review. Completion retains skipped-row reasons. Opening Stock preserves separate untouched, invalid and already-imported outcomes plus inventory command/token authority. This delivery is source/diff-inspection-only and runtime behavior is unverified; no checks, previews, workflow changes, migrations, activation or post-merge automation were run. See `docs/master-import-valid-entries.md`.
 # Doctor Patient Master — source only
 
 The live authenticated Doctor workspace follows the MR presentation and responsive

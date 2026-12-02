@@ -112,7 +112,7 @@ def parse(data, filename):
             invalid(exc.message)
     else:
         invalid("Only UTF-8 CSV and genuine XLSX are supported.")
-    rows = normalized_import_dates(rows, invalid)
+    rows = normalized_import_dates(rows, invalid, entry_errors=True)
     supported = (HEADERS, CURRENT_HEADERS, PRE_TERRITORY_CURRENT_HEADERS, PRE_TERRITORY_HEADERS,
                  PRE_TERRITORY_OLD_CURRENT_HEADERS, PRE_TERRITORY_LEGACY)
     if not rows or rows[0] not in tuple(h + suffix for h in supported for suffix in ([], AUDIT)):
@@ -193,11 +193,14 @@ def review_state(db, parsed, actor):
             if key in seen:
                 errors.append("Duplicate registration number within this file.")
             seen.add(key)
-            bodies.append((body, verification))
-            snapshot.append((body.model_dump(mode="json"), verification, str(mr.id), mr.version, str(zone.id), zone.version))
+            if not errors:
+                bodies.append((body, verification))
+                snapshot.append((body.model_dump(mode="json"), verification, str(mr.id), mr.version, str(zone.id), zone.version))
         except ValidationError as exc:
             errors.extend(["Invalid " + ".".join(map(str, e["loc"])) + ": " + e["msg"] for e in exc.errors()[:10]])
         except mrs.MRError as exc:
+            if exc.status >= 500:
+                raise
             errors.append(exc.message)
         reviewed.append(dict(row=row["row"], name=row["values"]["name"],
                              registrationNumber=row["values"]["registrationNumber"], **commercial, errors=errors))
@@ -211,19 +214,20 @@ def digest_for(actor, data, filename, snapshot):
 
 
 def transfer(db, actor, data, filename, confirm=False, digest=None):
+    from app.services.import_review import outcome, review_stamp
     parsed = parse(data, filename)
     def work():
         current = doctors.authorize(db, actor, "import")
         mrs.graph_lock(db)
         rows, bodies, snapshot = review_state(db, parsed, current)
-        fingerprint = digest_for(current, data, filename, snapshot)
-        valid = not any(row["errors"] for row in rows)
+        fingerprint = review_stamp(digest_for(current, data, filename, snapshot), rows)
+        valid = bool(bodies)
         if confirm and (not valid or not hmac.compare_digest(digest or "", fingerprint)):
             raise doctors.DoctorError("File, session, assignments or conflicts changed. Nothing imported. Review again.", 409, "doctor_review_changed")
         if confirm:
             for body, verification in bodies:
                 doctors.insert(db, current, body, verification)
-            result = dict(imported=len(bodies))
+            result = outcome(rows, len(bodies))
         else:
             result = dict(rows=rows, valid=valid, digest=fingerprint)
         db.commit()

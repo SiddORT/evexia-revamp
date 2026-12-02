@@ -5,7 +5,11 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
+import type { ImportSkippedCount } from './importSkippedCount';
+import type { ImportSkippedRows } from './importSkippedRows';
 
 export interface OpeningBalanceImportResult {
+  skipped?: ImportSkippedCount;
+  skippedRows?: ImportSkippedRows;
   imported: number;
 }

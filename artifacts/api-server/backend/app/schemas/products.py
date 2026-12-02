@@ -229,7 +229,10 @@ class AssemblyPage(BaseModel):
     limit: int
 
 
-class ProductImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class ProductImportResult(ImportOutcome):
     id: uuid.UUID
     kind: Literal["product_import"]
     imported: int
@@ -249,6 +252,8 @@ class ProductImportRow(BaseModel):
 
 
 class ProductImportReview(BaseModel):
+    eligibleProducts: int
+    eligibleMemberRows: int
     rows: list[ProductImportRow]
     products: int
     memberRows: int

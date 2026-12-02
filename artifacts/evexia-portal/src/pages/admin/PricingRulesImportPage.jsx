@@ -3,6 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
+import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
 import AccessDenied from '../../components/admin/AccessDenied.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
@@ -80,7 +81,7 @@ function PricingImport() {
     setPending(kind); setError(''); setMessage('');
     let frozen = operation.current.attempt;
     if (kind === 'commit') {
-      frozen = Object.freeze({ file, digest: review.digest, count: review.rows.length, key: crypto.randomUUID() });
+      frozen = Object.freeze({ file, digest: review.digest, count: review.rows.filter((row) => !row.errors.length).length, key: crypto.randomUUID() });
       operation.current.attempt = frozen; setAttempt(frozen); setReview(null);
     }
     try {
@@ -99,7 +100,7 @@ function PricingImport() {
         if (!active()) return;
         operation.current.attempt = null; setAttempt(null); setReview(null);
         if (value.outcome === 'imported') {
-          setMessage(`${value.imported} exact Pricing Rules imported. Saved orders and order pricing are unchanged.`);
+          setMessage(importOutcome(value, `${value.imported} exact Pricing Rules imported. Saved orders and order pricing are unchanged.`));
           setFile(null); if (picker.current) picker.current.value = '';
         } else setError(value.message);
       }
@@ -123,7 +124,7 @@ function PricingImport() {
   return <AdminLayout title="Import Pricing Rules"><div className="excel-import">
     <button type="button" className="excel-import__back" disabled={locked} onClick={() => navigate('/admin/pricing-rules')}><ArrowLeft size={16} aria-hidden="true" /> Back to Pricing Rules</button>
     <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p>
-      <h1>Import Pricing Rules data</h1><p className="admin-page-head__description">Review explicit exact combinations, then confirm an entirely valid batch. Review saves nothing. Imports create new rules only; existing exact keys are rejected even when inactive or dated differently.</p>
+      <h1>Import Pricing Rules data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new exact rules and skips invalid entries. Existing exact keys are never overwritten, even when inactive or dated differently.</p>
     </div><span className="excel-import__mock">Shared server records</span></div>
     <MasterImportTabs kind="pricing-rules" />
     <div className="excel-import__steps">
@@ -150,7 +151,7 @@ function PricingImport() {
         <button type="button" className="admin-button" disabled={!file || locked} onClick={() => run('review')}>Upload &amp; review</button>
       </section>
     </div>
-    {pending && <p role="status">{pending === 'commit' ? 'Importing the entire reviewed batch…' : pending === 'recover' ? 'Recovering the original outcome…' : 'Processing…'}</p>}
+    {pending && <p role="status">{pending === 'commit' ? 'Importing the reviewed valid entries…' : pending === 'recover' ? 'Recovering the original outcome…' : 'Processing…'}</p>}
     {error && <div className="admin-feedback admin-feedback--error" role="alert">{error}</div>}
     {message && <div className="admin-feedback" role="status">{message}</div>}
     {attempt && !pending && <section className="admin-feedback" aria-label="Import outcome recovery">
@@ -159,13 +160,13 @@ function PricingImport() {
     </section>}
     {review && <section className="excel-import__report" aria-labelledby="pricing-report-title" aria-live="polite">
       <div className="excel-import__report-head"><div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="pricing-report-title">{file?.name}</h2>
-        <p>{review.valid ? 'All rows valid. Confirm explicitly to save the entire batch.' : 'Correct every error before importing. No partial saves.'} No rows were saved by this review. A catalogue, session or exact-rule conflict requires a fresh review.</p></div>
+        <p>{review.valid ? 'Confirm to import valid rules and skip invalid entries.' : 'No valid rules remain. Correct the file and review again.'} No rows were saved by this review. A catalogue, session or exact-rule conflict requires a fresh review.</p></div>
         <div className="excel-import__totals"><span className="excel-import__valid">{valid.length} valid</span><span className="excel-import__invalid">{invalid.length} invalid</span></div></div>
       <div className="excel-import__results">
         <div><h3>Valid data <span>{valid.length}</span></h3>{valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {row.values[1]} · {row.values[2]} <span>Valid</span></summary>{values(row)}</details>)}{!valid.length && <p>No valid rows.</p>}</div>
         <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {row.values[1] || '(unresolved category)'} <span>{row.errors.length} errors</span></summary>{values(row)}<ul>{row.errors.map((problem, i) => <li key={i}>{problem}</li>)}</ul></details>)}{!invalid.length && <p>No errors found.</p>}</div>
       </div>
-      <button type="button" className="admin-button" disabled={!review.valid || locked} onClick={() => run('commit')}>Confirm import of {review.rows.length} Pricing Rules</button>
+      <button type="button" className="admin-button" disabled={!review.valid || locked} onClick={() => run('commit')}><ImportConfirmation valid={valid.length} invalid={invalid.length} label="Pricing Rules" /></button>
     </section>}
     <p className="admin-page-head__description">New history is attributed to the current authenticated actor and server time. Latest-recorded exports may contain future-effective revisions, not today’s effective price. Export text is formula-escaped; imports decode only that text convention. Export snapshots are readable by import, but existing rules conflict: this is not update, audit restoration or a history backup. Saved orders, financial amounts and order pricing behavior are unchanged.</p>
   </div></AdminLayout>;

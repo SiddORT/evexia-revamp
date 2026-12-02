@@ -6,7 +6,8 @@ import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
 import { getSession, reportingIdentityGuard } from '../../auth/adminSession.js';
 import { reviewZones, importZones } from '../../services/serverZones.js';
-import { sampleExcel } from '../../services/mockExcelImport.js';
+import { EXCEL_TEMPLATES, sampleExcel } from '../../services/mockExcelImport.js';
+import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
 import '../../excel-import.css';
 
 export default function ZoneImportPage() {
@@ -48,7 +49,7 @@ export default function ZoneImportPage() {
         const result = await importZones(file, digest);
         guard();
         if (!active()) return;
-        setMessage(`${result.imported} zones imported into shared server records.`);
+        setMessage(importOutcome(result, `${result.imported} zones imported into shared server records.`));
         setFile(null);
         if (picker.current) picker.current.value = '';
       } else {
@@ -67,7 +68,12 @@ export default function ZoneImportPage() {
   async function sample(format) {
     setError('');
     try {
-      const blob = format === 'csv' ? new Blob(['\uFEFFZone Name,Status\r\nSample Zone,Active\r\n'], { type: 'text/csv;charset=utf-8' }) : sampleExcel('zone');
+      // CSV and genuine XLSX now use the same supported two-column schema and
+      // example records; neither consults or migrates local Zone data.
+      const template = EXCEL_TEMPLATES.zone;
+      const csv = [template.columns, ...template.sample].map((row) =>
+        row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+      const blob = format === 'csv' ? new Blob([`\uFEFF${csv}\r\n`], { type: 'text/csv;charset=utf-8' }) : sampleExcel('zone');
       await downloadBlob(blob, `evexia-zone-sample.${format}`, { source: 'zone', kind: 'sample', format: format.toUpperCase() });
     } catch (cause) { setError(cause.message || 'Could not download the Zone sample.'); }
   }
@@ -79,7 +85,7 @@ export default function ZoneImportPage() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/zones')}><ArrowLeft size={16} aria-hidden="true" /> Back to Zone Master</button>
       <div className="admin-page-head">
         <div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Zone data</h1>
-          <p className="admin-page-head__description">Download a sample, choose CSV or Excel and review each row. Review saves nothing; explicit confirmation creates shared server records only, all-or-nothing.</p>
+          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new zones and skips invalid rows without overwriting existing records.</p>
         </div>
         <span className="excel-import__mock">Shared server records</span>
       </div>
@@ -102,7 +108,7 @@ export default function ZoneImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records. All rows must be valid. Non-deleted names, including inactive zones, must be unique. No upserts or partial imports.</p>
+          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records. At least one valid new zone is required. Non-deleted names, including inactive zones, must be unique. Invalid rows are skipped; existing zones are never overwritten.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Zone CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -117,7 +123,7 @@ export default function ZoneImportPage() {
       {review && <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="zone-excel-report">
         <div className="excel-import__report-head">
           <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2>
-            <p>{review.valid ? 'All rows valid. Confirm to save.' : 'Nothing can be imported until all errors are corrected.'} No rows have been saved by this review.</p>
+            <p>{review.valid ? 'Confirm to import the valid entries and skip the invalid rows below.' : 'No valid entries remain. Correct the file and review again.'} No rows have been saved by this review.</p>
           </div>
           <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid</span></div>
         </div>
@@ -125,7 +131,7 @@ export default function ZoneImportPage() {
           <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {row.name} <span>Valid</span></summary><dl><div><dt>Zone Name</dt><dd>{row.name}</dd></div><div><dt>Status</dt><dd>{row.status}</dd></div></dl></details>) : <p>No valid rows in this upload.</p>}</div>
           <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {row.name || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary><ul>{row.errors.map((text, index) => <li key={index}>{text}</li>)}</ul></details>) : <p>No errors found. Confirm explicitly to import this batch.</p>}</div>
         </div>
-        <button type="button" className="admin-button" disabled={Boolean(pending) || !review.valid} onClick={() => run(true)}>Confirm import of {review.rows.length} zones</button>
+        <button type="button" className="admin-button" disabled={Boolean(pending) || !review.valid} onClick={() => run(true)}><ImportConfirmation valid={valid.length} invalid={invalid.length} label="zones" /></button>
       </section>}
     </div>
   </AdminLayout>;

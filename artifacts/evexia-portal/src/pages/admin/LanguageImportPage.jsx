@@ -3,6 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
+import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
 import AccessDenied from '../../components/admin/AccessDenied.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
@@ -101,11 +102,11 @@ function LanguageImportWorkspace() {
     }
     try {
       if (commit) {
-        const result = await importLanguages(file, reviewed.digest, reviewed.rows.length);
+        const result = await importLanguages(file, reviewed.digest, reviewed.validCount);
         try { guard(); } catch (cause) { cause.ambiguous = true; throw cause; }
         if (unresolvedImport === attempt) unresolvedImport = null;
         if (!active()) return;
-        setMessage(`${result.imported} languages imported into shared server records. Return to Language Master to see the refreshed directory and each language’s create history.`);
+        setMessage(importOutcome(result, `${result.imported} languages imported into shared server records. Return to Language Master to see the refreshed directory and each language’s create history.`));
         setFile(null);
         setUncertain(false);
         if (picker.current) picker.current.value = '';
@@ -159,7 +160,7 @@ function LanguageImportWorkspace() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/languages')}><ArrowLeft size={16} aria-hidden="true" /> Back to Language Master</button>
       <div className="admin-page-head">
         <div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Language data</h1>
-          <p className="admin-page-head__description">Download a sample, choose CSV or Excel and review each row. Review saves nothing; explicit confirmation creates shared server records only, all-or-nothing.</p>
+          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries without overwriting existing records.</p>
         </div><span className="excel-import__mock">Shared server records</span>
       </div>
       <MasterImportTabs kind="language" />
@@ -182,7 +183,7 @@ function LanguageImportWorkspace() {
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="language-upload-title">Upload &amp; review</h2>
           <p>Up to 2 MiB and 1,000 records. Names must contain 1–200 Unicode characters. Duplicate names within the file or current non-deleted catalogue are rejected using the database’s Unicode lowercase comparison.</p>
-          <p>Create-only: no overwrites, partial imports or browser-local data. Formulas, macros, external links, embedded objects and encrypted archives are rejected.</p>
+          <p>Create-only: valid entries import and invalid entries are skipped. No overwrites or browser-local data. Formulas, macros, external links, embedded objects and encrypted archives are rejected.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Language CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -204,7 +205,7 @@ function LanguageImportWorkspace() {
       {review && <section ref={report} tabIndex={-1} className="excel-import__report" aria-labelledby="language-report-title" aria-live="polite" data-testid="language-excel-report">
         <div className="excel-import__report-head">
           <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="language-report-title">{review.filename}</h2>
-            <p>{review.checkOnly ? 'Read-only conflict check. Resubmission remains blocked.' : review.valid ? 'All rows valid. Confirm to save.' : 'Correct every error before importing.'} No rows have been saved by this review.</p>
+            <p>{review.checkOnly ? 'Read-only conflict check. Resubmission remains blocked.' : review.valid ? 'Confirm to import valid entries and skip invalid entries.' : 'No valid entries remain. Correct the file and review again.'} No rows have been saved by this review.</p>
           </div>
           <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid</span></div>
         </div>
@@ -212,7 +213,7 @@ function LanguageImportWorkspace() {
           <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {row.values.name} <span>Valid</span></summary><dl><div><dt>Language name</dt><dd>{row.values.name}</dd></div></dl></details>) : <p>No valid rows in this upload.</p>}</div>
           <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {row.values.name || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary><dl><div><dt>Language name</dt><dd>{row.values.name || '—'}</dd></div></dl><ul>{row.errors.map((text, index) => <li key={index}>{text}</li>)}</ul></details>) : <p>No errors found.</p>}</div>
         </div>
-        <button type="button" className="admin-button" disabled={Boolean(pending) || !review.valid || uncertain || review.checkOnly} onClick={() => run(true)} data-testid="button-confirm-language-import">Confirm import of {review.rows.length} languages</button>
+        <button type="button" className="admin-button" disabled={Boolean(pending) || !review.valid || uncertain || review.checkOnly} onClick={() => run(true)} data-testid="button-confirm-language-import"><ImportConfirmation valid={valid.length} invalid={invalid.length} label="languages" /></button>
       </section>}
     </div>
   </AdminLayout>;

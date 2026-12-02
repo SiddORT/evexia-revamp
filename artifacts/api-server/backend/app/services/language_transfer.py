@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.db.language_models import Language
 from app.schemas.languages import LanguageFields
 from app.services import languages
+from app.services.import_review import eligible, outcome, review_stamp
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
@@ -83,9 +84,6 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     def work():
         current = languages.authorize(db, actor, "import")
         fingerprint = review_digest(current, data, filename)
-        if confirm and not hmac.compare_digest(digest or "", fingerprint):
-            raise languages.LanguageError("File or login session changed. Review again before confirming.",
-                                          409, "language_review_changed")
         # Do not send invalid NUL/control text to PostgreSQL. Invalid rows already
         # carry field errors, and never participate in successful insertion.
         eligible = [row for row in rows if not row["errors"]]
@@ -102,17 +100,19 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in existing:
                 row["errors"].append("A non-deleted language already uses this name.")
         invalid_count = sum(bool(row["errors"]) for row in rows)
+        accepted = eligible(rows)
+        fingerprint = review_stamp(fingerprint, rows)
         if confirm:
-            if invalid_count:
-                raise languages.LanguageError("Invalid rows or current name conflicts. Nothing was imported. Review again.",
+            if not accepted or not hmac.compare_digest(digest or "", fingerprint):
+                raise languages.LanguageError("No eligible entries or changed review. Nothing was imported. Review again.",
                                               409, "language_import_conflict")
-            for row in rows:
+            for row in accepted:
                 languages.insert(db, current, LanguageFields(**row["values"]))
             # Unique index races, audits and retained create histories share this commit.
             db.commit()
-            return {"imported": len(rows)}
+            return outcome(rows, len(accepted))
         db.commit()
-        return dict(rows=rows, valid=not invalid_count, digest=fingerprint,
+        return dict(rows=rows, valid=bool(accepted), digest=fingerprint,
                     validCount=len(rows) - invalid_count, invalidCount=invalid_count)
     return languages.transaction(db, work)
 

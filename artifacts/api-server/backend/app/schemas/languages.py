@@ -109,5 +109,8 @@ class LanguageReview(BaseModel):
     invalidCount: int
 
 
-class LanguageImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class LanguageImportResult(ImportOutcome):
     imported: int

@@ -2,7 +2,9 @@
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
 import hashlib
+import hmac
 import io
+import json
 import re
 import zipfile
 
@@ -15,6 +17,7 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from app.db.zone_models import Zone
 from app.schemas.zones import ZoneFields
 from app.services import zones
+from app.services.import_review import eligible, outcome, review_stamp
 
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 1000
@@ -30,6 +33,23 @@ def safe_text(value):
 
 def invalid(message="Invalid file. Use UTF-8 CSV or a genuine, single-sheet .xlsx template."):
     raise zones.ZoneError(message, 422, "zone_invalid_file")
+
+
+def header_failure(headers):
+    # Quote controls and bound each echoed header; never include data records.
+    received = ", ".join(json.dumps(cell[:80], ensure_ascii=True) for cell in headers[:6])
+    expected = "Zone Name, Status OR Zone Name, Status, Created By, Created At, Updated By, Updated At"
+    if len(headers) not in (2, 6):
+        reason = f"Received {len(headers)} columns; exactly 2 or 6 are required."
+    elif len(set(headers)) != len(headers):
+        reason = "Repeated header names."
+    else:
+        layout = HEADERS[:2] if len(headers) == 2 else HEADERS
+        position = next(i for i, pair in enumerate(zip(headers, layout)) if pair[0] != pair[1])
+        reason = f"Column {position + 1} must be {json.dumps(layout[position])}."
+    invalid(f"Zone file header mismatch (not a data-row count error). {reason} "
+            f"Expected, in order: {expected}. Received bounded headers: [{received}]. "
+            "Use the CSV or genuine XLSX sample/backup without extra or reordered columns.")
 
 
 def workbook_rows(data, max_columns=6):
@@ -117,6 +137,8 @@ def parse(data, filename):
             reader = csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True)
             rows = []
             for row in reader:
+                if not rows and len(row) > 6 and not any(len(cell) > 10000 for cell in row):
+                    header_failure([cell.strip() for cell in row])
                 if len(rows) >= MAX_ROWS + 1 or len(row) > 6 or any(len(cell) > 10000 for cell in row):
                     invalid("CSV exceeds 1,000 records, six columns or cell limits.")
                 rows.append(row)
@@ -131,7 +153,7 @@ def parse(data, filename):
         invalid("A header and at least one record are required.")
     headers = [cell.strip() for cell in rows[0]]
     if headers not in (HEADERS[:2], HEADERS):
-        invalid("Use Zone Name/Status, or the six-column Zone backup schema.")
+        header_failure(headers)
     reviewed, seen = [], set()
     for number, cells in enumerate(rows[1:], 2):
         errors = []
@@ -159,14 +181,11 @@ def parse(data, filename):
 
 def transfer(db, actor, data, filename, confirm=False, digest=None):
     rows = parse(data, filename)
-    fingerprint = hashlib.sha256(data).hexdigest()
-    if confirm and digest != fingerprint:
-        raise zones.ZoneError("The file changed. Review it again before confirming.", 409, "zone_review_changed")
     def work():
         current = zones.authorize(db, actor, "zone.import")
         # Match exactly the database lower() uniqueness semantics.
         # Invalid names (including NUL) must not be sent to PostgreSQL while
-        # preparing a row-level review. Confirmation still rejects all errors.
+        # preparing a row-level review.
         names = [row["name"] if not row["errors"] else "" for row in rows]
         normalized = list(db.scalars(select(func.lower(func.unnest(cast(names, ARRAY(Text)))))))
         seen = set()
@@ -178,14 +197,17 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in existing:
                 row["errors"].append("A non-deleted zone already uses this name.")
             seen.add(key)
-        valid = not any(row["errors"] for row in rows)
+        fingerprint = review_stamp(
+            ["zone", str(current.user.id), current.session_id, filename, hashlib.sha256(data).hexdigest()], rows)
+        accepted = eligible(rows)
+        valid = bool(accepted)
         if confirm:
-            if not valid:
-                raise zones.ZoneError("Import conflicts or invalid rows. Nothing was imported. Review the file again.", 409, "zone_import_conflict")
-            for row in rows:
+            if not valid or not hmac.compare_digest(digest or "", fingerprint):
+                raise zones.ZoneError("No eligible entries, or the reviewed entries changed. Nothing was imported. Review again.", 409, "zone_import_conflict")
+            for row in accepted:
                 zones.insert(db, current, ZoneFields(name=row["name"], status=row["status"]))
             db.commit()
-            return {"imported": len(rows)}
+            return outcome(rows, len(accepted))
         db.commit()
         return dict(rows=rows, valid=valid, digest=fingerprint)
     return zones.transaction(db, work)

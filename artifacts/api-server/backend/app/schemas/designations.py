@@ -75,5 +75,8 @@ class DesignationReview(BaseModel):
     invalidCount: int
 
 
-class DesignationImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class DesignationImportResult(ImportOutcome):
     imported: int

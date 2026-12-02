@@ -352,7 +352,10 @@ class DoctorReview(BaseModel):
     digest: str
 
 
-class DoctorImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class DoctorImportResult(ImportOutcome):
     imported: int
 
 

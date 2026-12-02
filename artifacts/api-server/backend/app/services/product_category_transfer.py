@@ -18,6 +18,7 @@ from app.db.product_category_models import ProductCategory, normalized_name
 from app.schemas.product_categories import ProductCategoryFields
 from app.schemas.rates import display_rate
 from app.services import product_categories
+from app.services.import_review import eligible, outcome, review_stamp
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
@@ -132,8 +133,6 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
         current = product_categories.authorize(db, actor, "import")
         rows = parse(data, filename)
         fingerprint = review_digest(current, data, filename)
-        if confirm and not hmac.compare_digest(digest or "", fingerprint):
-            raise product_categories.ProductCategoryError("File or session changed. Review again before confirming.", 409, "product_category_review_changed")
         names = []
         for row in rows:
             try:
@@ -150,14 +149,16 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in existing:
                 row["errors"].append("A non-deleted product category already uses this name.")
             seen.add(key)
-        valid = not any(row["errors"] for row in rows)
+        fingerprint = review_stamp(fingerprint, rows)
+        accepted = eligible(rows)
+        valid = bool(accepted)
         if confirm:
-            if not valid:
-                raise product_categories.ProductCategoryError("Invalid rows or new conflicts. Nothing was imported. Review again.", 409, "product_category_import_conflict")
-            for row in rows:
+            if not valid or not hmac.compare_digest(digest or "", fingerprint):
+                raise product_categories.ProductCategoryError("No eligible entries or changed review. Nothing was imported. Review again.", 409, "product_category_import_conflict")
+            for row in accepted:
                 product_categories.insert(db, current, ProductCategoryFields(name=row["name"], description=row["description"], unit_price=row["unit_price"], status=row["status"]))
             db.commit()
-            return {"imported": len(rows)}
+            return outcome(rows, len(accepted))
         db.commit()
         return dict(rows=rows, valid=valid, digest=fingerprint)
     return product_categories.transaction(db, work)

@@ -124,6 +124,7 @@ def review_digest(actor, data, filename):
 
 
 def transfer(db, actor, data, filename, confirm=False, digest=None):
+    from app.services.import_review import outcome, review_stamp
     def work():
         current = balances.authorize(db, actor, "import")
         fingerprint = review_digest(current, data, filename)
@@ -131,8 +132,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
         if confirm:
             accepted = (saved_review and saved_review.actor_id == current.user.id
                         and saved_review.expires_at > utcnow()
-                        and hmac.compare_digest(saved_review.digest, digest or "")
-                        and hmac.compare_digest(fingerprint, digest or ""))
+                        and hmac.compare_digest(saved_review.digest, digest or ""))
             # Consume before attempting writes. Conflicts, parser failures and lost
             # commit responses cannot replay this reviewed batch without new review.
             if saved_review:
@@ -150,7 +150,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             current = balances.authorize(db, actor, "import")
         mrs.graph_lock(db)
         rows = parse(data, filename)
-        registrations = [r["registrationNumber"].lower() for r in rows]
+        registrations = [r["registrationNumber"].lower().replace("\0", "\ufffd") for r in rows]
         doctors = list(db.scalars(select(Doctor).where(func.lower(func.btrim(Doctor.registrationNumber)).in_(registrations))
                                  .order_by(Doctor.id).execution_options(populate_existing=True).with_for_update()))
         matches = {}
@@ -172,16 +172,18 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in seen or key in existing:
                 row["errors"].append("Doctor/year already exists in this file or the live register.")
             seen.add(key)
-            batch.append(body)
-        valid = not any(r["errors"] for r in rows)
+            if not row["errors"]:
+                batch.append(body)
+        fingerprint = review_stamp([fingerprint, [body.model_dump(mode="json") for body in batch]], rows)
+        valid = bool(batch)
         if confirm:
-            if not valid:
-                raise balances.OpeningBalanceError("Invalid rows or changed references/duplicates. Nothing imported. Review again.",
+            if not valid or not hmac.compare_digest(fingerprint, digest or ""):
+                raise balances.OpeningBalanceError("No eligible entries or changed references/duplicates. Nothing imported. Review again.",
                                                   409, "opening_balance_import_conflict")
             for body in batch:
                 balances.insert(db, current, body)
             db.commit()
-            return {"imported": len(batch)}
+            return outcome(rows, len(batch))
         if saved_review:
             db.delete(saved_review)
             db.flush()

@@ -118,7 +118,7 @@ def parse(data, filename):
             invalid(exc.message)
     else:
         invalid("Only CSV and genuine XLSX are supported; no XLS/macros.")
-    rows = normalized_import_dates(rows, invalid)
+    rows = normalized_import_dates(rows, invalid, entry_errors=True)
     if not rows or rows[0] not in (HEADERS, LEGACY, HEADERS + AUDIT, OLD_HEADERS, OLD_HEADERS + AUDIT,
                                   SINGLE_HEADERS, SINGLE_HEADERS + AUDIT,
                                   SINGLE_HEADERS + ["Reporting Manager Name"], SINGLE_HEADERS + ["Reporting Manager Name"] + AUDIT,
@@ -166,6 +166,8 @@ def parse(data, filename):
 
 def resolve_catalog(db, model, value, title):
     # Imported strings are labels/UUIDs belonging to this server catalogue only.
+    if "\0" in value:
+        raise mrs.MRError(f"{title} contains invalid control text.", 422, "mr_assignment")
     candidates = []
     try:
         candidate = db.get(model, uuid.UUID(value))
@@ -181,6 +183,8 @@ def resolve_catalog(db, model, value, title):
 
 
 def resolve_designation(db, value):
+    if "\0" in value:
+        raise mrs.MRError("Designation contains invalid control text.", 422, "mr_assignment")
     try:
         key = uuid.UUID(value)
     except ValueError:
@@ -199,6 +203,8 @@ def resolve_designation(db, value):
 def resolve_manager(db, value, batch):
     if not value:
         return None
+    if "\0" in value:
+        raise mrs.MRError("Reporting Manager contains invalid control text.", 422, "mr_assignment")
     value = value.lower()
     explicit = value.startswith(("user:", "employee:"))
     prefix, term = value.split(":", 1) if explicit else ("", value)
@@ -284,6 +290,8 @@ def review_state(db, parsed):
                 names = sorted({str(e["loc"][0]) if e["loc"] else "contact or assignment rule" for e in exc.errors()})
                 errors.append("Invalid business fields: " + ", ".join(names) + ". Use the documented bounds.")
         except mrs.MRError as exc:
+            if exc.status >= 500:
+                raise
             errors.append(exc.message)
         reviewed.append(dict(row=row["row"], name=source["name"], userId=source["userId"], errors=errors))
     for record_id, body in bodies.items():
@@ -292,7 +300,21 @@ def review_state(db, parsed):
             standin = type("Existing", (), {"id": record_id, "hq": None, "zoneId": None, "designation_id": None, "reportingManagerId": None})()
             mrs.validate_assignments(db, body, standin, bodies)
         except mrs.MRError as exc:
+            if exc.status >= 500:
+                raise
             reviewed[position]["errors"].append(exc.message)
+    # An invalid same-file manager cannot leave an otherwise valid child with a
+    # dangling account link. Propagate transitively before selecting any bodies.
+    positions = {key: index for index, key in enumerate(batch)}
+    while True:
+        rejected = {key for key, position in positions.items() if reviewed[position]["errors"]}
+        dependants = [key for key, body in bodies.items()
+                      if key not in rejected and body.reportingManagerId in rejected]
+        if not dependants:
+            break
+        for key in dependants:
+            reviewed[positions[key]]["errors"].append("Reporting Manager is an invalid entry in this file; this MR is skipped too.")
+    bodies = {key: body for key, body in bodies.items() if not reviewed[positions[key]]["errors"]}
     snapshot = []
     for record_id, body in bodies.items():
         # Assignment versions bind review to the actual resolved server catalogue.
@@ -321,15 +343,16 @@ def digest_for(actor, data, filename, snapshot):
 
 
 def transfer(db, actor, data, filename, confirm=False, digest=None):
+    from app.services.import_review import outcome, review_stamp
     parsed = parse(data, filename)
     def review():
         current = mrs.authorize(db, actor, action="import")
         mrs.graph_lock(db)
         rows, bodies, snapshot = review_state(db, parsed)
-        fingerprint = digest_for(current, data, filename, snapshot)
+        fingerprint = review_stamp(digest_for(current, data, filename, snapshot), rows)
         if confirm and not hmac.compare_digest(digest or "", fingerprint):
             raise mrs.MRError("File, identity, session or resolved assignments changed. Review again.", 409, "mr_review_changed")
-        valid = not any(row["errors"] for row in rows)
+        valid = bool(bodies)
         if confirm and not valid:
             raise mrs.MRError("Invalid rows or new conflicts. Nothing imported. Review again.", 409, "mr_import_conflict")
         db.commit()
@@ -344,7 +367,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
         current = mrs.authorize(db, actor, action="import")
         mrs.graph_lock(db)
         rows, bodies, snapshot = review_state(db, parsed)
-        if any(row["errors"] for row in rows) or not hmac.compare_digest(digest or "", digest_for(current, data, filename, snapshot)):
+        if not bodies or not hmac.compare_digest(digest or "", review_stamp(digest_for(current, data, filename, snapshot), rows)):
             raise mrs.MRError("Conflicts changed during credential preparation. Nothing imported. Review again.", 409, "mr_import_conflict")
         # Insert users/profiles/rows with manager links temporarily empty, then
         # wire the reviewed graph atomically (same-batch parents may come later).
@@ -369,7 +392,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             capture_mr(db, row, {"hq": row.hq, "zoneId": row.zoneId, "reportingManagerId": None})
         db.flush()
         db.commit()
-        return dict(imported=len(credentials), credentials=credentials)
+        return outcome(rows, len(credentials), credentials=credentials)
     return mrs.transaction(db, commit)
 
 

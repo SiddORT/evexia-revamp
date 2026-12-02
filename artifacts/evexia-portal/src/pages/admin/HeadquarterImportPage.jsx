@@ -3,6 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
+import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
 import HeadquarterImportZones from '../../components/admin/HeadquarterImportZones.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewHeadquarters, importHeadquarters, sampleHeadquarters, downloadHeadquarterFile, listHeadquarters } from '../../services/serverHeadquarters.js';
@@ -75,7 +76,7 @@ export default function HeadquarterImportPage() {
       } else {
         const result = await importHeadquarters(file, digest);
         guard();
-        if (active()) { setMessage(`${result.imported} headquarters and ${result.imported_areas} areas imported into shared server records.`); setFile(null); if (picker.current) picker.current.value = ''; }
+        if (active()) { setMessage(importOutcome(result, `${result.imported} headquarters and ${result.imported_areas} areas imported into shared server records.`)); setFile(null); if (picker.current) picker.current.value = ''; }
       }
     } catch (cause) {
       try { guard(); } catch { return; }
@@ -93,7 +94,7 @@ export default function HeadquarterImportPage() {
   return <AdminLayout title="Import Headquarter Master">
     <div className="excel-import excel-import--headquarter">
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/headquarters')}><ArrowLeft size={16} aria-hidden="true" /> Back to Headquarter Master</button>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Headquarter data</h1><p className="admin-page-head__description">Download a sample, choose CSV or Excel and review grouped headquarters with every area. Review saves nothing; explicit confirmation creates headquarters and areas together, all-or-nothing.</p></div><span className="excel-import__mock">Shared server records</span></div>
+    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Headquarter data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid headquarters with all their areas and skips entire invalid groups. Existing records are never overwritten.</p></div><span className="excel-import__mock">Shared server records</span></div>
     <MasterImportTabs kind="headquarter" />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="excel-sample-title">
@@ -112,7 +113,7 @@ export default function HeadquarterImportPage() {
       <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span>
         <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
-        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Up to 2 MiB and 1,000 data rows total, including repeated HQ rows; at most 200 areas per HQ. All grouped headquarters must be valid and new. Existing HQ names (including inactive records) are conflicts, never permission to add areas, change a zone or overwrite a record.</p>
+        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Up to 2 MiB and 1,000 data rows total, including repeated HQ rows; at most 200 areas per HQ. At least one complete valid new headquarter is required. Invalid groups are skipped whole. Existing HQ names (including inactive records) are conflicts, never permission to add areas, change a zone or overwrite a record.</p>
         <p>Blank State Code generates an HQ-name abbreviation. A named area with blank Area Code explicitly requests the live server numbering rule; supplied codes are preserved and uppercased, never regenerated from State Code. Area names and codes must be unique within their HQ. State Code is not a geographic state identifier. Current files require a saved active Zone; missing/inactive/deleted exported links must be replaced before creation. No .xls, formulas, macros, external links or record ID/version/deletion columns (Zone ID is the only supported reference).</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span><input ref={picker} aria-label="Headquarter CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit'} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid="input-headquarter-import" /></label>
         <button type="button" className="admin-button" disabled={!file || Boolean(pending) || uncertain} onClick={() => run('review')}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
@@ -124,14 +125,14 @@ export default function HeadquarterImportPage() {
     {uncertain && <div className="admin-feedback admin-feedback--error" role="alert"><p>The import may have saved. Do not retry it until you inspect authoritative records.</p><button className="admin-button" disabled={Boolean(pending)} onClick={() => run('reconcile')}>Refresh authoritative state</button><button className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/headquarters')}>Inspect shared records</button></div>}
     {review && <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="headquarter-excel-report">
       <div className="excel-import__report-head">
-        <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2><p>{review.rows.length} grouped headquarters · {review.area_count} areas. {review.valid ? 'All groups valid. Inspect every included area before confirming.' : 'Nothing can be imported until all errors are corrected.'} No headquarters or areas have been saved by this review. Incoming audit values are never restored.</p></div>
+        <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2><p>{review.rows.length} grouped headquarters · {review.area_count} areas. {review.valid ? 'Confirm to import valid groups and skip invalid groups. Inspect every included area.' : 'No valid groups remain. Correct the file and review again.'} No headquarters or areas have been saved by this review. Incoming audit values are never restored.</p></div>
         <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid HQs</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid HQs</span></div>
       </div>
       <div className="excel-import__results">
         <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {row.name} <span>Valid</span></summary>{rowValues(row)}</details>) : <p>No valid rows in this upload.</p>}</div>
         <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {row.name || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary>{rowValues(row)}<ul>{row.errors.map((problem, index) => <li key={index}>{problem}</li>)}</ul></details>) : <p>No errors found. Confirm explicitly to import this batch.</p>}</div>
       </div>
-      <button type="button" className="admin-button" disabled={!review.valid || Boolean(pending)} onClick={() => run('commit')}>Confirm import of {review.rows.length} headquarters and {review.area_count} areas</button>
+      <button type="button" className="admin-button" disabled={!review.valid || Boolean(pending)} onClick={() => run('commit')}><ImportConfirmation valid={valid.length} invalid={invalid.length} label="headquarters" invalidLabel={invalid.length === 1 ? 'group' : 'groups'} /> ({valid.reduce((sum, row) => sum + row.areas.length, 0)} areas included)</button>
     </section>}
     <p className="admin-page-head__description">Existing local headquarters and drafts remain untouched. This is an explicit create-only import, never automatic migration or historical audit restoration.</p>
     </div>

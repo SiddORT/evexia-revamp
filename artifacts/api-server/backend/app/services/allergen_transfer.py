@@ -189,7 +189,8 @@ def business(row, category_id, storage_location_id):
 
 
 def normalized_keys(db, names):
-    return list(db.scalars(select(normalized_name(func.unnest(cast(names, ARRAY(Text)))))))
+    return list(db.scalars(select(normalized_name(func.unnest(cast(
+        [name.replace("\0", "\ufffd") for name in names], ARRAY(Text)))))))
 
 
 def resolve(db, rows):
@@ -198,6 +199,9 @@ def resolve(db, rows):
     # Table and row lock order is stable, held through an all-or-nothing commit.
     for model, name_field, title in ((ProductCategory, "category_name", "Category"),
                                      (StorageLocation, "storage_location_name", "Storage Location")):
+        for row in rows:
+            if "\0" in row[name_field]:
+                row["errors"].append(f"{title} contains invalid control text.")
         keys = normalized_keys(db, [row[name_field] for row in rows])
         matches = list(db.scalars(select(model).where(
             normalized_name(model.name).in_(set(keys)), model.deleted_at.is_(None), model.status == "active")
@@ -216,7 +220,7 @@ def resolve(db, rows):
                 row["errors"].append(f"{title} must uniquely match an active non-deleted shared record by name.")
     from app.db.hsn_models import HsnMapping
     mappings = list(db.scalars(select(HsnMapping).where(
-        HsnMapping.code.in_({row["hsn_code"] for row in rows if row["hsn_code"]}))
+        HsnMapping.code.in_({row["hsn_code"] for row in rows if row["hsn_code"] and "\0" not in row["hsn_code"]}))
         .order_by(HsnMapping.id).execution_options(populate_existing=True).with_for_update(read=True)))
     by_code = {mapping.code: mapping for mapping in mappings}
     for row in rows:
@@ -245,13 +249,12 @@ def review_digest(actor, data, filename, snapshots):
 
 
 def transfer(db, actor, data, filename, confirm=False, digest=None):
+    from app.services.import_review import eligible, outcome, review_stamp
     def work():
         current = allergens.authorize_catalogue(db, actor, "import")
         rows = parse(data, filename)
         resolved, snapshots = resolve(db, rows)
         fingerprint = review_digest(current, data, filename, snapshots)
-        if confirm and not hmac.compare_digest(digest or "", fingerprint):
-            raise allergens.AllergenError("File, session, reference or review lease changed/expired. Review again before confirming.", 409, "allergen_review_changed")
         keys = normalized_keys(db, [row["name"] for row in rows])
         existing = set(db.scalars(select(normalized_name(AllergenProduct.name)).where(
             AllergenProduct.deleted_at.is_(None), normalized_name(AllergenProduct.name).in_(set(keys)))))
@@ -262,14 +265,17 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in existing:
                 row["errors"].append("A non-deleted product already uses this name.")
             seen.add(key)
-        valid = not any(row["errors"] for row in rows)
+        fingerprint = review_stamp(fingerprint, rows)
+        accepted = eligible(rows)
+        valid = bool(accepted)
         if confirm:
-            if not valid:
-                raise allergens.AllergenError("Invalid rows or new conflicts. Nothing was imported. Review again.", 409, "allergen_import_conflict")
+            if not valid or not hmac.compare_digest(digest or "", fingerprint):
+                raise allergens.AllergenError("No eligible entries or file, session, references or review lease changed. Nothing was imported. Review again.", 409, "allergen_import_conflict")
             for index, row in enumerate(rows):
-                allergens.insert(db, current, AllergenFields(**business(row, resolved["category_name"][index], resolved["storage_location_name"][index])))
+                if not row["errors"]:
+                    allergens.insert(db, current, AllergenFields(**business(row, resolved["category_name"][index], resolved["storage_location_name"][index])))
             db.commit()
-            return {"imported": len(rows)}
+            return outcome(rows, len(accepted))
         db.commit()
         return dict(rows=rows, valid=valid, digest=fingerprint)
     return allergens.transaction(db, work)

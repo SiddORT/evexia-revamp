@@ -161,7 +161,10 @@ class PatientReview(BaseModel):
     digest: str
 
 
-class PatientImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class PatientImportResult(ImportOutcome):
     imported: int
 
 

@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.db.designation_models import Designation, normalized_name
 from app.schemas.designations import BUSINESS_FIELDS, DesignationFields
 from app.services import designations
+from app.services.import_review import eligible, outcome, review_stamp
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
@@ -88,8 +89,6 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     def work():
         current = designations.authorize(db, actor, "import")
         fingerprint = review_digest(current, data, filename)
-        if confirm and not hmac.compare_digest(digest or "", fingerprint):
-            raise designations.DesignationError("File or session changed. Review again before confirming.", 409, "designation_review_changed")
         names = []
         for row in rows:
             try:
@@ -107,15 +106,17 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
                 row["errors"].append("A non-deleted designation already uses this name.")
             seen.add(key)
         invalid_count = sum(bool(row["errors"]) for row in rows)
+        accepted = eligible(rows)
+        fingerprint = review_stamp(fingerprint, rows)
         if confirm:
-            if invalid_count:
-                raise designations.DesignationError("Invalid rows or new conflicts. Nothing was imported. Review again.", 409, "designation_import_conflict")
-            for row in rows:
+            if not accepted or not hmac.compare_digest(digest or "", fingerprint):
+                raise designations.DesignationError("No eligible entries or changed review. Nothing was imported. Review again.", 409, "designation_import_conflict")
+            for row in accepted:
                 designations.insert(db, current, DesignationFields(**row["values"]))
             db.commit()
-            return {"imported": len(rows)}
+            return outcome(rows, len(accepted))
         db.commit()
-        return dict(rows=rows, valid=not invalid_count, digest=fingerprint,
+        return dict(rows=rows, valid=bool(accepted), digest=fingerprint,
                     validCount=len(rows) - invalid_count, invalidCount=invalid_count)
     return designations.transaction(db, work)
 

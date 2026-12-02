@@ -125,7 +125,10 @@ class SalesTargetReview(BaseModel):
     invalidCount: int
 
 
-class SalesTargetImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class SalesTargetImportResult(ImportOutcome):
     imported: int
 
 

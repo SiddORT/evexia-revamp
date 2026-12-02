@@ -68,6 +68,7 @@
 - [Rate policy scope](rate-policy-scope.md) — rates/discounts round half-up; later quantity policy expands scope without changing exact money or historical financial facts.
 - [Business quantity precision](business-quantity-policy.md) — approved operational quantities now round half-up to hundredths; transition residuals and immutable originals must remain explicit.
 - [Import navigation ownership](import-navigation-ownership.md) — backend-only import tabs must not require mock templates or weaken authenticated transfers.
+- [Master import selection](master-import-selection-policy.md) — explicitly import valid new entries and skip invalid ones; preserve whole aggregates and require fresh review if the selection changes.
 - [Delayed browser route teardown](delayed-route-teardown.md) — await held response handlers before removing their interception; avoid global teardown between late-response scenarios.
 - [MR account boundary](mr-account-boundary.md) — real MR login must not silently promote existing identities or mix browser-local demo relationships.
 - [MR creation email scope](mr-email-uniqueness-policy.md) — compare MR and Doctor contacts for new MRs; retain Doctor write rules and historical MR edit compatibility.

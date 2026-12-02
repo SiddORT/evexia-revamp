@@ -3,6 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
+import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewProductCategories, importProductCategories, sampleProductCategories, downloadProductCategoryFile, listProductCategories } from '../../services/serverProductCategories.js';
 import * as balances from '../../services/serverOpeningBalances.js';
@@ -83,7 +84,7 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
       } else {
         const result = await commitFile(file, digest);
         guard();
-        if (active()) { setMessage(`${result.imported} ${plural} imported into shared server records.`); setFile(null); if (picker.current) picker.current.value = ''; }
+        if (active()) { setMessage(importOutcome(result, `${result.imported} ${plural} imported into shared server records.`)); setFile(null); if (picker.current) picker.current.value = ''; }
       }
     } catch (cause) {
       try { guard(); } catch { return; }
@@ -99,7 +100,7 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
   return <AdminLayout title={`Import ${title} Master`}>
     <div className={`excel-import excel-import--${kind}`}>
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate(listPath)}><ArrowLeft size={16} aria-hidden="true" /> Back to {title} Master</button>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import {title} data</h1><p className="admin-page-head__description">Download a sample, choose CSV or Excel and review each row. Review saves nothing; explicit confirmation creates shared server records only, all-or-nothing.</p></div><span className="excel-import__mock">Shared server records</span></div>
+    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import {title} data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries. Existing records are never overwritten.</p></div><span className="excel-import__mock">Shared server records</span></div>
     <MasterImportTabs kind={kind} />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="excel-sample-title">
@@ -116,7 +117,7 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
       <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span>
         <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
-        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Up to 2 MiB and 1,000 rows. All rows must be valid, with unique non-deleted {openingBalance ? 'Doctor/year pairs' : 'names'}, including inactive records. No upserts or partial imports.</p>
+        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Up to 2 MiB and 1,000 rows. At least one valid entry is required, with unique non-deleted {openingBalance ? 'Doctor/year pairs' : 'names'}, including inactive records. Invalid entries are skipped, never upserted.</p>
         <p>{openingBalance ? 'Start year 1900–9998; end year exactly the following year. Registration must resolve unambiguously to an active shared Doctor. Signed amount within ±9999999999999.99; up to two decimal places, zero accepted, never rounded. Keep long monetary values as text in Excel.' : 'Name is required (200 characters); description optional (2,000). Unit Price is optional: blank or omitted creates use zero. Supplied prices must be non-negative, with up to 12 integer and 6 source fractional digits. Review shows the two-place half-up value that will be saved (1.005 → 1.01); rounded maximum 999999999999.99. Keep long prices as text in Excel.'} No .xls, formulas, macros, external links or ID/version/deletion columns.</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span><input ref={picker} aria-label={`${title} CSV or Excel file`} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit'} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid={openingBalance ? 'input-opening-balance-import' : 'input-category-import'} /></label>
         <button type="button" className="admin-button" disabled={!file || Boolean(pending) || uncertain} onClick={() => run('review')}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
@@ -128,14 +129,14 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
     {uncertain && <div className="admin-feedback admin-feedback--error" role="alert"><p>The import may have saved. Do not retry it until you inspect authoritative records.</p><button className="admin-button" disabled={Boolean(pending)} onClick={() => run('reconcile')}>Refresh authoritative state</button><button className="admin-button admin-button--secondary" onClick={() => navigate(listPath)}>Inspect shared records</button></div>}
     {review && <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid={openingBalance ? 'opening-balance-excel-report' : 'category-excel-report'}>
       <div className="excel-import__report-head">
-        <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2><p>{review.valid ? 'All rows valid. Confirm to save.' : 'Nothing can be imported until all errors are corrected.'} No rows have been saved by this review. Incoming audit values are never restored.</p></div>
+        <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2><p>{review.valid ? 'Confirm to import valid entries and skip invalid entries.' : 'No valid entries remain. Correct the file and review again.'} No rows have been saved by this review. Incoming audit values are never restored.</p></div>
         <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid</span></div>
       </div>
       <div className="excel-import__results">
         <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {openingBalance ? row.registrationNumber : row.name} <span>Valid</span></summary>{rowValues(row)}</details>) : <p>No valid rows in this upload.</p>}</div>
         <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {(openingBalance ? row.registrationNumber : row.name) || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary>{rowValues(row)}<ul>{row.errors.map((problem, index) => <li key={index}>{problem}</li>)}</ul></details>) : <p>No errors found. Confirm explicitly to import this batch.</p>}</div>
       </div>
-      <button type="button" className="admin-button" disabled={!review.valid || Boolean(pending)} onClick={() => run('commit')}>Confirm import of {review.rows.length} {plural}</button>
+      <button type="button" className="admin-button" disabled={!review.valid || Boolean(pending)} onClick={() => run('commit')}><ImportConfirmation valid={valid.length} invalid={invalid.length} label={plural} /></button>
     </section>}
     <p className="admin-page-head__description">{openingBalance ? 'Legacy browser-local balances, Doctors and demo payments remain untouched and unused. This register does not post ledger entries.' : 'Allergen/procurement category data and IDs remain browser-local, untouched and separate from this live directory.'} This is an explicit create-only import, never automatic migration or historical audit restoration.</p>
     </div>

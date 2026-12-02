@@ -3,6 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
+import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewCouriers, importCouriers } from '../../services/serverCouriers.js';
 import { downloadBlob } from '../../services/downloads.js';
@@ -64,7 +65,7 @@ export default function CourierImportPage() {
         const result = await importCouriers(file, digest);
         guard();
         if (!active()) return;
-        setMessage(`${result.imported} courier partners imported into shared server records.`);
+        setMessage(importOutcome(result, `${result.imported} courier partners imported into shared server records.`));
         setFile(null);
         if (picker.current) picker.current.value = '';
       } else {
@@ -101,7 +102,7 @@ export default function CourierImportPage() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/courier-partners')}><ArrowLeft size={16} aria-hidden="true" /> Back to Courier Partner Master</button>
       <div className="admin-page-head">
         <div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Courier Partner data</h1>
-          <p className="admin-page-head__description">Download a sample, choose CSV or Excel and review each row. Review saves nothing; explicit confirmation creates shared server records only, all-or-nothing.</p>
+          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries without overwriting existing records.</p>
         </div>
         <span className="excel-import__mock">Shared server records</span>
       </div>
@@ -124,7 +125,7 @@ export default function CourierImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records. All rows must be valid. Non-deleted names, including inactive partners, must be unique regardless of case or normalized whitespace. Create-only: no upserts or partial imports.</p>
+          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records. At least one valid entry is required. Non-deleted names, including inactive partners, must be unique regardless of case or normalized whitespace. Invalid entries are skipped, never upserted.</p>
           <p>Unsupported or unsafe workbooks are rejected: no .xls, .xlsm, formulas, macros, embedded objects, external links or encrypted archives.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
@@ -140,7 +141,7 @@ export default function CourierImportPage() {
       {review && <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="courier-excel-report">
         <div className="excel-import__report-head">
           <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2>
-            <p>{review.valid ? 'All rows valid. Confirm to save.' : 'Nothing can be imported until all errors are corrected.'} No rows have been saved by this review.</p>
+            <p>{review.valid ? 'Confirm to import valid entries and skip invalid entries.' : 'No valid entries remain. Correct the file and review again.'} No rows have been saved by this review.</p>
           </div>
           <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid</span></div>
         </div>
@@ -148,7 +149,7 @@ export default function CourierImportPage() {
           <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {row.name} <span>Valid</span></summary><dl><div><dt>Courier Partner Name</dt><dd>{row.name}</dd></div><div><dt>Status</dt><dd>{row.status}</dd></div></dl></details>) : <p>No valid rows in this upload.</p>}</div>
           <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {row.name || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary><ul>{row.errors.map((text, index) => <li key={index}>{text}</li>)}</ul></details>) : <p>No errors found. Confirm explicitly to import this batch.</p>}</div>
         </div>
-        <button type="button" className="admin-button" disabled={Boolean(pending) || !review.valid} onClick={() => run(true)}>Confirm import of {review.rows.length} courier partners</button>
+        <button type="button" className="admin-button" disabled={Boolean(pending) || !review.valid} onClick={() => run(true)}><ImportConfirmation valid={valid.length} invalid={invalid.length} label="courier partners" /></button>
       </section>}
     </div>
   </AdminLayout>;

@@ -264,7 +264,10 @@ class MRReview(BaseModel):
     digest: str
 
 
-class MRImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class MRImportResult(ImportOutcome):
     imported: int
     credentials: list[MRCredentials]
 

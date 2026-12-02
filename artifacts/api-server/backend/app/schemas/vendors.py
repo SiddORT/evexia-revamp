@@ -110,5 +110,8 @@ class VendorReview(BaseModel):
     invalidCount: int
 
 
-class VendorImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class VendorImportResult(ImportOutcome):
     imported: int

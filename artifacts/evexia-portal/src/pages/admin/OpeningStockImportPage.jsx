@@ -112,7 +112,7 @@ export default function OpeningStockImportPage() {
     const key = keyRef.current || (keyRef.current = newId());
     try {
       const done = await journaled(key, () => commitOpening({ ...review.command, idempotencyKey: key, reviewToken: review.reviewToken }), { intent: 'import' });
-      keyRef.current = null; setResult({ posted: done.postedCount, already: done.alreadyImportedCount, records: done.records?.length ?? 0 });
+      keyRef.current = null; setResult({ posted: done.postedCount, already: done.alreadyImportedCount, records: done.records?.length ?? 0, skippedReview: review });
       if (done.postedCount > 0) recordLocalAction('opening_stock', 'imported');
       setFile(null); setReview(null); if (input.current) input.current.value = '';
     } catch (e) {
@@ -124,7 +124,7 @@ export default function OpeningStockImportPage() {
     <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Import</p><h1>Import opening stock</h1><p className="admin-page-head__description">Download the sample catalogue, fill quantity, unit rate, optional location and optional expiry date for the rows you need, then review before committing.</p></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => leaveGuard(BASE)}><ArrowLeft size={16} /> All opening stock</button></div></div>
     <MasterImportTabs kind="opening-stock" />
-    <OpeningPendingBanner refreshSignal={tick} onResolved={(r) => { const own = r.key === keyRef.current || r.intent === 'import'; keyRef.current = null; setBlocked(false); if (!own) { setReview(null); setTick((t) => t + 1); return; } if (r.state === 'committed') { recordLocalAction('opening_stock', 'imported'); setFile(null); setReview(null); setResult({ posted: r.result?.postedCount ?? 0, already: r.result?.alreadyImportedCount ?? 0, records: r.result?.records?.length ?? 0 }); return; } setMessage('The earlier import was not committed. Your file and review are kept.'); setTick((t) => t + 1); }} />
+    <OpeningPendingBanner refreshSignal={tick} onResolved={(r) => { const own = r.key === keyRef.current || r.intent === 'import'; keyRef.current = null; setBlocked(false); if (!own) { setReview(null); setTick((t) => t + 1); return; } if (r.state === 'committed') { recordLocalAction('opening_stock', 'imported'); setFile(null); setReview(null); setResult({ posted: r.result?.postedCount ?? 0, already: r.result?.alreadyImportedCount ?? 0, records: r.result?.records?.length ?? 0, skippedReview: review }); return; } setMessage('The earlier import was not committed. Your file and review are kept.'); setTick((t) => t + 1); }} />
     {message && <div className="admin-feedback" role="status" data-testid="text-opening-import-message">{message}</div>}
     <section className="admin-panel" aria-label="Opening stock import"><div className="ms-form-body">
       <div className="ms-head-actions">
@@ -138,7 +138,7 @@ export default function OpeningStockImportPage() {
       <div><button type="button" className="admin-button" disabled={!file || Boolean(busy) || blocked} onClick={doReview} data-testid="button-review-import">{busy === 'review' ? 'Reviewing…' : 'Review file'}</button></div>
       {review && <div data-testid="panel-import-review"><h2 className="ms-section-title">Review</h2>
         <p>{review.validCount} ready, {review.skippedCount} skipped, {review.alreadyImportedCount} already imported, {review.invalidCount} with errors.</p>
-        {review.alreadyImportedCount > 0 && <div className="admin-feedback" role="status" data-testid="text-already-imported">{review.alreadyImportedCount} row{review.alreadyImportedCount === 1 ? ' is' : 's are'} already imported and will not be posted again. Confirming records only the rows that are new{review.validCount === 0 ? '; with none new, confirming reconciles without writing any stock' : ''}.</div>}
+        {review.alreadyImportedCount > 0 && <div className="admin-feedback" role="status" data-testid="text-already-imported">{review.alreadyImportedCount} row{review.alreadyImportedCount === 1 ? ' is' : 's are'} already imported and will not be posted again. Confirmation requires at least one valid new entry.</div>}
         {names.error && <p className="mr-form__hint" role="status">{names.error}</p>}
         {review.summary && <><p className="mr-form__hint">{review.summary.records} record{review.summary.records === 1 ? '' : 's'} would be created. {review.summary.scope}</p>
           <div className="inv-scroll"><table className="inv-lines"><caption>Reviewed quantity and opening value by item, unit and original location</caption><thead><tr><th scope="col">Item</th><th scope="col">Location</th><th scope="col">Quantity</th><th scope="col">Opening value</th></tr></thead>
@@ -147,12 +147,16 @@ export default function OpeningStockImportPage() {
           <tbody>{review.rows.map((r) => <tr key={r.row}><td>{r.row}</td><td>{r.errors?.length ? 'Error' : STATE_LABEL[r.state] || r.state}</td>
             <td>{r.values ? (names.items.get(`${r.values.itemKind}:${r.values.itemId}`)?.name || `${r.values.itemKind === 'combo' ? 'Product' : 'Allergen'} ${r.values.itemId}`) : ''}{r.values && <span className="stock-sub">{r.values.itemKind === 'combo' ? 'Product' : 'Allergen'}{names.items.get(`${r.values.itemKind}:${r.values.itemId}`)?.unit ? ` · ${names.items.get(`${r.values.itemKind}:${r.values.itemId}`).unit}` : ''}</span>}</td><td className="inv-mono">{r.values?.quantity ?? ''}</td><td className="inv-mono">{r.values?.unitRate != null ? money(r.values.unitRate) : ''}</td><td>{r.values ? (r.values.locationId ? (names.locations.get(r.values.locationId) || r.values.locationId) : 'Unallocated') : ''}</td>
             <td>{r.values ? (r.values.expiryDate ? displayDate(r.values.expiryDate) : 'Unknown / unavailable') : ''}</td><td>{r.errors?.length ? <span className="mr-form__error" role="alert">{r.errors.join(' ')}</span> : ''}</td></tr>)}</tbody></table></div>
-        {!review.valid && <p className="mr-form__error" role="alert">Fix the marked rows in your file and review again. Nothing can be committed until every filled row is valid.</p>}
-        <div className="ms-head-actions"><button type="button" className="admin-button" disabled={!review.valid || !review.command || !review.reviewToken || Boolean(busy) || blocked} onClick={commit} data-testid="button-commit-import">{busy === 'commit' ? 'Importing…' : review.validCount === 0 ? 'Confirm and reconcile' : 'Confirm and import'}</button></div>
+        {!review.valid && <p className="mr-form__error" role="alert">No valid new entries remain. Correct the marked rows and review again. Nothing has been saved.</p>}
+        <div className="ms-head-actions"><button type="button" className="admin-button" disabled={!review.valid || !review.command || !review.reviewToken || Boolean(busy) || blocked} onClick={commit} data-testid="button-commit-import">{busy === 'commit' ? 'Importing…' : `Import ${review.validCount} valid new entries; skip ${review.invalidCount} invalid, ${review.skippedCount} untouched and ${review.alreadyImportedCount} already imported`}</button></div>
         {!review.command && <p className="mr-form__hint" role="status">Every row is untouched, so there is nothing to commit. Fill quantity and unit rate for the rows you need.</p>}
       </div>}
     </div></section>
-    {result && <div className="admin-feedback" role="status" data-testid="panel-import-result">Import finished: {result.posted} new record{result.posted === 1 ? '' : 's'} posted, {result.already} already imported and not posted again. <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)}>View opening stock</button></div>}
+    {result && <div className="admin-feedback" role="status" data-testid="panel-import-result">Import finished: {result.posted} new record{result.posted === 1 ? '' : 's'} posted, {result.already} already imported and not posted again.
+      {result.skippedReview ? <><p>{result.skippedReview.skippedCount} untouched rows skipped; {result.skippedReview.invalidCount} invalid rows skipped.</p>
+        {result.skippedReview.invalidCount > 0 && <details open><summary>Skipped invalid rows</summary><ul>{result.skippedReview.rows.filter((row) => row.errors.length).map((row) => <li key={row.row}>Row {row.row}: {row.errors.join(' ')}</li>)}</ul></details>}</>
+        : <p>Recovered the saved stock outcome. The original file review and its skipped-row details are no longer available in this tab.</p>}
+      <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)}>View opening stock</button></div>}
     <section className="admin-panel"><div className="ms-form-body"><LocationGuide /></div></section>
   </div></AdminLayout>;
 }

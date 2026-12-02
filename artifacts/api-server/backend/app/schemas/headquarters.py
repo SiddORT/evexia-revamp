@@ -168,6 +168,9 @@ class HeadquarterReview(BaseModel):
     area_count: int
 
 
-class HeadquarterImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class HeadquarterImportResult(ImportOutcome):
     imported: int
     imported_areas: int

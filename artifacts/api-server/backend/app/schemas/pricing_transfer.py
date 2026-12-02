@@ -3,6 +3,7 @@ import uuid
 from typing import Literal
 from pydantic import Field
 from app.schemas.combination_pricing import Strict
+from app.schemas.import_outcome import ImportOutcome
 
 
 class PricingTransferRow(Strict):
@@ -17,7 +18,7 @@ class PricingTransferReview(Strict):
     digest: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
-class PricingTransferResult(Strict):
+class PricingTransferResult(ImportOutcome, Strict):
     requestId: uuid.UUID
     outcome: Literal["imported", "rejected", "cancelled"]
     imported: int = Field(ge=0, le=1000)

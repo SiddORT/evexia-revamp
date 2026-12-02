@@ -3,6 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
+import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
 import ProductPendingBanner from '../../components/admin/ProductPendingBanner.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { downloadProductFile, importProducts, journaled, newKey, pendingProduct, reviewProducts, sampleProducts } from '../../services/productMaster.js';
@@ -68,7 +69,7 @@ export default function ProductImportPage() {
         const result = await journaled(key, () => importProducts(file, digest, key));
         guard();
         if (active()) {
-          setMessage(`${result.imported} products imported with ${result.memberRows} recipe member rows. No stock was created.`);
+          setMessage(importOutcome(result, `${result.imported} products imported with ${result.memberRows} recipe member rows. No stock was created.`));
           setFile(null); setReview(null);
           if (picker.current) picker.current.value = '';
         }
@@ -87,13 +88,13 @@ export default function ProductImportPage() {
   function resolved(result) {
     setBlocked(false); setReview(null);
     if (result.state === 'committed' && result.result?.kind === 'product_import') {
-      setMessage(`${result.result.imported} products imported with ${result.result.memberRows} recipe member rows.`);
+      setMessage(importOutcome(result.result, `${result.result.imported} products imported with ${result.result.memberRows} recipe member rows.`));
       setFile(null); if (picker.current) picker.current.value = '';
     } else setMessage('Earlier request checked. Review your retained file again before a new confirmation.');
   }
   return <AdminLayout title="Import Product Master"><div className="excel-import">
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/products')}><ArrowLeft size={16} aria-hidden="true" /> Back to Product Master</button>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Product data</h1><p className="admin-page-head__description">Review catalogue recipes, then explicitly confirm one all-or-nothing create-only import. Review saves nothing.</p></div></div>
+    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Product data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid complete recipes and skips entire invalid products. Existing records are never overwritten.</p></div></div>
     <MasterImportTabs kind="product" />
     <ProductPendingBanner onResolved={resolved} />
     <div className="excel-import__steps">
@@ -122,7 +123,7 @@ export default function ProductImportPage() {
     {error && <div className="admin-feedback admin-feedback--error" role="alert">{error}</div>}
     {message && <div className="admin-feedback" role="status">{message}</div>}
     {review && <section className="excel-import__report" aria-labelledby="product-review-title">
-      <div className="excel-import__report-head"><div><h2 id="product-review-title">{review.filename}</h2><p>{review.products} products · {review.memberRows} member rows. {review.valid ? 'All rows valid. Confirm explicitly to save.' : 'Correct every error and review again; nothing has been saved.'}</p></div></div>
+      <div className="excel-import__report-head"><div><h2 id="product-review-title">{review.filename}</h2><p>{review.products} products · {review.memberRows} member rows. {review.valid ? 'Confirm to import valid complete recipes and skip invalid products.' : 'No valid complete recipes remain. Correct the file and review again.'} Nothing has been saved by review.</p></div></div>
       <div className="excel-import__results"><div>
         {review.rows.map((row) => <details key={row.row} className={`excel-import__row${row.errors.length ? ' excel-import__row--invalid' : ''}`}>
           <summary>Row {row.row} · {row.name || '(unnamed)'} · {row.errors.length ? `${row.errors.length} errors` : 'Valid'}</summary>
@@ -130,7 +131,7 @@ export default function ProductImportPage() {
           {row.errors.length > 0 && <ul>{row.errors.map((problem, index) => <li key={index}>{problem}</li>)}</ul>}
         </details>)}
       </div></div>
-      <button type="button" className="admin-button" disabled={!review.valid || Boolean(pending) || blocked} onClick={() => run('commit')}>Confirm all-or-nothing import of {review.products} products ({review.memberRows} member rows)</button>
+      <button type="button" className="admin-button" disabled={!review.valid || Boolean(pending) || blocked} onClick={() => run('commit')}><ImportConfirmation valid={review.eligibleProducts} invalid={review.products - review.eligibleProducts} label="products" invalidLabel={review.products - review.eligibleProducts === 1 ? 'recipe' : 'recipes'} /> ({review.eligibleMemberRows} member rows included)</button>
     </section>}
   </div></AdminLayout>;
 }

@@ -99,5 +99,8 @@ class ProductCategoryReview(BaseModel):
     digest: str
 
 
-class ProductCategoryImportResult(BaseModel):
+from app.schemas.import_outcome import ImportOutcome
+
+
+class ProductCategoryImportResult(ImportOutcome):
     imported: int
