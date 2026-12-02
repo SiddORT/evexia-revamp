@@ -106,7 +106,6 @@ export default function MRImportPage() {
       <div className="admin-page-head">
         <div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import MR data</h1>
           <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid MRs with their login accounts and skips invalid entries. MRs depending on an invalid same-file manager are also skipped.</p></div>
-        <span className="excel-import__mock">Shared server records</span>
       </div>
       <MasterImportTabs kind="mr" />
       <div className="excel-import__steps">

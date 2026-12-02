@@ -125,7 +125,7 @@ function PricingImport() {
     <button type="button" className="excel-import__back" disabled={locked} onClick={() => navigate('/admin/pricing-rules')}><ArrowLeft size={16} aria-hidden="true" /> Back to Pricing Rules</button>
     <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p>
       <h1>Import Pricing Rules data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new exact rules and skips invalid entries. Existing exact keys are never overwritten, even when inactive or dated differently.</p>
-    </div><span className="excel-import__mock">Shared server records</span></div>
+    </div></div>
     <MasterImportTabs kind="pricing-rules" />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="pricing-sample-title">

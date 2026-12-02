@@ -134,7 +134,6 @@ export default function DesignationImportPage() {
       <div className="admin-page-head">
         <div><p className="admin-page-head__eyebrow">Masters / Data import</p><InfoDisclosure id="designation-import-info" title="Designation import" text="Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries. Short Name may be blank; supplied valid values are retained, and imports never generate initials."><h1>Import Designation data</h1></InfoDisclosure>
         </div>
-        <span className="excel-import__mock">Shared server records</span>
       </div>
       <MasterImportTabs kind="designation" />
       <div className="excel-import__steps">

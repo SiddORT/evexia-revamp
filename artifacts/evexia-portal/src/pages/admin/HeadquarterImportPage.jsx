@@ -94,7 +94,7 @@ export default function HeadquarterImportPage() {
   return <AdminLayout title="Import Headquarter Master">
     <div className="excel-import excel-import--headquarter">
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/headquarters')}><ArrowLeft size={16} aria-hidden="true" /> Back to Headquarter Master</button>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Headquarter data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid headquarters with all their areas and skips entire invalid groups. Existing records are never overwritten.</p></div><span className="excel-import__mock">Shared server records</span></div>
+    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Headquarter data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid headquarters with all their areas and skips entire invalid groups. Existing records are never overwritten.</p></div></div>
     <MasterImportTabs kind="headquarter" />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="excel-sample-title">

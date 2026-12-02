@@ -161,7 +161,7 @@ function LanguageImportWorkspace() {
       <div className="admin-page-head">
         <div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Language data</h1>
           <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries without overwriting existing records.</p>
-        </div><span className="excel-import__mock">Shared server records</span>
+        </div>
       </div>
       <MasterImportTabs kind="language" />
       <div className="excel-import__steps">
