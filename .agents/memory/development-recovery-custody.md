@@ -42,6 +42,20 @@ not execution authority.
 approved context, or obtain a genuinely separate target review and tooling scope.
 Never replace the expected workspace with the runtime identity to unblock it.
 
+When reviewing existing recovery evidence, inspect the complete bounded private
+recovery namespace, including operation reports with nested recovery records,
+rather than looking only for files named `recovery.json`. Distinguish current
+archive-integrity verification, historical restoration records and independently
+confirmed key custody; none establishes the other two or current coverage.
+
+**Why:** Recovery and separate-key-copy attestations were present in differently
+named historical operation reports. A filename-only scan missed them, while the
+newest archive still predated the exact order requiring protection.
+
+**How to apply:** Report what was freshly verified versus merely recorded, compare
+archive coverage with the current target and required records, and preserve the
+explicit authorization boundary before creating new recovery evidence.
+
 PostgreSQL connection metadata alone may not expose the application-to-database
 TCP route in this runtime.
 
