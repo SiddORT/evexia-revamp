@@ -162,7 +162,7 @@ def configuration(settings):
             "Valid independent PR encryption configuration is required before initialization."
         ) from None
     password = settings.super_admin_initial_password
-    if password is None or not 12 <= len(password.get_secret_value()) <= 128:
+    if password is None or not 8 <= len(password.get_secret_value()) <= 128:
         raise FreshInstallBlocked("A valid SUPER_ADMIN_INITIAL_PASSWORD is required before initialization.")
 
 

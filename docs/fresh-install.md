@@ -279,7 +279,7 @@ The existing backend-only environment must already provide:
   32-byte keys) and matching `COMMUNICATION_ENCRYPTION_KEY_ID` (defaults to
   `primary`). Do not reuse staff/directory/signing key material. Validate and
   independently retain these keys in private recovery custody before starting.
-- `SUPER_ADMIN_INITIAL_PASSWORD`, 12–128 characters.
+- `SUPER_ADMIN_INITIAL_PASSWORD`, 8–128 characters.
 
 Encryption/index/signing keys must satisfy the existing independent-key checks.
 No values are printed. Missing configuration stops initialization; this

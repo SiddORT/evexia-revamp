@@ -183,7 +183,7 @@ export default function PasswordRecoveryPage({ reset = false }) {
                   {showConfirm ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                 </button>
               </Field>
-              <p className="recovery-hint">Use 12 to 128 characters. Longer passphrases are fine.</p>
+              <p className="recovery-hint">Use 8 to 128 characters. Longer passphrases are fine.</p>
             </> : <Field id="recovery-identifier" label={kind === 'doctor' ? 'Doctor email' : kind === 'admin' ? 'Email ID' : 'Email or User ID'} autoComplete="username"
               type={kind === 'doctor' ? 'email' : 'text'} required={kind === 'doctor'} maxLength={kind === 'doctor' ? 320 : undefined} disabled={kind === 'doctor' ? busy : undefined}
               value={identifier} onChange={event => setIdentifier(event.target.value)} />}

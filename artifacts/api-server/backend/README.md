@@ -323,7 +323,7 @@ termination, with safe outcome, request ID, actor and session ID; harmless absen
 unknown, malformed, and repeated logout requests do not create audit noise.
 `GET /api/v1/auth/me`
 requires bearer auth. `POST /api/v1/auth/change-password` requires a current
-password of 1–128 characters, accepts a new password of 12–128 characters, and
+password of 1–128 characters, accepts a new password of 8–128 characters, and
 invalidates the user's sessions/tokens. Safe authenticated identity responses
 include explicit permissions, with `admin.access` only for the protected system
 identity. Password recovery is not implemented. Never trust a UI role selector

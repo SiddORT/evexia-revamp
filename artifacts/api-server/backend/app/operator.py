@@ -32,8 +32,8 @@ def main() -> None:
             parser.error("--create requires the MR system role")
         new_password = getpass.getpass("New account password: ")
         confirm = getpass.getpass("Confirm password: ")
-        if new_password != confirm or len(new_password) < 12 or len(new_password) > 128:
-            parser.error("Passwords must match and be 12 to 128 characters")
+        if new_password != confirm or len(new_password) < 8 or len(new_password) > 128:
+            parser.error("Passwords must match and be 8 to 128 characters")
 
     with session_factory()() as db:
         from app.services.account_crypto import index

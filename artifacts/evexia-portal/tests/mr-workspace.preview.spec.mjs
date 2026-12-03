@@ -243,12 +243,12 @@ test('MR recovery entry, logout, real password revocation, account replacement a
   await login(page, accounts[1]);
   await settings(page);
   await page.getByLabel('Current password', { exact: true }).fill(accounts[1].password);
-  await page.getByLabel('New password (12 to 128 characters)').fill('short');
+  await page.getByLabel('New password (8 to 128 characters)').fill('short');
   await page.getByLabel('Confirm new password', { exact: true }).fill('short');
   await page.getByTestId('button-change-password').click();
-  await expect(page.getByRole('alert')).toContainText('12 to 128');
+  await expect(page.getByRole('alert')).toContainText('8 to 128');
   const changed = 'Synthetic-MR-workspace-changed-password';
-  await page.getByLabel('New password (12 to 128 characters)').fill(changed);
+  await page.getByLabel('New password (8 to 128 characters)').fill(changed);
   await page.getByLabel('Confirm new password', { exact: true }).fill(changed);
   await page.getByTestId('button-change-password').click();
   await expect(page.getByTestId('form-login-mr')).toBeVisible();

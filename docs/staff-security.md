@@ -52,7 +52,7 @@ because valid new snapshots may not fit the predecessor constraint.
 Staff-only browser and blank-password server generation produce 12 cryptographically
 random characters with at least one uppercase, lowercase, digit and special
 character, securely shuffled. Browser generation fills both password inputs.
-Manual 12–128-character passwords, recovery policy and MR generation are unchanged.
+Manual passwords use 8–128 characters; recovery eligibility and MR generation are unchanged.
 Blank-password creation still requires email password setup; saving never sends
 an invitation. No password is put in browser storage or a plaintext database field.
 
@@ -68,7 +68,7 @@ separately authorized real catalog reproduction and has not been fabricated.
 ## Initial credentials and email invitations
 
 Add Staff accepts Password and Confirm password with visibility and Auto generate,
-using the MR 12–128-character policy. Exact password text is not trimmed.
+using the MR 8–128-character policy. Exact password text is not trimmed.
 Generation fills both inputs. No password is emailed or redisplayed later; only
 hashes persist. If no password is supplied, the server creates an unguessable
 credential and requires password setup before login. Access/role assignment

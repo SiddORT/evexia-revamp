@@ -6,7 +6,7 @@ export function recoveryToken(fragment) {
 }
 
 export function validateReset(password, confirmation) {
-  if (password.length < 12 || password.length > 128) return 'Use a password between 12 and 128 characters.';
+  if (password.length < 8 || password.length > 128) return 'Use a password between 8 and 128 characters.';
   if (password !== confirmation) return 'The passwords do not match.';
   return '';
 }

@@ -336,7 +336,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
                   <button type="button" className="mr-form__preview-action mr-form__credential-action"
                     disabled={saving} onClick={generatePassword} data-testid="button-generate-mr-password">Auto-generate password</button>
                 </div>
-                <p id="mr-password-help" className="mr-form__hint">Generated passwords have 15 characters. Manual passwords need 12–128 characters and matching confirmation. Blank fields use server generation and require email setup before login.</p>
+                <p id="mr-password-help" className="mr-form__hint">Generated passwords have 15 characters. Manual passwords need 8–128 characters and matching confirmation. Blank fields use server generation and require email setup before login.</p>
                 {credentials.generationError && <p className="mr-form__error" role="alert">{credentials.generationError}</p>}
                 <p className="mr-form__hint" role="status" aria-live="polite" aria-atomic="true">{copyFeedback}</p>
               </div> : <div className="mr-form__field mr-form__field--wide"><p className="mr-form__section-note" data-testid="text-mr-password-note">Passwords are not shown or edited here. Use Reset password in MR Master to issue a new one-time password.</p></div>}

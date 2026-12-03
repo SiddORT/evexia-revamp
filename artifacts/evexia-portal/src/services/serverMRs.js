@@ -146,7 +146,7 @@ export function validateMRValues(values, { creating, password = '', confirm = ''
   for (const key of ['hq', 'zoneId', 'designation_id', 'reportingManagerId', 'reportingStaffId']) if (values[key] && !UUID_PATTERN.test(values[key])) errors[key] = 'Select a saved server record.';
   if (creating && (password || confirm)) {
     const length = Array.from(password).length;
-    if (length < 12 || length > 128) errors.password = 'Use 12 to 128 characters, or leave both fields blank to generate one.';
+    if (length < 8 || length > 128) errors.password = 'Use 8 to 128 characters, or leave both fields blank to generate one.';
     if (!confirm) errors.confirmPassword = 'Confirm the password, or clear both fields for server generation.';
     else if (password !== confirm) errors.confirmPassword = 'Passwords do not match.';
   }

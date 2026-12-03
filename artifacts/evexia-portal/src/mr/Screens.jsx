@@ -24,7 +24,7 @@ export function Settings() {
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
-    if (next.length < 12 || next.length > 128) { setMessage('Use a new password of 12 to 128 characters.'); return; }
+    if (next.length < 8 || next.length > 128) { setMessage('Use a new password of 8 to 128 characters.'); return; }
     if (next !== confirm) { setMessage('New passwords do not match.'); return; }
     setBusy(true); setMessage('');
     try {
@@ -49,7 +49,7 @@ export function Settings() {
       <form className="mrw-card auth-form" onSubmit={submit} noValidate data-testid="form-mr-password">
         <h2>Change password</h2>
         <Field id="mr-current" label="Current password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
-        <Field id="mr-new" label="New password (12 to 128 characters)" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
+        <Field id="mr-new" label="New password (8 to 128 characters)" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
         <Field id="mr-confirm" label="Confirm new password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
         {message && <div className="form-message" role="alert">{message}</div>}
         <button className="submit-button" type="submit" disabled={busy} data-testid="button-change-password">{busy ? 'Saving…' : 'Change password and sign out'}</button>

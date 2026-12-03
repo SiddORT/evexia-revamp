@@ -197,7 +197,7 @@ test('recovery missing, malformed, expired, temporary error, retry and stale res
   await resetLink(page, seed.expired);
   await fillReset(page, 'short');
   await page.getByRole('button', { name: 'Reset password', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('12 and 128');
+  await expect(page.getByRole('alert')).toContainText('8 and 128');
   await fillReset(page);
   await page.getByRole('button', { name: 'Reset password', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('invalid, expired or already used');

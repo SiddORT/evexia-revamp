@@ -9,7 +9,7 @@
 export interface ProvisionMRRequest {
   email: string;
   /**
-   * @minLength 12
+   * @minLength 8
    * @maxLength 128
    */
   password: string;

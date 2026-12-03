@@ -26,7 +26,7 @@ An absent email remains `None` on the account and blank on the business profile.
 
 Add MR password generation produces 15 characters with uppercase, lowercase,
 digits and special characters, using secure randomness and a shuffle. Manual
-passwords remain 12–128 characters. Blank enrollment fields preserve server
+passwords use 8–128 characters. Blank enrollment fields preserve server
 generation and password-setup-required semantics. Staff creation, reset/recovery
 policies and existing passwords are unchanged. Plaintext credentials stay in
 request/browser memory, never logs or local persistence.
@@ -312,7 +312,7 @@ uses the manager; reassign those MRs first.
 Create atomically inserts User, MRProfile, directory and audit. Inactive records
 are created with disabled User/Profile access. Add MR starts with a visible
 cryptographically generated candidate in Password and Confirm password. Admins
-may hide, explicitly copy, regenerate or replace it (12–128 characters,
+may hide, explicitly copy, regenerate or replace it (8–128 characters,
 whitespace is significant). The candidate is not an account credential until
 creation succeeds. Clearing both optional inputs requests server generation with
 32 random bytes; unavailable browser cryptography leaves manual entry and that

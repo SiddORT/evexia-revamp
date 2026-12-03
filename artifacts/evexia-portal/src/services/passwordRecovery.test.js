@@ -9,7 +9,7 @@ test('fragment tokens never require query storage; duplicates rejected', () => {
   assert.equal(recoveryToken('#token=' + 'x'.repeat(2049)), '');
 });
 test('password length and confirmation', () => {
-  assert.match(validateReset('short', 'short'), /12/);
+  assert.match(validateReset('short', 'short'), /8 and 128/);
   assert.match(validateReset('long enough password', 'different'), /match/);
   assert.equal(validateReset('long enough password', 'long enough password'), '');
 });

@@ -166,3 +166,4 @@
 - [Staff concurrent login](staff-concurrent-login-policy.md) — Admin/staff may use independent devices; MR/Doctor remain single-session and shared-cookie tabs stay coupled.
 - [Stellergo blank templates](stellergo-template-scope.md) — exactly three authored language columns; reference layout never authorizes patient reports or clinical defaults.
 - [Business-text policy](business-text-policy.md) — reject symbol-only ordinary business writes, not mixed punctuation; preserve historical reads and typed/source/auth exceptions.
+- [Password minimum scope](password-minimum-scope.md) — eight is the manual minimum, not a generator length; preserve maximum, existing logins and recovery eligibility.

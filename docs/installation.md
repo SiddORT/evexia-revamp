@@ -39,7 +39,7 @@ installer is still available, but is not the default.
 2. The existing backend and PostgreSQL containers/volume must remain in place. Do **not**
    run `docker compose down -v`, reset the database, or use Alembic `stamp`.
 3. `.env` must already contain the correct production `DATABASE_URL`,
-   `SESSION_SECRET`, `SUPER_ADMIN_INITIAL_PASSWORD` (12–128
+   `SESSION_SECRET`, `SUPER_ADMIN_INITIAL_PASSWORD` (8–128
    characters), `STAFF_ENCRYPTION_KEYS`, `STAFF_ENCRYPTION_KEY_ID`,
    `STAFF_EMAIL_INDEX_KEY`, `DIRECTORY_ENCRYPTION_KEYS`,
    `DIRECTORY_ENCRYPTION_KEY_ID`, `DIRECTORY_INDEX_KEY`,

@@ -59,9 +59,9 @@ def bootstrap_super_admin(db: Session, initial_password: SecretStr | None) -> Bo
                 "SUPER_ADMIN_INITIAL_PASSWORD is required to create the protected Super Admin"
             )
         password = initial_password.get_secret_value()
-        if not 12 <= len(password) <= 128:
+        if not 8 <= len(password) <= 128:
             raise BootstrapConfigurationError(
-                "SUPER_ADMIN_INITIAL_PASSWORD must be 12 to 128 characters for initial creation"
+                "SUPER_ADMIN_INITIAL_PASSWORD must be 8 to 128 characters for initial creation"
             )
 
         db.execute(text("SELECT set_config('evexia.bootstrap_super_admin', 'on', true)"))

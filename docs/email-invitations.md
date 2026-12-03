@@ -25,7 +25,7 @@ Missing email/access, stale records, ineligible accounts and a current send have
 actionable messages. Failed delivery never undoes a successful record save.
 
 Add Staff accepts Password and Confirm password, visibility controls and Auto
-generate using the MR policy: 12–128 characters, no trimming or extra complexity
+generate using the MR policy: 8–128 characters, no trimming or extra complexity
 rules. Generation uses browser cryptographic randomness and fills both inputs.
 Only the initial save result can reveal a credential; stored hashes cannot be
 redisplayed. Leaving the password absent creates an unguessable server-generated

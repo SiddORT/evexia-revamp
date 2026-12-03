@@ -80,7 +80,7 @@ export const listReportingUsersQueryOffsetMax = 10000;
 export const loginBodyIdentifierMax = 320;
 export const loginBodyPasswordMax = 128;
 export const loginBodyRememberMeDefault = false;
-export const setInvitedPasswordApiV1AuthSetPasswordPostBodyNewPasswordMin = 12;
+export const setInvitedPasswordApiV1AuthSetPasswordPostBodyNewPasswordMin = 8;
 export const setInvitedPasswordApiV1AuthSetPasswordPostBodyNewPasswordMax = 128;
 export const setInvitedPasswordApiV1AuthSetPasswordPostBodyTokenMax = 2048;
 

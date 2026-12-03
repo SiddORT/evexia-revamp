@@ -553,7 +553,7 @@ export interface TokenResponse {
 
 export interface ResetPasswordRequest {
   /**
-     * @minLength 12
+     * @minLength 8
      * @maxLength 128
      */
   new_password: string;

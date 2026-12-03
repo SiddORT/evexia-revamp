@@ -162,7 +162,7 @@ function StaffForm({ record, onSave, onClose }) {
             const next = initialCredentials();
             setCredentials((old) => next.generationError ? { ...old, generationError: next.generationError } : next);
           }} data-testid="button-generate-staff-password">Auto-generate password</button>
-          <p id="staff-password-help" className="admin-staff-field__hint">Manual passwords use 12–128 characters; confirm spaces exactly. Auto-generate fills both fields with the same random 12-character candidate containing uppercase, lowercase, a digit and a special character. If both are blank, the server generates a password with that same length and composition and requires email password setup before login. No email is sent by saving. Workspace access must be configured separately.</p>
+          <p id="staff-password-help" className="admin-staff-field__hint">Manual passwords use 8–128 characters; confirm spaces exactly. Auto-generate fills both fields with the same random 12-character candidate containing uppercase, lowercase, a digit and a special character. If both are blank, the server generates a password with that same length and composition and requires email password setup before login. No email is sent by saving. Workspace access must be configured separately.</p>
           {credentials.generationError && <p role="alert">{credentials.generationError}</p>}
           {errors.password && <p role="alert" className="admin-staff-field__error">{errors.password}</p>}
         </div> : <p className="admin-staff-form__wide">Credential setup, role assignment and enabling workspace login are Super Admin-only. This creates an ordinary staff profile without workspace access.</p>}

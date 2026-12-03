@@ -851,7 +851,7 @@ export interface ChangePasswordRequest {
    */
   current_password: string;
   /**
-   * @minLength 12
+   * @minLength 8
    * @maxLength 128
    */
   new_password: string;
@@ -10750,7 +10750,7 @@ export interface ProductStatus {
 export interface ProvisionMRRequest {
   email: string;
   /**
-   * @minLength 12
+   * @minLength 8
    * @maxLength 128
    */
   password: string;
@@ -10997,7 +10997,7 @@ export interface ReserveReview {
 
 export interface ResetPasswordRequest {
   /**
-   * @minLength 12
+   * @minLength 8
    * @maxLength 128
    */
   new_password: string;

@@ -27,7 +27,7 @@ class LoginRequest(StrictModel):
 
 class ChangePasswordRequest(StrictModel):
     current_password: str = Field(min_length=1, max_length=128)
-    new_password: str = Field(min_length=12, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 class RecoveryRequest(StrictModel):
@@ -42,7 +42,7 @@ class RecoveryRequest(StrictModel):
 
 class ResetPasswordRequest(StrictModel):
     token: str = Field(min_length=1, max_length=2048)
-    new_password: str = Field(min_length=12, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 class DoctorInvitationContextRequest(StrictModel):

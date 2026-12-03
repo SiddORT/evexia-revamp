@@ -149,7 +149,7 @@ class MRFields(MasterWriteFields):
 class MRCreate(MRFields):
     # Interactive creation owns the login identifier; imports still use MRFields.
     userId: str = ""
-    initialPassword: str | None = Field(default=None, min_length=12, max_length=128)
+    initialPassword: str | None = Field(default=None, min_length=8, max_length=128)
 
     @field_validator("initialPassword", mode="before")
     @classmethod

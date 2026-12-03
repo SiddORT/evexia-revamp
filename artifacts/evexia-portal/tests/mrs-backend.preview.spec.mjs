@@ -176,7 +176,7 @@ for (const mobile of [false, true]) {
     await page.getByTestId('button-profile-menu').click();
     await page.getByTestId('link-settings').click();
     await page.getByLabel('Current password', { exact: true }).fill(saved.credentials.password);
-    await page.getByLabel('New password (12 to 128 characters)').fill(`Synthetic-${label}-changed-password`);
+    await page.getByLabel('New password (8 to 128 characters)').fill(`Synthetic-${label}-changed-password`);
     await page.getByLabel('Confirm new password', { exact: true }).fill(`Synthetic-${label}-changed-password`);
     await page.getByTestId('button-change-password').click();
     await expect(page.getByTestId('form-login-mr')).toBeVisible();

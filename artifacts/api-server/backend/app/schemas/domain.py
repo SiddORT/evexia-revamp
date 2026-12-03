@@ -8,7 +8,7 @@ from app.schemas.auth import StrictModel
 class ProvisionMRRequest(StrictModel):
     email: EmailStr
     username: str | None = Field(default=None, min_length=3, max_length=32)
-    password: str = Field(min_length=12, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
 
 
 class MRResponse(StrictModel):
