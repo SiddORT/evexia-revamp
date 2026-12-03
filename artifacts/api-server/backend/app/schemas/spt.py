@@ -24,6 +24,7 @@ class SptPatientInput(Strict):
 
 
 class SptInput(Strict):
+    business_fields = frozenset({"remarks"})
     doctorId: uuid.UUID | None = None
     mrId: uuid.UUID | None = None
     patients: list[SptPatientInput] = Field(default_factory=list, max_length=200)
@@ -46,6 +47,7 @@ class SptWrite(SptInput):
 
 
 class SptRegistration(Strict):
+    business_fields = frozenset({"name"})
     name: str = Field(min_length=1, max_length=100)
     gender: Gender
     age: int = Field(ge=0, le=120, strict=True)

@@ -16,6 +16,7 @@ from app.schemas.master_validation import MasterWriteFields
 
 
 class DoctorFields(MasterWriteFields):
+    business_fields = frozenset({"qualification", "clinicName", "addressLine1", "addressLine2", "landmark", "city", "state", "country"})
     master_names = {"name": ("doctor name", True)}
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=200)
@@ -157,7 +158,8 @@ class DoctorSelection(BaseModel):
     expected_version: int = Field(ge=1, strict=True)
 
 
-class DoctorBulk(BaseModel):
+class DoctorBulk(MasterWriteFields):
+    business_fields = frozenset({"reason"})
     model_config = ConfigDict(extra="forbid")
     selected: list[DoctorSelection] = Field(min_length=1, max_length=100)
     operation: Literal["shift", "verification"]
@@ -361,7 +363,8 @@ class DoctorImportResult(ImportOutcome):
     imported: int
 
 
-class DoctorAreaCorrection(BaseModel):
+class DoctorAreaCorrection(MasterWriteFields):
+    business_fields = frozenset({"reason"})
     model_config = ConfigDict(extra="forbid")
     expected_area_version: int = Field(ge=1, strict=True)
     areaId: uuid.UUID | None

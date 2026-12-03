@@ -1,4 +1,5 @@
 import { orderRequest } from './orderFreshness.js';
+import { businessTextErrors } from './masterValidation.js';
 
 export const request = (path = '', options) => orderRequest(path, options, 'spt-orders');
 export const STATUSES = Object.freeze(['Draft', 'Saved', 'In process', 'Shipped', 'Delivered', 'Returned', 'Rejected', 'Cancelled']);
@@ -12,7 +13,7 @@ export const totalMinor = (patients) => !patients.length || patients.some((p) =>
   : patients.reduce((sum, p) => sum + parseAmount(p.amount), 0n);
 export const money = (minor) => minor === null ? 'Pending pricing' : `₹${(minor / 100n).toLocaleString('en-IN')}.${String(minor % 100n).padStart(2, '0')}`;
 export function validateOrder(values, status) {
-  const errors = {};
+  const errors = businessTextErrors(values, ['remarks']);
   if (['Saved', 'In process', 'Shipped', 'Delivered'].includes(status)) {
     if (!values.doctorId) errors.doctorId = 'Choose a Doctor.';
     if (!values.mrId) errors.mrId = 'Choose an MR.';

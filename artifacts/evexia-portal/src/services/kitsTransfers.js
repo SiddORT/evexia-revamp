@@ -1,4 +1,5 @@
-import { request, orderInput } from './serverKits.js';
+import { request, orderInput, kitsBusinessErrors } from './serverKits.js';
+import { requireBusinessText } from './masterValidation.js';
 import { safeJson, parseDate, readContext } from './orderTransfers.js';
 import { readOrderCsv, writeOrderCsv, decodeTransferCell, TRANSFER_MAX_BYTES } from './orderTransferCsv.js';
 import { readOrderWorkbook, writeOrderWorkbook } from './orderTransferWorkbook.js';
@@ -71,6 +72,7 @@ export function createKitsTransferAdapter(filters, onSaved) {
             if (date !== previous.date) throw new Error('Saved order date is immutable.');
           } else if (number) throw new Error('Leave new order numbers blank; the server assigns them.');
           const values = orderInput({ ...details, attachments: previous?.attachments || [] });
+          requireBusinessText(kitsBusinessErrors(values));
           const financial = ['pricing', 'businessParking', 'poNumber'].filter((key) => Object.hasOwn(details, key));
           if (financial.length && !isSuperAdminIdentity(getSession().user)) throw new Error('Only the protected Super Admin may import pricing, Business Parking or PO fields. Remove those fields; omitted saved values are retained.');
           for (const key of financial) values[key] = key === 'pricing' && details[key] != null ? pricingInput(details[key]) : details[key];

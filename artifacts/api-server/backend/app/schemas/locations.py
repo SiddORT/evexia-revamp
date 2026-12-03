@@ -9,6 +9,7 @@ from app.schemas.master_validation import MasterWriteFields
 
 
 class LocationFields(MasterWriteFields):
+    business_fields = frozenset({"address", "state", "city"})
     master_names = {"name": ("storage location name", False)}
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=200)

@@ -7,6 +7,7 @@ from typing import Literal, Annotated
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
 
 from app.schemas.phone import DialCountry, normalize_phone
+from app.schemas.master_validation import BusinessWriteFields
 
 StaffBusinessRole = Annotated[str, StringConstraints(min_length=1, max_length=100, pattern=r"^[^\x00-\x1f\x7f]+$")]
 StaffBusinessStatus = Literal["active", "inactive"]
@@ -87,7 +88,8 @@ class StaffDesignationChoices(BaseModel):
     next_cursor: uuid.UUID | None
 
 
-class StaffFields(BaseModel):
+class StaffFields(BusinessWriteFields):
+    business_fields = frozenset({"name"})
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=200)
     email: EmailStr = Field(max_length=320)
@@ -168,6 +170,7 @@ class StaffAccess(BaseModel):
 
 
 class StaffResponse(StaffFields):
+    master_read = True
     employeeCode: str | None
     role: str
     role_resolution_required: bool = False

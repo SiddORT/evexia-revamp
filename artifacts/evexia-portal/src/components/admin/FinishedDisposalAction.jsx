@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { businessTextError } from '../../services/masterValidation.js';
 import Dialog from './Dialog.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
@@ -15,6 +16,7 @@ export default function FinishedDisposalAction({ row, operation, blocked, onClos
   async function submit(e) {
     e.preventDefault();
     if (busy || blocked) return;
+    if (businessTextError(reason)) { setError(businessTextError(reason)); document.getElementById('finished-reason')?.focus(); return; }
     if (reason.trim().length < 3) { setError('Enter a reason of at least three characters.'); return; }
     setBusy(true); setError('');
     const body = { sourceKind: 'finished', batchId: row.batchId || row.id,
@@ -39,7 +41,7 @@ export default function FinishedDisposalAction({ row, operation, blocked, onClos
     onClose={busy ? () => {} : onClose} dismissDisabled={busy}
     footer={<><button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={onClose}>Cancel</button>
       <button type="submit" form="finished-disposal" className="admin-button admin-button--danger" disabled={busy || blocked}>{busy ? 'Working…' : 'Review'}</button></>}>
-    {error && <p role="alert" className="admin-feedback admin-feedback--error">{error}</p>}
-    <form id="finished-disposal" onSubmit={submit}><label className="imm-field">Reason<textarea value={reason} maxLength={1000} disabled={busy || blocked} onChange={(e) => setReason(e.target.value)} /></label></form>
+    {error && <p id="finished-reason-error" role="alert" className="admin-feedback admin-feedback--error">{error}</p>}
+    <form id="finished-disposal" onSubmit={submit}><label className="imm-field">Reason<textarea id="finished-reason" aria-invalid={Boolean(error)} aria-describedby={error ? 'finished-reason-error' : undefined} value={reason} maxLength={1000} disabled={busy || blocked} onChange={(e) => setReason(e.target.value)} /></label></form>
   </Dialog>;
 }

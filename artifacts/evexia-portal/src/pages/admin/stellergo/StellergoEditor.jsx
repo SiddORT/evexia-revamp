@@ -9,6 +9,7 @@ import LanguageSlotPicker from './LanguageSlotPicker.jsx';
 import PhotoCell from './PhotoCell.jsx';
 import { useAdminDateFormatters } from '../../../components/admin/adminPreferences.js';
 import { BASE, LIMITS, SavedSummary, codepoints, stamp } from './shared.jsx';
+import { businessTextError, businessTextErrors } from '../../../services/masterValidation.js';
 
 const blankDraft = () => ({ id: crypto.randomUUID(), version: 0, name: '', heading: '', languages: [null, null, null], items: [] });
 const fromSaved = (t) => ({ id: t.id, version: t.version, name: t.name, heading: t.heading,
@@ -19,7 +20,7 @@ const canonical = (d) => JSON.stringify({ n: d.name, h: d.heading, l: d.language
   i: d.items.map((i) => [i.id, i.photo_id, d.languages.map((l) => (l?.id ? i.texts[l.id] || '' : ''))]) });
 
 function cellErrors(draft) {
-  const e = {};
+  const e = businessTextErrors(draft, ['name', 'heading']);
   if (!draft.name.trim()) e.name = 'Enter a template name.';
   else if (codepoints(draft.name) > LIMITS.name) e.name = `Use at most ${LIMITS.name} characters.`;
   if (!draft.heading.trim()) e.heading = 'Enter the printed heading.';
@@ -29,6 +30,7 @@ function cellErrors(draft) {
     draft.languages.forEach((l) => {
       if (!l?.id) return;
       if (!row.texts[l.id]?.trim()) e[`${row.id}:${l.id}`] = `Enter ${l.name} text.`;
+      else if (businessTextError(row.texts[l.id])) e[`${row.id}:${l.id}`] = businessTextError(row.texts[l.id]);
       else if (codepoints(row.texts[l.id]) > LIMITS.text) e[`${row.id}:${l.id}`] = `${l.name}: use at most ${LIMITS.text} characters (now ${codepoints(row.texts[l.id])}).`;
     });
     if (!row.photo_id) e[`${row.id}:photo`] = 'Upload a verified photograph.';
@@ -179,7 +181,11 @@ export default function StellergoEditor({ id }) {
   function save() {
     if (busy.current || uploading.current.size || captured.current) return;
     setShowErrors(true);
-    if (summary.length) { setNotice('Complete every highlighted field before saving.'); return; }
+    if (summary.length || Object.keys(errs).length) {
+      setNotice('Complete every highlighted field before saving.');
+      requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus());
+      return;
+    }
     setOutcome(null);
     // Capture the exact body (with its request_id) once; retries reuse it unchanged.
     captured.current = Object.freeze(structuredClone(templatePayload(draft)));
@@ -291,12 +297,12 @@ export default function StellergoEditor({ id }) {
           <header><h2>Template</h2><span className="stg-meta">Printed on page 1</span></header>
           <div className="stg-section__body stg-fields">
             <label className="stg-field">Template name
-              <input value={draft.name} maxLength={LIMITS.name} disabled={frozen} aria-invalid={!!shown('name') || undefined} onChange={(e) => patch((d) => ({ ...d, name: e.target.value }))} data-testid="input-template-name" />
-              {shown('name') && <span className="stg-err">{shown('name')}</span>}
+              <input value={draft.name} maxLength={LIMITS.name} disabled={frozen} aria-invalid={!!shown('name') || undefined} aria-describedby={shown('name') ? 'stg-name-error' : undefined} onChange={(e) => patch((d) => ({ ...d, name: e.target.value }))} data-testid="input-template-name" />
+              {shown('name') && <span id="stg-name-error" className="stg-err">{shown('name')}</span>}
             </label>
             <label className="stg-field">Printed heading
-              <input value={draft.heading} maxLength={LIMITS.heading} disabled={frozen} aria-invalid={!!shown('heading') || undefined} onChange={(e) => patch((d) => ({ ...d, heading: e.target.value }))} data-testid="input-template-heading" />
-              {shown('heading') && <span className="stg-err">{shown('heading')}</span>}
+              <input value={draft.heading} maxLength={LIMITS.heading} disabled={frozen} aria-invalid={!!shown('heading') || undefined} aria-describedby={shown('heading') ? 'stg-heading-error' : undefined} onChange={(e) => patch((d) => ({ ...d, heading: e.target.value }))} data-testid="input-template-heading" />
+              {shown('heading') && <span id="stg-heading-error" className="stg-err">{shown('heading')}</span>}
             </label>
           </div>
         </section>
@@ -338,9 +344,9 @@ export default function StellergoEditor({ id }) {
                       {draft.languages.map((l, i) => (
                         <td key={i} className="stg-cell">
                           {l?.id ? <>
-                            <textarea maxLength={LIMITS.text} disabled={frozen} aria-label={`Row ${index + 1} ${l.name}`} value={row.texts[l.id] || ''} aria-invalid={!!shown(`${row.id}:${l.id}`) || undefined}
+                            <textarea maxLength={LIMITS.text} disabled={frozen} aria-label={`Row ${index + 1} ${l.name}`} value={row.texts[l.id] || ''} aria-invalid={!!shown(`${row.id}:${l.id}`) || undefined} aria-describedby={shown(`${row.id}:${l.id}`) ? `stg-error-${row.id}-${l.id}` : undefined}
                               onChange={(e) => setText(row.id, l.id, e.target.value)} data-testid={`input-row-${row.id}-lang-${i}`} />
-                            {shown(`${row.id}:${l.id}`) && <span className="stg-err">{shown(`${row.id}:${l.id}`)}</span>}
+                            {shown(`${row.id}:${l.id}`) && <span id={`stg-error-${row.id}-${l.id}`} className="stg-err">{shown(`${row.id}:${l.id}`)}</span>}
                           </> : <span className="stg-meta">Choose language {i + 1} first</span>}
                         </td>
                       ))}

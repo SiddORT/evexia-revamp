@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { businessTextError } from '../../services/masterValidation.js';
 import Dialog from './Dialog.jsx';
 import './stockAdjustment.css';
 import { adjustmentChoices, forgetAdjustment, MAX_MILLI, milli, newKey, pendingAdjustment, previewAdjustment, reconcileAdjustment, rememberAdjustment, saveAdjustment } from '../../services/serverInventory.js';
@@ -42,6 +43,8 @@ export default function StockAdjustment({ row, correctionOf = null, onClose, onC
     else if (q > MAX_MILLI) er.quantity = 'Quantity cannot exceed 1000000.';
     else if (direction === 'reduce' && lot && milli(lot.available) !== null && q > milli(lot.available)) er.quantity = `Quantity exceeds available ${lot.available}.`;
     if (!reason.trim()) er.reason = 'A reason is required.';
+    else if (businessTextError(reason)) er.reason = businessTextError(reason);
+    if (er.reason) document.getElementById('adjust-reason')?.focus();
     if (direction === 'add' && !locationId) er.location = 'Choose an active location.';
     if (direction === 'reduce' && !lot) er.lot = 'Choose the exact lot and location to reduce.';
     setErrors(er); return Object.keys(er).length === 0;
@@ -119,8 +122,8 @@ export default function StockAdjustment({ row, correctionOf = null, onClose, onC
         <input className="admin-input" inputMode="decimal" value={quantity} onChange={edit(setQuantity)} disabled={busy || Boolean(pending)} data-testid="input-adjust-quantity" />
         {errors.quantity && <small className="adjust-error" role="alert">{errors.quantity}</small>}</label>
       <label className="adjust-field"><span className="sa-label">Reason <em>(required)</em></span>
-        <textarea className="admin-input" rows={3} maxLength={2000} value={reason} onChange={edit(setReason)} disabled={busy || Boolean(pending)} data-testid="input-adjust-reason" />
-        {errors.reason && <small className="adjust-error" role="alert">{errors.reason}</small>}</label>
+        <textarea id="adjust-reason" aria-invalid={Boolean(errors.reason)} aria-describedby={errors.reason ? 'adjust-reason-error' : undefined} className="admin-input" rows={3} maxLength={2000} value={reason} onChange={edit(setReason)} disabled={busy || Boolean(pending)} data-testid="input-adjust-reason" />
+        {errors.reason && <small id="adjust-reason-error" className="adjust-error" role="alert">{errors.reason}</small>}</label>
       {review && <div className="adjust-review" data-testid="section-adjust-review">
         <div><span>Before</span><strong className="inv-mono">{review.adjustment.before}</strong></div>
         <div><span>Change</span><strong className="inv-mono">{review.adjustment.delta}</strong></div>

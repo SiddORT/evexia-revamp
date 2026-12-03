@@ -1,5 +1,6 @@
 import { roleRequest, SessionError } from '../auth/adminSession.js';
 import { ASSIGNABLE_KEYS as ZONE_KEYS } from '../auth/capabilities.js';
+import { businessTextError } from './masterValidation.js';
 
 export const ROLE_NAME_LIMIT = 100;
 export const ROLE_DESCRIPTION_LIMIT = 1000;
@@ -10,12 +11,14 @@ const idPath = (id) => {
 export function validateRoleName(name, roles = [], ownId) {
   const value = name.trim();
   if (!value) return 'Enter a role name.';
+  if (businessTextError(value)) return businessTextError(value);
   if ([...value].length > ROLE_NAME_LIMIT) return 'Use at most 100 characters for the role name.';
   if (/[\u0000-\u001f\u007f]/.test(value)) return 'Use a role name without control characters.';
   if (roles.some((role) => role.id !== ownId && role.name.trim().toLowerCase() === value.toLowerCase())) return 'A role with this name already exists. Choose a different name.';
   return '';
 }
 export function validateRoleDescription(description) {
+  if (businessTextError(description)) return businessTextError(description);
   if ([...description.trim()].length > ROLE_DESCRIPTION_LIMIT) return 'Use at most 1,000 characters for the description.';
   if (/[\u0000-\u0008\u000b-\u001f\u007f]/.test(description)) return 'Use a description without control characters.';
   return '';

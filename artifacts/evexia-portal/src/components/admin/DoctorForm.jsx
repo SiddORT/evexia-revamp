@@ -13,7 +13,7 @@ import { GeographyControl, GeographyLabel, PostalSelection, useAddressCatalogue 
 import { dialCountry, normalizePhone } from '../../services/phoneCountries.js';
 import { doctorMRChoices, doctorTerritoryChoices, lookupDoctorPIN } from '../../services/serverDoctors.js';
 import { discountRate, roundRate } from '../../services/rates.js';
-import { masterNameError, masterLengthErrors, normalizeMasterName, presentMasterFailure } from '../../services/masterValidation.js';
+import { ADDRESS_TEXT_FIELDS, businessTextErrors, masterNameError, masterLengthErrors, normalizeMasterName, presentMasterFailure } from '../../services/masterValidation.js';
 import '../../doctor-form.css';
 import './territory.css';
 import '../../doctor-mr-mapping.css';
@@ -71,6 +71,7 @@ function validate(values) {
     pincode: 12, addressLine1: 300, addressLine2: 300, landmark: 200,
     country: 100, state: 100, city: 100,
   });
+  Object.assign(errors, businessTextErrors(values, [...ADDRESS_TEXT_FIELDS, 'qualification', 'clinicName']));
   const nameError = masterNameError(values.name, 'doctor name', { personal: true });
   if (nameError) errors.name = nameError;
   for (const key of REQUIRED) if (!values[key]?.trim()) errors[key] = 'This field is required.';

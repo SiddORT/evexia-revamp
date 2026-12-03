@@ -9,6 +9,7 @@ _TOP = {
     "refreshQuote", "quoteToken",
 }
 _CODES = {
+    "business_text",
     "missing", "uuid_parsing", "uuid_type", "string_type", "string_too_short",
     "string_too_long", "string_pattern_mismatch", "literal_error", "too_short",
     "too_long", "list_type", "model_type", "value_error", "extra_forbidden",

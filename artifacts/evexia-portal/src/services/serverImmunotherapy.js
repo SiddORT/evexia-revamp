@@ -2,6 +2,7 @@ import { getSession, immunotherapyFileRequest } from '../auth/adminSession.js';
 import { canEditSavedOrder } from '../auth/capabilities.js';
 import { downloadServerBlob } from './downloads.js';
 import { orderRequest } from './orderFreshness.js';
+import { businessTextErrors, BUSINESS_TEXT_GUIDANCE } from './masterValidation.js';
 import { MR_GROUPING_POLICY, mrCompositionError } from './immunotherapyGrouping.js';
 import { breakdownError } from './immunotherapyFinancials.js';
 
@@ -124,7 +125,7 @@ const financialFingerprint = (groups) => JSON.stringify(groups.map((g) => [
 ]).sort(([a], [b]) => a.localeCompare(b)));
 
 export function orderErrors(v, hasPrescription, { mr = false, previous = null } = {}) {
-  const errors = {};
+  const errors = businessTextErrors(v, ['remarks']);
   const financialError = !mr && breakdownError(v.financialBreakdown,
     v.pricingBasis === 'legacy_bottle_mrp' && previous ? orderTotalMinor(previous) : totalMinor(v.groups, v.pricingBasis));
   if (financialError) errors.financialBreakdown = financialError;
@@ -206,7 +207,7 @@ export function saveErrors(cause, v) {
     else if (['histamine', 'saline'].includes(key)) errors[key] = RESULT_HELP;
     else if (key === 'shipping') errors.shipping = 'Choose Patient or Doctor for shipping.';
     else if (key === 'status') errors.status = 'Choose a listed order status.';
-    else if (key === 'remarks') errors.remarks = 'Use at most 4,000 characters.';
+    else if (key === 'remarks') errors.remarks = code === 'business_text' ? BUSINESS_TEXT_GUIDANCE : 'Use at most 4,000 characters.';
     else if (key === 'poNumber') errors.poNumber = 'Leave PO number blank, or use at most 100 characters.';
     else if (key === 'financialBreakdown' || key.startsWith('financialBreakdown.')) errors.financialBreakdown = 'Enter a complete reconciled financial breakdown, with explicit zero only where confirmed. All amounts must match the existing payable.';
     else if (key === 'pricingBasis') errors.groups = 'Use a supported saved pricing basis. Admin review changes require explicit suborder-MRP adoption.';

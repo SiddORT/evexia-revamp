@@ -3,9 +3,10 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
+from app.schemas.master_validation import BusinessWriteFields
 
 
-class InvoiceDetails(BaseModel):
+class InvoiceDetails(BusinessWriteFields):
     model_config = ConfigDict(extra="forbid", str_max_length=200, strict=True)
     company_name: str = Field(default="", max_length=200)
     address: str = Field(default="", max_length=2000)
@@ -32,11 +33,15 @@ class InvoiceQRInput(BaseModel):
     base64: str = Field(min_length=1, max_length=699052)
 
 
+class InvoiceDetailsWrite(InvoiceDetails):
+    business_fields = frozenset({"company_name", "address", "bank_name", "account_holder", "branch", "declaration", "terms"})
+
+
 class InvoiceSettingsWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
     request_id: UUID
     expected_version: int = Field(strict=True, ge=0, le=2147483646)
-    details: InvoiceDetails
+    details: InvoiceDetailsWrite
     qr_action: Literal["keep", "remove", "replace"]
     qr_data: InvoiceQRInput | None = None
 

@@ -1,14 +1,15 @@
 """Semantic checks for explicit master writes, never for historical reads.
 
-Keep this deliberately separate from identifiers, addresses, free text, numeric
-contracts and database comparison keys. No Unicode normalization/case conversion
-is performed here: each directory keeps its established uniqueness contract.
+Name canonicalization and general business-text predicates remain separate from
+identifiers, typed contracts and database comparison keys. General text is never
+rewritten: each directory keeps its established whitespace/uniqueness contract.
 """
 import re
 import unicodedata
 from typing import ClassVar
 
 from pydantic import BaseModel, field_validator
+from pydantic_core import PydanticCustomError
 
 
 NAME_SPACE = re.compile(r"[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+")
@@ -33,7 +34,32 @@ def meaningful_name(value, label, personal=False):
     return value
 
 
-class MasterWriteFields(BaseModel):
+BUSINESS_TEXT_GUIDANCE = "Enter at least one letter or number. Special characters alone are not allowed."
+
+
+def business_text(value):
+    """Predicate only: preserve blank policy, whitespace and authored newlines."""
+    if isinstance(value, str) and name_text(value):
+        if not any(unicodedata.category(c).startswith(("L", "N")) for c in value):
+            raise PydanticCustomError("business_text", BUSINESS_TEXT_GUIDANCE)
+    return value
+
+
+class BusinessWriteFields(BaseModel):
+    # Explicit write contracts only; never infer business meaning from key names.
+    business_fields: ClassVar[frozenset[str]] = frozenset()
+    master_read: ClassVar[bool] = False
+
+    @field_validator("*")
+    @classmethod
+    def semantic_business_text(cls, value, info):
+        historical = (info.context or {}).get("historical_business_text", False)
+        if not cls.master_read and not historical and info.field_name in cls.business_fields:
+            return business_text(value)
+        return value
+
+
+class MasterWriteFields(BusinessWriteFields):
     master_names: ClassVar[dict[str, tuple[str, bool]]] = {}
     master_optional_names: ClassVar[frozenset[str]] = frozenset()
     master_read: ClassVar[bool] = False
@@ -167,7 +193,9 @@ def master_field_errors(path, errors):
         spec = specs.get(key) if safe and len(parts) == 1 else None
         if safe and key == "areas" and leaf == "name":
             spec = ("area name", False)
-        if spec and error["type"] == "value_error":
+        if error["type"] == "business_text":
+            message = BUSINESS_TEXT_GUIDANCE
+        elif spec and error["type"] == "value_error":
             label, personal = spec
             message = f"Enter a valid {label} containing {'a letter' if personal else 'letters or numbers'}. Symbols alone are not allowed."
         elif error["type"] == "string_too_long":

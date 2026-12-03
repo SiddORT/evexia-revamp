@@ -7,12 +7,13 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.services.order_event_contract import EVENTS, VARIABLES
 from app.services.email_rendering import tokens, DeliveryHTML
 from app.services.immunotherapy_placement_notification import ASSIGNMENT, VARIABLES as PLACEMENT_VARIABLES
+from app.schemas.master_validation import BusinessWriteFields
 
 Channel = Literal["email", "sms", "waba"]
 Kind = Literal["immunotherapy", "spt", "lupin", "kits"]
 
 
-class Strict(BaseModel):
+class Strict(BusinessWriteFields):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
@@ -25,6 +26,7 @@ class OrderNotificationVersion(Strict):
 
 
 class OrderNotificationTemplateInput(Strict):
+    business_fields = frozenset({"name"})
     channel: Channel
     eventKey: str | None = None
     name: str = Field(min_length=1, max_length=100)
@@ -77,6 +79,7 @@ class OrderNotificationTemplateEdit(OrderNotificationTemplateInput, OrderNotific
 
 
 class OrderNotificationTemplateRecord(OrderNotificationTemplateInput):
+    master_read = True
     id: UUID
     version: int
     readiness: str

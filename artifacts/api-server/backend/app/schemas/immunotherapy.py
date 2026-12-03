@@ -6,6 +6,7 @@ from typing import Literal, Annotated
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator, AfterValidator
 from app.schemas.quantities import quantity_string
 from app.schemas.finished import FinishedSelection
+from app.schemas.master_validation import BusinessWriteFields
 
 Result = Annotated[str, Field(pattern=r"^\d{1,6}(?:\.\d{1,2})?$")]
 Amount = Annotated[str, Field(pattern=r"^\d{1,10}(?:\.\d{1,2})?$")]
@@ -20,7 +21,7 @@ Status = Literal["Confirmed", "In process", "Shipped", "Delivered", "Rejected", 
 Dosage = Literal["PD", "DD", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]
 
 
-class Strict(BaseModel):
+class Strict(BusinessWriteFields):
     model_config = ConfigDict(extra="forbid")
 
 
@@ -65,6 +66,7 @@ class ImmBottle(Strict):
 
 
 class ImmInput(Strict):
+    business_fields = frozenset({"remarks"})
     finishedSelections: list[FinishedSelection] = Field(default_factory=list, max_length=1000)
     refreshQuote: bool = False
     pricingBasis: Literal["allergen_rates", "legacy_bottle_mrp", "suborder_mrp_v1"] | None = None

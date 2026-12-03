@@ -32,6 +32,15 @@ class KitsRecipient(Strict):
     address: KitsAddress = Field(default_factory=KitsAddress)
 
 
+class KitsAddressWrite(KitsAddress):
+    business_fields = frozenset({"line1", "line2", "landmark", "country", "state", "city"})
+
+
+class KitsRecipientWrite(KitsRecipient):
+    business_fields = frozenset({"name"})
+    address: KitsAddressWrite = Field(default_factory=KitsAddressWrite)
+
+
 class KitsConfiguration(Strict):
     product: Literal["", "200", "250", "100", "85", "70", "58", "Customized"] = ""
     custom: str = Field(default="", max_length=32)
@@ -44,6 +53,7 @@ def positive(value, whole=False):
 
 
 class KitsInput(Strict):
+    business_fields = frozenset({"remarks"})
     orderDate: date | None = None
     orderFor: Literal["doctor", "mr"] = "doctor"
     doctorId: uuid.UUID
@@ -54,7 +64,7 @@ class KitsInput(Strict):
     applicators: str = Field(default="", max_length=12)
     tray: str = Field(default="", max_length=12)
     shipping: Literal["doctor", "mr", "other"] = "doctor"
-    other: KitsRecipient = Field(default_factory=KitsRecipient)
+    other: KitsRecipientWrite = Field(default_factory=KitsRecipientWrite)
     remarks: str = Field(default="", max_length=4000)
     status: Literal["Confirmed", "In process", "Shipped", "Delivered", "Rejected", "Returned"] = "Confirmed"
     paymentStatus: Payment = "Unpaid"
@@ -137,6 +147,8 @@ from app.schemas.free_kits import FreeKitEvidence
 
 
 class KitsRecord(KitsInput):
+    master_read = True
+    other: KitsRecipient = Field(default_factory=KitsRecipient)
     status: Status = "Confirmed"
     cancellation: dict | None = None
     adminEditable: bool = False

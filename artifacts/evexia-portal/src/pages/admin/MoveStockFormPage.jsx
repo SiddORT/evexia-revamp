@@ -11,6 +11,7 @@ import { reserveConfiguration } from '../../services/reserveDilution.js';
 import { resolveReserveShortcut } from '../../services/reserveShortcut.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { concentrationLabel, isReserveLine, forgetMove, INVENTORY_INITIALIZATION_GUIDANCE, listReference, lotOriginLabel, newKey, pendingMove, previewMovement, reconcileMovement, rememberMove, saveMovement, validateLines } from '../../services/serverInventory.js';
+import { businessTextError } from '../../services/masterValidation.js';
 import '../../mr.css';
 import '../../moveStocks.css';
 import '../../inventoryServer.css';
@@ -173,6 +174,7 @@ export default function MoveStockFormPage() {
   }
   function validate() {
     const e = {};
+    if (by?.value === OTHER && businessTextError(otherName)) e.deliveredBy = businessTextError(otherName);
     if (!source) e.sourceId = 'Select a source location.';
     if (!destination) e.destinationId = 'Select a destination location.';
     if (!validDay(date)) e.date = 'Enter a valid date.';
@@ -204,7 +206,10 @@ export default function MoveStockFormPage() {
     ev.preventDefault();
     if (lock.current || locked || initializationBlocked) return;
     const e = validate(); setErrors(e); setMessage('');
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) {
+      if (e.deliveredBy && by?.value === OTHER) document.getElementById('ms-other')?.focus();
+      return;
+    }
     lock.current = true; setBusy('preview');
     try {
       const pending = pendingMove();

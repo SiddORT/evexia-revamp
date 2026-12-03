@@ -26,6 +26,7 @@ import ReturnedBottleChoices from '../../components/immunotherapy/ReturnedBottle
 import useOrderMaterialStock, { stockQuantity } from '../../components/immunotherapy/useOrderMaterialStock.js';
 import MRPlacementAllergens from '../../components/immunotherapy/MRPlacementAllergens.jsx';
 import { arrangeMRSelections } from '../../services/immunotherapyGrouping.js';
+import { businessTextErrors } from '../../services/masterValidation.js';
 import { DraftEntry, usePersistentOrderDraft } from '../../components/orders/PersistentOrderDraft.jsx';
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
 import { DownloadOrderFile, OrderFileList, OrderFileRow } from '../../components/orders/OrderFiles.jsx';
@@ -286,6 +287,13 @@ function Editor({ order, mode, draft }) {
   async function register(e) {
     e.preventDefault();
     if (busy.current) return;
+    const invalid = businessTextErrors(reg, ['name'], ['name']);
+    for (const [field, message] of Object.entries(businessTextErrors(reg.address, ['line1', 'line2', 'landmark', 'city', 'state', 'country']))) invalid[`address-${field}`] = message;
+    if (Object.keys(invalid).length) {
+      setRegErrors(invalid);
+      document.getElementById(`imm-reg-${Object.keys(invalid)[0].replace(/^address-/, '')}`)?.focus();
+      return;
+    }
     busy.current = true; setPending('registration'); setRegErrors({});
     try {
       const registerPatient = mrPortal ? (body) => request('/patient-registration', { body }) : createPatient;
@@ -316,6 +324,8 @@ function Editor({ order, mode, draft }) {
   }
   async function saveDraft() {
     if (busy.current || reviewBusy || readOnly || order || uncertain) return;
+    const invalid = businessTextErrors(v, ['remarks']);
+    if (Object.keys(invalid).length) { setErrors(invalid); requestAnimationFrame(() => document.getElementById('imm-remarks')?.focus()); return; }
     if (reg || uploads.length || fileMsg) {
       setErrors({ form: 'Finish or cancel registration and resolve/remove pending or failed uploads before saving a draft. Only verified attached files are saved.' });
       return;
@@ -634,7 +644,7 @@ function Editor({ order, mode, draft }) {
 
         <section className="admin-panel imm-section" aria-labelledby="imm-h-more"><h2 id="imm-h-more">{compactAdminEdit ? 'Remarks and prescriptions' : 'Details and shipping'}</h2>
           {order && !compactAdminEdit && <p className="imm-hint">Saved status: {v.status}. Saving changes keeps this status unchanged.</p>}
-          <div className="imm-field"><label htmlFor="imm-remarks">Remarks</label><textarea id="imm-remarks" value={v.remarks} disabled={dis} onChange={(e) => set({ remarks: e.target.value })} aria-invalid={Boolean(errors.remarks)} data-testid="input-imm-remarks" /><Err text={errors.remarks} /></div>
+          <div className="imm-field"><label htmlFor="imm-remarks">Remarks</label><textarea id="imm-remarks" value={v.remarks} disabled={dis} onChange={(e) => set({ remarks: e.target.value })} aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'imm-remarks-error' : undefined} data-testid="input-imm-remarks" /><Err id="imm-remarks-error" text={errors.remarks} /></div>
           {!compactAdminEdit && shippingFields}
           <div className="imm-field" style={{ marginTop: 14 }}><label htmlFor="imm-files">Private prescription files{!readOnly && ' (required)'}</label>
             {!readOnly && <label className="excel-import__picker"><Paperclip size={19} aria-hidden="true" /><span>Choose prescription files</span><input id="imm-files" type="file" multiple disabled={!can.upload_attachment || dis || !policy || !v.patientId} accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" aria-required="true" aria-invalid={Boolean(errors.attachments)} aria-describedby="imm-files-hint imm-files-err" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} data-testid="input-imm-files" /></label>}

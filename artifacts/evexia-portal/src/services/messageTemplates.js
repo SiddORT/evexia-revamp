@@ -47,6 +47,8 @@ const systemTemplates = [
   },
 ];
 
+import { businessTextError } from './masterValidation.js';
+
 function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.freeze(value);
@@ -90,7 +92,7 @@ function boundedText(value, label, limit, { allowLineBreaks = false } = {}) {
   return value.trim();
 }
 
-export function validateMessageTemplate(input) {
+export function validateMessageTemplate(input, { read = false } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('Enter a message template.');
   }
@@ -99,6 +101,14 @@ export function validateMessageTemplate(input) {
 
   const name = validateField('name', () => requiredText(input.name, 'Template name', LIMITS.name));
   const description = validateField('description', () => boundedText(input.description, 'Description', LIMITS.description));
+  if (!read) {
+    for (const [field, value] of Object.entries({ name, description })) {
+      validateField(field, () => {
+        const error = businessTextError(value);
+        if (error) throw new Error(error);
+      });
+    }
+  }
   if (!input.content || typeof input.content !== 'object' || Array.isArray(input.content)) {
     throw new Error('Enter the template content.');
   }
@@ -150,7 +160,7 @@ function validateRecord(record) {
     }
     let normalized;
     try {
-      normalized = validateMessageTemplate(template);
+      normalized = validateMessageTemplate(template, { read: true });
       const contentKeys = template.channel === 'email'
         ? ['subject', 'html', 'text']
         : ['body', 'providerTemplateId'];

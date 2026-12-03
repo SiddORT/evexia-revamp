@@ -1,4 +1,5 @@
 import { purchaseOrderRequest } from '../auth/adminSession.js';
+import { businessTextErrors, BUSINESS_TEXT_GUIDANCE } from './masterValidation.js';
 
 // Shared, protected Invoice Details. Nothing here is written to browser storage
 // or local activity; values live in component memory only.
@@ -36,7 +37,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WEBSITE = /^(?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::[0-9]{1,5})?(?:\/[^\s]*)?$/i;
 
 export function validateDetails(details) {
-  const errors = {};
+  const errors = businessTextErrors(details, ['company_name', 'address', 'bank_name', 'account_holder', 'branch', 'declaration', 'terms']);
   for (const field of INVOICE_FIELDS) {
     const value = details[field];
     if (typeof value !== 'string') { errors[field] = 'Enter text or leave blank.'; continue; }
@@ -49,6 +50,7 @@ export function validateDetails(details) {
 }
 
 const CODE_MESSAGES = {
+  business_text: BUSINESS_TEXT_GUIDANCE,
   too_long: 'This value is too long.', invalid: 'This value was not accepted.', invalid_email: 'Enter a valid email address.',
   invalid_website: 'Enter a valid website address.', invalid_image: 'Choose a valid PNG or JPEG image.',
   too_large: 'The QR image is larger than 512 KiB.', dimensions: 'The QR image must be 32 to 2048 pixels on each side.',

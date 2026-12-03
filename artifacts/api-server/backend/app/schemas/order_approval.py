@@ -4,6 +4,7 @@ from app.schemas.immunotherapy import Strict
 
 
 class OrderApproval(Strict):
+    business_fields = frozenset({"reason"})
     expected_version: int = Field(ge=1, strict=True)
     idempotencyKey: uuid.UUID
     financialReviewToken: str | None = Field(default=None, max_length=256)

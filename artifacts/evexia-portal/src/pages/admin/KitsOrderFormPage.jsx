@@ -11,6 +11,7 @@ import PrescriptionViewer from '../../components/immunotherapy/PrescriptionViewe
 import KitsOrderEditor from './KitsOrderEditor.jsx';
 import KitsPricingSummary from '../../components/orders/KitsPricingSummary.jsx';
 import '../../kitsOrders.css';
+import { kitsBusinessErrors } from '../../services/serverKits.js';
 import '../../orderEntry.css';
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
 import EffectiveDoctorDays from '../../components/orders/EffectiveDoctorDays.jsx';
@@ -166,6 +167,10 @@ function Form({ draft }) {
   }
   async function save(asDraft = false) {
     if (saving.current || !can.add || (asDraft && uncertain) || (!asDraft && persistent.locked)) return;
+    if (!submission.current) {
+      const invalid = kitsBusinessErrors(placementValues(v, mrPortal));
+      if (Object.keys(invalid).length) { setErrors(invalid); focusId(Object.keys(invalid)[0]); return; }
+    }
     if (fileMsg) {
       setErrors({ attachments: 'The rejected files were not attached. Choose valid files, or continue explicitly without them.' });
       requestAnimationFrame(() => summaryRef.current?.focus());
@@ -249,7 +254,7 @@ function Form({ draft }) {
             <p className="kits-hint">Leave a row blank to leave it out of the order. Consumables-only orders are fine.</p></div>
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="kits-h-more"><h2 id="kits-h-more">Remarks and attachments</h2>
-          <div className="kits-field"><label htmlFor="kits-remarks">Remarks</label><textarea id="kits-remarks" rows={3} value={v.remarks} onChange={(ev) => set({ remarks: ev.target.value })} data-testid="kits-input-remarks" /></div>
+          <div className="kits-field"><label htmlFor="kits-remarks">Remarks</label><textarea {...inv('remarks')} rows={3} value={v.remarks} onChange={(ev) => set({ remarks: ev.target.value })} data-testid="kits-input-remarks" /><Err id="kits-remarks-err" text={e.remarks} /></div>
           <div className="kits-field" style={{ marginTop: 14 }}><span>Attachments (optional)</span>
             <MasterFilePicker id="kits-attachments" icon={Paperclip} disabled={!can.upload_attachment} multiple accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" aria-label="Kits attachments (optional)" aria-invalid={Boolean(fileMsg || e.attachments)} aria-describedby="kits-files-hint kits-attachments-err" onChange={(ev) => { addFiles(ev.target.files); ev.target.value = ''; }} data-testid="kits-input-files">{v.attachments.length ? `${v.attachments.length} files selected — choose more` : 'Choose PDF or image files'}</MasterFilePicker>
             <p className="kits-hint" id="kits-files-hint">Up to 10 PDF, JPEG, PNG or WebP files, {policy ? fileSize(policy.maxBytes) : '10 MB'} each. Files upload privately when saving and must pass verification and scanning before attachment. Import/export excludes file contents.</p>
@@ -278,7 +283,7 @@ function Form({ draft }) {
           <fieldset className="kits-radios" aria-describedby={e.shipping ? 'kits-shipping-err' : undefined}><legend>Ship to</legend>
             {[['doctor', 'Doctor'], ['mr', 'MR'], ['other', 'Other']].map(([s, l]) => <label key={s}><input id={`kits-shipping-${s}`} type="radio" name="shipping" checked={v.shipping === s} onChange={() => set({ shipping: s })} data-testid={`kits-ship-${s}`} />{l}</label>)}</fieldset>
           <Err id="kits-shipping-err" text={e.shipping} />
-          {v.shipping === 'other' ? <div className="kits-grid" data-testid="kits-other-form">
+          {(v.shipping === 'other' || Object.keys(e).some((key) => key.startsWith('other-'))) ? <div className="kits-grid" data-testid="kits-other-form">
             {otherField('name', 'Name')}{otherField('phone', 'Phone no.')}{otherField('line1', 'Address line 1', true)}{otherField('line2', 'Address line 2', true, true)}{otherField('landmark', 'Landmark', true, true)}{otherField('country', 'Country', true)}{otherField('state', 'State', true)}{otherField('city', 'City', true)}{otherField('pincode', 'Pincode', true)}</div>
             : <Facts person={recipient} empty={`Choose a ${v.shipping === 'mr' ? 'MR' : 'doctor'} to see the shipping address. Address unavailable.`} testId="kits-shipping-facts" />}
         </section>

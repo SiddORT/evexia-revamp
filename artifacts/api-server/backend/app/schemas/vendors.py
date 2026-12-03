@@ -15,6 +15,7 @@ BUSINESS_FIELDS = ("vendorName", "gstNo", "registeredAddress", "contactPersonNam
 
 
 class VendorFields(MasterWriteFields):
+    business_fields = frozenset({"registeredAddress"})
     master_names = {"vendorName": ("vendor name", False), "contactPersonName": ("contact person name", True)}
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     vendorName: str = Field(min_length=1, max_length=200)

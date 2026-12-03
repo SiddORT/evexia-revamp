@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CHANNELS, configurationFields } from '../../services/communicationSettings.js';
+import { businessTextErrors } from '../../services/masterValidation.js';
 
 const LABELS = { name: 'Configuration name', provider: 'Provider', host: 'SMTP host', port: 'SMTP port', security: 'TLS / security', username: 'SMTP username', fromName: 'Sender / from name', fromEmail: 'Sender / from email', endpoint: 'API endpoint / base URL', senderId: 'Sender ID', dltEntityId: 'DLT entity ID (optional)', dltTemplateId: 'DLT template ID (optional)', businessAccountId: 'WhatsApp Business Account ID', phoneNumberId: 'Phone-number ID', senderPhone: 'Sender / display phone number', apiVersion: 'API version (optional)' };
 const SECURITY = { starttls: 'STARTTLS', tls: 'TLS', none: 'None' };
@@ -12,14 +13,18 @@ export default function CommunicationForm({ channel, initial, editing, onSubmit,
   const [type, setType] = useState(initial?.type || types[0]);
   const [values, setValues] = useState(() => ({ ...(initial || {}) }));
   const [secret, setSecret] = useState('');
+  const [localErrors, setLocalErrors] = useState({});
   useEffect(() => () => setSecret(''), []);
   useEffect(() => { setSecret(''); }, [channel, type]);
   const fields = configurationFields(channel, type);
-  const set = (k, v) => setValues((p) => ({ ...p, [k]: v }));
-  const fieldErrors = error?.fields || {};
+  const set = (k, v) => { setValues((p) => ({ ...p, [k]: v })); setLocalErrors((p) => ({ ...p, [k]: '' })); };
+  const fieldErrors = { ...(error?.fields || {}), ...localErrors };
   const secretLabel = SECRET[channel === 'email' ? type : channel];
   const submit = (e) => {
     e.preventDefault();
+    const invalid = businessTextErrors(values, fields.filter((f) => ['name', 'provider', 'fromName'].includes(f)));
+    setLocalErrors(invalid);
+    if (Object.keys(invalid).length) { document.getElementById(`comm-${Object.keys(invalid)[0]}`)?.focus(); return; }
     const input = { type };
     fields.forEach((f) => { input[f] = String(values[f] ?? (f === 'security' ? 'starttls' : '')); });
     if (secret) input.secret = secret;

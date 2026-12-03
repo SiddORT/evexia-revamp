@@ -3,6 +3,7 @@ import re
 from typing import Literal
 from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
+from app.schemas.master_validation import business_text
 
 FIELDS = {
     "smtp": ("name", "host", "port", "security", "username", "fromName", "fromEmail"),
@@ -45,6 +46,9 @@ class CommunicationInput(BaseModel):
             if (not value and field not in OPTIONAL) or len(value) > (500 if field == "endpoint" else 160) or re.search(r"[\x00-\x1f\x7f]", value):
                 raise ValueError("Invalid configuration value")
         v = self.values
+        for field in ("name", "fromName", "provider"):
+            if field in v:
+                business_text(v[field])
         if "endpoint" in v:
             try:
                 url = urlsplit(v["endpoint"])

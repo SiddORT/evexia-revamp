@@ -142,7 +142,7 @@ def saved_pricing(kind, previous):
             for g in previous["groups"]
         ):
             raise ValueError("Save one MRP per SUB and extract/dilution for every child")
-        ImmInput.model_validate(imm_values(previous))
+        ImmInput.model_validate(imm_values(previous), context={"historical_business_text": True})
         if not previous["attachments"]:
             raise ValueError("Missing prescription")
         from app.services.immunotherapy_pricing import prepare_suborders
@@ -156,7 +156,8 @@ def saved_pricing(kind, previous):
             raise ValueError("Missing patient pricing")
         from app.schemas.spt import SptInput
         SptInput.model_validate({key: previous[key] for key in ("doctorId", "mrId", "remarks", "status")}
-            | {"patients": [{k: p[k] for k in ("id", "source", "amount")} for p in previous["patients"]]})
+            | {"patients": [{k: p[k] for k in ("id", "source", "amount")} for p in previous["patients"]]},
+            context={"historical_business_text": True})
         if Decimal(previous["total"]) != sum((Decimal(p["amount"]) for p in previous["patients"]), Decimal(0)):
             raise ValueError("Stale patient total")
         return
@@ -166,7 +167,7 @@ def saved_pricing(kind, previous):
     values = {key: previous[key] for key in contract.model_fields
         if key in previous and key not in {"pricing", "businessParking", "poNumber"}}
     values["attachmentIds"] = [f["id"] for f in previous["attachments"]]
-    body = contract.model_validate(values)
+    body = contract.model_validate(values, context={"historical_business_text": True})
     if kind == "kits":
         from app.schemas.kits_pricing import KitsPricingInput, calculate
         raw = previous.get("pricing")
@@ -245,11 +246,12 @@ def approve(db, actor, identity, body, kind, *, decision="approve"):
                 from app.schemas.immunotherapy import ImmInput
                 values = imm_values(previous)
                 db.info["imm_actor"] = current.user.id
-                service.resolved(db, ImmInput.model_validate(values), previous)
+                service.resolved(db, ImmInput.model_validate(values, context={"historical_business_text": True}), previous)
             elif decision == "approve" and kind == "spt":
                 from app.schemas.spt import SptInput
                 SptInput.model_validate({key: previous[key] for key in ("doctorId", "mrId", "patients", "remarks", "status")}
-                    | {"patients": [{k: p[k] for k in ("id", "source", "amount")} for p in previous["patients"]]})
+                    | {"patients": [{k: p[k] for k in ("id", "source", "amount")} for p in previous["patients"]]},
+                    context={"historical_business_text": True})
             elif decision == "approve":
                 from app.schemas.kits import KitsInput
                 from app.schemas.lupin import LupinInput
@@ -261,7 +263,7 @@ def approve(db, actor, identity, body, kind, *, decision="approve"):
                     raise ImmError("A verified attachment is required before approval.", 422, "order_approval")
                 # Retained historical identities remain valid, but revoked or
                 # unverified file records cannot become new approval evidence.
-                service.resolved(db, current, keys, contract.model_validate(values), previous,
+                service.resolved(db, current, keys, contract.model_validate(values, context={"historical_business_text": True}), previous,
                                  **({"approval_validation": True} if kind == "kits" else {}))
             snapshot = service.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
             if decision == "approve" and kind == "immunotherapy":
@@ -346,7 +348,7 @@ def resubmit(db, actor, identity, body, kind):
                 if previous.get("pricingBasis") != "suborder_mrp_v1":
                     values["groups"] = [{**g, "mrp": None, "items": [
                         {**i, "rate": None} for i in g["items"]]} for g in values["groups"]]
-            submission = contract.model_validate(values)
+            submission = contract.model_validate(values, context={"historical_business_text": True})
             # Validate with the normal ownership, reference and verified-file rules,
             # using a pending validation snapshot only; no ordinary status bypass.
             validation_previous = {**previous, "status": target, "approval": None, "rejection": None, "reviewDecision": None}

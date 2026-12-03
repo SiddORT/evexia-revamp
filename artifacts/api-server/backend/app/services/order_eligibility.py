@@ -60,7 +60,8 @@ def proposed_total(kind, data, previous=None):
         try:
             body = KitsInput.model_validate({k: data[k] for k in KitsInput.model_fields
                                             if k in data and k not in {"pricing", "businessParking", "poNumber"}}
-                                           | {"attachmentIds": [f["id"] for f in data.get("attachments", [])]})
+                                           | {"attachmentIds": [f["id"] for f in data.get("attachments", [])]},
+                                           context={"historical_business_text": True})
             price = KitsPricingInput.model_validate({k: raw[k] for k in KitsPricingInput.model_fields if k in raw})
             if calculate(body, price, raw["taxPercentage"], raw.get("gstPolicy")) != {k: v for k, v in raw.items() if k != "gstPolicy" or v is not None}:
                 return None

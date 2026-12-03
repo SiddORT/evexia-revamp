@@ -38,7 +38,7 @@ function CategoryForm({ record, onSave, onCancel, onRefresh }) {
     if (busy.current || blocked) return;
     const nextErrors = validateProductCategory(values);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) return;
+    if (Object.keys(nextErrors).length) { document.getElementById(`category-${Object.keys(nextErrors)[0]}`)?.focus(); return; }
     const guard = reportingIdentityGuard();
     busy.current = true; setPending(true); setServerError('');
     try {
@@ -71,7 +71,7 @@ function CategoryForm({ record, onSave, onCancel, onRefresh }) {
       {serverError && <div className="mr-form__notice mr-form__notice--error" role="alert"><p>{serverError}</p><button type="button" disabled={pending} className="admin-button admin-button--secondary" onClick={reconcile}><RefreshCw size={16} /> Review current server details (keep draft)</button></div>}
       <div className="mr-form__grid">
         <div className="mr-form__field"><label className="mr-form__label" htmlFor="category-name">Product category name *</label><input id="category-name" className="mr-form__control" value={values.name} onChange={(event) => update('name', event.target.value)} placeholder="e.g. Diagnostic reagents" aria-invalid={Boolean(errors.name)} data-testid="input-category-name" />{errors.name && <p className="mr-form__error" role="alert">{errors.name}</p>}</div>
-        <div className="mr-form__field mr-form__field--wide"><label className="mr-form__label" htmlFor="category-description">Description (optional)</label><textarea id="category-description" className="mr-form__control" value={values.description} onChange={(event) => update('description', event.target.value)} data-testid="input-category-description" />{errors.description && <p className="mr-form__error" role="alert">{errors.description}</p>}</div>
+        <div className="mr-form__field mr-form__field--wide"><label className="mr-form__label" htmlFor="category-description">Description (optional)</label><textarea id="category-description" aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? 'category-description-error' : undefined} className="mr-form__control" value={values.description} onChange={(event) => update('description', event.target.value)} data-testid="input-category-description" />{errors.description && <p id="category-description-error" className="mr-form__error" role="alert">{errors.description}</p>}</div>
         <div className="mr-form__field"><label className="mr-form__label" htmlFor="category-status">Status *</label><select id="category-status" className="mr-form__control" value={values.status} onChange={(event) => update('status', event.target.value)} aria-invalid={Boolean(errors.status)} data-testid="select-category-status"><option value="" disabled>Select status</option><option value="active">Active</option><option value="inactive">Inactive</option></select>{errors.status && <p className="mr-form__error" role="alert">{errors.status}</p>}</div>
       </div>
     </div>

@@ -13,6 +13,7 @@ import useOrderDraftNavigation from '../../components/orders/useOrderDraftNaviga
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
 import EffectiveDoctorDays from '../../components/orders/EffectiveDoctorDays.jsx';
 import '../../kitsOrders.css';
+import { kitsBusinessErrors } from '../../services/serverKits.js';
 import '../../orderEntry.css';
 
 const Err = ({ id, text }) => (text ? <p className="kits-error" id={id} role="alert">{text}</p> : null);
@@ -123,12 +124,20 @@ export default function KitsOrderEditor({ order: initialOrder }) {
   async function save() {
     if (saving.current || reviewBusy || done || !protectedOk) return;
     if (!submission.current) {
-      const e = {};
+      const e = kitsBusinessErrors(v);
       if (!mrPortal) {
         try { if (parking !== '') normalizeKitsAmount(parking); } catch { e.parking = 'Enter Business Parking as a non-negative amount up to 999999999.99; 0 is valid. Leave blank for unavailable contributions.'; }
         if (calc.error) e.pricing = calc.error;
       }
-      if (Object.keys(e).length) { setErrors(e); requestAnimationFrame(() => summaryRef.current?.focus()); return; }
+      if (Object.keys(e).length) {
+        setErrors(e);
+        requestAnimationFrame(() => {
+          const first = Object.keys(e)[0];
+          const field = document.getElementById(first.startsWith('other-') ? `kito-o-${first.slice(6)}` : `kito-${first}`);
+          (field || summaryRef.current)?.focus();
+        });
+        return;
+      }
     }
     saving.current = true; setBusy(true); setErrors({});
     try {
@@ -175,7 +184,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
     {mrPortal && decisionReview}
     {done && <p role="status" className="kito-done">Order saved. <Link href={`${BASE}/${order.id}`} className="kits-link">View order</Link></p>}
     {errList.length > 0 && <div className="kits-errors" role="alert" tabIndex={-1} ref={summaryRef}><strong>{errors.save ? 'Order save needs attention' : 'Fix before saving'}</strong>
-      <ul>{errList.map(([k, m]) => <li key={k}>{m}</li>)}</ul>
+      <ul>{errList.map(([k, m]) => <li key={k} id={`kito-error-${k}`}>{k === 'remarks' ? 'Remarks: ' : k.startsWith('other-') ? `Other recipient ${k.slice(6)}: ` : ''}{m}</li>)}</ul>
       <a href={`${BASE}/${order.id}`} target="_blank" rel="noopener noreferrer" className="kits-link">Compare saved order in a separate tab (keeps this draft)</a></div>}
     <fieldset className="kits-layout kits-form-fields" disabled={!protectedOk || frozen}>
       <div className="kits-main">
@@ -211,7 +220,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
           </>}
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="kito-more"><h2 id="kito-more">Remarks and attachments</h2>
-          <div className="kits-field"><label htmlFor="kito-remarks">Remarks</label><textarea id="kito-remarks" rows={3} maxLength={4000} value={v.remarks} onChange={(e) => set({ remarks: e.target.value })} /></div>
+          <div className="kits-field"><label htmlFor="kito-remarks">Remarks</label><textarea id="kito-remarks" aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'kito-error-remarks' : undefined} rows={3} maxLength={4000} value={v.remarks} onChange={(e) => set({ remarks: e.target.value })} /></div>
           <h3 className="kito-sub">Retained attachments</h3>
           <OrderFileList empty="No attachments saved.">{(v.attachments || []).map((f) => <DownloadOrderFile key={f.id} file={f} allowed={can.read_attachment} download={downloadAttachment} status="Saved attachment, retained" locked
             actions={protectedOk && can.read_attachment && !f.restricted && f.state === 'verified'
@@ -247,8 +256,8 @@ export default function KitsOrderEditor({ order: initialOrder }) {
         <section className="admin-panel kits-panel"><h2>Shipping details</h2>
           <fieldset className="kits-radios"><legend>Ship to</legend>
             {[['doctor', 'Doctor'], ['mr', 'MR'], ['other', 'Other']].map(([s, l]) => <label key={s}><input type="radio" name="kito-ship" checked={v.shipping === s} onChange={() => set({ shipping: s })} />{l}</label>)}</fieldset>
-          {v.shipping === 'other' ? <div className="kits-grid">{[['name', 'Name'], ['phone', 'Phone no.']].map(([k, l]) => <div className="kits-field" key={k}><label htmlFor={`kito-o-${k}`}>{l}</label><input id={`kito-o-${k}`} value={v.other[k]} onChange={(e) => set({ other: { ...v.other, [k]: e.target.value } })} /></div>)}
-            {[['line1', 'Address line 1'], ['line2', 'Address line 2'], ['landmark', 'Landmark'], ['country', 'Country'], ['state', 'State'], ['city', 'City'], ['pincode', 'Pincode']].map(([k, l]) => <div className="kits-field" key={k}><label htmlFor={`kito-o-${k}`}>{l}</label><input id={`kito-o-${k}`} value={v.other.address[k]} onChange={(e) => set({ other: { ...v.other, address: { ...v.other.address, [k]: e.target.value } } })} /></div>)}</div>
+          {(v.shipping === 'other' || Object.keys(errors).some((key) => key.startsWith('other-'))) ? <div className="kits-grid">{[['name', 'Name'], ['phone', 'Phone no.']].map(([k, l]) => <div className="kits-field" key={k}><label htmlFor={`kito-o-${k}`}>{l}</label><input id={`kito-o-${k}`} aria-invalid={Boolean(errors[`other-${k}`])} aria-describedby={errors[`other-${k}`] ? `kito-error-other-${k}` : undefined} value={v.other[k]} onChange={(e) => set({ other: { ...v.other, [k]: e.target.value } })} /></div>)}
+            {[['line1', 'Address line 1'], ['line2', 'Address line 2'], ['landmark', 'Landmark'], ['country', 'Country'], ['state', 'State'], ['city', 'City'], ['pincode', 'Pincode']].map(([k, l]) => <div className="kits-field" key={k}><label htmlFor={`kito-o-${k}`}>{l}</label><input id={`kito-o-${k}`} aria-invalid={Boolean(errors[`other-${k}`])} aria-describedby={errors[`other-${k}`] ? `kito-error-other-${k}` : undefined} value={v.other.address[k]} onChange={(e) => set({ other: { ...v.other, address: { ...v.other.address, [k]: e.target.value } } })} /></div>)}</div>
             : <Facts person={recipient} empty="Address unavailable." />}
         </section>
         <section className="admin-panel kits-panel"><h2>Billing details</h2><p className="kits-hint">Always the billing doctor, independent of shipping.</p><Facts person={billing} empty="Billing doctor unavailable." /></section>

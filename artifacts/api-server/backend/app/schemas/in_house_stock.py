@@ -10,6 +10,7 @@ from app.schemas.quantities import quantity_string, display_quantity
 
 
 class ReserveInput(ActualCost):
+    business_fields = frozenset({"notes", "costProvenance"})
     read_snapshot: ClassVar[bool] = False
     model_config = ConfigDict(extra="forbid")
     allergenId: uuid.UUID
@@ -54,6 +55,7 @@ class ReserveCreate(ReserveInput):
 
 
 class ReserveSnapshot(ReserveInput):
+    master_read = True
     read_snapshot = True
     allergenName: str
     categoryId: uuid.UUID

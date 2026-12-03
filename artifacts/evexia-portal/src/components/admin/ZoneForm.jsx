@@ -16,7 +16,7 @@ export default function ZoneForm({ zone, onSave, onClose, canSave = true }) {
     event.preventDefault();
     if (pending || blocked || !canSave) return;
     const nameError = masterNameError(name, 'zone name');
-    if (nameError) { setError(nameError); return; }
+    if (nameError) { setError(nameError); document.getElementById('zone-name')?.focus(); return; }
     if (!['active', 'inactive'].includes(status)) { setError('Select Active or Inactive.'); return; }
     setPending(true);
     try {

@@ -5,6 +5,7 @@ import ImmDialog from '../immunotherapy/ImmDialog.jsx';
 import { getSession, sessionEpoch, subscribeSession } from '../../auth/adminSession.js';
 import { setNavigationGuard } from '../../auth/navigationGuard.js';
 import './orderApproval.css';
+import { businessTextError } from '../../services/masterValidation.js';
 import OrderReviewStatus from './OrderReviewStatus.jsx';
 import FinancialReview from './FinancialReview.jsx';
 import { useOrderCancellation } from './OrderCancellation.jsx';
@@ -86,6 +87,14 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   </div>;
   async function decide(decision) {
     if (sending.current || blocked || (!permitted && decision !== 'resubmit') || (conflict && !uncertain)) return;
+    if (!submission.current && decision !== 'resubmit') {
+      const problem = businessTextError(decision === 'reject' ? reason : deferred ? approvalReason : '');
+      if (problem) {
+        setError(problem);
+        document.getElementById(decision === 'reject' ? 'order-rejection-reason' : 'order-approval-reason')?.focus();
+        return;
+      }
+    }
     if (!owner || getSession().user?.id !== owner) {
       setError('The signed-in account changed. This account cannot send or recover the original operation.'); return;
     }
@@ -162,8 +171,9 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
         : eligibility.approvalUnavailable}</p>}
       {dirty && <p role="status">{compact ? 'Save changes before approval. Rejection applies only to the saved order; your edits stay here.' : 'Save changes first, then approve the resulting saved version. Rejection can target the saved submission while keeping your unsaved draft here.'}</p>}
       {deferred && eligible && pricingReady && <label className="order-approval__reason">{compact ? 'Approval reason (optional)' : 'Approval reason (optional, up to 2,000 characters)'}
-        <textarea value={approvalReason} maxLength={2000} disabled={busy || uncertain || blocked}
+        <textarea id="order-approval-reason" aria-invalid={Boolean(businessTextError(approvalReason))} aria-describedby={businessTextError(approvalReason) ? 'order-approval-text-error' : undefined} value={approvalReason} maxLength={2000} disabled={busy || uncertain || blocked}
           onChange={(event) => setApprovalReason(event.target.value)} />
+        {businessTextError(approvalReason) && <span id="order-approval-text-error" role="alert">{businessTextError(approvalReason)}</span>}
       </label>}
     </>}
     {permitted && batchesRequired && eligible ? <BatchAllocationReview key={`${order.id}:${order.version}:${accountKey}`}
@@ -187,7 +197,8 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
       {error && <p role="alert">{error}</p>}
       {conflict && <p role="status">{conflict}</p>}
       <label>Rejection reason (required, up to 2,000 characters)
-        <textarea value={reason} maxLength={2000} required disabled={busy || uncertain} onChange={(event) => setReason(event.target.value)} />
+        <textarea id="order-rejection-reason" aria-invalid={Boolean(businessTextError(reason))} aria-describedby={businessTextError(reason) ? 'order-rejection-text-error' : undefined} value={reason} maxLength={2000} required disabled={busy || uncertain} onChange={(event) => setReason(event.target.value)} />
+        {businessTextError(reason) && <span id="order-rejection-text-error" role="alert">{businessTextError(reason)}</span>}
       </label>
       {dirty && <label><input type="checkbox" checked={ignoreDraft} disabled={busy || uncertain} onChange={(event) => setIgnoreDraft(event.target.checked)} />
         Reject the saved version only. Keep my unsaved edits in this editor; do not save or discard them.

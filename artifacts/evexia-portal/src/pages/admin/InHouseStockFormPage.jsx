@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { businessTextErrors } from '../../services/masterValidation.js';
 import { useLocation } from 'wouter';
 import { ArrowLeft } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
@@ -61,7 +62,7 @@ function InHouseStockForm() {
   const set = (k, v) => { reset(); setDraft((d) => ({ ...d, [k]: v })); setErrors((e) => ({ ...e, [k]: undefined })); };
 
   function validate() {
-    const e = {};
+    const e = businessTextErrors(draft, ['notes', 'costProvenance']);
     const c = draft.concentration.trim();
     if (!draft.allergen) e.allergen = 'Select an active allergen.';
     if (!ALLERGEN_CONCENTRATIONS.includes(c)) e.concentration = 'Select a concentration.';
@@ -91,7 +92,7 @@ function InHouseStockForm() {
     ev.preventDefault();
     if (lock.current || locked) return;
     const e = validate(); setErrors(e); setMessage('');
-    if (Object.keys(e).length) { document.querySelector('[aria-invalid="true"]')?.focus(); return; }
+    if (Object.keys(e).length) { requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus()); return; }
     lock.current = true; setBusy('preview');
     try {
       const b = body(); const r = await previewInHouseStock(b);

@@ -1,6 +1,7 @@
 import { staffRequest } from '../auth/adminSession.js';
 import { presentExportTable } from './exportDatePresentation.js';
 import { dialCountry, normalizePhone } from './phoneCountries.js';
+import { businessTextErrors } from './masterValidation.js';
 
 // Retained only as a legacy identifier. This module never reads or mutates it.
 export const STAFF_KEY = 'evexia.admin.staff.v1';
@@ -25,7 +26,7 @@ export function loadStaffAccess({ query = '', status = '', login = '', cursor = 
 
 export function validateStaff(values, _records = [], _exceptId = null, designations = [], roles = []) {
   const fields = Object.fromEntries(INPUTS.map((key) => [key, typeof values[key] === 'string' ? values[key].trim() : '']));
-  const errors = {};
+  const errors = businessTextErrors(values, ['name']);
   for (const key of INPUTS) {
     if (key === 'custom_role_id') continue;
     if (key === 'employeeCode') {

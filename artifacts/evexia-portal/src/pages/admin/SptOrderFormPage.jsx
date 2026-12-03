@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { businessTextError } from '../../services/masterValidation.js';
 import { Link } from 'wouter';
 import { ArrowLeft, Trash2, UserPlus } from 'lucide-react';
 import AdminLayout, { useOrderBase, useOrderPortal, useOrderActions } from '../../components/orders/OrderPortalContext.jsx';
@@ -101,6 +102,7 @@ function OrderForm({ order, mode }) {
     if (sending.current || submission.current) return;
     const errs = {};
     if (!reg.name.trim() || reg.name.trim().length > 100) errs.name = 'Enter a name of 1–100 characters.';
+    else if (businessTextError(reg.name)) errs.name = businessTextError(reg.name);
     if (!GENDERS.includes(reg.gender)) errs.gender = 'Choose a gender.';
     if (!/^\d{1,3}$/.test(reg.age) || Number(reg.age) > 120) errs.age = 'Enter a whole age from 0 to 120.';
     if (Object.keys(errs).length) {
@@ -120,7 +122,7 @@ function OrderForm({ order, mode }) {
     const errs = validateOrder(values, status);
     if (Object.keys(errs).length) {
       setErrors(errs);
-      setTimeout(() => summaryRef.current?.focus(), 0);
+      setTimeout(() => (errs.remarks ? document.getElementById('spt-remarks') : summaryRef.current)?.focus(), 0);
       return;
     }
     submission.current = { kind: 'order', path: record?.id ? `/${record.id}/edit` : '',
@@ -129,7 +131,7 @@ function OrderForm({ order, mode }) {
   }
 
   const errorList = Object.entries(errors).filter(([, m]) => m);
-  const labelFor = (key) => key === 'form' ? 'Submission' : key === 'doctorId' ? 'Doctor' : key === 'mrId' ? 'MR' : key === 'patients' ? 'Patients'
+  const labelFor = (key) => key === 'form' ? 'Submission' : key === 'remarks' ? 'Remarks' : key === 'doctorId' ? 'Doctor' : key === 'mrId' ? 'MR' : key === 'patients' ? 'Patients'
     : mr ? `Amount for ${patients.find((p) => key === `amount-${p.id}`)?.name || 'selected patient'}` : `Amount for ${key.replace('amount-', '')}`;
   const focusField = (key) => document.getElementById(key === 'doctorId' ? 'spt-doctor' : key === 'mrId' ? 'spt-mr' : key === 'patients' ? 'spt-patient' : `spt-${key}`)?.focus();
 
@@ -238,7 +240,7 @@ function OrderForm({ order, mode }) {
       <section className="spt-card" aria-labelledby="spt-h-remarks">
         <h2 id="spt-h-remarks">Remarks</h2>
         <div className="spt-field"><label htmlFor="spt-remarks" className="sr-only">Remarks</label>
-          <textarea id="spt-remarks" maxLength={4000} value={remarks} onChange={(e) => setRemarks(e.target.value)} disabled={readOnly} placeholder={readOnly ? 'No remarks' : 'Optional order remarks'} data-testid="input-spt-remarks" /></div>
+          <textarea id="spt-remarks" aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'spt-remarks-error' : undefined} maxLength={4000} value={remarks} onChange={(e) => setRemarks(e.target.value)} disabled={readOnly} placeholder={readOnly ? 'No remarks' : 'Optional order remarks'} data-testid="input-spt-remarks" />{errors.remarks && <p id="spt-remarks-error" role="alert" className="spt-error">{errors.remarks}</p>}</div>
       </section>
       </fieldset>
         <div className="spt-actions">

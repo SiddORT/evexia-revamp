@@ -3,6 +3,7 @@ import { downloadServerBlob } from './downloads.js';
 import { privateUploadMessage } from '../auth/privateFileErrors.js';
 import { orderRequest } from './orderFreshness.js';
 import { validGSTDate, validGSTRate } from './serverGSTSettings.js';
+import { businessTextError, businessTextErrors } from './masterValidation.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function failure(error, stage, mrPresentation) {
@@ -109,6 +110,18 @@ export function validateAttachments(files, existing = []) {
   return '';
 }
 export const fileSize = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+// Explicitly authored fields only. Saved people and typed references are not revalidated.
+export function kitsBusinessErrors(v) {
+  const errors = businessTextErrors(v, ['remarks']);
+  const other = v.other || {};
+  const nameError = businessTextError(other.name);
+  if (nameError) errors['other-name'] = nameError;
+  for (const key of ['line1', 'line2', 'landmark', 'country', 'state', 'city']) {
+    const error = businessTextError(other.address?.[key]);
+    if (error) errors[`other-${key}`] = error;
+  }
+  return errors;
+}
 export const addressText = (a) => a ? [a.line1, a.line2, a.landmark, a.city, a.state, a.pincode, a.country].filter(Boolean).join(', ') : '';
 export function productSummary(v) {
   const parts = [], kit = v.kit || {};

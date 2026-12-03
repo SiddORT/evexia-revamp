@@ -2,6 +2,7 @@
 from typing import Annotated
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from app.schemas.master_validation import BusinessWriteFields, business_text
 
 SAFE_TEXT = r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$"
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240, pattern=SAFE_TEXT)]
@@ -15,7 +16,8 @@ class StellergoItem(BaseModel):
     photo_id: UUID
 
 
-class StellergoSave(BaseModel):
+class StellergoSave(BusinessWriteFields):
+    business_fields = frozenset({"name", "heading"})
     model_config = ConfigDict(extra="forbid")
     request_id: UUID
     id: UUID
@@ -32,6 +34,8 @@ class StellergoSave(BaseModel):
         if len({item.id for item in self.items}) != len(self.items):
             raise ValueError("Each item must have a distinct row identity.")
         for index, item in enumerate(self.items, 1):
+            for text in item.texts.values():
+                business_text(text)
             if set(item.texts) != set(self.language_ids):
                 raise ValueError(f"Row {index}: enter a translation for each selected language, and no other language.")
         return self

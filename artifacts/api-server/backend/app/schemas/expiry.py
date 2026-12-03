@@ -3,11 +3,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 from decimal import Decimal
 from app.schemas.rates import rate
+from app.schemas.master_validation import BusinessWriteFields
 
 RATE = r"^(?:0|[1-9]\d{0,8})(?:\.\d{1,6})?$"
 
 
-class ActualCost(BaseModel):
+class ActualCost(BusinessWriteFields):
+    business_fields = frozenset({"costProvenance"})
     actualUnitCost: str | None = Field(default=None, pattern=RATE, max_length=16)
     costProvenance: str | None = Field(default=None, min_length=3, max_length=1000)
 
@@ -25,13 +27,14 @@ class ActualCost(BaseModel):
         return self
 
 
-class BatchIdentity(BaseModel):
+class BatchIdentity(BusinessWriteFields):
     model_config = ConfigDict(extra="forbid")
     sourceKind: Literal["lot", "reserve"]
     batchId: uuid.UUID
 
 
 class CostInput(BatchIdentity):
+    business_fields = frozenset({"provenance"})
     unitCost: str = Field(pattern=RATE, max_length=16)
     provenance: str = Field(min_length=3, max_length=1000)
     idempotencyKey: uuid.UUID
@@ -43,6 +46,7 @@ class CostInput(BatchIdentity):
 
 
 class DisposalInput(BatchIdentity):
+    business_fields = frozenset({"reason"})
     locationId: uuid.UUID | None
     quantity: str = Field(pattern=r"^(?:0|[1-9][0-9]{0,6})(?:\.[0-9]{1,6})?$", max_length=14)
     reason: str = Field(min_length=3, max_length=1000)

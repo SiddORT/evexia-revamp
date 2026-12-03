@@ -13,6 +13,7 @@ from app.schemas.master_validation import MasterWriteFields
 
 
 class PatientEnrollmentFields(MasterWriteFields):
+    business_fields = frozenset({"addressLine1", "addressLine2", "landmark", "city", "state", "country"})
     master_names = {"name": ("patient name", True)}
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=200)
@@ -170,7 +171,8 @@ class PatientImportResult(ImportOutcome):
     imported: int
 
 
-class PatientAssignmentInput(BaseModel):
+class PatientAssignmentInput(MasterWriteFields):
+    business_fields = frozenset({"reason"})
     model_config = ConfigDict(extra="forbid")
     doctorId: uuid.UUID | None
     expected_version: int = Field(ge=1, strict=True)

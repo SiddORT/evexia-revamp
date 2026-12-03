@@ -18,6 +18,7 @@ def exact_quantity(value):
 
 
 class ProductCategoryFields(MasterWriteFields):
+    business_fields = frozenset({"description"})
     master_names = {"name": ("product category name", False)}
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=200)

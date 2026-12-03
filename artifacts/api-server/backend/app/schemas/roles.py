@@ -5,12 +5,14 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.core.master_catalogue import ASSIGNABLE_ACTIONS
+from app.schemas.master_validation import BusinessWriteFields
 
 # Retain the schema alias consumed by the existing generated clients.
 ZoneAction = Literal[tuple(sorted(ASSIGNABLE_ACTIONS))]
 
 
-class RoleFields(BaseModel):
+class RoleFields(BusinessWriteFields):
+    business_fields = frozenset({"name", "description"})
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=100)
     description: str = Field(default="", max_length=1000)
@@ -44,6 +46,7 @@ class RolePermissions(RoleVersion):
 
 
 class RoleResponse(RoleFields):
+    master_read = True
     id: uuid.UUID
     version: int
     created_at: datetime

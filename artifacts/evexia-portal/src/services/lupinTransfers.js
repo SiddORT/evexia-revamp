@@ -1,4 +1,5 @@
 import { request, orderInput } from './serverLupin.js';
+import { businessTextErrors, requireBusinessText } from './masterValidation.js';
 import { safeJson, parseDate, readContext } from './orderTransfers.js';
 import { readOrderCsv, writeOrderCsv, decodeTransferCell, TRANSFER_MAX_BYTES } from './orderTransferCsv.js';
 import { readOrderWorkbook, writeOrderWorkbook } from './orderTransferWorkbook.js';
@@ -78,6 +79,7 @@ export function createLupinTransferAdapter(filters, onSaved) {
             if (date !== previous.date) throw new Error('Saved order date is immutable.');
           } else if (number || details.version) throw new Error('Leave new order number and version empty.');
           const values = orderInput({ ...details, attachments: previous?.attachments || [] });
+          requireBusinessText(businessTextErrors(values, ['remarks']));
           values.orderDate = date;
           entries.push({ id: previous?.id || null, number: number || '', expected_version: previous?.version || null, values });
         } catch (e) { failures.push({ line, action: 'reject', errors: [e.message], changed: [], patients: [] }); }

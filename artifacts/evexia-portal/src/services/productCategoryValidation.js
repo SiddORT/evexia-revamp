@@ -1,11 +1,11 @@
 import { catalogueRate } from './rates.js';
-import { masterNameError, normalizeMasterName } from './masterValidation.js';
+import { businessTextErrors, masterNameError, normalizeMasterName } from './masterValidation.js';
 export const normalizeCategoryName = normalizeMasterName;
 export function validCategoryPrice(value) {
   try { catalogueRate(value); return true; } catch { return false; }
 }
 export function validateProductCategory(values) {
-  const errors = {};
+  const errors = businessTextErrors(values, ['description']);
   const name = normalizeCategoryName(values.name);
   const nameError = masterNameError(name, 'product category name');
   if (nameError) errors.name = nameError;

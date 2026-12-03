@@ -1,4 +1,5 @@
 import { communicationRequest } from '../auth/adminSession.js';
+import { businessTextError } from './masterValidation.js';
 
 export const CHANNELS = ['email', 'sms', 'waba'];
 const FIELDS = {
@@ -14,7 +15,7 @@ export function configurationFields(channel, type) {
   return [...FIELDS[type === 'smtp' ? 'smtp' : channel]];
 }
 
-export function validateConfiguration(channel, input) {
+export function validateConfiguration(channel, input, { read = false } = {}) {
   const fields = configurationFields(channel, input?.type);
   if (Object.keys(input).some((key) => ![...fields, 'type', 'secret'].includes(key))) throw new Error('Unsupported configuration field.');
   const result = { type: input.type };
@@ -27,6 +28,9 @@ export function validateConfiguration(channel, input) {
       throw new Error('Complete required fields using valid, bounded text.');
     }
     result[field] = value;
+    if (!read && ['name', 'provider', 'fromName'].includes(field) && businessTextError(value)) {
+      throw Object.assign(new Error(businessTextError(value)), { fields: { [field]: businessTextError(value) } });
+    }
   }
   if (result.endpoint) {
     let url;
@@ -54,7 +58,7 @@ export function snapshotFromResponse(data) {
       const configurations = state.configurations.map((record) => {
         if (!/^[0-9a-f-]{36}$/i.test(record.id) || !Number.isInteger(record.version) || record.version < 1 ||
           record.credentialPresent !== true || Object.keys(record).some((k) => !['id', 'type', 'version', 'values', 'credentialPresent'].includes(k))) throw new Error();
-        const values = validateConfiguration(channel, { ...record.values, type: record.type });
+        const values = validateConfiguration(channel, { ...record.values, type: record.type }, { read: true });
         if ('secret' in values) throw new Error();
         return { ...values, id: record.id, version: record.version, credentialPresent: true };
       });

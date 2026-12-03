@@ -116,7 +116,11 @@ function Editor({ snapshot, receipt, initialPoId, onSaved, onCancel, onRefresh, 
     if (saveBlocked || busyRef.current || uncertain || otherPending || sourceLoading || batchDefaults.blocked || documentPreferenceError) return;
     const errors = validateDraftPR(values, po, receipt);
     setErrors(errors);
-    if (Object.keys(errors).length) { document.getElementById('pr-form-errors')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    if (Object.keys(errors).length) {
+      if (errors.receivedBy && values.receiverMode === 'other') document.getElementById('pr-other')?.focus();
+      else document.getElementById('pr-form-errors')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
     busyRef.current = true; setBusy(true); onSaveStateChange(true);
     try {
       const input = { ...payload(), documentContext: captureDocumentContext('pr') };

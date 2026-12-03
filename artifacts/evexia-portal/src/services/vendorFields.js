@@ -1,5 +1,5 @@
 import { vendorCountry, normalizeVendorPhone } from './vendorPhone.js';
-import { masterNameError, normalizeMasterName, textLength } from './masterValidation.js';
+import { businessTextErrors, masterNameError, normalizeMasterName, textLength } from './masterValidation.js';
 // Pure field metadata for the shared-server Vendor Master (no browser storage).
 export const VENDOR_COLUMNS = [
   ['vendorName', 'Vendor Name'], ['gstNo', 'GST No.'], ['registeredAddress', 'Registered Address'],
@@ -10,7 +10,7 @@ export const EMPTY_VENDOR = { vendorName: '', gstNo: '', registeredAddress: '', 
 export const VENDOR_LENGTHS = { vendorName: 200, gstNo: 15, registeredAddress: 2000, contactPersonName: 200, emailId: 320, phoneNo: 30 };
 
 export function vendorDraftErrors(values) {
-  const errors = {};
+  const errors = businessTextErrors(values, ['registeredAddress']);
   const trimmed = Object.fromEntries(VENDOR_COLUMNS.map(([key]) => [key, String(values[key] ?? '').trim()]));
   trimmed.vendorName = normalizeMasterName(values.vendorName);
   trimmed.contactPersonName = normalizeMasterName(values.contactPersonName);

@@ -1,5 +1,6 @@
 import { getSession, purchaseReceivedRequest as request } from '../auth/adminSession.js';
 import { validDate } from './serverPurchaseOrders.js';
+import { businessTextError } from './masterValidation.js';
 export { getPOBalances } from './purchaseReceived.js';
 export { exportPRCSV } from './purchaseReceived.js';
 
@@ -75,6 +76,7 @@ export function validateDraftPR(values, po, receipt) {
   else if (po && values.receivedDate < po.poDate) errors.receivedDate = 'Received date cannot be before PO date.';
   if (values.receiverMode === 'staff' && !values.staff) errors.receivedBy = 'Select active staff or Others.';
   if (values.receiverMode === 'other' && (!values.otherName.trim() || values.otherName.trim().length > 120)) errors.receivedBy = 'Enter the person’s name (up to 120 characters).';
+  else if (values.receiverMode === 'other' && businessTextError(values.otherName)) errors.receivedBy = businessTextError(values.otherName);
   let positive = 0;
   values.rows.forEach((r, i) => {
     const received = milli(r.receivedQty), accepted = milli(r.acceptedQty);

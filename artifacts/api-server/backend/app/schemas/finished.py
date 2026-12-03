@@ -1,6 +1,7 @@
 import uuid
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
+from app.schemas.master_validation import BusinessWriteFields
 
 
 class FinishedSelection(BaseModel):
@@ -10,7 +11,8 @@ class FinishedSelection(BaseModel):
     recipeToken: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
-class FinishedAction(BaseModel):
+class FinishedAction(BusinessWriteFields):
+    business_fields = frozenset({"reason"})
     model_config = ConfigDict(extra="forbid")
     sourceKind: Literal["finished"] = "finished"
     batchId: uuid.UUID

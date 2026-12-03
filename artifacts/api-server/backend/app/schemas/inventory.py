@@ -4,6 +4,7 @@ from datetime import date, datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 from app.schemas.quantities import display_quantity
+from app.schemas.master_validation import BusinessWriteFields
 
 
 class MoveLine(BaseModel):
@@ -26,7 +27,8 @@ class MoveLine(BaseModel):
         return self
 
 
-class MoveInput(BaseModel):
+class MoveInput(BusinessWriteFields):
+    business_fields = frozenset({"otherName"})
     model_config = ConfigDict(extra="forbid")
     sourceId: uuid.UUID | None
     destinationId: uuid.UUID

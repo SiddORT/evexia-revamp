@@ -5,6 +5,7 @@ import Dialog from './Dialog.jsx';
 import { inviteAccount } from '../../services/emailDelivery.js';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
 import { inlineRowAction } from './RowActions.jsx';
+import { businessTextError } from '../../services/masterValidation.js';
 
 export default function InviteAccountButton({ kind, record, disabled = false, className = 'admin-icon-button', renderAction }) {
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
@@ -28,6 +29,7 @@ export default function InviteAccountButton({ kind, record, disabled = false, cl
   async function send(releasing = false) {
     if (gate.current || reason || result || error) return;
     if (review && (!releasing || !confirmed || releaseReason.trim().length < 10)) return;
+    if (releasing && businessTextError(releaseReason)) { document.getElementById('invite-release-reason')?.focus(); return; }
     const guard = reportingIdentityGuard();
     const requestedBinding = savedBinding;
     gate.current = true; setBusy(true);
@@ -80,8 +82,9 @@ export default function InviteAccountButton({ kind, record, disabled = false, cl
           assignments and activity are retained. A separate Doctor-only account will be created;
           no Staff identity or permissions will be reused. Email failure will not undo a committed release.</p>
         <label>Reason for releasing this email
-          <textarea value={releaseReason} disabled={busy} minLength={10} maxLength={500}
+          <textarea id="invite-release-reason" aria-invalid={Boolean(businessTextError(releaseReason))} aria-describedby={businessTextError(releaseReason) ? 'invite-release-reason-error' : undefined} value={releaseReason} disabled={busy} minLength={10} maxLength={500}
             onChange={(event) => setReleaseReason(event.target.value)} /></label>
+        {businessTextError(releaseReason) && <p id="invite-release-reason-error" role="alert">{businessTextError(releaseReason)}</p>}
         <label><input type="checkbox" checked={confirmed} disabled={busy}
           onChange={(event) => setConfirmed(event.target.checked)} />
           I confirm this exact deleted Staff email may be released for this saved Doctor and an invitation sent.</label>

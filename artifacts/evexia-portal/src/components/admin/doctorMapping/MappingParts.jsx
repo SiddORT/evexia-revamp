@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { businessTextError } from '../../../services/masterValidation.js';
 import MRReferenceSelect from '../MRReferenceSelect.jsx';
 import Dialog from '../Dialog.jsx';
 import DoctorMRSelect from '../DoctorMRSelect.jsx';
@@ -8,6 +9,7 @@ import { doctorAssignmentHistory, doctorMappingReferences } from '../../../servi
 export const REASON_MIN = 10;
 export const REASON_MAX = 1000;
 export const reasonError = (value) => {
+  if (businessTextError(value)) return businessTextError(value);
   const length = String(value || '').trim().length;
   return length < REASON_MIN ? `Enter a reason of at least ${REASON_MIN} characters.` : length > REASON_MAX ? `Keep the reason within ${REASON_MAX} characters.` : '';
 };

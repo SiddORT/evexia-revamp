@@ -4,6 +4,7 @@ import PatientDoctorSelect from '../PatientDoctorSelect.jsx';
 import { formatAdminTimestamp } from '../adminPreferences.js';
 import { patientAssignmentHistory } from '../../../services/serverPatients.js';
 import { REASON_MAX, person } from '../doctorMapping/MappingParts.jsx';
+import { businessTextError } from '../../../services/masterValidation.js';
 
 export const doctorText = (row) => row?.doctorId ? `${row.doctorName || 'Unnamed Doctor'}${row.doctorNumber ? ` (${row.doctorNumber})` : ''}` : 'Unmapped';
 export const mrText = (row) => row?.mrId || row?.mrName ? `${row.mrName || 'Unnamed MR'}${row.mrUserId ? ` (${row.mrUserId})` : ''}` : 'No MR';
@@ -30,7 +31,7 @@ export function AssignmentDialog({ mode, listed, current, loadError, onRetryLoad
   const sameDoctor = mode !== 'unmap' && current && draft.doctorId && draft.doctorId === current.doctorId;
   const modeMismatch = current && ((mode === 'map' && current.doctorId) || (mode !== 'map' && !current.doctorId));
   const reasonLength = draft.reason.trim().length;
-  const reasonError = reasonLength > REASON_MAX ? `Keep the reason within ${REASON_MAX} characters.` : '';
+  const reasonError = businessTextError(draft.reason) || (reasonLength > REASON_MAX ? `Keep the reason within ${REASON_MAX} characters.` : '');
   const targetError = mode === 'unmap' ? '' : !draft.doctorId ? 'Choose the Doctor.' : sameDoctor ? 'This Patient is already mapped to this Doctor.'
     : !choice ? 'Current details for this Doctor are still loading or unavailable. Search and choose the Doctor again.'
       : !choice.usable ? 'This Doctor is not available for new assignments.' : !choice.mrId ? 'This Doctor has no current MR. Choose another Doctor.' : '';
@@ -80,7 +81,7 @@ export function AssignmentDialog({ mode, listed, current, loadError, onRetryLoad
               <label className="doctor-mapping__label" htmlFor="patient-mapping-reason">Reason (optional)</label>
               <textarea id="patient-mapping-reason" className="doctor-mapping__textarea" rows={3} maxLength={REASON_MAX} value={draft.reason} aria-describedby="patient-mapping-reason-hint"
                 aria-invalid={Boolean(reasonError)} onChange={(event) => onDraft({ ...draft, reason: event.target.value })} data-testid="input-patient-mapping-reason" />
-              <p id="patient-mapping-reason-hint" className="doctor-mapping__hint">Recorded permanently in assignment history. {reasonLength}/{REASON_MAX}</p>
+              <p id="patient-mapping-reason-hint" className="doctor-mapping__hint">{reasonError || 'Recorded permanently in assignment history.'} {reasonLength}/{REASON_MAX}</p>
             </div>
             {mode === 'unmap' && <label className="doctor-mapping__confirm"><input type="checkbox" checked={Boolean(draft.confirmUnmap)} onChange={(event) => onDraft({ ...draft, confirmUnmap: event.target.checked })} data-testid="checkbox-confirm-unmap" />
               I understand this Patient will have no Doctor until mapped again.</label>}

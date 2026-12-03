@@ -8,7 +8,7 @@ import { GeographyControl, GeographyLabel, PostalSelection, useAddressCatalogue 
 import { dialCountry, normalizePhone } from '../../services/phoneCountries.js';
 import { businessToday, patientAge } from '../../services/serverPatients.js';
 import { lookupPatientPIN } from '../../services/serverPatients.js';
-import { masterNameError, masterLengthErrors, normalizeMasterName, presentMasterFailure } from '../../services/masterValidation.js';
+import { ADDRESS_TEXT_FIELDS, businessTextErrors, masterNameError, masterLengthErrors, normalizeMasterName, presentMasterFailure } from '../../services/masterValidation.js';
 import '../../mr.css';
 import '../../patient.css';
 import '../../doctor-mr-mapping.css';
@@ -59,6 +59,7 @@ function validate(values, doctorOptional = false) {
     phone: 20, email: 320, instructionsLanguage: 200, addressLine1: 300,
     addressLine2: 300, landmark: 200, pincode: 12, city: 100, state: 100, country: 100,
   });
+  Object.assign(errors, businessTextErrors(values, ADDRESS_TEXT_FIELDS));
   const nameError = masterNameError(values.name, 'patient name', { personal: true });
   if (nameError) errors.name = nameError;
   FIELDS.forEach((key) => {

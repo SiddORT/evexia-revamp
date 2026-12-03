@@ -116,7 +116,11 @@ export default function InvoiceDetailsSettings({ onGuardChange }) {
     if (state.current.busy || pending.current || !saved || !dirty || phase === 'uncertain' || phase === 'stale') return;
     const invalid = validateDetails(draft);
     setFields(invalid); setError(''); setNotice('');
-    if (Object.keys(invalid).length) { setError('Check the highlighted fields. Nothing was sent.'); return; }
+    if (Object.keys(invalid).length) {
+      setError('Check the highlighted fields. Nothing was sent.');
+      document.getElementById(`invd-${INVOICE_FIELDS.find((key) => invalid[key])}`)?.focus();
+      return;
+    }
     const body = Object.freeze({
       expected_version: saved.version, request_id: crypto.randomUUID(),
       details: Object.freeze({ ...draft }), qr_action: qr.action,

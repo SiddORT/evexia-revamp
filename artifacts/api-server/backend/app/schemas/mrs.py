@@ -40,6 +40,7 @@ class MREmailAvailability(BaseModel):
 
 
 class MRFields(MasterWriteFields):
+    business_fields = frozenset({"addressLine1", "addressLine2", "landmark", "city", "state", "country"})
     master_names = {"name": ("MR name", True)}
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=200)

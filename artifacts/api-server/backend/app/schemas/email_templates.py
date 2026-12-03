@@ -2,9 +2,11 @@ import re
 from typing import Literal
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, EmailStr, field_validator, model_validator
+from app.schemas.master_validation import BusinessWriteFields
 
 
-class EmailTemplateInput(BaseModel):
+class EmailTemplateInput(BusinessWriteFields):
+    business_fields = frozenset({"name", "description"})
     model_config = ConfigDict(extra="forbid", strict=True)
     name: str = Field(min_length=1, max_length=100)
     description: str = Field(default="", max_length=500)
@@ -58,6 +60,7 @@ class EmailTemplateEdit(EmailTemplateInput, EmailTemplateVersion):
 
 
 class EmailTemplateRecord(EmailTemplateInput):
+    master_read = True
     id: UUID
     version: int
     protected: bool

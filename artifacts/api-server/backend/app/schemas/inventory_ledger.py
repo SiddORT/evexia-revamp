@@ -3,9 +3,11 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from app.schemas.master_validation import BusinessWriteFields
 
 
-class AdjustmentInput(BaseModel):
+class AdjustmentInput(BusinessWriteFields):
+    business_fields = frozenset({"reason"})
     model_config = ConfigDict(extra="forbid")
     productId: uuid.UUID
     direction: Literal["add", "reduce"]
@@ -62,6 +64,7 @@ class AdjustmentChoices(BaseModel):
 
 
 class AdjustmentSnapshot(AdjustmentInput):
+    master_read = True
     productName: str
     concentration: str
     productVersion: int

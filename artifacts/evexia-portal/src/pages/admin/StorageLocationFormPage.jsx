@@ -5,7 +5,7 @@ import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import StorageLocationAddress from '../../components/admin/StorageLocationAddress.jsx';
 import { locationGeographyLabel, validateLocationGeography } from '../../services/locationGeography.js';
 import { createLocation, editLocation, getLocation, listLocations } from '../../services/serverLocations.js';
-import { masterNameError, normalizeMasterName } from '../../services/masterValidation.js';
+import { businessTextErrors, masterNameError, normalizeMasterName } from '../../services/masterValidation.js';
 import '../../mr.css';
 import '../../category.css';
 import '../../storageLocation.css';
@@ -15,6 +15,7 @@ const emptyValues = { name: '', address: '', status: '', pincode: '', countryCod
 
 function validate(values) {
   const errors = validateLocationGeography(values);
+  Object.assign(errors, businessTextErrors(values, ['address', 'state', 'city']));
   const nameError = masterNameError(values.name, 'storage location name');
   if (nameError) errors.name = nameError;
   if (!values.address.trim()) errors.address = 'Address is required.';
@@ -49,7 +50,10 @@ function StorageLocationForm({ record, onSave, onCancel, onRefresh }) {
     if (choiceRequired) nextErrors.pincode = 'Choose a PIN location or explicitly select manual address entry.';
     setErrors(nextErrors);
     setServerError('');
-    if (Object.keys(nextErrors).length) return;
+    if (Object.keys(nextErrors).length) {
+      requestAnimationFrame(() => document.getElementById(`storage-${Object.keys(nextErrors)[0]}`)?.focus());
+      return;
+    }
     busy.current = true;
     setPending(true);
     try {

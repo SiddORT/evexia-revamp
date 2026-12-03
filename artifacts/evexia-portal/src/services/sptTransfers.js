@@ -1,4 +1,5 @@
 import { request, orderInput } from './serverSpt.js';
+import { businessTextErrors, requireBusinessText } from './masterValidation.js';
 import { safeJson, parseDate, readContext } from './orderTransfers.js';
 import { readOrderCsv, writeOrderCsv, decodeTransferCell, TRANSFER_MAX_BYTES } from './orderTransferCsv.js';
 import { readOrderWorkbook, writeOrderWorkbook } from './orderTransferWorkbook.js';
@@ -73,6 +74,7 @@ export function createSptTransferAdapter(filters, onSaved) {
           safeJson(snapshots, 'Historical snapshots'); // Never authoritative; no import-driven identity merging.
           if (!details || Array.isArray(details) || typeof details !== 'object') throw new Error('Details must be a JSON object.');
           const { sourceId, version, ...values } = details;
+          requireBusinessText(businessTextErrors(values, ['remarks']));
           if (!UUID.test(sourceId)) throw new Error('Provide a stable UUID sourceId; keep it unchanged on retries.');
           if (id && !UUID.test(id)) throw new Error('Existing order ID must be a real UUID.');
           if (!id && (number || version != null)) throw new Error('Leave new order number and version blank.');

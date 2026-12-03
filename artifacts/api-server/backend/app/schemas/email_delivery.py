@@ -2,12 +2,14 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
+from app.schemas.master_validation import BusinessWriteFields
 
 Purpose = Literal["password_recovery", "account_invitation", "template_test", "allergy_schedule"]
 MailStatus = Literal["pending", "sending", "smtp_accepted", "failed", "unknown"]
 
 
-class DeletedStaffReleaseConfirmation(BaseModel):
+class DeletedStaffReleaseConfirmation(BusinessWriteFields):
+    business_fields = frozenset({"reason"})
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     token: str = Field(min_length=1, max_length=30000)
     reason: str = Field(min_length=10, max_length=500)

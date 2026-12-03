@@ -11,6 +11,7 @@ import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth
 import { continueNavigation, setNavigationGuard } from '../../auth/navigationGuard.js';
 import { request, blankOrder, totalMinor, money, amountMoney, validateAttachments, fileSize, orderInput, uploadAttachment, downloadAttachment, attachmentBlob, removeUpload } from '../../services/serverLupin.js';
 import '../../lupinOrders.css';
+import { businessTextErrors } from '../../services/masterValidation.js';
 import '../../orderEntry.css';
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
 import EffectiveDoctorDays from '../../components/orders/EffectiveDoctorDays.jsx';
@@ -178,7 +179,7 @@ function Form({ order: initialOrder, draft }) {
   async function save(event, asDraft = false) {
     event?.preventDefault();
     if (saving.current || reviewBusy || ownerChanged || !eligible || (!asDraft && (!policy || persistent.locked))) return;
-    const errs = {};
+    const errs = submission.current ? {} : businessTextErrors(v, ['remarks']);
     if (!submission.current && !asDraft) {
       if (!v.doctorId) errs.doctorId = 'Choose a real eligible Doctor.';
       if (!v.mrId) errs.mrId = 'Choose the Doctor’s assigned MR.';
@@ -301,7 +302,7 @@ function Form({ order: initialOrder, draft }) {
           </div>
           {v.attachments.length > 0 ? <ul className="lupin-files" aria-label="Selected files">{v.attachments.map((f, i) => <li key={`${f.name}-${i}`}><span><Paperclip size={13} aria-hidden="true" /> {f.name} ({fileSize(f.size)})</span>{f.id ? <span>Retained</span> : <button type="button" className="lupin-link" onClick={() => removeFile(f)} aria-label={`Remove ${f.name}`}>Remove</button>}</li>)}</ul> : <p className="lupin-hint">No files selected.</p>}
         </div>
-          <label className="lupin-field">Remarks<textarea id="lupin-remarks" maxLength={4000} value={v.remarks} onChange={(e) => set({ remarks: e.target.value })} data-testid="input-lupin-remarks" /></label>
+          <label className="lupin-field">Remarks<textarea id="lupin-remarks" aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'lupin-remarks-error' : undefined} maxLength={4000} value={v.remarks} onChange={(e) => set({ remarks: e.target.value })} data-testid="input-lupin-remarks" /><Err id="lupin-remarks-error" text={errors.remarks} /></label>
         </div>
       </section>
     </fieldset>

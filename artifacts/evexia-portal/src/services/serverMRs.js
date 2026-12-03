@@ -2,7 +2,7 @@ import { roundRate } from './rates.js';
 import { mrRequest } from '../auth/adminSession.js';
 import { downloadServerBlob } from './downloads.js';
 import { dialCountry, normalizePhone } from './phoneCountries.js';
-import { masterNameError, normalizeMasterName, textLength } from './masterValidation.js';
+import { ADDRESS_TEXT_FIELDS, businessTextErrors, masterNameError, normalizeMasterName, textLength } from './masterValidation.js';
 
 // Server-backed MR Master. Separate from services/mrs.js, which serves the
 // browser-local demo consumers and must stay untouched.
@@ -109,7 +109,7 @@ function istToday() {
 
 export function validateMRValues(values, { creating, password = '', confirm = '', unchangedTerritory = false } = {}) {
   values = normalizedValues(values);
-  const errors = {};
+  const errors = businessTextErrors(values, ADDRESS_TEXT_FIELDS);
   const explicit = values.coverageScope !== null;
   const required = ['name', ...(explicit ? [] : ['hq']), 'zoneId', 'employeeCode', 'dateOfJoining', 'designation_id', 'pincode', 'addressLine1', 'landmark', 'city', 'state', 'country'];
   if (!creating) required.push('userId');

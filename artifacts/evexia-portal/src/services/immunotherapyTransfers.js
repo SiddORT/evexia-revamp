@@ -1,4 +1,5 @@
 import { request, orderInput, mrEditable } from './serverImmunotherapy.js';
+import { businessTextErrors, requireBusinessText } from './masterValidation.js';
 import { safeJson, parseDate, readContext } from './orderTransfers.js';
 import { readOrderCsv, writeOrderCsv, decodeTransferCell, TRANSFER_MAX_BYTES } from './orderTransferCsv.js';
 import { readOrderWorkbook, writeOrderWorkbook } from './orderTransferWorkbook.js';
@@ -109,6 +110,7 @@ export function createImmunotherapyTransferAdapter(filters, onSaved) {
              poNumber: Object.hasOwn(details, 'poNumber') ? details.poNumber : previous.poNumber ?? null,
              attachments: previous.attachments });
           values.orderDate = date;
+          requireBusinessText(businessTextErrors(values, ['remarks']));
           entries.push({ id: previous?.id || null, expected_version: previous?.version || null, values });
         } catch (e) { failures.push({ line, action: 'reject', errors: [e.message], changed: [], patients: [] }); }
       }

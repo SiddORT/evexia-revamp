@@ -40,7 +40,7 @@ function RoleForm({ form, setForm, busy, blocked, error, current, onSubmit, onCl
       <label htmlFor="rp-role-name">Role name</label>
       <input id="rp-role-name" value={form.name} maxLength={ROLE_NAME_LIMIT * 2} readOnly={busy} onChange={(e) => set({ name: e.target.value })} aria-required="true" aria-invalid={Boolean(fieldError || dup)} aria-describedby="rp-role-error" autoComplete="off" data-testid="input-role-name" />
       <label htmlFor="rp-role-description">Description (optional)</label>
-      <textarea id="rp-role-description" rows={3} value={form.description} maxLength={ROLE_DESCRIPTION_LIMIT * 2} readOnly={busy} onChange={(e) => set({ description: e.target.value })} data-testid="input-role-description" />
+      <textarea id="rp-role-description" aria-invalid={Boolean(form.touched && validateRoleDescription(form.description))} aria-describedby="rp-role-error" rows={3} value={form.description} maxLength={ROLE_DESCRIPTION_LIMIT * 2} readOnly={busy} onChange={(e) => set({ description: e.target.value })} data-testid="input-role-description" />
       <div id="rp-role-error" aria-live="polite">
         {fieldError && <span className="rp-form__error" role="alert" data-testid="text-role-error">{fieldError}</span>}
         {error && <div className="rp-alert" role="alert" data-testid="status-role-save-error">
@@ -384,7 +384,11 @@ export default function RolesPermissions() {
     event.preventDefault();
     if (busyRef.current || blocked || reviewing || ['role_deleted', 'role_stale'].includes(formError?.code)) return;
     const problem = validateRoleName(form.name) || validateRoleDescription(form.description);
-    if (problem) { setForm((f) => ({ ...f, touched: true })); return; }
+    if (problem) {
+      setForm((f) => ({ ...f, touched: true }));
+      document.getElementById(validateRoleName(form.name) ? 'rp-role-name' : 'rp-role-description')?.focus();
+      return;
+    }
     const fields = { name: form.name.trim(), description: form.description.trim() };
     setBusyBoth(true); setFormError(null);
     try {

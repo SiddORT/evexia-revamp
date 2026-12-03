@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { businessTextError } from '../../services/masterValidation.js';
 import { Link } from 'wouter';
 import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, History, IndianRupee, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
@@ -253,9 +254,10 @@ function DisposeDialog({ row, date, blocked, onClose, onDone, onUncertain }) {
     if (busy || blocked) return;
     const err = {};
     if (!reason.trim()) err.reason = 'Enter a disposal reason.';
+    else if (businessTextError(reason)) err.reason = businessTextError(reason);
     else if (reason.trim().length > 500) err.reason = 'Reason must be 500 characters or fewer.';
     setErrors(err); setMessage('');
-    if (Object.keys(err).length) return;
+    if (Object.keys(err).length) { document.getElementById('dispose-reason')?.focus(); return; }
     setBusy(true);
     const body = { sourceKind: row.sourceKind, batchId: row.batchId, locationId: row.locationId ?? null, quantity: row.quantity, reason: reason.trim() };
     try {
@@ -313,9 +315,10 @@ function CostDialog({ row, blocked, onClose, onDone, onUncertain }) {
     const err = {};
     if (!validUnitCost(unitCost)) err.unitCost = 'Enter a plain decimal: up to 9 whole digits and 6 decimals.';
     else if (zero && !knownZero) err.unitCost = 'A zero cost must be confirmed as known.';
-    if (!validProvenance(provenance)) err.provenance = 'Describe the documented source in 3 to 1000 characters.';
+    if (businessTextError(provenance)) err.provenance = businessTextError(provenance);
+    else if (!validProvenance(provenance)) err.provenance = 'Describe the documented source in 3 to 1000 characters.';
     setErrors(err); setMessage('');
-    if (Object.keys(err).length) return;
+    if (Object.keys(err).length) { document.getElementById(err.unitCost ? 'cost-unit' : 'cost-prov')?.focus(); return; }
     setBusy(true);
     const key = keyRef.current || (keyRef.current = newKey());
     try {

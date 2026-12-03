@@ -7,6 +7,7 @@ import { orderNotificationRequest, getSession } from '../../auth/adminSession.js
 import { buildEmailPreview } from '../../services/messageTemplatePreview.js';
 import { orderEmailContent } from '../../services/emailPresentation.js';
 import './orderEventTemplates.css';
+import { businessTextError } from '../../services/masterValidation.js';
 
 const CH = [['email', 'Email'], ['sms', 'SMS'], ['waba', 'WhatsApp (WABA)']];
 const CH_LABEL = Object.fromEntries(CH);
@@ -104,6 +105,11 @@ export default function OrderEventTemplates({ guard, onDirtyChange, onBusyChange
     if (busy) return;
     const d = editor.draft;
     if (!d.name.trim()) { setEditor((e) => ({ ...e, error: 'Enter a template name.' })); return; }
+    if (businessTextError(d.name)) {
+      setEditor((e) => ({ ...e, error: businessTextError(d.name) }));
+      document.getElementById('order-event-template-name')?.focus();
+      return;
+    }
     const bad = unknownTokens(d.channel === 'email' ? [d.subject, d.html, d.text] : [d.text]);
     if (bad.length) { setEditor((e) => ({ ...e, error: `Remove unsupported placeholders: ${bad.join(', ')}.` })); return; }
     setBusy(true); onBusyChange(true);
@@ -167,7 +173,8 @@ function Editor({ ed, events, busy, edit, save, discard, reload, close, variable
     {ed.recovered ? <div className="admin-feedback" role="status">Recovered an unsaved draft from this tab{ed.recoveredVersion != null && ed.base.version != null && ed.recoveredVersion !== ed.base.version ? ` (based on version ${ed.recoveredVersion}; latest is ${ed.base.version} — review before saving)` : ''}. <button type="button" onClick={discard}>Discard draft</button></div> : null}
     {ed.error && <div role="alert" className="admin-feedback admin-feedback--error">{ed.error}{ed.conflict && <> <button type="button" disabled={busy} onClick={reload} data-testid="button-oet-load-latest">Load latest (keep draft)</button></>}</div>}
     <div className="oet-grid">
-      <label className="mt-field"><span>Template name</span><input value={d.name} maxLength={100} required onChange={(e) => edit({ name: e.target.value })} data-testid="input-oet-name" /></label>
+      <label className="mt-field"><span>Template name</span><input id="order-event-template-name" aria-invalid={Boolean(businessTextError(d.name))} aria-describedby={businessTextError(d.name) ? 'order-event-name-error' : undefined} value={d.name} maxLength={100} required onChange={(e) => edit({ name: e.target.value })} data-testid="input-oet-name" />
+        {businessTextError(d.name) && <span id="order-event-name-error" role="alert">{businessTextError(d.name)}</span>}</label>
       <label className="mt-field"><span>Assigned event</span><select disabled={!mayActivate && Boolean(ed.base.enabled)} value={d.eventKey || ''} onChange={(e) => edit({ eventKey: e.target.value || null })} data-testid="select-oet-event"><option value="">Unassigned (not triggered)</option>{events.filter((ev) => c !== 'email' || ev.key !== PLACEMENT).map((ev) => <option key={ev.key} value={ev.key}>{ev.label}</option>)}</select></label>
       {d.eventKey === PLACEMENT ? <p className="mt-note">Template only. Saving requires no approval metadata and cannot activate SMS/WABA delivery.</p> : <label className="oet-check"><input type="checkbox" disabled={!mayActivate} checked={!!d.enabled} onChange={(e) => edit({ enabled: e.target.checked })} data-testid="checkbox-oet-enabled" /> Enabled (delivery state changes remain protected)</label>}
     </div>

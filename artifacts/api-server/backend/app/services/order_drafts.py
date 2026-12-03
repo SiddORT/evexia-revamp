@@ -81,6 +81,11 @@ def references_and_files(db, actor, kind, payload, identity):
     }
     if not required[kind].issubset(value):
         raise ImmError("Supply the editor's entry fields; unfinished values may be empty.", 422, "draft_payload")
+    from app.schemas.master_validation import business_text
+    try:
+        business_text(value.get("remarks"))
+    except ValueError:
+        raise ImmError("Remarks: enter at least one letter or number. Special characters alone are not allowed.", 422, "draft_payload") from None
     if kind == "kits":
         kit, other = value.get("kit"), value.get("other")
         if (not isinstance(kit, dict) or not {"product", "custom", "volume", "quantity"}.issubset(kit)
@@ -89,6 +94,12 @@ def references_and_files(db, actor, kind, payload, identity):
                 or not isinstance(other.get("phone"), str) or not isinstance(other.get("address"), dict)
                 or any(not isinstance(v, str) for v in other["address"].values())):
             raise ImmError("Invalid draft kit or recipient entry structure.", 422, "draft_payload")
+        try:
+            business_text(other["name"])
+            for field in ("line1", "line2", "landmark", "country", "state", "city"):
+                business_text(other["address"].get(field))
+        except ValueError:
+            raise ImmError("Recipient: enter at least one letter or number in each nonblank name or address field. Special characters alone are not allowed.", 422, "draft_payload") from None
     def reference(group, raw):
         if not raw:
             return

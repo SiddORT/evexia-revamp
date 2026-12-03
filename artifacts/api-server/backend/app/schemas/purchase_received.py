@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 from app.schemas.quantities import display_quantity
 from app.schemas.purchase_orders import POResponse
+from app.schemas.master_validation import BusinessWriteFields
 from app.schemas.procurement_documents import DocumentContext
 from app.schemas.expiry import ActualCost
 
@@ -19,7 +20,8 @@ class PRLineInput(ActualCost):
     expiryDate: date
 
 
-class PRInput(BaseModel):
+class PRInput(BusinessWriteFields):
+    business_fields = frozenset({"otherName"})
     model_config = ConfigDict(extra="forbid")
     documentContext: DocumentContext | None = None
     poId: uuid.UUID

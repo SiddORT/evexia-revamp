@@ -12,6 +12,7 @@ LupinPayment = Literal["Unpaid", "Paid", "Partial"]
 
 
 class LupinInput(Strict):
+    business_fields = frozenset({"remarks"})
     orderDate: date | None = None
     doctorId: uuid.UUID
     mrId: uuid.UUID
@@ -58,6 +59,7 @@ from app.schemas.order_irn import OrderIRN
 
 
 class LupinRecord(LupinInput):
+    master_read = True
     status: LupinStatus = "Confirmed"
     cancellation: dict | None = None
     adminEditable: bool = False
