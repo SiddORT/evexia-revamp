@@ -1,5 +1,34 @@
 # Retained Immunotherapy shipping addresses — prepared source only
 
+## Original-preview availability repair — prepared, not activated
+
+The reported IT-000003 dialog was traced to the original preview database's
+validated box/bottle-only kind constraints. A read-only catalog review confirmed
+the exact original target and `0124_it_order_documents`: box/bottle capability
+passed, while shipping capability failed. The exact order remained In process
+with saved approval, verified order-owned prescriptions and valid saved
+recipient/Invoice Details sender inputs. No prescription recovery is needed.
+
+Two additional guards would have blocked this requested historical identity
+after a constraint-only update: its special scope admitted only bottles, and
+the predecessor's explicit recovery path did not admit shipping. The prepared
+source repair adds shipping only for the exact previously reviewed UUID plus
+IT-000003 number; protected actor/print/ownership, saved approval, existing
+prescription copies, namespace, lease and publication checks remain unchanged.
+It never starts a predecessor-wide worker sweep or copies prescriptions.
+
+`scripts/enable-requested-it-shipping-address.sql` is a separate, narrowly
+guarded transactional extension for that original target. It widens only the
+two kind constraints, requires their exact validated predecessor definitions
+and no active lease/write, and does not stamp Alembic, install staged ancestry,
+insert queue work or modify saved orders or prior label records. A host operator
+must also verify the complete catalog through `verified_kinds`, stop writers,
+capture preservation evidence and review recovery coverage before applying it.
+
+Activation and exact-order PDF generation remain pending informed approval.
+Only read-only database/source inspection was performed for this repair so far;
+no regression/release checks, migrations, workflow actions or generation ran.
+
 ## Authority and layout
 
 The backend shipping renderer explicitly identifies the sole Settings design,
@@ -85,7 +114,9 @@ current database/schema and staged ancestry, choose an approved activation path,
 refresh required migration/source-review evidence, and coordinate the compatible
 schema, API, frontend and worker rollout. Do not blindly upgrade to this head:
 its ancestry includes unrelated staged features, not authorized by this task.
-No scoped older-schema shipping installer or activation is supplied here.
+The original source delivery supplied no scoped older-schema installer. The
+separately prepared original-preview repair above must not be mistaken for an
+already applied migration or general approval of the staged ancestry.
 Saved Invoice Details, configured encryption keys and functioning private storage
 must be available. Historical prescription recovery remains separately scoped.
 

@@ -134,7 +134,7 @@ def allowed_scope(db, row, kind="box-labels"):
         return True
     # Exact reviewed UUID AND number, never suffix/padding equivalence.
     if requested_box_order(row):
-        return kind == "bottle-labels"
+        return kind in ("bottle-labels", "shipping-address")
     return row.number == "IT-0003" or db.get(ImmDocumentScope, row.id) is not None
 
 
@@ -359,11 +359,13 @@ def recover_box_once(db, row, kind):
 
     No sweep, schema activation or rendering inside a status GET. Explicit
     bottle attempts first reconcile this order/kind's abandoned write intents.
+    Shipping compatibility is limited to the same explicitly reviewed order;
+    it does not activate a predecessor-wide queue sweep.
     The normal claim contract retains live leases, backoff and attempt limits.
     """
     state_model, _ = document_models(db)
     from app.services.immunotherapy_document_scope import requested_box_order
-    if kind == "bottle-labels":
+    if kind in ("bottle-labels", "shipping-address"):
         if state_model is BoxLabelState or not requested_box_order(row):
             return False
     elif kind != "box-labels" or state_model is not BoxLabelState:
