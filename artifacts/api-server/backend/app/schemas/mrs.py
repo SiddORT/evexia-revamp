@@ -140,7 +140,7 @@ class MRFields(MasterWriteFields):
         if not self.phone and not self.email:
             raise ValueError("Enter either a phone number or an email address.")
         if self.reportingManagerId and self.reportingStaffId:
-            raise ValueError("Choose a Staff manager or retain the legacy MR assignment, not both.")
+            raise ValueError("Choose one reporting relationship, not both MR and Staff.")
         return self
 
 
@@ -245,6 +245,11 @@ class MRChoices(SearchSection):
     total: int | None
     limit: int
     offset: int
+
+
+class MRManagerChoices(MRChoices):
+    selected: MRChoice | None = None
+    selectedEligible: bool = False
 
 
 class MRUsername(BaseModel):

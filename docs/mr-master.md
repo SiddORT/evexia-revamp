@@ -31,35 +31,56 @@ generation and password-setup-required semantics. Staff creation, reset/recovery
 policies and existing passwords are unchanged. Plaintext credentials stay in
 request/browser memory, never logs or local persistence.
 
-Reporting manager choices now show **Staff names** through the existing searchable
-selector. The MR-authorized helper returns only reference/name/lifecycle fields,
-scans at most 500 candidates per request, and requires explicit continuation.
-It hydrates only the one selected ID; it grants no Staff Management permission.
-New Staff assignments must be active/nondeleted under transactional locks.
-Saved inactive Staff remain readable and may be retained.
+Reporting MR is optional and selects **MRs only**, superseding the Staff-only
+new-manager rule. The protected `/admin/mrs/manager-choices` helper requires MR
+Add for a new form or MR Edit for the edited saved identity. It applies active,
+nondeleted, non-self and verified geography predicates before encrypted name/
+account search: a matching saved Zone membership **or** an explicitly shared
+saved HQ qualifies. An actual saved scalar HQ on an unreviewed historical record
+is an explicit identity, not inferred whole-Zone responsibility. Areas, title,
+designation and seniority do not determine reporting eligibility.
 
-Forward migration `0055_mr_staff_managers` adds nullable `reportingStaffId` with
-a RESTRICT foreign key and an independently encrypted saved name. Historical
-`reportingManagerId` MR links and their encrypted labels stay separate and are
-shown as **legacy MR** assignments until explicitly replaced/cleared. No name-based
-mapping or MR cascade is introduced. Staff selection captures its current name
-once; retaining the same ID does not refresh the saved snapshot. Runtime rotation
-includes the new field only at the reviewed successor revision, while earlier
-inventories and migration sources remain frozen.
+Each request scans at most 500 eligible candidates and returns at most 100 MR
+choices. Continuation is explicit; no full directory is downloaded. Hydration
+of the single selected MR (including inactive/deleted/out-of-scope history) is
+returned separately and never appended to selectable results. Labels include
+actual account IDs. Geography/edited-record changes reset search and paging,
+abort old work and retain the selected relationship without choosing another.
+A newly selected MR must pass the new context's eligibility check, or the user
+must explicitly replace or clear it before saving.
+
+Authoritative create/edit and reviewed imports use the same eligibility rules.
+New Staff links are rejected, including imports; saved Staff links remain
+neutral saved information with an explicit clear action. Unchanged saved MR or
+Staff references retain their encrypted name snapshots on unrelated edits even
+if inactive, deleted or outside eligibility. Explicit selection sends the MR ID
+and clears the Staff ID; explicit clearing sends nulls. Existing graph locking,
+cycle/self rejection, expected-version checks, atomic reference snapshots and
+mutual-exclusivity constraints remain in place. Reviewed same-file MR links
+still commit atomically, subject to active/geography/cycle validation and
+invalid-parent propagation. No historical rows are reassigned.
+
+The existing nullable MR/Staff fields suffice: no migration is introduced.
+Single-HQ entry and historical territory retention are unchanged. The direct
+report summary still reads only committed, direct MR links with no Staff link;
+choice lookup, geography and unsaved selection confer no access. Doctor,
+Patient, order and financial permissions are unchanged.
 
 Current files append **Reporting Staff ID** to the prior multizone columns;
 exports additionally carry **Reporting Manager Name** and **Reporting Staff Name**.
 Staff IDs are server UUIDs and saved-name columns are informational. Old header
-variants and old MR-manager references remain supported, without guessing Staff
-mappings. Old `required`/`optional` values never override the fixed contact rule.
+variants remain readable, but create-only import cannot use them to create new
+Staff relationships. No Staff mappings are guessed. Old `required`/`optional`
+values never override the fixed contact rule.
 Current samples have 24 columns, CSV exports 26, XLSX exports 30. Existing file,
 row, export-result and cell-size limits are unchanged.
 
-This refinement was source-inspection-only apart from offline contract generation
-and static compilation/typechecking. No tests were added, modified or run.
-No browser scenarios, service restarts, database migrations, live mutations or
-production actions were performed. Automatic activation remains the existing
-post-merge lifecycle; no running revision or migration success is claimed here.
+This refinement used source/diff inspection only. API specification source was
+updated manually; generators were not run because they invoke prohibited
+typechecks. No tests, builds, typechecks, regression/release checks,
+completion-validation commands, browser/API/runtime probes, previews,
+workflow/service starts or restarts, migrations, deployment, activation or
+post-merge automation were performed. Runtime behavior is unverified.
 Historical descriptions below describe earlier milestones, not current policy.
 
 ## Multiple assigned zones

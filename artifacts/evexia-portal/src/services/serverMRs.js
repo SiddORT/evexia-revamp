@@ -29,6 +29,9 @@ export const resolveMRAccount = (username, signal) => mrRequest(`/account/${user
 export const resolveCreatedMR = (employeeCode, signal) => mrRequest('/created', { params: { employee_code: employeeCode }, signal });
 export const mrReferences = (kind, { query = '', limit = 100, offset = 0, cursor, includeSaved, activeOnly } = {}, signal) =>
    mrRequest('/references', { params: clean({ kind, query, limit, offset, cursor, include_saved: includeSaved, active_only: activeOnly }), signal });
+export const mrReportingChoices = ({ query = '', limit = 100, cursor, includeSaved, zoneId, hqId, editedId } = {}, signal) =>
+  mrRequest('/manager-choices', { params: clean({ query, limit: Math.min(limit, 100), cursor,
+    selected_id: includeSaved, zone_id: zoneId, hq_id: hqId, edited_id: editedId }), signal });
 // Strictly parent-scoped MR coverage choices: kind zones | headquarters | areas.
 export const mrTerritoryChoices = (kind, { query = '', limit = 100, offset = 0, includeSaved, zoneId, hqIds } = {}, signal) =>
   mrRequest('/territory-choices', { params: clean({ kind, query: query || undefined, limit: Math.min(limit, 100), offset, include_saved: includeSaved, zone_id: zoneId, hq_ids: hqIds?.length ? hqIds.join(',') : undefined }), signal });

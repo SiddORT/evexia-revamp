@@ -16184,6 +16184,42 @@
         "title": "MRChoices",
         "type": "object"
       },
+      "MRManagerChoices": {
+        "properties": {
+          "catalogueVersion": {
+            "anyOf": [{"type": "string"}, {"type": "null"}],
+            "title": "Catalogueversion"
+          },
+          "items": {
+            "items": {"$ref": "#/components/schemas/MRChoice"},
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {"title": "Limit", "type": "integer"},
+          "nextCursor": {
+            "anyOf": [{"type": "string"}, {"type": "null"}],
+            "title": "Nextcursor"
+          },
+          "offset": {"title": "Offset", "type": "integer"},
+          "partial": {"default": false, "title": "Partial", "type": "boolean"},
+          "scanned": {
+            "default": 0, "maximum": 500.0, "minimum": 0.0,
+            "title": "Scanned", "type": "integer"
+          },
+          "selected": {
+            "anyOf": [{"$ref": "#/components/schemas/MRChoice"}, {"type": "null"}],
+            "default": null
+          },
+          "selectedEligible": {"default": false, "title": "Selectedeligible", "type": "boolean"},
+          "total": {
+            "anyOf": [{"type": "integer"}, {"type": "null"}],
+            "title": "Total"
+          }
+        },
+        "required": ["items", "total", "limit", "offset"],
+        "title": "MRManagerChoices",
+        "type": "object"
+      },
       "MRContact": {
         "additionalProperties": false,
         "properties": {
@@ -97213,6 +97249,35 @@
         "tags": [
           "MR Master"
         ]
+      }
+    },
+    "/v1/admin/mrs/manager-choices": {
+      "get": {
+        "operationId": "listMRReportingChoices",
+        "summary": "Reporting Choices",
+        "description": "MR Add/Edit-authorized bounded active MR choices matching the selected Zone or an explicitly shared saved HQ. Selected-reference hydration is separate from eligible items and never grants reporting access.",
+        "tags": ["MR Master"],
+        "security": [{"HTTPBearer": []}],
+        "parameters": [
+          {"in": "query", "name": "zone_id", "required": false, "schema": {"anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}], "title": "Zone Id"}},
+          {"in": "query", "name": "hq_id", "required": false, "schema": {"anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}], "title": "Hq Id"}},
+          {"in": "query", "name": "edited_id", "required": false, "schema": {"anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}], "title": "Edited Id"}},
+          {"in": "query", "name": "selected_id", "required": false, "schema": {"anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}], "title": "Selected Id"}},
+          {"in": "query", "name": "query", "required": false, "schema": {"default": "", "maxLength": 200, "title": "Query", "type": "string"}},
+          {"in": "query", "name": "limit", "required": false, "schema": {"default": 100, "maximum": 100, "minimum": 1, "title": "Limit", "type": "integer"}},
+          {"in": "query", "name": "cursor", "required": false, "schema": {"anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}], "title": "Cursor"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/MRManagerChoices"}}}
+          },
+          "401": {"description": "Unauthorized", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "403": {"description": "Forbidden", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "404": {"description": "MR not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "422": {"description": "Validation Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "503": {"description": "Service Unavailable", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
+        }
       }
     },
     "/v1/admin/mrs/references": {

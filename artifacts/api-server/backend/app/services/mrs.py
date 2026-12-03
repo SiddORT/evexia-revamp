@@ -210,16 +210,20 @@ def projection(db, row, context=None):
     assigned = [dict(id=member.zone_id, name=member.zone_name,
                      status=context["zones"][member.zone_id].status,
                      deleted=bool(context["zones"][member.zone_id].deleted_at)) for member in members]
-    for title, assignment in (("Headquarter", hq), ("Designation", designation), ("Legacy MR manager", manager),
+    for title, assignment in (("Headquarter", hq), ("Designation", designation), ("Reporting MR", manager),
                               ("Staff reporting manager", staff_manager),
                               *((f"Zone {member.zone_name}", context["zones"][member.zone_id]) for member in members)):
         if assignment is None:
             continue
         if assignment.deleted_at:
-            warnings.append(f"{title} was deleted. Explicitly replace it before saving.")
+            warnings.append(f"{title} was deleted. The saved reporting link may be retained or explicitly replaced."
+                            if title in ("Reporting MR", "Staff reporting manager")
+                            else f"{title} was deleted. Explicitly replace it before saving.")
         elif assignment.status == "inactive":
             warnings.append(f"{title} is inactive. You may retain the saved assignment.")
     values = {key: getattr(row, key) for key in MRFields.model_fields if key not in ("userId", "zoneIds")}
+    if row.reportingManagerId and manager is None:
+        warnings.append("Reporting MR is unavailable. The saved reference is retained.")
     values["zoneIds"] = [member.zone_id for member in members]
     return dict(**values, userId=username, id=row.id, version=row.version,
                 assignedZones=assigned,
@@ -441,7 +445,7 @@ def validate_assignments(db, body, existing=None, batch=None):
     from app.services.territories import mr_scope
     scope, _, _ = mr_scope(db, body, existing)
     if body.reportingStaffId and body.reportingManagerId:
-        raise MRError("Choose a Staff manager or retain the legacy MR assignment, not both.",
+        raise MRError("Choose one reporting relationship, not both MR and Staff.",
                       422, "mr_assignment")
     ids, _, saved = selected_zones(db, body, existing)
     retained = {member.zone_id for member in saved}
@@ -466,21 +470,21 @@ def validate_assignments(db, body, existing=None, batch=None):
         if target.status != "active" and (existing is None or getattr(existing, field) != target.id):
             raise MRError(f"New {title.lower()} assignments must be active.", 409, "mr_assignment")
     if body.reportingStaffId:
-        with db.no_autoflush:
-            target = db.scalar(select(StaffProfile).where(StaffProfile.id == body.reportingStaffId)
-                               .execution_options(populate_existing=True).with_for_update(read=True))
         retained_staff = existing is not None and getattr(existing, "reportingStaffId", None) == body.reportingStaffId
-        if not target or target.deleted_at or (target.status != "active" and not retained_staff):
-            raise MRError("Select an active Staff reporting manager. Saved inactive Staff may be retained.",
+        if not retained_staff:
+            raise MRError("New reporting relationships must select an MR. An unchanged saved Staff link may be retained.",
                           409, "mr_assignment")
     if body.reportingManagerId:
-        if batch is None and (existing is None or existing.reportingManagerId != body.reportingManagerId):
-            raise MRError("New reporting managers must be selected from Staff.", 409, "mr_assignment")
+        retained_manager = existing is not None and existing.reportingManagerId == body.reportingManagerId
+        if retained_manager:
+            return  # Do not revalidate or rewrite historical reporting facts.
         manager = (batch or {}).get(body.reportingManagerId) or db.get(MRDirectory, body.reportingManagerId)
         if not manager or getattr(manager, "deleted_at", None):
             raise MRError("Reporting manager is missing or deleted. Reassign to a saved server MR.", 409, "mr_assignment")
-        if manager.status != "active" and (existing is None or existing.reportingManagerId != body.reportingManagerId):
+        if manager.status != "active":
             raise MRError("New reporting managers must be active.", 409, "mr_assignment")
+        from app.services.mr_manager_references import validate_new
+        validate_new(db, body, manager, same_batch=body.reportingManagerId in (batch or {}))
         seen = {existing.id} if existing is not None else set()
         cursor = body.reportingManagerId
         while cursor:

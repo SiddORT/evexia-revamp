@@ -7,7 +7,7 @@ import '../../mr.css';
 const choiceLabel = (item) => `${item.name}${item.userId ? ` · User ID: ${item.userId}` : ''}${item.status === 'inactive' ? ' (inactive)' : ''}${item.deleted ? ' (deleted)' : ''}`;
 
 // Server search/paging stays separate from the form's selected ID and label.
-export default function MRReferenceSelect({ id, kind, label, value, savedName, onChange, placeholder, invalid, describedBy, excludeId, emptyGuidance, required, requestChoices = mrReferences, onHydrate, testId, disabled = false, isDisabled, name, onStateChange }) {
+export default function MRReferenceSelect({ id, kind, label, value, savedName, onChange, placeholder, invalid, describedBy, excludeId, emptyGuidance, required, requestChoices = mrReferences, onHydrate, onResult, refreshKey, testId, disabled = false, isDisabled, name, onStateChange }) {
   const [query, setQuery] = useState('');
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -22,6 +22,8 @@ export default function MRReferenceSelect({ id, kind, label, value, savedName, o
   const savedRef = useRef(value);
   const currentValue = useRef(value);
   currentValue.current = value;
+  const currentRefreshKey = useRef(refreshKey);
+  currentRefreshKey.current = refreshKey;
   const controllerRef = useRef(null);
   const moreController = useRef(null);
   const moreBusy = useRef(false);
@@ -47,24 +49,28 @@ export default function MRReferenceSelect({ id, kind, label, value, savedName, o
     const current = ++sequence.current;
     const controller = new AbortController();
     controllerRef.current = controller;
+    moreBusy.current = false; setMore(false);
+    nextOffset.current = 0; nextCursor.current = null;
     setState('loading'); setError(''); setItems([]);
     const timer = setTimeout(() => {
       requestChoices(kind, { query: query.trim(), limit: 100, offset: 0, includeSaved: currentValue.current || undefined }, controller.signal)
         .then((result) => {
-          if (current !== sequence.current || controller.signal.aborted) return;
-          const saved = result.items.find((item) => item.id === currentValue.current);
-          if (saved) setSelected(saved);
+          if (current !== sequence.current || controller.signal.aborted || currentRefreshKey.current !== refreshKey) return;
+          const saved = result.selected?.id === currentValue.current ? result.selected
+            : result.items.find((item) => item.id === currentValue.current);
+          if (saved || 'selected' in result) setSelected(saved || null);
           nextOffset.current = result.partial ? 0 : Math.min(result.offset + result.limit, result.total);
           nextCursor.current = result.nextCursor;
           onHydrate?.(result.items);
+          onResult?.(result);
           setItems(result.items); setTotal(result.total); setState('ready');
         })
         .catch((cause) => {
-          if (current === sequence.current && !controller.signal.aborted) { setState('error'); setError(cause.message || 'Try again.'); }
+          if (current === sequence.current && !controller.signal.aborted && currentRefreshKey.current === refreshKey) { setState('error'); setError(cause.message || 'Try again.'); }
         });
     }, query ? 250 : 0);
     return () => { clearTimeout(timer); controller.abort(); sequence.current++; moreController.current?.abort(); };
-  }, [kind, query, revision]);
+  }, [kind, query, revision, refreshKey]);
   useEffect(() => () => { sequence.current++; controllerRef.current?.abort(); moreController.current?.abort(); }, []);
   async function loadMore() {
     if (moreBusy.current || ownerChanged.current) return;
@@ -74,14 +80,14 @@ export default function MRReferenceSelect({ id, kind, label, value, savedName, o
     setMore(true); setError('');
     try {
       const result = await requestChoices(kind, { query: query.trim(), limit: 100, offset: nextOffset.current, cursor: nextCursor.current || undefined, includeSaved: currentValue.current || undefined }, controller.signal);
-      if (current !== sequence.current || controller.signal.aborted) return;
+      if (current !== sequence.current || controller.signal.aborted || currentRefreshKey.current !== refreshKey) return;
       nextOffset.current = result.partial ? 0 : Math.min(result.offset + result.limit, result.total);
       nextCursor.current = result.nextCursor;
       onHydrate?.(result.items);
       setItems((existing) => [...existing, ...result.items.filter((item) => !existing.some((known) => known.id === item.id))]);
       setTotal(result.total);
     } catch (cause) {
-      if (current === sequence.current && !controller.signal.aborted) setError(cause.message || 'More choices could not be loaded.');
+      if (current === sequence.current && !controller.signal.aborted && currentRefreshKey.current === refreshKey) setError(cause.message || 'More choices could not be loaded.');
     } finally {
       if (current === sequence.current) { moreBusy.current = false; setMore(false); }
     }
@@ -98,12 +104,14 @@ export default function MRReferenceSelect({ id, kind, label, value, savedName, o
   return <MRFormCombobox id={id} name={name} label={label} value={value}
     selectedLabel={value ? (chosen ? choiceLabel(chosen) : savedName || 'Saved choice') : ''}
     choices={choices} onChange={(next) => {
-      setSelected(items.find((item) => item.id === next) || null); onChange(next);
+      const item = items.find((item) => item.id === next) || null;
+      setSelected(item); onChange(next, item);
     }} onSearch={search}
     placeholder={placeholder} disabled={disabled} invalid={invalid} describedBy={describedBy} required={required}
     loading={state === 'loading'} testId={testId || `select-mr-${kind}`}
     feedback={state === 'loading' ? 'Loading choices…' : state === 'error' ? `Choices could not be loaded. ${error}`
       : error ? `More choices could not be loaded. ${error}`
+        : !visible.length && !nextCursor.current ? (query.trim() ? 'No matches found.' : emptyGuidance)
         : total === null ? `Showing ${visible.length} choices in checked sections. ${nextCursor.current ? 'Further records may match. Continue search.' : 'No further records remain.'}`
         : !visible.length ? (query.trim() ? 'No matches found.' : emptyGuidance)
           : `Showing up to ${nextOffset.current} of ${total} choices.`}

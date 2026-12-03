@@ -10,7 +10,7 @@ from app.db.session import get_db
 from app.schemas.mrs import (
     MRCreate, MREdit, MRVersion, MRStatus, MRContact, MRDirectoryResponse, MRCreated, MRPage,
     MRChoices, MRUsername, MRReview, MRImportResult, PostalResponse,
-    MRDoctorPage, MREmailCandidate, MREmailAvailability,
+    MRDoctorPage, MREmailCandidate, MREmailAvailability, MRManagerChoices,
 )
 from app.services import mrs, mr_transfer, mr_postal
 from app.services.designations import DesignationError
@@ -64,6 +64,16 @@ def email_availability(body: MREmailCandidate, response: Response,
     response.headers["Cache-Control"] = "no-store"
     response.headers["Pragma"] = "no-cache"
     return mrs.email_availability(db, actor, body.email)
+
+
+@router.get("/manager-choices", response_model=MRManagerChoices, operation_id="listMRReportingChoices")
+def reporting_choices(zone_id: uuid.UUID | None = None, hq_id: uuid.UUID | None = None,
+                      edited_id: uuid.UUID | None = None, selected_id: uuid.UUID | None = None,
+                      query: str = Query("", max_length=200), limit: int = Query(100, ge=1, le=100),
+                      cursor: uuid.UUID | None = None,
+                      actor=Depends(manager), db: Session = Depends(get_db)):
+    from app.services.mr_manager_references import choices
+    return choices(db, actor, zone_id, hq_id, edited_id, selected_id, query, limit, cursor)
 
 
 @router.get("/username", response_model=MRUsername, operation_id="generateMRUsername")

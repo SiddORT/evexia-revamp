@@ -7,7 +7,7 @@ import MRFormCombobox from './MRFormCombobox.jsx';
 import PhoneInput from './PhoneInput.jsx';
 import useAddressSelection from './useAddressSelection.js';
 import { GeographyControl, GeographyLabel, PostalSelection, useAddressCatalogue } from './AddressGeography.jsx';
-import { checkMREmail, MR_EMAIL_CONFLICT, coverageScopeOf, emptyMRValues, lookupPincode, mrAssignmentWarnings, mrTerritoryChanged, MR_FIELDS as FIELDS, payloadFromValues, savedMRTerritory, validateMRValues } from '../../services/serverMRs.js';
+import { checkMREmail, MR_EMAIL_CONFLICT, coverageScopeOf, emptyMRValues, lookupPincode, mrAssignmentWarnings, mrReportingChoices, mrTerritoryChanged, MR_FIELDS as FIELDS, payloadFromValues, savedMRTerritory, validateMRValues } from '../../services/serverMRs.js';
 import '../../mr.css';
 import { initialCredentials } from '../../services/initialCredentials.js';
 import { presentMasterFailure } from '../../services/masterValidation.js';
@@ -32,6 +32,17 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
   const [coveragePending, setCoveragePending] = useState(false);
+  const [managerCheck, setManagerCheck] = useState(null);
+  const [managerLabel, setManagerLabel] = useState('');
+  const managerScopeKey = JSON.stringify([mr?.id || '', values.zoneId, [...values.hqIds].sort()]);
+  const managerKey = JSON.stringify([managerScopeKey, values.reportingManagerId]);
+  const retainedManager = Boolean(mr?.reportingManagerId && values.reportingManagerId === mr.reportingManagerId);
+  const managerNeedsCheck = Boolean(values.reportingManagerId && !retainedManager);
+  const managerReady = !managerNeedsCheck || (managerCheck?.key === managerKey && managerCheck.eligible);
+  const managerInvalid = managerNeedsCheck && managerCheck?.key === managerKey && !managerCheck.eligible;
+  const requestManagers = (_kind, params, signal) => mrReportingChoices({
+    ...params, zoneId: values.zoneId, hqId: values.hqIds.length === 1 ? values.hqIds[0] : undefined, editedId: mr?.id,
+  }, signal);
   const [activeTab, setActiveTab] = useState('identity');
   const [emailCheck, setEmailCheck] = useState({ status: 'idle', candidate: '' });
   const emailWork = useRef({ sequence: 0, timer: null, controller: null });
@@ -261,7 +272,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (saving || coveragePending) return;
+    if (saving || coveragePending || !managerReady) return;
     const unchangedTerritory = Boolean(mr && !mrTerritoryChanged(values, mr));
     const cleaned = { ...Object.fromEntries(FIELDS.map((key) => [key, key === 'zoneIds' ? [...values[key]] : values[key].trim()])),
       coverageScope: values.coverageScope, hqIds: [...values.hqIds], areaIds: [...values.areaIds],
@@ -339,8 +350,30 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
               {renderField('employeeCode', 'Employee code', { placeholder: 'Employee code' })}
               {renderField('dateOfJoining', 'Date of joining', { type: 'date' })}
               {renderField('designation_id', 'Designation', { info: 'Select an active catalogue designation. A saved inactive assignment can be retained; a deleted assignment must be replaced. Designations grant no permissions.', customControl: <MRReferenceSelect id="mr-designation_id" kind="designations" label="Designation" value={values.designation_id} savedName={mr?.designationName} onChange={(v) => change('designation_id', v)} placeholder="Select a designation" invalid={Boolean(errors.designation_id)} describedBy={errors.designation_id ? 'mr-designation_id-error' : undefined} required emptyGuidance="No designations exist yet. Add one in Designation Master first." /> })}
-              {values.reportingManagerId && <div className="mr-form__field"><p className="mr-form__hint">Legacy MR manager: {mr?.reportingManagerName || 'Saved MR assignment'}. Retained until you select Staff or explicitly clear it.</p><button type="button" className="mr-form__preview-action" disabled={saving} onClick={() => change('reportingManagerId', '')}>Clear legacy manager</button></div>}
-              {renderField('reportingStaffId', 'Reporting manager (Staff)', { customControl: <MRReferenceSelect id="mr-reportingStaffId" kind="staff" label="Reporting manager (Staff)" value={values.reportingStaffId} savedName={mr?.reportingStaffName} onChange={(v) => patchAddress({ reportingStaffId: v, ...(v ? { reportingManagerId: '' } : {}) })} placeholder="No Staff manager" invalid={Boolean(errors.reportingStaffId)} describedBy={errors.reportingStaffId ? 'mr-reportingStaffId-error' : undefined} emptyGuidance="No active Staff match. Search by name." /> })}
+               {renderField('reportingManagerId', 'Reporting MR', { customControl: <>
+                 <MRReferenceSelect key={managerScopeKey} refreshKey={values.reportingManagerId} id="mr-reportingManagerId" kind="managers" label="Reporting MR"
+                   value={values.reportingManagerId} savedName={retainedManager ? mr.reportingManagerName || 'Saved MR reference (unavailable)' : managerLabel}
+                   requestChoices={requestManagers} excludeId={mr?.id} disabled={saving}
+                   isDisabled={(item) => item.deleted || item.status !== 'active'}
+                   onResult={(result) => setManagerCheck({ key: managerKey, eligible: result.selectedEligible })}
+                   onChange={(v, item) => {
+                     setManagerLabel(item ? `${item.name}${item.userId ? ` · User ID: ${item.userId}` : ''}` : '');
+                     patchAddress({ reportingManagerId: v, reportingStaffId: '' });
+                   }}
+                   placeholder="No Reporting MR" invalid={Boolean(errors.reportingManagerId) || managerInvalid}
+                   describedBy={`mr-manager-help${errors.reportingManagerId ? ' mr-reportingManagerId-error' : ''}`}
+                   emptyGuidance="No eligible active MRs in this Zone or saved HQ. Search by name or User ID." />
+                 <p id="mr-manager-help" className="mr-form__hint" role="status">{managerInvalid
+                   ? 'This selected MR is no longer eligible. Explicitly choose an eligible Reporting MR or No Reporting MR before saving.'
+                   : managerNeedsCheck && !managerReady ? 'Confirming the selected Reporting MR for this territory. Retry the choices if loading fails.'
+                     : retainedManager ? 'Saved Reporting MR retained, even if outside current eligibility. Choose another MR or No Reporting MR to change it.'
+                       : 'Optional. Choose another active saved MR in the selected Zone or an explicitly shared saved HQ. Areas and designation do not determine eligibility.'}</p>
+                 {values.reportingStaffId && <div className="mr-form__hint">
+                   <p>Saved Staff reporting link: {mr?.reportingStaffName || 'Unavailable saved Staff reference'}. Retained unless you explicitly replace or clear it.</p>
+                   <button type="button" className="mr-form__preview-action" disabled={saving}
+                     onClick={() => patchAddress({ reportingStaffId: '', reportingManagerId: '' })}>Clear saved Staff link</button>
+                 </div>}
+               </> })}
               {renderField('paymentLimit', 'Payment limit', { type: 'number', min: '0', step: '0.01', placeholder: 'Defaults to 0.00', inputMode: 'decimal' })}
               {renderField('doctorDaysLimit', 'Doctor days limit', { type: 'number', min: '0', step: '1', placeholder: 'Defaults to 0', inputMode: 'numeric', info: 'This is the single effective days limit for every currently assigned Doctor. A prior positive unpaid balance blocks a new order at or beyond this age, measured from its saved order date. Zero disables only this days restriction. Kits, SPT and Lupin payment-limit warnings are decided by Admin after pricing.' })}
               {renderField('status', 'Status', { customControl: <MRFormCombobox id="mr-status" label="Status"
@@ -367,7 +400,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
         <div className="mr-form__footer">
           <div className="mr-form__actions">
             <button type="button" className="admin-button admin-button--secondary" onClick={onClose} disabled={saving} data-testid="button-cancel-mr">Cancel</button>
-            <button type="submit" className="admin-button" disabled={saving || coveragePending || emailConflict} data-testid="button-save-mr">{saving ? 'Saving…' : mr ? 'Save changes' : 'Add MR and create login'}</button>
+             <button type="submit" className="admin-button" disabled={saving || coveragePending || emailConflict || !managerReady} data-testid="button-save-mr">{saving ? 'Saving…' : mr ? 'Save changes' : 'Add MR and create login'}</button>
           </div>
         </div>
       </form>

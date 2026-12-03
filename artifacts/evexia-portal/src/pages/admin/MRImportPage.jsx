@@ -9,7 +9,7 @@ import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth
 import { reviewMRs, importMRs, sampleMRs, downloadMRFile } from '../../services/serverMRs.js';
 import '../../excel-import.css';
 
-const COLUMNS = 'MR Name · Phone No. · User ID · Email ID · HQ · Assigned Zone · Assigned Zones JSON · Employee Code · Date of Joining · Designation · Reporting Manager (legacy MR) · Reporting Staff ID · Payment Limit · Doctor Days Limit · Status · Pincode · Address Line 1 · Address Line 2 · Landmark · City · State · Country · Dial Country · Contact Requirement (legacy metadata)';
+const COLUMNS = 'MR Name · Phone No. · User ID · Email ID · HQ · Assigned Zone · Assigned Zones JSON · Employee Code · Date of Joining · Designation · Reporting Manager (MR) · Reporting Staff ID (historical export field; no new Staff links) · Payment Limit · Doctor Days Limit · Status · Pincode · Address Line 1 · Address Line 2 · Landmark · City · State · Country · Dial Country · Contact Requirement (legacy metadata)';
 
 export default function MRImportPage() {
   const [, navigate] = useLocation();
