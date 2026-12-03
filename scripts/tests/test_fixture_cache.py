@@ -17,6 +17,23 @@ spec.loader.exec_module(cache)
 
 
 class CacheContracts(unittest.TestCase):
+    def test_api_head_and_browser_pin_remain_distinct_fixture_contracts(self):
+        backend = ROOT / "artifacts/api-server/backend"
+        with patch.object(sys, "path", [str(backend), *sys.path]), \
+                patch("app.core.schema.SCHEMA_REVISION", "synthetic_approved_pin"), \
+                patch("alembic.script.ScriptDirectory.from_config") as scripts:
+            scripts.return_value.get_current_head.return_value = "synthetic_repository_head"
+            self.assertEqual(cache.fixture_revision("evexia_api_test"), "synthetic_repository_head")
+            self.assertEqual(cache.fixture_revision("evexia_auth_preview_test"), "synthetic_approved_pin")
+            scripts.assert_called_once()
+            config, = scripts.call_args.args
+            self.assertEqual(config.get_main_option("script_location"), str(backend / "alembic"))
+            scripts.return_value.get_current_head.return_value = None
+            with self.assertRaises(ValueError):
+                cache.fixture_revision("evexia_api_test")
+            with self.assertRaises(ValueError):
+                cache.fixture_revision("operator_database")
+
     def test_disabled_by_default_and_explicit_baseline(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertIsNone(cache.cache_root())

@@ -14,7 +14,7 @@ const password = () => {
 
 async function login(page, remember = false) {
   await page.goto(`${base()}/admin/login`);
-  await page.getByLabel('Email or username').fill('crm-admin@allergyevexia.in');
+  await page.getByLabel('Email or Employee Code').fill('EVX-001');
   await page.getByLabel('Password', { exact: true }).fill(password());
   if (remember) await page.getByTestId('checkbox-remember').check();
   await page.getByTestId('button-submit-login').click();
@@ -77,7 +77,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     const staff = page.getByRole('link', { name: 'Staff password recovery', exact: true });
     await expect(guidance).toHaveCount(0);
     await expect(staff).toHaveCount(0);
-    await page.getByLabel('Email or username').fill('synthetic-recovery-user');
+    await page.getByLabel('Email or Employee Code').fill('synthetic-recovery-user');
     await page.getByLabel('Password', { exact: true }).fill('Synthetic retained draft');
     await page.getByTestId('checkbox-remember').check();
     let logins = 0;
@@ -86,7 +86,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     await page.route('**/api/v1/auth/login', route => route.fulfill({ status: 503, json: {} }));
     await page.getByTestId('button-submit-login').click();
     await expect(page.getByTestId('status-auth-message')).toHaveText('The sign-in service is unavailable. Try again later.');
-    await expect(page.getByLabel('Email or username')).toHaveValue('synthetic-recovery-user');
+    await expect(page.getByLabel('Email or Employee Code')).toHaveValue('synthetic-recovery-user');
     await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
     await expect(page.getByTestId('checkbox-remember')).toBeChecked();
     await page.unroute('**/api/v1/auth/login');
@@ -123,7 +123,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     await expect(page.getByRole('link', { name: /Open Admin workspace/i, includeHidden: true })).toHaveCount(0);
     await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
 
-    const email = page.getByLabel('Email or username');
+    const email = page.getByLabel('Email or Employee Code');
     const passwordInput = page.getByLabel('Password', { exact: true });
     const remember = page.getByRole('checkbox', { name: 'Remember me' });
     const forgot = page.getByRole('button', { name: 'Forgot password?' });
@@ -174,7 +174,7 @@ test('admin-feedback service failures at refresh and me fail closed and allow an
   await expect(page.getByTestId('status-auth-message')).toHaveCount(0);
   await expect(page.getByTestId('text-super-admin-recovery')).toHaveCount(0);
   await page.route('**/api/v1/auth/me', route => route.fulfill({ status: 503, json: {} }));
-  await page.getByLabel('Email or username').fill('crm-admin@allergyevexia.in');
+  await page.getByLabel('Email or Employee Code').fill('EVX-001');
   await page.getByLabel('Password', { exact: true }).fill(password());
   await page.getByTestId('button-submit-login').click();
   await expect(page.getByTestId('status-auth-message')).toContainText('service is unavailable');
@@ -193,7 +193,7 @@ test('deep links wait for verification; login controls show safe failures, real 
   await expect(page).toHaveURL(/\/admin\/login/);
   await expect(page.getByTestId('button-admin-profile')).toHaveCount(0);
   await expect(page.getByTestId('text-login-title')).toHaveText('Admin Portal');
-  await page.getByLabel('Email or username').fill('unknown-synthetic@example.test');
+  await page.getByLabel('Email or Employee Code').fill('unknown-synthetic@example.test');
   await page.getByLabel('Password', { exact: true }).fill('incorrect-synthetic-password');
   await page.getByTestId('button-toggle-password').click();
   await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
@@ -232,7 +232,7 @@ test('deep links wait for verification; login controls show safe failures, real 
       page.off('request', observe);
       continue;
     }
-    await page.getByLabel('Email or username').fill('fictional@example.test');
+    await page.getByLabel('Email or Employee Code').fill('fictional@example.test');
     await page.getByLabel('Password', { exact: true }).fill('mock-only');
     await page.getByTestId('button-submit-login').click();
     await expect(page.getByTestId('status-auth-message')).toContainText('Invalid credentials');
@@ -338,38 +338,29 @@ test('expired refresh redirects without loops and unconfirmed logout offers retr
   await expect(page.getByTestId('status-auth-message')).toHaveCount(0);
 });
 
-test('another browser login ends the earlier session with a safe notice, not a silent renewal', async ({ page, browser }) => {
+test('another browser Admin login preserves both sessions and the mounted draft through renewal', async ({ page, browser }) => {
   await login(page);
   await page.goto(`${base()}/admin/masters/patients/new`);
-  await page.getByTestId('input-patient-name').fill('Fictional replaced-session draft');
+  await page.getByTestId('input-patient-name').fill('Fictional concurrent-session draft');
   const otherContext = await browser.newContext();
   try {
     const other = await otherContext.newPage();
     await login(other);
-    let refreshes = 0;
-    page.on('request', (request) => { if (request.url().endsWith('/auth/refresh')) refreshes++; });
     await page.evaluate(async () => (await import('/src/auth/adminSession.js')).verifySession(true));
-    await expect(page).toHaveURL(/\/admin\/login\?returnTo=/);
-    await expect(page.getByTestId('status-auth-message')).toHaveText(
-      'Your Admin session ended because this account was signed in elsewhere. Please log in again.',
-    );
-    await expect(page.getByTestId('input-patient-name')).toHaveCount(0);
-    await expect(page.getByTestId('button-admin-profile')).toHaveCount(0);
-    expect(refreshes).toBe(0);
+    await expect(page.getByTestId('input-patient-name')).toHaveValue('Fictional concurrent-session draft');
+    await other.evaluate(async () => (await import('/src/auth/adminSession.js')).verifySession(true));
     await expect(other.getByTestId('button-admin-profile')).toBeVisible();
-    // The explanation is memory-only and cannot be manufactured by a URL.
-    await page.reload();
-    await expect(page.getByTestId('status-auth-message')).toHaveCount(0);
-    await page.goto(`${base()}/admin/login?reason=replaced`);
-    await expect(page.getByTestId('status-auth-message')).toHaveCount(0);
-    await login(page);
-    await expect(page.getByTestId('status-auth-message')).toHaveCount(0);
+    await other.goto(`${base()}/admin/masters/zones`);
+    await expect(other.getByTestId('button-admin-profile')).toBeVisible();
+    await other.evaluate(async () => (await import('/src/auth/adminSession.js')).logoutAdmin());
+    await page.evaluate(async () => (await import('/src/auth/adminSession.js')).verifySession(true));
+    await expect(page.getByTestId('input-patient-name')).toHaveValue('Fictional concurrent-session draft');
   } finally { await otherContext.close(); }
 });
 
 test('external return path never navigates away and forged frontend roles cannot authorize', async ({ page }) => {
   await page.goto(`${base()}/admin/login?returnTo=${encodeURIComponent('//external.example.test')}`);
-  await page.getByLabel('Email or username').fill('crm-admin@allergyevexia.in');
+  await page.getByLabel('Email or Employee Code').fill('EVX-001');
   await page.getByLabel('Password', { exact: true }).fill(password());
   await page.getByTestId('button-submit-login').click();
   await expect(page).toHaveURL(`${base()}/admin`);

@@ -50,7 +50,7 @@
 - [Route download recovery](route-download-recovery.md) — keep chunk-failure reloads explicit; automatic reloads can discard mounted local drafts.
 - [Post-merge verification](post-merge-verification.md) — reconciliation success does not guarantee restarted services are healthy; confirm readiness separately.
 - [Staff search privacy](staff-search-privacy.md) — explicit bounded scans avoid substring-index leakage and unbounded automatic directory traversal.
-- [Authenticated test isolation](authenticated-test-isolation.md) — isolate test listeners and results, not just databases; shared ports cause synthetic logins to revoke each other.
+- [Authenticated test isolation](authenticated-test-isolation.md) — isolate listeners, results and mutation budgets; shared ports can mix data and replace MR/Doctor sessions.
 - [Presentation fixture boundary](presentation-fixture-boundary.md) — frontend-only synthetic layout checks must deny API writes and never count as backend authorization or DNS evidence.
 - [Multi-format upload codegen](multi-format-codegen.md) — retain both accepted upload formats in OpenAPI, but generate one supported representation to avoid invalid Blob/object serialization.
 - [Import request boundaries](import-request-boundaries.md) — test valid large raw/multipart imports, not only oversized rejection; request and file limits must agree.
@@ -161,3 +161,4 @@
 - [Saved-record deletion presentation](saved-record-deletion-presentation.md) — hide saved Delete/removal launch controls for every role; keep endpoints, grants, history and draft/operational actions.
 - [Doctor workspace scope](doctor-workspace-scope.md) — Dashboard, own Patient Master/creation and explicitly approved scheduling; no fictional clinical modules or mapping management.
 - [Allergy scheduling policy](allergy-scheduling-policy.md) — own-Patient booking with one linked MR at the saved Doctor venue; original recipients never silently reroute.
+- [Staff concurrent login](staff-concurrent-login-policy.md) — Admin/staff may use independent devices; MR/Doctor remain single-session and shared-cookie tabs stay coupled.

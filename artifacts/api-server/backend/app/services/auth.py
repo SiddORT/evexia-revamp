@@ -301,7 +301,13 @@ def login(db: Session, identifier: str, password: str, settings: Settings,
     if identity.staff is not None and resolve(db, identifier) != locked.id:
         _reject(db, "login", "identity_changed", request_id)
     now = utcnow()
-    repository.replace_active_sessions(db, locked, request_id, now)
+    # Only the reloaded, validated identity can opt out of replacement. Portal
+    # selectors and custom role names are not account classification authority.
+    independent = (
+        (identity.role == "super_admin" and locked.is_protected_system_admin)
+        or (identity.role is None and identity.staff is not None)
+    )
+    repository.replace_active_sessions(db, locked, request_id, now, replace_valid=not independent)
     session = AuthSession(
         id=secrets.token_urlsafe(32), user_id=locked.id, family_id=uuid.uuid4(),
         status="ACTIVE", token_version=locked.token_version,

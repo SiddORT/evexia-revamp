@@ -175,8 +175,10 @@ def revoke_user_sessions(
     return sessions
 
 
-def replace_active_sessions(db: Session, user: User, request_id: str, now: datetime) -> None:
-    """Call only after locking User; preserve expired history as expired, not replaced."""
+def replace_active_sessions(
+    db: Session, user: User, request_id: str, now: datetime, *, replace_valid: bool = True,
+) -> None:
+    """Lock User first; expire stale rows and optionally replace valid predecessors."""
     sessions = list(db.scalars(
         select(AuthSession).where(AuthSession.user_id == user.id, AuthSession.status == "ACTIVE")
         .order_by(AuthSession.created_at.asc(), AuthSession.id.asc()).with_for_update()
@@ -191,6 +193,9 @@ def replace_active_sessions(db: Session, user: User, request_id: str, now: datet
                 ).values(revoked_at=now).execution_options(synchronize_session=False)
             )
         else:
-            reason = ("new_login" if session.token_version == user.token_version
-                      and session.identity_version == user.identity_version else "identity_invalid")
+            valid = (session.token_version == user.token_version
+                     and session.identity_version == user.identity_version)
+            if valid and not replace_valid:
+                continue
+            reason = "new_login" if valid else "identity_invalid"
             revoke_session(db, session, reason, request_id)

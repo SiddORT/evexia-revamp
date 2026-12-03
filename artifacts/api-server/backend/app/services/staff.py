@@ -251,7 +251,7 @@ def create(db, actor, body, settings):
             raise StaffError("Leave Employee Code empty; it is assigned automatically.",
                              422, "staff_employee_code_invalid")
         from app.services.staff_employee_numbers import allocate as employee_number
-        body = body.model_copy(update={"employeeCode": employee_number(db)})
+        numbered_body = body.model_copy(update={"employeeCode": employee_number(db)})
         validate_designation(db, body.designation_id)
         chosen = getattr(body, "initialPassword", None)
         password = chosen if chosen is not None else generated_staff_password()
@@ -265,11 +265,11 @@ def create(db, actor, body, settings):
         profile = StaffProfile(id=uuid.uuid4(), user_id=user.id, version=1,
                                created_by=current.user.id, updated_by=current.user.id)
         assign_role(db, profile, body.custom_role_id)
-        assign(profile, body, crypto)
+        assign(profile, numbered_body, crypto)
         db.add(profile)
         from app.services.staff_identifiers import save_identifiers
         with db.no_autoflush:
-            save_identifiers(db, profile, str(body.email), body.employeeCode, crypto)
+            save_identifiers(db, profile, str(numbered_body.email), numbered_body.employeeCode, crypto)
         db.flush()
         audit(db, current, profile, "staff_create")
         result = projection(db, profile, crypto)

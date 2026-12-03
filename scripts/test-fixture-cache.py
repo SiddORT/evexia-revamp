@@ -105,6 +105,26 @@ def tree_digest(path):
     return digest.hexdigest()
 
 
+def fixture_revision(database):
+    """Match each disposable harness, without changing the application pin."""
+    from app.core.schema import SCHEMA_REVISION
+    if database == "evexia_auth_preview_test":
+        return SCHEMA_REVISION
+    if database == "evexia_api_test":
+        # Backend migration tests intentionally upgrade their private fixture to
+        # repository head; browser readiness stays at the approved application pin.
+        from alembic.config import Config
+        from alembic.script import ScriptDirectory
+        backend = ROOT / "artifacts/api-server/backend"
+        config = Config(str(backend / "alembic.ini"))
+        config.set_main_option("script_location", str(backend / "alembic"))
+        head = ScriptDirectory.from_config(config).get_current_head()
+        if not head:
+            raise ValueError("API fixture requires one repository migration head")
+        return head
+    raise ValueError("Unknown disposable fixture database")
+
+
 def execute(action, fixture, database):
     check_fixture(fixture, database)
     cache = cache_root()
@@ -134,12 +154,11 @@ def execute(action, fixture, database):
         # No login, bootstrap or test data may enter the cache. The snapshot is
         # setup-only; preserve every real migration test in its original suite.
         from sqlalchemy import create_engine, text
-        from app.core.schema import SCHEMA_REVISION
         engine = create_engine(os.environ["DATABASE_URL"], hide_parameters=True)
         try:
             with engine.connect() as connection:
-                if list(connection.scalars(text("SELECT version_num FROM alembic_version"))) != [SCHEMA_REVISION]:
-                    raise ValueError("Only the exact application schema can be snapshotted")
+                if list(connection.scalars(text("SELECT version_num FROM alembic_version"))) != [fixture_revision(database)]:
+                    raise ValueError("Only the exact harness schema can be snapshotted")
                 for table in ("users", "auth_sessions", "refresh_sessions", "audit_events"):
                     if connection.scalar(text(f"SELECT count(*) FROM {table}")):
                         raise ValueError("Refusing to snapshot identities or authenticated history")

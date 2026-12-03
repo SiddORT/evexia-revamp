@@ -17,7 +17,8 @@ test('private database is forced before initialization, empty and graph checked'
     'url.host not in (None, "")', 'url.query.get("host") != str(socket)',
     'not socket.is_dir()', 'socket.is_symlink()', 'get_table_names()',
     'get_heads()', 'if heads != [SCHEMA_REVISION] and not history_pair:',
-    'SCHEMA_REVISION == "0116_achievement_history" and heads == ["0117_history_staged_merge"]']) {
+    'SCHEMA_REVISION == "0116_achievement_history" and heads == ["0117_history_staged_merge"]',
+    'SCHEMA_REVISION == "0124_it_order_documents" and heads == ["0128_allergy_scheduling"]']) {
     assert.ok(source.includes(guard), guard);
   }
   assert.ok(source.indexOf('get_table_names()') < source.indexOf('command.upgrade'));
@@ -25,6 +26,12 @@ test('private database is forced before initialization, empty and graph checked'
 test('preview cannot send recovery mail using inherited operator secrets', () => {
   assert.ok(source.includes('export PASSWORD_RECOVERY_URL= SMTP_HOST= SMTP_USERNAME= SMTP_PASSWORD= SMTP_FROM='));
   assert.ok(source.includes('export SMTP_PORT=587 SMTP_IMPLICIT_TLS=false'));
+});
+test('concurrent-session staff fixtures stay separate from combined directory baselines', () => {
+  assert.ok(source.includes('ISOLATE_CONCURRENT_STAFF=0'));
+  assert.ok(source.includes('if [ "$SPEC_COUNT" -gt 1 ]; then ISOLATE_CONCURRENT_STAFF=1;'));
+  assert.ok(source.includes('if [ "$ISOLATE_CONCURRENT_STAFF" -eq 1 ]; then'));
+  assert.ok(source.includes('sh "$ROOT/scripts/run-authenticated-previews.sh" artifacts/evexia-portal/tests/concurrent-staff-sessions.preview.spec.mjs'));
 });
 test('isolated API and browser fixtures force independent synthetic Communication keys', () => {
   const apiSource = readFileSync(new URL('./test-api-foundation.sh', import.meta.url), 'utf8');

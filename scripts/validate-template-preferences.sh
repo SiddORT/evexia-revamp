@@ -23,6 +23,7 @@ run python -B -m unittest discover -s scripts/tests -p 'test_development_sync*.p
 run node --test artifacts/evexia-portal/src/services/emailTemplates.feature.test.js artifacts/evexia-portal/src/services/emailTemplates.state.test.js
 run pnpm run test:development-gate
 run pnpm --filter @workspace/evexia-portal run test:admin-session
+run sh scripts/test-api-foundation.sh tests/test_concurrent_staff_sessions.py tests/test_sessions.py tests/test_reporting.py
 run pnpm --filter @workspace/evexia-portal run test:date-preferences
 run pnpm --filter @workspace/evexia-portal run test:doctor-demo
 run node --test artifacts/evexia-portal/src/services/passwordRecovery.test.js

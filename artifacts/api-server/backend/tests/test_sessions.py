@@ -110,7 +110,7 @@ def test_login_and_refresh_tokens_are_bound_to_opaque_session_id(client):
     assert sum(row.consumed_at is not None for row in history) == 1
 
 
-def test_new_login_replaces_only_same_users_valid_session_and_preserves_history(client):
+def test_new_mr_login_replaces_only_same_users_valid_session_and_preserves_history(client):
     api, db, _ = client
     owner = create_user(db, "replacement-owner@example.com")
     other = create_user(db, "replacement-other@example.com")
@@ -155,7 +155,7 @@ def test_new_login_replaces_only_same_users_valid_session_and_preserves_history(
         AuditEvent.session_id == new_sid, AuditEvent.reason == "new_login")) is None
 
 
-def test_parallel_successful_logins_leave_one_active_session():
+def test_parallel_successful_mr_logins_leave_one_active_session():
     if get_settings().app_env == "production":
         pytest.fail("Session concurrency tests refuse to connect with APP_ENV=production")
     engine = session_factory().kw["bind"]
@@ -644,7 +644,7 @@ def test_session_expiry_emits_only_one_expiry_event(client):
     assert db.get(AuthSession, sid).status == "EXPIRED"
 
 
-def test_independent_sessions_revoke_independently(client):
+def test_logout_of_replaced_mr_session_does_not_revoke_successor(client):
     api, db, _ = client
     user = create_user(db, "independent-sessions@example.com")
     first = login(api, user.email)

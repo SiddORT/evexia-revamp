@@ -28,28 +28,28 @@ the empty-directory baseline even when each test uses a fresh browser context.
 **How to apply:** Use the authenticated harness's dedicated-fixture pattern for
 staff-provisioning navigation specs when running a combined release suite.
 
-**Why:** All fixtures intentionally use the same synthetic Super Admin account
-and enforce a single active session. Two otherwise database-isolated fixtures
-on fixed ports can accidentally connect to one API; their logins replace each
-other's sessions and tests fail on the login page. Shared output directories
+**Why:** Fixtures share synthetic identities. Two otherwise database-isolated
+fixtures on fixed ports can accidentally connect to one API; MR/Doctor logins
+replace each other's sessions and test mutations share unintended data. Shared output directories
 also let concurrent Playwright runs erase each other's failure evidence.
 
 **How to apply:** Allocate distinct free ports per run, fail closed on occupied
 explicit overrides, and preserve per-run diagnostics. Investigate session
 replacement notices in failed browser tests before assuming chunk-loading
 latency or raising all timeouts. This is test-fixture isolation, not a reason to
-weaken the production single-session policy.
+weaken the role-scoped production session policy.
 
 Concurrent service tests acting as one administrator should share one genuinely
 authenticated session across their independent database connections.
 
-**Why:** Creating a new Admin login per worker exercises the intentional
-single-session replacement policy instead of the allocator or mutation race.
+**Why:** Sharing an authenticated actor keeps allocator/mutation tests focused,
+even though Admin/staff now allow independent sessions. MR/Doctor workers still
+exercise replacement if each creates a new login.
 
 **How to apply:** Establish and commit the session once before releasing the
 worker barrier. Construct each worker's identity from its own database Session
 with the same authenticated session identifier; do not bypass revalidation or
-relax the single-session policy.
+relax the role-scoped session policy.
 
 Commit synthetic ORM setup before invoking an API whose expected outcome is a
 transaction rollback, even when the fixture itself is protected by an outer
@@ -73,7 +73,7 @@ This is distinct from testing SPA navigation or mounted-draft renewal.
 
 **How to apply:** Wait for an authenticated screen element, not a fixed sleep or
 only the navigation promise, when a fixture intentionally visits consecutive
-protected documents. Keep replay rejection and single-session policy unchanged.
+protected documents. Keep replay rejection and role-scoped session policy unchanged.
 
 Synthetic authenticated API fixture identities must satisfy the real response
 validation rules; an intentionally undeliverable reserved suffix is not

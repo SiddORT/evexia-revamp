@@ -33,8 +33,8 @@ if [ "${EVEXIA_NIX_DOWNLOAD_ENGINES:-}" = "1" ]; then
   esac
 fi
 
-# All runs use the same synthetic account and single-session policy. Fixed
-# ports let concurrent checks accidentally share an API and revoke each other.
+# Runs share synthetic identities and mutation budgets; MR/Doctor still replace
+# sessions. Fixed ports could accidentally connect a check to another run's API.
 # Bind both candidates together to choose distinct free ports, also validating
 # explicit overrides before creating a database or launching any services.
 PORTS=$(python3 - <<'PY'
@@ -149,10 +149,11 @@ if (os.environ.get("APP_ENV") != "test"
     raise RuntimeError("Preview initialization requires its private socket-only fixture.")
 config = Config("alembic.ini")
 heads = ScriptDirectory.from_config(config).get_heads()
-# The main history successor deliberately excludes separately staged scheduler
-# ancestry. Test that exact approved pin, not the optional merge's extra tables.
+# Approved application pins deliberately exclude separately staged ancestry.
+# Test the exact pin, never activate a later feature merely to run auth checks.
 history_pair = ((SCHEMA_REVISION == "0116_achievement_history" and heads == ["0117_history_staged_merge"])
-                or (SCHEMA_REVISION == "0118_patient_doctor_mapping" and heads == ["0119_patient_mapping_merge"]))
+                or (SCHEMA_REVISION == "0118_patient_doctor_mapping" and heads == ["0119_patient_mapping_merge"])
+                or (SCHEMA_REVISION == "0124_it_order_documents" and heads == ["0128_allergy_scheduling"]))
 if heads != [SCHEMA_REVISION] and not history_pair:
     raise RuntimeError("Preview application revision must match the single repository head.")
 with create_engine(url, hide_parameters=True).connect() as connection:
@@ -257,6 +258,7 @@ else
   SPECS="artifacts/evexia-portal/tests/entry-theme.preview.spec.mjs artifacts/evexia-portal/tests/settings-layout.preview.spec.mjs artifacts/evexia-portal/tests/template-preferences.preview.spec.mjs artifacts/evexia-portal/tests/communication.preview.spec.mjs artifacts/evexia-portal/tests/message-templates.preview.spec.mjs artifacts/evexia-portal/tests/admin-auth.preview.spec.mjs artifacts/evexia-portal/tests/roles-permissions.preview.spec.mjs artifacts/evexia-portal/tests/activity-logs.preview.spec.mjs artifacts/evexia-portal/tests/staff-backend.preview.spec.mjs artifacts/evexia-portal/tests/zones-backend.preview.spec.mjs artifacts/evexia-portal/tests/couriers-backend.preview.spec.mjs artifacts/evexia-portal/tests/locations-backend.preview.spec.mjs artifacts/evexia-portal/tests/designations-backend.preview.spec.mjs artifacts/evexia-portal/tests/courier-transfers.preview.spec.mjs artifacts/evexia-portal/tests/role-lifecycle.preview.spec.mjs"
 fi
 if [ "$#" -eq 0 ]; then
+  SPECS="$SPECS artifacts/evexia-portal/tests/concurrent-staff-sessions.preview.spec.mjs"
   SPECS="$SPECS artifacts/evexia-portal/tests/doctor-demo.preview.spec.mjs"
   SPECS="$SPECS artifacts/evexia-portal/tests/role-urls-presentation.preview.spec.mjs"
   SPECS="$SPECS artifacts/evexia-portal/tests/role-urls.preview.spec.mjs"
@@ -287,7 +289,7 @@ echo "Running authenticated browser previews against an isolated synthetic Postg
 # Intentional word splitting: callers may supply one or more Playwright spec paths.
 # Download regressions must run in all three engines, including on the default
 # release path. Keep unrelated specs in their existing Chromium configuration.
-# Run sequentially: concurrent projects would replace the synthetic session.
+# Run sequentially: fixtures share mutation budgets, cookies and MR/Doctor policy.
 OTHER_SPECS=
 OPENING_STOCK=0
 RESPONSIVE=0
@@ -304,12 +306,16 @@ ISOLATE_ORDERS=0
 ISOLATE_DIRECTORY_DELETION=0
 ISOLATE_ROLE_LIFECYCLE=0
 ISOLATE_PATIENT=0
+ISOLATE_CONCURRENT_STAFF=0
 SPEC_COUNT=0
 for spec in $SPECS; do
   case "$spec" in *.preview.spec.mjs) SPEC_COUNT=$((SPEC_COUNT + 1)) ;; esac
 done
 for spec in $SPECS; do
   case "$spec" in
+    */concurrent-staff-sessions.preview.spec.mjs)
+      # Retained Staff/role fixtures must not contaminate empty-directory checks.
+      if [ "$SPEC_COUNT" -gt 1 ]; then ISOLATE_CONCURRENT_STAFF=1; else OTHER_SPECS="$OTHER_SPECS $spec"; fi ;;
     */opening-stock.preview.spec.mjs) OPENING_STOCK=1 ;;
     */role-lifecycle.preview.spec.mjs)
       # This fixture intentionally retains a Staff identity and role history.
@@ -397,6 +403,9 @@ fi
 if [ "$ISOLATE_MR" -eq 1 ]; then
   echo "MR credential flows: separate private database, listeners and audit budget."
   sh "$ROOT/scripts/run-authenticated-previews.sh" artifacts/evexia-portal/tests/mrs-backend.preview.spec.mjs
+fi
+if [ "$ISOLATE_CONCURRENT_STAFF" -eq 1 ]; then
+  sh "$ROOT/scripts/run-authenticated-previews.sh" artifacts/evexia-portal/tests/concurrent-staff-sessions.preview.spec.mjs
 fi
 if [ "$ISOLATE_MR_WORKSPACE" -eq 1 ]; then
   sh "$ROOT/scripts/run-authenticated-previews.sh" artifacts/evexia-portal/tests/mr-workspace.preview.spec.mjs

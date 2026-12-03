@@ -351,6 +351,20 @@ checks JWT signature, algorithm, issuer, audience, expiration, required claim
 types, current user/role/profile and version snapshots, and session ownership,
 status, expiry and versions. Sensitive services recheck under database locks.
 The same session ID survives refresh; another login creates another session.
+Validated protected Super Admin and linked, login-enabled staff identities may
+keep multiple independent browser/device sessions active, including simultaneous
+logins. MR and Doctor accounts still replace their own valid earlier sessions
+with the existing `new_login` evidence. This decision uses the locked,
+server-validated identity, never a requested portal or custom role label.
+Login still expires old rows and revokes version-invalid predecessors; it never
+restores revoked credentials. Logout and refresh replay terminate only their
+own session. Password changes and account/identity invalidation still affect all
+of that account's sessions, not unrelated users. Session reports list each
+independent session and mark only the requesting bearer session as current.
+Tabs within a browser still share cookies, Web Locks and identity-change/sign-out
+broadcasts; this is not per-tab account isolation. Timeouts and Remember me
+behavior are unchanged. No schema migration is required; production/UAT activation
+is separate and is not performed by this change.
 `ACTIVE` is valid only before its absolute expiry and while its identity remains
 valid. An expired session transitions to `EXPIRED` on an authenticated access or
 refresh observation, once. Revocation is immediate, including existing access

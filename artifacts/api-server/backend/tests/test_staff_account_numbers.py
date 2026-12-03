@@ -30,8 +30,7 @@ def test_concurrent_real_creates_are_unique_and_committed(numbers_db):
     engine, config = numbers_db
     admin, designation, role = setup(engine, config)
     with Session(engine) as db:
-        # Share one authorized session. Independent admin logins intentionally
-        # replace each other and would test session revocation, not allocation.
+        # Share one authorized session to focus this race on number allocation.
         actor, _ = auth.login(db, "crm-admin@allergyevexia.in", PASSWORD,
                              get_settings(), False, "concurrent-create", "192.0.2.1",
                              portal="admin")

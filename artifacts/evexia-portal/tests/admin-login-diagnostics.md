@@ -44,7 +44,7 @@ Proposed next action, subject to separate operator approval: reproduce once
 with an approved synthetic identity in the affected environment and collect
 those bounded fields, then run the existing read-only readiness/account-crypto
 checks in that runtime. A synthetic login creates a session and audit records
-and replaces earlier sessions for that identity; it must not use a real user's
+and replaces earlier sessions for MR/Doctor identities (not Admin/staff); it must not use a real user's
 account. A failed attempt also consumes rate-limit budget.
 
 If this establishes a schema/configuration blocker, report the exact required
