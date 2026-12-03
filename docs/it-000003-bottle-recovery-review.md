@@ -5,8 +5,9 @@
 The initial read-only review identified historical recovery records but did
 not establish recovery of the current database and exact requested order.
 The user then explicitly approved a fresh private backup and isolated
-restoration. That work has now succeeded. Independent recovery-key custody
-remains unestablished; bottle activation is not approved.
+restoration. That work has now succeeded. The user subsequently explicitly
+confirmed independent recovery-key verification. Recovery preparation is complete
+on that operator-attested basis; bottle activation is not approved.
 
 No migrations, label preparation, original-database business writes, workflow
 starts, screenshots, tests, builds, typechecks or regression/release/completion
@@ -117,10 +118,21 @@ No runtime-key decryption result is described as independent key recovery.
 ## Remaining approval boundary
 
 The fresh database archive and isolated restoration are now established.
-Independent confirmation that all required current and historical encryption
-keys for this archive can be recovered remains required. Existing historical
-attestations and keys available to the running workspace are insufficient to
-claim that this final prerequisite has been freshly verified.
+The user answered **Yes, independently verified** when asked whether secure
+recovery copies of all required current and historical encryption keys had
+been independently checked and could be recovered, rather than merely being
+present in workspace Secrets.
+
+That current operator attestation was retained privately alongside the completed
+recovery report, bound to its SHA-256 and the archive SHA-256. Its authenticated
+readback matched and anonymous access was denied. No recovered key values were
+requested, accessed or copied by the agent. This is explicitly user-attested
+independent custody, not a claim that the agent personally inspected offline keys
+or reran restoration with independently recovered copies.
+
+The requested recovery review and preparation are complete on that basis.
+Any later activation must freshly revalidate the target, revision, exact order,
+leases and unknown-write state, and obtain separate bounded execution approval.
 
 Do not activate the bottle extension, advance migration ancestry, generate
 labels, restart ordinary startup processing, or run completion automation on
