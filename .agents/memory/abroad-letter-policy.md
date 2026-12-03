@@ -26,3 +26,15 @@ excluding executable verification, service changes, migrations and live mutation
 
 **How to apply:** Require separately approved operator prerequisites and runtime
 verification before claiming activation or actual generated output.
+
+The user subsequently approved an original-preview-only capability repair and
+explicit historical letter preparation for the exact reviewed IT-000003 identity,
+including bounded single-order processing on the older installed schema.
+
+**Why:** The merged source alone left the requested order without a usable
+letter endpoint, schema capability and historical preparation scope.
+
+**How to apply:** This supersedes the source-only prohibition only for that
+approved target/order repair. Preserve exact UUID-plus-number scope, verified
+order-owned prescriptions and authorization; never infer blanket historical
+permission or enable the predecessor-wide queue sweep.
