@@ -1,6 +1,6 @@
 # Retained Immunotherapy shipping addresses
 
-## Original-preview availability repair — capability activated, PDF pending
+## Original-preview availability repair — PDF accepted, normal operation confirmed
 
 The reported IT-000003 dialog was traced to the original preview database's
 validated box/bottle-only kind constraints. A read-only catalog review confirmed
@@ -40,10 +40,15 @@ privately with matching authenticated readback and denied anonymous access.
 The changed API was loaded in a ten-minute lifespan-disabled session. It did
 not synchronize schema, activate a queue sweep or start unrelated workers.
 That session expired before PDF confirmation was received and was closed;
-the normal command was restored without starting it. The user was asked to
-explicitly generate and inspect the exact order's PDF from their signed-in
-dialog. Normal resumption was approved after that confirmation and remains
-pending; the API is currently stopped. PDF acceptance is not yet established.
+the normal command was restored. The user subsequently confirmed that the
+exact order's generated Shipping address PDF opens and its details are correct.
+Follow-up read-only inspection confirmed a ready shipping state with an active
+22,155-byte retained object and checksum. The original database identity matched.
+Normal API operation was already running on port 8080 under the restored startup
+command, so no additional restart was needed. The scanner answered PONG, and
+existing service logs showed successful shipping-status and PDF responses.
+PDF content acceptance is the user's observation, not an agent visual inspection.
+The earlier temporary preservation hashes were not re-measured in this follow-up.
 No regression/release checks, broader migration ancestry, prescription copying,
 other-order generation or order reapproval were invoked.
 

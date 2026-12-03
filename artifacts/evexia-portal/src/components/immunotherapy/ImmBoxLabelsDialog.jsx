@@ -16,8 +16,6 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
   const [pdfStorageError, setPdfStorageError] = useState(false);
   const [busy, setBusy] = useState('');
   const [refresh, setRefresh] = useState(0);
-  const [savedPdf, setSavedPdf] = useState(null);
-  const [previewError, setPreviewError] = useState('');
   const alive = useRef(true);
   const opening = useRef(null);
   const urls = useRef(new Set());
@@ -90,78 +88,6 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     void read();
     return () => { abort.abort(); clearTimeout(timer); };
   }, [order.id, refresh, kind]);
-
-  // Shipping automatically displays only already-ready, protected PDF bytes.
-  // This GET cannot enqueue work. URLs and viewers stay bound to this identity.
-  useEffect(() => {
-    if (!isShipping || status?.state !== 'ready' || !canPrint) {
-      setSavedPdf(null); setPreviewError('');
-      return;
-    }
-    const abort = new AbortController();
-    let url, watch;
-    setSavedPdf(null); setPreviewError('');
-    async function display() {
-      try {
-        guard.current();
-        const blob = await immunotherapyBoxLabelRequest(order.id, 'pdf', abort.signal, kind);
-        const identity = serverDownloadGuard(blob);
-        guard.current(); identity();
-        if (abort.signal.aborted) return;
-        url = URL.createObjectURL(blob);
-        setSavedPdf({ url, identity, revision: status.revision });
-        watch = setInterval(() => {
-          try { identity(); guard.current(); }
-          catch {
-            clearInterval(watch);
-            URL.revokeObjectURL(url);
-            setSavedPdf(null);
-            setPreviewError('Your session changed. Close this document and sign in again.');
-          }
-        }, 1000);
-      } catch (cause) {
-        if (!abort.signal.aborted) {
-          setPreviewError(cause.message);
-          setPdfStorageError(cause.code === 'imm_label_storage');
-        }
-      }
-    }
-    void display();
-    return () => {
-      abort.abort(); clearInterval(watch);
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [isShipping, order.id, kind, status?.state, status?.revision, refresh, canPrint]);
-
-  async function downloadShippingPDF() {
-    if (inFlight.current || status?.state !== 'ready' || !canPrint) return;
-    inFlight.current = true;
-    readGeneration.current += 1;
-    setBusy('download'); setError(''); setPdfStorageError(false);
-    try {
-      // Revalidate the retained revision on every download click. A previously
-      // displayed blob is not proof that sender/recipient inputs are current.
-      guard.current();
-      const blob = await immunotherapyBoxLabelRequest(order.id, 'pdf', controller.current?.signal, kind);
-      const identity = serverDownloadGuard(blob);
-      guard.current(); identity();
-      if (!alive.current) return;
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `shipping-address-${order.number}.pdf`;
-      document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch (cause) {
-      if (alive.current) {
-        setError(cause.message);
-        setPdfStorageError(cause.code === 'imm_label_storage');
-      }
-    } finally {
-      inFlight.current = false;
-      if (alive.current) setBusy('');
-    }
-  }
 
   async function retry(operation) {
     if (inFlight.current) return;
@@ -240,7 +166,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
   return <ImmDialog title={isShipping ? 'Shipping address' : isBottle ? 'Bottle labels' : 'Box labels'} eyebrow={`Order ${order.number}`}
     className="imm-dialog--sm imm-document-dialog" returnFocusRef={returnFocusRef} onClose={onClose}
     description={isShipping
-      ? 'One saved shipping-address PDF uses this order’s saved recipient and Invoice Details sender. Checking and signature fields remain blank without saved evidence. Displaying or downloading never generates it.'
+      ? 'One saved PDF uses this order’s saved recipient and Invoice Details sender. Open saved PDF opens it in a new tab without regenerating it.'
       : isBottle
       ? 'One saved PDF contains exactly three bottle labels per saved suborder, numbered VIAL 1–3, with its saved allergens and summed extract ml. Opening it does not regenerate it.'
       : 'One saved PDF contains one box-label card per saved suborder. Opening it does not regenerate it.'}>
@@ -250,19 +176,11 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
         ? 'The label service reports pending labels, but has not supplied a generation action or confirmed an active attempt. Choose Refresh status. If this continues, ask an administrator to align this preview’s label service with the current generation version. Refreshing status does not generate labels.'
         : status?.message || (error ? 'Document status is unavailable.' : 'Loading saved document status…')}</p>
     {error && <p className="imm-errors" role="alert">{error}</p>}
-    {isShipping && previewError && <p className="imm-errors" role="alert">{previewError}</p>}
-    {isShipping && canPrint && status?.state === 'ready' && savedPdf?.revision === status.revision && <iframe
-      src={savedPdf.url} title={`Saved shipping address for ${order.number}`}
-      referrerPolicy="no-referrer" style={{ width: '100%', height: 430, border: '1px solid var(--admin-border)' }} />}
-    {isShipping && canPrint && status?.state === 'ready' && !savedPdf && !previewError && <p role="status">Loading the retained shipping PDF…</p>}
     {isManaged && status?.state !== 'ready' && <p id={`${bottleExplanationId}-generation`} aria-live="polite">{['prepare', 'retry'].includes(busy)
       ? 'Waiting for the generation response. Another request cannot be started.'
       : bottleExplanation}</p>}
     <div className="admin-dialog__actions">
       {status?.state === 'ready' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={openPDF}>{busy === 'pdf' ? 'Opening…' : 'Open saved PDF'}</button>}
-      {isShipping && status?.state === 'ready' && <button type="button" className="admin-button"
-        disabled={Boolean(busy) || !canPrint}
-        onClick={downloadShippingPDF}>{busy === 'download' ? 'Downloading…' : 'Download saved PDF'}</button>}
       {kind === 'box-labels' && ['prepare', 'retry'].includes(status?.preparationAction) && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry(status.preparationAction)}>{busy === 'prepare' || busy === 'retry' ? 'Generating…' : ['failed', 'blocked'].includes(status.state) ? 'Retry box-label generation' : 'Generate box labels'}</button>}
       {isManaged && status?.state !== 'ready' && <button type="button" className="admin-button"
         aria-describedby={`${bottleExplanationId} ${bottleExplanationId}-generation`}

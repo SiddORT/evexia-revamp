@@ -38,3 +38,11 @@ address dialog reported that its schema had not been activated.
 **How to apply:** Retain the exact UUID-plus-number guard, saved approval,
 already verified order-owned prescriptions, protected actor/print/ownership
 checks and isolated per-kind lifecycle. Other historical scope stays unchanged.
+
+The shipping dialog should offer only one PDF action, “Open saved PDF,” opening
+a new tab like box and bottle labels; no embedded preview or separate download.
+
+**Why:** The user explicitly requested the same opening experience for all three.
+
+**How to apply:** Preserve authenticated PDF retrieval and viewer identity guards;
+status refresh and prerequisite generation remain separate from opening a saved PDF.
