@@ -1,7 +1,7 @@
 {
   "version": 1,
   "target": "0124_it_order_documents",
-  "policy_sha256": "6ac0eaf0021471ef06656de4c956430f7693a35929f692a3686d11e10dba08f3",
+  "policy_sha256": "9802d3001988fa965194c4d084279a66972e2de8bfb9328939ce1ac9116d6c7f",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -149,7 +149,8 @@
     "0126_it_bottle_labels": "d3d423c437721aae554529a9d70f121ca5e892621d3a4fdc94ad15ee5baaaae7",
     "0127_order_cancellation": "2c80baee63c28dd1643ba00bca436f0eaef49d15dd18e25760fbf967f3be20f8",
     "0128_allergy_scheduling": "9fb19b54dad5bbbecec23d4f0febac604f2d3c76f42a7852276c64f818bccbbd",
-    "0129_stellergo_templates": "752d71da3a2cd712558489303a026b5bf15f23206a15d3a6d542b7a3cc1e5c13"
+    "0129_stellergo_templates": "752d71da3a2cd712558489303a026b5bf15f23206a15d3a6d542b7a3cc1e5c13",
+    "0130_it_shipping_address": "371a7f718663bd9196b90b652227a4f83593bbc2746534e932c6f93cede246d9"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",
