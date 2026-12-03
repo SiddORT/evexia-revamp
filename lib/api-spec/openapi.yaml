@@ -194272,6 +194272,64 @@
         ]
       }
     },
+    "/v1/admin/immunotherapy-orders/{record_id}/abroad-letter": {
+      "get": {
+        "operationId": "immunotherapyAbroadLetterStatus",
+        "summary": "Retained Abroad letter status",
+        "description": "Protected saved-order state only. Missing capability is blocked. Never generates, copies prescriptions or sweeps history.",
+        "tags": ["immunotherapy"],
+        "security": [{"HTTPBearer": []}],
+        "parameters": [{"in": "path", "name": "record_id", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {"description": "Current retained state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BoxLabelStatus"}}}},
+          "default": {"description": "Protected document error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
+        }
+      }
+    },
+    "/v1/admin/immunotherapy-orders/{record_id}/abroad-letter/prepare": {
+      "post": {
+        "operationId": "prepareImmunotherapyAbroadLetter",
+        "summary": "Explicitly prepare retained Abroad letter",
+        "description": "Protected administrator or owning MR operation, requiring existing eligible saved approval and already verified order-owned prescriptions. Never copies historical files or modifies an order to qualify it. Queues only this order and kind; no inline rendering or automatic request replay.",
+        "tags": ["immunotherapy"],
+        "security": [{"HTTPBearer": []}],
+        "parameters": [{"in": "path", "name": "record_id", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BoxLabelRetry"}}}},
+        "responses": {
+          "200": {"description": "Preparation state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BoxLabelStatus"}}}},
+          "default": {"description": "Protected document error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
+        }
+      }
+    },
+    "/v1/admin/immunotherapy-orders/{record_id}/abroad-letter/retry": {
+      "post": {
+        "operationId": "retryImmunotherapyAbroadLetter",
+        "summary": "Retry or regenerate retained Abroad letter",
+        "description": "Explicit per-order/kind durable requeue or ready-output regeneration under existing print, ownership, saved approval and order-owned prescription checks. No automatic mutation replay, historical copies or inline rendering.",
+        "tags": ["immunotherapy"],
+        "security": [{"HTTPBearer": []}],
+        "parameters": [{"in": "path", "name": "record_id", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BoxLabelRetry"}}}},
+        "responses": {
+          "200": {"description": "Preparation state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BoxLabelStatus"}}}},
+          "default": {"description": "Protected document error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
+        }
+      }
+    },
+    "/v1/admin/immunotherapy-orders/{record_id}/abroad-letter/pdf": {
+      "get": {
+        "operationId": "openImmunotherapyAbroadLetter",
+        "summary": "Open retained Abroad letter",
+        "description": "Protected current bytes only, with identity, order ownership, fingerprint, kind, revision and checksum revalidation. Private/no-store, sandboxed PDF with inline revision filename. Never generates a document.",
+        "tags": ["immunotherapy"],
+        "security": [{"HTTPBearer": []}],
+        "parameters": [{"in": "path", "name": "record_id", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {"description": "Retained private PDF", "content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}},
+          "default": {"description": "Protected document error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
+        }
+      }
+    },
     "/v1/admin/immunotherapy-orders/{record_id}/shipping-address": {
       "get": {
         "operationId": "immunotherapyShippingAddressStatus",

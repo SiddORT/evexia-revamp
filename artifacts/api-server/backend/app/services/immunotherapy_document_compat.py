@@ -68,12 +68,12 @@ def document_models(db):
 
 
 def supports_kind(db, kind):
-    if kind not in ("box-labels", "bottle-labels", "shipping-address"):
+    if kind not in ("box-labels", "bottle-labels", "shipping-address", "abroad-letter"):
         raise ValueError("Unsupported document kind")
     state_model, _ = document_models(db)
-    if kind == "shipping-address":
+    if kind in ("shipping-address", "abroad-letter"):
         if state_model is BoxLabelState:
             return False
         from app.services.immunotherapy_document_schema import verified_kinds
-        return verified_kinds(db.connection(), shipping=True)
+        return verified_kinds(db.connection(), shipping=True, abroad=kind == "abroad-letter")
     return kind == "box-labels" or state_model is ImmLabelState

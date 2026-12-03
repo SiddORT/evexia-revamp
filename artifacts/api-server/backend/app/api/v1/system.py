@@ -32,6 +32,8 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
+        if SCHEMA_REVISION == "0130_it_shipping_address":
+            accepted.append(["0131_it_abroad_letter"])
         if SCHEMA_REVISION == "0124_it_order_documents":
             accepted.append(["0125_document_staged_merge"])
             accepted.append(["0126_it_bottle_labels"])
@@ -85,6 +87,10 @@ def readiness(db: Session = Depends(get_db)):
         # Catalogue-only successor inherits every predecessor readiness probe.
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
+        if revisions == ["0131_it_abroad_letter"]:
+            from app.services.immunotherapy_box_labels import abroad_letter_ready
+            abroad_letter_ready(db)
+            revisions = ["0130_it_shipping_address"]
         if revisions == ["0130_it_shipping_address"]:
             from app.services.immunotherapy_box_labels import shipping_address_ready
             shipping_address_ready(db)

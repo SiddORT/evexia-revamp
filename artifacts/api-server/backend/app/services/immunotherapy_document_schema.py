@@ -8,7 +8,7 @@ def _expression(value):
     return re.sub(r"[\s()\"]", "", value)
 
 
-def verified_kinds(connection, *, shipping=False):
+def verified_kinds(connection, *, shipping=False, abroad=False):
     """A partial/manual ALTER is not proof of independent retained state."""
     inspector = inspect(connection)
     generations = set()
@@ -20,8 +20,10 @@ def verified_kinds(connection, *, shipping=False):
             return False
         checks = {check["name"]: check for check in inspector.get_check_constraints(table, schema="public")}
         check = checks.get(f"{table}_kind")
-        expected = {"kind=ANYARRAY['box-labels','bottle-labels','shipping-address']"}
-        if not shipping:
+        expected = {"kind=ANYARRAY['box-labels','bottle-labels','shipping-address','abroad-letter']"}
+        if not abroad:
+            expected.add("kind=ANYARRAY['box-labels','bottle-labels','shipping-address']")
+        if not shipping and not abroad:
             expected.add("kind=ANYARRAY['box-labels','bottle-labels']")
         if not check or _expression(check["sqltext"]) not in expected:
             return False

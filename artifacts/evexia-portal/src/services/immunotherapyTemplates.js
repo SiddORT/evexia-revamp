@@ -1,6 +1,6 @@
 import { recordLocalAction } from './localActivity.js';
 
-// Browser-only Settings samples/preferences. Retained shipping generation uses
+// Browser-only Settings samples/preferences. Retained shipping/letter generation uses
 // the backend's explicit reference identity, never this preference or model.
 function catalog(id, name, description) {
   return Object.freeze([Object.freeze({ id, name, description })]);

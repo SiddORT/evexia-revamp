@@ -19,7 +19,7 @@ class ImmLabelState(Base):
     __tablename__ = "imm_label_states"
     __table_args__ = (
         CheckConstraint("state IN ('pending','leased','ready','failed','blocked')", name="imm_label_state"),
-        CheckConstraint("kind IN ('box-labels','bottle-labels','shipping-address')", name="imm_label_states_kind"),
+        CheckConstraint("kind IN ('box-labels','bottle-labels','shipping-address','abroad-letter')", name="imm_label_states_kind"),
         Index("ix_imm_labels_work", "state", "next_attempt"),
     )
     order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("immunotherapy_orders.id"), primary_key=True)
@@ -40,7 +40,7 @@ class ImmDocumentObject(Base):
     __tablename__ = "imm_document_objects"
     __table_args__ = (
         CheckConstraint("state IN ('writing','active','delete')", name="imm_document_object_state"),
-        CheckConstraint("kind IN ('box-labels','bottle-labels','shipping-address')", name="imm_document_objects_kind"),
+        CheckConstraint("kind IN ('box-labels','bottle-labels','shipping-address','abroad-letter')", name="imm_document_objects_kind"),
         Index("uq_imm_document_active", "order_id", "kind", unique=True, postgresql_where=text("state = 'active'")),
     )
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)

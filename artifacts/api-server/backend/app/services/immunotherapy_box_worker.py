@@ -63,7 +63,7 @@ def claim(db, order_id=None, *, kind=None):
     if not order or order.status == "Cancelled":
         db.rollback()
         return None
-    if state.kind in ("box-labels", "shipping-address"):
+    if state.kind in ("box-labels", "shipping-address", "abroad-letter"):
         from app.services.immunotherapy_document_namespace import saved_number
         number = saved_number(db, order)
     else:
@@ -87,7 +87,9 @@ def process_one(order_id=None, *, kind=None):
     order_id, kind, revision, token, key, data = job
     try:
         # No approval transaction/session is held while rendering or storing.
-        if kind == "shipping-address":
+        if kind == "abroad-letter":
+            from app.services.immunotherapy_abroad_pdf import render
+        elif kind == "shipping-address":
             from app.services.immunotherapy_shipping_pdf import render
         elif kind == "bottle-labels":
             from app.services.immunotherapy_bottle_pdf import render
@@ -105,7 +107,8 @@ def process_one(order_id=None, *, kind=None):
                 saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
                 state = synchronize(db, keys, row, saved, kind=kind)
             obj = db.get(ImmDocumentObject, token)
-            if (row.status != "Cancelled" and state and state.revision == revision and state.state == "leased"
+            if (row.status != "Cancelled" and state and obj and obj.order_id == order_id and obj.kind == kind
+                    and state.kind == kind and state.revision == revision and state.state == "leased"
                     and state.lease_token == token and state.lease_until > utcnow()):
                 obj.state, obj.checksum, obj.size = "active", meta.checksum, meta.size
                 state.active_object = token

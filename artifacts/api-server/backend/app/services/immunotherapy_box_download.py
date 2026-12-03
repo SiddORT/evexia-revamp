@@ -33,17 +33,17 @@ def current_requested(db, access):
 def _current(db, access, order_id, *, kind):
     def checked():
         current_actor, row = access()
-        if kind == "shipping-address":
+        if kind in ("shipping-address", "abroad-letter"):
             from app.services.immunotherapy_document_compat import supports_kind
             from sqlalchemy.exc import SQLAlchemyError
             try:
                 supported = supports_kind(db, kind)
             except (SQLAlchemyError, ImmError):
                 db.rollback()
-                raise ImmError("Shipping-address schema capability could not be read. Restore its separately approved prerequisites before opening the PDF.",
+                raise ImmError("Document schema capability could not be read. Restore its separately approved prerequisites before opening the PDF.",
                                503, "imm_document_schema") from None
             if not supported:
-                raise ImmError("Shipping-address schema capability is not activated. No generation or schema change was performed.",
+                raise ImmError("Document schema capability is not activated. No generation or schema change was performed.",
                                503, "imm_document_schema")
         _, ImmDocumentObject = document_models(db)
         with crypto_scope(db) as keys:
@@ -86,7 +86,8 @@ def _current(db, access, order_id, *, kind):
         reason=None if identity else "host_retrieval",
         action={"box-labels": "immunotherapy_box_labels_opened",
                 "bottle-labels": "immunotherapy_bottle_labels_opened",
-                "shipping-address": "immunotherapy_shipping_address_opened"}[kind], resource_type="immunotherapy_order",
+                "shipping-address": "immunotherapy_shipping_address_opened",
+                "abroad-letter": "immunotherapy_abroad_letter_opened"}[kind], resource_type="immunotherapy_order",
         resource_id=order_id, outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
     db.commit()
     return content, revision

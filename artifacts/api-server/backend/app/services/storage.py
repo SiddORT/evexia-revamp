@@ -20,12 +20,12 @@ _KEY = re.compile(
     rf"^(patients|mrs|kits|lupin|invoice-settings)/({_UUID})/(profile|documents)/({_UUID})\.(jpg|jpeg|png|pdf|webp|enc)$"
 )
 _ORDER_KEY = re.compile(
-    rf"^(orders|staging)/immunotherapy/({_UUID}|{_IMM_NUMBER})/(prescriptions|box-labels|bottle-labels|shipping-address|invoices)/({_UUID})\.(jpg|jpeg|png|pdf|webp)$"
+    rf"^(orders|staging)/immunotherapy/({_UUID}|{_IMM_NUMBER})/(prescriptions|box-labels|bottle-labels|shipping-address|abroad-letter|invoices)/({_UUID})\.(jpg|jpeg|png|pdf|webp)$"
 )
 
 
 def immunotherapy_key(order_id, category, document_id, extension="pdf", *, staging=False, order_number=None):
-    if category not in ("prescriptions", "box-labels", "bottle-labels", "shipping-address", "invoices"):
+    if category not in ("prescriptions", "box-labels", "bottle-labels", "shipping-address", "abroad-letter", "invoices"):
         raise ValueError("Unsupported order document category")
     if extension not in ("jpg", "jpeg", "png", "pdf", "webp"):
         raise ValueError("Unsupported order document extension")
@@ -35,8 +35,8 @@ def immunotherapy_key(order_id, category, document_id, extension="pdf", *, stagi
     if order_number is not None:
         if staging:
             raise ValueError("Private staging must retain its UUID namespace")
-        if category not in ("prescriptions", "box-labels", "shipping-address"):
-            raise ValueError("Readable folders are limited to prescriptions, box labels and shipping addresses")
+        if category not in ("prescriptions", "box-labels", "shipping-address", "abroad-letter"):
+            raise ValueError("Unsupported readable document category")
         identity = immunotherapy_number_segment(order_number)
     # Omitting order_number is reserved for legacy reads/cleanup. Permanent
     # writers supply the authoritative saved number, never a formatted UUID.
@@ -109,7 +109,7 @@ def _validate_key(key: str) -> tuple[str, str]:
     if order:
         if order.group(1) == "staging":
             _canonical_uuid(order.group(2))
-        if order.group(2).startswith("IT-") and order.group(3) not in ("prescriptions", "box-labels", "shipping-address"):
+        if order.group(2).startswith("IT-") and order.group(3) not in ("prescriptions", "box-labels", "shipping-address", "abroad-letter"):
             raise ValueError("Unsupported readable document namespace")
         if order.group(3) != "prescriptions" and (order.group(1) != "orders" or order.group(5) != "pdf"):
             raise ValueError("Invalid generated document namespace")

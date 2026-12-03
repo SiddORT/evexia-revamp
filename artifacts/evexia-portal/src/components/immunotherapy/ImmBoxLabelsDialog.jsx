@@ -16,6 +16,8 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
   const [pdfStorageError, setPdfStorageError] = useState(false);
   const [busy, setBusy] = useState('');
   const [refresh, setRefresh] = useState(0);
+  const [preview, setPreview] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const alive = useRef(true);
   const opening = useRef(null);
   const urls = useRef(new Set());
@@ -27,8 +29,9 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
   const bottleExplanationId = useId();
   const isBottle = kind === 'bottle-labels';
   const isShipping = kind === 'shipping-address';
-  const isManaged = isBottle || isShipping;
-  const documentLabel = isShipping ? 'shipping address' : 'bottle labels';
+  const isAbroad = kind === 'abroad-letter';
+  const isManaged = isBottle || isShipping || isAbroad;
+  const documentLabel = isAbroad ? 'abroad letter' : isShipping ? 'shipping address' : 'bottle labels';
   // Only the authenticated status action can permit a write. Missing output,
   // pending state, order numbers and human-readable messages cannot do so.
   const bottleAction = ['prepare', 'retry'].includes(status?.preparationAction)
@@ -89,12 +92,52 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     return () => { abort.abort(); clearTimeout(timer); };
   }, [order.id, refresh, kind]);
 
+  useEffect(() => {
+    // Display ready letters automatically, but only retrieve retained bytes.
+    // Opening/status reads never request generation or retry a mutation.
+    if (!isAbroad || !canPrint || status?.state !== 'ready') { setPreview(null); return; }
+    const abort = new AbortController();
+    let url;
+    let watch;
+    setPreview(null); setPreviewLoading(true);
+    (async () => {
+      try {
+        guard.current();
+        const blob = await immunotherapyBoxLabelRequest(order.id, 'pdf', abort.signal, kind);
+        const identity = serverDownloadGuard(blob);
+        identity(); guard.current();
+        if (abort.signal.aborted) return;
+        url = URL.createObjectURL(blob);
+        setPreview({ url, revision: status.revision });
+        watch = setInterval(() => {
+          try { identity(); guard.current(); }
+          catch {
+            setPreview(null);
+            URL.revokeObjectURL(url);
+            clearInterval(watch);
+          }
+        }, 1000);
+      } catch (cause) {
+        if (!abort.signal.aborted) {
+          setError(cause.message);
+          setPdfStorageError(cause.code === 'imm_label_storage');
+        }
+      } finally {
+        if (!abort.signal.aborted) setPreviewLoading(false);
+      }
+    })();
+    return () => {
+      abort.abort(); clearInterval(watch);
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [isAbroad, canPrint, order.id, kind, status?.state, status?.revision, refresh]);
+
   async function retry(operation) {
     if (inFlight.current) return;
     if (isManaged) {
       // Retain the separate existing rebuild path for a confirmed storage
       // error on ready output; the new missing-output control cannot use it.
-      const rebuilding = status?.state === 'ready' && pdfStorageError && operation === 'retry' && canPrint;
+      const rebuilding = status?.state === 'ready' && (pdfStorageError || isAbroad) && operation === 'retry' && canPrint;
       if (bottleNeedsRefresh.current || (!rebuilding
         && (status?.state === 'ready' || !canGenerateBottle || operation !== bottleAction))) return;
     }
@@ -163,9 +206,11 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     }
   }
 
-  return <ImmDialog title={isShipping ? 'Shipping address' : isBottle ? 'Bottle labels' : 'Box labels'} eyebrow={`Order ${order.number}`}
+  return <ImmDialog title={isAbroad ? 'Abroad letter' : isShipping ? 'Shipping address' : isBottle ? 'Bottle labels' : 'Box labels'} eyebrow={`Order ${order.number}`}
     className="imm-dialog--sm imm-document-dialog" returnFocusRef={returnFocusRef} onClose={onClose}
-    description={isShipping
+    description={isAbroad
+      ? 'One retained unsigned letter uses saved order names, date, SUB doses and allergens, and saved Invoice Details. Ready output is displayed below; opening it never regenerates it.'
+      : isShipping
       ? 'One saved PDF uses this order’s saved recipient and Invoice Details sender. Open saved PDF opens it in a new tab without regenerating it.'
       : isBottle
       ? 'One saved PDF contains exactly three bottle labels per saved suborder, numbered VIAL 1–3, with its saved allergens and summed extract ml. Opening it does not regenerate it.'
@@ -176,6 +221,10 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
         ? 'The label service reports pending labels, but has not supplied a generation action or confirmed an active attempt. Choose Refresh status. If this continues, ask an administrator to align this preview’s label service with the current generation version. Refreshing status does not generate labels.'
         : status?.message || (error ? 'Document status is unavailable.' : 'Loading saved document status…')}</p>
     {error && <p className="imm-errors" role="alert">{error}</p>}
+    {isAbroad && status?.state === 'ready' && previewLoading && <p role="status">Loading saved Abroad letter PDF…</p>}
+    {isAbroad && status?.state === 'ready' && preview?.revision === status.revision && !busy && <iframe
+      title={`Saved Abroad letter for ${order.number}`} src={preview.url}
+      style={{ width: '100%', height: '55vh', border: 0 }} />}
     {isManaged && status?.state !== 'ready' && <p id={`${bottleExplanationId}-generation`} aria-live="polite">{['prepare', 'retry'].includes(busy)
       ? 'Waiting for the generation response. Another request cannot be started.'
       : bottleExplanation}</p>}
@@ -185,7 +234,8 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
       {isManaged && status?.state !== 'ready' && <button type="button" className="admin-button"
         aria-describedby={`${bottleExplanationId} ${bottleExplanationId}-generation`}
         disabled={Boolean(busy) || !canGenerateBottle} onClick={() => retry(bottleAction)}>
-        {busy === 'prepare' || busy === 'retry' ? 'Generating…' : `Generate ${documentLabel}`}
+        {busy === 'prepare' || busy === 'retry' ? 'Generating…'
+          : isAbroad && bottleAction === 'retry' ? 'Retry abroad-letter generation' : `Generate ${documentLabel}`}
       </button>}
       {(isManaged || error || status) && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => {
         if (inFlight.current) return;
@@ -196,7 +246,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
         }
         setRefresh((n) => n + 1);
       }}>Refresh status</button>}
-      {status?.state === 'ready' && pdfStorageError && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>Rebuild saved PDF</button>}
+      {status?.state === 'ready' && (pdfStorageError || isAbroad) && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint || bottleNeedsRefresh.current} onClick={() => retry('retry')}>{isAbroad ? 'Regenerate abroad letter' : 'Rebuild saved PDF'}</button>}
       <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Close</button>
     </div>
   </ImmDialog>;

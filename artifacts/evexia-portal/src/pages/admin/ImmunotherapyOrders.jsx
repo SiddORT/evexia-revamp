@@ -187,10 +187,10 @@ export default function ImmunotherapyOrders() {
     {irn.dialog}
     {cancellation.dialog}
     {printKind && <ImmPrintDialog kind={printKind} orders={printOrders} returnFocusRef={printTrigger} onClose={() => setPrintKind('')} />}
-    {['box-labels', 'bottle-labels', 'shipping-address'].includes(documentRequest?.action.key) && <ImmBoxLabelsDialog key={`${documentRequest.order.id}:${documentRequest.action.key}`} order={documentRequest.order} kind={documentRequest.action.key}
+    {['box-labels', 'bottle-labels', 'shipping-address', 'abroad-letter'].includes(documentRequest?.action.key) && <ImmBoxLabelsDialog key={`${documentRequest.order.id}:${documentRequest.action.key}`} order={documentRequest.order} kind={documentRequest.action.key}
       canPrint={Boolean(can.print)} canPrepareHistorical={portal === 'mr' || can.protected}
       returnFocusRef={documentRequest.returnFocusRef} onClose={() => setDocumentRequest(null)} />}
-    {documentRequest && !['box-labels', 'bottle-labels', 'shipping-address'].includes(documentRequest.action.key) && <ImmDialog title={documentRequest.action.document} eyebrow={`Order ${documentRequest.order.number}`}
+    {documentRequest && !['box-labels', 'bottle-labels', 'shipping-address', 'abroad-letter'].includes(documentRequest.action.key) && <ImmDialog title={documentRequest.action.document} eyebrow={`Order ${documentRequest.order.number}`}
       className="imm-dialog--sm imm-document-dialog" returnFocusRef={documentRequest.returnFocusRef} onClose={() => setDocumentRequest(null)}
       description={`The ${documentRequest.action.document.toLowerCase()} template for order ${documentRequest.order.number} is not configured yet. Its distinct template will be added in Settings later. Nothing has been printed or downloaded.`}>
       <div className="admin-dialog__actions">
