@@ -4,7 +4,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
 import { CirclePower, Download, Languages, Pencil, Plus, Search, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
-import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import '../../components/admin/masterFilters.css';
 import { useAdminDateFormatters, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
@@ -164,7 +164,6 @@ function LanguageWorkspace() {
               <input maxLength={200} value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search by language name" data-testid="input-search-languages" />
             </label>
           </div>
-          <MasterFilterReset disabled={!search} onClick={() => { setSearch(''); setPage(1); }} />
         </div>
         {loading ? <p className="admin-empty" role="status">Loading shared languages…</p> : error ? <div className="admin-empty" role="alert"><span className="admin-empty__icon"><Languages size={21} /></span><strong>Languages could not be loaded</strong><p>{error}</p><button className="admin-button" style={{ marginTop: 16 }} onClick={retry} type="button" data-testid="button-retry-languages">Try again</button></div> : (
           <>

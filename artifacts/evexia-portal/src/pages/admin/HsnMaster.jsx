@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CirclePower, Hash, Pencil, Plus, Search } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import AccessDenied from '../../components/admin/AccessDenied.jsx';
-import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import '../../components/admin/masterFilters.css';
 import AllergenSearchableSelect from '../../components/admin/AllergenSearchableSelect.jsx';
 import { formatAdminTimestamp } from '../../components/admin/adminPreferences.js';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
@@ -75,7 +75,6 @@ function HsnWorkspace() {
   }, [search, status, page, pageSize, revision]);
   const pageCount = Math.max(1, Math.ceil((data.filtered || 0) / pageSize));
   useEffect(() => { if (!loading && !error && page > pageCount) setPage(pageCount); }, [loading, error, page, pageCount]);
-  const hasFilters = Boolean(search || status !== 'all');
 
   async function confirmAction() {
     if (pending || blocked || !can.edit) return;
@@ -121,7 +120,6 @@ function HsnWorkspace() {
             <input maxLength={20} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="HSN code or GST rate" data-testid="input-search-hsn" /></label>
           <div className="admin-filter" style={{ minWidth: 160 }}><AllergenSearchableSelect id="hsn-filter-status" label="Status" value={status} testId="select-filter-hsn-status" options={[{ value: 'all', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} onChange={(v) => { setStatus(v || 'all'); setPage(1); }} /></div>
         </div>
-        <MasterFilterReset disabled={!hasFilters} onClick={() => { setSearch(''); setStatus('all'); setPage(1); }} testId="button-clear-hsn-filters" />
       </div>
       {loading ? <p className="admin-empty" role="status">Loading HSN mappings…</p>
         : error ? <div className="admin-empty" role="alert"><span className="admin-empty__icon"><Hash size={21} aria-hidden="true" /></span><strong>HSN mappings could not be loaded</strong><p>{error}</p><button type="button" className="admin-button" onClick={retry} data-testid="button-retry-hsn">Try again</button></div>

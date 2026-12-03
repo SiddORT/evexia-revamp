@@ -5,7 +5,7 @@ import { useLocation } from 'wouter';
 import { CirclePower, Download, Pencil, Plus, RefreshCw, Search, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
-import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import '../../components/admin/masterFilters.css';
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
@@ -109,7 +109,7 @@ export default function OpeningBalanceMaster() {
     <section className="admin-panel" aria-label="Opening balance list">
       <div className="admin-toolbar ob-toolbar master-filter-toolbar"><div className="admin-toolbar__fields"><button type="button" className="admin-button admin-button--secondary" onClick={state.retry} disabled={state.loading}><RefreshCw size={16} aria-hidden="true" /> Refresh records</button><label className="admin-search"><Search size={16} /><span className="sr-only">Search opening balances</span><input maxLength={200} value={query} placeholder="Search year, doctor, registration or amount" onChange={(e) => { setQuery(e.target.value); setPage(1); }} /></label>
         <div className="admin-filter"><label htmlFor="ob-status">Status</label><select id="ob-status" className="admin-select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
-      </div><MasterFilterReset disabled={!query && status === 'all'} onClick={() => { setQuery(''); setStatus('all'); setPage(1); }} /></div>
+      </div></div>
       {state.loading ? <p className="admin-empty" role="status">Loading shared opening balances…</p> : state.error ? <div className="admin-empty" role="alert"><p>{state.error}</p><button className="admin-button" onClick={state.retry}>Try again</button></div> : <>
         {state.items.length ? <><div className="ob-desktop"><DataTable columns={columns} rows={state.items} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="Opening balance records" testIdPrefix="opening-balance" /></div>
           <div className="ob-mobile" role="list" aria-label="Opening balance records">{state.items.map((r) => <article className="ob-card" key={r.id} role="listitem"><div className="ob-card__head"><div><small>{r.startYear}–{r.endYear}</small><h2>{r.doctorName}</h2><small>{r.registrationNumber}</small></div><StatusBadge status={r.status} id={r.id} /></div><p className="ob-number">{formatBalance(r.amount)}</p><dl className="ob-card__details"><div><dt>Created</dt><dd>{audit(r.createdBy, r.createdAt)}</dd></div><div><dt>Updated</dt><dd>{updatedDetails(r, audit)}</dd></div></dl>{actions(r, true)}</article>)}</div></> :

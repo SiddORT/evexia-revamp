@@ -4,7 +4,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
 import { CirclePower, Download, Pencil, Plus, Search, MapPin, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
-import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import '../../components/admin/masterFilters.css';
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
@@ -131,7 +131,7 @@ export default function StorageLocationMaster() {
       <div className="admin-toolbar master-filter-toolbar"><button className="admin-button admin-button--secondary" disabled={loading} onClick={retry}>Refresh records</button><div className="admin-toolbar__fields">
         <label className="admin-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search storage locations by name or address</span><input maxLength={200} value={search} onChange={(event) => { setSearch(event.target.value); pagination.resetPage(); }} placeholder="Search by location name or address" data-testid="input-search-storage-locations" /></label>
         <div className="admin-filter"><label htmlFor="storage-location-filter">Status</label><select id="storage-location-filter" className="admin-select" value={filter} onChange={(event) => { setFilter(event.target.value); pagination.resetPage(); }} data-testid="select-filter-storage-locations"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
-      </div><MasterFilterReset disabled={!search && filter === 'all'} onClick={() => { setSearch(''); setFilter('all'); setPage(1); }} /></div>
+      </div></div>
       {loading ? <p className="admin-empty" role="status">Loading shared storage locations…</p> : error ? <div className="admin-empty" role="alert"><span className="admin-empty__icon"><MapPin size={21} /></span><strong>Storage locations could not be loaded</strong><p>{error}</p><button className="admin-button" style={{ marginTop: 16 }} type="button" onClick={retry} data-testid="button-retry-storage-locations">Try again</button></div> : <>
         {records.length ? (cardView ? <div className="admin-zone-cards" role="list" aria-label="Storage location records">
           {pagination.pageRows.map((record, index) => <article className="admin-zone-card" role="listitem" key={record.id} data-testid={`card-storage-location-${record.id}`}>
