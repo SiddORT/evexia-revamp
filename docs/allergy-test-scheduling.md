@@ -1,5 +1,10 @@
 # Allergy Test Scheduling — source-only handoff
 
+For the subsequently observed development capability blocker, narrow 503 repair,
+complete staged ancestry and explicit activation boundary, see
+`doctor-scheduling-failure-repair.md`. Scheduling remains unavailable until
+separately authorized activation; clearer errors are not restored availability.
+
 ## Delivery boundary
 
 This is a prepared implementation, not an activated or runtime-verified service.

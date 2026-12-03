@@ -1,7 +1,10 @@
 """Actor-derived schedules, immutable evidence and explicit idempotent mutations."""
+import json
+import logging
 import uuid
 from datetime import datetime
 from sqlalchemy import func, select, text
+from sqlalchemy.exc import DBAPIError
 from fastapi import HTTPException
 from app.core.config import get_settings
 from app.core.security import utcnow
@@ -15,11 +18,43 @@ from app.services.auth import revalidate_identity
 from app.services.allergy_schedule_contract import AppointmentCrypto, IST
 
 
+logger = logging.getLogger(__name__)
+
+
+class SchedulingUnavailable(Exception):
+    """Fixed public message; reason is an internal, source-owned category only."""
+    message = ("Allergy Test scheduling is unavailable. Required service capabilities "
+               "need administrator review. Retry after the service is restored; "
+               "no calendar or booking eligibility has been verified.")
+
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__(self.message)
+
+
 def fail(message, status=409):
     raise HTTPException(status, message)
 
 
 def ready(db):
+    try:
+        _ready(db)
+    except DBAPIError as exc:
+        # Only recognized capability/availability faults become retryable 503s.
+        # Never stringify DB exceptions: they may include SQL and bound values.
+        state = getattr(exc.orig, "sqlstate", None)
+        if state in {"42P01", "42703", "42883"}:
+            raise SchedulingUnavailable("schema_capability") from None
+        if state in {"55P03", "57014", "53300", "57P01", "57P02", "57P03"} or (
+                isinstance(state, str) and len(state) == 5 and state.startswith("08")):
+            raise SchedulingUnavailable("database_availability") from None
+        logger.error(json.dumps({"event": "scheduling_readiness_unexpected",
+                                 "request_id": db.info.get("request_id"),
+                                 "failure_kind": "database"}))
+        raise
+
+
+def _ready(db):
     # Capability probe only: never apply this staged schema or accept arbitrary heads.
     db.execute(text("SELECT id,request_id,doctor_id,patient_id,mr_id,doctor_user_id,mr_user_id,"
                     "scheduled_at,status,version,created_by,created_at,confirmed_by,confirmed_at,"
@@ -35,11 +70,11 @@ def ready(db):
                               "WHERE t.tgrelid=to_regclass(:t) AND t.tgname=:n AND t.tgenabled='O' "
                               "AND t.tgtype=:kind AND p.proname=:function AND NOT t.tgisinternal)"),
                          dict(t=table, n=name, kind=kind, function=function)):
-            raise RuntimeError("Scheduling retention guards unavailable")
+            raise SchedulingUnavailable("retention_guards")
     if not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_constraint "
                           "WHERE conrelid='email_attempts'::regclass AND conname='ck_email_attempt_purpose' "
                           "AND pg_get_constraintdef(oid) LIKE '%allergy_schedule%')")):
-        raise RuntimeError("Scheduling email purpose unavailable")
+        raise SchedulingUnavailable("email_purpose")
     # Both required event assignments must be present, but administrator edits
     # and versions are not reset or treated as migration seed corruption here.
     from app.db.email_template_models import EmailTemplate
@@ -47,7 +82,7 @@ def ready(db):
     for event, (template_id, _, _) in EVENTS.items():
         if not db.scalar(select(EmailTemplate.id).where(
                 EmailTemplate.id == uuid.UUID(template_id), EmailTemplate.event_key == event)):
-            raise RuntimeError("Scheduling email assignments unavailable")
+            raise SchedulingUnavailable("email_assignments")
 
 
 def authorize(db, actor, *, mutation=False):

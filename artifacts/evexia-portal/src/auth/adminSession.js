@@ -152,6 +152,10 @@ export async function allergyScheduleRequest(path = '', { method = 'GET', body, 
     throw Object.assign(new SessionError(
       response.status === 401 ? 'Your session needs verification. Retry explicitly after it is checked.'
         : response.status === 403 ? 'This action requires your active saved identity.'
+          : response.status === 503 ? (path === '/options'
+            ? 'Booking options are unavailable. Eligibility has not been checked; this does not mean you have no eligible Patients or linked MR. Ask an administrator to review service availability, then Retry.'
+            : 'Allergy Test scheduling is unavailable. Saved schedules could not be verified; this is not an empty calendar. Ask an administrator to review service availability, then Retry.')
+            : response.status >= 500 ? 'Allergy Test scheduling encountered an unexpected service error. Retry explicitly; saved schedules and eligibility could not be verified.'
           : response.status === 409 ? (typeof data?.error?.message === 'string' ? data.error.message.slice(0, 240)
             : 'This request could not be accepted. Refresh the saved schedule and booking options before retrying.')
             : response.status === 422 ? 'Review the patient, MR, date and time. All are required.'

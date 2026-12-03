@@ -97,6 +97,7 @@
 - [Legacy attribution evidence](legacy-attribution-evidence.md) — role audit clocks and missing mutation versions often require separate reviewed updater provenance.
 - [Business update evidence](record-update-evidence.md) — creation and technical revisions are not edits; require saved business-change evidence for visible updater/date pairs.
 - [Operator PostgreSQL driver](operator-postgres-driver.md) — test bare managed PostgreSQL URLs; explicit-driver disposable fixtures can hide CLI connection failures.
+- [Database access evidence](database-access-evidence.md) — connection discovery alone can misreport read-only SQL availability; bounded catalog results are stronger evidence.
 - [Browser fixture failure isolation](browser-fixture-failure-isolation.md) — earlier retry scenarios must not consume failures intended for later paging checks.
 - [Directory encryption scope](directory-encryption-scope.md) — retain approved business identifiers; disclose linked plaintext account metadata and equality-index leakage.
 - [Historical encryption inventories](historical-encryption-inventories.md) — new encrypted fields must not rewrite the field contracts used by historical staging and retirement.

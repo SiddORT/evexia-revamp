@@ -49,6 +49,7 @@ from app.api.v1.doctors import router as doctors_router
 from app.api.v1.patients import router as patients_router
 from app.api.v1.doctor_patients import router as doctor_patients_router
 from app.api.v1.allergy_schedules import router as allergy_schedules_router
+from app.services.allergy_schedules import SchedulingUnavailable
 from app.api.v1.product_categories import router as product_categories_router
 from app.services.product_categories import ProductCategoryError
 from app.api.v1.roles import router as roles_router
@@ -183,10 +184,15 @@ def create_app() -> FastAPI:
                 response = await call_next(request)
         except RequestTooLarge:
             response = JSONResponse(error_body(request, 413, "Request too large"), status_code=413)
-        except Exception:
+        except Exception as exc:
             # Tracebacks/provider exception strings can contain SQL parameters,
             # sensitive filenames or URLs; do not emit them in request logs.
-            logger.error(json.dumps({"event": "unhandled_error", "request_id": request_id}))
+            diagnostic = {"event": "unhandled_error", "request_id": request_id}
+            if request.url.path == "/api/v1/allergy-tests" or request.url.path.startswith("/api/v1/allergy-tests/"):
+                # Type only, never exception text/traceback, SQL or actor details.
+                diagnostic["component"] = "allergy_scheduling"
+                diagnostic["exception_type"] = type(exc).__name__
+            logger.error(json.dumps(diagnostic))
             response = JSONResponse(error_body(request, 500, "Internal server error"), status_code=500)
         response.headers["X-Request-ID"] = request_id
         if getattr(request.state, "file_id", None):
@@ -207,6 +213,14 @@ def create_app() -> FastAPI:
         return response
 
     from app.services.email_templates import EmailTemplateNotFound
+
+    @app.exception_handler(SchedulingUnavailable)
+    async def scheduling_unavailable(request: Request, exc: SchedulingUnavailable):
+        logger.warning(json.dumps({"event": "scheduling_unavailable",
+                                   "request_id": getattr(request.state, "request_id", None),
+                                   "reason": exc.reason}))
+        return JSONResponse(error_body(request, 503, exc.message, "allergy_scheduling_unavailable"),
+                            status_code=503, headers={"Cache-Control": "no-store", "Retry-After": "60"})
 
     @app.exception_handler(EmailTemplateNotFound)
     async def email_template_missing(request: Request, exc: EmailTemplateNotFound):
