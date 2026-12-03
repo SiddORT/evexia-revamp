@@ -1,6 +1,6 @@
-# Retained Immunotherapy shipping addresses — prepared source only
+# Retained Immunotherapy shipping addresses
 
-## Original-preview availability repair — prepared, not activated
+## Original-preview availability repair — capability activated, PDF pending
 
 The reported IT-000003 dialog was traced to the original preview database's
 validated box/bottle-only kind constraints. A read-only catalog review confirmed
@@ -25,9 +25,27 @@ insert queue work or modify saved orders or prior label records. A host operator
 must also verify the complete catalog through `verified_kinds`, stop writers,
 capture preservation evidence and review recovery coverage before applying it.
 
-Activation and exact-order PDF generation remain pending informed approval.
-Only read-only database/source inspection was performed for this repair so far;
-no regression/release checks, migrations, workflow actions or generation ran.
+The user explicitly approved this activation, exact IT-000003 generation and
+normal resumption after PDF confirmation. Existing private archive integrity,
+recorded independent restoration and user-attested independent key custody
+were reviewed. This was not a fresh backup/restoration, and the recorded archive
+predates subsequent document revisions; private blob bytes are outside it.
+
+With the normal API stopped, the guarded transaction committed successfully.
+Shipping catalog verification passed afterward; all pre-existing document rows
+and the exact order matched pre-activation hashes. Alembic stayed at
+`0124_it_order_documents`. Activation and recovery-review metadata were retained
+privately with matching authenticated readback and denied anonymous access.
+
+The changed API was loaded in a ten-minute lifespan-disabled session. It did
+not synchronize schema, activate a queue sweep or start unrelated workers.
+That session expired before PDF confirmation was received and was closed;
+the normal command was restored without starting it. The user was asked to
+explicitly generate and inspect the exact order's PDF from their signed-in
+dialog. Normal resumption was approved after that confirmation and remains
+pending; the API is currently stopped. PDF acceptance is not yet established.
+No regression/release checks, broader migration ancestry, prescription copying,
+other-order generation or order reapproval were invoked.
 
 ## Authority and layout
 
@@ -125,9 +143,9 @@ the existing guarded handwritten client uses the unchanged shared status
 contract. No generated client is consumed for the new routes, and contract/client
 generation was not executed during this source-only task.
 
-## Evidence boundary
+## Original source-delivery evidence boundary
 
-Only source and diff inspection was performed. No tests, regression/release
+The original source delivery performed only source and diff inspection. No tests, regression/release
 checks, builds, typechecks, browser/API probes, screenshots, completion-validation
 commands, workflow/service starts or restarts, migrations, database changes,
 queue processing, generated PDF output, deployment or operational activation

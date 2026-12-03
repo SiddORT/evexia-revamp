@@ -19,11 +19,22 @@ checker identities do not establish a checking event.
 
 Future successful approvals into In process automatically queue shipping;
 old approval replays and unrelated edits must not introduce historical work.
-Explicit preparation keeps existing scope, ownership and prescription rules
-and does not copy historical prescriptions or create new historical exceptions.
+Explicit preparation keeps existing ownership and prescription rules and does
+not copy historical prescriptions or create unapproved historical exceptions.
 
 **Why:** The user excluded blanket historical generation and live activation.
 
 **How to apply:** Keep retained shipping, fictional browser-local Settings
 previews and operational activation separate. Source delivery does not establish
 that any shipping PDF exists or that the worker/schema has been activated.
+
+The user separately approved explicit shipping preparation for the exact
+reviewed IT-000003 identity in the original preview. This is not blanket
+historical generation, prescription recovery or a predecessor-wide queue sweep.
+
+**Why:** The user approved the narrowly explained repair after the Shipping
+address dialog reported that its schema had not been activated.
+
+**How to apply:** Retain the exact UUID-plus-number guard, saved approval,
+already verified order-owned prescriptions, protected actor/print/ownership
+checks and isolated per-kind lifecycle. Other historical scope stays unchanged.

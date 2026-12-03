@@ -32,9 +32,11 @@ BEGIN
      OR EXISTS (SELECT 1 FROM imm_document_objects WHERE state = 'writing') THEN
     RAISE EXCEPTION 'Resolve document leases and unknown writes before activation';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM immunotherapy_orders
-      WHERE id = '60aef5ec-04b1-46c7-a724-5f926e47eeaf'
-        AND number = 'IT-000003' AND status = 'In process') THEN
+  PERFORM 1 FROM immunotherapy_orders
+    WHERE id = '60aef5ec-04b1-46c7-a724-5f926e47eeaf'
+      AND number = 'IT-000003' AND status = 'In process'
+    FOR SHARE;
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'The exact requested approved order must still be present';
   END IF;
 END $$;
