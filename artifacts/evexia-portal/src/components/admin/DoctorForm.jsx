@@ -392,8 +392,8 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
                 <RefreshCw size={15} aria-hidden="true" />
               </button>
             </div>
-            <input id="doctor-daysLimit" className="doctor-form__control" readOnly aria-busy={policyLoading}
-              value={!values.mrId ? 'Select an MR' : policyLoading ? 'Loading…' : inheritedPolicy.days == null ? 'Unavailable — refresh the assigned MR setting' : `${inheritedPolicy.days} days`} />
+            <input id="doctor-daysLimit" className="doctor-form__control" readOnly aria-busy={policyLoading} placeholder="0"
+              value={!values.mrId ? '' : policyLoading ? 'Loading…' : inheritedPolicy.days == null ? 'Unavailable — refresh the assigned MR setting' : `${inheritedPolicy.days} days`} />
           </div>
           {renderField('paymentLimit', 'Payment Limit', { type: 'number', min: '0', step: '0.01', placeholder: '0', inputMode: 'decimal' })}
         </div>
