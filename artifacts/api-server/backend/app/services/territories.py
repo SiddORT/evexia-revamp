@@ -16,6 +16,20 @@ def mr_scope(db, body, existing=None):
     scope = body.coverageScope if "coverageScope" in body.model_fields_set else getattr(existing, "coverageScope", None)
     hqs = body.hqIds if body.hqIds is not None else list(getattr(existing, "hqIds", None) or [])
     areas = body.areaIds if body.areaIds is not None else list(getattr(existing, "areaIds", None) or [])
+    # Cardinality is a write policy, not a schema/read constraint: existing
+    # multiple-HQ arrays must remain intact on unrelated edits. Compare every
+    # territory field exactly; a changed Area/Zone/scope is not grandfathered.
+    if len(hqs) > 1:
+        from app.services.mrs import zone_members
+        saved_hqs = list(getattr(existing, "hqIds", None) or [])
+        if existing is not None and saved_hqs == hqs:
+            saved_zones = [m.zone_id for m in zone_members(db, [existing])[existing.id]]
+            zones = body.zoneIds if body.zoneIds is not None else saved_zones
+            if (scope == existing.coverageScope and body.zoneId == existing.zoneId
+                    and body.hq == existing.hq and zones == saved_zones
+                    and areas == list(existing.areaIds or [])):
+                return scope, saved_hqs, list(existing.areaIds or [])
+        fail("Select at most one HQ when creating or changing MR territory. Saved multiple-HQ assignments may only be retained unchanged.")
     if scope is None:
         if hqs or areas:
             fail("Review and adopt an explicit coverage scope before selecting HQs or Areas.")

@@ -104,7 +104,7 @@ function istToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 
-export function validateMRValues(values, { creating, password = '', confirm = '' } = {}) {
+export function validateMRValues(values, { creating, password = '', confirm = '', unchangedTerritory = false } = {}) {
   values = normalizedValues(values);
   const errors = {};
   const explicit = values.coverageScope !== null;
@@ -114,6 +114,7 @@ export function validateMRValues(values, { creating, password = '', confirm = ''
     errors.phone = errors.email = 'Enter either a phone number or an email address.';
   }
   required.forEach((key) => { if (!values[key].trim()) errors[key] = 'This field is required.'; });
+  if ((creating || !unchangedTerritory) && values.hqIds.length > 1) errors.hqIds = 'Select at most one HQ.';
   if (explicit) {
     if (!values.zoneId) errors.zoneId = 'Select exactly one Zone.';
     if (values.hqIds.some((id) => !UUID_PATTERN.test(id)) || new Set(values.hqIds).size !== values.hqIds.length) errors.hqIds = 'Select distinct saved headquarters.';
@@ -149,7 +150,7 @@ export function validateMRValues(values, { creating, password = '', confirm = ''
   return errors;
 }
 
-export function payloadFromValues(values) {
+export function payloadFromValues(values, unchangedMR = null) {
   const trimmed = normalizedValues(values);
   return {
     ...trimmed,
@@ -163,6 +164,9 @@ export function payloadFromValues(values) {
       // Legacy: preserve scope=null and every saved zone; never collapse.
       ? { coverageScope: null, hqIds: trimmed.hqIds, areaIds: trimmed.areaIds, hq: trimmed.hq || null }
       : { coverageScope: coverageScopeOf(trimmed), zoneIds: [trimmed.zoneId], hqIds: trimmed.hqIds, areaIds: trimmed.areaIds, hq: trimmed.hqIds[0] || null }),
+    // Preserve the exact historical shape rather than deriving a single HQ or
+    // scope from saved arrays during an unrelated form edit.
+    ...(unchangedMR ? { ...savedMRTerritory(unchangedMR), hq: unchangedMR.hq || null } : {}),
   };
 }
 

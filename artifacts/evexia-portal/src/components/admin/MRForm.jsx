@@ -97,7 +97,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
   function patchCoverage(patch) {
     setValues((current) => {
       const next = { ...current, ...patch };
-      return { ...next, coverageScope: mrTerritoryChanged(next, mr) ? coverageScopeOf(next) : (mr.coverageScope ?? null) };
+      return { ...next, coverageScope: mrTerritoryChanged(next, mr) ? coverageScopeOf(next) : (mr?.coverageScope ?? null) };
     });
     setErrors((current) => ({ ...current, zoneId: undefined, hq: undefined, hqIds: undefined, areaIds: undefined }));
     setSaveError('');
@@ -262,13 +262,15 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (saving || coveragePending) return;
+    const unchangedTerritory = Boolean(mr && !mrTerritoryChanged(values, mr));
     const cleaned = { ...Object.fromEntries(FIELDS.map((key) => [key, key === 'zoneIds' ? [...values[key]] : values[key].trim()])),
       coverageScope: values.coverageScope, hqIds: [...values.hqIds], areaIds: [...values.areaIds],
       // Editor projections must not rewrite historical assignments on an
       // unrelated save (including all saved Zones and null scope).
-      ...(mr && !mrTerritoryChanged(values, mr) ? savedMRTerritory(mr) : {}) };
+      ...(unchangedTerritory ? savedMRTerritory(mr) : {}) };
     const nextErrors = validateMRValues(cleaned, {
       creating: !mr, password: credentials?.password || '', confirm: credentials?.confirmPassword || '',
+      unchangedTerritory,
     });
     if (address.postal.required) nextErrors.pincode = 'Choose a PIN location or confirm catalogue selection.';
     if (emailConflict) nextErrors.email = MR_EMAIL_CONFLICT;
@@ -283,7 +285,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
     address.pause();
     setSaving(true);
     try {
-      const result = await onSave(payloadFromValues(cleaned), mr ? null : credentials.password || null);
+      const result = await onSave(payloadFromValues(cleaned, unchangedTerritory ? mr : null), mr ? null : credentials.password || null);
       if (!result?.success) presentMasterFailure(result, { fields: ORDER, tabs: TABS, setErrors, setActiveTab, pendingFocus, setMessage: setSaveError, fallback: 'This MR could not be saved. Your draft is preserved.' });
     } catch (error) {
       presentMasterFailure(error, { fields: ORDER, tabs: TABS, setErrors, setActiveTab, pendingFocus, setMessage: setSaveError, fallback: 'This MR could not be saved. Your draft is preserved.' });
