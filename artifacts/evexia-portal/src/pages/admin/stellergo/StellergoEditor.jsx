@@ -258,8 +258,8 @@ export default function StellergoEditor({ id }) {
             <strong>{outcome.kind === 'conflict' ? 'Saved version changed' : outcome.kind === 'unknown' ? 'Save outcome unknown' : 'Save failed'}</strong>
             <span>{outcome.message}</span>
             {outcome.kind !== 'error' && <div className="stg-actions">
-              {outcome.kind === 'unknown' && <button type="button" className="admin-button" disabled={frozen} onClick={retryOriginal} data-testid="button-retry-original-save">{saving ? 'Retrying…' : 'Retry original save'}</button>}
-              <button type="button" className="admin-button admin-button--secondary" disabled={snapshot.loading || frozen} onClick={openSnapshot} data-testid="button-open-snapshot">{snapshot.loading ? 'Loading snapshot…' : 'Open saved snapshot'}</button>
+              {outcome.kind === 'unknown' && <button type="button" className="admin-button" disabled={saving} onClick={retryOriginal} data-testid="button-retry-original-save">{saving ? 'Retrying…' : 'Retry original save'}</button>}
+              <button type="button" className="admin-button admin-button--secondary" disabled={snapshot.loading || saving} onClick={openSnapshot} data-testid="button-open-snapshot">{snapshot.loading ? 'Loading snapshot…' : 'Open saved snapshot'}</button>
             </div>}
             {snapshot.error && <div className="stg-snapshot">{snapshot.error}</div>}
             {snapshot.data && <div className="stg-snapshot">

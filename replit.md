@@ -26,6 +26,23 @@ persistence/concurrency, rendered interaction and email delivery remain unverifi
 
 # Stellergo blank templates — prepared source only
 
+Loading repair: bounded read-only development metadata inspection on
+3 December 2026 found revision `0124_it_order_documents` and no Stellergo
+relations in any schema. The listing's first template count therefore lacks its
+required table on this database; this is not a photograph-provider diagnosis.
+Sanitized server failure categories and fixed Retry guidance are prepared;
+unknown-save recovery actions stay usable while edits remain frozen.
+Availability is **still blocked** pending separate operational approval.
+The exact 29-revision pending ancestry and its unrelated low-stock, designation,
+document, permission, cancellation and scheduling effects are documented in
+`docs/stellergo-kit-test-templates.md`. Do not infer activation approval from
+this source repair or the separate Doctor scheduling repair.
+No checks/suites/builds/typechecks/completion-validation wrappers, runtime API/
+browser probes, screenshots, services/workflows, migrations, target advancement,
+startup/post-merge hooks, notifications or deployments were run for this repair.
+Only metadata reads and source/diff inspection were performed; patched runtime
+behavior is unverified. Existing content, access and save contracts are unchanged.
+
 Protected Super Admin profile → Stellergo Kit Test manages reusable blank
 three-language allergy-report templates, not patient reports. Preserve saved
 language labels, text/photo order, immutable revisions and request-bound retries.

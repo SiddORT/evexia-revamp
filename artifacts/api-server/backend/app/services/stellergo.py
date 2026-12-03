@@ -2,6 +2,8 @@
 import hashlib
 import io
 import json
+import logging
+import re
 import uuid
 from sqlalchemy import select, func, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -13,6 +15,14 @@ from app.services.auth import revalidate_identity
 from app.services.capability_policy import is_super_admin
 from app.services.storage import get_storage
 from app.services.verification import verify
+
+
+logger = logging.getLogger(__name__)
+_TEMPLATE_RELATION = re.compile(
+    r'\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:"?public"?\.)?"?'
+    r'(stellergo_templates|stellergo_revisions|stellergo_assets|stellergo_save_receipts)"?(?=[\s.(]|$)',
+    re.IGNORECASE,
+)
 
 
 class StellergoError(HTTPException):
@@ -37,12 +47,28 @@ def ready(db):
     db.execute(text("SELECT id,actor_id,template_id,digest,snapshot FROM stellergo_save_receipts LIMIT 0"))
 
 
-def transaction(db, operation):
+def transaction(db, operation, *, action="unspecified"):
     try:
         return operation()
-    except SQLAlchemyError:
+    except SQLAlchemyError as error:
+        # Never log exception text, SQL, parameters, snapshots or private keys.
+        # Missing relations/columns are capability evidence, not provider errors.
+        state = getattr(getattr(error, "orig", None), "sqlstate", None)
+        state = state if isinstance(state, str) and re.fullmatch(r"[A-Z0-9]{5}", state) else "unknown"
+        statement = getattr(error, "statement", None)
+        relation = _TEMPLATE_RELATION.search(statement) if isinstance(statement, str) else None
+        category = ("template_capability_unavailable"
+                    if relation and state in {"42P01", "42703"} else "unexpected_database_fault")
+        request_id = db.info.get("request_id")
+        try:
+            request_id = str(uuid.UUID(str(request_id)))
+        except (ValueError, TypeError, AttributeError):
+            request_id = None
+        logger.error("stellergo_database_failure category=%s action=%s sqlstate=%s relation=%s request_id=%s",
+                     category, action if action in {"languages", "listing", "save", "detail", "authorize", "upload", "photo"} else "unspecified",
+                     state, relation.group(1).lower() if relation else "unconfirmed", request_id)
         db.rollback()
-        fail("Template storage is unavailable. Preserve your draft and inspect saved templates before retrying.", 503)
+        fail("Template storage is unavailable. Preserve your draft and use Retry. If this persists, ask the administrator to check template database availability. Inspect saved versions before starting a new save.", 503)
     except Exception:
         db.rollback()
         raise
