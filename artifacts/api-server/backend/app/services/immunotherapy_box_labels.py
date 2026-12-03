@@ -432,7 +432,7 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
         elif row.status != "Cancelled" and historical and not historical_copies_ready(db, row, saved):
             result = {"state": "unavailable",
                       "message": ("Saved approval is present. Historical preparation must retain verified order-owned prescription copies before labels can be prepared. "
-                                  + ("Choose Prepare saved labels." if can_prepare else "Ask a protected administrator to prepare this historical record.")),
+                                  + ("Choose Generate bottle labels." if can_prepare else "Ask a protected administrator to prepare this historical record.")),
                       "revision": None, "preparationAction": "prepare" if can_prepare else None}
         else:
             state = synchronize(db, keys, row, saved, retry="rebuild" if retry else False,
@@ -450,9 +450,18 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
                 # reads do not enqueue it, but an explicit operation can.
                 result["preparationAction"] = "prepare" if can_prepare else "retry" if not historical else None
                 result["message"] = ("Saved approval is present; these labels have not been prepared. "
-                                     + ("Choose Prepare saved labels." if can_prepare else
+                                     + ("Choose Generate bottle labels." if can_prepare else
                                         "Ask a protected administrator to prepare this historical record." if historical else
-                                        "Choose Retry preparation."))
+                                        "Choose Generate bottle labels."))
+        if row.status != "Cancelled" and result["preparationAction"] is not None:
+            # Offering an action is authoritative for the modal. Do not offer
+            # preparation/retry when current prescription or bottle inputs
+            # already prove it cannot proceed. This read never queues work.
+            prerequisite_error = box_prescription_error(db, row, saved, allow_reviewed_sources=historical)
+            spec = definition(kind)
+            prerequisite_error = prerequisite_error or spec.preparation_error(spec.inputs(row, saved, None))
+            if prerequisite_error:
+                result.update(state="blocked", message=prerequisite_error, preparationAction=None)
     db.commit()
     if retry and result["state"] == "pending" and row.status != "Cancelled" and recover_box_once(db, row, kind):
         # Reauthorize and reread after I/O; never return a stale ready promise.

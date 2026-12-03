@@ -29,3 +29,16 @@ evidence must fail clearly; genuinely optional unavailable fields remain blank.
 **How to apply:** Retain historical saved inputs and the supplied static
 branding/wording. Do not expand this approval to historical backfills, new
 clinical values, other documents, provider migration or automatic activation.
+
+Discoverability approval for **Generate bottle labels** does not resolve the
+separate schema activation or recovery approval, even for the specifically
+requested historical order. Do not treat a visible button or a source-only
+handoff as evidence that a retained PDF was generated.
+
+**Why:** The user explicitly restricted the button change to source/diff work,
+with no regression/release checks, builds, typechecks, completion-validation
+commands, screenshots, workflow starts, service restarts or startup migrations.
+Activation/recovery approval remains outstanding.
+
+**How to apply:** Keep button work separate from operational activation and
+generation; any later runtime verification needs its own authorized scope.

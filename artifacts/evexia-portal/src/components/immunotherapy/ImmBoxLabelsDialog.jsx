@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { immunotherapyBoxLabelRequest, reportingIdentityGuard, serverDownloadGuard } from '../../auth/adminSession.js';
 import ImmDialog from './ImmDialog.jsx';
 
@@ -23,6 +23,29 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
   const controller = useRef(null);
   const inFlight = useRef(false);
   const readGeneration = useRef(0);
+  const bottleNeedsRefresh = useRef(false);
+  const bottleExplanationId = useId();
+  const isBottle = kind === 'bottle-labels';
+  // Only the authenticated status action can permit a write. Missing output,
+  // pending state, order numbers and human-readable messages cannot do so.
+  const bottleAction = ['prepare', 'retry'].includes(status?.preparationAction)
+    ? status.preparationAction : null;
+  const canGenerateBottle = canPrint && bottleAction
+    && (bottleAction !== 'prepare' || canPrepareHistorical)
+    && !bottleNeedsRefresh.current;
+  const bottleExplanation = !canPrint
+    ? 'Immunotherapy Print / PDF permission is required to generate bottle labels.'
+    : bottleNeedsRefresh.current
+      ? 'The preparation outcome is unknown. Choose Refresh status before another generation attempt. Nothing will be resent automatically.'
+      : !status
+        ? error
+          ? 'Label status is unavailable. Choose Refresh status; generation requires a confirmed server action.'
+          : 'Waiting for saved label status before generation can be offered.'
+        : bottleAction === 'prepare' && !canPrepareHistorical
+          ? 'Historical preparation requires the protected administrator or owning MR permission.'
+          : !bottleAction
+            ? 'Generation is not currently permitted by the label service. Review the status above for prerequisites, then choose Refresh status. Refreshing never generates labels.'
+            : 'Generate bottle labels requests the permitted preparation attempt for this order only.';
 
   useEffect(() => {
     alive.current = true;
@@ -41,7 +64,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     let timer;
     let polls = 0;
     async function read() {
-      if (inFlight.current) return;
+      if (inFlight.current || (kind === 'bottle-labels' && bottleNeedsRefresh.current)) return;
       const generation = readGeneration.current;
       try {
         guard.current();
@@ -65,6 +88,13 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
 
   async function retry(operation) {
     if (inFlight.current) return;
+    if (isBottle) {
+      // Retain the separate existing rebuild path for a confirmed storage
+      // error on ready output; the new missing-output control cannot use it.
+      const rebuilding = status?.state === 'ready' && pdfStorageError && operation === 'retry' && canPrint;
+      if (bottleNeedsRefresh.current || (!rebuilding
+        && (status?.state === 'ready' || !canGenerateBottle || operation !== bottleAction))) return;
+    }
     inFlight.current = true;
     readGeneration.current += 1;
     setBusy(operation); setError(''); setPdfStorageError(false);
@@ -75,6 +105,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
       if (alive.current) { setStatus(value); setRefresh((n) => n + 1); }
     } catch (cause) {
       if (alive.current) {
+        if (isBottle) bottleNeedsRefresh.current = true;
         setStatus(null); setError(cause.message);
         // A lost response has an unknown outcome. Only a fresh read may offer
         // another write; never silently repeat the mutation.
@@ -134,18 +165,32 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     description={kind === 'bottle-labels'
       ? 'One saved PDF contains exactly three bottle labels per saved suborder, numbered VIAL 1–3, with its saved allergens and summed extract ml. Opening it does not regenerate it.'
       : 'One saved PDF contains one box-label card per saved suborder. Opening it does not regenerate it.'}>
-    <p role="status" aria-live="polite">{['prepare', 'retry'].includes(busy)
+    <p id={bottleExplanationId} role="status" aria-live="polite">{['prepare', 'retry'].includes(busy)
       ? 'Label preparation was requested. Waiting for the server response…'
       : legacyBoxPending(status, kind)
         ? 'The label service reports pending labels, but has not supplied a generation action or confirmed an active attempt. Choose Refresh status. If this continues, ask an administrator to align this preview’s label service with the current generation version. Refreshing status does not generate labels.'
         : status?.message || (error ? 'Label status is unavailable.' : 'Loading saved label status…')}</p>
     {error && <p className="imm-errors" role="alert">{error}</p>}
+    {isBottle && status?.state !== 'ready' && <p id={`${bottleExplanationId}-generation`} aria-live="polite">{['prepare', 'retry'].includes(busy)
+      ? 'Waiting for the generation response. Another request cannot be started.'
+      : bottleExplanation}</p>}
     <div className="admin-dialog__actions">
       {status?.state === 'ready' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={openPDF}>{busy === 'pdf' ? 'Opening…' : 'Open saved PDF'}</button>}
       {kind === 'box-labels' && ['prepare', 'retry'].includes(status?.preparationAction) && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry(status.preparationAction)}>{busy === 'prepare' || busy === 'retry' ? 'Generating…' : ['failed', 'blocked'].includes(status.state) ? 'Retry box-label generation' : 'Generate box labels'}</button>}
-      {kind !== 'box-labels' && status?.preparationAction === 'retry' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>{busy === 'retry' ? 'Generating…' : 'Generate bottle labels'}</button>}
-      {kind !== 'box-labels' && canPrepareHistorical && status?.preparationAction === 'prepare' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('prepare')}>{busy === 'prepare' ? 'Preparing…' : 'Prepare saved labels'}</button>}
-      {(error || status) && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => setRefresh((n) => n + 1)}>Refresh status</button>}
+      {isBottle && status?.state !== 'ready' && <button type="button" className="admin-button"
+        aria-describedby={`${bottleExplanationId} ${bottleExplanationId}-generation`}
+        disabled={Boolean(busy) || !canGenerateBottle} onClick={() => retry(bottleAction)}>
+        {busy === 'prepare' || busy === 'retry' ? 'Generating…' : 'Generate bottle labels'}
+      </button>}
+      {(isBottle || error || status) && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => {
+        if (inFlight.current) return;
+        if (isBottle) {
+          bottleNeedsRefresh.current = false;
+          readGeneration.current += 1;
+          setStatus(null); setError('');
+        }
+        setRefresh((n) => n + 1);
+      }}>Refresh status</button>}
       {status?.state === 'ready' && pdfStorageError && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>Rebuild saved PDF</button>}
       <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Close</button>
     </div>

@@ -11,6 +11,13 @@ Source support is prepared. Actual generation and signed-in PDF access are
 not yet confirmed. See `docs/immunotherapy-bottle-labels.md` for inspection
 evidence, source changes, activation procedure and limitations.
 
+The subsequent **Generate bottle labels** button update is source-only
+discoverability work. It shows a disabled control when schema or other
+prerequisites block preparation and uses only existing server-permitted
+per-order operations when enabled. It grants no activation/recovery approval,
+performs no generation and supplies no new runtime or retained-PDF evidence.
+The activation blocker and all restrictions in this handoff remain outstanding.
+
 ## Original-workspace findings forwarded by the user
 
 The original-workspace operator reported a completed read-only review:

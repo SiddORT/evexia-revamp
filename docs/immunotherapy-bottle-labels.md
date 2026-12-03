@@ -1,5 +1,44 @@
 # Updated retained Immunotherapy bottle labels
 
+## Bottle generation button: source-only discoverability update
+
+The Bottle labels modal now always exposes **Generate bottle labels** while
+no ready saved PDF is reported, including initial loading, unavailable status,
+failed reads and blocked prerequisites. Both existing `prepare` and `retry`
+actions use this label and show **Generating…** only while a request is awaiting
+its response. A pending status by itself is not called active generation.
+
+The button is enabled only when authenticated status explicitly supplies
+`preparationAction: prepare` or `retry`, Print / PDF access is present, and the
+existing protected administrator / owning MR gate for `prepare` permits it.
+Schema support, eligibility, approval and prescription messages from the server
+remain visible; disabled-button explanations are linked accessibly to the
+control. Neither an order number nor message wording grants write permission.
+No new permission, endpoint or historical eligibility has been introduced.
+Before bottle status offers an action, it also checks the existing prescription
+and bottle-input validators and withholds the action with their specific message
+when a prerequisite is missing. This does not authorize a write or enqueue work.
+
+Clicks reuse the existing per-order, bottle-only authenticated request helper.
+The synchronous in-flight lock, identity guards and stale-read protections
+remain in place. After a failed write response, generation stays disabled and
+passive polling stops until the user explicitly chooses **Refresh status**.
+Only a successful fresh status response can offer another permitted action;
+no mutation is automatically resent. Ready output retains **Open saved PDF**,
+including its existing protected download and storage-error rebuild handling.
+Refresh and Close remain available; opening or refreshing does not generate.
+Box-label behavior is unchanged.
+
+This update was inspected in source/diff only. No tests, builds, typechecks,
+regression/release checks, completion-validation commands, runtime/API/browser
+probes, screenshots, workflow starts, service restarts, startup migrations,
+database activation, historical backfill or PDF generation were performed.
+Runtime behavior and actual PDF output were not verified.
+
+**The button does not resolve the outstanding schema activation blocker or
+prove a bottle PDF was generated.** IT-000003 remains subject to the separate
+activation/recovery approval below and in the approval handoff document.
+
 ## Requested IT-000003 preparation: blocked before activation
 
 The user requested main-workspace approval rather than activation from this
