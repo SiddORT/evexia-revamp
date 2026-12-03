@@ -77,6 +77,9 @@ def claim(db, order_id=None, *, kind=None):
 
 
 def process_one(order_id=None, *, kind=None):
+    if kind == "bottle-labels" and order_id is not None:
+        if not reconcile_bottle_writes(order_id):
+            return False
     with session_factory()() as db:
         job = claim(db, order_id, kind=kind)
     if not job:
@@ -119,12 +122,62 @@ def process_one(order_id=None, *, kind=None):
             if state and state.revision == revision and state.lease_token == token:
                 permanent = isinstance(error, LabelRenderingError)
                 state.state = "blocked" if permanent else "failed" if state.attempts >= 5 else "pending"
-                state.error = str(error) if permanent else "Private PDF rendering or storage failed. Background retry is pending." if state.attempts < 5 else "Private PDF rendering or storage failed. Retry explicitly."
+                state.error = str(error) if permanent else "Private PDF rendering or storage failed. Check status and retry explicitly after the retry time."
                 state.next_attempt = utcnow() + timedelta(seconds=min(900, 15 * 2 ** state.attempts))
                 state.lease_token, state.lease_until = None, None
             db.commit()
         logger.warning("Immunotherapy %s attempt failed (%s)", kind, type(error).__name__)
     return True
+
+
+def reconcile_bottle_writes(order_id):
+    """Before another explicit attempt, reconcile only this order/kind's intents.
+
+    A lost database response is resolved by rereading the active pointer. Unknown
+    private puts are retired by deleting their immutable keys, never put again.
+    Tombstones remain for cleanup of a paused writer's later completion.
+    No active object, box PDF or unrelated prescription is touched.
+    """
+    with session_factory()() as db:
+        State, Object = document_models(db)
+        state = db.scalar(select(State).where(
+            State.order_id == order_id, State.kind == "bottle-labels").with_for_update())
+        if not state:
+            return True
+        if state.state == "leased" and state.lease_until and state.lease_until > utcnow():
+            return False
+        objects = list(db.scalars(select(Object).where(
+            Object.order_id == order_id, Object.kind == "bottle-labels",
+            Object.state.in_(("writing", "delete")),
+        ).order_by(Object.retry_after).limit(6).with_for_update()))
+        if len(objects) > 5:
+            state.error = "Private write reconciliation needs operator attention; no new attempt was started."
+            db.commit()
+            return False
+        try:
+            storage = get_storage(get_settings())
+            for obj in objects:
+                if obj.id == state.active_object:
+                    raise ValueError("Active pointer conflicts with unresolved write intent")
+                if obj.retry_after > utcnow():
+                    state.error = "A prior private write is awaiting reconciliation. Refresh status after its lease and cleanup delay."
+                    db.commit()
+                    return False
+                storage.delete(obj.key)
+                obj.state = "delete"
+                # Keep the tombstone due for the next explicit reconciliation,
+                # including after an old paused writer returns.
+                obj.retry_after = utcnow()
+            db.commit()
+            return True
+        except Exception:
+            db.rollback()
+            state = db.scalar(select(State).where(
+                State.order_id == order_id, State.kind == "bottle-labels").with_for_update())
+            if state:
+                state.error = "A prior private write could not be reconciled. No new attempt was started; restore private storage access and retry explicitly."
+                db.commit()
+            return False
 
 
 def cleanup_one():
@@ -165,7 +218,10 @@ async def run(stop):
         try:
             # Do not create tables or run migrations from a background worker.
             with session_factory()() as db:
-                enabled = db.scalar(text("""SELECT EXISTS (
+                # The scoped 0124 extension supports explicit operations only.
+                # Merely adding kind columns must never activate a queue sweep.
+                revisions = list(db.scalars(text("SELECT version_num FROM alembic_version")))
+                enabled = revisions != ["0124_it_order_documents"] and db.scalar(text("""SELECT EXISTS (
                     SELECT 1 FROM information_schema.columns
                     WHERE table_schema='public' AND table_name='imm_label_states' AND column_name='kind'
                 )"""))

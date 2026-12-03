@@ -1,7 +1,8 @@
-"""Explicit box-only mapping for the approved 0124 document schema.
+"""Explicit mappings for 0124 and its separately approved kind extension.
 
-No DDL, reflection-based guessing, worker activation or bottle-label fallback.
-Separate metadata keeps these predecessor mappings out of schema generation.
+No DDL, worker activation or bottle-to-box fallback. Supplemental capability
+requires a full known shape, not the mere presence of a kind column.
+Separate metadata keeps predecessor mappings out of schema generation.
 """
 import uuid
 from datetime import datetime
@@ -55,6 +56,10 @@ def document_models(db):
           AND table_name IN ('imm_label_states','imm_document_objects')
           AND column_name='kind'
     """))
+    if count == 2:
+        from app.services.immunotherapy_document_schema import verified_kinds
+        if verified_kinds(db.connection()):
+            return ImmLabelState, ImmDocumentObject
     if count:
         from app.services.immunotherapy import ImmError
         raise ImmError("The declared box-only document schema has unexpected kind columns.",

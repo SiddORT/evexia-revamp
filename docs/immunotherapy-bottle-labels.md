@@ -1,6 +1,110 @@
 # Updated retained Immunotherapy bottle labels
 
-## Source-only delivery and activation boundary
+## Requested IT-000003 preparation: blocked before activation
+
+The user requested main-workspace approval rather than activation from this
+execution workspace. The approval request and required evidence are recorded
+in `docs/it-000003-bottle-activation-approval.md`; execution is not yet approved.
+The user subsequently approved **Hand off source only**. This completes only
+source preparation; live recovery approval, activation, PDF generation and
+authenticated PDF acceptance remain explicitly deferred, not successfully
+completed. Source was inspected without running validation commands.
+
+Narrow read-only inspection on 2026-12-01 established:
+
+- The available development database reports exactly `0124_it_order_documents`.
+  Neither document table has a `kind` column; the state primary key is
+  `order_id` only. This is actual box-only storage, not an active bottle service.
+- The reviewed UUID `60aef5ec-04b1-46c7-a724-5f926e47eeaf` has the exact saved
+  number `IT-000003`, saved approval and status **In process**. Its saved
+  prescription copies are verified, clean, finalized and order-owned.
+- Saved SUBs `IT-000003A`, `IT-000003B`, `IT-000003C` contain respectively
+  3, 1, 1 allergens; each exact saved extract sum is **6.50 ml**. The existing
+  bottle-input validator found no missing authoritative inputs. These are
+  source-input findings, not evidence of a generated PDF.
+- The existing retained box PDF was read privately and its 199456 bytes
+  matched its retained checksum. It was not replaced or regenerated.
+- Startup logs show the already running API used the ordinary launcher,
+  performed automatic schema synchronization with `applied: []`, and started
+  application lifespan services. That process has **not** been restarted to
+  load this task's changes. No bottle attempt, bottle storage write or
+  authenticated bottle-PDF retrieval has been performed.
+
+Release workflows were already running at initial process inspection. They
+were stopped as soon as identified. Logs show that some checks executed before
+they were stopped; this work cannot claim that no checks ran in the workspace.
+No tests, builds, typechecks, release/completion wrappers, automatic migrations,
+workflow starts or screenshots were deliberately invoked for verification.
+
+### Prepared source, not authorization or completed generation
+
+`scripts/enable-requested-it-bottle-labels.sql` contains only the kind extension
+for the exact box-only predecessor. It adds independent `(order_id, kind)`
+state and active-object uniqueness, retains existing box rows by default and
+does not stamp Alembic, insert jobs, touch business facts or traverse staged
+migration ancestry. It aborts on an unexpected revision, partial extension,
+wrong exact order identity, outstanding lease or unresolved write intent.
+
+**Do not execute it from a task fork using copied database binding metadata.**
+Before activation, an operator must independently confirm the original
+workspace/preview, server route, database, cluster and database OID against
+the reviewed target; obtain approval for this exact DDL path; and supply a
+verified private backup/restoration and key-recovery handoff covering that
+target. Existing target names, configured keys and an old recovery manifest
+are not new approval. These prerequisites were not supplied or established
+for this execution workspace. No schema activation has been performed.
+
+Once independently authorized, the main-workspace operator must:
+
+1. Stop the ordinary API/worker before DDL. Its older worker would interpret
+   the new columns as permission to drain the whole queue. Do not start any
+   aggregate workflow, ordinary launcher, schema sync or notification worker.
+2. Apply only the reviewed transactional SQL using the approved operator
+   connection/recovery procedure. If its outcome is unknown, inspect the
+   catalog first; do not rerun it or manually stamp Alembic.
+3. Load the changed source through a separately approved, bounded service-only
+   `uvicorn app.main:app --lifespan off` session using existing routing, auth,
+   settings and storage. Stopping the ordinary launcher also stops its scanner;
+   uploads must remain fail-closed. Restore ordinary configuration only after
+   stopping the temporary session, without starting it under this task.
+4. Sign in as the protected administrator or owning MR, open the saved exact
+   order's existing **Bottle labels** action and explicitly prepare/generate.
+   Secured prescriptions are reused; they do not need to be copied again.
+   The explicit operation runs only this UUID and `bottle-labels` through the
+   shared renderer, lease, revision and private-object lifecycle.
+5. Open **Open saved PDF** through the authenticated product path. Privately
+   inspect three sheets/nine labels, VIAL 1–3 per SUB, each with only that SUB's
+   saved allergens and 6.50 ml. Confirm blank manufacture/expiry and unchanged
+   box access. Record retained revision/checksum/access evidence privately.
+   No regression/release checks are authorized by these manual steps.
+
+Read/status/PDF operations do not enqueue or render. Pending is not an active
+attempt: status distinguishes a live lease, backoff and an idle queue, with a
+bounded polling UI and explicit action. The scoped 0124 extension never
+enables the global worker. Before another explicit bottle attempt, abandoned
+write intents for this order/kind are reread and reconciled by retiring their
+immutable private keys; active output and box documents are excluded.
+Deletion tombstones remain for later scoped reconciliation of late writers.
+If reconciliation cannot finish, no new attempt starts. Bounded cleanup still
+needs an authorized processor/operator; a ledger entry is not proof of cleanup.
+
+Future ordinary `0126_it_bottle_labels` activation still requires its full,
+separately authorized ancestry. Its convergence branch accepts only the exact
+validated extension shape and skips the duplicate kind DDL, not other
+migrations. Partial/unknown shapes fail closed. The development target,
+migration classifications and current schema were not advanced. Existing
+source-review metadata was not represented as newly validated; ordinary
+startup/release remains outside this task's manual-only scope.
+
+**Acceptance remains blocked:** no retained bottle PDF or working signed-in
+bottle access has been demonstrated. Source preparation must not be reported
+as completed generation or original-preview service restoration.
+
+## Earlier bottle-renderer delivery and activation boundary
+
+The remaining sections describe the earlier source-only renderer delivery.
+The exact IT-000003 extension and current inspection/activation limits above
+supersede its earlier historical-scope and execution statements.
 
 No regression/release/completion checks, suites, builds, typechecks, browser or
 API probes, services/workflows, migrations, deployment or worker activation were

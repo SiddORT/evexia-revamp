@@ -5,9 +5,9 @@ import ImmDialog from './ImmDialog.jsx';
 // Older services reported background work without lease/backoff evidence or an
 // explicit action. Do not turn that response into a write or a promise of progress.
 function legacyBoxPending(value, kind) {
-  return kind === 'box-labels' && value?.state === 'pending'
+  return value?.state === 'pending'
     && value.preparationAction == null
-    && value.message === 'Box labels are being prepared in the background.';
+    && value.message === `${kind === 'bottle-labels' ? 'Bottle' : 'Box'} labels are being prepared in the background.`;
 }
 
 export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kind = 'box-labels', canPrint = false, canPrepareHistorical = false }) {
@@ -51,8 +51,8 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
         setStatus(value); setError('');
         // Do not suggest that polling itself can execute predecessor jobs.
         // Also bound passive waiting when a shared worker is unavailable.
-        if (value.state === 'pending' && !legacyBoxPending(value, kind) && (kind !== 'box-labels' ||
-          (value.preparationAction !== 'retry' && ++polls < 20))) {
+        if (value.state === 'pending' && !legacyBoxPending(value, kind)
+          && value.preparationAction !== 'retry' && ++polls < 20) {
           timer = setTimeout(read, 3000);
         }
       } catch (cause) {
@@ -143,9 +143,9 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     <div className="admin-dialog__actions">
       {status?.state === 'ready' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={openPDF}>{busy === 'pdf' ? 'Opening…' : 'Open saved PDF'}</button>}
       {kind === 'box-labels' && ['prepare', 'retry'].includes(status?.preparationAction) && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry(status.preparationAction)}>{busy === 'prepare' || busy === 'retry' ? 'Generating…' : ['failed', 'blocked'].includes(status.state) ? 'Retry box-label generation' : 'Generate box labels'}</button>}
-      {kind !== 'box-labels' && status?.preparationAction === 'retry' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>{busy === 'retry' ? 'Retrying…' : 'Retry preparation'}</button>}
+      {kind !== 'box-labels' && status?.preparationAction === 'retry' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>{busy === 'retry' ? 'Generating…' : 'Generate bottle labels'}</button>}
       {kind !== 'box-labels' && canPrepareHistorical && status?.preparationAction === 'prepare' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry('prepare')}>{busy === 'prepare' ? 'Preparing…' : 'Prepare saved labels'}</button>}
-      {(error || ['ready', 'unavailable', 'blocked', 'failed'].includes(status?.state) || (kind === 'box-labels' && status)) && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => setRefresh((n) => n + 1)}>Refresh status</button>}
+      {(error || status) && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => setRefresh((n) => n + 1)}>Refresh status</button>}
       {status?.state === 'ready' && pdfStorageError && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => retry('retry')}>Rebuild saved PDF</button>}
       <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Close</button>
     </div>

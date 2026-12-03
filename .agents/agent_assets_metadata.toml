@@ -168,3 +168,17 @@ mtime_ms = 1796103420580
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0/3c9901b8-7f4c-413a-b00d-f33b8308cc33/5745cca0-c7a8-4942-910a-c9c66b7fba0e"
 storage_version_token = "1796103491574998"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "I5F-wyZmm1ovXoVKD31mS"
+uri = "file://docs/it-000003-bottle-activation-approval.md"
+type = "text"
+title = "IT-000003 main-workspace approval request"
+description = "Download this approval handoff and attach it in the main-workspace chat. It does not authorize activation."
+logical_id = "26f45a6f-9037-4ec1-a36a-102fa704aa12"
+content_hash = "sha256:0ba563f764e60e4bc2b44e29ba5f0d4e100b657c7e560c19ee99af390a0d31c3"
+size = 4478
+mtime_ms = 1796115073335
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0/26f45a6f-9037-4ec1-a36a-102fa704aa12/204315cd-8ddf-4d04-bb8b-0a019b8545c4"
+storage_version_token = "1796116141368566"
+content_type = "text/markdown"

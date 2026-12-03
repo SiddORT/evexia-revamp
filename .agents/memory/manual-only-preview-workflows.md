@@ -12,6 +12,11 @@ that forbids release checks, capture an isolated listener directly instead.
 Stop unexpected release checks immediately and disclose the observed execution;
 do not claim no suites ran merely because none were intentionally invoked.
 
+Inspect processes at the start of a forked task too: the execution workspace
+can already have started configured release workflows and the ordinary API
+launcher before the first agent command. Stopping them does not erase prior
+execution; preserve that distinction in manual-only handoffs.
+
 **Why:** Restoring a frontend preview coincided with automatic startup of every
 configured release workflow and the API's original-target migration lifecycle,
 despite the task explicitly prohibiting automated verification.

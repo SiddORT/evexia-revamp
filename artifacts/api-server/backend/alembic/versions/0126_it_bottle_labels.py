@@ -8,6 +8,18 @@ branch_labels = depends_on = None
 
 
 def upgrade():
+    # Converge the separately operator-approved, un-stamped 0124 extension.
+    # Never accept partial DDL or use it to skip unrelated staged ancestry.
+    connection = op.get_bind()
+    count = connection.scalar(sa.text("""
+        SELECT count(*) FROM information_schema.columns WHERE table_schema='public'
+          AND table_name IN ('imm_label_states','imm_document_objects') AND column_name='kind'
+    """))
+    if count:
+        from app.services.immunotherapy_document_schema import verified_kinds
+        if count != 2 or not verified_kinds(connection):
+            raise RuntimeError("Partial or unrecognized document-kind extension; operator reconciliation required.")
+        return
     op.add_column("imm_label_states", sa.Column("kind", sa.String(24), nullable=False, server_default="box-labels"))
     op.add_column("imm_document_objects", sa.Column("kind", sa.String(24), nullable=False, server_default="box-labels"))
     op.drop_constraint("imm_label_states_pkey", "imm_label_states", type_="primary")
