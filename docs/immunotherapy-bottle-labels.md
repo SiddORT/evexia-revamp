@@ -1,6 +1,6 @@
 # Updated retained Immunotherapy bottle labels
 
-## Vertical VIAL 1–3 stacking — prepared update
+## Vertical VIAL 1–3 stacking — accepted original-preview output
 
 The user requested that all three vial labels appear one below another instead
 of the former two-column/L-shaped group. Each SUB now stacks VIAL 1, VIAL 2 and
@@ -13,10 +13,23 @@ Five groups fit per reference-size sheet; IT-000003's nine labels still fit on
 one page. Fictional offline PDFs were manually inspected for the three-group
 sheet and five-group capacity with overflow to a second page.
 
-The renderer revision has changed. The current saved PDF is not automatically
-overwritten: the updated API must be loaded and an authorized user must explicitly
-rebuild it. No workflow restart, schema change, regression or release check has
-been run for this vertical-layout update.
+The renderer revision changed, requiring an explicit rebuild rather than silently
+overwriting saved output. The user approved the bounded API-only reload, their
+signed-in IT-000003 rebuild and normal resumption after PDF confirmation.
+
+The temporary session ran with schema synchronization and background workers
+disabled, and was closed at its deadline before confirmation was received.
+The user subsequently confirmed **Vertical layout is correct** against the
+vertical ordering, nine-label/one-page and unchanged-content checklist. Read-only
+metadata showed ready active bottle output, unchanged exact-order and box-record
+hashes, and the same schema. Acceptance/revision/checksum/size evidence was
+retained privately without downloading the private PDF for agent inspection.
+
+Normal startup then resumed under the existing explicit approval. The API
+reported application startup complete on port 8080, and the upload scanner
+responded PONG. No regression/release checks, other-order generation or box
+rebuilds were invoked. Configured normal synchronization/workers resumed only
+with that normal startup, not during the temporary session.
 
 ## Compact sheet packing — accepted original-preview output
 
