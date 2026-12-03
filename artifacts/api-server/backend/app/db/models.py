@@ -1,6 +1,7 @@
 from app.db import in_house_stock_models, settlement_models, credit_note_models, expiry_models, low_stock_models, finished_models  # noqa: F401 - separate append-only tables
 from app.db import product_models  # noqa: F401 - register forward inventory FK targets
 from app.db import opening_stock_models  # noqa: F401 - register opening source FK
+from app.db import stellergo_models  # noqa: F401 - independent blank report templates
 import secrets
 import uuid
 from datetime import datetime

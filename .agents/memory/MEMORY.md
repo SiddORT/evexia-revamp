@@ -162,3 +162,4 @@
 - [Doctor workspace scope](doctor-workspace-scope.md) — Dashboard, own Patient Master/creation and explicitly approved scheduling; no fictional clinical modules or mapping management.
 - [Allergy scheduling policy](allergy-scheduling-policy.md) — own-Patient booking with one linked MR at the saved Doctor venue; original recipients never silently reroute.
 - [Staff concurrent login](staff-concurrent-login-policy.md) — Admin/staff may use independent devices; MR/Doctor remain single-session and shared-cookie tabs stay coupled.
+- [Stellergo blank templates](stellergo-template-scope.md) — exactly three authored language columns; reference layout never authorizes patient reports or clinical defaults.

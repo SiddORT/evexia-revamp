@@ -88,6 +88,7 @@ const FinishedFloor = lazyRoute(() => import('./pages/admin/FinishedFloor.jsx'))
 const ActivityLogs = lazyRoute(() => import('./pages/admin/ActivityLogs.jsx'));
 const DownloadLogs = lazyRoute(() => import('./pages/admin/DownloadLogs.jsx'));
 const EmailLogs = lazyRoute(() => import('./pages/admin/EmailLogs.jsx'));
+const StellergoTemplates = lazyRoute(() => import('./pages/admin/StellergoTemplates.jsx'));
 
 function App() {
   const [path] = useLocation();
@@ -106,6 +107,10 @@ function App() {
       <Route path="/admin/activity-logs" component={ActivityLogs} />
       <Route path="/admin/download-logs" component={DownloadLogs} />
       <Route path="/admin/email-logs" component={EmailLogs} />
+      <Route path="/admin/stellergo-kit-test">{() => <StellergoTemplates mode="list" />}</Route>
+      <Route path="/admin/stellergo-kit-test/new">{() => <StellergoTemplates mode="new" />}</Route>
+      <Route path="/admin/stellergo-kit-test/:id/edit">{(params) => <StellergoTemplates mode="edit" id={params.id} />}</Route>
+      <Route path="/admin/stellergo-kit-test/:id">{(params) => <StellergoTemplates mode="preview" id={params.id} />}</Route>
       <Route path="/admin/staff" component={StaffManagement} />
       <Route path="/admin/staff-access" component={StaffAccessDirectory} />
       <Route path="/admin/roles-permissions" component={RolesPermissions} />

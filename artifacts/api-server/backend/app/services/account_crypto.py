@@ -217,9 +217,14 @@ def ready(db):
         ["0126_it_bottle_labels"],
         ["0127_order_cancellation"],
         ["0128_allergy_scheduling"],
+        ["0129_stellergo_templates"],
     ):
         raise AccountCryptoError()
     # Check the added capability, then retain every predecessor account probe.
+    if revisions == ["0129_stellergo_templates"]:
+        from app.services.stellergo import ready as stellergo_ready
+        stellergo_ready(db)
+        revisions = ["0128_allergy_scheduling"]
     if revisions == ["0128_allergy_scheduling"]:
         from app.services.allergy_schedules import ready as scheduling_ready
         scheduling_ready(db)

@@ -101,6 +101,10 @@ def object_key(
 
 
 def _validate_key(key: str) -> tuple[str, str]:
+    # Separate template namespace: never recognized by order/patient file grants.
+    template = re.fullmatch(rf"stellergo/({_UUID})/photos/({_UUID})\.(jpg|jpeg|png|webp)", key) if isinstance(key, str) else None
+    if template:
+        return template.group(3), template.group(2)
     order = _ORDER_KEY.fullmatch(key) if isinstance(key, str) else None
     if order:
         if order.group(1) == "staging":

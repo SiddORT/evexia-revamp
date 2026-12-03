@@ -220,11 +220,43 @@ def create_app() -> FastAPI:
             status_code=exc.status_code, headers=exc.headers,
         )
 
+    from app.services.stellergo import StellergoError
+
+    @app.exception_handler(StellergoError)
+    async def stellergo_error(request: Request, exc: StellergoError):
+        return JSONResponse(error_body(request, exc.status_code, exc.detail, "stellergo_unavailable"
+                                      if exc.status_code >= 500 else "stellergo_invalid"),
+                            status_code=exc.status_code, headers={"Cache-Control": "no-store"})
+
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
         # Do not echo invalid bodies: they may contain passwords or other sensitive values.
         fields = [{"field": ".".join(str(part) for part in err["loc"] if isinstance(part, (str, int))),
                    "code": err["type"]} for err in exc.errors()[:20]]
+        if request.url.path.startswith("/api/v1/admin/stellergo"):
+            import re
+            messages = {
+                "missing": "This field is required.",
+                "string_too_short": "Enter nonblank text.",
+                "string_too_long": "Shorten this text to the documented limit.",
+                "string_pattern_mismatch": "Remove unsupported control characters from this text.",
+                "too_short": "Choose exactly three languages/translations, and at least one test item.",
+                "too_long": "Use exactly three languages/translations and no more than 200 items.",
+                "uuid_parsing": "Choose a valid saved language or verified photograph.",
+                "extra_forbidden": "This field is not part of a blank template.",
+                "value_error": "Choose three distinct languages, distinct rows and exactly the selected language texts for every row.",
+            }
+            safe_fields = []
+            for item in fields:
+                field = item["field"]
+                # Per-language map keys may be arbitrary invalid input: redact
+                # everything except a UUID-shaped language identity.
+                field = re.sub(r"(\.texts)(?:\.[^.]+)+", r"\1", field)
+                if not re.fullmatch(r"(body(?:\.(?:id|request_id|expected_version|name|heading|language_ids|items|texts|photo_id|\d+))*|query\.(?:limit|offset|query|version|filename)|path\.(?:template_id|asset_id))", field):
+                    field = "body"
+                safe_fields.append({"field": field, "code": item["code"],
+                                    "message": messages.get(item["code"], "Check this field's required format and limit.")})
+            fields = safe_fields
         if request.url.path.startswith("/api/v1/admin/invoice-settings"):
             # Neither arbitrary property names nor supplied invoice values may
             # enter error envelopes, generic audit metadata or logs.
@@ -440,6 +472,8 @@ def create_app() -> FastAPI:
     app.include_router(staff_router, prefix="/api/v1")
     app.include_router(zones_router, prefix="/api/v1")
     app.include_router(languages_router, prefix="/api/v1")
+    from app.api.v1.stellergo import router as stellergo_router
+    app.include_router(stellergo_router, prefix="/api/v1")
     app.include_router(couriers_router, prefix="/api/v1")
     app.include_router(locations_router, prefix="/api/v1")
     app.include_router(designations_router, prefix="/api/v1")

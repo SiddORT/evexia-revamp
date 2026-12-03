@@ -26,6 +26,7 @@ const masters = [
 const destinations = [
   ...masters,
   { path: '/admin/languages', label: 'Language Master', imported: 'language', group: 'Masters' },
+  { path: '/admin/stellergo-kit-test', label: 'Stellergo Kit Test', singular: 'Template' },
   { path: '/admin/pricing-rules', label: 'Pricing Rules', singular: 'Pricing Rule', imported: 'pricing-rules' },
   ...[
     ['purchase-orders', 'Purchase Orders', 'Purchase Order'],

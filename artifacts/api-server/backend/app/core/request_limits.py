@@ -1,4 +1,5 @@
 """Count actual ASGI bytes, retaining the existing 1 MiB JSON boundary."""
+import re
 from starlette.exceptions import HTTPException
 
 
@@ -9,6 +10,8 @@ class RequestTooLarge(HTTPException):
 
 def body_limit(method, path, max_upload_bytes):
     if method == "POST":
+        if re.fullmatch(r"/api/v1/admin/stellergo/[0-9a-f-]{36}/photos", path):
+            return min(max_upload_bytes, 10 * 1024 * 1024)
         if path.startswith("/api/v1/admin/immunotherapy-orders/prescriptions/") or path == "/api/v1/admin/kits-orders/attachments":
             return min(max_upload_bytes, 10 * 1024 * 1024) + 64 * 1024
         if path in ("/api/v1/admin/courier-partners/import/review", "/api/v1/admin/courier-partners/import/commit",

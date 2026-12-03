@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'wouter';
+import { Download, Eye, FileText, Pencil, Plus, RefreshCw } from 'lucide-react';
+import { useAdminDateFormatters } from '../../../components/admin/adminPreferences.js';
+import AdminLayout from '../../../components/admin/AdminLayout.jsx';
+import { getTemplate, listTemplates } from '../../../services/stellergoTemplates.js';
+import { downloadStellergoDocument, prepareStellergoDocument } from '../../../services/stellergoDocument.js';
+import { BASE, stamp } from './shared.jsx';
+
+const LIMIT = 10;
+
+export default function StellergoList() {
+  const [offset, setOffset] = useState(0);
+  const [nonce, setNonce] = useState(0);
+  const [state, setState] = useState({ loading: true, error: '', items: [], total: 0 });
+  const [downloads, setDownloads] = useState({});
+  const controllers = useRef(new Set());
+  const { timestamp } = useAdminDateFormatters();
+
+  useEffect(() => {
+    const c = new AbortController();
+    setState((s) => ({ ...s, loading: true, error: '' }));
+    listTemplates({ limit: LIMIT, offset }, c.signal)
+      .then((d) => { if (!c.signal.aborted) setState({ loading: false, error: '', items: d.items, total: d.total }); })
+      .catch((e) => { if (!c.signal.aborted) setState({ loading: false, error: e.message || 'Templates could not be loaded.', items: [], total: 0 }); });
+    return () => c.abort();
+  }, [offset, nonce]);
+  useEffect(() => () => { controllers.current.forEach((c) => c.abort()); }, []);
+
+  const { loading, error, items, total } = state;
+  async function download(t) {
+    if (downloads[t.id]?.busy) return;
+    const c = new AbortController(); controllers.current.add(c);
+    setDownloads((d) => ({ ...d, [t.id]: { busy: true, error: '' } }));
+    try {
+      // Export exactly the listed saved version, not a concurrently changed latest.
+      const saved = await getTemplate(t.id, c.signal, t.version);
+      const doc = await prepareStellergoDocument(saved, c.signal);
+      if (c.signal.aborted) return;
+      await downloadStellergoDocument(doc);
+      if (!c.signal.aborted) setDownloads((d) => ({ ...d, [t.id]: { busy: false, error: '' } }));
+    } catch (e) {
+      if (!c.signal.aborted) setDownloads((d) => ({ ...d, [t.id]: { busy: false, error: `${e.message || 'PDF could not be prepared.'} Open Preview to check photographs and fonts, then retry.` } }));
+    } finally { controllers.current.delete(c); }
+  }
+
+  return (
+    <AdminLayout title="Stellergo Kit Test">
+      <div className="stg">
+        <div className="stg-head">
+          <div>
+            <h1>Stellergo Kit Test</h1>
+            <p>Reusable blank allergy report templates. Each save creates a new numbered version; printed reports carry no patient data or results.</p>
+          </div>
+          <div className="stg-actions">
+          <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={() => setNonce((n) => n + 1)} data-testid="button-refresh-list"><RefreshCw size={15} aria-hidden="true" /> {loading ? 'Refreshing…' : 'Refresh'}</button>
+          <Link href={`${BASE}/new`} className="admin-button" data-testid="link-add-template"><Plus size={15} aria-hidden="true" /> Add template</Link>
+          </div>
+        </div>
+        <section className="admin-panel stg-section">
+          {error ? (
+            <div className="admin-empty" role="alert" data-testid="status-list-error">
+              <strong>Templates could not be loaded</strong><p>{error}</p>
+              <button type="button" className="admin-button" onClick={() => setNonce((n) => n + 1)} data-testid="button-retry-list">Retry</button>
+            </div>
+          ) : !loading && !items.length && offset === 0 ? (
+            <div className="admin-empty" data-testid="status-list-empty">
+              <span className="admin-empty__icon"><FileText size={21} aria-hidden="true" /></span>
+              <strong>No templates yet</strong>
+              <p>Create the first blank report: choose three languages, then add each test item with its photograph.</p>
+              <Link href={`${BASE}/new`} className="admin-button">Add template</Link>
+            </div>
+          ) : (
+            <>
+              <div className="admin-table-scroll" tabIndex={0} aria-label="Saved templates">
+                <table className="admin-table" aria-busy={loading || undefined}>
+                  <thead><tr><th scope="col">#</th><th scope="col">Template</th><th scope="col">Languages</th><th scope="col">Items</th><th scope="col">Version</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+                  <tbody>
+                    {loading ? Array.from({ length: 4 }, (_, n) => <tr key={n}>{Array.from({ length: 6 }, (__, m) => <td key={m}><div className="stg-skel" /></td>)}</tr>)
+                      : items.map((t, n) => (
+                        <tr key={t.id} data-testid={`row-template-${t.id}`}>
+                          <td className="admin-table__serial">{offset + n + 1}</td>
+                          <td><div className="admin-table__name">{t.name}</div><div className="stg-meta">{t.heading}</div>{stamp(t, timestamp) && <div className="stg-meta">{stamp(t, timestamp)}</div>}</td>
+                          <td><div className="stg-langs">{t.languages.map((l, i) => <span key={l.id} className="stg-chip">{i + 1}. {l.name}</span>)}</div></td>
+                          <td>{t.items.length}</td>
+                          <td><span className="stg-chip stg-chip--ver">v{t.version}</span></td>
+                          <td>
+                            <div className="stg-row-actions">
+                              <Link href={`${BASE}/${t.id}`} className="admin-button admin-button--secondary" data-testid={`link-preview-${t.id}`}><Eye size={14} aria-hidden="true" /> Preview</Link>
+                              <Link href={`${BASE}/${t.id}/edit`} className="admin-button admin-button--secondary" data-testid={`link-edit-${t.id}`}><Pencil size={14} aria-hidden="true" /> Edit</Link>
+                              <button type="button" className="admin-button admin-button--secondary" disabled={downloads[t.id]?.busy} onClick={() => download(t)} data-testid={`button-download-${t.id}`}>
+                                <Download size={14} aria-hidden="true" /> {downloads[t.id]?.busy ? 'Preparing…' : 'Download PDF'}
+                              </button>
+                            </div>
+                            {downloads[t.id]?.error && <div className="stg-err" role="alert" style={{ textAlign: 'right', marginTop: 4 }}>{downloads[t.id].error}</div>}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="stg-pager">
+                <span className="stg-meta" data-testid="text-list-range">{total ? `${Math.min(offset + 1, total)}–${Math.min(offset + LIMIT, total)} of ${total}` : 'No templates on this page'}</span>
+                <span className="stg-actions">
+                  <button type="button" className="admin-button admin-button--secondary" disabled={loading || offset === 0} onClick={() => setOffset((o) => Math.max(0, o - LIMIT))} data-testid="button-prev-page">Previous</button>
+                  <button type="button" className="admin-button admin-button--secondary" disabled={loading || offset + LIMIT >= total} onClick={() => setOffset((o) => o + LIMIT)} data-testid="button-next-page">Next</button>
+                </span>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+    </AdminLayout>
+  );
+}

@@ -156,6 +156,7 @@ def main() -> None:
     parser._option_string_actions["--scope"].choices.append("order-cancellation")
     parser._option_string_actions["--scope"].choices.append("doctor-recovery")
     parser._option_string_actions["--scope"].choices.append("doctor-patients")
+    parser._option_string_actions["--scope"].choices.append("stellergo")
     args = parser.parse_args()
 
     contract = normalize_spec(app.openapi())
@@ -181,7 +182,8 @@ def main() -> None:
             args.output.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return
         selected = {path: item for path, item in contract["paths"].items()
-                     if (args.scope == "order-cancellation" and path.startswith("/v1/admin/order-cancellations/"))
+                     if (args.scope == "stellergo" and (path == "/v1/admin/stellergo" or path.startswith("/v1/admin/stellergo/")))
+                     or (args.scope == "order-cancellation" and path.startswith("/v1/admin/order-cancellations/"))
                      or (args.scope == "doctor-patients" and path == "/v1/doctor/patients")
                      or (args.scope == "doctor-recovery" and path in (
                          "/v1/auth/forgot-password", "/v1/auth/reset-password"))
@@ -423,6 +425,8 @@ def main() -> None:
                         else ("Language",) if args.scope == "languages"
                         else ("Combination",) if args.scope in ("combination-pricing", "pricing-retirement", "pricing-controls")
                         else ("GST", "Kits") if args.scope == "gst-kits" else ("LowStock",))
+            if args.scope == "stellergo":
+                prefixes = ("Stellergo",)
             if name.startswith(prefixes) or name not in existing["components"]["schemas"]:
                 schema_updates[name] = contract["components"]["schemas"][name]
         if args.scope == "territories":

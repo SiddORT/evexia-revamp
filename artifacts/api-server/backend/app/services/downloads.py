@@ -10,6 +10,7 @@ from app.services.zone_policy import lock_policy
 from app.services.master_policy import MASTERS, master_allowed
 
 MODULES = {
+    "stellergo": "Stellergo Kit Test",
     "pricing_rules": "Pricing Rules",
     "shipments": "Shipments",
     "in_house_stock": "In-house stock",
@@ -34,6 +35,7 @@ MODULES = {
 }
 # Metadata combinations represent actual supported actions, not arbitrary extensions.
 BROWSER = {
+    "stellergo": {"template": {"PDF"}},
     "shipments": {"export": {"CSV", "XLSX"}},
     "in_house_stock": {"export": {"CSV", "XLSX"}},
     "kits_orders": {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}},
@@ -100,6 +102,11 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
     except AuthError:
         db.rollback()
         raise HTTPException(401, "Authentication required") from None
+    if source == "stellergo":
+        from app.services.capability_policy import is_super_admin
+        if not is_super_admin(verified):
+            db.rollback()
+            raise HTTPException(403, "Download access denied")
     if source in ("shipments", "in_house_stock", "pricing_rules"):
         from app.services.capability_policy import allowed as capability
         target = {"shipments": "shipment", "in_house_stock": "in_house_stock", "pricing_rules": "pricing_rule"}[source]

@@ -24,6 +24,25 @@ probes, preview or service/workflow starts/restarts, migrations, activation,
 deployment, emails or live bookings were run. Runtime access, schema readiness,
 persistence/concurrency, rendered interaction and email delivery remain unverified.
 
+# Stellergo blank templates — prepared source only
+
+Protected Super Admin profile → Stellergo Kit Test manages reusable blank
+three-language allergy-report templates, not patient reports. Preserve saved
+language labels, text/photo order, immutable revisions and request-bound retries.
+Private template photographs reuse configured storage/verification under a
+separate namespace with no order/patient grants. Preview, print and PDF share
+prepared saved-snapshot pages with local shaping fonts and empty result fields.
+No reference patient, clinic branding, watermark or clinical guidance is seeded.
+See `docs/stellergo-kit-test-templates.md`.
+
+Forward `0129_stellergo_templates` is staged, not applied. The development target
+is unchanged to avoid unrelated predecessor activation. Only source/diff
+inspection, reference visual inspection and narrow offline contract/client
+generation were performed. No regression/release/completion-validation commands,
+tests/builds/typechecks, runtime/browser/API probes, screenshots, workflows,
+service starts/restarts, migrations, sends, deployment or startup/post-merge
+automation were run. Runtime rendering/persistence/concurrency remain unverified.
+
 # Doctor Patient Master — source only
 
 The live authenticated Doctor workspace follows the MR presentation and responsive

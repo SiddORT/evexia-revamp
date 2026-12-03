@@ -300,6 +300,59 @@ export async function adminDashboardRequest(path, { params = {}, signal } = {}) 
   return data;
 }
 
+// Private template assets intentionally do not use order/patient file transports.
+export async function stellergoRequest(path = '', { body, file, params = {}, signal, image = false } = {}) {
+  if (!/^(?:|\/languages|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?)?)$/.test(path)) {
+    throw new SessionError('Unsupported template operation.');
+  }
+  const epoch = generation;
+  const owner = state.user?.id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (!isSuperAdminIdentity(state.user)) throw new SessionError('Stellergo Kit Test requires Super Admin access.', 403);
+    if (epoch !== generation || !owner || state.user?.id !== owner || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your session changed. Sign in before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  check();
+  const writing = body !== undefined || file !== undefined;
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/admin/stellergo${path}?${new URLSearchParams(params)}`, {
+      method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(file ? { 'Content-Type': file.type } : body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      body: file || (body !== undefined ? JSON.stringify(body) : undefined),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000),
+    });
+    data = response.ok && image ? await response.blob() : await response.json();
+  } catch (cause) {
+    check();
+    const error = new SessionError(writing
+      ? 'Save outcome is unknown. Your draft is preserved. Inspect saved templates before retrying; do not repeat this save blindly.'
+      : 'Template content could not be loaded. Check the connection and retry.');
+    error.ambiguous = writing;
+    throw error;
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'admin');
+    const fields = data?.error?.fields;
+    const message = Array.isArray(fields) && fields.length
+      ? fields.map((v) => `${v.field}: ${v.message}`).join(' ')
+      : data?.error?.message || 'Template request failed. Preserve your draft and retry explicitly.';
+    const error = new SessionError(message, response.status);
+    error.ambiguous = writing && response.status >= 500;
+    throw error;
+  }
+  if (image && !['image/jpeg', 'image/png', 'image/webp'].includes(data.type)) {
+    throw new SessionError('Photograph response was not a verified image.');
+  }
+  return data;
+}
+
 // A user ID alone does not distinguish privileged reads from MR-scoped reads.
 export const contactReadScope = (user = state.user) => JSON.stringify([
   user?.id ?? null, user?.identity_kind ?? null, user?.mr_id ?? null,
