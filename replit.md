@@ -1,4 +1,29 @@
 - Master import selection is create-only and explicit: valid new entries may be imported while invalid entries are skipped, including a single valid entry; zero eligible entries cannot be confirmed. Product recipes and HQ/area groups remain indivisible, and an invalid same-file MR manager makes its dependants ineligible. Signed confirmation binds the fresh eligible content, not just uploaded bytes; changed eligibility requires re-review. Completion retains skipped-row reasons. Opening Stock preserves separate untouched, invalid and already-imported outcomes plus inventory command/token authority. This delivery is source/diff-inspection-only and runtime behavior is unverified; no checks, previews, workflow changes, migrations, activation or post-merge automation were run. See `docs/master-import-valid-entries.md`.
+# Doctor scheduling access repair — source only
+
+The central authenticated Doctor gate now admits only the existing scheduling
+requests: `GET` and `POST /api/v1/allergy-tests`,
+`GET /api/v1/allergy-tests/options`, and
+`GET /api/v1/allergy-tests/requests/{request_id}` with an exact hyphenated
+8-4-4-4-12 hexadecimal UUID path. No prefix-wide grant is used; other methods
+and sibling paths, including appointment confirmation, remain denied to Doctors.
+Endpoint role checks, fresh saved-identity revalidation, Doctor/user ownership,
+eligible Patient/linked MR/saved venue prerequisites and MR-only confirmation
+are unchanged. Booking transport still never automatically retries mutations;
+uncertain saves retain their same request reference for explicit reconciliation.
+
+Source tracing connects the screenshot's repeated active-saved-identity messages
+to the transport's 403 handling and the missing central route entries. This
+establishes a source mismatch, not the running environment's complete health.
+Real authorization/service failures remain visible. List view now avoids an
+empty-month message after a failed read, matching the existing agenda safeguard.
+
+Only source/diff inspection and the supplied screenshot were reviewed. No tests,
+builds, typechecks, regression/release/completion-validation commands, browser/API
+probes, preview or service/workflow starts/restarts, migrations, activation,
+deployment, emails or live bookings were run. Runtime access, schema readiness,
+persistence/concurrency, rendered interaction and email delivery remain unverified.
+
 # Doctor Patient Master — source only
 
 The live authenticated Doctor workspace follows the MR presentation and responsive

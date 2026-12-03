@@ -37,18 +37,28 @@ def current_identity(
         raise HTTPException(status_code=401, detail="Authentication required", headers={"WWW-Authenticate": "Bearer"})
     try:
         identity = identity_from_token(db, credentials.credentials, settings)
-        # Admit only Doctor-self listing, fresh enrollment and its assistance.
+        # Admit only Doctor-self Patient access and approved scheduling requests.
         # Dedicated services still revalidate the saved Doctor and ownership;
-        # this is not access to Admin directories or existing-record mutations.
+        # this does not grant Admin directories or MR-only confirmation.
         if identity.role == "doctor" and (request.method, request.url.path) not in {
             ("GET", "/api/v1/auth/me"), ("GET", "/api/v1/auth/session"),
             ("POST", "/api/v1/admin/reporting/activity"),
             ("GET", "/api/v1/doctor/patients"),
             ("POST", "/api/v1/doctor/patients"),
             ("GET", "/api/v1/doctor/patients/language-choices"),
+            ("GET", "/api/v1/allergy-tests"),
+            ("POST", "/api/v1/allergy-tests"),
+            ("GET", "/api/v1/allergy-tests/options"),
         } and not (
             request.method == "GET"
-            and re.fullmatch(r"/api/v1/doctor/patients/postal/[1-9][0-9]{5}", request.url.path)
+            and (
+                re.fullmatch(r"/api/v1/doctor/patients/postal/[1-9][0-9]{5}", request.url.path)
+                or re.fullmatch(
+                    r"/api/v1/allergy-tests/requests/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-"
+                    r"[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+                    request.url.path,
+                )
+            )
         ):
             raise HTTPException(403, "Doctor access is limited to the authenticated Doctor workspace.")
         return identity

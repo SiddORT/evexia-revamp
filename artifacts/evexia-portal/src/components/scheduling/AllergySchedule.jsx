@@ -199,6 +199,7 @@ export default function AllergySchedule({ role }) {
           <p className="sch-hint">Arrow keys move by day and week. Page Up and Page Down change month. <span className="sch-legend"><i className="sch-dot--pending" /> Pending <i className="sch-dot--confirmed" /> Confirmed</span></p>
         </> : <div className="sch-month-list" data-testid="list-month">
           {firstLoad ? <ul className="sch-skel" aria-hidden="true"><li /><li /><li /></ul>
+            : list.error && sorted.length === 0 ? <p role="status">Saved schedules could not be verified. Retry loading or refresh; this is not an empty-month result.</p>
             : sorted.length === 0 ? <div className="sch-empty"><p><strong>No Allergy Tests loaded for {monthLabel(month)}.</strong></p></div>
               : [...byDay.entries()].map(([k, recs]) => <section key={k} className="sch-group" aria-label={longDate(k)}>
                 <h3>{longDate(k)}{k === today ? ' (today)' : ''}</h3>
