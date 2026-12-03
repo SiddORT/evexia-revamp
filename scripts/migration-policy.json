@@ -2,6 +2,7 @@
   "version": 2,
   "default": "automatic",
   "revisions": {
+    "0130_it_shipping_address": "operator_only",
     "0127_order_cancellation": "operator_only",
     "0126_it_bottle_labels": "operator_only",
     "0124_it_order_documents": "automatic",

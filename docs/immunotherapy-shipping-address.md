@@ -1,0 +1,104 @@
+# Retained Immunotherapy shipping addresses — prepared source only
+
+## Authority and layout
+
+The backend shipping renderer explicitly identifies the sole Settings design,
+`evexia-shipping-address-reference-v1`, with retained renderer revision
+`evexia-shipping-address-reference-v1:retained-v1`. It does not read browser
+preferences, localStorage, sample values or the separate Bulk Print layout.
+
+The reference sheet is 598.08 × 841.92 pt. The TO/FROM panel begins 3% from
+the left and 1.5% from the top, at 61% sheet width. It has a separate horizontal
+rule before CHECKED BY, checker CONTACT NO and SIGN. Text wraps at a fixed
+readable 11 pt; measured content expands the panel vertically. Content that
+cannot fit above the bottom margin, unsupported glyphs and control characters
+block publication with a specific explanation rather than clipping, shrinking,
+transliterating or silently omitting saved content.
+
+TO uses only the order's saved `recipient` snapshot and its saved Patient/Doctor
+selection, checked against the corresponding saved recipient ID. No current
+Patient or Doctor directory lookup is used. Required evidence is the saved
+recipient identity/name and structured line1, city, state, pincode and country.
+Optional line2, landmark and recipient phone may be blank. FROM uses the saved
+Invoice Details company name/address, as box labels do; customer care/email
+are not required for this shipping design.
+
+There is no authoritative saved shipping-check record in the current contract.
+The three checking fields therefore remain blank. Approval, approver identity,
+sample checking details and signatures are not shipping-check evidence.
+
+## Trigger and replacement
+
+- A new successful explicit approval into **In process** queues shipping work
+  in the approval transaction alongside independent box/bottle work, when the
+  additive capability and existing document/prescription scope are available.
+  Required missing sender/recipient evidence retains a blocked queue state.
+- Confirmed placement does not queue shipping. Replaying an old approval or
+  editing an already-approved order without shipping work does not backfill it.
+- Ordinary saves synchronize existing shipping work only. Relevant committed
+  recipient/sender changes replace its fingerprint and encrypted revision.
+  Invoice Details changes update existing shipping states, not a scan of orders.
+- Rendering/storage runs in the existing worker after commit. Each attempt has
+  an immutable revision/key, existing lease/backoff and kind-isolated state.
+  Publication rechecks current saved inputs, revision, lease and cancellation;
+  superseded or late writes enter the existing recoverable deletion lifecycle.
+- Private storage is
+  `orders/immunotherapy/<exact saved IT number>/shipping-address/<revision>.pdf`.
+  No padding normalization, other-category relocation or historical file
+  migration occurs. Existing box/bottle and legacy reads keep their namespaces.
+- Explicit preparation/retry retains print permission, MR ownership, qualifying
+  approval, existing document scope and verified order-owned prescriptions.
+  It introduces no historical identity exemption and never copies historical
+  prescriptions. Separately approved prerequisite recovery must finish first.
+- Status reads, dialog opening, automatic display and downloads do not enqueue
+  or render. Reads may invalidate obsolete output, preventing stale retrieval.
+
+## Row action
+
+The existing Shipping address action opens the shared retained-document dialog,
+with automatic protected display when ready, a saved-PDF download, explicit
+preparation/retry, status refresh and the existing storage-error rebuild path.
+An uncertain mutation response requires an explicit fresh status read before
+another mutation. Viewer/object URLs remain identity-bound and are revoked.
+The current menu visibility, print grants, historical preparation restrictions,
+MR ownership and focus-return references are preserved. Bulk Print and unrelated
+document placeholders are unchanged. Settings samples and browser preferences
+remain independent; Settings shipping-specific help now explains retained output.
+
+## Schema and activation prerequisites
+
+`0130_it_shipping_address` is an **unapplied, operator-only** additive revision
+after the existing staged `0129_stellergo_templates`. It only extends the two
+kind CHECK constraints. It seeds nothing and queues no historical work.
+The explicit capability check verifies both known CHECK generations, validated
+constraints, composite state primary key and independent active-object index.
+Box-only and reviewed box/bottle schemas remain supported for their operations;
+shipping reports a blocked/activation-required state without installing DDL.
+
+The coordinated development contract and generated schema target remain
+`0124_it_order_documents`. They were not advanced. The ordinary worker does not
+sweep queues on that predecessor, even if separately extended for scoped labels.
+Do not interpret source support for a capability as an activated shipping worker.
+
+Before live availability, a separately authorized operator must review the exact
+current database/schema and staged ancestry, choose an approved activation path,
+refresh required migration/source-review evidence, and coordinate the compatible
+schema, API, frontend and worker rollout. Do not blindly upgrade to this head:
+its ancestry includes unrelated staged features, not authorized by this task.
+No scoped older-schema shipping installer or activation is supplied here.
+Saved Invoice Details, configured encryption keys and functioning private storage
+must be available. Historical prescription recovery remains separately scoped.
+
+The FastAPI declarations and OpenAPI source include the four shipping routes;
+the existing guarded handwritten client uses the unchanged shared status
+contract. No generated client is consumed for the new routes, and contract/client
+generation was not executed during this source-only task.
+
+## Evidence boundary
+
+Only source and diff inspection was performed. No tests, regression/release
+checks, builds, typechecks, browser/API probes, screenshots, completion-validation
+commands, workflow/service starts or restarts, migrations, database changes,
+queue processing, generated PDF output, deployment or operational activation
+were performed. Runtime layout, persistence, concurrency and downloads are
+**unverified**, not reported as passing.

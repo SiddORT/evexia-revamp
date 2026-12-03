@@ -8,9 +8,10 @@ def _expression(value):
     return re.sub(r"[\s()\"]", "", value)
 
 
-def verified_kinds(connection):
+def verified_kinds(connection, *, shipping=False):
     """A partial/manual ALTER is not proof of independent retained state."""
     inspector = inspect(connection)
+    generations = set()
     for table in ("imm_label_states", "imm_document_objects"):
         columns = {column["name"]: column for column in inspector.get_columns(table, schema="public")}
         column = columns.get("kind")
@@ -19,8 +20,14 @@ def verified_kinds(connection):
             return False
         checks = {check["name"]: check for check in inspector.get_check_constraints(table, schema="public")}
         check = checks.get(f"{table}_kind")
-        if not check or _expression(check["sqltext"]) != "kind=ANYARRAY['box-labels','bottle-labels']":
+        expected = {"kind=ANYARRAY['box-labels','bottle-labels','shipping-address']"}
+        if not shipping:
+            expected.add("kind=ANYARRAY['box-labels','bottle-labels']")
+        if not check or _expression(check["sqltext"]) not in expected:
             return False
+        generations.add(_expression(check["sqltext"]))
+    if len(generations) != 1:
+        return False
     if inspector.get_pk_constraint("imm_label_states", schema="public")["constrained_columns"] != ["order_id", "kind"]:
         return False
     indexes = {index["name"]: index for index in inspector.get_indexes("imm_document_objects", schema="public")}

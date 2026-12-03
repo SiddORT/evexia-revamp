@@ -58,7 +58,7 @@ const DOCUMENT_TYPES = {
   'abroad-letter': sampleDocumentType('abroad-letter', 'Abroad letter', ABROAD_LETTER_TEMPLATES, abroadLetterTemplatePreference,
     'Supplied Abroad letter layout with fictional patient and doctor values. The sample is unsigned and does not authorize travel or generate a live order letter.'),
   'shipping-address': sampleDocumentType('shipping-address', 'Shipping address', SHIPPING_ADDRESS_TEMPLATES, shippingAddressTemplatePreference,
-    'Supplied Shipping address panel with fictional recipient and checking details. Inspect the enlarged panel or full reference sheet framing; no live order shipping document or download.'),
+    'Supplied Shipping address panel with fictional details. Approved Immunotherapy orders retain this design as a background-prepared PDF using the saved recipient and Invoice Details sender. Checking fields remain blank without saved checking evidence. This browser-only sample preference never starts generation or changes retained documents.'),
   'immunotherapy-invoice': sampleDocumentType('immunotherapy-invoice', 'Immunotherapy order invoice', IMMUNOTHERAPY_INVOICE_TEMPLATES, immunotherapyInvoiceTemplatePreference,
     'Supplied Immunotherapy order invoice layout, distinct from supplier PO invoices. Fictional data and illustrative totals only; no production tax rules, live payment QR, bank details, issued invoice or download.'),
   'mr-invoice': {
@@ -97,7 +97,7 @@ export default function POTemplateSettings() {
   const [docType, setDocType] = useState('po');
   return <section className="admin-panel admin-settings__section" aria-labelledby="templates-heading">
     <h2 id="templates-heading">Templates</h2>
-    <p>Choose PO invoice, PR receipt, Box labels, Bottle labels, Instructions, Abroad letter, Shipping address, Immunotherapy order invoice and MR invoice templates. All nine style defaults are saved independently in this browser only. PO and PR retain their existing previews and on-device PDFs. These previews use sample values; choosing a browser default does not generate order documents. Approved Immunotherapy orders use independently retained label PDFs. The four other Immunotherapy documents and MR invoice remain Settings samples only.</p>
+    <p>Choose PO invoice, PR receipt, Box labels, Bottle labels, Instructions, Abroad letter, Shipping address, Immunotherapy order invoice and MR invoice templates. All nine style defaults are saved independently in this browser only. PO and PR retain their existing previews and on-device PDFs. These previews use sample values; choosing a browser default does not generate order documents. Approved Immunotherapy orders use independently retained label and shipping-address PDFs, subject to separate service activation. Instructions, Abroad letter, Immunotherapy order invoice and MR invoice remain Settings samples only.</p>
     <div className="admin-settings__field">
       <label htmlFor="document-type">Document type</label>
       <select id="document-type" className="admin-select" value={docType} onChange={(event) => setDocType(event.target.value)}>

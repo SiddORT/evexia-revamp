@@ -167,3 +167,4 @@
 - [Stellergo blank templates](stellergo-template-scope.md) — exactly three authored language columns; reference layout never authorizes patient reports or clinical defaults.
 - [Business-text policy](business-text-policy.md) — reject symbol-only ordinary business writes, not mixed punctuation; preserve historical reads and typed/source/auth exceptions.
 - [Password minimum scope](password-minimum-scope.md) — eight is the manual minimum, not a generator length; preserve maximum, existing logins and recovery eligibility.
+- [Shipping address policy](shipping-address-policy.md) — Settings reference, saved recipient and Invoice Details sender; no fabricated checking evidence or implicit historical generation.

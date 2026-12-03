@@ -42,6 +42,8 @@ router = APIRouter(prefix="/admin/immunotherapy-orders", tags=["immunotherapy"],
         "policy": "upload_attachment", "prescription": "upload_attachment",
         "box_label_status": "print", "box_label_retry": "print", "box_label_pdf": "print", "box_label_prepare": "print",
         "bottle_label_status": "print", "bottle_label_retry": "print", "bottle_label_pdf": "print", "bottle_label_prepare": "print",
+        "shipping_address_status": "print", "shipping_address_retry": "print",
+        "shipping_address_pdf": "print", "shipping_address_prepare": "print",
     }, allow_mr=True))])
 MULTIPART = {
     "requestBody": {
@@ -288,6 +290,42 @@ def bottle_label_pdf(record_id: uuid.UUID, actor=Depends(current_identity), db: 
     content, revision = current(db, actor, record_id, kind="bottle-labels")
     return Response(content, media_type="application/pdf", headers={
         "Content-Disposition": f'inline; filename="bottle-labels-{revision}.pdf"',
+        "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+    })
+
+
+@router.get("/{record_id}/shipping-address", response_model=BoxLabelStatus,
+            operation_id="immunotherapyShippingAddressStatus")
+def shipping_address_status(record_id: uuid.UUID, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_labels import status
+    return status(db, actor, record_id, kind="shipping-address")
+
+
+@router.post("/{record_id}/shipping-address/retry", response_model=BoxLabelStatus,
+             operation_id="retryImmunotherapyShippingAddress")
+def shipping_address_retry(record_id: uuid.UUID, body: BoxLabelRetry,
+                           actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_labels import status
+    return status(db, actor, record_id, retry=True, kind="shipping-address")
+
+
+@router.post("/{record_id}/shipping-address/prepare", response_model=BoxLabelStatus,
+             operation_id="prepareImmunotherapyShippingAddress")
+def shipping_address_prepare(record_id: uuid.UUID, body: BoxLabelRetry,
+                             actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_labels import prepare_it0003
+    return prepare_it0003(db, actor, record_id, kind="shipping-address")
+
+
+@router.get("/{record_id}/shipping-address/pdf", operation_id="openImmunotherapyShippingAddress",
+            response_class=Response,
+            responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def shipping_address_pdf(record_id: uuid.UUID, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.immunotherapy_box_download import current
+    content, revision = current(db, actor, record_id, kind="shipping-address")
+    return Response(content, media_type="application/pdf", headers={
+        "Content-Disposition": f'inline; filename="shipping-address-{revision}.pdf"',
         "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; sandbox",
     })

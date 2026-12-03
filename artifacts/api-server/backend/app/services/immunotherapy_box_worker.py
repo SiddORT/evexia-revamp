@@ -63,7 +63,7 @@ def claim(db, order_id=None, *, kind=None):
     if not order or order.status == "Cancelled":
         db.rollback()
         return None
-    if state.kind == "box-labels":
+    if state.kind in ("box-labels", "shipping-address"):
         from app.services.immunotherapy_document_namespace import saved_number
         number = saved_number(db, order)
     else:
@@ -87,10 +87,14 @@ def process_one(order_id=None, *, kind=None):
     order_id, kind, revision, token, key, data = job
     try:
         # No approval transaction/session is held while rendering or storing.
-        if kind == "bottle-labels":
+        if kind == "shipping-address":
+            from app.services.immunotherapy_shipping_pdf import render
+        elif kind == "bottle-labels":
             from app.services.immunotherapy_bottle_pdf import render
-        else:
+        elif kind == "box-labels":
             from app.services.immunotherapy_box_pdf import render
+        else:
+            raise ValueError("Unsupported retained document kind")
         with render(data) as stream:
             settings = get_settings().model_copy(update={"max_upload_bytes": MAX_PDF_BYTES})
             meta = get_storage(settings).put(key, stream, "application/pdf")

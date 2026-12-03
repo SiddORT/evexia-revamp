@@ -218,9 +218,14 @@ def ready(db):
         ["0127_order_cancellation"],
         ["0128_allergy_scheduling"],
         ["0129_stellergo_templates"],
+        ["0130_it_shipping_address"],
     ):
         raise AccountCryptoError()
     # Check the added capability, then retain every predecessor account probe.
+    if revisions == ["0130_it_shipping_address"]:
+        from app.services.immunotherapy_box_labels import shipping_address_ready
+        shipping_address_ready(db)
+        revisions = ["0129_stellergo_templates"]
     if revisions == ["0129_stellergo_templates"]:
         from app.services.stellergo import ready as stellergo_ready
         stellergo_ready(db)

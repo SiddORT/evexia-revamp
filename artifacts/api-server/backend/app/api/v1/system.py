@@ -85,6 +85,10 @@ def readiness(db: Session = Depends(get_db)):
         # Catalogue-only successor inherits every predecessor readiness probe.
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
+        if revisions == ["0130_it_shipping_address"]:
+            from app.services.immunotherapy_box_labels import shipping_address_ready
+            shipping_address_ready(db)
+            revisions = ["0129_stellergo_templates"]
         if revisions == ["0129_stellergo_templates"]:
             from app.services.stellergo import ready as stellergo_ready
             stellergo_ready(db)

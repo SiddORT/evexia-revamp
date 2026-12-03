@@ -43,6 +43,15 @@ def bottle_labels_ready(db):
     db.execute(text("SELECT kind FROM imm_document_objects LIMIT 0"))
 
 
+def shipping_address_ready(db):
+    """Additive capability only; predecessor labels keep their existing probes."""
+    bottle_labels_ready(db)
+    from app.services.immunotherapy_document_schema import verified_kinds
+    if not verified_kinds(db.connection(), shipping=True):
+        raise ImmError("Shipping-address schema capability is unavailable. Activate it separately; existing labels remain independent.",
+                       503, "imm_document_schema")
+
+
 def company(db):
     from app.services.invoice_settings import latest, opened
     from app.services.purchase_received_crypto import ReceiptCrypto, PRError
@@ -195,6 +204,9 @@ def replace(db, keys, state, data):
 
 
 def definition(kind):
+    if kind == "shipping-address":
+        from app.services import immunotherapy_shipping_address
+        return immunotherapy_shipping_address
     if kind == "bottle-labels":
         from app.services import immunotherapy_bottle_labels
         return immunotherapy_bottle_labels
@@ -206,12 +218,23 @@ def definition(kind):
 
 def input_domain(kind):
     definition(kind)
-    return "bottle_label_inputs" if kind == "bottle-labels" else "box_label_inputs"
+    return {"box-labels": "box_label_inputs", "bottle-labels": "bottle_label_inputs",
+            "shipping-address": "shipping_address_inputs"}[kind]
 
 
-def synchronize_all(db, keys, row, saved):
+def synchronize_all(db, keys, row, saved, *, queue_shipping=False):
     """One transaction, one queue, independent current revisions."""
-    for kind in ("box-labels", "bottle-labels"):
+    for kind in ("box-labels", "bottle-labels", "shipping-address"):
+        if kind == "shipping-address":
+            if not supports_kind(db, kind):
+                continue
+            State, _ = document_models(db)
+            if not queue_shipping and not db.scalar(select(State.order_id).where(
+                    State.order_id == row.id, State.kind == kind)):
+                # An old approval replay or unrelated saved-order edit must not
+                # retrospectively generate shipping PDFs. Update existing work
+                # only; first automatic work belongs to a new explicit approval.
+                continue
         synchronize(db, keys, row, saved, kind=kind)
 
 
@@ -246,7 +269,7 @@ def synchronize(db, keys, row, saved, *, retry=False, kind="box-labels", enqueue
             state.state, state.error = "blocked", error[:200]
         return state
     spec = definition(kind)
-    data = spec.inputs(row, saved, company(db) if kind == "box-labels" else None)
+    data = spec.inputs(row, saved, company(db) if kind in ("box-labels", "shipping-address") else None)
     if not enqueue:
         # Retrieval/status never create jobs. An unexpected old renderer/input
         # cannot remain downloadable; explicit retry or revision maintenance queues it.
@@ -276,9 +299,19 @@ def company_changed(db, details):
     ImmLabelState, _ = document_models(db)
     from app.services.directory_runtime import crypto_scope
     with crypto_scope(db) as keys:
-        for state in db.scalars(select(ImmLabelState).where(ImmLabelState.kind == "box-labels").order_by(ImmLabelState.order_id).with_for_update()):
-            data = unseal(keys, "box_label_inputs", state.revision, state.input_ciphertext)
-            selected = {key: details.get(key, "") for key in COMPANY_FIELDS}
+        for state in db.scalars(select(ImmLabelState).where(
+                ImmLabelState.kind.in_(("box-labels", "shipping-address"))
+                ).order_by(ImmLabelState.order_id, ImmLabelState.kind).with_for_update()):
+            if state.kind == "shipping-address":
+                from app.db.immunotherapy_models import ImmunotherapyOrder
+                order = db.get(ImmunotherapyOrder, state.order_id)
+                if not order or order.status == "Cancelled":
+                    continue
+            data = unseal(keys, input_domain(state.kind), state.revision, state.input_ciphertext)
+            fields = definition(state.kind).COMPANY_FIELDS
+            selected = {key: details.get(key, "") for key in fields}
+            if state.kind == "shipping-address":
+                selected["_error"] = ""
             if data["company"] != selected:
                 data["company"] = selected
                 replace(db, keys, state, data)
@@ -288,9 +321,11 @@ def status_view(state, kind="box-labels", *, can_recover=False, explicit_only=Fa
     if state is None:
         return {"state": "unavailable", "message": "No saved labels have been prepared for this order and document kind.",
                 "revision": None, "preparationAction": None}
-    label = "Bottle labels" if kind == "bottle-labels" else "Box labels"
+    label = {"box-labels": "Box labels", "bottle-labels": "Bottle labels",
+             "shipping-address": "Shipping address PDF"}[kind]
+    ready_message = f"{label} is ready." if kind == "shipping-address" else f"{label} are ready."
     result = {"state": "pending" if state.state == "leased" else state.state,
-              "message": state.error or (f"{label} are ready." if state.state == "ready" else
+              "message": state.error or (ready_message if state.state == "ready" else
                                          f"{label} preparation needs attention."),
               "revision": str(state.revision),
               "preparationAction": "retry" if state.state in ("failed", "blocked") else None}
@@ -429,6 +464,12 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
         elif row.status != "Cancelled" and not approved(row, saved):
             result = {"state": "blocked", "message": "Qualifying saved approval is missing. Labels require an explicitly approved order; label preparation does not approve or edit it.",
                       "revision": None, "preparationAction": None}
+        elif (kind == "shipping-address" and row.status != "Cancelled"
+              and historical and not historical_copies_ready(db, row, saved)):
+            result = {"state": "blocked", "message": (
+                "Verified order-owned prescriptions must already be ready before shipping preparation. "
+                "Arrange separately approved prescription recovery; this action never copies historical files."),
+                "revision": None, "preparationAction": None}
         elif row.status != "Cancelled" and historical and not historical_copies_ready(db, row, saved):
             result = {"state": "unavailable",
                       "message": ("Saved approval is present. Historical preparation must retain verified order-owned prescription copies before labels can be prepared. "
@@ -438,7 +479,7 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
             state = synchronize(db, keys, row, saved, retry="rebuild" if retry else False,
                                 kind=kind, enqueue=bool(retry))
             result = status_view(state, kind, can_recover=can_prepare,
-                                 explicit_only=requested_box_order(row))
+                                 explicit_only=kind == "bottle-labels" and requested_box_order(row))
             if not can_prepare:
                 result["preparationAction"] = None
             if row.status == "Cancelled":
@@ -459,9 +500,26 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
             # already prove it cannot proceed. This read never queues work.
             prerequisite_error = box_prescription_error(db, row, saved, allow_reviewed_sources=historical)
             spec = definition(kind)
-            prerequisite_error = prerequisite_error or spec.preparation_error(spec.inputs(row, saved, None))
+            prerequisite_error = prerequisite_error or spec.preparation_error(
+                spec.inputs(row, saved, company(db) if kind == "shipping-address" else None))
             if prerequisite_error:
                 result.update(state="blocked", message=prerequisite_error, preparationAction=None)
+        if kind == "shipping-address":
+            # Same protected historical preparation as existing labels, but no
+            # new source copying, identity exception or misleading label action.
+            result["message"] = result["message"].replace("Generate bottle labels", "Generate shipping address")
+            result["message"] = result["message"].replace("these labels", "this shipping PDF").replace("Labels require", "Shipping documents require")
+            if result["preparationAction"] == "prepare" and not historical and not (
+                    current.role == "mr" or is_super_admin(current)):
+                # Print-granted staff retry current scoped work without a new
+                # grant to the protected historical preparation operation.
+                result["preparationAction"] = "retry"
+            if row.status != "Cancelled" and allowed_scope(db, row, kind):
+                from app.services.immunotherapy_document_namespace import saved_number
+                try:
+                    saved_number(db, row)
+                except ImmError as exc:
+                    result.update(state="blocked", message=exc.message, preparationAction=None)
     db.commit()
     if retry and result["state"] == "pending" and row.status != "Cancelled" and recover_box_once(db, row, kind):
         # Reauthorize and reread after I/O; never return a stale ready promise.
@@ -488,6 +546,18 @@ def prepare_it0003(db, actor, order_id, *, kind="box-labels"):
     from app.services.immunotherapy import find
     authorize_labels(db, actor)
     row = find(db, order_id)
+    if kind == "shipping-address":
+        # Shipping never initiates historical prescription copies. They must
+        # already have been separately authorized and completed.
+        authorize_labels(db, actor, historical=True)
+        from app.services.directory_runtime import crypto_scope
+        with crypto_scope(db) as keys:
+            saved = unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+            error = box_prescription_error(db, row, saved)
+            if not allowed_scope(db, row, kind) or not historical_copies_ready(db, row, saved) or error:
+                raise ImmError(error or "Shipping preparation requires its existing approved scope and verified order-owned prescriptions; no historical copying was performed.",
+                               409, "imm_document_scope")
+        return status(db, actor, order_id, retry="generate", kind=kind)
     if kind == "bottle-labels" and requested_box_order(row):
         authorize_labels(db, actor, historical=True)
         from app.services.directory_runtime import crypto_scope
@@ -529,6 +599,9 @@ def prepare_requested(db, access, *, actor=None, kind="box-labels"):
     from app.services.directory_runtime import crypto_scope
     from app.services.immunotherapy_prescriptions import reserve_historical_copy, finalize
     row = access()
+    if kind == "shipping-address":
+        raise ImmError("Shipping preparation never copies historical prescriptions. Use the protected shipping preparation endpoint after prerequisites are restored.",
+                       409, "imm_document_scope")
     # Product prerequisites, before committing any prescription-copy intent.
     ready(db)
     with crypto_scope(db) as keys:
@@ -542,7 +615,7 @@ def prepare_requested(db, access, *, actor=None, kind="box-labels"):
             raise ImmError(f"{row.number} is {row.status}; explicit saved approval into In process is required. No approval or state change was made.",
                            409, "imm_label_approval")
         spec = definition(kind)
-        data = spec.inputs(row, saved, company(db) if kind == "box-labels" else None)
+        data = spec.inputs(row, saved, company(db) if kind in ("box-labels", "shipping-address") else None)
         error = spec.preparation_error(data)
         if error:
             raise ImmError(error, 409, "imm_label_inputs")

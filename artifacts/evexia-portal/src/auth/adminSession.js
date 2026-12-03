@@ -1919,7 +1919,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
 // Dedicated retained-document transport. It does not broaden order writes,
 // generic file operations, product transfers or their response validators.
 export async function immunotherapyBoxLabelRequest(orderId, operation = '', signal, kind = 'box-labels') {
-  if (!['box-labels', 'bottle-labels'].includes(kind) || !privateFileId(orderId) || !['', 'retry', 'prepare', 'pdf'].includes(operation)) {
+  if (!['box-labels', 'bottle-labels', 'shipping-address'].includes(kind) || !privateFileId(orderId) || !['', 'retry', 'prepare', 'pdf'].includes(operation)) {
     throw new SessionError('Unsupported label operation.');
   }
   const identityGuard = reportingIdentityGuard();
@@ -1938,7 +1938,11 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
   guard();
   const writing = operation === 'retry' || operation === 'prepare';
   const failure = (message, code, status = 0) => {
-    const error = new SessionError(message, status);
+    const wording = kind === 'shipping-address'
+      ? message.replace(/\blabels\b/g, 'shipping documents').replace(/\blabel\b/g, 'shipping document')
+        .replace(/\bLabel\b/g, 'Shipping document')
+      : message;
+    const error = new SessionError(wording, status);
     error.code = code;
     return error;
   };

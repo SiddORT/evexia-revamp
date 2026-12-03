@@ -288,7 +288,8 @@ def approve(db, actor, identity, body, kind, *, decision="approve"):
             db.flush()
             if kind == "immunotherapy":
                 from app.services.immunotherapy_box_labels import synchronize_all
-                synchronize_all(db, keys, row, snapshot)
+                synchronize_all(db, keys, row, snapshot,
+                                queue_shipping=decision == "approve" and row.status == "In process")
             from app.services.order_notifications import emit
             emit(db, keys, kind, row, "order_confirmed" if decision == "approve" else "order_rejected",
                  f"decision:{row.version}")

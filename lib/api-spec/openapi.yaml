@@ -194272,6 +194272,92 @@
         ]
       }
     },
+    "/v1/admin/immunotherapy-orders/{record_id}/shipping-address": {
+      "get": {
+        "operationId": "immunotherapyShippingAddressStatus",
+        "summary": "Shipping Address Status",
+        "description": "Read retained shipping state only. Never queues or renders a PDF. Requires order print permission and saved MR ownership where applicable.",
+        "tags": ["immunotherapy"],
+        "security": [{"HTTPBearer": []}],
+        "parameters": [{"in": "path", "name": "record_id", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {"description": "Saved document state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BoxLabelStatus"}}}},
+          "400": {"description": "Bad Request", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "401": {"description": "Unauthorized", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "403": {"description": "Forbidden", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "404": {"description": "Not Found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "409": {"description": "Conflict", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "422": {"description": "Validation Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "429": {"description": "Too Many Requests", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "503": {"description": "Service Unavailable", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
+        }
+      }
+    },
+    "/v1/admin/immunotherapy-orders/{record_id}/shipping-address/prepare": {
+      "post": {
+        "operationId": "prepareImmunotherapyShippingAddress",
+        "summary": "Shipping Address Prepare",
+        "description": "Explicit protected preparation for one approved, scoped saved order. Requires already verified order-owned prescriptions. Never copies historical files, approves an order or renders inside the request.",
+        "tags": ["immunotherapy"],
+        "security": [{"HTTPBearer": []}],
+        "parameters": [{"in": "path", "name": "record_id", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BoxLabelRetry"}}}},
+        "responses": {
+          "200": {"description": "Preparation state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BoxLabelStatus"}}}},
+          "400": {"description": "Bad Request", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "401": {"description": "Unauthorized", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "403": {"description": "Forbidden", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "404": {"description": "Not Found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "409": {"description": "Conflict", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "422": {"description": "Validation Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "429": {"description": "Too Many Requests", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "503": {"description": "Service Unavailable", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
+        }
+      }
+    },
+    "/v1/admin/immunotherapy-orders/{record_id}/shipping-address/retry": {
+      "post": {
+        "operationId": "retryImmunotherapyShippingAddress",
+        "summary": "Shipping Address Retry",
+        "description": "Explicit bounded requeue/rebuild under existing print, scope, ownership and prescription rules. No inline rendering, historical copying or automatic request replay.",
+        "tags": ["immunotherapy"],
+        "security": [{"HTTPBearer": []}],
+        "parameters": [{"in": "path", "name": "record_id", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BoxLabelRetry"}}}},
+        "responses": {
+          "200": {"description": "Preparation state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BoxLabelStatus"}}}},
+          "400": {"description": "Bad Request", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "401": {"description": "Unauthorized", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "403": {"description": "Forbidden", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "404": {"description": "Not Found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "409": {"description": "Conflict", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "422": {"description": "Validation Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "429": {"description": "Too Many Requests", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "503": {"description": "Service Unavailable", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
+        }
+      }
+    },
+    "/v1/admin/immunotherapy-orders/{record_id}/shipping-address/pdf": {
+      "get": {
+        "operationId": "openImmunotherapyShippingAddress",
+        "summary": "Shipping Address Pdf",
+        "description": "Protected retained bytes only, revalidating identity, current fingerprint, revision and checksum. No implicit preparation. Response is private/no-store with an inline revision filename and sandbox policy.",
+        "tags": ["immunotherapy"],
+        "security": [{"HTTPBearer": []}],
+        "parameters": [{"in": "path", "name": "record_id", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {"description": "Saved private PDF", "content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}},
+          "400": {"description": "Bad Request", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "401": {"description": "Unauthorized", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "403": {"description": "Forbidden", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "404": {"description": "Not Found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "409": {"description": "Conflict", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "422": {"description": "Validation Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "429": {"description": "Too Many Requests", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}},
+          "503": {"description": "Service Unavailable", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}
+        }
+      }
+    },
     "/v1/admin/immunotherapy-orders/{record_id}/box-labels": {
       "get": {
         "operationId": "immunotherapyBoxLabelStatus",
