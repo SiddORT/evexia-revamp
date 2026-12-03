@@ -2,14 +2,16 @@
 
 ## Scope and outcome
 
-Read-only review of the original development target and existing private
-recovery evidence. The review identified historical recovery records, but did
+The initial read-only review identified historical recovery records but did
 not establish recovery of the current database and exact requested order.
-The recovery prerequisite remains unsatisfied; bottle activation is not approved.
+The user then explicitly approved a fresh private backup and isolated
+restoration. That work has now succeeded. Independent recovery-key custody
+remains unestablished; bottle activation is not approved.
 
-No migrations, label preparation, business writes, recovery creation,
-restoration rehearsal, workflow starts, screenshots, tests, builds, typechecks
-or regression/release/completion wrappers were invoked.
+No migrations, label preparation, original-database business writes, workflow
+starts, screenshots, tests, builds, typechecks or regression/release/completion
+wrappers were invoked. Only the separately approved temporary PostgreSQL
+restoration cluster was started and then stopped.
 
 ## Independently compared target and route
 
@@ -50,7 +52,7 @@ or regression/release/completion wrappers were invoked.
   Alembic history and requires the exact predecessor, identity and absence of
   outstanding leases/write intents. The broader migration path is not approved.
 
-## Existing private recovery evidence
+## Historical private recovery evidence inspected before the new backup
 
 Only the existing private operator-recovery namespace and targeted local
 recovery locations were inspected. No private object names, URLs, archive
@@ -76,16 +78,52 @@ contents, keys or credentials are included in this report.
   cannot recover that order. No current-target archive plus corresponding successful
   independent restoration and current key-recovery evidence was established.
 
+## Subsequently approved fresh backup and isolated restoration
+
+The user selected **Approve backup and isolated restoration**. The completed
+session independently checked the original workspace, unchanged target binding,
+database/cluster/OID and exact `0124_it_order_documents` revision before capture.
+
+- Used the already-installed PostgreSQL 16.10 utilities, matching the source
+  server, rather than the default PostgreSQL 17 utilities.
+- Took a complete custom-format archive using an exported consistent snapshot.
+  Brief SHARE table locks protected capture; locks were released before private
+  retention and restoration. No live table contents or sequences were changed.
+- Retained the archive in a new private operator-recovery run. Authenticated
+  readback matched its SHA-256 and anonymous access was denied.
+- Actually restored into a separate PostgreSQL cluster, using a private local
+  socket and no TCP listener. Its cluster identifier differed from the source.
+- Compared the complete restored schema against a canonically restored
+  source-schema reference, excluding ownership and access grants.
+- All **137 tables**, **7,987 rows** and **23 sequence states** matched the
+  original captured snapshot. This comparison was against captured evidence,
+  not a live database that background processing could subsequently change.
+- Restored the exact requested order and its unchanged saved encrypted snapshot,
+  including saved approval. Current runtime Directory keys authenticated that
+  restored snapshot; no keys were exported or copied.
+- Retained the successful recovery report privately. The temporary cluster was
+  stopped after the operation.
+
+Early attempts stopped at tool/locale compatibility or a comparison that used
+Python timestamp representation. The completed session used catalog locale
+metadata and normalized timestamp serialization; complete schema, table and
+sequence equality remained mandatory. Failed/interim records are not the
+successful final evidence.
+
+This is database recovery evidence: private prescription/PDF blob bytes were
+not included, and the rehearsal did not restore original database owners/ACLs.
+No runtime-key decryption result is described as independent key recovery.
+
 ## Remaining approval boundary
 
-A current private, target-bound recovery archive and successful isolated
-restoration evidence, together with independent confirmation that the required
-current and historical encryption keys can be recovered, are still required.
-Creating that evidence requires explicit recovery authorization; this read-only
-review did not grant or exercise it.
+The fresh database archive and isolated restoration are now established.
+Independent confirmation that all required current and historical encryption
+keys for this archive can be recovered remains required. Existing historical
+attestations and keys available to the running workspace are insufficient to
+claim that this final prerequisite has been freshly verified.
 
 Do not activate the bottle extension, advance migration ancestry, generate
 labels, restart ordinary startup processing, or run completion automation on
-the strength of these historical records. No release workflow was running when
+the strength of backup/restoration alone. No release workflow was running when
 inspected; previously failed workflow statuses were not restarted or treated as
 proof that no earlier checks executed.
