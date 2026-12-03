@@ -80,6 +80,19 @@ def process_one(order_id=None, *, kind=None):
     if kind == "bottle-labels" and order_id is not None:
         if not reconcile_bottle_writes(order_id):
             return False
+    if kind == "abroad-letter" and order_id is not None:
+        # Scoped predecessor attempts reconcile only their own immutable keys.
+        # The normal successor worker/cleanup contract is otherwise unchanged.
+        with session_factory()() as db:
+            from app.services.immunotherapy_document_scope import requested_box_order
+            order = db.get(ImmunotherapyOrder, order_id)
+            scoped_predecessor = (
+                list(db.scalars(text("SELECT version_num FROM alembic_version")))
+                == ["0124_it_order_documents"])
+            if scoped_predecessor and (not order or not requested_box_order(order)):
+                return False
+        if scoped_predecessor and not reconcile_bottle_writes(order_id, kind=kind):
+            return False
     with session_factory()() as db:
         job = claim(db, order_id, kind=kind)
     if not job:
@@ -137,24 +150,31 @@ def process_one(order_id=None, *, kind=None):
     return True
 
 
-def reconcile_bottle_writes(order_id):
+def reconcile_bottle_writes(order_id, *, kind="bottle-labels"):
     """Before another explicit attempt, reconcile only this order/kind's intents.
 
     A lost database response is resolved by rereading the active pointer. Unknown
     private puts are retired by deleting their immutable keys, never put again.
     Tombstones remain for cleanup of a paused writer's later completion.
-    No active object, box PDF or unrelated prescription is touched.
+    No active object, other document kind or unrelated prescription is touched.
     """
+    if kind not in ("bottle-labels", "abroad-letter"):
+        raise ValueError("Unsupported explicit write reconciliation kind")
     with session_factory()() as db:
+        if kind == "abroad-letter":
+            from app.services.immunotherapy_document_scope import requested_box_order
+            order = db.get(ImmunotherapyOrder, order_id)
+            if not order or not requested_box_order(order):
+                return False
         State, Object = document_models(db)
         state = db.scalar(select(State).where(
-            State.order_id == order_id, State.kind == "bottle-labels").with_for_update())
+            State.order_id == order_id, State.kind == kind).with_for_update())
         if not state:
             return True
         if state.state == "leased" and state.lease_until and state.lease_until > utcnow():
             return False
         objects = list(db.scalars(select(Object).where(
-            Object.order_id == order_id, Object.kind == "bottle-labels",
+            Object.order_id == order_id, Object.kind == kind,
             Object.state.in_(("writing", "delete")),
         ).order_by(Object.retry_after).limit(6).with_for_update()))
         if len(objects) > 5:
@@ -180,7 +200,7 @@ def reconcile_bottle_writes(order_id):
         except Exception:
             db.rollback()
             state = db.scalar(select(State).where(
-                State.order_id == order_id, State.kind == "bottle-labels").with_for_update())
+                State.order_id == order_id, State.kind == kind).with_for_update())
             if state:
                 state.error = "A prior private write could not be reconciled. No new attempt was started; restore private storage access and retry explicitly."
                 db.commit()

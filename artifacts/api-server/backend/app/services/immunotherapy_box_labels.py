@@ -499,7 +499,8 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
             state = synchronize(db, keys, row, saved, retry="rebuild" if retry else False,
                                 kind=kind, enqueue=bool(retry))
             result = status_view(state, kind, can_recover=can_prepare,
-                                 explicit_only=kind == "bottle-labels" and requested_box_order(row))
+                                 explicit_only=kind in ("bottle-labels", "abroad-letter")
+                                 and requested_box_order(row))
             if not can_prepare:
                 result["preparationAction"] = None
             if row.status == "Cancelled":
@@ -527,8 +528,9 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
                 result.update(state="blocked", message=prerequisite_error, preparationAction=None)
         if kind in ("shipping-address", "abroad-letter"):
             # Same protected historical preparation as existing labels, but no
-            # new source copying, identity exception or misleading label action.
+            # source copying or misleading label action in this status path.
             name = "shipping address" if kind == "shipping-address" else "abroad letter"
+            result["message"] = result["message"].replace("Generate labels", f"Generate {name}")
             result["message"] = result["message"].replace("Generate bottle labels", f"Generate {name}")
             result["message"] = result["message"].replace("these labels", f"this {name} PDF").replace("Labels require", "Documents require")
             if result["preparationAction"] == "prepare" and not historical and not (

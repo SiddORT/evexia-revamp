@@ -1,12 +1,22 @@
-# Immunotherapy Abroad letters — prepared source only
+# Immunotherapy Abroad letters
 
-## Delivery and verification boundary
+## Original-preview availability repair — completed in the main workspace
 
-This connects the existing Abroad letter row action to the shared protected
-retained-PDF lifecycle. It does **not** establish that the running service supports
-letters or that any real order has a PDF.
+The original workspace's approved repair and retained-PDF acceptance are recorded in
+[`immunotherapy-abroad-letter-repair.md`](immunotherapy-abroad-letter-repair.md).
+The user confirmed completion in the main thread. This task workspace did not
+repeat activation, generation or operational verification. Source admits only
+the exact separately requested IT-000003 identity for its explicit historical
+letter attempt; this does not authorize another activation or historical sweep.
 
-Verification was limited to reading source and inspecting the diff. No tests,
+## Original source-delivery verification boundary
+
+The original source delivery connected the existing Abroad letter row action to
+the shared protected retained-PDF lifecycle. That source delivery alone did not
+establish runtime availability or a real PDF. The later, separately approved
+original-workspace repair is recorded above.
+
+Original source-delivery verification was limited to source/diff inspection. No tests,
 builds, typechecks, regression/release checks, completion-validation commands,
 browser/API probes, screenshots, workflows, service starts/restarts, migrations,
 deployment, queue execution, historical copying or live-order mutations were
@@ -64,8 +74,9 @@ concurrency and runtime compatibility remain executably unverified.
   saved approval, existing document scope and clean verified order-owned
   prescription requirements. Protected preparation is for Super Admin/owning MR;
   existing print-granted staff retry rules remain independent.
-- No letter-specific historical identity exception was added. In particular,
-  an exception for another document kind does not become letter permission.
+- The separately approved availability repair admits only the exact requested
+  UUID plus IT-000003 number for letters. An exception for another document kind
+  does not otherwise become letter permission.
   Historical source recovery must already have been independently authorized
   and completed; neither letter preparation operation copies historical files.
   No order may be approved, edited or reapproved merely to qualify for a letter.
