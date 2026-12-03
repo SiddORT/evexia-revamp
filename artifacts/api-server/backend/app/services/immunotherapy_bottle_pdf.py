@@ -1,8 +1,10 @@
 """Reference artwork plus measured saved text. Three vials per SUB, never fillers."""
 import io
+from copy import copy
 from pathlib import Path
 from html import escape
-from pypdf import PageObject, PdfReader, PdfWriter
+from pypdf import PageObject, PdfReader, PdfWriter, Transformation
+from pypdf.generic import RectangleObject
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -14,8 +16,12 @@ from app.services.immunotherapy_bottle_labels import preparation_error
 
 FONT = "EvexiaBottleVera"
 SHEET = (864, 1296)
-# PDF top-left points. Preserve the reference's three occupied slots and blanks.
+# PDF top-left points. Preserve each complete three-vial group's physical size.
 SLOTS = ((0, 0), (365.754, -2.25), (0, 78))
+GROUP_HEIGHT = 156
+GROUP_GAP = 6
+GROUP_PITCH = GROUP_HEIGHT + GROUP_GAP
+GROUPS_PER_PAGE = int((SHEET[1] + GROUP_GAP) // GROUP_PITCH)
 
 
 def render(data):
@@ -34,7 +40,7 @@ def render(data):
     static = Path(__file__).resolve().parents[1] / "assets/bottle-label-static.pdf"
     overlay = io.BytesIO()
     pdf = Canvas(overlay, pagesize=SHEET, pageCompression=1)
-    for card in data["cards"]:
+    def draw_group(card, group_top):
         def text(value, x, top, width, height, *, size=4.5, minimum=3.5, center=False):
             # Fit without truncation/ellipsis. Refuse unrepresentable content.
             while size >= minimum:
@@ -44,7 +50,7 @@ def render(data):
                 item = Paragraph(escape(value).replace("\n", "<br/>"), style)
                 _, measured = item.wrap(width, 10000)
                 if measured <= height:
-                    item.drawOn(pdf, x, SHEET[1] - top - measured)
+                    item.drawOn(pdf, x, SHEET[1] - group_top - top - measured)
                     return
                 size = round(size - .25, 2)
             raise LabelRenderingError("Saved bottle-label text exceeds the reference panel. No allergens or metadata were clipped; review the saved content before retrying.")
@@ -58,17 +64,29 @@ def render(data):
             text(data["number"], 318 + dx, 65 + dy, 40, 8, size=4, minimum=3.5)
             # Manufacture/expiry fields stay genuinely blank. No browser clock,
             # order placement date or ingredient expiry enters these panels.
+
+    for start in range(0, len(data["cards"]), GROUPS_PER_PAGE):
+        for index, card in enumerate(data["cards"][start:start + GROUPS_PER_PAGE]):
+            draw_group(card, index * GROUP_PITCH)
         pdf.showPage()
     pdf.save()
     overlay.seek(0)
     template = PdfReader(static)
     variables = PdfReader(overlay)
     writer = PdfWriter()
-    for variable_page in variables.pages:
+    artwork = copy(template.pages[0])
+    # Exclude the reference's unused lower sheet before moving the three-label
+    # group. Cropping plus translation preserves vector artwork and label scale.
+    artwork.cropbox = RectangleObject((0, SHEET[1] - GROUP_HEIGHT, SHEET[0], SHEET[1]))
+    for page_index, variable_page in enumerate(variables.pages):
         # A fresh detached page avoids mutating shared template content/resources.
         # Reuse source readers so fonts/logos are embedded once, not once per SUB.
         page = PageObject.create_blank_page(width=SHEET[0], height=SHEET[1])
-        page.merge_page(template.pages[0])
+        group_count = min(GROUPS_PER_PAGE, len(data["cards"]) - page_index * GROUPS_PER_PAGE)
+        for group_index in range(group_count):
+            page.merge_transformed_page(
+                artwork, Transformation().translate(ty=-group_index * GROUP_PITCH)
+            )
         page.merge_page(variable_page)
         writer.add_page(page)
     writer.add_metadata({"/Title": "Aller'gone bottle labels", "/Author": "EVEXIA"})

@@ -1,5 +1,22 @@
 # Updated retained Immunotherapy bottle labels
 
+## Compact sheet packing — prepared layout update
+
+The user requested that bottle labels share a page wherever space permits,
+instead of allocating one sheet per saved SUB. The renderer now packs complete
+three-vial groups at their original physical size, with six-point separation,
+and starts a new page only when the next group cannot fit. The existing sheet
+holds eight complete groups. IT-000003's three groups therefore fit on one sheet.
+Allergen text, exact extract meaning, VIAL colours, order/batch fields and blank
+unsupported dates are unchanged. No group is split and no filler labels appear.
+
+The renderer revision was advanced so obsolete output is not silently described
+as the new layout. Saved output requires an explicit authorized rebuild after
+the updated API is loaded; this source edit did not regenerate private PDFs.
+Fictional offline PDF previews were manually inspected for the nine-label sheet
+and full-sheet overflow. No regression/release checks or workflow actions were
+run for this layout update.
+
 ## Original-preview activation and acceptance — 2026-12-03
 
 Following explicit original-target recovery and bounded execution approvals,
@@ -188,10 +205,11 @@ No business orders were edited, approved or activated for this task.
   fictional text overlaid. The retained PDF uses the vector PDF, not the raster.
   VIAL 1 is red, VIAL 2 green and VIAL 3 purple. No fourth/magenta vial, obsolete
   STALLERGO branding, example 6/5.5 ml or invented per-vial strength is retained.
-- Exactly one reference-size sheet per saved SUB, three occupied label slots
-  numbered 1–3. Two SUBs produce two sheets and six labels, not sheet fillers.
-  Every sheet is made from a fresh immutable artwork page; prior SUB text never
-  accumulates. The unused lower sheet remains blank as in the supplied reference.
+- Exactly three reference-size labels per saved SUB, numbered 1–3. Complete
+  groups share sheets where space permits; two SUBs produce six labels on one
+  sheet, not fillers. Static artwork is cropped to its occupied group and
+  translated without scaling. Each sheet is newly created and receives only its
+  own groups and variable text; no previous sheet's text accumulates.
 - Every vial in a SUB lists the same ordered saved allergen names and the exact
   decimal sum of that SUB's saved extract quantities. Dilution, total mixture,
   parent-order sums, current masters and clinical calculations are not inputs.

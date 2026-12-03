@@ -2,7 +2,7 @@
 import re
 from decimal import Decimal, InvalidOperation, localcontext
 
-RENDERER = "allergone-three-vials-864x1296-v1"
+RENDERER = "allergone-three-vials-packed-864x1296-v2"
 QUANTITY = re.compile(r"^\d{1,6}(?:\.\d{1,6})?$")
 
 

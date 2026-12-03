@@ -12,6 +12,18 @@ This is display aggregation, not a formulation or clinical rule.
 **Why:** The user explicitly specified these meanings for the updated Aller'gone
 reference and retained live bottle labels.
 
+Pack complete three-vial groups together on a sheet wherever space permits,
+adding pages only when the next group cannot fit. This supersedes one sheet
+per suborder. Preserve the existing physical label size and artwork rather
+than shrinking them just to force more labels onto the paper.
+
+**Why:** The user asked for labels for all three bottles to share one page if
+there is space, then clarified “wtever can fit.” Keeping the physical size is
+the implementation decision to avoid an unrequested print-size redesign.
+
+**How to apply:** Keep each SUB's VIAL 1–3 intact, preserve its saved data, and
+use an explicit new renderer revision and authorized saved-PDF rebuild.
+
 Bottle labels may use the same private document API/lifecycle as box labels;
 they must extend it rather than introduce a competing worker or storage system.
 Approval into In process is the generation trigger, not Confirmed placement.
