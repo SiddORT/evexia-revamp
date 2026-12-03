@@ -51,7 +51,7 @@ limitations as part of the bounded execution approval.
   operation may process only that order/kind on the predecessor. The normal
   predecessor-wide worker sweep remains disabled.
 
-## Normal operation restored; PDF evidence needs clarification
+## Normal operation restored; retained PDF confirmed
 
 The updated API ran in the approved lifespan-disabled maintenance window,
 without startup synchronization or unrelated workers. The exact letter status
@@ -60,22 +60,24 @@ unsigned request, including through the original preview URL; this does not
 establish the signed-in status or PDF outcome.
 The OpenAPI URL is unavailable and was not usable as route-registration evidence.
 
-The user reported that the PDF opens with correct details. However, the subsequent
-read-only persistence review found no Abroad letter state for the exact order
-and no Abroad letter states anywhere in this database. The available temporary
-service logs also did not establish a signed-in generation request. User
-acceptance therefore remains uncorrelated to a retained real-order letter;
-generation and task completion must not be claimed. No automatic retry or
-operator impersonation was performed.
+The first user report could not be correlated to a retained letter at the time
+of its read-only persistence review, so completion was not claimed. The user
+subsequently supplied a screenshot of the exact IT-000003 dialog showing
+“Abroad letter PDF is ready” and its rendered letter with three saved SUBs.
+A fresh, narrowly scoped read then confirmed a ready state linked to an active
+198,563-byte retained letter object with checksum. This resolves the earlier
+discrepancy. PDF content correctness was confirmed by the user; the agent
+reviewed the supplied screenshot, not every page of the PDF. No automatic
+retry, extra generation or operator impersonation was performed.
 
 The temporary service was stopped and the exact normal configuration restored.
 Normal API startup succeeded and the scanner answered PONG. The declared target
 remained the predecessor; no unexpected staged ancestry was selected. Complete
 prior document-row hashes and the exact saved order hash matched the baseline.
-Closure metadata records both the user's report and the unresolved persistence
-discrepancy privately. A screenshot of the current exact-order dialog is needed
-to clarify what was opened; normal operation does not need another maintenance
-window merely to inspect status.
+Initial closure metadata preserved the earlier discrepancy privately. A later
+reconciliation record records the exact-order screenshot, retained object
+metadata and a fresh match of the original order/prior-document hashes.
+No further restart or maintenance window was needed.
 
 No tests, builds, typechecks, regression/release checks, completion wrappers or
 screenshots were invoked for this repair. Operational verification was limited
