@@ -47,6 +47,20 @@ timer was cancelled, and no listener remained on API port 8080. The API is
 intentionally stopped pending separate normal-startup approval.
 
 The activation, loaded service, actual retained output and user acceptance are
-established for this exact order. Durable normal preview service is not claimed
-while the API is stopped. No regression/release/completion checks, tests, builds,
-typechecks, screenshots or unrelated workers were run.
+established for this exact order. No regression/release/completion checks, tests,
+builds, typechecks, screenshots or unrelated workers were run during the
+bounded activation.
+
+## Separately approved normal resumption
+
+The user subsequently selected **Resume normal API startup**, explicitly
+authorizing its configured database synchronization, scanner and background
+workers. Only the existing API workflow was restarted with the restored normal
+command. The server reported application startup complete and listened on port
+8080. The scanner subsequently responded PONG to a local availability request.
+Its earlier startup notification connection refusal did not persist.
+
+Normal API operation has resumed; the stopped-at-closure statement above records
+the preceding maintenance boundary, not the current service state. No release
+workflow was running when checked. No regression/release checks were launched
+for resumption, and no additional label generation was requested.

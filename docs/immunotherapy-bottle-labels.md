@@ -10,8 +10,9 @@ and that the existing box PDF opens. Before/after hashes confirmed existing
 box records and the saved order were preserved.
 
 The temporary lifespan-disabled API was stopped and its normal command restored
-without starting it. Normal service is intentionally paused pending separate
-approval. No automated checks or broader migration path were run.
+without starting it. After the user separately approved normal startup, the
+normal API resumed successfully and the scanner responded. No automated checks
+or broader migration path were run for the bounded activation.
 See `docs/it-000003-bottle-activation-session.md` for the operation, user-observed
 acceptance, private evidence boundary and closure. Earlier source-only and
 blocked-acceptance statements below describe historical stages, not this outcome.
