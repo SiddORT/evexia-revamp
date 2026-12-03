@@ -1,3 +1,4 @@
+import { hasRecordUpdate } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { Activity, ArrowLeft, ClipboardCheck, History, Pencil, RefreshCw, X } from 'lucide-react';
@@ -368,7 +369,7 @@ export default function PurchaseReceivedFormPage({ id }) {
     : <>
        <div className="po-summary"><div className="po-summary__item po-summary__item--accent"><span>PR number</span><strong>{record.number}</strong>{sampleReceipt && <span className="pr-sample-badge">Sample</span>}<small>{record.status === 'deleted' ? 'Deleted, retained for reference' : 'Active receipt'}</small></div><div className="po-summary__item"><span>PO status</span><strong style={{ fontSize: 17 }}><span className={fclass(fulfil)}>{fulfil || '—'}</span></strong><small>Derived from active receipts</small></div><div className="po-summary__item"><span>Lines received</span><strong>{record.lines.length}</strong><small>{record.lines.filter((l) => Number(l.rejectedQty) > 0).length} with rejections</small></div><div className="po-summary__item"><span>Received</span><strong style={{ fontSize: 20 }}>{displayDate(record.receivedDate)}</strong><small>By {record.receivedBy} (recorded name)</small></div></div>
       <section className="admin-panel">
-        <div className="po-form-intro pr-overview"><div><h2>Receipt overview</h2><p>Created {stamp(record.createdAt)} · Last changed {stamp(record.updatedAt)}{record.deletedAt ? ` · Deleted ${stamp(record.deletedAt)}` : ''}</p></div>
+        <div className="po-form-intro pr-overview"><div><h2>Receipt overview</h2><p>Created {stamp(record.createdAt)}{hasRecordUpdate(record) ? ` · Last changed ${stamp(record.recordUpdate.at)} by ${record.recordUpdate.by}` : ''}{record.deletedAt ? ` · Deleted ${stamp(record.deletedAt)}` : ''}</p></div>
           <div className="po-actions pr-overview__actions">
              <button type="button" className="po-icon-action" title={`Activity (${snapshot.record.eventTotal}) for ${record.number}`} aria-label={`Activity (${snapshot.record.eventTotal}) for ${record.number}`} onClick={() => setShowActivity((v) => !v)} aria-expanded={showActivity} data-testid="button-pr-activity"><Activity size={17} aria-hidden="true" /></button>
             <ProcurementDocumentActions key={record.id} kind="pr" record={record} iconOnly />

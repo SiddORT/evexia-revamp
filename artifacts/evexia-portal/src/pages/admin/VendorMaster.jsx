@@ -1,3 +1,4 @@
+import { updatedDetails } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
@@ -93,7 +94,7 @@ function VendorWorkspace() {
     { key: 'phoneNo', label: 'Phone No.', render: (r) => phone(r) },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.id} /> },
     { key: 'created', label: 'Created details', render: (r) => audit(r.createdBy, r.createdAt) },
-    { key: 'updated', label: 'Updated details', render: (r) => audit(r.updatedBy, r.updatedAt) },
+    { key: 'updated', label: 'Updated details', render: (r) => updatedDetails(r, audit) },
     { key: 'actions', label: 'Actions', render: (r) => actions(r) },
   ];
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
@@ -128,7 +129,7 @@ function VendorWorkspace() {
           <div className="admin-vendor-desktop"><DataTable columns={columns} rows={records} rowOffset={pagination.startIndex} rowKey={(r) => r.id} label="Vendor records" testIdPrefix="vendor" /></div>
           <div className="admin-vendor-mobile" role="list" aria-label="Vendor records">{records.map((record, index) => <article className="admin-vendor-card" role="listitem" key={record.id} data-testid={`card-vendor-${record.id}`}>
             <div className="admin-vendor-card__head"><div><small>#{pagination.startIndex + index + 1} · {record.gstNo}</small><h2>{record.vendorName}</h2></div><StatusBadge status={record.status} id={`mobile-${record.id}`} /></div>
-            <dl className="admin-vendor-card__meta">{VENDOR_COLUMNS.slice(2).map(([key, label]) => <div key={key}><dt>{label}</dt><dd className={key === 'registeredAddress' ? 'admin-vendor-address' : undefined}>{key === 'emailId' ? email(record, 'mobile-') : key === 'phoneNo' ? phone(record, 'mobile-') : record[key]}</dd></div>)}<div><dt>Created details</dt><dd>{audit(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated details</dt><dd>{audit(record.updatedBy, record.updatedAt)}</dd></div></dl>
+            <dl className="admin-vendor-card__meta">{VENDOR_COLUMNS.slice(2).map(([key, label]) => <div key={key}><dt>{label}</dt><dd className={key === 'registeredAddress' ? 'admin-vendor-address' : undefined}>{key === 'emailId' ? email(record, 'mobile-') : key === 'phoneNo' ? phone(record, 'mobile-') : record[key]}</dd></div>)}<div><dt>Created details</dt><dd>{audit(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated details</dt><dd>{updatedDetails(record, audit)}</dd></div></dl>
             {actions(record, true)}
           </article>)}</div>
         </> : <div className="admin-empty" data-testid="status-vendors-empty"><span className="admin-empty__icon"><UsersRound size={21} aria-hidden="true" /></span><strong>{total ? 'No matching vendors' : 'No vendors yet'}</strong><p>{total ? 'Try a different search term or status filter.' : 'Add a vendor or import a CSV or Excel file to start the shared vendor list.'}</p></div>}

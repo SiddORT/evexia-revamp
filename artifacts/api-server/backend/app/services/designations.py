@@ -37,9 +37,10 @@ def authorize(db, actor, action=None):
 
 
 def projection(db, row):
+    from app.services.record_updates import record_update
     return dict(id=row.id, **{field: getattr(row, field) for field in BUSINESS_FIELDS}, version=row.version,
                 createdBy=label(db, row.created_by), updatedBy=label(db, row.updated_by),
-                createdAt=row.created_at, updatedAt=row.updated_at)
+                createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "designation"))
 
 
 def predicates(query="", status="all"):
@@ -72,7 +73,7 @@ def listing(db, actor, query, status, limit, offset):
 def audit(db, actor, row, operation):
     db.add(AuditEvent(actor_id=actor.user.id, session_id=actor.session_id, action="designation_" + operation,
                       resource_type="designation", resource_id=row.id, outcome="success",
-                      request_id=db.info.get("request_id")))
+                      request_id=db.info.get("request_id"), created_at=row.updated_at))
 
 
 def insert(db, actor, body):

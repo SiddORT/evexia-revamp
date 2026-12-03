@@ -41,6 +41,7 @@ export function roleRecord(data) {
     throw new SessionError('Role service returned invalid metadata. Refresh roles before submitting again.');
   }
   return { id: data.id, name: data.name, description: data.description, version: data.version,
+    recordUpdate: data.recordUpdate ?? null,
     created_at: data.created_at, updated_at: data.updated_at, created_by: data.created_by,
     updated_by: data.updated_by, deleted_at: data.deleted_at, deleted_by: data.deleted_by,
     permissions: normalizePermissions(data.permissions), permissions_visible: data.permissions_visible === true };

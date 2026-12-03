@@ -1,3 +1,4 @@
+import { updatedDetails } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
@@ -100,7 +101,7 @@ export default function DesignationMaster() {
     { key: 'shortName', label: 'Short Name', render: (record) => record.shortName },
     { key: 'status', label: 'Status', render: (record) => <StatusBadge status={record.status} id={record.id} /> },
     { key: 'created', label: 'Created details', render: (record) => details(record.createdBy, record.createdAt) },
-    { key: 'updated', label: 'Updated details', render: (record) => details(record.updatedBy, record.updatedAt) },
+    { key: 'updated', label: 'Updated details', render: (record) => updatedDetails(record, details) },
     { key: 'actions', label: 'Actions', render: (record) => actions(record) },
   ];
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
@@ -135,7 +136,7 @@ export default function DesignationMaster() {
         {records.length ? (cardView ? <div className="admin-zone-cards" role="list" aria-label="Designation records">
           {pagination.pageRows.map((record, index) => <article className="admin-zone-card" role="listitem" key={record.id} data-testid={`card-designation-${record.id}`}>
             <div className="admin-zone-card__heading"><div className="admin-zone-card__title"><span className="admin-zone-card__serial">#{pagination.startIndex + index + 1}</span><h2 data-testid={`text-designation-name-${record.id}`}>{record.name}</h2></div><StatusBadge status={record.status} id={record.id} /></div>
-            <p>{record.shortName}</p><dl className="admin-zone-card__meta"><div><dt>Created details</dt><dd>{details(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated details</dt><dd>{details(record.updatedBy, record.updatedAt)}</dd></div></dl>
+            <p>{record.shortName}</p><dl className="admin-zone-card__meta"><div><dt>Created details</dt><dd>{details(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated details</dt><dd>{updatedDetails(record, details)}</dd></div></dl>
             {actions(record, true)}
           </article>)}
         </div> : <DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(record) => record.id} />) : <div className="admin-empty" data-testid="status-designations-empty"><span className="admin-empty__icon"><BriefcaseBusiness size={21} aria-hidden="true" /></span><strong>{total ? 'No matching designations' : 'No designations yet'}</strong><p>{total ? 'Try a different name or status filter.' : 'Add your first designation to get started.'}</p></div>}

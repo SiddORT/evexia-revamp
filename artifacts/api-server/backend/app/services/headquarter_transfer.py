@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Bounded, inert, create-only transfer; reviewed bytes are never persisted."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -266,7 +267,7 @@ def export(db, actor, query, status, format):
                              str(row.zone_id) if row.zone_id else "", safe_text(zone_name),
                              safe_text(area["name"]) if area else "", safe_text(area["code"]) if area else "",
                              safe_text(record["createdBy"]), row.created_at.isoformat(),
-                             safe_text(record["updatedBy"]), row.updated_at.isoformat()])
+                             *export_update(record)])
         db.commit()
         return rows
     return encode(headquarters.transaction(db, work), format)

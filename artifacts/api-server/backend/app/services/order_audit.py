@@ -40,6 +40,11 @@ def present(db, actor, value):
                 node["approval"] = {**node["approval"], "approvedBy": "Admin"}
             node.pop("rejection", None)
         return value
+    from app.services.record_updates import present_records
+    # Resource is server-owned by the already-authorized order transaction.
+    for kind in ("immunotherapy", "spt", "lupin", "kits"):
+        if db.info.get("business_order_kind") == kind:
+            present_records(db, kind, value, nested_audit=True)
     ids = sorted({uuid.UUID(audit[key]) for node in audits
                   if isinstance((audit := node.get("audit")), dict)
                   for key in ("createdBy", "updatedBy") if audit.get(key)})

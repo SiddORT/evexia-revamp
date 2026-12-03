@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -38,6 +39,7 @@ class HsnResponse(HsnFields):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
 
 
 class HsnPage(BaseModel):

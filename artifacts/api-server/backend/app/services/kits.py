@@ -171,6 +171,7 @@ def unseal(keys, table, identity, value):
 
 def transaction(db, actor, work, *, action=None, before_commit=None, authorization_resource="kits"):
     try:
+        db.info["business_order_kind"] = "kits"
         current = (authorize(db, actor, action) if authorization_resource == "kits"
                    else authorize_order(db, actor, authorization_resource, action))
         with crypto_scope(db) as keys:
@@ -328,7 +329,7 @@ def apply(db, actor, keys, body, identity=None, expected=None):
             db.add(Attachment(order_id=row.id, file_id=identity))
     db.add(AuditEvent(actor_id=actor.user.id, session_id=actor.session_id,
         action="kits_updated" if previous else "kits_created", resource_type="kits_order",
-        resource_id=row.id, outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
+        resource_id=row.id, outcome="success", request_id=db.info.get("request_id"), created_at=row.updated_at))
     db.flush()
     from app.services.order_notifications import placed
     placed(db, keys, "kits", row, previous)
@@ -398,7 +399,7 @@ def update_parking(db, actor, identity, body):
             row.snapshot_ciphertext = seal(keys, "orders", row.id, data)
             db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
                 action="kits_parking_updated", resource_type="kits_order", resource_id=row.id,
-                outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
+                outcome="success", request_id=db.info.get("request_id"), created_at=row.updated_at))
             db.flush()
             return project(keys, row)
         return idempotent(db, current, keys, body.idempotencyKey, {

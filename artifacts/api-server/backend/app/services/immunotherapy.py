@@ -69,6 +69,7 @@ def authorize(db, actor, action=None):
 def transaction(db, actor, work, *, action=None, resource="immunotherapy", response_model=None, before_commit=None):
     try:
         current = authorize_order(db, actor, resource, action)
+        db.info["business_order_kind"] = resource
         with crypto_scope(db) as keys:
             result = work(current, keys)
         if not isinstance(result, RejectedMutation):
@@ -407,7 +408,7 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
     db.add(AuditEvent(actor_id=actor.user.id, session_id=actor.session_id,
         action="immunotherapy_updated" if previous else "immunotherapy_created",
         resource_type="immunotherapy_order", resource_id=row.id, outcome="success",
-        request_id=db.info.get("request_id"), created_at=utcnow()))
+        request_id=db.info.get("request_id"), created_at=row.updated_at))
     db.flush()
     from app.services.order_notifications import placed
     placed(db, keys, "immunotherapy", row, previous, snapshot=data)

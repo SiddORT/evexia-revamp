@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Account-producing transfer; create-only, reviewed exact bytes, bounded work."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -474,7 +475,7 @@ def export(db, actor, query, status, zone_id, hq_id, format):
             # an assignment. Existing manager account references remain intact.
             values["reportingStaffId"] = str(record.reportingStaffId) if record.reportingStaffId else ""
             rows.append([str(values[key]) for key, _ in COLUMNS] + [values["reportingManagerName"], values["reportingStaffName"]] +
-                        ([str(values[key]) for key in ("createdBy", "createdAt", "updatedBy", "updatedAt")] if format == "xlsx" else []))
+                        ([str(values[key]) for key in ("createdBy", "createdAt")] + export_update(values) if format == "xlsx" else []))
         db.commit()
         return encode(rows, format, audit=format == "xlsx", snapshots=True)
     return mrs.transaction(db, work)

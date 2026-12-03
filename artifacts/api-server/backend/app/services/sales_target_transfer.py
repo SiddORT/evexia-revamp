@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Inert bounded transfers, identity/file-bound reviews and atomic create-only commits."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -230,7 +231,7 @@ def export(db, actor, filters, format):
             rows.append([safe_text(record["employeeCode"]), str(record["startYear"]), str(record["endYear"]),
                          *(record[key] for key in QUARTERS), record["status"],
                          safe_text(record["createdBy"]), record["createdAt"].isoformat(),
-                         safe_text(record["updatedBy"]), record["updatedAt"].isoformat()])
+                         *export_update(record)])
         db.commit()
         return rows
     return encode(sales_targets.transaction(db, work), format)

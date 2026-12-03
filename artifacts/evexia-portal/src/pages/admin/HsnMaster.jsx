@@ -1,3 +1,4 @@
+import { updatedDetails } from '../../services/recordUpdate.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CirclePower, Hash, Pencil, Plus, Search } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
@@ -103,7 +104,7 @@ function HsnWorkspace() {
     { key: 'gst', label: 'GST (%)', render: (r) => <span className="admin-allergen-number">{r.gst}</span> },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.id} kind="hsn" /> },
     { key: 'created', label: 'Created details', render: (r) => audit(r.createdBy, r.createdAt) },
-    { key: 'updated', label: 'Updated details', render: (r) => audit(r.updatedBy, r.updatedAt) },
+    { key: 'updated', label: 'Updated details', render: (r) => updatedDetails(r, audit) },
     { key: 'actions', label: 'Actions', render: (r) => actions(r) },
   ];
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
@@ -130,7 +131,7 @@ function HsnWorkspace() {
             <div className="admin-allergen-mobile" role="list" aria-label="HSN records">{data.items.map((r, i) => <article className="admin-zone-card" role="listitem" key={r.id} data-testid={`card-hsn-${r.id}`}>
               <div className="admin-zone-card__heading"><div className="admin-zone-card__title"><span className="admin-zone-card__serial">#{(page - 1) * pageSize + i + 1}</span><h2>HSN {r.code}</h2></div><StatusBadge status={r.status} id={`m-${r.id}`} kind="hsn" /></div>
               <p>GST {r.gst}%</p>
-              <dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{audit(r.createdBy, r.createdAt)}</dd></div><div><dt>Updated</dt><dd>{audit(r.updatedBy, r.updatedAt)}</dd></div></dl>{actions(r, true)}
+              <dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{audit(r.createdBy, r.createdAt)}</dd></div><div><dt>Updated</dt><dd>{updatedDetails(r, audit)}</dd></div></dl>{actions(r, true)}
             </article>)}</div>
           </> : <div className="admin-empty" data-testid="status-hsn-empty"><span className="admin-empty__icon"><Hash size={21} aria-hidden="true" /></span><strong>{data.total ? 'No matching HSN mappings' : 'No HSN mappings yet'}</strong><p>{data.total ? 'Try another code or GST rate.' : 'Add the first code-to-GST mapping.'}</p></div>}
           <TablePagination page={page} pageSize={pageSize} pageCount={pageCount} filtered={data.filtered} total={data.total} label="HSN mappings" onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} testId="text-hsn-count" />

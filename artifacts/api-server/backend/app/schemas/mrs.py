@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 """Business directory input; identifiers are server relationships, never local IDs."""
 import re
 import uuid
@@ -191,6 +192,7 @@ class MRDirectoryResponse(MRFields):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
 
 
 class MRCredentials(BaseModel):

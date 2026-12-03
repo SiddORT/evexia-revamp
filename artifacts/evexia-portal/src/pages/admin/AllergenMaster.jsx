@@ -1,3 +1,4 @@
+import { updatedDetails } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
@@ -107,7 +108,7 @@ export default function AllergenMaster() {
     { key: 'mix', label: 'Mix / No Mix', render: (r) => r.mix ? 'Mix' : 'No Mix' },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.id} kind="allergen" /> },
     { key: 'created', label: 'Created details', render: (r) => audit(r.createdBy, r.createdAt) },
-    { key: 'updated', label: 'Updated details', render: (r) => audit(r.updatedBy, r.updatedAt) },
+    { key: 'updated', label: 'Updated details', render: (r) => updatedDetails(r, audit) },
     { key: 'actions', label: 'Actions', render: (r) => actions(r) },
   ];
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
@@ -160,7 +161,7 @@ export default function AllergenMaster() {
               <p>{r.code || 'Not assigned'} · {refName(r.category_name, r.category_status)} · {refName(r.storage_location_name, r.storage_location_status)}</p>
                {r.inventoryOnly && <p>Dilution material · inventory/pricing only</p>}
                <p>GST {r.gst}% · HSN {dash(r.hsn_code)} · {r.concentration} · Low stock alert (ml) {dash(r.threshold_limit)} · <strong>{r.mix ? 'Mix' : 'No Mix'}</strong></p>
-              <dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{audit(r.createdBy, r.createdAt)}</dd></div><div><dt>Updated</dt><dd>{audit(r.updatedBy, r.updatedAt)}</dd></div></dl>{actions(r, true)}
+              <dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{audit(r.createdBy, r.createdAt)}</dd></div><div><dt>Updated</dt><dd>{updatedDetails(r, audit)}</dd></div></dl>{actions(r, true)}
             </article>)}</div></>
             : <div className="admin-empty"><strong>{total ? 'No matching products' : 'No allergen products yet'}</strong><p>{total ? 'Try other search text or clear a filter.' : 'Add your first shared product.'}</p></div>}
           <TablePagination page={page} pageSize={pageSize} pageCount={pageCount} filtered={filtered} total={total} label="products" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} testId="text-allergen-count" />

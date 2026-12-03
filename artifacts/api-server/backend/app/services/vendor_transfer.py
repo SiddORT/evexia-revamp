@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Inert bounded CSV/XLSX review, explicit atomic create-only commit."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -170,7 +171,7 @@ def export(db, actor, query, status, format):
             record = vendors.projection(db, row)
             values = [safe_text(getattr(row, field)) for field in BUSINESS_FIELDS]
             rows.append(values + [safe_text(record["createdBy"]), row.created_at.isoformat(),
-                                  safe_text(record["updatedBy"]), row.updated_at.isoformat()])
+                                  *export_update(record)])
         db.commit()
         return rows
     return encode(vendors.transaction(db, work), format)

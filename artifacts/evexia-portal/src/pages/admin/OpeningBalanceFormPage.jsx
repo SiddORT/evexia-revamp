@@ -1,3 +1,4 @@
+import { hasRecordUpdate } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
@@ -101,7 +102,7 @@ function BalanceForm({ record, onSave, onCancel, onReload, onPendingChange }) {
         <div className="mr-form__field"><InfoDisclosure id="ob-credit-help" title="Credit balances" text="Negative amounts indicate a credit balance. Zero is allowed."><label className="mr-form__label" htmlFor="ob-amount">Opening balance *</label></InfoDisclosure><input id="ob-amount" className="mr-form__control" inputMode="decimal" value={values.amount} onChange={(e) => update('amount', e.target.value)} aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? 'ob-amount-error' : undefined} data-testid="input-opening-balance-amount" />{errors.amount && <p id="ob-amount-error" className="mr-form__error" role="alert">{errors.amount}</p>}</div>
         <div className="mr-form__field"><label className="mr-form__label" htmlFor="ob-form-status">Status *</label><select id="ob-form-status" className="mr-form__control" value={values.status} onChange={(e) => update('status', e.target.value)}><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
       </div></fieldset>
-      {record && <div className="ob-form__audit"><span>Created by <strong>{record.createdBy}</strong> · {formatAdminTimestamp(record.createdAt)}</span><span>Updated by <strong>{record.updatedBy}</strong> · {formatAdminTimestamp(record.updatedAt)}</span><span>Saved amount: {formatBalance(record.amount)}</span></div>}
+      {record && <div className="ob-form__audit"><span>Created by <strong>{record.createdBy}</strong> · {formatAdminTimestamp(record.createdAt)}</span>{hasRecordUpdate(record) && <span>Updated by <strong>{record.recordUpdate.by}</strong> · {formatAdminTimestamp(record.recordUpdate.at)}</span>}<span>Saved amount: {formatBalance(record.amount)}</span></div>}
     </div>
     <div className="ob-form__footer"><button type="button" disabled={pending} className="admin-button admin-button--secondary" onClick={onCancel}>Cancel</button><button type="submit" disabled={pending || blocked} className="admin-button" data-testid="button-save-opening-balance">{pending ? 'Saving…' : record ? 'Save changes' : 'Save opening balance'}</button></div>
   </form>;

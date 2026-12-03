@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 """Exact signed money: JSON numbers are intentionally not accepted."""
 import re
 import uuid
@@ -61,6 +62,7 @@ class OpeningBalanceResponse(OpeningBalanceFields):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
 
 
 class OpeningBalancePage(SearchSection):

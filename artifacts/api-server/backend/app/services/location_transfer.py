@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Inert, create-only location transfer; no bytes or review records are persisted."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -142,7 +143,7 @@ def export(db, actor, query, status, format):
             rows.append([safe_text(row.name), safe_text(row.address), row.status,
                          *(safe_text(getattr(row, key)) for key in GEO_FIELDS),
                          safe_text(record["createdBy"]), row.created_at.isoformat(),
-                         safe_text(record["updatedBy"]), row.updated_at.isoformat()])
+                         *export_update(record)])
         db.commit()
         return rows
     rows = locations.transaction(db, work)

@@ -1,4 +1,5 @@
 from sqlalchemy import func, select
+from app.services.record_updates import record_update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.core.security import utcnow
@@ -45,7 +46,7 @@ def label(db, user_id):
 def projection(db, row):
     return dict(id=row.id, name=row.name, status=row.status, version=row.version,
                 createdBy=label(db, row.created_by), updatedBy=label(db, row.updated_by),
-                createdAt=row.created_at, updatedAt=row.updated_at)
+                createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "zone"))
 
 
 def predicates(query="", status="all", deleted=False):
@@ -79,7 +80,8 @@ def listing(db, actor, query, status, limit, offset, deleted=False):
 
 def audit(db, actor, row, action):
     db.add(AuditEvent(actor_id=actor.user.id, session_id=actor.session_id, action=action,
-                      resource_type="zone", resource_id=row.id, outcome="success", request_id=db.info.get("request_id")))
+                      resource_type="zone", resource_id=row.id, outcome="success", request_id=db.info.get("request_id"),
+                      created_at=row.updated_at))
 
 
 def insert(db, actor, body):

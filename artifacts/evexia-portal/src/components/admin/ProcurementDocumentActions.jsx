@@ -19,7 +19,7 @@ const labels = {
   supplierGstin: 'Supplier GSTIN', treatment: 'Tax treatment', cgst: 'CGST', sgst: 'SGST', igst: 'IGST', utgst: 'UTGST',
   vendorId: 'Vendor reference', locationId: 'Storage location reference', productId: 'Product reference', staffId: 'Recorded receiver staff reference',
 };
-const omit = new Set(['id', 'version', 'createdAt', 'updatedAt', 'deletedAt', 'activeReceiptCount', 'source',
+const omit = new Set(['id', 'version', 'createdAt', 'updatedAt', 'recordUpdate', 'deletedAt', 'activeReceiptCount', 'source',
   'fulfillment', 'lineId', 'poId', 'documentRevision',
   'supplierStateCode', 'placeOfSupplyCode', 'supplierStateName', 'componentRates']);
 function FieldChange({ name, before, after }) {

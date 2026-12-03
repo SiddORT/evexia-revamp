@@ -1,3 +1,4 @@
+import { updatedDetails } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
@@ -90,7 +91,7 @@ export default function OpeningBalanceMaster() {
     { key: 'amount', label: 'Opening balance', render: (r) => <span className={`ob-number${r.amount.startsWith('-') ? ' ob-number--negative' : ''}`}>{formatBalance(r.amount)}</span> },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.id} kind="opening-balance" /> },
     { key: 'created', label: 'Created details', render: (r) => audit(r.createdBy, r.createdAt) },
-    { key: 'updated', label: 'Updated details', render: (r) => audit(r.updatedBy, r.updatedAt) },
+    { key: 'updated', label: 'Updated details', render: (r) => updatedDetails(r, audit) },
     { key: 'actions', label: 'Actions', render: (r) => actions(r) },
   ];
   const actionName = confirming?.type === 'active' ? 'Activate' : 'Inactivate';
@@ -111,7 +112,7 @@ export default function OpeningBalanceMaster() {
       </div><MasterFilterReset disabled={!query && status === 'all'} onClick={() => { setQuery(''); setStatus('all'); setPage(1); }} /></div>
       {state.loading ? <p className="admin-empty" role="status">Loading shared opening balances…</p> : state.error ? <div className="admin-empty" role="alert"><p>{state.error}</p><button className="admin-button" onClick={state.retry}>Try again</button></div> : <>
         {state.items.length ? <><div className="ob-desktop"><DataTable columns={columns} rows={state.items} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="Opening balance records" testIdPrefix="opening-balance" /></div>
-          <div className="ob-mobile" role="list" aria-label="Opening balance records">{state.items.map((r) => <article className="ob-card" key={r.id} role="listitem"><div className="ob-card__head"><div><small>{r.startYear}–{r.endYear}</small><h2>{r.doctorName}</h2><small>{r.registrationNumber}</small></div><StatusBadge status={r.status} id={r.id} /></div><p className="ob-number">{formatBalance(r.amount)}</p><dl className="ob-card__details"><div><dt>Created</dt><dd>{audit(r.createdBy, r.createdAt)}</dd></div><div><dt>Updated</dt><dd>{audit(r.updatedBy, r.updatedAt)}</dd></div></dl>{actions(r, true)}</article>)}</div></> :
+          <div className="ob-mobile" role="list" aria-label="Opening balance records">{state.items.map((r) => <article className="ob-card" key={r.id} role="listitem"><div className="ob-card__head"><div><small>{r.startYear}–{r.endYear}</small><h2>{r.doctorName}</h2><small>{r.registrationNumber}</small></div><StatusBadge status={r.status} id={r.id} /></div><p className="ob-number">{formatBalance(r.amount)}</p><dl className="ob-card__details"><div><dt>Created</dt><dd>{audit(r.createdBy, r.createdAt)}</dd></div><div><dt>Updated</dt><dd>{updatedDetails(r, audit)}</dd></div></dl>{actions(r, true)}</article>)}</div></> :
           <div className="admin-empty"><strong>{state.total ? 'No matching balances' : 'No opening balances yet'}</strong><p>{state.total ? 'Try another search or status.' : 'Add a shared Doctor’s starting position. Legacy browser data is not imported automatically.'}</p></div>}
         {state.partial ? <DirectorySearchStatus count={state.items.length} scanned={state.scanned} nextCursor={state.nextCursor} loading={state.loading} onNext={state.continueSearch} onRestart={state.restartSearch} /> : <TablePagination page={page} pageSize={pageSize} pageCount={pageCount} filtered={state.filtered} total={state.total} label="balances" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} testId="text-opening-balance-count" />}
       </>}

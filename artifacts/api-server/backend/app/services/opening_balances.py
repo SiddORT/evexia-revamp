@@ -57,6 +57,7 @@ def reference(db, doctor_id, existing=None):
 
 
 def projection(db, row, context=None):
+    from app.services.record_updates import record_update
     doctor = context["doctors"].get(row.doctorId) if context is not None else db.get(Doctor, row.doctorId)
     return dict(id=row.id, startYear=row.startYear, endYear=row.endYear, doctorId=row.doctorId,
                 amount=format(row.amount, ".2f"), status=row.status, version=row.version,
@@ -65,7 +66,7 @@ def projection(db, row, context=None):
                 registrationNumber=doctor.registrationNumber if doctor else "", doctorUsable=usable(doctor),
                 createdBy=context["authors"].get(row.created_by, "Backend user") if context is not None else label(db, row.created_by),
                 updatedBy=context["authors"].get(row.updated_by, "Backend user") if context is not None else label(db, row.updated_by),
-                createdAt=row.created_at, updatedAt=row.updated_at)
+                createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "opening_balance"))
 
 
 def projection_context(db, rows):
@@ -180,7 +181,8 @@ def detail(db, actor, record_id):
 
 def audit(db, actor, row, operation):
     db.add(AuditEvent(actor_id=actor.user.id, session_id=actor.session_id, action="opening_balance_" + operation,
-                     resource_type="opening_balance", resource_id=row.id, outcome="success", request_id=db.info.get("request_id")))
+                     resource_type="opening_balance", resource_id=row.id, outcome="success", request_id=db.info.get("request_id"),
+                     created_at=row.updated_at))
 
 
 def insert(db, actor, body):

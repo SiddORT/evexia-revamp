@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 import re
 import uuid
 from datetime import date, datetime, timezone
@@ -182,6 +183,7 @@ class StaffResponse(StaffFields):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
     custom_role_id: uuid.UUID | None = None
     workspace_login_enabled: bool | None = None
 

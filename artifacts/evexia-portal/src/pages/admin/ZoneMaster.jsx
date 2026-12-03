@@ -1,3 +1,4 @@
+import { updatedDetails } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
@@ -114,7 +115,7 @@ function ZoneWorkspace({ user }) {
     { key: 'name', label: 'Zone name', render: (zone) => <span className="admin-table__name" data-testid={`text-zone-name-${zone.id}`}>{zone.name}</span> },
     { key: 'status', label: 'Status', render: (zone) => <StatusBadge status={zone.status} id={zone.id} /> },
     { key: 'created', label: 'Created details', render: (zone) => details(zone.createdBy, zone.createdAt) },
-    { key: 'updated', label: 'Updated details', render: (zone) => details(zone.updatedBy, zone.updatedAt) },
+    { key: 'updated', label: 'Updated details', render: (zone) => updatedDetails(zone, details) },
     ...(can('zone.edit') ? [{ key: 'actions', label: 'Actions', render: (zone) => renderActions(zone) }] : []),
   ];
 
@@ -172,7 +173,7 @@ function ZoneWorkspace({ user }) {
                     </div>
                     <dl className="admin-zone-card__meta">
                       <div><dt>Created</dt><dd>{details(zone.createdBy, zone.createdAt)}</dd></div>
-                      <div><dt>Updated</dt><dd>{details(zone.updatedBy, zone.updatedAt)}</dd></div>
+                      <div><dt>Updated</dt><dd>{updatedDetails(zone, details)}</dd></div>
                     </dl>
                     {renderActions(zone, true)}
                   </article>

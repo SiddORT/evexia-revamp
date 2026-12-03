@@ -51,6 +51,7 @@ def access_fields(current, body):
 
 
 def projection(db, profile, crypto, designation_name=None, role_name=None, role_available=None):
+    from app.services.record_updates import record_update
     from app.services.capability_policy import allowed
     access_visible = allowed(crypto.authorized_identity, "staff_access", "view")
     if role_name is None:
@@ -71,7 +72,7 @@ def projection(db, profile, crypto, designation_name=None, role_name=None, role_
         designationName=designation_name, deleted_at=profile.deleted_at, deleted_by=profile.deleted_by,
         dateOfJoining=profile.joining_date, status=profile.status,
         createdBy=str(profile.created_by), updatedBy=str(profile.updated_by),
-        createdAt=profile.created_at, updatedAt=profile.updated_at,
+        createdAt=profile.created_at, updatedAt=profile.updated_at, **record_update(db, profile, "staff"),
         custom_role_id=profile.custom_role_id if access_visible else None,
         workspace_login_enabled=profile.workspace_login_enabled if access_visible else None,
     )
@@ -169,7 +170,7 @@ def audit(db, actor, profile, action):
     db.add(AuditEvent(
         actor_id=actor.user.id, session_id=actor.session_id, action=action,
         resource_type="staff", resource_id=profile.id, outcome="success",
-        request_id=db.info.get("request_id"),
+        request_id=db.info.get("request_id"), created_at=profile.updated_at,
     ))
 
 

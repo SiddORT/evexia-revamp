@@ -1,3 +1,4 @@
+import { updatedDetails } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
@@ -127,7 +128,7 @@ function TargetWorkspace() {
     { key: 'annual', label: 'Annual', render: (r) => <strong>{formatAmount(r.annualTotal)}</strong> },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.id} kind="sales-target" /> },
     { key: 'created', label: 'Created', render: (r) => <Audit by={r.createdBy} at={r.createdAt} /> },
-    { key: 'updated', label: 'Updated', render: (r) => <Audit by={r.updatedBy} at={r.updatedAt} /> },
+    { key: 'updated', label: 'Updated', render: (r) => updatedDetails(r, (by, at) => <Audit by={by} at={at} />) },
     { key: 'actions', label: 'Actions', render: (r) => actions(r) },
   ];
   const verb = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
@@ -174,7 +175,7 @@ function TargetWorkspace() {
           <div className="admin-vendor-desktop"><DataTable columns={columns} rows={records} rowOffset={startIndex} rowKey={(r) => r.id} label="Sales target records" testIdPrefix="sales-target" /></div>
           <div className="admin-vendor-mobile" role="list" aria-label="Sales target records">{records.map((r, index) => <article className="admin-vendor-card" role="listitem" key={r.id} data-testid={`card-sales-target-${r.id}`}>
             <div className="admin-vendor-card__head"><div><small>#{startIndex + index + 1} · {r.employeeCode} · {period(r)}</small><h2>{r.mrName}</h2></div><StatusBadge status={r.status} id={`mobile-${r.id}`} kind="sales-target" /></div>
-            <dl className="admin-vendor-card__meta"><div><dt>Zone</dt><dd>{r.zoneName || '—'}</dd></div><div><dt>Headquarter</dt><dd>{r.headquarterName || '—'}</dd></div>{QUARTERS.map((k) => <div key={k}><dt>{k.toUpperCase()}</dt><dd>{formatAmount(r[k])}</dd></div>)}<div><dt>Annual</dt><dd><strong>{formatAmount(r.annualTotal)}</strong></dd></div><div><dt>Created</dt><dd><Audit by={r.createdBy} at={r.createdAt} /></dd></div><div><dt>Updated</dt><dd><Audit by={r.updatedBy} at={r.updatedAt} /></dd></div></dl>
+            <dl className="admin-vendor-card__meta"><div><dt>Zone</dt><dd>{r.zoneName || '—'}</dd></div><div><dt>Headquarter</dt><dd>{r.headquarterName || '—'}</dd></div>{QUARTERS.map((k) => <div key={k}><dt>{k.toUpperCase()}</dt><dd>{formatAmount(r[k])}</dd></div>)}<div><dt>Annual</dt><dd><strong>{formatAmount(r.annualTotal)}</strong></dd></div><div><dt>Created</dt><dd><Audit by={r.createdBy} at={r.createdAt} /></dd></div><div><dt>Updated</dt><dd>{updatedDetails(r, (by, at) => <Audit by={by} at={at} />)}</dd></div></dl>
             {actions(r, true)}
           </article>)}</div>
         </> : <div className="admin-empty" data-testid="status-sales-target-empty"><span className="admin-empty__icon"><FolderOpen size={21} aria-hidden="true" /></span><strong>{total ? 'No matching targets' : 'No sales targets yet'}</strong><p>{total ? 'Try another financial year, zone, MR, status or name.' : 'Add a target or import a CSV or Excel file to start quarterly MR budgets.'}</p></div>}

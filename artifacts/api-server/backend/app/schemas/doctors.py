@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 """Doctor business records: no credentials, writable Zone or client audit fields."""
 import re
 import uuid
@@ -198,6 +199,7 @@ class DoctorResponse(DoctorFields):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
 
 
 class DoctorPage(SearchSection):

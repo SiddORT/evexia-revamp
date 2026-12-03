@@ -30,7 +30,9 @@ def current_row(db, record_id, live=False):
 
 
 def projection(db, crypto, row, refresh=True):
+    from app.services.record_updates import record_update
     data = crypto.open(row.id, "product", row.payload_ciphertext)
+    data.update(record_update(db, row, "product"))
     if refresh:
         for member in data["members"]:
             allergen = db.get(AllergenProduct, uuid.UUID(member["allergenId"]))
@@ -109,7 +111,8 @@ def mutate(db, actor, body, record_id=None, operation="create", *, transaction_c
         command = [operation, str(record_id) if record_id else None, body.model_dump(mode="json")]
         found, result, hashes = retry_result(db, current, crypto, body.idempotencyKey, command)
         if found:
-            return result
+            from app.services.record_updates import present_records
+            return present_records(db, "product", result)
         now = utcnow()
         row = current_row(db, record_id, True) if record_id else None
         before = projection(db, crypto, row, False) if row else None
@@ -140,6 +143,7 @@ def mutate(db, actor, body, record_id=None, operation="create", *, transaction_c
             createdAt=row.created_at.isoformat(), updatedAt=now.isoformat(),
             createdBy=before["createdBy"] if before else label(db, current.user.id),
             updatedBy=label(db, current.user.id), deletedAt=now.isoformat() if row.deleted_at else None)
+        data.pop("recordUpdate", None)  # read evidence is never stored as a new revision
         row.payload_ciphertext = crypto.seal(row.id, "product", data)
         db.add(row)
         db.flush()
@@ -154,6 +158,8 @@ def mutate(db, actor, body, record_id=None, operation="create", *, transaction_c
         for member in data["members"]:
             db.add(Member(revision_id=revision_id, allergen_id=uuid.UUID(member["allergenId"]),
                 quantity=Decimal(member["quantity"])))
+        from app.services.record_updates import record_update
+        data.update(record_update(db, row, "product"))
         save_retry(db, current, crypto, body.idempotencyKey, hashes, data,
                    action="import" if transaction_context is not None else "delete" if operation == "delete" else "edit" if record_id else "add")
         return data

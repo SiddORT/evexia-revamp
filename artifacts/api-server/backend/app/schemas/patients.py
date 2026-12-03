@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 """Patient business input; identity, ownership and attribution are server owned."""
 import re
 import uuid
@@ -97,6 +98,7 @@ class PatientDirectoryResponse(PatientFields):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
 
 
 class PatientPage(SearchSection):

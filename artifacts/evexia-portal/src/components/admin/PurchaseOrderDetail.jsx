@@ -1,3 +1,4 @@
+import { hasRecordUpdate } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import AdminLayout from './AdminLayout.jsx';
@@ -84,7 +85,7 @@ export default function PurchaseOrderDetail({ id }) {
           <dl className="po-detail-grid">
             <div><dt>Vendor</dt><dd>{order.vendorName}</dd></div><div><dt>Storage location</dt><dd>{order.locationName}</dd></div>
             <div><dt>PO date</dt><dd>{date(order.poDate)}</dd></div><div><dt>Expected delivery</dt><dd>{date(order.expectedDate)}</dd></div>
-            <div><dt>Created</dt><dd>{timestamp(order.createdAt, true)}</dd></div><div><dt>Last updated</dt><dd>{timestamp(order.updatedAt, true)}</dd></div>
+            <div><dt>Created</dt><dd>{timestamp(order.createdAt, true)}</dd></div>{hasRecordUpdate(order) && <div><dt>Last updated</dt><dd>{order.recordUpdate.by} · {timestamp(order.recordUpdate.at, true)}</dd></div>}
             {order.deletedAt && <div><dt>Deleted</dt><dd>{timestamp(order.deletedAt, true)}</dd></div>}
           </dl>
           <TaxBasis basis={order.taxBasis} />

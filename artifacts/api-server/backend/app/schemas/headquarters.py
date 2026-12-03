@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 import uuid
 import unicodedata
 from datetime import datetime
@@ -131,6 +132,7 @@ class HeadquarterResponse(HeadquarterFields):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
 
 
 class HeadquarterPage(BaseModel):

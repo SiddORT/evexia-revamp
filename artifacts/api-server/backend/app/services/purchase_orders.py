@@ -35,6 +35,8 @@ def transaction(db, actor, work, *, action=None):
         from app.services.capability_policy import authorize as check
         current = check(db, actor, "purchase_order", action, error=POError)
         result = work(current)
+        from app.services.record_updates import present_records
+        result = present_records(db, "purchase_order", result)
         db.commit()
         return result
     except SQLAlchemyError:

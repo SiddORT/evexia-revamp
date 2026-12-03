@@ -1,5 +1,6 @@
 import { useAdminDateFormatters } from '../admin/adminPreferences.js';
 import './orderAuditColumns.css';
+import { updatedDetails } from '../../services/recordUpdate.js';
 
 // Admin-only audit columns from protected server metadata (order.audit).
 // Null or missing values are reported as unavailable, never inferred.
@@ -15,10 +16,10 @@ export function useAuditColumns(portal) {
         <span>{when(o.audit?.createdAt)}</span>
       </div> },
     { key: 'updatedDetails', label: 'Updated details', render: (o) =>
-      <div className="order-audit-details">
-        <strong>{who(o.audit?.updatedBy)}</strong>
-        <span>{when(o.audit?.updatedAt)}</span>
-      </div> },
+      updatedDetails(o.audit, (by, at) => <div className="order-audit-details">
+        <strong>{who(by)}</strong>
+        <span>{when(at)}</span>
+      </div>) },
   ];
 }
 

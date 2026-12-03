@@ -35,9 +35,10 @@ def transaction(db, work):
 
 
 def projection(db, row):
+    from app.services.record_updates import record_update
     return dict(id=row.id, code=row.code, gst=display_rate(row.gst), status=row.status, version=row.version,
                 createdBy=label(db, row.created_by), updatedBy=label(db, row.updated_by),
-                createdAt=row.created_at, updatedAt=row.updated_at)
+                createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "hsn"))
 
 
 def listing(db, actor, query="", status="all", limit=10, offset=0, *, lookup=False, code=None, gst=None):
@@ -99,7 +100,7 @@ def save(db, actor, body, record_id=None, *, status_only=False):
                          **before, after_code=row.code, after_gst=row.gst, after_status=row.status))
         db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
                          action="hsn_" + ("status" if status_only else "edit" if record_id else "create"),
-                         resource_type="hsn", resource_id=row.id, outcome="success", request_id=db.info.get("request_id")))
+                         resource_type="hsn", resource_id=row.id, outcome="success", request_id=db.info.get("request_id"), created_at=now))
         result = projection(db, row)
         db.commit()
         return result

@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 import uuid
 from datetime import date
 from typing import Literal
@@ -129,6 +130,7 @@ class POResponse(POReviewOrder):
     status: str
     createdAt: str
     updatedAt: str
+    recordUpdate: RecordUpdate | None = None
     deletedAt: str | None
     activeReceiptCount: int = 0
     documentRevision: int | None = None

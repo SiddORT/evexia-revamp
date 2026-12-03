@@ -282,7 +282,7 @@ def approve(db, actor, identity, body, kind, *, decision="approve"):
             row.snapshot_ciphertext = service.seal(keys, "orders", row.id, snapshot)
             db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
                 action=f"{kind}_{'approved' if decision == 'approve' else 'rejected'}", resource_type=f"{kind}_order", resource_id=row.id,
-                outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
+                outcome="success", request_id=db.info.get("request_id"), created_at=row.updated_at))
             db.flush()
             if kind == "immunotherapy":
                 from app.services.immunotherapy_box_labels import synchronize_all
@@ -374,7 +374,7 @@ def resubmit(db, actor, identity, body, kind):
             row.snapshot_ciphertext = service.seal(keys, "orders", row.id, snapshot)
             db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id, action=f"{kind}_resubmitted",
                 resource_type=f"{kind}_order", resource_id=row.id, outcome="success",
-                request_id=db.info.get("request_id"), created_at=utcnow()))
+                request_id=db.info.get("request_id"), created_at=row.updated_at))
             db.flush()
             from app.services.order_notifications import emit
             emit(db, keys, kind, row, "order_resubmitted", f"resubmit:{row.version}")

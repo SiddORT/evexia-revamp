@@ -1,3 +1,4 @@
+import { updatedDetails } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
@@ -97,7 +98,7 @@ export default function CourierPartnerMaster() {
     { key: 'name', label: 'Courier partner name', render: (record) => <span className="admin-table__name" data-testid={`text-courier-partner-name-${record.id}`}>{record.name}</span> },
     { key: 'status', label: 'Status', render: (record) => <StatusBadge status={record.status} id={record.id} /> },
     { key: 'created', label: 'Created details', render: (record) => details(record.createdBy, record.createdAt) },
-    { key: 'updated', label: 'Updated details', render: (record) => details(record.updatedBy, record.updatedAt) },
+    { key: 'updated', label: 'Updated details', render: (record) => updatedDetails(record, details) },
     ...(can.edit ? [{ key: 'actions', label: 'Actions', render: (record) => actions(record) }] : []),
   ];
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
@@ -132,7 +133,7 @@ export default function CourierPartnerMaster() {
         {records.length ? (cardView ? <div className="admin-zone-cards" role="list" aria-label="Courier partner records">
           {pagination.pageRows.map((record, index) => <article className="admin-zone-card" role="listitem" key={record.id} data-testid={`card-courier-partner-${record.id}`}>
             <div className="admin-zone-card__heading"><div className="admin-zone-card__title"><span className="admin-zone-card__serial">#{pagination.startIndex + index + 1}</span><h2 data-testid={`text-courier-partner-name-${record.id}`}>{record.name}</h2></div><StatusBadge status={record.status} id={record.id} /></div>
-            <dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{details(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated</dt><dd>{details(record.updatedBy, record.updatedAt)}</dd></div></dl>
+            <dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{details(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated</dt><dd>{updatedDetails(record, details)}</dd></div></dl>
             {actions(record, true)}
           </article>)}
         </div> : <DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(record) => record.id} />) : <div className="admin-empty" data-testid="status-courier-partners-empty"><span className="admin-empty__icon"><Truck size={21} aria-hidden="true" /></span><strong>{total ? 'No matching courier partners' : 'No courier partners yet'}</strong><p>{total ? 'Try a different name or status filter.' : 'Add your first courier partner to get started.'}</p></div>}

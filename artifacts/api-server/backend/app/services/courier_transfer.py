@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Inert, create-only courier transfer; no bytes or review records are persisted."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -130,7 +131,7 @@ def export(db, actor, query, status, format):
         for row in records:
             record = couriers.projection(db, row)
             rows.append([safe_text(row.name), row.status, safe_text(record["createdBy"]), row.created_at.isoformat(),
-                         safe_text(record["updatedBy"]), row.updated_at.isoformat()])
+                         *export_update(record)])
         db.commit()
         return rows
     rows = couriers.transaction(db, work)

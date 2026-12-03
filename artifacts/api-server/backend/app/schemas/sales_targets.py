@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 """Exact string money and existing consecutive April–March period."""
 import re
 import uuid
@@ -65,6 +66,7 @@ class SalesTargetResponse(SalesTargetFields):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
 
 
 class SalesTargetTotals(BaseModel):

@@ -6,6 +6,14 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
+// Narrow additive contract maintained by hand for the source-only audit change.
+// No generator or validation command was executed.
+export interface RecordUpdate {
+  state: 'none' | 'changed' | 'unknown';
+  by: string | null;
+  at: string | null;
+}
+
 export type ImmFinancialInputVersion = typeof ImmFinancialInputVersion[keyof typeof ImmFinancialInputVersion];
 
 export const ImmFinancialInputVersion = {
@@ -476,6 +484,7 @@ export const AllergenResponseStorageLocationStatus = {
 } as const;
 
 export interface AllergenResponse {
+  recordUpdate?: RecordUpdate | null;
   category_id: string;
   category_name: string;
   category_status: AllergenResponseCategoryStatus;
@@ -1039,6 +1048,7 @@ export const CourierResponseStatus = {
 } as const;
 
 export interface CourierResponse {
+  recordUpdate?: RecordUpdate | null;
   createdAt: string;
   createdBy: string;
   id: string;
@@ -1184,6 +1194,7 @@ export const DesignationResponseStatus = {
 } as const;
 
 export interface DesignationResponse {
+  recordUpdate?: RecordUpdate | null;
   createdAt: string;
   createdBy: string;
   id: string;
@@ -2435,6 +2446,7 @@ export const DoctorResponseVerification = {
 } as const;
 
 export interface DoctorResponse {
+  recordUpdate?: RecordUpdate | null;
   /**
    * @minLength 1
    * @maxLength 300
@@ -3504,6 +3516,7 @@ export interface HeadquarterZone {
 }
 
 export interface HeadquarterResponse {
+  recordUpdate?: RecordUpdate | null;
   area_count: number;
   areas: HeadquarterAreaResponse[];
   createdAt: string;
@@ -5280,6 +5293,7 @@ export const LanguageResponseStatus = {
 } as const;
 
 export interface LanguageResponse {
+  recordUpdate?: RecordUpdate | null;
   createdAt: string;
   createdBy: string;
   deletedAt: string | null;
@@ -5538,6 +5552,7 @@ export const LocationResponseStatus = {
 } as const;
 
 export interface LocationResponse {
+  recordUpdate?: RecordUpdate | null;
   /**
    * @minLength 1
    * @maxLength 2000
@@ -6644,6 +6659,7 @@ export const MRDirectoryResponseStatus = {
 } as const;
 
 export interface MRDirectoryResponse {
+  recordUpdate?: RecordUpdate | null;
   /**
    * @minLength 1
    * @maxLength 300
@@ -8011,6 +8027,7 @@ export const OpeningBalanceResponseStatus = {
 } as const;
 
 export interface OpeningBalanceResponse {
+  recordUpdate?: RecordUpdate | null;
   /** Exact signed plain decimal; -9999999999999.99 to 9999999999999.99, at most two fractional digits; never rounded. */
   amount: string;
   createdAt: string;
@@ -8822,6 +8839,7 @@ export interface POReferencePage {
 }
 
 export interface POReviewOrder {
+  recordUpdate?: RecordUpdate | null;
   expectedDate: string;
   gstAmount: number;
   lines: POLineResponse[];
@@ -9173,6 +9191,7 @@ export const PRSnapshotReceiverMode = {
 } as const;
 
 export interface PRSnapshot {
+  recordUpdate?: RecordUpdate | null;
   lines: PRLineSnapshot[];
   locationId: string;
   locationName: string;
@@ -10331,6 +10350,7 @@ export interface PatientPage {
 }
 
 export interface PatientResponse {
+  recordUpdate?: RecordUpdate | null;
   assigned_mr_id: string | null;
   id: string;
   is_active: boolean;
@@ -10464,6 +10484,7 @@ export const ProductCategoryResponseStatus = {
 } as const;
 
 export interface ProductCategoryResponse {
+  recordUpdate?: RecordUpdate | null;
   createdAt: string;
   createdBy: string;
   /** @maxLength 2000 */
@@ -10595,6 +10616,7 @@ export const ProductViewStatus = {
 } as const;
 
 export interface ProductView {
+  recordUpdate?: RecordUpdate | null;
   createdAt: string;
   createdBy: string;
   deletedAt: string | null;
@@ -11262,6 +11284,7 @@ export const RoleResponsePermissionsItem = {
 } as const;
 
 export interface RoleResponse {
+  recordUpdate?: RecordUpdate | null;
   created_at: string;
   readonly created_by: string;
   readonly deleted_at: string | null;
@@ -11720,6 +11743,7 @@ export const SalesTargetResponseStatus = {
 } as const;
 
 export interface SalesTargetResponse {
+  recordUpdate?: RecordUpdate | null;
   annualTotal: string;
   createdAt: string;
   createdBy: string;
@@ -13044,6 +13068,7 @@ export const StaffResponseStatus = {
 } as const;
 
 export interface StaffResponse {
+  recordUpdate?: RecordUpdate | null;
   createdAt: string;
   createdBy: string;
   custom_role_id?: string | null;
@@ -14350,6 +14375,7 @@ export const VendorResponseStatus = {
 } as const;
 
 export interface VendorResponse {
+  recordUpdate?: RecordUpdate | null;
   /**
    * @minLength 1
    * @maxLength 200
@@ -14434,6 +14460,7 @@ export const ZoneDeletedResponseStatus = {
 } as const;
 
 export interface ZoneDeletedResponse {
+  recordUpdate?: RecordUpdate | null;
   createdAt: string;
   createdBy: string;
   deletedAt: string;
@@ -14516,6 +14543,7 @@ export const ZoneResponseStatus = {
 } as const;
 
 export interface ZoneResponse {
+  recordUpdate?: RecordUpdate | null;
   createdAt: string;
   createdBy: string;
   id: string;
@@ -14611,6 +14639,7 @@ export const HsnResponseStatus = {
 } as const;
 
 export interface HsnResponse {
+  recordUpdate?: RecordUpdate | null;
   /** @pattern ^[0-9]{1,16}$ */
   code: string;
   createdAt: string;

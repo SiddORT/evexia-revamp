@@ -62,7 +62,7 @@ def authorize(db, actor, provision=False, lock=True, action=None, protected=Fals
 def audit(db, actor, row, operation):
     db.add(AuditEvent(actor_id=actor.user.id, session_id=actor.session_id,
                       action="mr_directory_" + operation, resource_type="mr", resource_id=row.id,
-                      outcome="success", request_id=db.info.get("request_id")))
+                      outcome="success", request_id=db.info.get("request_id"), created_at=row.updated_at))
 
 
 def literal(value):
@@ -193,6 +193,7 @@ def projection_context(db, rows, manager_accounts=False):
 
 
 def projection(db, row, context=None):
+    from app.services.record_updates import record_update
     context = projection_context(db, [row]) if context is None else context
     username = context["accounts"][row.id].username
     hq = context["headquarters"].get(row.hq)
@@ -233,7 +234,7 @@ def projection(db, row, context=None):
                 reportingManagerName=row.reporting_manager_name or "", assignmentWarnings=warnings,
                 reportingStaffName=row.reporting_staff_name or "",
                 createdBy=created_by, updatedBy=updated_by,
-                createdAt=row.created_at, updatedAt=row.updated_at)
+                createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "mr"))
 
 
 def search_matcher(db, query, rows, context=None):

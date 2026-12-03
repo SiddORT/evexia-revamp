@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -74,6 +75,7 @@ class ProductCategoryResponse(ProductCategoryFields):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
 
 
 class ProductCategoryPage(BaseModel):

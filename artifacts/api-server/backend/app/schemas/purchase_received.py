@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 """Receipt wire inputs. Labels and derived quantities are never client-authored."""
 import uuid
 from datetime import date
@@ -98,6 +99,7 @@ class PRSaved(PRSnapshot):
     source: Literal["server"]
     createdAt: str
     updatedAt: str
+    recordUpdate: RecordUpdate | None = None
     deletedAt: str | None
     fulfillment: Literal["Open", "Partially Received", "Closed"] | None = None
     documentRevision: int | None = None

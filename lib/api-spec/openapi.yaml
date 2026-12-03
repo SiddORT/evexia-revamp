@@ -1,6 +1,16 @@
 {
   "components": {
     "schemas": {
+      "RecordUpdate": {
+        "type": "object",
+        "description": "User-facing business-update evidence. Raw updatedAt/updatedBy and updated_at/updated_by remain technical compatibility fields, not proof of an edit. Missing or unknown evidence must not display an updater or edit date.",
+        "properties": {
+          "state": {"type": "string", "enum": ["none", "changed", "unknown"]},
+          "by": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+          "at": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+        },
+        "required": ["state", "by", "at"]
+      },
       "ImportSkippedCount": {
         "type": "integer", "minimum": 0, "default": 0,
         "description": "Number of invalid entries skipped (whole groups for aggregate imports)."
@@ -1140,6 +1150,7 @@
       "AllergenResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "category_id": {
             "format": "uuid",
             "title": "Category Id",
@@ -2543,6 +2554,7 @@
       "CourierResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "createdAt": {
             "format": "date-time",
             "title": "Createdat",
@@ -2994,6 +3006,7 @@
       "DesignationResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "createdAt": {
             "format": "date-time",
             "title": "Createdat",
@@ -4728,6 +4741,7 @@
       "DoctorResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "addressLine1": {
             "maxLength": 300,
             "minLength": 1,
@@ -7645,6 +7659,7 @@
       "HeadquarterResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "area_count": {
             "title": "Area Count",
             "type": "integer"
@@ -13869,6 +13884,7 @@
       "LanguageResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "createdAt": {
             "format": "date-time",
             "title": "Createdat",
@@ -14708,6 +14724,7 @@
       "LocationResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "address": {
             "maxLength": 2000,
             "minLength": 1,
@@ -16792,6 +16809,7 @@
       "MRDirectoryResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "addressLine1": {
             "maxLength": 300,
             "minLength": 1,
@@ -20710,6 +20728,7 @@
       "OpeningBalanceResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "amount": {
             "description": "Exact signed plain decimal; -9999999999999.99 to 9999999999999.99, at most two fractional digits; never rounded.",
             "title": "Amount",
@@ -23346,6 +23365,7 @@
       },
       "POReviewOrder": {
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "expectedDate": {
             "format": "date",
             "title": "Expecteddate",
@@ -24653,6 +24673,7 @@
       },
       "PRSnapshot": {
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "lines": {
             "items": {
               "$ref": "#/components/schemas/PRLineSnapshot"
@@ -26528,6 +26549,7 @@
       "PatientResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "assigned_mr_id": {
             "anyOf": [
               {
@@ -26981,6 +27003,7 @@
       "ProductCategoryResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "createdAt": {
             "format": "date-time",
             "title": "Createdat",
@@ -27770,6 +27793,7 @@
       },
       "ProductView": {
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "createdAt": {
             "format": "date-time",
             "title": "Createdat",
@@ -29322,6 +29346,7 @@
       "RoleResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -30233,6 +30258,7 @@
       "SalesTargetResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "annualTotal": {
             "title": "Annualtotal",
             "type": "string"
@@ -33586,6 +33612,7 @@
       "StaffResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "createdAt": {
             "format": "date-time",
             "title": "Createdat",
@@ -34990,6 +35017,7 @@
       "VendorResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "contactPersonName": {
             "maxLength": 200,
             "minLength": 1,
@@ -35446,6 +35474,7 @@
       "ZoneDeletedResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "createdAt": {
             "format": "date-time",
             "title": "Createdat",
@@ -35653,6 +35682,7 @@
       "ZoneResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "createdAt": {
             "format": "date-time",
             "title": "Createdat",
@@ -35880,6 +35910,7 @@
       "HsnResponse": {
         "additionalProperties": false,
         "properties": {
+          "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "code": {
             "pattern": "^[0-9]{1,16}$",
             "title": "Code",

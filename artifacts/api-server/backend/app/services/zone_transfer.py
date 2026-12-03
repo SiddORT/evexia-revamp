@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Bounded, inert spreadsheet transfer. File bytes are never persisted."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -225,7 +226,7 @@ def export(db, actor, query, status, format):
         for record in records:
             projected = zones.projection(db, record)
             rows.append([safe_text(record.name), record.status, safe_text(projected["createdBy"]),
-                         record.created_at.isoformat(), safe_text(projected["updatedBy"]), record.updated_at.isoformat()])
+                         record.created_at.isoformat(), *export_update(projected)])
         db.commit()
         return rows
     rows = zones.transaction(db, work)

@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Inert bounded transfers. Upload attribution is ignored, not restored."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -214,7 +215,7 @@ def export(db, actor, query, status, format):
             p = balances.projection(db, row, context)
             rows.append([str(row.startYear), str(row.endYear), safe_text(p["registrationNumber"]),
                          safe_text(p["amount"]) if format == "csv" else p["amount"], row.status,
-                         safe_text(p["createdBy"]), row.created_at.isoformat(), safe_text(p["updatedBy"]), row.updated_at.isoformat()])
+                         safe_text(p["createdBy"]), row.created_at.isoformat(), *export_update(p)])
         db.commit()
         return rows
     return encode(balances.transaction(db, work), format, "Opening Balances")

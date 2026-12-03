@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 """Whole-combo recipe quantities use the existing exact stock precision."""
 import uuid
 from datetime import date, datetime
@@ -86,6 +87,7 @@ class ProductView(BaseModel):
     members: list[ProductMemberView]
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
     createdBy: str
     updatedBy: str
     deletedAt: datetime | None

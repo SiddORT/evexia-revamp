@@ -82,6 +82,7 @@ def assignment_warnings(mr, zone):
 
 
 def projection(db, row, context=None):
+    from app.services.record_updates import record_update
     mr = context["mrs"].get(row.mrId) if context is not None else db.get(MRDirectory, row.mrId)
     zone = db.get(Zone, row.zoneId) if row.zoneId else None
     warnings = assignment_warnings(mr, zone)
@@ -107,7 +108,7 @@ def projection(db, row, context=None):
                  zoneName=zone.name if zone and not zone.deleted_at else "",
                 hqName=hq.name if hq else "", areaName=area.name if area else "",
                 assignmentWarnings=warnings, createdBy=label(db, row.created_by), updatedBy=label(db, row.updated_by),
-                createdAt=row.created_at, updatedAt=row.updated_at)
+                createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "doctor"))
 
 
 def read_projection(db, actor, row, context=None):
@@ -301,7 +302,7 @@ def unique(db, registration, except_id=None):
 def audit(db, actor, row, operation):
     db.add(AuditEvent(actor_id=actor.user.id, session_id=actor.session_id,
                       action="doctor_directory_" + operation, resource_type="doctor", resource_id=row.id,
-                      outcome="success", request_id=db.info.get("request_id")))
+                      outcome="success", request_id=db.info.get("request_id"), created_at=row.updated_at))
 
 
 def insert(db, actor, body, verification="verified"):

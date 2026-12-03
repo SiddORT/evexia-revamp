@@ -1,3 +1,4 @@
+import { updatedDetails } from '../../services/recordUpdate.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { Pencil, Plus, RefreshCw } from 'lucide-react';
@@ -53,7 +54,7 @@ function RoleForm({ form, setForm, busy, blocked, error, current, onSubmit, onCl
             <button type="button" className="admin-button admin-button--secondary" onClick={onReview} disabled={busy || reviewing} data-testid="button-review-current">{reviewing ? 'Loading...' : 'Review current details'}</button>
           </div>}
           {stale && current && <div className="rp-current" data-testid="text-current-role">
-            <dl><dt>Current name</dt><dd>{current.name}</dd><dt>Current description</dt><dd>{current.description || 'None'}</dd><dt>Updated</dt><dd>{fmt(current.updated_at)} (version {current.version})</dd></dl>
+            <dl><dt>Current name</dt><dd>{current.name}</dd><dt>Current description</dt><dd>{current.description || 'None'}</dd><dt>Updated</dt><dd>{updatedDetails(current, (by, at) => `${by} · ${fmt(at)}`)} (version {current.version})</dd></dl>
             <div className="rp-alert__actions">
               <button type="button" className="admin-button" onClick={onAdopt} disabled={busy} data-testid="button-adopt-current">Keep my draft on current version</button>
               <button type="button" className="admin-button admin-button--secondary" onClick={onUseCurrent} disabled={busy} data-testid="button-use-current">Discard draft, use current</button>
@@ -482,7 +483,7 @@ export default function RolesPermissions() {
             <dt>Description</dt><dd>{role.description || 'No description'}</dd>
             <dt>Permissions</dt><dd><span data-testid="text-permission-count">{permissionAccess.view && role.permissions_visible ? `${countLabel(role.permissions.length)} saved` : 'View Permissions required'}</span></dd>
             <dt>Created</dt><dd>{fmt(role.created_at)}</dd>
-            <dt>Updated</dt><dd>{fmt(role.updated_at)} (version {role.version})</dd>
+            <dt>Updated</dt><dd>{updatedDetails(role, (by, at) => `${by} · ${fmt(at)}`)} (version {role.version})</dd>
           </dl>}
           <div hidden={tab !== 'permissions' || !permissionAccess.view}>
           {!can.protected && <p role="status">Read-only permissions. Change Role Permissions is Super Admin-only.</p>}

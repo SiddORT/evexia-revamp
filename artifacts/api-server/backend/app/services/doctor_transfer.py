@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Bounded create-only Doctor transfers, identity/file/reference bound review."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -301,7 +302,7 @@ def export(db, actor, query="", status="all", zone_id="", mr_id="", state="", fo
             for key in ("orderDiscount", "paymentLimit"):
                 values[key] = display_rate(values[key])
             result.append([str(values[key]) if values[key] is not None else "" for key, _ in CURRENT_COLUMNS] +
-                          [str(values[key]) for key in ("createdBy", "createdAt", "updatedBy", "updatedAt")])
+                          [str(values[key]) for key in ("createdBy", "createdAt")] + export_update(values))
         db.commit()
         return encode(result, format, True)
     return doctors.transaction(db, work)

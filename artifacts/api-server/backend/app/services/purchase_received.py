@@ -36,6 +36,8 @@ def transaction(db, actor, work, *, capability=None, capability_options=None):
             raise PRError()
         crypto = ReceiptCrypto(get_settings(), db)
         result = work(current, crypto)
+        from app.services.record_updates import present_records
+        result = present_records(db, "purchase_received", result)
         db.commit()
         return result
     except SQLAlchemyError:

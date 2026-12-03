@@ -1,3 +1,4 @@
+import { hasRecordUpdate } from '../../services/recordUpdate.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { X } from 'lucide-react';
@@ -86,7 +87,7 @@ export default function ProductDrawer({ id, onClose }) {
       {base.error && <div className="admin-feedback admin-feedback--error inv-banner" role="alert"><p>{base.error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setTick((t) => t + 1)}>Retry</button></div>}
       {p && tab === 'Details' && <>
         <section className="inv-drawer-section"><h3>Prices (per whole combo)</h3><p>MRP {formatPrice(p.mrp)} · Selling price {formatPrice(p.sellingPrice)} · {p.status === 'inactive' ? 'Inactive' : 'Active'}{p.deletedAt ? ' · Deleted' : ''}</p>
-          <p className="mr-form__hint">Created {timestamp(p.createdAt)} by {p.createdBy}. Updated {timestamp(p.updatedAt)} by {p.updatedBy}.</p></section>
+          <p className="mr-form__hint">Created {timestamp(p.createdAt)} by {p.createdBy}.{hasRecordUpdate(p) && <> Updated {timestamp(p.recordUpdate.at)} by {p.recordUpdate.by}.</>}</p></section>
         <section className="inv-drawer-section"><h3>Current recipe, one whole combo</h3>
           <div className="inv-scroll"><table className="inv-lines"><thead><tr><th scope="col">Allergen</th><th scope="col">Quantity</th><th scope="col">Allergen status</th></tr></thead>
             <tbody>{p.members.map((m) => <tr key={m.allergenId}><td>{m.name}</td><td className="inv-mono">{m.quantity} {m.unit}</td><td>{m.available ? 'Active' : 'Unavailable (inactive or deleted)'}</td></tr>)}</tbody></table></div></section>

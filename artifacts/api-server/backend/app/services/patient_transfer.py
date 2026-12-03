@@ -17,6 +17,7 @@ from app.schemas.patients import PatientFields
 from app.services import patients, mrs
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
+from app.services.record_updates import export_update
 
 MAX_BYTES, MAX_ROWS, EXPORT_LIMIT = 2 * 1024 * 1024, 1000, 5000
 LEGACY_COLUMNS = [
@@ -228,6 +229,7 @@ def export(db, actor, query="", status="all", zone_id="", mr_id="", format="csv"
             # Registration is portable across environments; ownership UUID is excluded.
             values["doctorId"] = ""
             values["phone"] = DIAL[row.dialCountry] + row.phone
+            values["updatedBy"], values["updatedAt"] = export_update(values)
             result.append([str(values[key]) if values[key] is not None else "" for key, _ in COLUMNS + READABLE])
         db.commit()
         return encode(result, format, True)

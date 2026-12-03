@@ -95,6 +95,7 @@
 - [Scroll-region accessibility labels](responsive-scroll-overflow.md) — absolutely positioned hidden labels can extend page overflow beyond a correctly scrollable table.
 - [Browser label locators](browser-label-locators.md) — select controls by role when section and input share an accessible caption.
 - [Legacy attribution evidence](legacy-attribution-evidence.md) — role audit clocks and missing mutation versions often require separate reviewed updater provenance.
+- [Business update evidence](record-update-evidence.md) — creation and technical revisions are not edits; require saved business-change evidence for visible updater/date pairs.
 - [Operator PostgreSQL driver](operator-postgres-driver.md) — test bare managed PostgreSQL URLs; explicit-driver disposable fixtures can hide CLI connection failures.
 - [Browser fixture failure isolation](browser-fixture-failure-isolation.md) — earlier retry scenarios must not consume failures intended for later paging checks.
 - [Directory encryption scope](directory-encryption-scope.md) — retain approved business identifiers; disclose linked plaintext account metadata and equality-index leakage.

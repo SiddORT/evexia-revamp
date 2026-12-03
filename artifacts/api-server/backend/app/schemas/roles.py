@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -47,6 +48,7 @@ class RoleResponse(RoleFields):
     version: int
     created_at: datetime
     updated_at: datetime
+    recordUpdate: RecordUpdate | None = None
     created_by: uuid.UUID = Field(json_schema_extra={"readOnly": True})
     updated_by: uuid.UUID = Field(json_schema_extra={"readOnly": True})
     deleted_at: datetime | None = Field(json_schema_extra={"readOnly": True})

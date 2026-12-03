@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 """Vendor-only schemas: attribution is always server owned."""
 import re
 import uuid
@@ -86,6 +87,7 @@ class VendorResponse(VendorFields):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
 
 
 class VendorPage(BaseModel):

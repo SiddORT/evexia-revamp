@@ -75,6 +75,7 @@ def reference(db, mr_id, lock=False):
 
 
 def projection(db, row, related=None):
+    from app.services.record_updates import record_update
     if related is None:
         # Single-record mutation/detail paths retain their existing locks.
         mr = db.get(MRDirectory, row.mrId)
@@ -91,7 +92,7 @@ def projection(db, row, related=None):
                     SalesAchievementHistory.start_year == row.startYear))))}
     return dict(id=row.id, **fields, version=row.version, **related,
                 annualTotal=format(row.annual_target, ".2f"),
-                createdAt=row.created_at, updatedAt=row.updated_at)
+                createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "sales_target"))
 
 
 def projections(db, query):
@@ -226,7 +227,7 @@ def choices(db, actor, query, zoneId, limit, offset, zoneQuery, zoneOffset, curs
 def audit(db, actor, row, operation):
     db.add(AuditEvent(actor_id=actor.user.id, session_id=actor.session_id, action="sales_target_" + operation,
                       resource_type="sales_target", resource_id=row.id, outcome="success",
-                      request_id=db.info.get("request_id")))
+                      request_id=db.info.get("request_id"), created_at=row.updated_at))
 
 
 def insert(db, actor, body):

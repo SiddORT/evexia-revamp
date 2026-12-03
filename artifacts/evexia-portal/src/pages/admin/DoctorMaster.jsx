@@ -1,3 +1,4 @@
+import { updatedDetails } from '../../services/recordUpdate.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import InviteAccountButton from '../../components/admin/InviteAccountButton.jsx';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
@@ -163,7 +164,7 @@ export default function DoctorMaster() {
     { key: 'verification', label: 'Verification', render: (record) => <span className={`doctor-master__verification${record.verification === 'verified' ? '' : ' doctor-master__verification--pending'}`} data-testid={`status-doctor-verification-${record.id}`}>{record.verification === 'verified' ? 'Verified' : 'Unverified'}</span> },
     { key: 'status', label: 'Status', render: (record) => <StatusBadge status={record.status} id={record.id} kind="doctor" /> },
     { key: 'created', label: 'Created details', render: (record) => auditDetails(record.createdBy, record.createdAt) },
-    { key: 'updated', label: 'Updated details', render: (record) => auditDetails(record.updatedBy, record.updatedAt) },
+    { key: 'updated', label: 'Updated details', render: (record) => updatedDetails(record, auditDetails) },
     ...(can.edit || can.protected ? [{ key: 'actions', label: 'Actions', render: (record) => actions(record) }] : []),
   ].filter((column) => column.key !== 'select' || can.edit);
   const count = confirming?.ids?.length || 1;
@@ -217,7 +218,7 @@ export default function DoctorMaster() {
             <div className="doctor-master__table"><DataTable columns={columns} rows={visible} rowKey={(record) => record.id} label="Doctor records" testIdPrefix="doctor" /></div>
              <div className="doctor-master__card-list" role="list" aria-label="Doctor records">{visible.map((record) => <article role="listitem" className="admin-record-card" key={record.id} data-testid={`card-doctor-${record.id}`}>
                <div className="admin-record-card__head"><div className="admin-record-card__identity"><h2>{record.name}</h2><small>Doctor profile</small></div>{can.edit && <input type="checkbox" className="doctor-master__check" checked={selected.includes(record.id)} onChange={(event) => selectOne(record.id, event.target.checked)} aria-label={`Select ${record.name}`} data-testid={`checkbox-mobile-doctor-${record.id}`} />}</div>
-                <div className="admin-record-card__body">{identity(record, true)}<dl><div><dt>Practice</dt><dd>{professional(record)}</dd></div><div><dt>MR / Zone</dt><dd>{assignment(record)}</dd></div><div><dt>Address</dt><dd>{address(record)}</dd></div><div><dt>Created details</dt><dd>{auditDetails(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated details</dt><dd>{auditDetails(record.updatedBy, record.updatedAt)}</dd></div></dl></div>
+                <div className="admin-record-card__body">{identity(record, true)}<dl><div><dt>Practice</dt><dd>{professional(record)}</dd></div><div><dt>MR / Zone</dt><dd>{assignment(record)}</dd></div><div><dt>Address</dt><dd>{address(record)}</dd></div><div><dt>Created details</dt><dd>{auditDetails(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated details</dt><dd>{updatedDetails(record, auditDetails)}</dd></div></dl></div>
                <div className="admin-record-card__foot doctor-master__card-foot"><StatusBadge status={record.status} id={record.id} kind="doctor-mobile" /><span className={`doctor-master__verification${record.verification === 'verified' ? '' : ' doctor-master__verification--pending'}`}>{record.verification === 'verified' ? 'Verified' : 'Unverified'}</span>{actions(record, true)}</div>
             </article>)}</div>
           </> : <div className="admin-empty" data-testid="status-doctors-empty"><span className="admin-empty__icon"><UsersRound size={21} aria-hidden="true" /></span><strong>{total ? 'No matching doctors' : 'No doctor records yet'}</strong><p>{total ? 'Try a different search or reset the filters.' : 'Add a doctor to start the shared server directory.'}</p></div>}

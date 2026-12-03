@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Bounded, inert, create-only transfer; reviewed bytes are never persisted."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -210,7 +211,7 @@ def export(db, actor, query, status, format, min_price=None, max_price=None):
             record = product_categories.projection(db, row)
             rows.append([safe_text(row.name), safe_text(row.description), row.status,
                          safe_text(record["createdBy"]), row.created_at.isoformat(),
-                         safe_text(record["updatedBy"]), row.updated_at.isoformat()])
+                         *export_update(record)])
         db.commit()
         return rows
     return encode(product_categories.transaction(db, work), format)

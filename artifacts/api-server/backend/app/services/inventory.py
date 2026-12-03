@@ -58,7 +58,9 @@ def lock(db):
 def transaction(db, actor, work, *, capability=None):
     def run(current, _):
         lock(db)
-        return work(current, InventoryCrypto(get_settings(), db))
+        result = work(current, InventoryCrypto(get_settings(), db))
+        from app.services.record_updates import present_records
+        return present_records(db, "product", result)
     try:
         return receipts.transaction(db, actor, run, capability=capability)
     except PRError as exc:

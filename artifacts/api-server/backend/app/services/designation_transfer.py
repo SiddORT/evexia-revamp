@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Bounded inert transfers. No uploaded bytes or historical attribution persisted."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -158,7 +159,7 @@ def export(db, actor, query, status, format):
             values = [safe_text(getattr(row, field)) if field in ("name", "shortName") else str(getattr(row, field))
                       for field in BUSINESS_FIELDS]
             rows.append(values + [safe_text(record["createdBy"]), row.created_at.isoformat(),
-                                  safe_text(record["updatedBy"]), row.updated_at.isoformat()])
+                                  *export_update(record)])
         db.commit()
         return rows
     return encode(designations.transaction(db, work), format)

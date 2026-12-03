@@ -1,3 +1,4 @@
+from app.services.record_updates import export_update
 """Inert bounded transfers. No uploaded bytes, legacy IDs or audit values saved."""
 import csv
 from app.services.export_presentation import present_export, normalized_import_dates
@@ -305,7 +306,7 @@ def export(db, actor, query="", status="all", format="csv", **filters):
                          record["gst"], safe_text(record["storage_location_name"]), safe_text(row.concentration),
                          record["threshold_limit"] or "", row.status, "Mix" if row.mix else "No Mix", row.hsn_code or "",
                          safe_text(record["createdBy"]), row.created_at.isoformat(),
-                         safe_text(record["updatedBy"]), row.updated_at.isoformat()])
+                         *export_update(record)])
         db.commit()
         return rows
     return encode(allergens.transaction(db, work), format)

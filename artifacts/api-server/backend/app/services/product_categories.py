@@ -38,9 +38,10 @@ def authorize(db, actor, action=None):
 
 
 def projection(db, row):
+    from app.services.record_updates import record_update
     return dict(id=row.id, name=row.name, description=row.description, unit_price=display_rate(row.unit_price), status=row.status, version=row.version,
                 createdBy=label(db, row.created_by), updatedBy=label(db, row.updated_by),
-                createdAt=row.created_at, updatedAt=row.updated_at)
+                createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "product_category"))
 
 
 def predicates(query="", status="all", min_price=None, max_price=None):
@@ -84,7 +85,7 @@ def listing(db, actor, query, status, limit, offset, min_price=None, max_price=N
 def audit(db, actor, row, operation):
     db.add(AuditEvent(actor_id=actor.user.id, session_id=actor.session_id, action="product_category_" + operation,
                       resource_type="product_category", resource_id=row.id, outcome="success",
-                      request_id=db.info.get("request_id")))
+                      request_id=db.info.get("request_id"), created_at=row.updated_at))
 
 
 def insert(db, actor, body):

@@ -115,6 +115,7 @@ def relationship(context, doctor):
 
 
 def projection(db, row, context=None):
+    from app.services.record_updates import record_update
     context = context if context is not None else projection_context(db, [row])
     owner = context["owners"].get(row.id)
     if owner is None:
@@ -139,7 +140,7 @@ def projection(db, row, context=None):
                 zoneId=zone.id if zone and not zone.deleted_at else None, zoneName=zone.name if zone and not zone.deleted_at else "",
                 assignmentWarnings=warnings, createdBy=context["labels"].get(row.created_by, "Backend user"),
                 updatedBy=context["labels"].get(row.updated_by, "Backend user"),
-                createdAt=row.created_at, updatedAt=row.updated_at)
+                createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "patient"))
 
 
 def predicates(query="", status="all", zone_id="", mr_id=""):
@@ -320,7 +321,8 @@ def unique(db, body, code=None, except_id=None):
 
 def audit(db, actor, row, operation):
     db.add(AuditEvent(actor_id=actor.user.id, session_id=actor.session_id, action="patient_directory_" + operation,
-                      resource_type="patient", resource_id=row.id, outcome="success", request_id=db.info.get("request_id")))
+                      resource_type="patient", resource_id=row.id, outcome="success", request_id=db.info.get("request_id"),
+                      created_at=row.updated_at))
 
 
 def insert(db, actor, body, code=None):

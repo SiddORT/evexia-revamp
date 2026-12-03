@@ -38,9 +38,10 @@ def authorize(db, actor, action=None, *, protected=False):
 
 
 def projection(db, row):
+    from app.services.record_updates import record_update
     return dict(id=row.id, name=row.name, status=row.status, version=row.version,
                 createdBy=label(db, row.created_by), updatedBy=label(db, row.updated_by),
-                createdAt=row.created_at, updatedAt=row.updated_at,
+                createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "language"),
                 deletedBy=label(db, row.deleted_by) if row.deleted_by else None, deletedAt=row.deleted_at)
 
 

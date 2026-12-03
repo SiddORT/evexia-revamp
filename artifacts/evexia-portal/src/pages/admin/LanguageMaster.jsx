@@ -1,3 +1,4 @@
+import { updatedDetails } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
@@ -124,7 +125,7 @@ function LanguageWorkspace() {
     { key: 'name', label: 'Language name', render: (l) => <span className="admin-table__name" data-testid={`text-language-name-${l.id}`}>{l.name}</span> },
     { key: 'status', label: 'Status', render: (l) => <StatusBadge status={l.status} id={l.id} kind="language" /> },
     { key: 'created', label: 'Created details', render: (l) => details(l.createdBy, l.createdAt, timestamp) },
-    { key: 'updated', label: 'Updated details', render: (l) => details(l.updatedBy, l.updatedAt, timestamp) },
+    { key: 'updated', label: 'Updated details', render: (l) => updatedDetails(l, (by, at) => details(by, at, timestamp)) },
     { key: 'actions', label: 'Actions', render: (l) => renderActions(l) },
   ];
 
@@ -177,7 +178,7 @@ function LanguageWorkspace() {
                     </div>
                     <dl className="admin-zone-card__meta">
                       <div><dt>Created</dt><dd>{details(language.createdBy, language.createdAt, timestamp)}</dd></div>
-                      <div><dt>Updated</dt><dd>{details(language.updatedBy, language.updatedAt, timestamp)}</dd></div>
+                      <div><dt>Updated</dt><dd>{updatedDetails(language, (by, at) => details(by, at, timestamp))}</dd></div>
                     </dl>
                     {renderActions(language, true)}
                   </article>

@@ -26,10 +26,11 @@ def authorize(db, actor, action=None, *, permissions=False):
     return current
 
 
-def projection(row, actor):
+def projection(row, actor, db):
     from app.services.capability_policy import allowed
+    from app.services.record_updates import record_update
     return dict(id=row.id, name=row.name, description=row.description, version=row.version,
-                created_at=row.created_at, updated_at=row.updated_at,
+                created_at=row.created_at, updated_at=row.updated_at, **record_update(db, row, "role"),
                 permissions=sorted(row.permissions) if allowed(actor, "permissions", "view") else [],
                 permissions_visible=allowed(actor, "permissions", "view"),
                 created_by=row.created_by, updated_by=row.updated_by,
@@ -59,7 +60,7 @@ def listing(db, actor, limit, cursor):
         if cursor is not None:
             query = query.where(CustomRole.id > cursor)
         rows = list(db.scalars(query))
-        result = dict(items=[projection(row, current) for row in rows[:limit]], limit=limit,
+        result = dict(items=[projection(row, current, db) for row in rows[:limit]], limit=limit,
                       has_more=len(rows) > limit,
                       next_cursor=rows[limit - 1].id if len(rows) > limit else None)
         db.commit()
@@ -73,7 +74,7 @@ def detail(db, actor, role_id):
         row = db.get(CustomRole, role_id, populate_existing=True)
         if not row or row.deleted_at is not None:
             raise RoleError("Role is unavailable. Choose a current role or explicitly unassign it.", 404, "role_deleted")
-        result = projection(row, current)
+        result = projection(row, current, db)
         db.commit()
         return result
     return transaction(db, work)
@@ -109,10 +110,10 @@ def mutate(db, actor, body, role_id=None, deleting=False, permissions=False):
             if deleting:
                 row.deleted_at, row.deleted_by = row.updated_at, current.user.id
         db.flush()
-        result = projection(row, current)
         db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
                          action=action, resource_type="custom_role", resource_id=row.id,
-                         outcome="success", request_id=db.info.get("request_id")))
+                         outcome="success", request_id=db.info.get("request_id"), created_at=row.updated_at))
+        result = projection(row, current, db)
         try:
             db.commit()
         except IntegrityError:

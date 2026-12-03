@@ -1,3 +1,4 @@
+from app.schemas.record_updates import RecordUpdate
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -77,6 +78,7 @@ class LocationResponse(LocationFields):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
 
 
 class LocationPage(BaseModel):

@@ -1,3 +1,4 @@
+import { hasRecordUpdate } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { getLanguageHistory } from '../../services/serverLanguages.js';
@@ -56,7 +57,7 @@ export default function LanguageDrawer({ id, name, onClose }) {
           <div><dt>Status</dt><dd>{statusLabel(r.status)}</dd></div>
           <div><dt>Version</dt><dd>{r.version}</dd></div>
           <div><dt>Created</dt><dd>{r.createdBy}<span className="stock-sub">{timestamp(r.createdAt)}</span></dd></div>
-          <div><dt>Last updated</dt><dd>{r.updatedBy}<span className="stock-sub">{timestamp(r.updatedAt)}</span></dd></div>
+          {hasRecordUpdate(r) && <div><dt>Last updated</dt><dd>{r.recordUpdate.by}<span className="stock-sub">{timestamp(r.recordUpdate.at)}</span></dd></div>}
         </dl>
         <section className="inv-drawer-section"><h3>Server history</h3>
           {d.items.length ? <div className="po-activity">{d.items.map((a) => <article className="po-event" key={a.id}><div>

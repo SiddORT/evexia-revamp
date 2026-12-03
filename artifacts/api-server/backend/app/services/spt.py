@@ -47,6 +47,7 @@ def authorize(db, actor, action=None):
 def transaction(db, actor, work, *, action=None):
     try:
         current = authorize(db, actor, action)
+        db.info["business_order_kind"] = "spt"
         with crypto_scope(db) as keys:
             result = work(current, keys)
         from app.services.order_audit import present
@@ -209,17 +210,17 @@ def apply(db, actor, keys, body, identity=None, expected=None, source_id=None):
         db.add(Membership(order_id=row.id, position=position,
             master_patient_id=patient.id if patient.source == "master" else None,
             spt_patient_id=patient.id if patient.source == "spt" else None))
-    audit(db, actor, "spt_updated" if previous else "spt_created", row.id)
+    audit(db, actor, "spt_updated" if previous else "spt_created", row.id, at=row.updated_at)
     db.flush()
     from app.services.order_notifications import placed
     placed(db, keys, "spt", row, previous)
     return project(keys, row)
 
 
-def audit(db, actor, action, identity):
+def audit(db, actor, action, identity, *, at=None):
     db.add(AuditEvent(actor_id=actor.user.id, session_id=actor.session_id, action=action,
         resource_type="spt_patient" if action == "spt_patient_registered" else "spt_order",
-        resource_id=identity, outcome="success", request_id=db.info.get("request_id"), created_at=utcnow()))
+        resource_id=identity, outcome="success", request_id=db.info.get("request_id"), created_at=at or utcnow()))
 
 
 def idempotent(db, actor, keys, key, payload, work):
