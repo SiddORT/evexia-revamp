@@ -3,6 +3,16 @@ name: Abroad letter evidence boundary
 description: Retained letter wording, saved SUB authority, unsigned output and source-only activation limits.
 ---
 
+Ready Abroad letters use a single Open document action plus Close, matching the
+box-label new-tab viewing pattern; automatic inline previews are no longer wanted.
+Non-ready authorized preparation and recovery remain separate.
+
+**Why:** The user's latest presentation request superseded the previous automatic
+inline Abroad-letter preview requirement.
+
+**How to apply:** Do not reintroduce inline byte loading or ready-state generation
+controls when revising this dialog. Saved PDF viewing does not authorize generation.
+
 Retained Abroad letters preserve the supplied reference's confirmation wording,
 including “18 to 24 months,” as authored text, not calculated duration or expiry.
 Use saved order names/date and each SUB's saved dose meaning and allergen

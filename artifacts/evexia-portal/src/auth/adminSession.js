@@ -1949,7 +1949,14 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
         ? message.replace(/\blabels\b/g, 'abroad letters').replace(/\blabel\b/g, 'abroad letter')
           .replace(/\bLabel\b/g, 'Abroad letter')
         : message;
-    const error = new SessionError(wording, status);
+    // Ready Abroad letters offer Open only; failed reads retry that same saved
+    // PDF action, not preparation or a refresh control absent from the dialog.
+    const recoveryWording = kind === 'abroad-letter' && operation === 'pdf'
+      ? wording.replace(/(?:Use|Choose) Refresh status, then (?:choose|try) Open saved PDF again\./g, 'Choose Open again.')
+        .replace(/choose Refresh status/g, 'choose Open again')
+        .replace(/Choose Refresh status/g, 'Choose Open again')
+      : wording;
+    const error = new SessionError(recoveryWording, status);
     error.code = code;
     return error;
   };
