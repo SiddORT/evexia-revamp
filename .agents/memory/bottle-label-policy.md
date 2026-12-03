@@ -24,6 +24,14 @@ the implementation decision to avoid an unrequested print-size redesign.
 **How to apply:** Keep each SUB's VIAL 1–3 intact, preserve its saved data, and
 use an explicit new renderer revision and authorized saved-PDF rebuild.
 
+Within each SUB, place VIAL 1, VIAL 2 and VIAL 3 one below another, not in the
+earlier two-column/L-shaped arrangement.
+
+**Why:** The user explicitly requested “all 3 labels one below other.”
+
+**How to apply:** Preserve the original colour, size and contents of each panel
+while stacking the three vial panels vertically and keeping the group intact.
+
 Bottle labels may use the same private document API/lifecycle as box labels;
 they must extend it rather than introduce a competing worker or storage system.
 Approval into In process is the generation trigger, not Confirmed placement.

@@ -17,8 +17,12 @@ from app.services.immunotherapy_bottle_labels import preparation_error
 FONT = "EvexiaBottleVera"
 SHEET = (864, 1296)
 # PDF top-left points. Preserve each complete three-vial group's physical size.
-SLOTS = ((0, 0), (365.754, -2.25), (0, 78))
-GROUP_HEIGHT = 156
+SOURCE_SLOTS = ((0, 0), (365.754, 0), (0, 78))
+SLOTS = ((0, 0), (0, 78), (0, 156))
+TEXT_TOP_OFFSETS = (0, -2.25, 0)
+LABEL_WIDTH = 365.754
+LABEL_HEIGHT = 78
+GROUP_HEIGHT = 3 * LABEL_HEIGHT
 GROUP_GAP = 6
 GROUP_PITCH = GROUP_HEIGHT + GROUP_GAP
 GROUPS_PER_PAGE = int((SHEET[1] + GROUP_GAP) // GROUP_PITCH)
@@ -55,7 +59,9 @@ def render(data):
                 size = round(size - .25, 2)
             raise LabelRenderingError("Saved bottle-label text exceeds the reference panel. No allergens or metadata were clipped; review the saved content before retrying.")
 
-        for dx, dy in SLOTS:
+        for index, (dx, dy) in enumerate(SLOTS):
+            # Keep the green panel's original text-to-artwork alignment.
+            dy += TEXT_TOP_OFFSETS[index]
             text("Aqueous Extract " + card["extractMl"] + " ml",
                  45 + dx, 20 + dy, 119, 9, size=5.1, center=True)
             text("\n".join(item["name"] for item in card["allergens"]),
@@ -74,19 +80,31 @@ def render(data):
     template = PdfReader(static)
     variables = PdfReader(overlay)
     writer = PdfWriter()
-    artwork = copy(template.pages[0])
-    # Exclude the reference's unused lower sheet before moving the three-label
-    # group. Cropping plus translation preserves vector artwork and label scale.
-    artwork.cropbox = RectangleObject((0, SHEET[1] - GROUP_HEIGHT, SHEET[0], SHEET[1]))
+    artworks = []
+    for source_x, source_top in SOURCE_SLOTS:
+        artwork = copy(template.pages[0])
+        # Isolate each original panel before placing it vertically. Only
+        # translation is applied: no stretching, scaling or artwork redesign.
+        artwork.cropbox = RectangleObject((
+            source_x, SHEET[1] - source_top - LABEL_HEIGHT,
+            source_x + LABEL_WIDTH, SHEET[1] - source_top,
+        ))
+        artworks.append(artwork)
     for page_index, variable_page in enumerate(variables.pages):
         # A fresh detached page avoids mutating shared template content/resources.
         # Reuse source readers so fonts/logos are embedded once, not once per SUB.
         page = PageObject.create_blank_page(width=SHEET[0], height=SHEET[1])
         group_count = min(GROUPS_PER_PAGE, len(data["cards"]) - page_index * GROUPS_PER_PAGE)
         for group_index in range(group_count):
-            page.merge_transformed_page(
-                artwork, Transformation().translate(ty=-group_index * GROUP_PITCH)
-            )
+            for artwork, (source_x, source_top), (target_x, target_top) in zip(
+                artworks, SOURCE_SLOTS, SLOTS
+            ):
+                page.merge_transformed_page(
+                    artwork, Transformation().translate(
+                        tx=target_x - source_x,
+                        ty=source_top - group_index * GROUP_PITCH - target_top,
+                    )
+                )
         page.merge_page(variable_page)
         writer.add_page(page)
     writer.add_metadata({"/Title": "Aller'gone bottle labels", "/Author": "EVEXIA"})

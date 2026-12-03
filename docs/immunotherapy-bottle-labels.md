@@ -1,21 +1,54 @@
 # Updated retained Immunotherapy bottle labels
 
-## Compact sheet packing — prepared layout update
+## Vertical VIAL 1–3 stacking — prepared update
+
+The user requested that all three vial labels appear one below another instead
+of the former two-column/L-shaped group. Each SUB now stacks VIAL 1, VIAL 2 and
+VIAL 3 vertically in that order. The original red, green and purple vector panels
+are individually cropped and translated without resizing. Their text alignment,
+saved allergens, exact extract quantity and blank unsupported dates are retained.
+
+Complete vertical groups remain together with six-point group separation.
+Five groups fit per reference-size sheet; IT-000003's nine labels still fit on
+one page. Fictional offline PDFs were manually inspected for the three-group
+sheet and five-group capacity with overflow to a second page.
+
+The renderer revision has changed. The current saved PDF is not automatically
+overwritten: the updated API must be loaded and an authorized user must explicitly
+rebuild it. No workflow restart, schema change, regression or release check has
+been run for this vertical-layout update.
+
+## Compact sheet packing — accepted original-preview output
 
 The user requested that bottle labels share a page wherever space permits,
 instead of allocating one sheet per saved SUB. The renderer now packs complete
 three-vial groups at their original physical size, with six-point separation,
 and starts a new page only when the next group cannot fit. The existing sheet
-holds eight complete groups. IT-000003's three groups therefore fit on one sheet.
+held eight complete L-shaped groups. IT-000003's three groups therefore fit on one sheet.
 Allergen text, exact extract meaning, VIAL colours, order/batch fields and blank
 unsupported dates are unchanged. No group is split and no filler labels appear.
 
 The renderer revision was advanced so obsolete output is not silently described
-as the new layout. Saved output requires an explicit authorized rebuild after
-the updated API is loaded; this source edit did not regenerate private PDFs.
-Fictional offline PDF previews were manually inspected for the nine-label sheet
-and full-sheet overflow. No regression/release checks or workflow actions were
-run for this layout update.
+as the new layout. Fictional offline PDF previews were manually inspected for
+the nine-label sheet and full-sheet overflow.
+
+The user then approved a ten-minute API-only reload and explicit IT-000003
+rebuild. The normal launcher/scanner were stopped, the updated API was served
+with lifespan disabled and a hard timeout, and the user rebuilt through their
+signed-in action. The user confirmed **Nine labels on one page**. A read-only
+follow-up found a ready, active bottle object; exact-order and box-record hashes
+matched their pre-rebuild baselines, with no schema change. Revision/checksum/
+size and user acceptance metadata were retained privately.
+
+The temporary API was stopped, its normal command restored without starting it,
+and the closure timer cancelled. The user then separately approved normal API
+startup. The normal command completed application startup on port 8080, and the
+upload scanner responded PONG. Normal operation has resumed.
+
+No regression/release checks, migration runner, unrelated workers or other-order
+generation were invoked during the bounded layout session. The subsequent
+separately approved normal startup includes its configured schema synchronization,
+scanner and background workers; no release workflow was running when inspected.
 
 ## Original-preview activation and acceptance — 2026-12-03
 
