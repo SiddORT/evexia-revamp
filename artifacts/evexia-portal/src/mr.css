@@ -242,10 +242,16 @@
    .admin-mr-card__actions > :nth-last-child(-n+2) { border-bottom: 0; }
 }
 .mr-credentials { display: grid; gap: 14px; }
-.mr-credentials__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.mr-credentials__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 45dvh; overflow: auto; }
-.mr-credentials__list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--admin-border, var(--line)); border-radius: 8px; }
-.mr-credentials__list code { font-family: ui-monospace, monospace; word-break: break-all; }
+.mr-credentials__list { list-style: none; margin: 0; padding: 3px; display: grid; gap: 8px; max-height: 45dvh; overflow: auto; min-width: 0; }
+.mr-credentials__list li { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; min-width: 0; padding: 8px 10px; border: 1px solid var(--admin-border, var(--line)); border-radius: 8px; }
+.mr-credentials__list strong { min-width: 0; overflow-wrap: anywhere; }
+.mr-credentials__password { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.mr-credentials__password code { min-width: 0; font-family: ui-monospace, monospace; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
+.mr-credentials__icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 28px; width: 28px; height: 28px; padding: 0; border: 1px solid var(--admin-border); border-radius: 5px; background: var(--admin-surface); color: var(--admin-text-soft); cursor: pointer; }
+.mr-credentials__icon:hover { background: var(--admin-state-hover); color: var(--admin-accent); }
+.mr-credentials__icon:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.mr-credentials__feedback { flex-basis: 100%; min-width: 0; color: var(--admin-text-soft); font-size: 12px; overflow-wrap: anywhere; }
+.mr-credentials__feedback:empty { flex-basis: 0; }
 .mr-form__postal-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .mr-home { max-width: 560px; margin: 0 auto; padding: 48px 24px; display: grid; gap: 18px; }
 
