@@ -158,7 +158,7 @@ export default function OpeningBalanceFormPage({ id, modal = false, onClose, onS
   const title = id ? 'Edit opening balance' : 'Add opening balance';
   const form = <BalanceForm key={id || 'new'} record={record} onSave={save} onCancel={cancel} onReload={reload} onPendingChange={pendingChange} />;
   if (modal) return <Dialog title={title} eyebrow="Opening Balance Master" onClose={cancel} className="ob-add-dialog">{form}</Dialog>;
-  return <AdminLayout title={title}><div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Finance / Opening Balance Master</p><h1>{title}</h1><p className="admin-page-head__description">Assign a shared Doctor’s starting position to one financial year.</p></div><button disabled={saving} className="admin-button admin-button--secondary" onClick={cancel}><ArrowLeft size={16} /> Back to balances</button></div>
+  return <AdminLayout title={title} breadcrumb={{ label: !error ? record?.doctorName : undefined, loading }}><div className="admin-page-head"><div><h1>{title}</h1><p className="admin-page-head__description">Assign a shared Doctor’s starting position to one financial year.</p></div><button disabled={saving} className="admin-button admin-button--secondary" onClick={cancel}><ArrowLeft size={16} /> Back to balances</button></div>
     {loading ? <p role="status">Loading opening balance…</p> : error || id && !record ? <section className="admin-panel" role="alert"><h2>Opening balance could not be loaded</h2><p>{error || 'Record unavailable.'}</p><button className="admin-button" onClick={() => setRevision((n) => n + 1)}>Retry</button></section> : <section className="admin-panel ob-form-panel">{form}</section>}
   </AdminLayout>;
 }

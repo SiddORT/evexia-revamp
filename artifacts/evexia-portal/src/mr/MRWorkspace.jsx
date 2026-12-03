@@ -19,6 +19,7 @@ import OrdersNavigation from './OrdersNavigation.jsx';
 import AccountsNavigation from './AccountsNavigation.jsx';
 import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import MRAccountsSettlements from './AccountsSettlements.jsx';
+import PortalBreadcrumbs, { BreadcrumbRecordProvider } from '../components/navigation/PortalBreadcrumbs.jsx';
 
 const NAV = [['Dashboard', '/mr/home', 'home', LayoutDashboard], ['Doctors', '/mr/doctors', 'doctors', Stethoscope], ['Orders', '/mr/orders', 'orders'], ['Targets', '/mr/targets', 'targets', Target], ['Accounts', '/mr/accounts', 'accounts'], ['Allergy Tests Schedules', '/mr/allergy-tests', 'allergy-tests', CalendarClock]];
 const dec = (s) => { try { return decodeURIComponent(s); } catch { return ''; } };
@@ -114,6 +115,7 @@ function Shell() {
       </div>
     </div></header>
     <main className="mrw-main" ref={mainRef} data-testid="page-mr-home">
+      <PortalBreadcrumbs user={user} />
       {flash && <div className="mrw-flash" role="status" data-testid="text-flash">{flash.text}<button type="button" className="admin-button admin-button--secondary" onClick={() => setFlash(null)}>Dismiss</button></div>}
       <Routes />
     </main>
@@ -128,5 +130,5 @@ function useContextFlash() {
 export default function MRWorkspace() {
   const { user } = useAdminSession();
   const owner = String(user?.id ?? user?.username ?? user?.email ?? '');
-  return <Provider key={`${owner}/${user?.identity_kind}/${user?.mr_id}`} owner={owner}><Shell /></Provider>;
+  return <Provider key={`${owner}/${user?.identity_kind}/${user?.mr_id}`} owner={owner}><BreadcrumbRecordProvider><Shell /></BreadcrumbRecordProvider></Provider>;
 }

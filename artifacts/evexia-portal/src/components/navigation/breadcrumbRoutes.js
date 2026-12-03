@@ -1,0 +1,117 @@
+// Only mounted destinations belong here. URL identifiers are used for matching,
+// never as display labels. Optional sidebar category headings are omitted.
+const masters = [
+  ['zones', 'Zone Master', 'Zone', 'zone'],
+  ['courier-partners', 'Courier Partner', 'Courier Partner', 'courier-partner'],
+  ['mrs', 'MR Master', 'MR', 'mr'],
+  ['doctors', 'Doctor Master', 'Doctor', 'doctor'],
+  ['doctor-mr-mapping', 'Doctor MR Mapping'],
+  ['doctor-patient-mapping', 'Doctor Patient Mapping'],
+  ['product-categories', 'Product Category', 'Product Category', 'product-category'],
+  ['storage-locations', 'Storage Location', 'Storage Location', 'storage-location'],
+  ['headquarters', 'Headquarter Master', 'Headquarter', 'headquarter'],
+  ['designations', 'Designation Master', 'Designation', 'designation'],
+  ['patients', 'Patient Master', 'Patient', 'patient'],
+  ['opening-stock', 'Opening Stock', 'Opening Stock'],
+  ['products', 'Product Master', 'Product', 'product'],
+  ['hsn', 'HSN Master'],
+  ['allergens', 'Allergen Master', 'Allergen', 'allergen'],
+  ['vendors', 'Vendor Master', 'Vendor', 'vendor'],
+  ['sales-targets', 'Sales Target Master', 'Sales Target', 'sales-target'],
+  ['opening-balances', 'Opening Balance', 'Opening Balance', 'opening-balance'],
+].map(([slug, label, singular, imported]) => ({
+  path: `/admin/masters/${slug}`, label, singular, imported, group: 'Masters',
+}));
+
+const destinations = [
+  ...masters,
+  { path: '/admin/languages', label: 'Language Master', imported: 'language', group: 'Masters' },
+  { path: '/admin/pricing-rules', label: 'Pricing Rules', singular: 'Pricing Rule', imported: 'pricing-rules' },
+  ...[
+    ['purchase-orders', 'Purchase Orders', 'Purchase Order'],
+    ['purchase-received', 'Purchase Received', 'Receipt'],
+    ['stock-status', 'Stock Status'],
+    ['low-stock-alerts', 'Low Stock Alerts'],
+    ['in-house-stock', 'In-house Stock', 'In-house Stock'],
+    ['move-stocks', 'Move Stocks', 'Stock Movement'],
+    ['expiring', 'Expiring Stock'], ['expired', 'Expired Stock'],
+    ['disposal', 'Disposal'], ['finished-floor', 'Finished Floor'],
+  ].map(([slug, label, singular]) => ({ path: `/admin/inventory/${slug}`, label, singular, group: 'Inventory' })),
+  ...[
+    ['staff', 'Staff Management', 'User Management'],
+    ['staff-access', 'Staff Access', 'User Management'],
+    ['roles-permissions', 'Roles & Permissions', 'User Management'],
+    ['shipments', 'Shipments'], ['documents', 'Documents'],
+    ['activity-logs', 'Sessions & Activity Logs'], ['download-logs', 'Download Logs'],
+    ['email-logs', 'Email Logs'], ['mr-outstanding', 'MR Outstanding', 'Reports'],
+    ['accounts/settlements', 'Settlements', 'Accounts'],
+    ['accounts/credit-notes', 'Credit Notes', 'Accounts'],
+    ['settings', 'Settings'],
+  ].map(([slug, label, group]) => ({ path: `/admin/${slug}`, label, group })),
+];
+
+const orderKinds = {
+  immunotherapy: 'Immunotherapy', 'kits-consumables': 'Kits & Consumables', spt: 'SPT', lupin: 'Lupin',
+};
+const segment = (label, href) => ({ label, href });
+const savedLabel = (data) => data.label?.trim() || (data.loading ? 'Loading record…' : 'Record unavailable');
+
+function childTrail(parent, rest, data, { orders = false, mrDoctor = false } = {}) {
+  if (!rest) return [];
+  if (rest === 'new') return [segment(`Add ${parent.singular || 'Record'}`)];
+  if (rest === 'import') return [segment('Import')];
+  if (rest === 'assemble' && parent.path === '/admin/masters/products') return [segment('Assemble Product')];
+  if (rest === 'consumption' && parent.path === '/admin/inventory/stock-status') return [segment('Order Consumption')];
+  const history = rest.endsWith('/payments') ? 'Payment History' : rest.endsWith('/dosage-history') ? 'Dosage History' : null;
+  const editing = data.editing || rest.endsWith('/edit') || (!orders && !mrDoctor
+    && (parent.group === 'Masters' || parent.path === '/admin/pricing-rules'));
+  const recordPath = `${parent.path}/${rest.split('/')[0]}`;
+  return [
+    segment(savedLabel(data), history || (orders && editing) ? recordPath : undefined),
+    ...(history ? [segment(history)] : editing ? [segment('Edit')] : []),
+  ];
+}
+
+export function breadcrumbTrail(path, data = {}) {
+  path = path.replace(/\/+$/, '') || '/';
+  const role = path.startsWith('/mr/') ? 'mr' : path.startsWith('/doctor/') ? 'doctor' : 'admin';
+  const home = role === 'admin' ? '/admin' : `/${role}/home`;
+  const dashboard = segment('Dashboard', home);
+  if (path === home) return [dashboard];
+  if (role === 'doctor') {
+    const routes = {
+      '/doctor/patients': [segment('Patient Master', '/doctor/patients')],
+      '/doctor/patients/new': [segment('Patient Master', '/doctor/patients'), segment('Add Patient')],
+      '/doctor/allergy-tests': [segment('Schedule Allergy Test')],
+    };
+    return [dashboard, ...(routes[path] || [segment('Page unavailable')])];
+  }
+  if (path === `/${role}/orders/drafts` || path === `/${role}/orders/immunotherapy/drafts`) {
+    // Drafts span order families. Do not imply Immunotherapy read permission.
+    return [dashboard, segment('Orders', role === 'mr' ? '/mr/orders' : undefined), segment('Order Drafts')];
+  }
+  const order = new RegExp(`^/${role}/orders/([^/]+)(?:/(.*))?$`).exec(path);
+  if (order && orderKinds[order[1]]) {
+    const parent = { path: `/${role}/orders/${order[1]}`, label: orderKinds[order[1]], singular: 'Order' };
+    return [dashboard, segment('Orders', role === 'mr' ? '/mr/orders' : undefined),
+      segment(parent.label, parent.path), ...childTrail(parent, order[2], data, { orders: true })];
+  }
+  if (role === 'mr') {
+    if (path === '/mr/orders' || path === '/mr/orders/new') return [dashboard, segment('Orders')];
+    if (path === '/mr/doctors' || path.startsWith('/mr/doctors/')) {
+      const parent = { path: '/mr/doctors', label: 'My Doctors', singular: 'Doctor' };
+      return [dashboard, segment(parent.label, parent.path), ...childTrail(parent, path.slice(parent.path.length + 1), data, { mrDoctor: true })];
+    }
+    const labels = { '/mr/targets': 'Targets', '/mr/accounts': 'Accounts', '/mr/allergy-tests': 'Allergy Tests Schedules', '/mr/settings': 'Settings' };
+    return [dashboard, segment(labels[path] || 'Page unavailable')];
+  }
+  if (path === '/admin/masters') return [dashboard, segment('Masters')];
+  const imported = /^\/admin\/masters\/import\/([^/]+)$/.exec(path);
+  const parent = imported ? destinations.find((item) => item.imported === imported[1])
+    : destinations.find((item) => path === item.path || path.startsWith(`${item.path}/`));
+  if (!parent) return [dashboard, ...(imported ? [segment('Masters', '/admin/masters'), segment('Import unavailable')] : [segment('Page unavailable')])];
+  const group = parent.group ? [segment(parent.group, parent.group === 'Masters' ? '/admin/masters' : undefined)] : [];
+  const children = imported ? [segment('Import')] : path === '/admin/settings' && data.section
+    ? [segment(data.section)] : childTrail(parent, path.slice(parent.path.length + 1), data);
+  return [dashboard, ...group, segment(parent.label, parent.path), ...children];
+}

@@ -133,7 +133,7 @@ function LanguageWorkspace() {
   return (
     <AdminLayout title="Language Master">
       <div className="admin-page-head">
-        <div><p className="admin-page-head__eyebrow">Masters / Geography & Logistics</p><h1>Language Master</h1></div>
+        <div><h1>Language Master</h1></div>
         <div className="language-master-actions">
           <button type="button" disabled={!can.import} className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/language')} data-testid="button-import-languages"><Upload size={16} aria-hidden="true" /> Import data</button>
           <DropdownMenu.Root open={exportMenuOpen} onOpenChange={(open) => { if (!open || !exportBusy.current) setExportMenuOpen(open); }}>

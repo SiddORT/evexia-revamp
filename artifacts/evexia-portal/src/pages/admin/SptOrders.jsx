@@ -92,7 +92,6 @@ export default function SptOrders() {
         <OrderListingHeader kind="spt" rows={result.items} adapter={createSptTransferAdapter(applied, refresh)} total={result.filtered ?? result.total}
           renderActions={(actions) => <div className="admin-page-head">
           <div>
-            <p className="admin-page-head__eyebrow">Orders</p>
             <h1>SPT</h1>
             <p className="admin-page-head__description">Review SPT orders by doctor, MR and status.</p>
           </div>

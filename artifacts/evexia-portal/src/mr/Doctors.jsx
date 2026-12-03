@@ -10,6 +10,7 @@ import useConfirmedNavigation from '../auth/useConfirmedNavigation.js';
 import { usePlatformConfirm } from '../components/PlatformConfirmation.jsx';
 import { Head, useWs } from './common.jsx';
 import { DoctorDetailView, DoctorGrid, DoctorTable } from './DoctorOverview.jsx';
+import { BreadcrumbRecord } from '../components/navigation/PortalBreadcrumbs.jsx';
 
 
 export function DoctorList() {
@@ -34,7 +35,7 @@ export function DoctorList() {
   const serial = (index) => (data.partial ? index + 1 : (page - 1) * pageSize + index + 1);
   const reset = () => { setSearch(''); setQuery(''); setStatus(''); setZoneId(''); setHeadquarterId(''); setPage(1); };
   return <>
-    <Head eyebrow="My Doctors" title="My Doctors" text="Assigned doctors, saved-order coverage and configured business limits." />
+    <Head title="My Doctors" text="Assigned doctors, saved-order coverage and configured business limits." />
     <div className="mrw-bar mrw-doctor-bar">
       <button type="button" className="admin-button admin-button--secondary" onClick={data.retry} disabled={data.loading}>Refresh</button>
       <input type="search" maxLength={200} aria-label="Search doctors" placeholder="Search name, registration, clinic or contact" value={search} onChange={(event) => setSearch(event.target.value)} />
@@ -63,6 +64,7 @@ export function DoctorDetail({ id }) {
   const data = useDoctors({}, id);
   const doctor = data.doctor?.id === id ? data.doctor : null;
   return <>
+    <BreadcrumbRecord label={!data.error ? doctor?.name : undefined} loading={data.loading || (!doctor && !data.error)} />
     <Head title={doctor && !data.error ? doctor.name : 'Doctor profile'} text="Read-only Doctor profile and your saved orders."><Link className="admin-button admin-button--secondary" href="/mr/doctors">Back to My Doctors</Link></Head>
     {data.loading || (!doctor && !data.error) ? <p role="status">Loading doctor…</p> : data.error ? <div role="alert" className="mrw-card"><p>{data.error}</p><button className="admin-button" onClick={data.retry}>Retry</button></div> : doctor && <DoctorDetailView key={id} doctor={doctor} />}
   </>;

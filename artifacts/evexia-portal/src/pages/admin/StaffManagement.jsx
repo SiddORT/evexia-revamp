@@ -380,7 +380,7 @@ export default function StaffManagement() {
     { key: 'actions', label: 'Actions', render: (record) => <div className="admin-staff-row-actions">{rowActions(record)}</div> },
   ];
   return <AdminLayout title="Staff Management">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">People / Directory</p><h1>Staff Management</h1><p className="admin-page-head__description">Role controls workspace permissions. Enable login separately in Access; staff sign in with Email ID or Employee Code and their password.</p></div><div className="admin-staff-actions">
+    <div className="admin-page-head"><div><h1>Staff Management</h1><p className="admin-page-head__description">Role controls workspace permissions. Enable login separately in Access; staff sign in with Email ID or Employee Code and their password.</p></div><div className="admin-staff-actions">
       <button type="button" className="admin-button admin-button--secondary" disabled title="CSV bulk account provisioning is unavailable in this phase." data-testid="button-import-staff"><Upload size={16} aria-hidden="true" /> Import unavailable</button>
        {can.protected && <button type="button" className="admin-button admin-button--secondary" onClick={exportRows} disabled={blocked || !records.length} title="CSV: loaded result section only, under the applied search and filters." data-testid="button-export-staff"><Download size={16} aria-hidden="true" /> Export loaded section</button>}
       <button type="button" className="admin-button" onClick={() => edit(null)} disabled={blocked || !can.add} data-testid="button-add-staff"><Plus size={16} aria-hidden="true" /> Add staff</button>

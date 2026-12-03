@@ -39,7 +39,7 @@ export function Settings() {
   function signOut() { if (!interceptNavigation({ kind: 'run', run: signOutNow })) return signOutNow(); }
   const choice = (key, map) => <div className="mrw-choice" role="group" aria-label={key === 'theme' ? 'Theme' : 'Appearance'}>{Object.entries(map).map(([v, l]) => <button key={v} type="button" aria-pressed={prefs[key] === v} onClick={() => pref(key, v)} data-testid={`button-${key}-${v}`}>{l}</button>)}</div>;
   return <>
-    <Head eyebrow="Settings" title="Settings" />
+    <Head title="Settings" />
     <div className="mrw-settings-identity"><strong>{mrDisplayIdentity(user).name}</strong><span>{mrDisplayIdentity(user).account}</span></div>
     <div className="mrw-split">
       <div className="mrw-card"><h2>Appearance</h2>

@@ -13,6 +13,7 @@ import { recordPageVisit, flushActivityBeforeExit } from '../../activity/activit
 import NotificationBell from '../notifications/NotificationBell.jsx';
 import ActivityRecordingStatus from '../../activity/ActivityRecordingStatus.jsx';
 import { ORDER_DESTINATIONS } from '../../config/orders.js';
+import PortalBreadcrumbs from '../navigation/PortalBreadcrumbs.jsx';
 
 const SIDEBAR_PREFERENCE_KEY = 'evexia.admin.sidebar.collapsed';
 const isDesignationPath = (path) => path === '/admin/masters/designations' || path.startsWith('/admin/masters/designations/') || path === '/admin/masters/import/designation';
@@ -49,7 +50,7 @@ const MASTER_GROUPS = [
   ] },
 ];
 
-export default function AdminLayout({ title, children }) {
+export default function AdminLayout({ title, children, breadcrumb }) {
   const [location, navigate] = useLocation();
   const { user } = useAdminSession();
   const staff = isStaffIdentity(user);
@@ -375,6 +376,7 @@ export default function AdminLayout({ title, children }) {
           </div>
         </header>
         <main className="admin-content">
+          <PortalBreadcrumbs user={user} data={breadcrumb} />
           <ActivityRecordingStatus />
           {children}
         </main>

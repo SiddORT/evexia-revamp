@@ -104,7 +104,7 @@ export default function MRImportPage() {
     <div className="excel-import excel-import--mr">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/mrs')}><ArrowLeft size={16} aria-hidden="true" /> Back to MR Master</button>
       <div className="admin-page-head">
-        <div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import MR data</h1>
+        <div><h1>Import MR data</h1>
           <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid MRs with their login accounts and skips invalid entries. MRs depending on an invalid same-file manager are also skipped.</p></div>
       </div>
       <MasterImportTabs kind="mr" />

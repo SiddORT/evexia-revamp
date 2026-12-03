@@ -26,7 +26,7 @@ function Entry({ id }) {
       .catch((cause) => { if (!ctl.signal.aborted) setError(cause.message); });
     return () => ctl.abort();
   }, [id, retry]);
-  return <AdminLayout title={id ? 'Edit Pricing Rule' : 'Add Pricing Rule'}><div className="pricing-rules-page">
+  return <AdminLayout title={id ? 'Edit Pricing Rule' : 'Add Pricing Rule'} breadcrumb={{ label: record?.latest?.members.map((member) => member.name).join(' + '), loading: Boolean(id && !record && !error) }}><div className="pricing-rules-page">
     {id && !record ? <section className="admin-panel">
       <h1>Edit Pricing Rule</h1>
       {error ? <div role="alert"><p>{error}</p><button type="button" className="admin-button" onClick={() => setRetry((n) => n + 1)}>Retry rule</button></div>

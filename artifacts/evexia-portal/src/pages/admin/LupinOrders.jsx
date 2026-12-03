@@ -76,7 +76,7 @@ export default function LupinOrders() {
   return <AdminLayout title="LUPIN"><div className="lupin lupin-listing">
     <OrderListingHeader kind="lupin" rows={result.items} adapter={createLupinTransferAdapter(applied, refresh)} total={loading || error ? undefined : result.filtered ?? result.total}
       renderActions={(actions) => <div className="admin-page-head">
-        <div><p className="admin-page-head__eyebrow">Orders</p><h1>Order Management – Lupin</h1><p className="admin-page-head__description">Review saved Lupin orders by Doctor, MR and status.</p></div>
+        <div><h1>Order Management – Lupin</h1><p className="admin-page-head__description">Review saved Lupin orders by Doctor, MR and status.</p></div>
         <div className="lupin-actions">
           {actions}
           <DraftOrdersLink from={BASE} testId="link-lupin-drafts" />

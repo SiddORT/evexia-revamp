@@ -47,8 +47,8 @@ export default function PatientFormPage({ id }) {
     if (result.success) navigate(`${LIST}?saved=${id ? 'updated' : 'added'}`);
     return result;
   }
-  return <AdminLayout title={title}>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Patients / Patient Master</p><h1>{title}</h1><p className="admin-page-head__description">Protected shared Patient records.</p></div><button className="admin-button admin-button--secondary" type="button" onClick={() => navigate(LIST)}><ArrowLeft size={16} /> Back to Patient Master</button></div>
+  return <AdminLayout title={title} breadcrumb={{ label: patient?.name, loading: loading && !loaded }}>
+    <div className="admin-page-head"><div><h1>{title}</h1><p className="admin-page-head__description">Protected shared Patient records.</p></div><button className="admin-button admin-button--secondary" type="button" onClick={() => navigate(LIST)}><ArrowLeft size={16} /> Back to Patient Master</button></div>
     {loading && !loaded ? <p className="admin-empty" role="status">Loading Patient form…</p> : (error && !loaded) || (id && !patient) ? <section className="admin-panel mr-form-page__recovery" role="alert">
       <h2>{error ? 'Patient records could not be loaded' : 'Patient record not found'}</h2><p>{error || 'Refresh records or return to Patient Master.'}</p><div className="mr-form__actions"><button className="admin-button admin-button--secondary" type="button" onClick={() => navigate(LIST)}>Return to Patient Master</button><button className="admin-button" type="button" onClick={refresh}><RefreshCw size={16} /> Refresh records</button></div>
     </section> : <section className="admin-panel mr-form-page" aria-label={title}>

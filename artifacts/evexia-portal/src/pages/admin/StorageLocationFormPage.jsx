@@ -122,8 +122,8 @@ export default function StorageLocationFormPage({ id }) {
     navigate(`${LIST_PATH}?saved=${id ? 'updated' : 'added'}`);
   }
 
-  return <AdminLayout title={title}>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Inventory / Storage Location Master</p><h1>{title}</h1><p className="admin-page-head__description">{id ? 'Update this location’s address and availability.' : 'Create a shared server location for your storage directory.'}</p></div><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST_PATH)} data-testid="button-back-storage-locations"><ArrowLeft size={16} aria-hidden="true" /> Back to locations</button></div>
+  return <AdminLayout title={title} breadcrumb={{ label: record && !error && record.id === id ? record.name : undefined, loading }}>
+    <div className="admin-page-head"><div><h1>{title}</h1><p className="admin-page-head__description">{id ? 'Update this location’s address and availability.' : 'Create a shared server location for your storage directory.'}</p></div><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST_PATH)} data-testid="button-back-storage-locations"><ArrowLeft size={16} aria-hidden="true" /> Back to locations</button></div>
     {loading ? <p role="status">Loading location…</p> : error || (id && !record) ? <section className="admin-panel admin-category-form__recovery" role="alert"><h2>Location could not be loaded</h2><p>{error || 'This location may have been deleted.'}</p><button type="button" className="admin-button" onClick={() => setRevision((value) => value + 1)} data-testid="button-refresh-storage-form">Retry</button></section> : <section className="admin-panel" aria-label={title}><StorageLocationForm key={id || 'new'} record={record} onSave={save} onCancel={() => navigate(LIST_PATH)} onRefresh={refresh} /></section>}
   </AdminLayout>;
 }

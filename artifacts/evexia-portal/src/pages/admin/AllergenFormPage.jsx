@@ -247,8 +247,8 @@ export default function AllergenFormPage({ id }) {
     if (alive.current) navigate(`${LIST}?saved=${id ? 'updated' : 'added'}`);
   }
   const title = id ? 'Edit product' : 'Add product';
-  return <AdminLayout title={title}>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Inventory / Allergen Master</p><h1>{title}</h1><p className="admin-page-head__description">Manage a shared allergen product’s details, reference masters and availability.</p></div><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST)} data-testid="button-back-allergens"><ArrowLeft size={16} aria-hidden="true" /> Back to allergens</button></div>
+  return <AdminLayout title={title} breadcrumb={{ label: record && !error && record.id === id ? record.name : undefined, loading }}>
+    <div className="admin-page-head"><div><h1>{title}</h1><p className="admin-page-head__description">Manage a shared allergen product’s details, reference masters and availability.</p></div><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST)} data-testid="button-back-allergens"><ArrowLeft size={16} aria-hidden="true" /> Back to allergens</button></div>
     {loading ? <p role="status">Loading product…</p> : error || (id && !record) ? <section className="admin-panel admin-allergen-form__recovery" role="alert"><h2>Product could not be loaded</h2><p>{error || 'This product may have been deleted.'}</p><div className="mr-form__actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST)}>Return to allergens</button><button type="button" className="admin-button" onClick={() => setRevision((v) => v + 1)} data-testid="button-refresh-allergen-form">Retry</button></div></section>
       : <section className="admin-panel admin-allergen-panel" aria-label={title}><AllergenForm key={id || 'new'} record={record} onSave={save} onCancel={() => navigate(LIST)} onRefresh={refresh} /></section>}
   </AdminLayout>;

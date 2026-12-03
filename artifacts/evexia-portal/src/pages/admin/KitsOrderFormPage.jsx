@@ -43,11 +43,11 @@ export default function KitsOrderFormPage({ id, mode = 'view' }) {
   }, [id, revision, mode, can.edit]);
   if (mode === 'edit' && !can.edit) return <AdminLayout title="KITS & CONSUMABLES"><div className="kits"><section className="admin-panel kits-panel"><h1>Edit access denied</h1><p role="alert">You do not have access to edit this order.</p><Link href={BASE}>Back to orders</Link></section></div></AdminLayout>;
   if (id) {
-    if (!order) return <AdminLayout title="KITS & CONSUMABLES"><div className="kits"><div className="admin-panel kits-panel kits-empty" data-testid="kits-missing">
+    if (!order) return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ loading: !error }}><div className="kits"><div className="admin-panel kits-panel kits-empty" data-testid="kits-missing">
       <h1>{loading ? 'Loading saved order…' : 'Order not available'}</h1>{error && <p role="alert">{error}</p>}
       {!loading && <button type="button" className="admin-button" onClick={() => setRevision((n) => n + 1)}>Retry</button>}
       <Link href={BASE} className="admin-button">Back to orders</Link></div></div></AdminLayout>;
-    if (mode === 'edit' && order.freeKit) return <AdminLayout title="KITS & CONSUMABLES"><div className="kits"><h1>Free kit</h1><p>Editing and pricing are permanently locked.</p><Link href={`${BASE}/${order.id}`}>View saved order</Link></div></AdminLayout>;
+    if (mode === 'edit' && order.freeKit) return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ label: order.number }}><div className="kits"><h1>Free kit</h1><p>Editing and pricing are permanently locked.</p><Link href={`${BASE}/${order.id}`}>View saved order</Link></div></AdminLayout>;
     return mode === 'edit' ? <KitsOrderEditor order={order} /> : <Summary order={order} />;
   }
   return <DraftEntry kind="kits">{(draft) => <Form draft={draft} />}</DraftEntry>;
@@ -66,8 +66,8 @@ function Summary({ order: initialOrder }) {
   const k = order.kit || {};
   const kitOn = k.product || k.custom || k.volume || k.quantity;
   const rec = order.recipient;
-  return <AdminLayout title="KITS & CONSUMABLES"><div className="kits kits-saved">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Orders / Kits &amp; Consumables</p><h1>Order {order.number}</h1>
+  return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ label: order.number }}><div className="kits kits-saved">
+    <div className="admin-page-head"><div><h1>Order {order.number}</h1>
       {portal === 'mr' && <p className="admin-page-head__description">Read-only saved order with historical billing, shipping and personal details.</p>}</div>
       <Link href={BASE} className="admin-button admin-button--secondary" data-testid="kits-back"><ArrowLeft size={15} aria-hidden="true" />Back</Link></div>
     <div className="kits-layout">
@@ -222,7 +222,7 @@ function Form({ draft }) {
   const doctorSelect = (labelActions) => <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-doctorId" kind="doctors" label="Doctor (billing)" labelActions={labelActions} value={v.doctorId} onChange={(x) => { set({ doctorId: x, patientId: '', mrId: authenticatedMR?.id || '' }); setMr(authenticatedMR); }} onPerson={setDoctor} />;
 
   return <AdminLayout title="KITS & CONSUMABLES"><div className="kits order-entry kits-entry">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Orders / Kits &amp; Consumables</p><h1>Add order</h1>
+    <div className="admin-page-head"><div><h1>Add order</h1>
       <p className="admin-page-head__description">Choose who the order is for, configure the kit and consumables, then set shipping.</p></div>
       <Link href={BASE} className="admin-button admin-button--secondary" data-testid="kits-back"><ArrowLeft size={15} aria-hidden="true" />Back</Link></div>
     {policyError && <p role="alert">{policyError} <button type="button" className="kits-link" onClick={() => { setPolicyError(''); request('/policy').then(setPolicy).catch((e) => setPolicyError(e.message)); }}>Retry upload policy</button></p>}

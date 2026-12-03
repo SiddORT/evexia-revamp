@@ -131,7 +131,7 @@ export default function SalesTargetImportPage() {
     <div className="excel-import excel-import--sales-target">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/sales-targets')}><ArrowLeft size={16} aria-hidden="true" /> Back to Sales Target Master</button>
       <div className="admin-page-head">
-        <div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Sales Target data</h1>
+        <div><h1>Import Sales Target data</h1>
           <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new targets and skips invalid entries without overwriting existing records.</p>
         </div>
       </div>

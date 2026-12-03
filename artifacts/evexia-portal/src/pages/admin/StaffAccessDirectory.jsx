@@ -93,7 +93,7 @@ export default function StaffAccessDirectory() {
     { key: 'login', label: 'Workspace login', render: (row) => <LoginBadge enabled={row.workspace_login_enabled} /> },
   ];
   return <AdminLayout title="Staff Access">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">User Management</p><h1>Staff Access</h1><p className="admin-page-head__description">Read-only saved staff roles and workspace login settings.</p></div></div>
+    <div className="admin-page-head"><div><h1>Staff Access</h1><p className="admin-page-head__description">Read-only saved staff roles and workspace login settings.</p></div></div>
     <section className="admin-panel staff-access" aria-label="Staff access directory" aria-busy={loading}>
       <form className="admin-toolbar master-filter-toolbar" onSubmit={submit} role="search" aria-label="Staff access search">
         <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={refresh}><RefreshCw size={16} aria-hidden="true" />Refresh access</button>

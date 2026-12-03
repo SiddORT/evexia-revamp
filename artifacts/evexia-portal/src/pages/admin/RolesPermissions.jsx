@@ -412,7 +412,7 @@ export default function RolesPermissions() {
 
   const loading = status === 'loading';
   return <AdminLayout title="Roles & Permissions">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">People / Roles and permissions</p><h1>Roles & Permissions</h1><p className="admin-page-head__description">Manage role metadata and approved workspace permissions. Staff only receive a role's permissions when a Super Admin explicitly assigns it in Staff Management. Permission changes and access management remain Super Admin-only.</p></div></div>
+    <div className="admin-page-head"><div><h1>Roles & Permissions</h1><p className="admin-page-head__description">Manage role metadata and approved workspace permissions. Staff only receive a role's permissions when a Super Admin explicitly assigns it in Staff Management. Permission changes and access management remain Super Admin-only.</p></div></div>
     {blocked && <div className="rp-alert rp-alert--page" role="alert" data-testid="status-roles-blocked">A previous change had an unknown result. Refresh roles to confirm the current state before submitting again.</div>}
     {notice && <div className="admin-feedback rp-feedback" role="status" data-testid="status-roles-notice">{notice}</div>}
     <div className="rp-tabs" role="tablist" aria-label="Roles and permissions">

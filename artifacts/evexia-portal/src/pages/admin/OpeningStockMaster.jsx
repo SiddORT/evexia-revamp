@@ -82,7 +82,7 @@ export default function OpeningStockMaster() {
       {can.edit && <button type="button" className="admin-icon-button" aria-label={`Edit opening stock, ${r.productName}`} title="Edit opening stock" onClick={() => navigate(`${BASE}/${r.id}/edit`)} data-testid={`button-edit-opening-${r.id}`}><Pencil size={16} /></button>}</div> },
   ];
   return <AdminLayout title="Opening Stock"><div className="opening-stock-master">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Products & Supply</p><h1>Opening Stock</h1><p className="admin-page-head__description">Pre-system physical stock for allergens and products. Corrections retain original history and are blocked after downstream activity. A blank location means Unallocated, not zero stock.</p></div>
+    <div className="admin-page-head"><div><h1>Opening Stock</h1><p className="admin-page-head__description">Pre-system physical stock for allergens and products. Corrections retain original history and are blocked after downstream activity. A blank location means Unallocated, not zero stock.</p></div>
       <div className="admin-mr-head-actions">
         <button type="button" disabled={!can.import} className="admin-button admin-button--secondary" onClick={() => navigate(`${BASE}/import`)} data-testid="button-import-opening"><FileUp size={16} /> Import</button>
         <DropdownMenu.Root open={exportMenuOpen} onOpenChange={(open) => { if (!open || !exportBusy.current) setExportMenuOpen(open); }}>

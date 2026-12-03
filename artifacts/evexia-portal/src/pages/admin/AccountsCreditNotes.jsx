@@ -110,7 +110,7 @@ function CreditNotesView({ date }) {
 
   return <div className="settle credit-notes">
     <div className="admin-page-head">
-      <div><p className="admin-page-head__eyebrow">Accounts</p><h1 tabIndex={-1}>Credit notes</h1>
+      <div><h1 tabIndex={-1}>Credit notes</h1>
         <p className="admin-page-head__description">Every credit applied against an order, including reverted ones. Credits reduce balance but are never cash.</p></div>
       <div className="settle-top"><button ref={refreshRef} type="button" className="admin-button admin-button--secondary" onClick={() => setRevision((n) => n + 1)} data-testid="button-refresh-credits"><RefreshCw size={15} aria-hidden="true" />Refresh</button></div>
     </div>

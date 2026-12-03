@@ -108,7 +108,7 @@ function HsnWorkspace() {
   ];
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="HSN Master">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Products & Supply</p><h1>HSN Master</h1><p className="admin-page-head__description">One HSN code per GST rate. Active mappings are offered on allergen products.</p></div>
+    <div className="admin-page-head"><div><h1>HSN Master</h1><p className="admin-page-head__description">One HSN code per GST rate. Active mappings are offered on allergen products.</p></div>
       <div className="admin-mr-head-actions"><button type="button" disabled={!can.add} className="admin-button" onClick={() => { setFeedback(''); setEditing('new'); }} data-testid="button-add-hsn"><Plus size={16} aria-hidden="true" /> Add HSN mapping</button></div>
     </div>
     {feedback && <div className="admin-feedback" role="status" data-testid="status-hsn-feedback">{feedback}</div>}

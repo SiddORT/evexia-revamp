@@ -131,7 +131,7 @@ function InHouseStockForm() {
       aria-invalid={Boolean(errors[k])} aria-describedby={desc(k)} data-testid={`input-in-house-${k}`} />{err(k)}</div>;
 
   return <AdminLayout title="Add in-house stock"><div className="move-stocks-page opening-stock-form">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / In-house stock / New</p><h1>Add in-house stock</h1><p className="admin-page-head__description">{RESERVE_NOTE} Review the canonical values before committing.</p></div>
+    <div className="admin-page-head"><div><h1>Add in-house stock</h1><p className="admin-page-head__description">{RESERVE_NOTE} Review the canonical values before committing.</p></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={leave} disabled={busy === 'save'} data-testid="button-back-in-house"><ArrowLeft size={16} /> All in-house stock</button></div></div>
     {!review && <InHousePendingBanner refreshSignal={tick} onResolved={resolvePending} />}
     {!review && message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}

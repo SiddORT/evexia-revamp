@@ -47,9 +47,9 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
   const legacy = (order.pricingBasis || 'legacy_bottle_mrp') === 'legacy_bottle_mrp';
   const [viewing, setViewing] = useState(null);
   const viewerOpener = useRef(null);
-  return <AdminLayout title="IMMUNOTHERAPY"><div className="kits imm-saved-order">
+  return <AdminLayout title="IMMUNOTHERAPY" breadcrumb={{ label: order.number }}><div className="kits imm-saved-order">
     <div className="admin-page-head">
-      <div><p className="admin-page-head__eyebrow">Orders / Immunotherapy</p><h1>Order {order.number}</h1>
+      <div><h1>Order {order.number}</h1>
         {mrPortal && <p className="admin-page-head__description">Read-only saved order with historical clinical, shipping and personal details.</p>}</div>
       <div className="imm-saved-order__actions">
         <Link href={BASE} className="admin-button admin-button--secondary" data-testid="button-imm-back"><ArrowLeft size={15} aria-hidden="true" />Back</Link>

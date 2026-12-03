@@ -101,7 +101,7 @@ export default function CourierImportPage() {
     <div className="excel-import excel-import--courier">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/courier-partners')}><ArrowLeft size={16} aria-hidden="true" /> Back to Courier Partner Master</button>
       <div className="admin-page-head">
-        <div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Courier Partner data</h1>
+        <div><h1>Import Courier Partner data</h1>
           <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries without overwriting existing records.</p>
         </div>
       </div>

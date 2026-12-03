@@ -102,7 +102,7 @@ function OrderConsumptionInner() {
   const offset = (page - 1) * pageSize;
 
   return <AdminLayout title="Order consumption"><div className="stock-page">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Stock</p><h1>Order consumption</h1></div>
+    <div className="admin-page-head"><div><h1>Order consumption</h1></div>
       <div className="stock-actions">
         <Link href={STOCK_STATUS_PATH} state={returnContext ? { stockStatusList: returnContext } : undefined} className="admin-button admin-button--secondary" data-testid="link-consumption-back"><ArrowLeft size={15} /> Stock status</Link>
       </div></div>

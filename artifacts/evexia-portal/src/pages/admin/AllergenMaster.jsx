@@ -112,7 +112,7 @@ export default function AllergenMaster() {
   ];
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Allergen Master">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Inventory</p><h1>Allergen Master</h1><p className="admin-page-head__description">Mix / No Mix is catalogue metadata only.</p></div>
+    <div className="admin-page-head"><div><h1>Allergen Master</h1><p className="admin-page-head__description">Mix / No Mix is catalogue metadata only.</p></div>
       <div className="admin-mr-head-actions admin-allergen-head-actions">
         <button type="button" disabled={!can.import} className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/allergen')} data-testid="button-import-allergens"><Upload size={16} aria-hidden="true" /> Import data</button>
         <DropdownMenu.Root open={exportMenuOpen} onOpenChange={(open) => { if (!open || !busy.current) setExportMenuOpen(open); }}>

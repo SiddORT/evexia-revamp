@@ -84,7 +84,7 @@ export default function ZoneImportPage() {
     <div className="excel-import">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/zones')}><ArrowLeft size={16} aria-hidden="true" /> Back to Zone Master</button>
       <div className="admin-page-head">
-        <div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Zone data</h1>
+        <div><h1>Import Zone data</h1>
           <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new zones and skips invalid rows without overwriting existing records.</p>
         </div>
       </div>

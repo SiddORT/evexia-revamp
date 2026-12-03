@@ -34,7 +34,7 @@ export default function Patients({ saved = false }) {
   const from = items.length ? offset + 1 : 0;
   const to = offset + items.length;
   return <>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Patients</p><h1 tabIndex={-1}>Patient Master</h1>
+    <div className="admin-page-head"><div><h1 tabIndex={-1}>Patient Master</h1>
       <p className="admin-page-head__description">Saved patients currently assigned to you.</p></div>
       <div className="admin-mr-head-actions">
         <button type="button" className="admin-button admin-button--secondary" disabled={state.status === 'loading'} onClick={() => setAttempt((n) => n + 1)}><RefreshCw size={16} aria-hidden="true" /> Refresh</button>

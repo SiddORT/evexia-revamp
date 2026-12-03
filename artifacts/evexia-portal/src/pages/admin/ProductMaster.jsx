@@ -117,7 +117,7 @@ export default function ProductMaster() {
   ];
   const name = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Product Master"><div className="product-master-page">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Products & Supply</p><h1>Product Master</h1><p className="admin-page-head__description">Named combos of existing allergens with their own MRP and selling price. Saving a combo never creates stock.</p></div>
+    <div className="admin-page-head"><div><h1>Product Master</h1><p className="admin-page-head__description">Named combos of existing allergens with their own MRP and selling price. Saving a combo never creates stock.</p></div>
       <div className="admin-mr-head-actions">
         <button type="button" disabled={!can.import} className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/product')} data-testid="button-import-products"><Upload size={16} aria-hidden="true" /> Import data</button>
         <DropdownMenu.Root open={exportMenuOpen} onOpenChange={(open) => { if (!open || !exportBusy.current) setExportMenuOpen(open); }}>

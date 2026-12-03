@@ -101,7 +101,7 @@ export default function HeadquarterMaster() {
   ];
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Headquarter Master">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Directory</p><h1>Headquarter Master</h1><p className="admin-page-head__description">State Code is an HQ-name abbreviation, not a geographic state identifier.</p></div>
+    <div className="admin-page-head"><div><h1>Headquarter Master</h1><p className="admin-page-head__description">State Code is an HQ-name abbreviation, not a geographic state identifier.</p></div>
       <div className="admin-mr-head-actions">
         {can.import && <button className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/headquarter')}><Upload size={16} /> Import data</button>}
         {can.export && <DropdownMenu.Root open={exportMenuOpen} onOpenChange={(open) => { if (!open || !busy.current) setExportMenuOpen(open); }}>

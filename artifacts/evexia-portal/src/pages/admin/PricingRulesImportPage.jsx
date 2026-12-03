@@ -123,7 +123,7 @@ function PricingImport() {
   const values = (row) => <dl>{columns.map((name, i) => <div key={name}><dt>{name}</dt><dd>{row.values[i] || '—'}</dd></div>)}</dl>;
   return <AdminLayout title="Import Pricing Rules"><div className="excel-import">
     <button type="button" className="excel-import__back" disabled={locked} onClick={() => navigate('/admin/pricing-rules')}><ArrowLeft size={16} aria-hidden="true" /> Back to Pricing Rules</button>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p>
+    <div className="admin-page-head"><div>
       <h1>Import Pricing Rules data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new exact rules and skips invalid entries. Existing exact keys are never overwritten, even when inactive or dated differently.</p>
     </div></div>
     <MasterImportTabs kind="pricing-rules" />

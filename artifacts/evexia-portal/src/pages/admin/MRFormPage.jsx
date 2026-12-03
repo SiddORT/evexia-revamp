@@ -90,9 +90,9 @@ export default function MRFormPage({ id }) {
   }
 
   const missing = id && !loading && !mr;
-  return <AdminLayout title={title}>
+  return <AdminLayout title={title} breadcrumb={{ label: mr && !error && mr.id === id ? mr.name : undefined, loading }}>
     <div className="admin-page-head">
-      <div><p className="admin-page-head__eyebrow">Masters / Team / MR Master</p><h1>{title}</h1></div>
+      <div><h1>{title}</h1></div>
       <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST_PATH)} data-testid="button-back-mrs"><ArrowLeft size={16} aria-hidden="true" /> Back to MR Master</button>
     </div>
     {(writeBlocked || recovery) && <section className="admin-panel" role="status">

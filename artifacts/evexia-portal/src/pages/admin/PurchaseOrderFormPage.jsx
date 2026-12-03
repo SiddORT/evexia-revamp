@@ -411,7 +411,7 @@ export default function PurchaseOrderFormPage() {
   const [, navigate] = useLocation();
   const title = 'New purchase order';
   return <AdminLayout title={title}><div className="po-page po-page--new">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Purchase orders / New</p><h1>{title}</h1><p className="admin-page-head__description">Build a supplier order, review the server-calculated totals, then save it.</p></div><div className="po-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => { if (!interceptNavigation({ kind: 'href', href: BASE })) navigate(BASE); }} data-testid="button-back-purchase-orders"><ArrowLeft size={16} aria-hidden="true" /> All orders</button></div></div>
+    <div className="admin-page-head"><div><h1>{title}</h1><p className="admin-page-head__description">Build a supplier order, review the server-calculated totals, then save it.</p></div><div className="po-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => { if (!interceptNavigation({ kind: 'href', href: BASE })) navigate(BASE); }} data-testid="button-back-purchase-orders"><ArrowLeft size={16} aria-hidden="true" /> All orders</button></div></div>
     <Editor onCancel={() => navigate(BASE)} onSaved={() => navigate(BASE)} />
   </div></AdminLayout>;
 }

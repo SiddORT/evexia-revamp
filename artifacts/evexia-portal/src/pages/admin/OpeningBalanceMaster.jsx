@@ -95,7 +95,7 @@ export default function OpeningBalanceMaster() {
   ];
   const actionName = confirming?.type === 'active' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Opening Balance Master">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Finance</p><h1>Opening Balance Master</h1><p className="admin-page-head__description">Shared financial-year starting positions. This register does not post ledger entries or calculate payment balances.</p></div>
+    <div className="admin-page-head"><div><h1>Opening Balance Master</h1><p className="admin-page-head__description">Shared financial-year starting positions. This register does not post ledger entries or calculate payment balances.</p></div>
       <div className="ob-head-actions">
         <button disabled={!can.import} className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/opening-balance')}><Upload size={16} /> Import data</button>
         <DropdownMenu.Root open={menu} onOpenChange={(open) => { if (!open || !busy.current) setMenu(open); }}><DropdownMenu.Trigger asChild><button className="admin-button admin-button--secondary" disabled={!can.export || state.loading || Boolean(state.error)} aria-disabled={exporting || undefined} data-testid="button-export-opening-balances"><Download size={16} />{exporting ? 'Exporting…' : 'Export data'}</button></DropdownMenu.Trigger>

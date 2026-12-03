@@ -167,7 +167,7 @@ export default function PurchaseOrders() {
   const topAmount = vendors.reduce((max, vendor) => Math.max(max, vendor.amount), 0);
 
   return <AdminLayout title="Purchase Orders"><div className="po-page">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Procurement</p><h1>Purchase orders</h1><p className="admin-page-head__description">Plan supplier purchases, track order value and review recorded changes.</p></div><div className="po-head-actions">
+    <div className="admin-page-head"><div><h1>Purchase orders</h1><p className="admin-page-head__description">Plan supplier purchases, track order value and review recorded changes.</p></div><div className="po-head-actions">
       <button ref={refreshButton} type="button" className="admin-button admin-button--secondary" onClick={refresh} data-testid="button-refresh-purchase-orders"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
       <button type="button" className="admin-button admin-button--secondary" disabled={!can.export || exporting || !settled} onClick={csv}>{exporting ? 'Preparing export…' : 'Export CSV'}</button>
       <button type="button" disabled={!can.add} className="admin-button" onClick={() => navigate(`${BASE}/new`)} data-testid="button-new-purchase-order"><Plus size={16} aria-hidden="true" /> New purchase order</button>

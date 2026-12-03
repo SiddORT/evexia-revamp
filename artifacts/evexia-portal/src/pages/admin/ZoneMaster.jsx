@@ -123,7 +123,7 @@ function ZoneWorkspace({ user }) {
   return (
     <AdminLayout title="Zone Master">
       <div className="admin-page-head">
-        <div><p className="admin-page-head__eyebrow">Masters / Geography</p><h1>Zone Master</h1></div>
+        <div><h1>Zone Master</h1></div>
           {(can('zone.import') || can('zone.export') || can('zone.add')) && <div className="admin-mr-head-actions">{can('zone.import') && <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/zone')} data-testid="button-import-zones"><Upload size={16} aria-hidden="true" /> Import data</button>}
           {can('zone.export') && <DropdownMenu.Root open={exportMenuOpen} onOpenChange={(open) => { if (!open || !exportBusy.current) setExportMenuOpen(open); }}>
             <DropdownMenu.Trigger asChild>

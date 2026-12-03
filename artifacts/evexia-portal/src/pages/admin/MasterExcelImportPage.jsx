@@ -82,7 +82,6 @@ function PreviewExcelImportPage({ kind }) {
       <button type="button" className="excel-import__back" onClick={() => navigate(routes[kind])}><ArrowLeft size={16} aria-hidden="true" /> Back to {template.title} Master</button>
       <div className="admin-page-head">
         <div>
-          <p className="admin-page-head__eyebrow">Masters / Excel import preview</p>
           <h1>Import {template.title} data</h1>
           <p className="admin-page-head__description">Download a sample, choose an Excel workbook and review each row. This preview does not save records.</p>
         </div>

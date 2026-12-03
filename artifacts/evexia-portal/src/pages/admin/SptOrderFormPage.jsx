@@ -11,8 +11,8 @@ import '../../orderEntry.css';
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
 import EffectiveDoctorDays from '../../components/orders/EffectiveDoctorDays.jsx';
 
-function Shell({ children, entry = false }) {
-  return <AdminLayout title="SPT"><div className={`spt spt-form${entry ? ' order-entry spt-entry' : ''}`}>{children}</div></AdminLayout>;
+function Shell({ children, entry = false, breadcrumb }) {
+  return <AdminLayout title="SPT" breadcrumb={breadcrumb}><div className={`spt spt-form${entry ? ' order-entry spt-entry' : ''}`}>{children}</div></AdminLayout>;
 }
 
 function OrderForm({ order, mode }) {
@@ -145,10 +145,9 @@ function OrderForm({ order, mode }) {
   ];
 
   return (
-    <Shell entry={!readOnly}>
+    <Shell entry={!readOnly} breadcrumb={{ label: record?.number }}>
       <div className="admin-page-head">
         <div>
-          <p className="admin-page-head__eyebrow">Orders / SPT</p>
           <h1>{readOnly ? `View ${record.number}` : record ? `Edit ${record.number}` : 'Add Order'}</h1>
           <p className="admin-page-head__description">{readOnly ? 'Saved order details.' : 'Choose Doctor and patients. Amounts may be left blank for Admin pricing; submission is not approval. Partial pricing is not a zero total.'}</p>
         </div>
@@ -265,10 +264,10 @@ export default function SptOrderFormPage({ id, mode = 'view' }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [id, revision]);
-  if (loading) return <Shell><div className="spt-card" role="status">Loading SPT order…</div></Shell>;
+  if (loading) return <Shell breadcrumb={{ loading: true }}><div className="spt-card" role="status">Loading SPT order…</div></Shell>;
   if (id && (error || !order)) {
     return <Shell>
-      <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Orders / SPT</p><h1>Order unavailable</h1></div></div>
+      <div className="admin-page-head"><div><h1>Order unavailable</h1></div></div>
       <div className="spt-card" role="alert" data-testid="status-spt-missing">
         <p style={{ margin: 0, lineHeight: 1.5 }}>{error || 'This order was not found on the server. Check the link or return to all orders.'}</p>
         <div className="spt-actions"><button type="button" className="admin-button" onClick={() => setRevision((n) => n + 1)}>Retry</button><Link href={BASE} className="admin-button">All orders</Link></div>

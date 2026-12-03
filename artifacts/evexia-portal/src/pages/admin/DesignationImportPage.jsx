@@ -132,7 +132,7 @@ export default function DesignationImportPage() {
     <div className="excel-import excel-import--designation">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/designations')}><ArrowLeft size={16} aria-hidden="true" /> Back to Designation Master</button>
       <div className="admin-page-head">
-        <div><p className="admin-page-head__eyebrow">Masters / Data import</p><InfoDisclosure id="designation-import-info" title="Designation import" text="Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries. Short Name may be blank; supplied valid values are retained, and imports never generate initials."><h1>Import Designation data</h1></InfoDisclosure>
+        <div><InfoDisclosure id="designation-import-info" title="Designation import" text="Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries. Short Name may be blank; supplied valid values are retained, and imports never generate initials."><h1>Import Designation data</h1></InfoDisclosure>
         </div>
       </div>
       <MasterImportTabs kind="designation" />

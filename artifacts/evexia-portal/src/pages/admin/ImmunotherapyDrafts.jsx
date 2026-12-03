@@ -81,7 +81,7 @@ export default function DraftOrders() {
     || (kind === 'spt' ? canReadResource(user, kind) : hasCapability(user, kind, 'add')));
   return <OrderPortalLayout title="DRAFT ORDERS"><div className="imm kits kits-listing">
     <div className="admin-page-head">
-      <div><p className="admin-page-head__eyebrow">Orders</p><h1>Draft Orders</h1>
+      <div><h1>Draft Orders</h1>
         <p className="admin-page-head__description">Resume incomplete Immunotherapy, SPT, Lupin and Kits &amp; Consumables orders. Private entry drafts are visible only to their creator; SPT drafts retain their existing order access rules.</p></div>
       <Link href={back} className="admin-button admin-button--secondary" data-testid="link-drafts-back">Back to orders</Link>
     </div>

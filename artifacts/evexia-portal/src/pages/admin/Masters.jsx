@@ -15,7 +15,7 @@ export default function Masters() {
   return (
     <AdminLayout title="Masters">
       <div className="admin-page-head">
-        <div><p className="admin-page-head__eyebrow">Workspace / Configuration</p><h1>Masters</h1></div>
+        <div><h1>Masters</h1></div>
         {hasMasterPermission(user, 'zone', 'import') && <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/zone')} data-testid="button-import-masters"><Upload size={16} aria-hidden="true" /> Import data</button>}
       </div>
       <div className="admin-panel">

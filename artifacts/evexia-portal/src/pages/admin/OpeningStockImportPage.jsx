@@ -121,7 +121,7 @@ export default function OpeningStockImportPage() {
     } finally { lock.current = false; setBusy(''); }
   }
   return <AdminLayout title="Import opening stock"><div className="move-stocks-page opening-stock-import">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Import</p><h1>Import opening stock</h1><p className="admin-page-head__description">Download the sample catalogue, fill quantity, unit rate, optional location and optional expiry date for the rows you need, then review before committing.</p></div>
+    <div className="admin-page-head"><div><h1>Import opening stock</h1><p className="admin-page-head__description">Download the sample catalogue, fill quantity, unit rate, optional location and optional expiry date for the rows you need, then review before committing.</p></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => leaveGuard(BASE)}><ArrowLeft size={16} /> All opening stock</button></div></div>
     <MasterImportTabs kind="opening-stock" />
     <OpeningPendingBanner refreshSignal={tick} onResolved={(r) => { const own = r.key === keyRef.current || r.intent === 'import'; keyRef.current = null; setBlocked(false); if (!own) { setReview(null); setTick((t) => t + 1); return; } if (r.state === 'committed') { recordLocalAction('opening_stock', 'imported'); setFile(null); setReview(null); setResult({ posted: r.result?.postedCount ?? 0, already: r.result?.alreadyImportedCount ?? 0, records: r.result?.records?.length ?? 0, skippedReview: review }); return; } setMessage('The earlier import was not committed. Your file and review are kept.'); setTick((t) => t + 1); }} />

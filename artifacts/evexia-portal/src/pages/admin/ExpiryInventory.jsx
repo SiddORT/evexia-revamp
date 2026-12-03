@@ -163,7 +163,7 @@ function ExpiryWorkspace({ kind }) {
     {isDisposal && <><li>Near-expiry allergens remain usable until an explicit reviewed flush.</li><li>Finished bottles must be pushed here from Finished Floor before physical disposal.</li></>}
   </ul>;
   return <AdminLayout title={title}><div className={`stock-page expiry-page${isDisposal ? ' disposal-page' : ''}`}>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Expiry</p><h1>{title}</h1>
+    <div className="admin-page-head"><div><h1>{title}</h1>
       <p className="admin-page-head__description">{kind === 'expiring' ? 'The existing 15-day view and daily email are unchanged. The optional six-calendar-month window is a warning, not quarantine.' : 'Review pending stock and saved disposal history for allergen batches and finished IT bottles.'}</p></div>
       {!isDisposal && <div className="stock-actions">{navigation}</div>}</div>
 

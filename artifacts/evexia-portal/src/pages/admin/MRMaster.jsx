@@ -179,7 +179,7 @@ export default function MRMaster() {
     : { title: `${rec.status === 'active' ? 'Inactivate' : 'Activate'} MR?`, description: `Change “${rec.name}” to ${rec.status === 'active' ? 'inactive' : 'active'}? ${rec.status === 'active' ? 'Their login is disabled and sessions end.' : 'Their login is enabled; previously revoked sessions stay revoked.'}`, label: `${rec.status === 'active' ? 'Inactivate' : 'Activate'} MR` };
   return <AdminLayout title="MR Master">
     <div className="admin-page-head">
-      <div><p className="admin-page-head__eyebrow">Masters / Team</p><h1>MR Master</h1><p className="admin-page-head__description">Shared server records. Each MR has a login account using the User ID.</p></div>
+      <div><h1>MR Master</h1><p className="admin-page-head__description">Shared server records. Each MR has a login account using the User ID.</p></div>
       <div className="admin-mr-head-actions">
         {can.import && <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/mr')} data-testid="button-import-mrs"><Upload size={16} aria-hidden="true" /> Import data</button>}
         {can.export && <DropdownMenu.Root>

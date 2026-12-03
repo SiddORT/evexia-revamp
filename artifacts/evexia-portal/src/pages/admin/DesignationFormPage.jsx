@@ -113,8 +113,8 @@ export default function DesignationFormPage({ id }) {
     if (pathRef.current === startedPath) navigate(`${LIST_PATH}?saved=${id ? 'updated' : 'added'}`);
   }
 
-  return <AdminLayout title={title}>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Designation Master</p><InfoDisclosure id="designation-form-info" title={title} text="Maintain designation names, optional short names and status in shared server records."><h1>{title}</h1></InfoDisclosure></div><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST_PATH)} data-testid="button-back-designations"><ArrowLeft size={16} aria-hidden="true" /> Back to designations</button></div>
+  return <AdminLayout title={title} breadcrumb={{ label: record && !error && record.id === id ? record.name : undefined, loading }}>
+    <div className="admin-page-head"><div><InfoDisclosure id="designation-form-info" title={title} text="Maintain designation names, optional short names and status in shared server records."><h1>{title}</h1></InfoDisclosure></div><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST_PATH)} data-testid="button-back-designations"><ArrowLeft size={16} aria-hidden="true" /> Back to designations</button></div>
     {loading ? <p role="status">Loading designation…</p> : error || (id && !record) ? <section className="admin-panel admin-category-form__recovery" role="alert"><h2>Designation could not be loaded</h2><p>{error || 'This designation may have been deleted.'}</p><button type="button" className="admin-button" onClick={() => setRevision((value) => value + 1)} data-testid="button-refresh-designation-form">Retry</button></section> : <section className="admin-panel" aria-label={title}><DesignationForm key={id || 'new'} record={record} onSave={save} onCancel={() => navigate(LIST_PATH)} onRefresh={refresh} /></section>}
   </AdminLayout>;
 }

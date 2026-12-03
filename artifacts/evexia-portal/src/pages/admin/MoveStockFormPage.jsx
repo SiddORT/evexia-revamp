@@ -258,7 +258,7 @@ export default function MoveStockFormPage() {
   const hasUnavailable = unavailable.length > 0;
 
   return <AdminLayout title="Move stock"><div className="move-stocks-page">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Move stocks / New</p><h1>Move stock</h1><p className="admin-page-head__description">Choose source batches and a destination. Protected in-house reserves require an explicit dilution choice; No keeps them reserve-only. Quantities save half-up to two places from up to six source decimals; assembled combos remain whole numbers.</p></div>
+    <div className="admin-page-head"><div><h1>Move stock</h1><p className="admin-page-head__description">Choose source batches and a destination. Protected in-house reserves require an explicit dilution choice; No keeps them reserve-only. Quantities save half-up to two places from up to six source decimals; assembled combos remain whole numbers.</p></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)} data-testid="button-back-move"><ArrowLeft size={16} /> All movements</button></div></div>
     {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
     {prefill.message && <div className="admin-feedback" role="status">{prefill.message}

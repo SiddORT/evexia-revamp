@@ -50,7 +50,7 @@ export default function LowStockAlerts() {
       : <span>PO add permission required</span> },
   ];
   return <AdminLayout title="Low Stock Alerts"><div className="stock-page">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory</p><h1>Low Stock Alerts</h1></div></div>
+    <div className="admin-page-head"><div><h1>Low Stock Alerts</h1></div></div>
     {!can.read ? <p role="alert">Stock access is required to view low-stock alerts.</p> : <section className="admin-panel stock-panel" aria-busy={loading}>
       <div className="stock-toolbar"><div className="stock-search-group">
         <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={() => setRefresh((n) => n + 1)}><RefreshCw size={16} aria-hidden="true" /> Refresh records</button>

@@ -156,7 +156,7 @@ export default function ImmunotherapyOrders() {
   return <AdminLayout title="IMMUNOTHERAPY"><div className={`imm${portal === 'admin' ? ' imm-admin-listing' : ''}`}>
     <OrderListingHeader kind="immunotherapy" rows={rows} snapshot={snap} adapter={transferAdapter} total={result.filtered ?? result.total} renderActions={(actions) => <>
     <div className="admin-page-head imm-list-head">
-      <div><p className="admin-page-head__eyebrow">Orders</p><h1>Immunotherapy</h1>
+      <div><h1>Immunotherapy</h1>
         <p className="admin-page-head__description">Review patient dosage, allergen suborders and saved pricing.</p></div>
       <div className="imm-list-head__actions">
         {actions}

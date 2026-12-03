@@ -64,7 +64,7 @@ export default function ImmunotherapyOrderFormPage({ id, mode }) {
     request(`/${id}`, { signal: controller.signal }).then(setOrder).catch((e) => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
   }, [id, revision]);
-  if (id && !order) return <AdminLayout title="IMMUNOTHERAPY"><div className="imm admin-panel imm-empty">
+  if (id && !order) return <AdminLayout title="IMMUNOTHERAPY" breadcrumb={{ loading: !error }}><div className="imm admin-panel imm-empty">
     <h1>{error ? 'Order unavailable' : 'Loading order…'}</h1>{error && <><p role="alert">{error}</p><button type="button" className="admin-button" onClick={() => setRevision((n) => n + 1)}>Retry</button></>}
     <Link href={BASE}>Back to orders</Link></div></AdminLayout>;
   if (!id) return <DraftEntry kind="immunotherapy">{(draft) => <Editor order={null} mode="edit" draft={draft} />}</DraftEntry>;
@@ -458,9 +458,9 @@ function Editor({ order, mode, draft }) {
     {['patient', 'doctor'].map((s) => <label className="imm-radio" key={s}><input id={`imm-ship-${s}`} type="radio" name="shipping" checked={v.shipping === s} disabled={dis} onChange={() => set({ shipping: s })} /><span>{s === 'patient' ? 'Patient' : 'Doctor'}<span className="imm-cell-sub">{recipientFor(s)?.name || 'Not chosen'}</span></span></label>)}</fieldset>
     <Err text={errors.shipping} /></>;
 
-  return <AdminLayout title="IMMUNOTHERAPY"><div className={`imm imm-editor${compactAdminEdit ? ' imm-admin-edit' : ''}`}>
+  return <AdminLayout title="IMMUNOTHERAPY" breadcrumb={{ label: order?.number }}><div className={`imm imm-editor${compactAdminEdit ? ' imm-admin-edit' : ''}`}>
     <div className={`admin-page-head${isNew ? ' imm-editor-head--new' : ''}`}>
-      <div><p className="admin-page-head__eyebrow">Orders / Immunotherapy</p>
+      <div>
         <h1>{isNew ? 'Add order' : `${readOnly ? 'Order' : 'Edit'} ${order.number}`}</h1>
         {!compactAdminEdit && <p className="admin-page-head__description">{readOnly ? 'Saved historical order details.' : adminReview && order ? 'Edit SUB pricing, child composition and private prescriptions. Save all pending changes together.' : 'Patient first, then dosage, allergens and shipping.'}</p>}</div>
       <div className="imm-actions">

@@ -93,7 +93,7 @@ function InHouseStockListInner() {
       <button type="button" className="admin-icon-button" aria-label={`View details, ${r.allergenName}`} title="Details" onClick={() => setViewing(r)} data-testid={`button-view-in-house-${r.id}`}><Eye size={16} /></button></div> },
   ];
   return <AdminLayout title="In-house stock"><div className="opening-stock-master">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Reserve</p><h1>In-house stock</h1><p className="admin-page-head__description">{RESERVE_NOTE} Entries are append-only; no pricing, vendors or dilution.</p></div>
+    <div className="admin-page-head"><div><h1>In-house stock</h1><p className="admin-page-head__description">{RESERVE_NOTE} Entries are append-only; no pricing, vendors or dilution.</p></div>
       <div className="admin-mr-head-actions">
         {can.export && <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild><button type="button" className="admin-button admin-button--secondary" disabled={Boolean(exporting) || loading || Boolean(error) || Boolean(dateError) || applied !== search.trim()} data-testid="button-export-in-house">

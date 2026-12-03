@@ -101,7 +101,7 @@ export default function PurchaseReceived() {
   const pagination = <TablePagination indicated page={page} pageCount={pages} pageSize={pageSize} filtered={data?.filtered || 0} total={data?.total || 0}
     label={tab === 'activity' ? 'events' : 'receipts'} onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(Number(n)); setPage(1); }} testId="text-pr-count" />;
   return <AdminLayout title="Purchase Received"><div className="po-page pr-server-page">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Receiving</p><h1>Purchase received</h1><p className="admin-page-head__description">Record goods received against saved server purchase orders.</p></div><div className="po-head-actions">
+    <div className="admin-page-head"><div><h1>Purchase received</h1><p className="admin-page-head__description">Record goods received against saved server purchase orders.</p></div><div className="po-head-actions">
       <button type="button" className="admin-button admin-button--secondary" onClick={refresh}><RefreshCw size={15} /> Refresh</button>
       <button type="button" className="admin-button" disabled={!can.add || loading || !!error || !canCreate || !!recovery.pending || !!recovery.error} onClick={() => navigate(`${BASE}/new${poId ? `?poId=${poId}` : ''}`)} data-testid="button-new-pr"><Plus size={16} /> New PR</button></div></div>
     {(recovery.pending || recovery.error) && <ReceiptRetryRecovery {...recovery} onResolved={(r) => { setRecovery({}); if (r) open(r); else refresh(); }} />}

@@ -70,8 +70,8 @@ export default function PurchaseOrderDetail({ id }) {
     setNonce((n) => n + 1);
   }
 
-  return <AdminLayout title={order?.number || 'Purchase order'}><div className="po-page">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory / Purchase orders / {editing ? 'Edit' : 'Detail'}</p><h1>{order?.number || 'Purchase order'}</h1></div>
+  return <AdminLayout title={order?.number || 'Purchase order'} breadcrumb={{ label: order?.number, loading: !order && !error, editing }}><div className="po-page">
+    <div className="admin-page-head"><div><h1>{order?.number || 'Purchase order'}</h1></div>
       {!editing && <button ref={allOrdersButton} type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)}>All orders</button>}</div>
     {error ? <section className="admin-panel po-recovery" role="alert"><h2>{denied ? 'Access required' : 'Order unavailable'}</h2><p>{error}</p>{!denied && <button type="button" className="admin-button" onClick={reload}>Try again</button>}</section>
       : !order ? <p role="status">Loading saved purchase order…</p>

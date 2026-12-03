@@ -40,6 +40,7 @@ export default function ProductFormPage({ id }) {
   const [tick, setTick] = useState(0);
   const [loadTick, setLoadTick] = useState(0);
   const [currentSaved, setCurrentSaved] = useState(null);
+  const [savedIdentity, setSavedIdentity] = useState(null);
   const [checking, setChecking] = useState(false);
   const confirm = usePlatformConfirm();
   const baseline = useRef(signature(name, mrp, sellingPrice, status, rows));
@@ -53,6 +54,7 @@ export default function ProductFormPage({ id }) {
     if (isNew) return undefined;
     const c = new AbortController(); setLoading(true); setLoadError('');
     getProduct(id, c.signal).then((p) => {
+      setSavedIdentity({ id: p.id, name: p.name });
       setName(p.name); setMrp(String(p.mrp)); setSellingPrice(String(p.sellingPrice)); setStatus(p.status); setVersion(p.version);
       const nextRows = p.members.map((m) => ({ rid: ++rowSeq, allergen: { value: m.allergenId, label: m.name }, quantity: String(m.quantity) }));
       baseline.current = signature(p.name, String(p.mrp), String(p.sellingPrice), p.status, nextRows);
@@ -123,8 +125,8 @@ export default function ProductFormPage({ id }) {
     } finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
   const err = (k) => errors[k] && <p id={`pf-${k}-error`} className="mr-form__error" role="alert">{errors[k]}</p>;
-    return <AdminLayout title={isNew ? 'Add product' : 'Edit product'}><div className="move-stocks-page product-form-page">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Product Master / {isNew ? 'New' : 'Edit'}</p><h1>{isNew ? 'Add product' : 'Edit product'}</h1><p className="admin-page-head__description">Quantities are for one whole combo, in each allergen's stock unit. Edits affect future assemblies only.</p></div>
+    return <AdminLayout title={isNew ? 'Add product' : 'Edit product'} breadcrumb={{ label: savedIdentity && !loadError && savedIdentity.id === id ? savedIdentity.name : undefined, loading }}><div className="move-stocks-page product-form-page">
+    <div className="admin-page-head"><div><h1>{isNew ? 'Add product' : 'Edit product'}</h1><p className="admin-page-head__description">Quantities are for one whole combo, in each allergen's stock unit. Edits affect future assemblies only.</p></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => leave(BASE)} data-testid="button-back-products"><ArrowLeft size={16} /> All products</button></div></div>
     <ProductPendingBanner refreshSignal={tick} onResolved={(r) => { keyRef.current = null; if (r.state === 'committed') { navigate(BASE); return; } setMessage('The earlier save was not committed. Your draft is preserved; save again to retry.'); setTick((t) => t + 1); }} />
     {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}

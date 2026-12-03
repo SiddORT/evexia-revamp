@@ -76,7 +76,7 @@ function Floor() {
     </div> },
   ];
   return <AdminLayout title="Finished Floor"><div className="stock-page finished-floor-page">
-    <header className="admin-page-head"><div><p className="admin-page-head__eyebrow">Inventory</p><h1>Finished Floor</h1>
+    <header className="admin-page-head"><div><h1>Finished Floor</h1>
       <p className="admin-page-head__description">Individual IT bottles from returns or explicitly confirmed prepared cancellations. Original ingredients remain provenance, never restored raw stock. A software match is not a clinical, sterility or storage certification.</p></div></header>
     {message && <p role="status" className="admin-feedback">{message}</p>}
     {journalError && <p role="alert" className="admin-feedback admin-feedback--error">{journalError}</p>}

@@ -100,7 +100,7 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
   return <AdminLayout title={`Import ${title} Master`}>
     <div className={`excel-import excel-import--${kind}`}>
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate(listPath)}><ArrowLeft size={16} aria-hidden="true" /> Back to {title} Master</button>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import {title} data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries. Existing records are never overwritten.</p></div></div>
+    <div className="admin-page-head"><div><h1>Import {title} data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries. Existing records are never overwritten.</p></div></div>
     <MasterImportTabs kind={kind} />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="excel-sample-title">

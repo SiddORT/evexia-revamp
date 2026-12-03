@@ -134,7 +134,7 @@ function TargetWorkspace() {
   const summaryRows = [...QUARTERS, 'total'];
   return <AdminLayout title="Sales Target Master"><div className="admin-target-page">
     <div className="admin-page-head">
-      <div><p className="admin-page-head__eyebrow">Masters / Planning</p><h1>Sales Target Master</h1><p className="admin-page-head__description">Targets for MRs by financial year.</p></div>
+      <div><h1>Sales Target Master</h1><p className="admin-page-head__description">Targets for MRs by financial year.</p></div>
       <div className="admin-target-head-actions">
         <button type="button" className="admin-button admin-button--secondary" onClick={() => setSummary(true)} disabled={loading || Boolean(error)} data-testid="button-sales-target-summary">Summary</button>
         <button type="button" disabled={!can.import} className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/sales-target')} data-testid="button-import-sales-targets"><Upload size={16} aria-hidden="true" /> Import data</button>

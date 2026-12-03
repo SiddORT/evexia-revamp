@@ -104,7 +104,7 @@ export default function KitsOrders() {
   return <AdminLayout title="KITS & CONSUMABLES"><div className="kits kits-listing">
     <OrderListingHeader kind="kits" rows={result.items} adapter={createKitsTransferAdapter(applied, refresh)} total={result.filtered ?? result.total}
       renderActions={(actions) => <div className="admin-page-head">
-        <div><p className="admin-page-head__eyebrow">Orders</p><h1>Kits &amp; Consumables</h1><p className="admin-page-head__description">Skin prick kits, lancets, applicators and trays ordered for doctors and MRs.</p></div>
+        <div><h1>Kits &amp; Consumables</h1><p className="admin-page-head__description">Skin prick kits, lancets, applicators and trays ordered for doctors and MRs.</p></div>
         <div className="kits-actions-top">
           {actions}
           <DraftOrdersLink from={BASE} testId="link-kits-drafts" />

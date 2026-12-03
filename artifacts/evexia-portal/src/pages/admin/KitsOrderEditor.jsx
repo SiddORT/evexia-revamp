@@ -166,8 +166,8 @@ export default function KitsOrderEditor({ order: initialOrder }) {
       }
     }} />;
 
-  return <AdminLayout title="KITS & CONSUMABLES"><div className="kits order-entry kits-entry kito">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Orders / Kits &amp; Consumables</p><h1>Edit order {order.number}</h1>
+  return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ label: order.number }}><div className="kits order-entry kits-entry kito">
+    <div className="admin-page-head"><div><h1>Edit order {order.number}</h1>
       {mrPortal && <p className="admin-page-head__description">Saved date: {date(order.date)}. Historical people, shipping and billing stay as saved unless you change them.</p>}</div>
       <Link href={`${BASE}/${order.id}`} className="admin-button admin-button--secondary"><ArrowLeft size={15} aria-hidden="true" />Back</Link></div>
     {!protectedOk && <p role="alert" className="kits-error">This order cannot be edited by your account. Your draft is preserved.</p>}

@@ -152,7 +152,7 @@ export default function DoctorMRMapping() {
 
   return <AdminLayout title="Doctor MR Mapping">
     <div className="doctor-mapping">
-      <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Care network</p><h1>Doctor MR Mapping</h1>
+      <div className="admin-page-head"><div><h1>Doctor MR Mapping</h1>
         <p className="admin-page-head__description">Each Doctor has one current MR. Transfers move linked Patients and are recorded with a reason; saved orders and financial records stay unchanged.</p></div>
         <div className="doctor-mapping__head-actions">
           <button type="button" className="admin-button admin-button--secondary" disabled={data.loading || pending} onClick={reload} data-testid="button-refresh-mappings"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>

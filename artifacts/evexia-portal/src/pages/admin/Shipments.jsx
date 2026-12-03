@@ -126,7 +126,7 @@ function ShipmentsPage() {
 
   return <AdminLayout title="SHIPMENTS"><div className="kits kits-listing shipments">
     <div className="admin-page-head">
-      <div><p className="admin-page-head__eyebrow">Fulfillment</p><h1>Shipments</h1><p className="admin-page-head__description">Dispatch saved Kits, Immunotherapy, Lupin and SPT orders, then track delivery and returns.</p></div>
+      <div><h1>Shipments</h1><p className="admin-page-head__description">Dispatch saved Kits, Immunotherapy, Lupin and SPT orders, then track delivery and returns.</p></div>
       <div className="kits-actions-top">
         {can.export && <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild><button type="button" className="admin-button admin-button--secondary" disabled={Boolean(exporting)} data-testid="button-export-shipments"><FileDown size={16} aria-hidden="true" />{exporting ? 'Preparing…' : 'Export'}<ChevronDown size={14} aria-hidden="true" /></button></DropdownMenu.Trigger>

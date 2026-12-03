@@ -252,8 +252,8 @@ export default function HeadquarterFormPage({ id }) {
     if (alive.current) navigate(`${LIST}?saved=${id ? 'updated' : 'added'}`);
   }
   const title = id ? 'Edit headquarter' : 'Add headquarter';
-  return <AdminLayout title={title}>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Directory / Headquarter Master</p><h1>{title}</h1><p className="admin-page-head__description">Manage a shared headquarter’s name, code and availability.</p></div><button className="admin-button admin-button--secondary" onClick={() => navigate(LIST)}><ArrowLeft size={16} /> Back to headquarters</button></div>
+  return <AdminLayout title={title} breadcrumb={{ label: record && !error && record.id === id ? record.name : undefined, loading }}>
+    <div className="admin-page-head"><div><h1>{title}</h1><p className="admin-page-head__description">Manage a shared headquarter’s name, code and availability.</p></div><button className="admin-button admin-button--secondary" onClick={() => navigate(LIST)}><ArrowLeft size={16} /> Back to headquarters</button></div>
     {loading ? <p role="status">Loading headquarter…</p> : error || (id && !record) ? <section className="admin-panel" role="alert"><h2>Headquarter could not be loaded</h2><p>{error || 'This headquarter may have been deleted.'}</p><button className="admin-button" onClick={() => setRevision((value) => value + 1)}>Retry</button></section> : <section className="admin-panel admin-hq-form-panel" aria-label={title}><HeadquarterForm key={id || 'new'} record={record} onSave={save} onCancel={() => navigate(LIST)} onRefresh={refresh} /></section>}
   </AdminLayout>;
 }

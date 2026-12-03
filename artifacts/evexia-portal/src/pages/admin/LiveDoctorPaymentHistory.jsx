@@ -18,8 +18,8 @@ export default function LiveDoctorPaymentHistory({ id }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [id, revision]);
-  return <AdminLayout title="Doctor payment history">
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Doctor Master / Payments</p><h1>Payment history</h1></div>
+  return <AdminLayout title="Doctor payment history" breadcrumb={{ label: !error ? doctor?.name : undefined, loading }}>
+    <div className="admin-page-head"><div><h1>Payment history</h1></div>
       <Link href="/admin/masters/doctors" className="admin-button admin-button--secondary" data-testid="link-back-doctor-master">Back to Doctor Master</Link></div>
     <section className="admin-panel" style={{ padding: 24 }}>
       {loading ? <p role="status">Loading doctor…</p> : error ? <><p role="alert">{error}</p><button className="admin-button" type="button" onClick={() => setRevision((n) => n + 1)}>Retry</button></> : <>

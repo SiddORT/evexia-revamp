@@ -37,10 +37,9 @@ export default function DoctorFormPage({ id }) {
     return result;
   }
 
-  return <AdminLayout title={title}>
+  return <AdminLayout title={title} breadcrumb={{ label: doctor?.name, loading: loading && !hasLoaded }}>
     <div className="admin-page-head">
       <div>
-        <p className="admin-page-head__eyebrow">Masters / Team / Doctor Master</p>
         <h1>{title}</h1>
       </div>
       <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST_PATH)} data-testid="button-back-doctors"><ArrowLeft size={16} aria-hidden="true" /> Back to Doctor Master</button>

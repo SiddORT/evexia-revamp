@@ -11,6 +11,7 @@ import { Login } from './Entry.jsx';
 import Patients from './Patients.jsx';
 import PatientFormPage from './PatientFormPage.jsx';
 import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
+import PortalBreadcrumbs from '../components/navigation/PortalBreadcrumbs.jsx';
 import '../admin.css';
 import '../mr/mrWorkspace.css';
 import './doctor.css';
@@ -132,6 +133,7 @@ export default function DoctorPortal() {
       <Profile user={user} onLogout={logout} busy={busy} error={logoutError} />
     </div></header>
     <main className="mrw-main" ref={mainRef} data-testid="page-doctor">
+      {clean !== '/doctor/patients/new' && <PortalBreadcrumbs user={user} />}
       {clean === '/doctor/patients/new'
         ? <PatientFormPage key={listKey} onCreated={() => { setSavedFor(listKey); setPatientsRevision((n) => n + 1); }} />
         : clean === '/doctor/allergy-tests'

@@ -51,9 +51,9 @@ export default function StockStatusDetailPage({ id }) {
     && row.physicalUnallocatedQuantity != null && Array.isArray(row.physicalLots);
   const canLedger = can.read && can.protected && detailsAvailable && row.itemKind === 'allergen';
   const retry = <button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt((value) => value + 1)}>Retry</button>;
-  return <AdminLayout title="Stock details"><div className="stock-page stock-detail-page">
+  return <AdminLayout title="Stock details" breadcrumb={{ label: row?.name, loading: state.loading && can.read && valid }}><div className="stock-page stock-detail-page">
     <div className="admin-page-head">
-      <div><p className="admin-page-head__eyebrow">Inventory / Stock Status / Details</p>
+      <div>
         <h1 ref={heading} tabIndex={-1}>{row?.name || 'Stock details'}</h1>
         {row && <p className="admin-page-head__description">{[row.itemKind === 'combo' ? 'Assembled combo' : 'Individual allergen', row.concentration, row.category].filter(Boolean).join(' · ')}</p>}
       </div>

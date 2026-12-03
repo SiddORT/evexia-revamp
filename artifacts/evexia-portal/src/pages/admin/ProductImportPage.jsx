@@ -94,7 +94,7 @@ export default function ProductImportPage() {
   }
   return <AdminLayout title="Import Product Master"><div className="excel-import">
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/products')}><ArrowLeft size={16} aria-hidden="true" /> Back to Product Master</button>
-    <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Data import</p><h1>Import Product data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid complete recipes and skips entire invalid products. Existing records are never overwritten.</p></div></div>
+    <div className="admin-page-head"><div><h1>Import Product data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid complete recipes and skips entire invalid products. Existing records are never overwritten.</p></div></div>
     <MasterImportTabs kind="product" />
     <ProductPendingBanner onResolved={resolved} />
     <div className="excel-import__steps">

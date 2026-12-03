@@ -99,7 +99,7 @@ function VendorWorkspace() {
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Vendor Master">
     <div className="admin-page-head">
-      <div><p className="admin-page-head__eyebrow">Masters / Contacts</p><h1>Vendor Master</h1></div>
+      <div><h1>Vendor Master</h1></div>
       <div className="admin-vendor-actions">
         <button type="button" disabled={!can.import} className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/vendor')} data-testid="button-import-vendors"><Upload size={16} aria-hidden="true" /> Import data</button>
         <DropdownMenu.Root open={exportMenuOpen} onOpenChange={(open) => { if (!open || !exportBusy.current) setExportMenuOpen(open); }}>
