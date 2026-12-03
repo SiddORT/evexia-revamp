@@ -60,7 +60,7 @@ export default function LanguageForm({ language, onSave, onClose, canSave = true
   }
 
   return (
-    <Dialog title={language ? 'Edit language' : 'Add language'} onClose={pending ? () => {} : onClose}
+    <Dialog eyebrow="Language Master" title={language ? 'Edit language' : 'Add language'} onClose={pending ? () => {} : onClose}
       titleInfo={language ? 'Changes are saved to shared server records. Server identity and time determine audit details.' : undefined}>
       <form id="language-form" className="admin-dialog__form" onSubmit={handleSubmit} noValidate>
         {!canSave && <p role="alert">Your permission for this action was removed. This draft is kept for reference, but cannot be saved.</p>}

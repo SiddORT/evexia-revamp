@@ -168,7 +168,7 @@ function HsnForm({ record, canSave, onClose, onSaved }) {
   const field = (name, label, props) => <div className="mr-form__field"><label className="mr-form__label" htmlFor={`hsn-${name}`}>{label} <span className="mr-form__required">*</span></label>
     <input id={`hsn-${name}`} className="mr-form__control" value={values[name]} onChange={(e) => update(name, e.target.value)} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `hsn-${name}-error` : undefined} data-testid={`input-hsn-${name}`} {...props} />
     {errors[name] && <p className="mr-form__error" id={`hsn-${name}-error`} role="alert">{errors[name]}</p>}</div>;
-  return <Dialog title={record ? `Edit HSN ${record.code}` : 'Add HSN mapping'} dismissDisabled={pending} onClose={onClose}>
+  return <Dialog eyebrow="HSN Master" title={record ? `Edit HSN ${record.code}` : 'Add HSN mapping'} dismissDisabled={pending} onClose={onClose}>
     <form className="admin-dialog__form" onSubmit={submit} noValidate>
       {!canSave && <p role="alert">Your permission for this action was removed. This draft cannot be saved.</p>}
       {serverError && <div className="mr-form__notice mr-form__notice--error" role="alert" data-testid="status-hsn-form-error"><p>{serverError}</p></div>}
