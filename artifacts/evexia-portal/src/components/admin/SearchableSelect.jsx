@@ -3,7 +3,7 @@ import { Check, ChevronDown, X } from 'lucide-react';
 import './searchableSelect.css';
 import useSelectViewportMenu from './useSelectViewportMenu.js';
 
-export default function SearchableSelect({ id, label, value, options, onChange, placeholder, invalid, describedBy, searchOptions, onSearch, preserveSearch = false, disabled = false, viewportMenu = false, multiple = false, values = [] }) {
+export default function SearchableSelect({ id, label, value, options, onChange, placeholder, invalid, describedBy, searchOptions, onSearch, preserveSearch = false, disabled = false, viewportMenu = false, multiple = false, values = [], emptyMessage = 'No matches found', loading = false }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(-1);
@@ -94,6 +94,7 @@ export default function SearchableSelect({ id, label, value, options, onChange, 
         aria-controls={`${id}-options`}
         aria-activedescendant={open && active >= 0 && matches[active] ? `${id}-option-${active}` : undefined}
         aria-invalid={Boolean(invalid)}
+        aria-busy={loading || undefined}
         aria-describedby={describedBy}
         autoComplete="off"
         disabled={disabled}
@@ -117,7 +118,7 @@ export default function SearchableSelect({ id, label, value, options, onChange, 
         className={`searchable-select__option${index === active ? ' searchable-select__option--active' : ''}`}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => choose(option)}
-      >{option.label}{(multiple ? values.includes(option.value) : option.value === value) && <Check size={15} aria-hidden="true" />}</div>) : <div className="searchable-select__empty" role="status">No matches found</div>}
+      >{option.label}{(multiple ? values.includes(option.value) : option.value === value) && <Check size={15} aria-hidden="true" />}</div>) : <div className="searchable-select__empty" role="status">{emptyMessage}</div>}
     </div>}
   </div>;
 }

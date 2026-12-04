@@ -1411,6 +1411,10 @@ export async function openingStockRequest(path = '', { body, params = {}, signal
   if (!response.ok) {
     if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession(false, 'admin');
     if (response.status === 401) { await verifySession(true, 'admin'); const e = new SessionError('Session checked. Your draft is preserved; retry explicitly.', 401); e.ambiguous = mutation; throw e; }
+    if (!writing && path === '/references/items') {
+      const failure = inventoryReadFailure('/opening-stock/references/items', { response, data });
+      throw Object.assign(new SessionError(failure.message, failure.status), failure);
+    }
     const editing = /^\/[0-9a-f-]{36}\/edit(?:\/preview)?$/i.test(path);
     const missingEditRoute = editing && response.status === 404 && data?.error?.code === 'not_found';
     const e = new SessionError(missingEditRoute ? 'Opening stock editing is unavailable on the running server. Keep this page open and retry after the opening-only update is activated.'

@@ -19,6 +19,7 @@ import '../../openingStock.css';
 const BASE = '/admin/masters/opening-stock';
 const UNALLOCATED = { value: 'unallocated', label: 'Unallocated (no physical location)' };
 const MAX_ROWS = 50;
+const EXPIRY_HELP = 'Expiry is optional; blank means unknown. Allergen stock with unknown expiry, expiry today or a past expiry cannot be moved or used. Expiry is evaluated in Asia/Kolkata. Corrections are blocked after downstream activity, even when the original balance was restored.';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const blankRow = () => ({ rowId: newId(), item: null, quantity: '', unitRate: '', expiryDate: '', location: UNALLOCATED });
 const validDay = (v) => {
@@ -177,18 +178,19 @@ export default function OpeningStockFormPage({ params }) {
         <div className="ms-fields"><div className="ms-field opening-stock-form__date"><label htmlFor="os-date">Recorded date <span className="mr-form__required">*</span></label>
           <input id="os-date" type="date" className="mr-form__control" value={draft.recordedDate} onChange={(e) => { reset(); setDraft((d) => ({ ...d, recordedDate: e.target.value })); setErrors((x) => ({ ...x, date: undefined })); }} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? 'os-date-error' : undefined} data-testid="input-opening-date" />{err('date')}</div></div>
         {err('rows')}
-        <p className="mr-form__hint" id="os-expiry-help">Expiry is optional; blank means unknown. Allergen stock with unknown expiry, expiry today or a past expiry cannot be moved or used. Expiry is evaluated in Asia/Kolkata. Corrections are blocked after downstream activity, even when the original balance was restored.</p>
         {draft.rows.map((r, i) => <div key={r.rowId} className="opening-stock-form__row" data-testid={`row-opening-${i}`}>
           <div className={`opening-stock-form__controls${draft.rows.length > 1 ? ' opening-stock-form__controls--removable' : ''}`}>
           <div className="ms-field"><label htmlFor={`os-item-${i}`}>Allergen or product <span className="mr-form__required">*</span></label>
-            <ReferenceSelect id={`os-item-${i}`} label="Item" kind="items" fetchPage={listItemReferences} value={r.item ? r.item.value : ''} selected={r.item} placeholder="Select item" invalid={Boolean(errors[i])} showResultHint={false} conciseItemLabels
+            <ReferenceSelect id={`os-item-${i}`} label="Item" kind="items" fetchPage={listItemReferences} value={r.item ? r.item.value : ''} selected={r.item} placeholder="Select item" invalid={Boolean(errors[i])} showResultHint={false} conciseItemLabels explicitLoadState
               onChange={(_v, o) => patchRow(i, { item: o ? { value: o.value, label: o.label, itemKind: o.itemKind, itemId: o.itemId, unit: o.unit } : null })} /></div>
           <div className="ms-field"><label htmlFor={`os-qty-${i}`}>Quantity ({r.item?.itemKind === 'combo' ? 'units' : 'ml'}) <span className="mr-form__required">*</span></label><input id={`os-qty-${i}`} className="mr-form__control" inputMode="decimal" autoComplete="off" value={r.quantity} onChange={(e) => patchRow(i, { quantity: e.target.value })} aria-invalid={Boolean(errors[i])} aria-describedby={errors[i] ? `os-${i}-error` : undefined} data-testid={`input-opening-qty-${i}`} /></div>
            <div className="ms-field"><InfoDisclosure id={`os-rate-${r.rowId}-help`} title="Unit rate" text="Entered cost per unit, not MRP or selling price. This can also be a weighted-average cost per unit." testId={`button-opening-rate-info-${i}`}><label htmlFor={`os-rate-${i}`}>Unit rate</label></InfoDisclosure><input id={`os-rate-${i}`} className="mr-form__control" inputMode="decimal" autoComplete="off" value={r.unitRate} onChange={(e) => patchRow(i, { unitRate: e.target.value })} aria-invalid={Boolean(errors[i])} aria-describedby={errors[i] ? `os-${i}-error` : undefined} data-testid={`input-opening-rate-${i}`} /></div>
           <div className="ms-field"><label htmlFor={`os-loc-${i}`}>Storage location</label>
-            <ReferenceSelect id={`os-loc-${i}`} label="Storage location" kind="locations" fetchPage={openingLocationReferences} refreshKey={locationRevision} pinned={[UNALLOCATED]} value={r.location.value} selected={r.location} placeholder="Unallocated" showResultHint={false}
+            <ReferenceSelect id={`os-loc-${i}`} label="Storage location" kind="locations" fetchPage={openingLocationReferences} refreshKey={locationRevision} pinned={[UNALLOCATED]} value={r.location.value} selected={r.location} placeholder="Unallocated" showResultHint={false} explicitLoadState
               onChange={(_v, o) => patchRow(i, { location: o ? { value: o.value, label: o.label } : UNALLOCATED })} /></div>
-          <div className="ms-field"><label htmlFor={`os-expiry-${i}`}>Expiry date</label><input id={`os-expiry-${i}`} type="date" className="mr-form__control" value={r.expiryDate} onChange={(e) => patchRow(i, { expiryDate: e.target.value })} aria-invalid={Boolean(errors[i])} aria-describedby={`os-expiry-help${errors[i] ? ` os-${i}-error` : ''}`} data-testid={`input-opening-expiry-${i}`} /></div>
+          <div className="ms-field"><InfoDisclosure id={`os-expiry-${r.rowId}-help`} title="Expiry date" text={EXPIRY_HELP} testId={`button-opening-expiry-info-${i}`}><label htmlFor={`os-expiry-${i}`}>Expiry date</label></InfoDisclosure>
+            <input id={`os-expiry-${i}`} type="date" className="mr-form__control" value={r.expiryDate} onChange={(e) => patchRow(i, { expiryDate: e.target.value })} aria-invalid={Boolean(errors[i])} aria-describedby={`os-expiry-${r.rowId}-description${errors[i] ? ` os-${i}-error` : ''}`} data-testid={`input-opening-expiry-${i}`} />
+            <span id={`os-expiry-${r.rowId}-description`} hidden>{EXPIRY_HELP}</span></div>
           {draft.rows.length > 1 && <button type="button" className="admin-button admin-button--secondary opening-stock-form__remove" aria-label={`Remove opening stock row ${i + 1}`} onClick={() => { reset(); setDraft((d) => ({ ...d, rows: d.rows.filter((_x, j) => j !== i) })); }} data-testid={`button-remove-opening-${i}`}><Trash2 size={16} aria-hidden="true" /></button>}
           </div>
           {err(i)}
