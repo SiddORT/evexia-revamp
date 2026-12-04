@@ -96,8 +96,6 @@ export default function PatientMaster() {
         {can.add && <button className="admin-button" type="button" disabled={Boolean(error)} onClick={() => navigate(`${base}/new`)} data-testid="button-add-patient"><Plus size={16} /> Add Patient</button>}
       </div>
     </div>
-    {(can.export || can.import) && <p className="admin-feedback patient-master__mapping-note" role="note" data-testid="text-patient-export-import-note">
-      Unmapped Patients export with blank Doctor fields. Import creates new Patients only and needs a current Doctor for each row. It never restores, remaps or unmaps existing Patients; use Doctor Patient Mapping for that.</p>}
     {(feedback || saved) && <div className="admin-feedback" role="status">{feedback || (saved === 'imported' ? 'Patients imported successfully.' : `Patient ${saved === 'added' ? 'added' : 'updated'} successfully.`)}</div>}
     {actionError && !confirming && <div className="admin-feedback admin-feedback--error" role="alert">{actionError}</div>}
     <section className="admin-panel" aria-label="Patient list">

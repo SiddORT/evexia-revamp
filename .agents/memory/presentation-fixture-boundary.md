@@ -27,3 +27,15 @@ still passed. The viewport alone did not establish desktop coverage.
 **How to apply:** Inspect at least one wide screenshot and measure the changed
 surface's bounds. When doubling text, capture all original computed sizes before
 applying changes so inherited scaling cannot compound down the element tree.
+
+Offline fixtures must retain theme/root CSS declarations while excluding remote
+font imports. Treat an import as a complete CSS statement: Google Fonts URLs can
+contain semicolons, so deleting only through the first semicolon can corrupt the
+following rules. Enlarge dynamically mounted menus and tooltips too.
+
+**Why:** A synthetic layout can appear to fit while using the wrong fallback font
+or leaving newly opened overlays at normal text size.
+
+**How to apply:** Inspect representative computed typography, preserve the real
+CSS tokens, state when external fonts were unavailable, and include open-overlay
+text in any enlarged-text presentation claim.

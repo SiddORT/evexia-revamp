@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import PhoneInput from './PhoneInput.jsx';
+import InfoDisclosure from './InfoDisclosure.jsx';
 import PatientLanguageSelect from './PatientLanguageSelect.jsx';
 import PatientDoctorSelect from './PatientDoctorSelect.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
@@ -166,7 +167,7 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
       required: !OPTIONAL.has(key),
     };
     return (
-      <div className={`mr-form__field${span ? ' mr-form__field--wide' : ''}`} key={key}>
+      <div className={`mr-form__field${span ? ' mr-form__field--wide' : ''}${key === 'phone' ? ' patient-form__phone-field' : ''}`} key={key}>
         {['country', 'state', 'city'].includes(key) ? <GeographyLabel field={key} id={id} label={label}
           required={!OPTIONAL.has(key)} className="mr-form__label" /> : <label className="mr-form__label" htmlFor={id}>
           {label} {!OPTIONAL.has(key) && <span className="mr-form__required" aria-hidden="true">*</span>}
@@ -278,17 +279,18 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
         <section className="mr-form__section" id="patient-panel-identity" role="tabpanel" aria-labelledby="patient-tab-identity" tabIndex={0} hidden={activeTab !== 'identity'}>
           {patient && <p className="mr-form__hint">Patient ID: {patient.code}</p>}
           <div className="mr-form__section-head"><h3 className="mr-form__section-title">Identity & contact</h3><p className="mr-form__section-note">Fields marked * are required</p></div>
-          <div className="mr-form__grid">
+          <div className="mr-form__grid patient-form__identity-grid">
             {renderField('name', 'Patient name', { placeholder: 'Patient name', autoComplete: 'name' })}
             {renderField('gender', 'Gender', { selectOptions: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }, { value: 'other', label: 'Other' }, { value: 'prefer not to say', label: 'Prefer not to say' }] })}
             {renderField('phone', 'Phone No.', { placeholder: '10-digit number', autoComplete: 'tel', inputMode: 'tel' })}
             {renderField('email', 'Email ID', { type: 'email', placeholder: 'name@example.com', autoComplete: 'email' })}
             {renderField('dateOfBirth', 'Date of birth', { type: 'date', autoComplete: 'bday' })}
             <div className="mr-form__field">
-              <label className="mr-form__label" htmlFor="patient-age">Age</label>
+              <InfoDisclosure id="patient-age-help" title="Age" text="Calculated automatically; not saved separately." testId="button-patient-age-info">
+                <label className="mr-form__label" htmlFor="patient-age">Age</label>
+              </InfoDisclosure>
               <input id="patient-age" className="mr-form__control patient-form__age" type="text" value={ageFromDate(values.dateOfBirth)}
-                placeholder="Calculated from date of birth" readOnly aria-describedby="patient-age-hint" data-testid="input-patient-age" />
-              <p id="patient-age-hint" className="mr-form__hint">Calculated automatically; not saved separately.</p>
+                placeholder="Calculated from date of birth" readOnly data-testid="input-patient-age" />
             </div>
           </div>
         </section>

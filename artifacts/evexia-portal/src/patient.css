@@ -37,10 +37,17 @@
 .patient-doctor__paging { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px; }
 .patient-doctor__paging .admin-button { flex: 1 1 8em; min-width: 0; }
 .patient-doctor .searchable-select__control:has(input:disabled) { background: var(--admin-canvas); opacity: .7; }
-/* Keep Patient controls usable when text grows independently of the viewport.
-   Native selects retain their full accessible option labels and can wrap the
-   surrounding layout without reserving a fixed-width country-code column. */
-.patient-form { min-width: 0; overflow-wrap: anywhere; }
+/* Size the identity grid against the actual form, including Doctor portal use.
+   The phone field gets two columns before other fields need to become narrow. */
+.patient-form { min-width: 0; overflow-wrap: anywhere; container-type: inline-size; }
+.patient-form .patient-form__identity-grid { grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 34em) {
+  .patient-form .patient-form__identity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .patient-form__identity-grid > .patient-form__phone-field { grid-column: span 2; }
+}
+@container (min-width: 56em) {
+  .patient-form .patient-form__identity-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .patient-form .mr-form__tabs { flex-wrap: wrap; }
 .patient-form .mr-form__control { height: auto; min-height: 42px; padding-block: 9px; line-height: 1.5; }
 .patient-form select.mr-form__control {
@@ -57,9 +64,11 @@
   background-size: 5px 5px;
   background-repeat: no-repeat;
 }
-.patient-form .admin-phone-input { flex-wrap: wrap; }
-.patient-form .admin-phone-input > .admin-phone-input__country { flex: 1 1 9em; width: auto; }
-.patient-form .admin-phone-input > input { flex: 2 1 10em; }
+.patient-form .admin-phone-input { flex-wrap: nowrap; }
+.patient-form .admin-phone-input > .admin-phone-input__country { flex: 0 0 42%; width: 42%; }
+.patient-form .admin-phone-input > input { flex: 1 1 0; }
+.patient-form .admin-phone-input .searchable-control__control input { padding-inline-start: 6px; }
+.patient-form .admin-phone-input .searchable-control__control button { width: 24px; padding: 0; }
 .patient-form :is(.mr-form__actions, .mr-form__footer, .mr-form__section-head) { flex-wrap: wrap; }
 .patient-form .mr-form__actions { display: flex; }
 .patient-form :is(.admin-button, .mr-form__tab) { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }
