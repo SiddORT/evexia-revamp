@@ -41,7 +41,7 @@ const addr = (a) => a ? [a.line1, a.line2, a.landmark, a.city, a.state, a.pincod
 const nameOf = (list, id) => list.find((x) => x.id === id)?.name || '';
 const patientLabel = (p, mrPortal) => mrPortal
   ? [p.name || 'Patient name unavailable', p.phone].filter(Boolean).join(' - ')
-  : `${p.name} - ${p.id} - ${p.phone}`;
+  : [p.name, p.code].filter(Boolean).join(' - ');
 const ERROR_LABEL = { form: 'Order', patientId: 'Patient', doctorId: 'Doctor', mrId: 'MR', dosage: 'Dosage', histamine: 'Histamine (mm)', saline: 'Saline (mm)', shipping: 'Shipping', groups: 'Allergen Details', attachments: 'Prescription files', status: 'Status', remarks: 'Remarks', registration: 'Patient registration', poNumber: 'PO number' };
 
 function Err({ id, text }) { return text ? <p className="imm-error" id={id} role="alert">{text}</p> : null; }
