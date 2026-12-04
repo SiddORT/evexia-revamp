@@ -1,3 +1,27 @@
+# Missing batch configuration — explicit recovery prepared, runtime unresolved
+
+Bounded read-only development inspection on 2026-12-04 found revision
+`0124_it_order_documents`, all three batch tables, the valid `(1,1,NULL)` initial
+settings record and empty counters/allocations. This task fork's local API reports
+the same schema; it does not establish the affected signed-in browser's target.
+No database repair was necessary or performed on the inspected copy.
+
+The standalone `app.pr_batch_recovery` command requires independent original
+development target and latest-state evidence approval, preserves valid existing
+settings as a no-op, and inserts a missing singleton only under transactional
+writer exclusion. Empty counters alone never prove that Manual was the previous
+policy. No migration, startup recovery, client fallback, permission or session
+change was added. See `docs/pr-batch-number-settings.md` for exact eligibility,
+evidence contract and the still-required affected-target mapping/recovery evidence.
+
+No checks, tests, builds, typechecks, completion-validation wrappers, workflow
+starts/restarts or startup/post-merge runners were invoked by the agent.
+However, 21 pre-existing release wrappers and their three present descendants
+were found running at entry and stopped immediately. Their earlier execution
+is not claimed absent or verified. Existing API/session state was left alone.
+Source/diff inspection and bounded read-only database/local-version observations
+only; authenticated load/save and runtime recovery remain unverified.
+
 - Master import selection is create-only and explicit: valid new entries may be imported while invalid entries are skipped, including a single valid entry; zero eligible entries cannot be confirmed. Product recipes and HQ/area groups remain indivisible, and an invalid same-file MR manager makes its dependants ineligible. Signed confirmation binds the fresh eligible content, not just uploaded bytes; changed eligibility requires re-review. Completion retains skipped-row reasons. Opening Stock preserves separate untouched, invalid and already-imported outcomes plus inventory command/token authority. This delivery is source/diff-inspection-only and runtime behavior is unverified; no checks, previews, workflow changes, migrations, activation or post-merge automation were run. See `docs/master-import-valid-entries.md`.
 # Doctor scheduling failure diagnosis — activation blocked
 

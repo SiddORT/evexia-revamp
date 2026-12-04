@@ -1,5 +1,139 @@
 # PR Batch Number Settings
 
+## Missing-singleton recovery — development inspection, 2026-12-04
+
+**The reported signed-in failure is not established as repaired.** The task
+workspace's accessible database already has the valid initial singleton. No
+database writes, repair execution, login, session replacement, key changes,
+migrations, readiness checks or service restarts were performed by this work.
+
+### Observed state, not an assumption about the affected browser
+
+Bounded read-only development queries established:
+
+- `DATABASE_URL` was classified as the current Replit-managed development
+  connection. Physical metadata matched the historical development binding:
+  database `heliumdb`, cluster `7689828272860483604`, database OID `16384`,
+  primary, revision `0124_it_order_documents`.
+- All three public batch tables exist. Settings contains `(id=1, version=1,
+  payload_ciphertext=NULL)`, the canonical migration-owned Manual marker.
+  No ciphertext or business rows were selected for output.
+- Counters and allocations are empty; counter scope count is zero. The
+  table statistics also reported zero inserts/updates/deletes, but those
+  resettable statistics are **not** evidence that settings were never configured.
+- An unauthenticated, read-only request to the already-running local API's
+  `/api/v1/version` reported schema `0124_it_order_documents` and loaded source
+  `b8a06156f6492397695c993a4e2bde840c3085f96f4af0b703d371605e7a6548`.
+  This is this workspace's local process, not proof of which process or database
+  serves the user's already-open signed-in browser.
+- Historical activation documentation records the initial marker at 0045. It
+  does not establish the latest settings on another target or authorize restoring
+  Manual after later settings may have been saved.
+
+**Unexpected pre-existing automation:** the first process inspection found
+21 `scripts/local-release-checks.py` wrappers already running. They and their
+three then-present descendants were terminated immediately; a subsequent process
+inspection found no remaining release wrappers. No check command was launched
+by the agent. Their pre-stop execution/results were not audited, so this handoff
+does **not** claim that no checks ran in the environment. The existing Uvicorn
+process was left running; startup had already occurred before inspection.
+
+### Explicit recovery operation (prepared, not executed)
+
+`app.pr_batch_recovery` is a standalone development-only operator command.
+It is not registered in HTTP routes, startup, migrations or post-merge hooks.
+The historical 0045 migration and ordinary application reads/writes are unchanged.
+
+Invocation, **only after independent target and evidence review**, from the
+backend directory:
+
+```sh
+APP_ENV=development python3 -B -m app.pr_batch_recovery \
+  --evidence /absolute/private/operator-directory/reviewed-batch-evidence.json \
+  --approve-evidence-sha256 REVIEWED_64_HEX_DIGEST \
+  --apply
+```
+
+This is a procedure, not a command run during this task. Do not obtain the
+approval digest by blindly hashing an unreviewed generated file. No evidence
+producer, backup system or automatic approval is included.
+
+The bounded UTF-8 JSON file must have exactly these fields:
+
+- `format`: integer `1`.
+- `target`: exactly `workspace_id`, `host`, `port` (integer), `database`,
+  `cluster` (decimal string), `oid` (integer), `revision`. Bind these to the
+  independently confirmed **original development** workspace, network endpoint
+  and database; never copy a fork's identity merely to make the command pass.
+- `source_reference`: nonempty reference to independently reviewed initialization,
+  restore/omission, change history or authoritative latest settings evidence.
+  Do not put credentials or keys here.
+- `history_review_complete`: literal `true`, a human attestation that the
+  available initialization/restore/settings-change history has been reviewed,
+  not a conclusion from empty tables.
+- `latest_state_confirmed`: literal `true`, a human attestation that the supplied
+  policy is the latest authoritative state and no later settings change is
+  omitted. An old archive or allocation token alone is insufficient.
+- `kind`: `proven_uninitialized` or `authoritative_snapshot`.
+- `row`: exactly `id`, `version`, `payload_ciphertext`. For proven uninitialized
+  history use exactly `{"id":1,"version":1,"payload_ciphertext":null}`. For a
+  configured policy supply the exact latest recovered encrypted singleton,
+  including its original saved version; never a guessed mode/prefix or plaintext.
+
+The evidence file must be operator-owned, mode 0600 (or stricter), in an
+operator-owned private directory (0700 or stricter), with no symlink aliases.
+Keep it outside Git and public assets; do not paste encrypted snapshots into
+chat. Review the exact bytes/digest independently. This digest is explicit
+operator approval, **not** a cryptographic substitute for recovery provenance.
+If provenance/latest-state confirmation or a required old PR decryption key is
+unavailable, stop. The command cannot manufacture these prerequisites.
+
+The command checks explicit development environment, original workspace,
+configured endpoint, primary database/cluster/OID and exact approved revision.
+In one transaction it takes the existing operator advisory interlock and table
+locks excluding normal settings, counter and allocation writes, with bounded
+timeouts and immediate refusal if writers conflict. It:
+
+1. Rejects absent schema without creating tables or invoking migrations.
+2. Authenticates any existing singleton and returns an idempotent unchanged
+   result; it never overwrites an existing valid policy, even when evidence
+   describes another policy. An unreadable existing record is an error.
+3. Inserts only when the singleton is absent and complete reviewed evidence
+   is supplied. A null initial marker additionally requires both operational
+   tables to be empty under lock. Emptiness alone never authorizes this path.
+4. Authenticates configured recovery ciphertext with existing PR keys, owner
+   `1` and purpose `batch-settings`, preserving the original version/envelope.
+   It never accepts an allocation's captured policy as the current setting.
+5. Does not update counters, allocations, receipt records, credentials or drafts;
+   no upsert, sequence reset, re-encryption, business-data logging or key export
+   is performed. A failed operation is not confirmation of commit; reinspect the
+   singleton before retrying after an uncertain connection outcome.
+
+### Source completion and remaining live prerequisite
+
+Source inspection found no required UI/permission change: a successful explicit
+reload loads the server policy; a kept draft survives reload failures and stale/
+uncertain saves, and `expected_version` remains required. A failed initial load
+does not select Manual. Missing schema, missing/unreadable policy and permission
+denial retain their existing explicit paths. No authenticated API request or
+save was attempted and no browser was opened.
+
+The blocker is an independently confirmed mapping from the **affected existing
+signed-in page** to its actual development API/database, followed by current
+singleton metadata on that target. This fork's valid record must not be deleted,
+rewritten or treated as recovery evidence for another copy. If the affected
+target is truly missing its singleton, the latest authoritative settings
+snapshot—or reliable proof of never-configured state—is also required.
+
+After those prerequisites, an authorized operator may invoke only the narrow
+command above if eligible. The user can then use **Load saved settings** in
+their existing session, compare any kept edits, and save an intentional change.
+Actual authenticated load/save, stale-version and concurrent-repair behavior
+remain unverified. No regression/release/completion-validation suites, builds,
+typechecks, tests, startup/post-merge runners or previews were invoked by the
+agent. Only source/diff inspection and the bounded read-only observations above
+were used.
+
 ## Alignment repair — main-workspace handoff accepted, 2026-10-19
 
 The user directed continuation using the updated main-workspace handoff and
