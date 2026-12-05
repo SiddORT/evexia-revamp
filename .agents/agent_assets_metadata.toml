@@ -182,3 +182,17 @@ mtime_ms = 1796115073335
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0/26f45a6f-9037-4ec1-a36a-102fa704aa12/204315cd-8ddf-4d04-bb8b-0a019b8545c4"
 storage_version_token = "1796116141368566"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "rzEOy-q9pwT-E7QIHGjgD"
+uri = "file://outputs/evexia-zone-corrected.csv"
+type = "table"
+title = "Corrected Zone Import CSV"
+description = "UTF-8-compatible comma-separated CSV with the exact Zone Name,Status header and nine original records. Upload & review before explicitly confirming eligible new entries."
+logical_id = "1da6440c-7198-419b-ade2-b8173b495aa1"
+content_hash = "sha256:a0914d984dd376b7bca78eb9dda44a07a82228d61140c587279ebf50cb8b0df5"
+size = 188
+mtime_ms = 1796468037979
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0/1da6440c-7198-419b-ade2-b8173b495aa1/caadcf31-a3e4-4d07-92ac-7c6068b7a974"
+storage_version_token = "1796468059799547"
+content_type = "text/csv"
