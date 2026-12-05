@@ -6,11 +6,18 @@
 point described in the [guarded procedure](doctor-scheduling-activation-procedure.md).
 Supporting modules live in `scripts/doctor_scheduling_activation/`.
 
-**Implemented, not executed or runtime-verified.** The user approved tool
-implementation only. No invocation, import-based probe, test, compilation,
-build, typecheck, migration preflight or completion-validation command was
-performed for this tool. Source inspection is not proof that its runtime
-execution will succeed.
+**Activation remains incomplete.** The initial delivery was source only.
+A separately approved original-workspace attempt on 5 December stopped with
+an unexpected failure before reaching commit. Read-only reconciliation found
+the exact 0124 revision and unchanged table contents, live catalog and sequence
+states against the retained recovery baseline. No automatic retry occurred.
+The original failure stage and underlying exception were not retained.
+
+The user subsequently authorized source-only failure diagnostics. Those changes
+have not been invoked or runtime-verified. No tests, compilation, builds,
+typechecks, migration preflight or completion-validation commands were run.
+They invalidate the previous source approval; source inspection is not proof
+that the next separately approved execution will succeed.
 
 The user subsequently approved a **source-only handoff for merge**. See the
 main-app continuation instructions at the start of the guarded procedure.
@@ -173,10 +180,24 @@ No automatic restore, downgrade, restamp, declaration reset or replay occurs.
 Public diagnostics contain fixed categories, never SQL, bound values, exception
 text, business rows, credentials or recovery paths.
 
+Source-only diagnostic instrumentation now records the fixed execution stage,
+up to eight sanitized exception-type identifiers and validated five-character
+SQLSTATE codes. It does not inspect exception messages, SQL or parameters.
+The transaction failure handler also attempts a new private `.failed` sibling
+report through the existing create-once report writer. It never overwrites
+evidence; a diagnostic write failure does not replace the original failure.
+Early prerequisite failures report sanitized identifiers without creating
+unvalidated private paths. No diagnostic callback replaces readiness, target,
+source, baseline, transaction, isolation or preservation guards.
+
+This instrumentation cannot reconstruct the earlier unrecorded exception.
+Obtaining a new runtime diagnostic requires separate execution approval with
+new source/receipt fingerprints; source-only authorization does not permit it.
+
 Before execution, the original operator still needs genuine recovery inputs,
 independent source/routing approval, contained automation, coordinated source
-metadata and explicit execution authorization. Runtime behavior of this newly
-implemented tool has not been checked under the current prohibition.
+metadata and explicit execution authorization. Scheduling availability is
+unverified and ordinary services must remain stopped.
 
 Even successful schema activation leaves the separate worker-free API/frontend
 alignment and authorized Doctor calendar/options reads in Gate 6 of the

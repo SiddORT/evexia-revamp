@@ -53,8 +53,12 @@ an alternative migration mechanism.
 This is an operator runbook. After preparation, the user separately approved
 **code-only implementation** of `scripts/activate-development-0128.py`; see its
 [input contract and limitations](doctor-scheduling-activation-tool.md).
-The tool has not been invoked or runtime-verified and has no approved live
-recovery inputs. Its existence is not authorization to execute it. The existing
+The initial tool was not invoked during its source-only preparation. A later
+separately approved original-workspace attempt stopped before commit;
+read-only reconciliation confirmed the exact 0124 recovery baseline unchanged.
+Subsequent failure-diagnostic changes are source only and require new
+source/receipt and execution approval. Its existence is not authorization to
+execute it. The existing
 operators for 0037→0038, 0040→0044 and 0044→0045 must not be repurposed by changing
 their constants or supplying their historical attestations.
 
