@@ -58,7 +58,7 @@ export default function PricingSavedCategoryFilter({ value, onChange, disabled }
   return <div ref={root} className="pricing-saved-category" onBlur={(e) => {
     if (!e.currentTarget.contains(e.relatedTarget)) close();
   }}>
-    <label className="pricing-sr-only" htmlFor="pricing-category-filter">Product Category</label>
+    <label className="pricing-sr-only" htmlFor="pricing-category-filter">Allergen Category</label>
     <div ref={anchor} className="searchable-select searchable-select--viewport">
       <div className="searchable-select__control">
         <input id="pricing-category-filter" ref={input} role="combobox" aria-expanded={open && !disabled}
@@ -72,7 +72,7 @@ export default function PricingSavedCategoryFilter({ value, onChange, disabled }
           onClick={() => { if (!disabled) { input.current?.focus({ preventScroll: true }); setOpen(true); } }} />
       </div>
       {open && !disabled && <div ref={menu} className="searchable-select__menu" style={style}>
-        <div id="pricing-saved-category-options" role="listbox" aria-label="Saved Product Categories" aria-busy={!current}>
+        <div id="pricing-saved-category-options" role="listbox" aria-label="Saved Allergen Categories" aria-busy={!current}>
           {options.map((item, index) => <div key={item.id} id={`pricing-saved-category-${index}`}
             role="option" aria-selected={(value?.id || '') === item.id} data-active={index === active}
             className={`searchable-select__option${index === active ? ' searchable-select__option--active' : ''}`}

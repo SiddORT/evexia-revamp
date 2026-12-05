@@ -131,7 +131,7 @@ function PricingImport() {
       <section className="excel-import__card" aria-labelledby="pricing-sample-title">
         <span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
         <h2 id="pricing-sample-title">Download samples</h2>
-        <p>Keep the sample headers and column order. Replace placeholders with saved catalogue references. Use one worksheet for Excel files.</p>
+        <p>Keep the sample headers and column order. Earlier samples and latest-recorded exports using the legacy category ID and name headers are also accepted. Replace placeholders with saved catalogue references. Use one worksheet for Excel files.</p>
         <details className="excel-import__help"><summary>Pricing Rule fields, amounts &amp; file rules</summary>
         <div className="excel-import__columns"><strong>Sample columns</strong><span>{columns.join(' · ')}</span>
           <strong>Additional CSV export columns</strong><span>Latest Recorded Revision · Recorded At (informational; never restored)</span></div>

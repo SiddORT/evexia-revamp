@@ -24,7 +24,7 @@ export default function StockStatusReport({ rows, asOf, coverage, search, stockS
         <div><dt>Snapshot as of ({effectiveTimeZone(preferences)})</dt><dd>{timestamp(asOf)}</dd></div>
         <div><dt>Search</dt><dd>{search || 'No search filter'}</dd></div>
         <div><dt>Stock Status</dt><dd>{STOCK_STATUSES.find((status) => status.value === stockStatus)?.label || 'All statuses'}</dd></div>
-        <div><dt>Product Category</dt><dd>{category || 'All categories'}</dd></div>
+        <div><dt>Allergen Category</dt><dd>{category || 'All categories'}</dd></div>
         <div><dt>Allergen scope (any selected)</dt><dd>{allergenLabels.length ? allergenLabels.join('; ') : 'All allergens'}</dd></div>
         <div><dt>Sales</dt><dd>{coverage?.sales || 'unavailable: no server sales backend'}</dd></div>
         <div><dt>Openings</dt><dd>{coverage?.openings || 'outside coverage'}</dd></div>

@@ -25,7 +25,7 @@ MODULES = {
     "doctor": "Doctor Master", "patient": "Patient Master",
     "designation": "Designation Master", "vendor": "Vendor Master",
     "allergen": "Allergen Master", "opening_balance": "Opening Balance Master",
-    "headquarter": "Headquarter Master", "product_category": "Product Category Master",
+    "headquarter": "Headquarter Master", "product_category": "Allergen Category Master",
     "sales_target": "Sales Target Master", "staff": "Staff Management",
     "stock_status": "Stock Status", "purchase_received": "Purchase Received",
     "purchase_order": "Purchase Orders",

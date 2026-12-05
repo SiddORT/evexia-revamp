@@ -182,7 +182,7 @@ export default function StockStatus() {
         <div className="admin-filter"><label htmlFor="stock-status">Stock Status</label>
           <select id="stock-status" className="admin-select" value={stockStatus} onChange={(event) => changeFilter(setStockStatus, event.target.value)}>
             {STOCK_STATUSES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
-        <div className="admin-filter"><label htmlFor="stock-category">Product Category</label>
+        <div className="admin-filter"><label htmlFor="stock-category">Allergen Category</label>
           <select id="stock-category" className="admin-select" value={category} onChange={(event) => changeFilter(setCategory, event.target.value)}>
             <option value="">All categories</option>{options.categories.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
         <div className="admin-filter stock-product"><label htmlFor="stock-product">Allergens</label>

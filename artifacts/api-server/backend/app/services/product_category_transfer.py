@@ -26,9 +26,13 @@ from app.services.zones import ZoneError
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 1000
 EXPORT_LIMIT = 5000
-HEADERS = ["Product Category Name", "Description", "Unit Price", "Status", "Created By", "Created At", "Updated By", "Updated At"]
+HEADERS = ["Allergen Category Name", "Description", "Unit Price", "Status", "Created By", "Created At", "Updated By", "Updated At"]
 EXPORT_HEADERS = [header for header in HEADERS if header != "Unit Price"]
-IMPORT_LAYOUTS = (HEADERS[:4], HEADERS, EXPORT_HEADERS[:3], EXPORT_HEADERS)
+# Exact historical layouts remain importable; never accept arbitrary aliases.
+LEGACY_HEADERS = ["Product Category Name", *HEADERS[1:]]
+LEGACY_EXPORT_HEADERS = [header for header in LEGACY_HEADERS if header != "Unit Price"]
+IMPORT_LAYOUTS = (HEADERS[:4], HEADERS, EXPORT_HEADERS[:3], EXPORT_HEADERS,
+                  LEGACY_HEADERS[:4], LEGACY_HEADERS, LEGACY_EXPORT_HEADERS[:3], LEGACY_EXPORT_HEADERS)
 
 
 def invalid(message):
@@ -98,7 +102,9 @@ def parse(data, filename):
     rows = normalized_import_dates(rows, invalid)
     if not rows or rows[0] not in IMPORT_LAYOUTS:
         invalid("Use exact sample or export headers. Unit Price is optional; audit columns may be appended in their original order.")
-    headers = rows[0]
+    # Normalize only after matching a complete supported layout. The rest of
+    # the parser, including export escape handling, sees the canonical labels.
+    headers = [HEADERS[0], *rows[0][1:]]
     width = len(rows[0])
     reviewed = []
     for number, cells in enumerate(rows[1:], 2):
@@ -148,7 +154,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in seen:
                 row["errors"].append("Duplicate name within this file.")
             if key in existing:
-                row["errors"].append("A non-deleted product category already uses this name.")
+                row["errors"].append("A non-deleted allergen category already uses this name.")
             seen.add(key)
         fingerprint = review_stamp(fingerprint, rows)
         accepted = eligible(rows)
@@ -165,7 +171,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     return product_categories.transaction(db, work)
 
 
-def encode(rows, format, sheet_title="ProductCategorys", optional_price=None):
+def encode(rows, format, sheet_title="Allergen Categories", optional_price=None):
     if format == "csv":
         output = io.StringIO()
         csv.writer(output).writerows(rows)

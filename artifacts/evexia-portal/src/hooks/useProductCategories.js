@@ -3,7 +3,7 @@ import { CATEGORY_STORAGE_KEY, createCategory, importCategories, loadCategories,
 
 function readState() {
   try { return { records: loadCategories(), error: '' }; }
-  catch (cause) { return { records: [], error: cause.message || 'Product categories could not be loaded.' }; }
+  catch (cause) { return { records: [], error: cause.message || 'Allergen categories could not be loaded.' }; }
 }
 
 export default function useProductCategories() {
@@ -12,7 +12,7 @@ export default function useProductCategories() {
   useEffect(() => {
     const onStorage = (event) => {
       if (event.key === CATEGORY_STORAGE_KEY || event.key === null) {
-        setState((previous) => ({ ...previous, error: 'Product categories changed in another tab. Refresh records before saving.' }));
+        setState((previous) => ({ ...previous, error: 'Allergen categories changed in another tab. Refresh records before saving.' }));
       }
     };
     window.addEventListener('storage', onStorage);
@@ -31,7 +31,7 @@ export default function useProductCategories() {
       setFeedback(message);
       return { success: true };
     } catch (cause) {
-      return { success: false, error: cause.message || 'Product categories could not be saved.' };
+      return { success: false, error: cause.message || 'Allergen categories could not be saved.' };
     }
   }
   return {

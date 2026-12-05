@@ -150,7 +150,7 @@ export default function SavedPricingRules() {
   const columns = [
     { key: 'serial', label: 'Sr No', render: (_r, i) => i + 1 },
     { key: 'dosage', label: 'Dosage', render: (r) => <strong>{r.dosage}</strong> },
-    { key: 'category', label: 'Product Category', render: (r) => <><strong>{r.categoryName}</strong>
+    { key: 'category', label: 'Allergen Category', render: (r) => <><strong>{r.categoryName}</strong>
       <small>Saved snapshot; names may vary by combination</small></> },
     { key: 'count', label: 'No. of Combinations', render: (r) => <>{r.combinationCount}
       <small>{query.trim() ? 'Matching saved combinations' : status === 'all' ? 'Saved · all statuses' : `Saved · ${status}`}</small></> },

@@ -135,7 +135,7 @@ def resolved_scope(db, body):
         return all_category_scope(db, body)
     category = db.scalar(select(ProductCategory).where(ProductCategory.id == body.categoryId).with_for_update())
     if not category or category.deleted_at or category.status != "active":
-        fail("Choose an active saved Product Category.")
+        fail("Choose an active saved Allergen Category.")
     stmt = eligible(db, category.id)
     if body.allergenIds is not None:
         stmt = stmt.where(Allergen.id.in_(body.allergenIds))

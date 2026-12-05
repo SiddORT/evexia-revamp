@@ -44,7 +44,7 @@ export function validateAllergen(v, { dilutionSetup = false, inventoryOnly = fal
   else if (!code && !(dilutionSetup || inventoryOnly) && !pairUnchanged) e.hsn_code = 'HSN code is required. Select an active mapping matching this GST.';
   const nameError = masterNameError(v.name, 'allergen name');
   if (nameError) e.name = nameError;
-  if (!v.category_id) e.category_id = 'Select a product category.';
+  if (!v.category_id) e.category_id = 'Select an allergen category.';
   if (!v.storage_location_id) e.storage_location_id = 'Select a storage location.';
   const price = v.selling_price?.trim() || '';
   if (price) { try { catalogueRate(price); } catch { e.selling_price = 'Use up to 12 integer and 6 source decimal digits; rounded maximum 999999999999.99.'; } }

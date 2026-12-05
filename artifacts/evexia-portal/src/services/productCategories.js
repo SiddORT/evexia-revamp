@@ -4,15 +4,19 @@ import { roundRate } from './rates.js';
 
 export const CATEGORY_STORAGE_KEY = 'evexia.admin.product-categories.v1';
 export const CATEGORY_COLUMNS = [
-  ['name', 'Product Category Name'], ['description', 'Description'],
+  ['name', 'Allergen Category Name'], ['description', 'Description'],
   ['unitPrice', 'Unit Price'], ['status', 'Status'],
+];
+const CATEGORY_IMPORT_HEADERS = [
+  CATEGORY_COLUMNS.map(([, label]) => label),
+  ['Product Category Name', ...CATEGORY_COLUMNS.slice(1).map(([, label]) => label)],
 ];
 const ACTOR = 'Admin User';
 const FIELDS = ['name', 'description', 'unitPrice', 'status'];
 const STORED = [...FIELDS, 'id', 'createdBy', 'createdAt', 'updatedBy', 'updatedAt'];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const normalized = (name) => name.trim().toLocaleLowerCase();
-const invalidSaved = 'Saved product category data is invalid. Nothing was changed. Repair or back up browser storage before retrying.';
+const invalidSaved = 'Saved allergen category data is invalid. Nothing was changed. Repair or back up browser storage before retrying.';
 const nextTimestamp = (previous) => new Date(Math.max(Date.now(), Date.parse(previous) + 1)).toISOString();
 
 function sampleCategories() {
@@ -48,9 +52,9 @@ export function validateCategory(values, records = [], exceptId = null) {
   let roundedPrice = null;
   try { roundedPrice = roundRate(priceText); } catch { /* Report at the field boundary. */ }
   const validPrice = roundedPrice !== null;
-  if (!name) errors.name = 'Product Category Name is required.';
+  if (!name) errors.name = 'Allergen Category Name is required.';
   if (name && records.some((record) => record.id !== exceptId && normalized(record.name) === normalized(name))) {
-    errors.name = 'Product Category Name already exists.';
+    errors.name = 'Allergen Category Name already exists.';
   }
   if (!validPrice) errors.unitPrice = 'Enter a non-negative numeric Unit Price.';
   if (!['active', 'inactive'].includes(status)) errors.status = 'Choose an active or inactive status.';
@@ -60,7 +64,7 @@ export function validateCategory(values, records = [], exceptId = null) {
 export function loadCategories() {
   let raw;
   try { raw = window.localStorage.getItem(CATEGORY_STORAGE_KEY); }
-  catch { throw new Error('Product categories could not be loaded because browser storage is unavailable.'); }
+  catch { throw new Error('Allergen categories could not be loaded because browser storage is unavailable.'); }
   if (raw === null) {
     const samples = sampleCategories();
     // Samples are read-only until an explicit guarded mutation.
@@ -89,9 +93,9 @@ export function loadCategories() {
 }
 
 function save(next, expected) {
-  if (!same(loadCategories(), expected)) throw new Error('Product categories changed in another tab. Refresh records before saving.');
+  if (!same(loadCategories(), expected)) throw new Error('Allergen categories changed in another tab. Refresh records before saving.');
   try { window.localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(next)); }
-  catch { throw new Error('Product categories could not be saved in this browser. Check browser storage settings and try again.'); }
+  catch { throw new Error('Allergen categories could not be saved in this browser. Check browser storage settings and try again.'); }
   recordLocalChanges('product_category', expected, next);
   return next;
 }
@@ -138,8 +142,8 @@ export function categoryCSVTemplate() {
 export function reviewCategoryCSV(text, records) {
   const rows = parseCSV(text);
   const headers = rows[0].cells.map((cell) => cell.trim());
-  if (headers.length !== CATEGORY_COLUMNS.length ||
-    headers.some((header, index) => header !== CATEGORY_COLUMNS[index][1])) {
+  if (!CATEGORY_IMPORT_HEADERS.some((layout) => headers.length === layout.length &&
+    headers.every((header, index) => header === layout[index]))) {
     throw new Error(`CSV headers must match this exact order: ${CATEGORY_COLUMNS.map(([, label]) => label).join(', ')}.`);
   }
   const names = new Set(records.map((record) => normalized(record.name)));
@@ -152,7 +156,7 @@ export function reviewCategoryCSV(text, records) {
     ]));
     const { fields, errors } = validateCategory(values);
     const issues = Object.values(errors);
-    if (fields.name && names.has(normalized(fields.name))) issues.push('Product Category Name already exists (in saved records or this file).');
+    if (fields.name && names.has(normalized(fields.name))) issues.push('Allergen Category Name already exists (in saved records or this file).');
     if (fields.name) names.add(normalized(fields.name));
     return { line, values: { ...values, unitPrice: fields.unitPrice ?? values.unitPrice }, fields, errors: issues };
   });
@@ -161,7 +165,7 @@ export function reviewCategoryCSV(text, records) {
 export function importCategories(...args) { const result = buildImportCategories(...args); recordLocalAction('product_category', 'imported'); return result; }
 function buildImportCategories(entries, expected) {
   const current = loadCategories();
-  if (!same(current, expected)) throw new Error('Product categories changed since review. Refresh records and review the CSV again.');
+  if (!same(current, expected)) throw new Error('Allergen categories changed since review. Refresh records and review the CSV again.');
   if (!entries.length || entries.some((entry) => entry.errors?.length || !entry.fields)) {
     throw new Error('Resolve all row errors before importing. Nothing was saved.');
   }

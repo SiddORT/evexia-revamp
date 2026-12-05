@@ -26,7 +26,7 @@ export const MASTER_CATALOGUE = Object.freeze([
   { key: 'mr', label: 'MR', path: 'mrs', import: 'mr' },
   { key: 'patient', label: 'Patient', path: 'patients', import: 'patient' },
   { key: 'doctor', label: 'Doctor', path: 'doctors', import: 'doctor' },
-  { key: 'product_category', label: 'Product Category', path: 'product-categories', import: 'product-category' },
+  { key: 'product_category', label: 'Allergen Category', path: 'product-categories', import: 'product-category' },
   { key: 'location', label: 'Storage Location', path: 'storage-locations', import: 'storage-location' },
   { key: 'courier', label: 'Courier Partner', path: 'courier-partners', import: 'courier-partner' },
   { key: 'language', label: 'Language', path: 'languages', import: 'language' },

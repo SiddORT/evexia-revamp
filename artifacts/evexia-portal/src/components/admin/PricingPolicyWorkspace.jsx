@@ -235,8 +235,8 @@ export default function PricingPolicyWorkspace({ record }) {
         {saved.members.map((m) => <li key={m.id}>{m.name} · {m.mix ? 'Mix' : 'No Mix'}</li>)}
       </ul>}
       <div className="pricing-combination-controls">
-        <div className="mr-form__field pricing-category-field"><label className="mr-form__label" htmlFor="combination-category">Product Category</label>
-          <PricingMultiSelect id="combination-category" label="Product Category" scopeChoices max={500}
+        <div className="mr-form__field pricing-category-field"><label className="mr-form__label" htmlFor="combination-category">Allergen Category</label>
+          <PricingMultiSelect id="combination-category" label="Allergen Category" scopeChoices max={500}
             values={categories} onChange={(next) => chooseScope(next, 'category')} fetchPage={pricingScopeCategories}
             disabled={tariff.scopeLocked || selecting || editing || scopeSelecting === 'dosage'} disabledPlaceholder={editing ? saved.categoryName : undefined}
             onBusyChange={(busy) => scopeLoading('category', busy)} />

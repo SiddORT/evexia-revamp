@@ -92,7 +92,7 @@ export function loadAllergens(refs = loadAllergenReferences()) {
   catch { throw new Error('Allergen records could not be loaded because browser storage is unavailable.'); }
   if (raw === null) {
     const initial = samples(refs);
-    if (!initial) throw new Error('Add an active Product Category and an active Storage Location before initializing Allergen Master. No sample records were created.');
+    if (!initial) throw new Error('Add an active Allergen Category and an active Storage Location before initializing Allergen Master. No sample records were created.');
     // Do not persist samples or normalize saved rates merely by reading.
     return initial;
   }
@@ -118,7 +118,7 @@ export function loadAllergens(refs = loadAllergenReferences()) {
 
 function save(next, expected, refs) {
   const currentRefs = loadAllergenReferences();
-  if (!same(currentRefs, refs)) throw new Error('Product categories or storage locations changed in another tab. Refresh records before saving.');
+  if (!same(currentRefs, refs)) throw new Error('Allergen categories or storage locations changed in another tab. Refresh records before saving.');
   if (!same(loadAllergens(currentRefs), expected)) throw new Error('Allergen records changed in another tab. Refresh records before saving.');
   try { window.localStorage.setItem(ALLERGEN_KEY, JSON.stringify(next)); }
   catch { throw new Error('Allergen records could not be saved in this browser. Check browser storage settings and try again.'); }

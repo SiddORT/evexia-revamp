@@ -14,4 +14,4 @@ export const reviewProductCategories = (file) => productCategoryRequest('/import
 export const importProductCategories = (file, digest) => productCategoryRequest('/import/commit', { file, params: { filename: file.name, digest, confirm: true } });
 export const exportProductCategories = (params, format, signal) => productCategoryRequest('/export', { params: { ...params, format }, download: true, signal });
 export const sampleProductCategories = (format, signal) => productCategoryRequest('/sample', { params: { format }, download: true, signal });
-export const downloadProductCategoryFile = (blob, format, sample = false) => downloadServerBlob(blob, `evexia-product-category-${sample ? 'template' : 'master'}.${format}`);
+export const downloadProductCategoryFile = (blob, format, sample = false) => downloadServerBlob(blob, `evexia-allergen-category-${sample ? 'template' : 'master'}.${format}`);

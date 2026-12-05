@@ -37,7 +37,7 @@ const MASTER_GROUPS = [
     { label: 'Doctor Patient Mapping', href: '/admin/masters/doctor-patient-mapping', testId: 'link-admin-doctor-patient-mapping', Icon: Waypoints },
   ] },
   { label: 'Products & Supply', links: [
-    { label: 'Product Category', href: '/admin/masters/product-categories', testId: 'link-admin-product-categories', Icon: Boxes, nested: true },
+    { label: 'Allergen Category', href: '/admin/masters/product-categories', testId: 'link-admin-product-categories', Icon: Boxes, nested: true },
     { label: 'HSN Master', href: '/admin/masters/hsn', testId: 'link-admin-hsn', Icon: Hash },
     { label: 'Allergen Master', href: '/admin/masters/allergens', testId: 'link-admin-allergens', Icon: FlaskConical, nested: true },
     { label: 'Product Master', href: '/admin/masters/products', testId: 'link-admin-products', Icon: Layers, nested: true },

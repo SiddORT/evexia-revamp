@@ -159,8 +159,8 @@ export default function ImmunotherapyExtractSettings({ onGuardChange }) {
     <h2>Extract & Dilution</h2>
     <p className="imm-extract-settings__purpose">One quantity table applies to every selected category–dosage combination. Saved orders stay unchanged.</p>
     <div className="imm-extract-settings__categories">
-      <div className="imm-extract-settings__field"><label htmlFor="imm-extract-categories">Product Category</label>
-        <ExtractMultiSelect id="imm-extract-categories" label="Product Category" values={categories} fetchPage={categoryPage}
+      <div className="imm-extract-settings__field"><label htmlFor="imm-extract-categories">Allergen Category</label>
+        <ExtractMultiSelect id="imm-extract-categories" label="Allergen Category" values={categories} fetchPage={categoryPage}
           disabled={busy || blocked || selecting === 'dosages'} onChange={(values) => choose('categories', values)}
           onBusyChange={(value) => setSelecting((old) => value ? 'categories' : old === 'categories' ? '' : old)}
           scope="Select all existing active and inactive categories · all pages · ignores search · future categories excluded" />

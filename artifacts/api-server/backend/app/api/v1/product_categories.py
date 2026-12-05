@@ -38,7 +38,7 @@ def release(db, actor, initiation_id, format, operation, data):
     evidence = server_record(db, actor, initiation_id, "product_category", operation, format.upper())
     return Response(data, media_type="text/csv; charset=utf-8" if format == "csv" else
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="evexia-product-category-{"master" if operation == "export" else "template"}.{format}"',
+                    headers={"Content-Disposition": f'attachment; filename="evexia-allergen-category-{"master" if operation == "export" else "template"}.{format}"',
                              "X-Download-Log": str(evidence["id"]), "Cache-Control": "no-store",
                              "X-Content-Type-Options": "nosniff"})
 

@@ -7,7 +7,7 @@ const masters = [
   ['doctors', 'Doctor Master', 'Doctor', 'doctor'],
   ['doctor-mr-mapping', 'Doctor MR Mapping'],
   ['doctor-patient-mapping', 'Doctor Patient Mapping'],
-  ['product-categories', 'Product Category', 'Product Category', 'product-category'],
+  ['product-categories', 'Allergen Category', 'Allergen Category', 'product-category'],
   ['storage-locations', 'Storage Location', 'Storage Location', 'storage-location'],
   ['headquarters', 'Headquarter Master', 'Headquarter', 'headquarter'],
   ['designations', 'Designation Master', 'Designation', 'designation'],

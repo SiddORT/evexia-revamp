@@ -3,7 +3,7 @@ import { downloadServerBlob } from './downloads.js';
 import { MalformedResponseError } from './serverPricingRules.js';
 import { hasImportOutcome } from './importOutcome.js';
 
-export const PRICING_TRANSFER_COLUMNS = ['Product Category ID', 'Product Category Name', 'Dosage',
+export const PRICING_TRANSFER_COLUMNS = ['Allergen Category ID', 'Allergen Category Name', 'Dosage',
   'Allergen 1 ID', 'Allergen 1 Name', 'Allergen 2 ID', 'Allergen 2 Name', 'Allergen 3 ID', 'Allergen 3 Name',
   'Total MRP', 'Effective From', 'Status'];
 const request = (path, options) => purchaseOrderRequest(`/combinations/${path}`, options, 'pricing-rules');

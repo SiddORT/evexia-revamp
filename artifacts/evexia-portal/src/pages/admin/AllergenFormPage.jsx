@@ -163,8 +163,8 @@ function AllergenForm({ record, onSave, onCancel, onRefresh }) {
       {serverError && <div className="mr-form__notice mr-form__notice--error" role="alert"><p>{serverError}</p><button type="button" disabled={pending} className="admin-button admin-button--secondary" onClick={reconcile} data-testid="button-reconcile-allergen"><RefreshCw size={16} aria-hidden="true" /> Review current server details (keep draft)</button></div>}
       <fieldset className="mr-form__grid" disabled={pending} style={{ border: 0, margin: 0, padding: 0 }}>
         {text('name', 'Product name', { max: 200 })}
-        <div className="mr-form__field"><label className="mr-form__label" htmlFor="allergen-category">Product category <span className="mr-form__required">*</span></label>
-          <AllergenRefPicker id="allergen-category" kind="categories" label="Product category" value={values.category_id} disabled={pending} describedBy={errors.category_id ? 'allergen-category_id-error' : undefined} invalid={Boolean(errors.category_id)} testId="select-allergen-category"
+        <div className="mr-form__field"><label className="mr-form__label" htmlFor="allergen-category">Allergen category <span className="mr-form__required">*</span></label>
+          <AllergenRefPicker id="allergen-category" kind="categories" label="Allergen category" value={values.category_id} disabled={pending} describedBy={errors.category_id ? 'allergen-category_id-error' : undefined} invalid={Boolean(errors.category_id)} testId="select-allergen-category"
             retained={record ? { id: record.category_id, name: record.category_name, status: record.category_status } : null} onChange={(id) => update('category_id', id)} />
           {err('category_id')}</div>
         <div className="mr-form__field"><label className="mr-form__label" htmlFor="allergen-location">Storage location <span className="mr-form__required">*</span></label>

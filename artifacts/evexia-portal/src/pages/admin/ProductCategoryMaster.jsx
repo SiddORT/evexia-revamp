@@ -93,8 +93,8 @@ export default function ProductCategoryMaster() {
     ...(can.edit ? [{ key: 'actions', label: 'Actions', render: (record) => actions(record) }] : []),
   ];
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
-  return <AdminLayout title="Product Category Master">
-    <div className="admin-page-head"><div><h1>Product Category Master</h1><p className="admin-page-head__description">Shared Allergen Master uses this live directory.</p></div>
+  return <AdminLayout title="Allergen Category Master">
+    <div className="admin-page-head"><div><h1>Allergen Category Master</h1><p className="admin-page-head__description">Shared Allergen Master uses this live directory.</p></div>
       <div className="admin-mr-head-actions">
         {can.import && <button className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/product-category')}><Upload size={16} /> Import data</button>}
         {can.export && <DropdownMenu.Root open={exportMenuOpen} onOpenChange={(open) => { if (!open || !busy.current) setExportMenuOpen(open); }}>
@@ -104,7 +104,7 @@ export default function ProductCategoryMaster() {
             <button type="button" className="admin-button admin-button--secondary" disabled={loading || Boolean(error)} aria-disabled={exporting || undefined} data-testid="button-export-categories"><Download size={16} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export data'}</button>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
-            <DropdownMenu.Content className="admin-dropdown__menu admin-zone-export__menu" data-admin-theme={theme} data-admin-appearance={appearance} align="end" sideOffset={6} collisionPadding={12} style={{ maxWidth: 'calc(100vw - 24px)' }} aria-label="Product category export format">
+            <DropdownMenu.Content className="admin-dropdown__menu admin-zone-export__menu" data-admin-theme={theme} data-admin-appearance={appearance} align="end" sideOffset={6} collisionPadding={12} style={{ maxWidth: 'calc(100vw - 24px)' }} aria-label="Allergen category export format">
               <DropdownMenu.Item className="admin-dropdown__item" disabled={exporting} onSelect={() => void exportVisible('csv')}>CSV</DropdownMenu.Item>
               <DropdownMenu.Item className="admin-dropdown__item" disabled={exporting} onSelect={() => void exportVisible('xlsx')}>Excel (.xlsx)</DropdownMenu.Item>
             </DropdownMenu.Content>
@@ -115,13 +115,13 @@ export default function ProductCategoryMaster() {
     </div>
     {feedback && <div className="admin-feedback" role="status">{feedback}</div>}
     {actionError && !confirming && <div className="admin-feedback admin-feedback--error" role="alert">{actionError}</div>}
-    <section className="admin-panel" aria-label="Product category list">
+    <section className="admin-panel" aria-label="Allergen category list">
       <div className="admin-toolbar master-filter-toolbar"><button className="admin-button admin-button--secondary" disabled={loading} onClick={retry}>Refresh records</button><div className="admin-toolbar__fields">
         <label className="admin-search"><Search size={16} /><span className="sr-only">Search categories by name or description</span><input maxLength={200} value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search category or description" /></label>
         <div className="admin-filter"><label htmlFor="hq-filter">Status</label><select id="hq-filter" className="admin-select" value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
       </div></div>
-      {loading ? <p className="admin-empty" role="status">Loading shared categories…</p> : error ? <div className="admin-empty" role="alert"><strong>ProductCategories could not be loaded</strong><p>{error}</p><button className="admin-button" onClick={retry}>Try again</button></div> : <>
-        {records.length ? cardView ? <div className="admin-zone-cards" role="list" aria-label="Product category records">{records.map((record, index) => <article className="admin-zone-card" role="listitem" key={record.id}>
+      {loading ? <p className="admin-empty" role="status">Loading shared categories…</p> : error ? <div className="admin-empty" role="alert"><strong>Allergen categories could not be loaded</strong><p>{error}</p><button className="admin-button" onClick={retry}>Try again</button></div> : <>
+        {records.length ? cardView ? <div className="admin-zone-cards" role="list" aria-label="Allergen category records">{records.map((record, index) => <article className="admin-zone-card" role="listitem" key={record.id}>
           <div className="admin-zone-card__heading"><div className="admin-zone-card__title"><span className="admin-zone-card__serial">#{(page - 1) * pageSize + index + 1}</span><h2>{record.name}</h2></div><StatusBadge status={record.status} id={record.id} /></div>
           <p>{record.description || 'No description'}</p><dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{details(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated</dt><dd>{updatedDetails(record, details)}</dd></div></dl>{actions(record, true)}
         </article>)}</div> : <DataTable columns={columns} rows={records} rowOffset={(page - 1) * pageSize} rowKey={(record) => record.id} /> : <div className="admin-empty"><strong>{total ? 'No matching categories' : 'No categories yet'}</strong><p>{total ? 'Try another name, description or status filter.' : 'Add your first shared category.'}</p></div>}

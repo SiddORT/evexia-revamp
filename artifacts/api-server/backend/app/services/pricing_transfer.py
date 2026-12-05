@@ -25,10 +25,12 @@ from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
 MAX_BYTES, MAX_ROWS, MAX_MEMBERS, EXPORT_LIMIT = 2 * 1024 * 1024, 1000, 500, 1000
-HEADERS = ["Product Category ID", "Product Category Name", "Dosage",
+HEADERS = ["Allergen Category ID", "Allergen Category Name", "Dosage",
            "Allergen 1 ID", "Allergen 1 Name", "Allergen 2 ID", "Allergen 2 Name",
            "Allergen 3 ID", "Allergen 3 Name", "Total MRP", "Effective From", "Status"]
 EXPORT_HEADERS = HEADERS + ["Latest Recorded Revision", "Recorded At"]
+LEGACY_HEADERS = ["Product Category ID", "Product Category Name", *HEADERS[2:]]
+LEGACY_EXPORT_HEADERS = LEGACY_HEADERS + EXPORT_HEADERS[len(HEADERS):]
 
 
 def invalid(message):
@@ -86,7 +88,7 @@ def parse(data, filename):
             invalid(exc.message)
     else:
         invalid("Only UTF-8 .csv and genuine single-sheet .xlsx templates are supported.")
-    if not rows or rows[0] not in (HEADERS, EXPORT_HEADERS):
+    if not rows or rows[0] not in (HEADERS, EXPORT_HEADERS, LEGACY_HEADERS, LEGACY_EXPORT_HEADERS):
         invalid("Use the exact sample or latest-recorded export headers and column order.")
     width = len(rows[0])
     result = []
@@ -147,7 +149,7 @@ def reviewed(db, parsed):
     for row in parsed:
         v, errors = row["values"], row["errors"]
         try:
-            category = resolve(db, ProductCategory, v[0], v[1], "Product Category")
+            category = resolve(db, ProductCategory, v[0], v[1], "Allergen Category")
             if normalized(category.name) == "dilution":
                 raise ValueError("Dilution categories are not eligible for new Pricing Rules.")
             selected = []

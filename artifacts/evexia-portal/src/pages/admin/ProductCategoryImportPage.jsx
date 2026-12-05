@@ -10,7 +10,7 @@ import * as balances from '../../services/serverOpeningBalances.js';
 import '../../excel-import.css';
 
 export default function ProductCategoryImportPage({ openingBalance = false }) {
-  const title = openingBalance ? 'Opening Balance' : 'Product Category';
+  const title = openingBalance ? 'Opening Balance' : 'Allergen Category';
   const plural = openingBalance ? 'opening balances' : 'categories';
   const listPath = openingBalance ? '/admin/masters/opening-balances' : '/admin/masters/product-categories';
   const kind = openingBalance ? 'opening-balance' : 'product-category';
@@ -95,7 +95,7 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
   const invalid = review?.rows.filter((row) => row.errors.length) || [];
   function rowValues(row) {
     if (openingBalance) return <dl>{[['startYear', 'Financial Start Year'], ['endYear', 'Financial End Year'], ['registrationNumber', 'Doctor Registration Number'], ['amount', 'Opening Balance'], ['status', 'Status']].map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{row[key] || '—'}</dd></div>)}</dl>;
-    return <dl><div><dt>Product Category Name</dt><dd>{row.name || '—'}</dd></div><div><dt>Description</dt><dd>{row.description || '—'}</dd></div><div><dt>Unit Price</dt><dd>{row.unit_price ?? '—'}</dd></div><div><dt>Status</dt><dd>{row.status || '—'}</dd></div></dl>;
+    return <dl><div><dt>Allergen Category Name</dt><dd>{row.name || '—'}</dd></div><div><dt>Description</dt><dd>{row.description || '—'}</dd></div><div><dt>Unit Price</dt><dd>{row.unit_price ?? '—'}</dd></div><div><dt>Status</dt><dd>{row.status || '—'}</dd></div></dl>;
   }
   return <AdminLayout title={`Import ${title} Master`}>
     <div className={`excel-import excel-import--${kind}`}>
@@ -108,7 +108,7 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
         <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
         <h2 id="excel-sample-title">Download sample Excel</h2><p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
         <details className="excel-import__help"><summary>{title} fields &amp; backup formats</summary>
-        <div className="excel-import__columns"><strong>Sample columns</strong><span>{openingBalance ? 'Financial Start Year · Financial End Year · Doctor Registration Number · Opening Balance · Status' : 'Product Category Name · Description · Unit Price (optional) · Status'}</span><strong>Current record export (CSV or Excel)</strong><span>{openingBalance ? 'The five columns above' : 'Product Category Name · Description · Status'} · Created By · Created At · Updated By · Updated At</span>{!openingBalance && <span>Earlier four-column samples and eight-column exports with Unit Price are still accepted. Current price-free exports are also importable.</span>}</div>
+        <div className="excel-import__columns"><strong>Sample columns</strong><span>{openingBalance ? 'Financial Start Year · Financial End Year · Doctor Registration Number · Opening Balance · Status' : 'Allergen Category Name · Description · Unit Price (optional) · Status'}</span><strong>Current record export (CSV or Excel)</strong><span>{openingBalance ? 'The five columns above' : 'Allergen Category Name · Description · Status'} · Created By · Created At · Updated By · Updated At</span>{!openingBalance && <span>Earlier samples and exports using the legacy category-name header are still accepted, with or without optional Unit Price. Keep their original column order.</span>}</div>
         <p>{openingBalance ? 'Start year 1900–9998; end year exactly the following year. Doctor Registration Number must identify one active shared Doctor. Signed amounts within ±9999999999999.99 accept up to two decimals, including zero, and are never rounded.' : 'Name is required (up to 200 characters); Description is optional (up to 2,000). Unit Price is optional: blank cells or an omitted column use zero. Supplied non-negative prices accept 12 integer and 6 source fractional digits, rounding half-up to two places; maximum rounded value 999999999999.99.'} Keep long monetary values as Excel text. Audit columns are ignored.</p>
         <p>Use unique non-deleted {openingBalance ? 'Doctor/year pairs' : 'names'}, including inactive records. No .xls, formulas, macros, external links or ID/version/deletion columns. Split files above 1,000 rows.</p>
         </details>

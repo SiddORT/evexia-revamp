@@ -61,7 +61,7 @@ export default function useServerProductCategories(query, status, page, pageSize
   return {
     records: data.items, total: data.total, filtered: data.filtered, loading, pending, error, feedback, retry,
     clearFeedback: () => setFeedback(''),
-    remove: (record) => apply(() => service.deleteProductCategory(record), 'Product category deleted. Server history retained.'),
-    changeStatus: (record, status) => apply(() => service.statusProductCategory(record, status), 'Product category status updated.'),
+    remove: (record) => apply(() => service.deleteProductCategory(record), 'Allergen category deleted. Server history retained.'),
+    changeStatus: (record, status) => apply(() => service.statusProductCategory(record, status), 'Allergen category status updated.'),
   };
 }

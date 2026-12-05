@@ -11,7 +11,7 @@ from app.services.master_policy import authorize_master
 
 
 class ProductCategoryError(Exception):
-    def __init__(self, message="Product category persistence is unavailable. Your draft is preserved; retry later.",
+    def __init__(self, message="Allergen category persistence is unavailable. Your draft is preserved; retry later.",
                  status=503, code="product_category_unavailable"):
         self.message, self.status, self.code = message, status, code
 
@@ -22,7 +22,7 @@ def transaction(db, work):
     except IntegrityError as exc:
         db.rollback()
         if getattr(getattr(exc.orig, "diag", None), "constraint_name", None) == "uq_product_category_live_name":
-            raise ProductCategoryError("A non-deleted product category already uses this name. Review current records.",
+            raise ProductCategoryError("A non-deleted allergen category already uses this name. Review current records.",
                                    409, "product_category_duplicate") from None
         raise ProductCategoryError() from None
     except SQLAlchemyError:
@@ -111,7 +111,7 @@ def find(db, record_id):
     row = db.scalar(select(ProductCategory).where(ProductCategory.id == record_id, ProductCategory.deleted_at.is_(None))
                     .execution_options(populate_existing=True).with_for_update())
     if not row:
-        raise ProductCategoryError("Product category not found. It may have been deleted.", 404, "not_found")
+        raise ProductCategoryError("Allergen category not found. It may have been deleted.", 404, "not_found")
     return row
 
 
@@ -129,7 +129,7 @@ def mutate(db, actor, record_id, body, operation):
         current = authorize(db, actor, "delete" if operation == "delete" else "edit")
         row = find(db, record_id)
         if row.version != body.expected_version:
-            raise ProductCategoryError("Product category changed. Your draft is not saved. Review current details before retrying.",
+            raise ProductCategoryError("Allergen category changed. Your draft is not saved. Review current details before retrying.",
                                    409, "product_category_stale")
         now = utcnow()
         if operation == "delete":
