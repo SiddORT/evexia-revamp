@@ -206,7 +206,7 @@ export default function TestimonialForm({ onSaved, onClose }) {
   return <form className="spot-form" onSubmit={submit} noValidate aria-labelledby="spot-form-title" data-testid="form-testimonial">
     <div className="spot-form__top">
       <div><p className="spot-eyebrow">New entry</p><h2 id="spot-form-title" tabIndex={-1} ref={title}>Add Testimonial</h2></div>
-      <button type="button" className="spot-icon-btn" disabled={phase === 'submitting' || phase === 'checking'} onClick={cancel} aria-label="Close form" data-testid="button-close-form"><X size={18} aria-hidden="true" /></button>
+      <button type="button" className="admin-icon-button spot-icon-btn" disabled={phase === 'submitting' || phase === 'checking'} onClick={cancel} aria-label="Close form" data-testid="button-close-form"><X size={18} aria-hidden="true" /></button>
     </div>
     <fieldset disabled={locked} className="spot-grid">
       <div className="spot-field spot-span-2">
@@ -280,11 +280,11 @@ export default function TestimonialForm({ onSaved, onClose }) {
     {notice && <div className={`spot-notice${phase === 'uncertain' ? ' is-warn' : ''}`} role="alert" data-testid="status-form">{notice}</div>}
     <div className="spot-form__actions">
       {phase === 'uncertain' || phase === 'checking' ? <>
-        <button type="button" className="spot-btn spot-btn--ghost" disabled={phase === 'checking'} onClick={reconcile} data-testid="button-check-status">{phase === 'checking' ? 'Checking…' : 'Check saved status'}</button>
-        <button type="button" className="spot-btn" disabled={phase === 'checking'} onClick={() => void send()} data-testid="button-retry-same">Retry identical submission</button>
+        <button type="button" className="admin-button admin-button--secondary" disabled={phase === 'checking'} onClick={reconcile} data-testid="button-check-status">{phase === 'checking' ? 'Checking…' : 'Check saved status'}</button>
+        <button type="button" className="admin-button" disabled={phase === 'checking'} onClick={() => void send()} data-testid="button-retry-same">Retry identical submission</button>
       </> : <>
-        <button type="button" className="spot-btn spot-btn--ghost" onClick={cancel} disabled={phase === 'submitting'} data-testid="button-cancel">Cancel</button>
-        <button type="submit" className="spot-btn" disabled={phase === 'submitting' || Object.values(images).some((s) => s && s.status !== 'ready')} data-testid="button-submit">{phase === 'submitting' ? 'Submitting…' : 'Submit testimonial'}</button>
+        <button type="button" className="admin-button admin-button--secondary" onClick={cancel} disabled={phase === 'submitting'} data-testid="button-cancel">Cancel</button>
+        <button type="submit" className="admin-button" disabled={phase === 'submitting' || Object.values(images).some((s) => s && s.status !== 'ready')} data-testid="button-submit">{phase === 'submitting' ? 'Submitting…' : 'Submit testimonial'}</button>
       </>}
     </div>
   </form>;

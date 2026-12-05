@@ -45,7 +45,7 @@ function SpotlightNav({ clean }) {
       data-active={active || undefined} onClick={() => setOpen(!open)} data-testid="button-nav-customer-spotlight">
       <Sparkles className="mrw-nav__icon" size={20} aria-hidden="true" /><span>Customer Spotlight</span><ChevronDown size={14} aria-hidden="true" />
     </button>
-    <div id="drw-spotlight-menu" className="spot-nav__menu" hidden={!open}>
+    <div id="drw-spotlight-menu" className="mrw-orders-subnav spot-nav__menu" hidden={!open}>
       <Link href={SPOT_T} aria-current={clean === SPOT_T ? 'page' : undefined} data-testid="link-nav-testimonials">Testimonials</Link>
       <Link href={SPOT_S} aria-current={clean === SPOT_S ? 'page' : undefined} data-testid="link-nav-success-stories">Success Stories</Link>
     </div>

@@ -3,7 +3,7 @@ import './spotlight.css';
 
 export default function SuccessStories() {
   return <div className="spot">
-    <div className="spot-head"><div>
+    <div className="admin-page-head spot-head"><div>
       <p className="spot-eyebrow">Customer Spotlight</p>
       <h1 tabIndex={-1}>Success Stories</h1>
     </div></div>

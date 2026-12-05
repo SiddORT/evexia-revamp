@@ -76,12 +76,12 @@ export default function Testimonials({ authorized = true }) {
   const page = Math.floor(offset / PAGE_SIZE) + 1, pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return <div className="spot">
-    <div className="spot-head">
+    <div className="admin-page-head spot-head">
       <div><p className="spot-eyebrow">Customer Spotlight</p><h1 tabIndex={-1}>Testimonials</h1>
-        <p className="spot-sub">Words from your own patients, kept private to you. Patient-reported experiences are not clinical verification or treatment advice.</p></div>
-      <div className="mrw-actions">
-        <button type="button" className="spot-btn spot-btn--ghost" disabled={loading || !authorized} onClick={() => setAttempt((n) => n + 1)}><RotateCcw size={16} aria-hidden="true" /> Refresh</button>
-        {!adding && <button type="button" className="spot-btn spot-btn--lg" onClick={() => { setAdding(true); setSaved(''); }} data-testid="button-add-testimonial"><Plus size={18} aria-hidden="true" /> Add Testimonial</button>}
+        <p className="admin-page-head__description">Words from your own patients, kept private to you. Patient-reported experiences are not clinical verification or treatment advice.</p></div>
+      <div className="admin-mr-head-actions mrw-actions">
+        <button type="button" className="admin-button admin-button--secondary" disabled={loading || !authorized} onClick={() => setAttempt((n) => n + 1)}><RotateCcw size={16} aria-hidden="true" /> Refresh</button>
+        {!adding && <button type="button" className="admin-button" onClick={() => { setAdding(true); setSaved(''); }} data-testid="button-add-testimonial"><Plus size={18} aria-hidden="true" /> Add Testimonial</button>}
       </div>
     </div>
     {saved && <div className="spot-notice is-ok" role="status">{saved}</div>}
@@ -104,7 +104,7 @@ export default function Testimonials({ authorized = true }) {
           <option value="">All dosages</option>{DOSES.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
       </div>
-      {filtered && <button type="button" className="spot-btn spot-btn--ghost" onClick={clear} data-testid="button-clear-filters">Clear filters</button>}
+      {filtered && <button type="button" className="admin-button admin-button--secondary" onClick={clear} data-testid="button-clear-filters">Clear filters</button>}
       <div className="spot-views" role="group" aria-label="View">
         {VIEWS.map(([k, l, Icon]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} data-testid={`button-view-${k}`}><Icon size={16} aria-hidden="true" /><span>{l}</span></button>)}
       </div>
@@ -116,11 +116,11 @@ export default function Testimonials({ authorized = true }) {
 
     {loading ? <div className="spot-cards" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="spot-entry spot-skel spot-shimmer" />)}</div>
       : error ? <section className="spot-empty is-error" role="alert"><h2>Couldn’t load testimonials</h2><p>{error}</p>
-        <button type="button" className="spot-btn" onClick={() => setAttempt((n) => n + 1)} data-testid="button-retry-list"><RotateCcw size={16} aria-hidden="true" /> Retry</button></section>
+        <button type="button" className="admin-button" onClick={() => setAttempt((n) => n + 1)} data-testid="button-retry-list"><RotateCcw size={16} aria-hidden="true" /> Retry</button></section>
       : !items.length ? (filtered || (data?.unfilteredTotal ?? 0) > 0
-        ? <section className="spot-empty" data-testid="empty-no-match"><h2>No testimonials match these filters</h2><p>Try a different Allergen Category or dosage.</p><button type="button" className="spot-btn spot-btn--ghost" onClick={clear}>Clear filters</button></section>
+        ? <section className="spot-empty" data-testid="empty-no-match"><h2>No testimonials match these filters</h2><p>Try a different Allergen Category or dosage.</p><button type="button" className="admin-button admin-button--secondary" onClick={clear}>Clear filters</button></section>
         : <section className="spot-empty" data-testid="empty-testimonials"><span className="spot-empty__mark" aria-hidden="true"><MessageSquareQuote size={28} /></span><h2>No testimonials yet</h2><p>When a patient shares their experience, record it here. Only you can see it.</p>
-          {!adding && <button type="button" className="spot-btn" onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /> Add the first testimonial</button>}</section>)
+          {!adding && <button type="button" className="admin-button" onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /> Add the first testimonial</button>}</section>)
       : view === 'table' ? <div className="spot-table-wrap" tabIndex={0} role="region" aria-label="Testimonials table">
         <table className="spot-table"><thead><tr><th scope="col">Patient</th><th scope="col">Dosage</th><th scope="col">Allergen Category</th><th scope="col">Time since patient registration</th><th scope="col">Date</th><th scope="col">Outcome</th><th scope="col">Rating</th><th scope="col">Testimonial</th><th scope="col">Comments</th><th scope="col">Images</th></tr></thead>
           <tbody>{items.map((r) => { const d = registrationDuration(r.patient?.registeredAt, today); return <tr key={r.id} data-testid={`row-testimonial-${r.id}`}>
@@ -132,9 +132,9 @@ export default function Testimonials({ authorized = true }) {
       : <div className={view === 'card' ? 'spot-cards' : 'spot-list'} aria-busy={loading}>{items.map((r) => <Entry key={r.id} r={r} view={view} today={today} />)}</div>}
 
     {!error && total > PAGE_SIZE && <nav className="spot-pager" aria-label="Pages">
-      <button type="button" className="spot-btn spot-btn--ghost" disabled={offset === 0 || loading} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} data-testid="button-prev">Previous</button>
+      <button type="button" className="admin-button admin-button--secondary" disabled={offset === 0 || loading} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} data-testid="button-prev">Previous</button>
       <span>Page {page} of {pages}</span>
-      <button type="button" className="spot-btn spot-btn--ghost" disabled={offset + PAGE_SIZE >= total || offset + PAGE_SIZE > 1000000 || loading} onClick={() => setOffset(offset + PAGE_SIZE)} data-testid="button-next">Next</button>
+      <button type="button" className="admin-button admin-button--secondary" disabled={offset + PAGE_SIZE >= total || offset + PAGE_SIZE > 1000000 || loading} onClick={() => setOffset(offset + PAGE_SIZE)} data-testid="button-next">Next</button>
     </nav>}
   </div>;
 }
