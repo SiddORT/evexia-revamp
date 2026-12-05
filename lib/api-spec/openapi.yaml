@@ -18867,6 +18867,13 @@
       },
       "MRImportRow": {
         "properties": {
+          "assignmentSummary": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assignmentsummary",
+            "type": "array"
+          },
           "errors": {
             "items": {
               "type": "string"

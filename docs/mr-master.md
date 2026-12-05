@@ -66,14 +66,65 @@ report summary still reads only committed, direct MR links with no Staff link;
 choice lookup, geography and unsaved selection confer no access. Doctor,
 Patient, order and financial permissions are unchanged.
 
-Current files append **Reporting Staff ID** to the prior multizone columns;
-exports additionally carry **Reporting Manager Name** and **Reporting Staff Name**.
-Staff IDs are server UUIDs and saved-name columns are informational. Old header
-variants remain readable, but create-only import cannot use them to create new
-Staff relationships. No Staff mappings are guessed. Old `required`/`optional`
-values never override the fixed contact rule.
-Current samples have 24 columns, CSV exports 26, XLSX exports 30. Existing file,
-row, export-result and cell-size limits are unchanged.
+## Simple MR entry samples and unchanged backups
+
+New CSV and Excel entry samples use this exact 23-column layout:
+
+`Employee Code, MR Name, Phone No., User ID, Email ID, Contact Requirement, HQ,
+Zone, Areas, Date of Joining, Designation, Reporting Manager, Payment Limit,
+Doctor Days Limit, Status, Address Line 1, Address Line 2, Landmark, Pincode,
+City, State, Country, Dial Country`
+
+Keep the header order. Zone is one active saved Zone name. HQ is optional: enter
+one active saved HQ name belonging to that Zone. Areas is optional: enter saved
+Area names or business codes from that HQ separated by semicolons, for example
+`Central; Riverside` or `MH-001; MH-002`. Blank HQ and Areas deliberately cover
+the entire Zone; a selected HQ with blank Areas covers that entire HQ. Selected
+Areas restrict responsibility to those Areas. Areas without HQ are invalid.
+Blank optional cells stay empty: no brackets, flags or internal IDs are needed.
+The other business columns and their existing formats remain unchanged.
+
+Names resolve case-insensitively within their selected parents. Commas are part
+of a name, not delimiters. Empty segments, duplicate choices (including name/code
+aliases), missing or ambiguous references and inconsistent parents produce row
+errors. No masters are created and no choices are silently dropped. If a saved
+Area label contains a semicolon, use its unambiguous existing business code.
+A sequence that could instead mean a separator-bearing saved label is rejected,
+not guessed. Up to 200 Areas within one HQ are supported in this entry layout;
+the existing file and cell limits apply independently.
+
+Reporting Manager stays optional and MR-only. Use an account reference such as
+`user:MR-001`, an employee reference such as `employee:EMP-001`, or a unique MR
+name. Same-file MRs remain supported; inactive, out-of-geography, cyclic or invalid
+managers fail the existing authoritative policy, and invalid same-file managers
+also make their dependants ineligible. No Staff assignment is offered.
+Designation accepts an active catalogue name. Supplied User IDs are retained;
+blank User ID is allocated only on confirmed creation.
+
+Review displays resolved Zone/HQ/Area names, Area codes, coverage meaning and the
+Reporting Manager name/employee reference (or none) before confirmation. It
+saves no business records. Signed confirmation binds the exact file, resolved
+assignments and complete eligible selection, including the displayed labels;
+changes require fresh review. The review signature domain has changed so
+pre-change reviews cannot confirm. Eligible entries commit atomically as new
+MR accounts only; invalid entries and their reasons are reported as skipped.
+Existing records are never overwritten.
+
+Export/backup schemas are **unchanged**: current CSV exports retain 29 columns,
+and XLSX exports retain those plus the four audit columns. Historical supported
+header variants, JSON cells, multiple-Zone/HQ arrays and their ordering stay
+readable under their established parsing rules. Backup compatibility never
+authorizes obsolete territory writes, inactive/deleted new references or new
+Staff links. Saved manager-name/audit columns remain informational; old
+`required`/`optional` metadata never overrides the fixed contact rule.
+
+This simplification used source/diff inspection only. The additive review schema
+and matching client declarations were edited narrowly by hand; generators were
+not run because they invoke prohibited checks. No tests, builds, typechecks,
+browser/API/runtime probes, regression/release/completion-validation commands,
+workflow/service actions, migrations, activation, deployment, startup/post-merge
+automation or live imports/business mutations were performed. Runtime behavior,
+including rendered UI and CSV/XLSX download/import behavior, is unverified.
 
 This refinement used source/diff inspection only. API specification source was
 updated manually; generators were not run because they invoke prohibited
@@ -139,7 +190,7 @@ restart after this rollout.
 
 ### Portable multizone files
 
-The current sample adds **Assigned Zones JSON** immediately after Dial Country.
+The historical multizone sample added **Assigned Zones JSON** immediately after Dial Country.
 It is a JSON array of distinct zone UUIDs or uniquely resolvable catalogue names,
 for example `["North","South"]`. JSON escaping, not commas/semicolons within
 names, defines member boundaries. The existing **Assigned Zone** column supplies

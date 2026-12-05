@@ -9,7 +9,7 @@ import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth
 import { reviewMRs, importMRs, sampleMRs, downloadMRFile } from '../../services/serverMRs.js';
 import '../../excel-import.css';
 
-const COLUMNS = 'MR Name · Phone No. · User ID · Email ID · HQ · Assigned Zone · Assigned Zones JSON · Employee Code · Date of Joining · Designation · Reporting Manager (MR) · Reporting Staff ID (historical export field; no new Staff links) · Payment Limit · Doctor Days Limit · Status · Pincode · Address Line 1 · Address Line 2 · Landmark · City · State · Country · Dial Country · Contact Requirement (legacy metadata)';
+const COLUMNS = 'Employee Code · MR Name · Phone No. · User ID · Email ID · Contact Requirement · HQ · Zone · Areas · Date of Joining · Designation · Reporting Manager · Payment Limit · Doctor Days Limit · Status · Address Line 1 · Address Line 2 · Landmark · Pincode · City · State · Country · Dial Country';
 
 export default function MRImportPage() {
   const [, navigate] = useLocation();
@@ -117,7 +117,10 @@ export default function MRImportPage() {
           <details className="excel-import__help"><summary>MR fields, manager references &amp; backup formats</summary>
           <div className="excel-import__columns"><strong>Columns</strong><span>{COLUMNS}</span>
             <strong>Backup schema</strong><span>Previously exported headers remain supported. Saved manager-name and audit columns are informational. Contact Requirement is legacy metadata only: phone, email, or both must be supplied regardless of its value.</span></div>
-          <p>Passwords, hashes, identity links, versions and deletion columns are rejected. HQ and zone labels must resolve uniquely. Use Reporting Staff ID for an active Staff manager UUID; leave Reporting Manager blank for new Staff assignments. Historical Reporting Manager references still resolve to MRs, including same-file MRs, and are never converted to Staff. Designation must be one active catalogue name or UUID. Imports retain their supplied User IDs.</p>
+           <p>Zone: one active saved name. HQ is optional and must be in that Zone. Blank HQ and Areas cover the entire Zone; HQ with blank Areas covers the entire HQ.</p>
+           <p>Areas: optional saved names or business codes from HQ, separated by semicolons, for example Central; Riverside or MH-001; MH-002. Selecting Areas restricts coverage to those Areas. Commas stay part of a name. If a name contains a semicolon, use its unambiguous business code.</p>
+           <p>Reporting Manager is optional and MR-only: use user:MR-001, employee:EMP-001 or a unique MR name, including another row in this file. New managers must be active and share the Zone or an explicitly saved HQ. Leave blank for no manager; no new Staff assignment is allowed.</p>
+           <p>Designation: one active saved catalogue name. Supplied User IDs are retained; blank User ID is assigned on save. Passwords, hashes, identity links, versions and deletion columns are rejected.</p>
           <p>MRs depending on an invalid same-file manager are also skipped.</p>
           </details>
           <div className="excel-import__sample-actions">
@@ -147,7 +150,7 @@ export default function MRImportPage() {
           <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid</span></div>
         </div>
         <div className="excel-import__results">
-          <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {row.name} <span>Valid</span></summary><dl><div><dt>User ID</dt><dd>{row.userId || '—'}</dd></div></dl></details>) : <p>No valid rows in this upload.</p>}</div>
+          <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} open className="excel-import__row"><summary>Row {row.row} · {row.name} <span>Valid</span></summary><dl><div><dt>User ID</dt><dd>{row.userId || 'Assigned on save'}</dd></div></dl><ul>{(row.assignmentSummary || []).map((text, index) => <li key={index}>{text}</li>)}</ul></details>) : <p>No valid rows in this upload.</p>}</div>
           <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {row.name || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary><ul>{row.errors.map((text, index) => <li key={index}>{text}</li>)}</ul></details>) : <p>No errors found. Confirm explicitly to import this batch.</p>}</div>
         </div>
         <button type="button" className="admin-button" disabled={Boolean(pending) || !review.valid || uncertain} onClick={() => run(true)} data-testid="button-confirm-mr-import"><ImportConfirmation valid={valid.length} invalid={invalid.length} label="MRs" /></button>

@@ -34,3 +34,15 @@ compatibility and unrelated warnings remain outside this simplification.
 
 **How to apply:** Separate editor presentation from persisted scope, and save
 intentional territory changes through the normal form save.
+
+MR entry files use plain saved Zone/HQ names and semicolon-separated Area names
+or business codes. Keep backup/export layouts separate and unchanged: simplifying
+entry never authorizes flattening historical multiple-Zone/HQ assignments.
+Separator-bearing Area names require an unambiguous existing business code,
+not delimiter guessing.
+
+**Why:** The user explicitly requested ordinary business inputs while retaining
+historical backup compatibility and current territory/reporting validation.
+
+**How to apply:** Scope labels by their explicit parents, reject ambiguity and
+duplicates, and preserve the independent legacy-backup parser rules.

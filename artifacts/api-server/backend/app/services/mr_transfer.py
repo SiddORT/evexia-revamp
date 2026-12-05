@@ -58,6 +58,18 @@ HEADERS = [title for _, title in COLUMNS]
 EXPORT_HEADERS = HEADERS + ["Reporting Manager Name", "Reporting Staff Name"]
 AUDIT = ["Created By", "Created At", "Updated By", "Updated At"]
 LEGACY = [title for title in OLD_HEADERS if title != "Contact Requirement"]
+# Exact entry contract, deliberately independent of evolving backup columns.
+ENTRY_COLUMNS = [
+    ("employeeCode", "Employee Code"), ("name", "MR Name"), ("phone", "Phone No."),
+    ("userId", "User ID"), ("email", "Email ID"), ("contactRequirement", "Contact Requirement"),
+    ("hq", "HQ"), ("zoneId", "Zone"), ("entryAreas", "Areas"), ("dateOfJoining", "Date of Joining"),
+    ("designation_id", "Designation"), ("reportingManagerId", "Reporting Manager"),
+    ("paymentLimit", "Payment Limit"), ("doctorDaysLimit", "Doctor Days Limit"),
+    ("status", "Status"), ("addressLine1", "Address Line 1"), ("addressLine2", "Address Line 2"),
+    ("landmark", "Landmark"), ("pincode", "Pincode"), ("city", "City"), ("state", "State"),
+    ("country", "Country"), ("dialCountry", "Dial Country"),
+]
+ENTRY_HEADERS = [title for _, title in ENTRY_COLUMNS]
 
 
 def invalid(message):
@@ -120,7 +132,7 @@ def parse(data, filename):
     else:
         invalid("Only CSV and genuine XLSX are supported; no XLS/macros.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    if not rows or rows[0] not in (HEADERS, LEGACY, HEADERS + AUDIT, OLD_HEADERS, OLD_HEADERS + AUDIT,
+    if not rows or rows[0] not in (ENTRY_HEADERS, HEADERS, LEGACY, HEADERS + AUDIT, OLD_HEADERS, OLD_HEADERS + AUDIT,
                                   SINGLE_HEADERS, SINGLE_HEADERS + AUDIT,
                                   SINGLE_HEADERS + ["Reporting Manager Name"], SINGLE_HEADERS + ["Reporting Manager Name"] + AUDIT,
                                   MULTI_HEADERS, MULTI_HEADERS + AUDIT,
@@ -130,13 +142,14 @@ def parse(data, filename):
                                   EXPORT_HEADERS, EXPORT_HEADERS + AUDIT):
         invalid("Use the current MR schema or a previously exported MR backup. Password, identity-link, version, deletion and unknown columns are forbidden. The reduced six-column mock template is not a backup.")
     header = rows[0]
+    entry = header == ENTRY_HEADERS
     if len(rows) < 2:
         invalid("At least one MR is required.")
     parsed = []
     for number, cells in enumerate(rows[1:], 2):
         errors = [] if len(cells) == len(header) else ["Row width must match headers."]
         values = {}
-        for key, title in COLUMNS:
+        for key, title in (ENTRY_COLUMNS if entry else COLUMNS):
             value = cells[header.index(title)].strip() if title in header and header.index(title) < len(cells) else ""
             if value.startswith("'") and (value[1:].startswith("'") or UNSAFE.match(value[1:])):
                 value = value[1:]
@@ -144,10 +157,10 @@ def parse(data, filename):
         if "Assigned Zones JSON" in header and not values["zoneIds"]:
             errors.append("Assigned Zones JSON is required in the multi-zone schema; use a nonempty JSON array.")
         values["contactRequirement"] = (values["contactRequirement"] or "required").lower()
-        values["coverageScope"] = values["coverageScope"] or None
+        values["coverageScope"] = values.get("coverageScope") or None
         for key in ("hqIds", "areaIds"):
             try:
-                values[key] = json.loads(values[key] or "[]")
+                values[key] = json.loads(values.get(key) or "[]")
                 if not isinstance(values[key], list):
                     raise ValueError()
             except (ValueError, TypeError):
@@ -161,7 +174,7 @@ def parse(data, filename):
             else:
                 errors.append("Doctor Days Limit must be a whole number 0–3650.")
                 values["doctorDaysLimit"] = 0
-        parsed.append(dict(row=number, values=values, errors=errors))
+        parsed.append(dict(row=number, values=values, errors=errors, entry=entry))
     return parsed
 
 
@@ -183,7 +196,7 @@ def resolve_catalog(db, model, value, title):
     return next(iter(unique.values())).id
 
 
-def resolve_designation(db, value):
+def resolve_designation(db, value, entry=False):
     if "\0" in value:
         raise mrs.MRError("Designation contains invalid control text.", 422, "mr_assignment")
     try:
@@ -196,7 +209,8 @@ def resolve_designation(db, value):
     choices = list(db.scalars(query.execution_options(populate_existing=True).with_for_update(read=True)))
     if len(choices) != 1:
         reason = "missing or inactive/deleted" if not choices else "ambiguous"
-        raise mrs.MRError(f"Designation is {reason}. Use one active catalogue name or its existing UUID.",
+        hint = "Use one active catalogue name." if entry else "Use one active catalogue name or its existing UUID."
+        raise mrs.MRError(f"Designation is {reason}. {hint}",
                           409, "mr_assignment")
     return choices[0].id
 
@@ -247,9 +261,13 @@ def review_state(db, parsed):
         errors = list(row["errors"])
         values = dict(source)
         try:
-            values["hq"] = resolve_catalog(db, Headquarter, values["hq"], "HQ") if values["hq"] else None
-            values["zoneId"] = resolve_catalog(db, Zone, values["zoneId"], "Assigned Zone")
-            encoded_zones = values.get("zoneIds", "")
+            if row["entry"]:
+                from app.services.mr_entry import resolve
+                resolve(db, values)
+            else:
+                values["hq"] = resolve_catalog(db, Headquarter, values["hq"], "HQ") if values["hq"] else None
+                values["zoneId"] = resolve_catalog(db, Zone, values["zoneId"], "Assigned Zone")
+            encoded_zones = values.get("zoneIds", "") if not row["entry"] else ""
             if encoded_zones:
                 try:
                     refs = json.loads(encoded_zones)
@@ -266,9 +284,9 @@ def review_state(db, parsed):
                                       422, "mr_assignment") from None
             else:
                 values["zoneIds"] = [values["zoneId"]]
-            values["designation_id"] = resolve_designation(db, values["designation_id"])
+            values["designation_id"] = resolve_designation(db, values["designation_id"], entry=row["entry"])
             values["reportingManagerId"] = resolve_manager(db, values["reportingManagerId"], batch)
-            values["reportingStaffId"] = values["reportingStaffId"] or None
+            values["reportingStaffId"] = values.get("reportingStaffId") or None
             # Blank User ID means allocation on commit, never during review.
             generated = not values["userId"]
             body = MRFields(**{**values, "userId": values["userId"] or "pending.mr"})
@@ -288,7 +306,8 @@ def review_state(db, parsed):
                    for e in exc.errors()):
                 errors.append("Enter either a phone number or an email address.")
             else:
-                names = sorted({str(e["loc"][0]) if e["loc"] else "contact or assignment rule" for e in exc.errors()})
+                titles = dict(ENTRY_COLUMNS) if row["entry"] else {}
+                names = sorted({titles.get(str(e["loc"][0]), str(e["loc"][0])) if e["loc"] else "contact or assignment rule" for e in exc.errors()})
                 errors.append("Invalid business fields: " + ", ".join(names) + ". Use the documented bounds.")
         except mrs.MRError as exc:
             if exc.status >= 500:
@@ -303,7 +322,8 @@ def review_state(db, parsed):
         except mrs.MRError as exc:
             if exc.status >= 500:
                 raise
-            reviewed[position]["errors"].append(exc.message)
+            message = exc.message.replace("Reporting MR", "Reporting Manager") if parsed[position]["entry"] else exc.message
+            reviewed[position]["errors"].append(message)
     # An invalid same-file manager cannot leave an otherwise valid child with a
     # dangling account link. Propagate transitively before selecting any bodies.
     positions = {key: index for index, key in enumerate(batch)}
@@ -316,6 +336,26 @@ def review_state(db, parsed):
         for key in dependants:
             reviewed[positions[key]]["errors"].append("Reporting Manager is an invalid entry in this file; this MR is skipped too.")
     bodies = {key: body for key, body in bodies.items() if not reviewed[positions[key]]["errors"]}
+    for record_id, body in bodies.items():
+        from app.db.headquarter_models import HeadquarterArea
+        labels = ["Zone: " + db.get(Zone, key).name for key in body.zoneIds]
+        hqs = body.hqIds or ([body.hq] if body.hq else [])
+        labels += ["HQ: " + db.get(Headquarter, key).name for key in hqs]
+        labels += ["Area: " + db.get(HeadquarterArea, key).name + " (" +
+                   db.get(HeadquarterArea, key).code + ")" for key in body.areaIds or []]
+        labels.append("Coverage: " + {"zone": "entire Zone", "hq": "entire HQ",
+                                     "area": "selected Areas"}.get(body.coverageScope, "saved legacy assignments; no inferred coverage"))
+        if body.reportingManagerId:
+            manager = batch.get(body.reportingManagerId)
+            if manager is not None:
+                label = manager["name"] + " · employee:" + manager["employeeCode"] + " (same file)"
+            else:
+                manager = db.get(MRDirectory, body.reportingManagerId)
+                label = manager.name + " · employee:" + manager.employeeCode
+            labels.append("Reporting Manager: " + label)
+        else:
+            labels.append("Reporting Manager: none")
+        reviewed[positions[record_id]]["assignmentSummary"] = labels
     snapshot = []
     for record_id, body in bodies.items():
         # Assignment versions bind review to the actual resolved server catalogue.
@@ -338,7 +378,7 @@ def review_state(db, parsed):
 
 
 def digest_for(actor, data, filename, snapshot):
-    message = json.dumps(["mr", str(actor.user.id), actor.session_id, actor.user.identity_version,
+    message = json.dumps(["mr-entry-v2", str(actor.user.id), actor.session_id, actor.user.identity_version,
                           filename, hashlib.sha256(data).hexdigest(), snapshot], sort_keys=True).encode()
     return hmac.new(get_settings().signing_key.encode(), message, hashlib.sha256).hexdigest()
 
@@ -397,11 +437,11 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     return mrs.transaction(db, commit)
 
 
-def encode(rows, format, audit=False, snapshots=False):
+def encode(rows, format, audit=False, snapshots=False, entry=False):
     if any(len(str(value)) > 10000 for row in rows for value in row):
         raise mrs.MRError("An MR transfer cell exceeds the 10,000-character safe import/export bound. No assignments were omitted and nothing was downloaded.",
                           409, "mr_export_limit")
-    header = (EXPORT_HEADERS if snapshots else HEADERS) + (AUDIT if audit else [])
+    header = (ENTRY_HEADERS if entry else EXPORT_HEADERS if snapshots else HEADERS) + (AUDIT if audit else [])
     if format == "csv":
         stream = io.StringIO()
         writer = csv.writer(stream, lineterminator="\r\n")
@@ -423,12 +463,12 @@ def encode(rows, format, audit=False, snapshots=False):
 def sample(format):
     # Explicit fictional labels are not silently created: operators replace them.
     values = dict(employeeCode="MR-001", name="Example MR", phone="9876543210", dialCountry="IN", userId="example.mr",
-                  email="", contactRequirement="optional", hq="", coverageScope="zone", hqIds="[]", areaIds="[]",
-                  zoneId="Replace with active Zone", zoneIds='["Replace with active Zone"]', dateOfJoining=date.today().isoformat(),
-                  designation_id="Replace with active catalogue Designation name or UUID", reportingManagerId="", reportingStaffId="", paymentLimit="0.00",
+                  email="", contactRequirement="optional", hq="", entryAreas="",
+                  zoneId="Replace with active Zone name", dateOfJoining=date.today().isoformat(),
+                  designation_id="Replace with active Designation name", reportingManagerId="", paymentLimit="0.00",
                   doctorDaysLimit="0", status="inactive", addressLine1="Example address", addressLine2="",
                   landmark="Example landmark", pincode="110001", city="Delhi", state="Delhi", country="India")
-    return encode([[values[key] for key, _ in COLUMNS]], format)
+    return encode([[values[key] for key, _ in ENTRY_COLUMNS]], format, entry=True)
 
 
 @present_export

@@ -264,6 +264,7 @@ class MRImportRow(BaseModel):
     name: str
     userId: str
     errors: list[str]
+    assignmentSummary: list[str] = Field(default_factory=list)
 
 
 class MRReview(BaseModel):

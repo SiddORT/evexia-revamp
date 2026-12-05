@@ -28596,6 +28596,7 @@ export const ReviewMRImportResponse = zod.object({
   digest: zod.string(),
   rows: zod.array(
     zod.object({
+      assignmentSummary: zod.array(zod.string()).optional(),
       errors: zod.array(zod.string()),
       name: zod.string(),
       row: zod.number().int(),

@@ -7584,6 +7584,7 @@ export interface MRImportResult {
 }
 
 export interface MRImportRow {
+  assignmentSummary?: string[];
   errors: string[];
   name: string;
   row: number;
