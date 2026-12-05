@@ -29,8 +29,10 @@ Doctor Settings explicitly permits shared browser display choices, placeholder-o
 story template previews and a read-only saved self-profile. Its patient count must
 NOT include other patients belonging to the associated MR. Website absence is
 honest missing data, not permission to infer a company site or introduce editing.
-Story authoring, real patient/photo integration, publishing and account sync remain
-outside this approval.
+Story authoring, real patient/photo integration within Settings, publishing and
+account sync remain outside this Settings approval. Separately approved private
+Customer Spotlight testimonials do not expand template access; see
+[Doctor Spotlight policy](doctor-spotlight-policy.md).
 
 **Why:** The user approved these four Settings areas and explicitly distinguished
 Doctor-assigned patients from the associated MR's wider patient population.

@@ -101,6 +101,9 @@ def object_key(
 
 
 def _validate_key(key: str) -> tuple[str, str]:
+    spotlight = re.fullmatch(rf"spotlight/({_UUID})/images/({_UUID})\.(jpg|png|webp)", key) if isinstance(key, str) else None
+    if spotlight:
+        return spotlight.group(3), spotlight.group(2)
     library = re.fullmatch(rf"stellergo/allergens/({_UUID})/photos/({_UUID})\.(jpg|jpeg|png|webp)", key) if isinstance(key, str) else None
     if library:
         return library.group(3), library.group(2)

@@ -1,0 +1,73 @@
+import { doctorSpotlightRequest } from '../../auth/adminSession.js';
+
+// Thin, in-memory-only adapters over the Doctor testimonial transport.
+// Nothing here is cached or written to browser storage.
+export const OUTCOMES = Object.freeze(['Successful', 'Ongoing', 'Paused']);
+export const PAGE_SIZE = 12;
+export const REF_LIMIT = 25;
+
+export const listTestimonials = ({ categoryId, dosage, offset = 0, limit = PAGE_SIZE }, signal) => {
+  const params = { limit, offset };
+  if (categoryId) params.categoryId = categoryId;
+  if (dosage) params.dosage = dosage;
+  return doctorSpotlightRequest('', { params, signal });
+};
+export const searchPatients = (query, cursor, signal) =>
+  doctorSpotlightRequest('/patients', { params: { query, limit: REF_LIMIT, ...(cursor ? { cursor } : {}) }, signal });
+export const searchCategories = (query, cursor, signal) =>
+  doctorSpotlightRequest('/categories', { params: { query, limit: REF_LIMIT, ...(cursor ? { cursor } : {}) }, signal });
+export const submitTestimonial = (body) => doctorSpotlightRequest('', { body });
+export const reconcileTestimonial = (requestId) => doctorSpotlightRequest(`/requests/${encodeURIComponent(requestId)}`);
+export const uploadImage = (patientId, file) =>
+  doctorSpotlightRequest(`/patients/${encodeURIComponent(patientId)}/images`, { file });
+export const savedImage = (testimonialId, imageId, signal) =>
+  doctorSpotlightRequest(`/${encodeURIComponent(testimonialId)}/images/${encodeURIComponent(imageId)}`, { image: true, signal });
+
+export function newRequestId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  const b = new Uint8Array(16); globalThis.crypto.getRandomValues(b);
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+const kolkata = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
+export const kolkataDay = (date = new Date()) => {
+  const parts = Object.fromEntries(kolkata.formatToParts(date).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
+
+// Calendar distance from the Patient's saved registration (Kolkata day) to
+// the current Kolkata day. Returns null when evidence is missing or unusable.
+export function registrationDuration(registeredAt, today = kolkataDay()) {
+  if (!registeredAt) return null;
+  const at = new Date(registeredAt);
+  if (Number.isNaN(at.getTime())) return null;
+  const from = kolkataDay(at);
+  if (from > today) return null;
+  // Exact calendar-day count between two Kolkata dates; no month arithmetic.
+  const utc = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  const days = Math.round((utc(today) - utc(from)) / 86400000);
+  return { from, days, text: days === 0 ? 'Registered today' : `${days.toLocaleString('en-IN')} day${days === 1 ? '' : 's'}` };
+}
+
+export const displayDate = (iso) => {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return 'Date unavailable';
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+};
+
+// Confirms a reconciled record matches the exact frozen submission.
+export function matchesBody(item, body) {
+  if (!item || !body) return false;
+  return (item.patient?.id ?? item.patientId) === body.patientId && (item.category?.id ?? item.categoryId) === body.categoryId
+    && item.dosage === body.dosage && item.outcome === body.outcome && item.text === body.text
+    && (item.comments || '') === body.comments && item.date === body.date && item.rating === body.rating
+    && (item.beforeImageId || null) === body.beforeImageId && (item.afterImageId || null) === body.afterImageId
+    && (item.requestId === undefined || item.requestId === body.requestId);
+}
+
+export function errorText(error, fallback) {
+  if (error?.name === 'AbortError') return '';
+  return error?.message && !/^(HTTP|Request failed)/.test(error.message) ? error.message : fallback;
+}

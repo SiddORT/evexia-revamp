@@ -1,0 +1,291 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'wouter';
+import { ImagePlus, RotateCcw, Star, Trash2, UserPlus, X } from 'lucide-react';
+import SearchableControl from '../../components/admin/SearchableControl.jsx';
+import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
+import { setNavigationGuard, continueNavigation } from '../../auth/navigationGuard.js';
+import { DOSES } from '../../services/serverImmunotherapy.js';
+import useRemoteChoices from './useRemoteChoices.js';
+import {
+  OUTCOMES, searchPatients, searchCategories, submitTestimonial, reconcileTestimonial, uploadImage,
+  newRequestId, kolkataDay, matchesBody, registrationDuration, errorText,
+} from './spotlightApi.js';
+
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_IMAGE = 5 * 1024 * 1024;
+const EMPTY = { patient: null, category: null, dosage: '', outcome: '', text: '', comments: '', date: '', rating: 0 };
+
+function RatingInput({ value, onChange, disabled, invalid }) {
+  const refs = useRef([]);
+  function key(e, n) {
+    const to = { ArrowRight: n + 1, ArrowUp: n + 1, ArrowLeft: n - 1, ArrowDown: n - 1, Home: 1, End: 5 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); const next = Math.min(5, Math.max(1, to)); onChange(next); refs.current[next - 1]?.focus();
+  }
+  return <div className="spot-rating" role="radiogroup" tabIndex={-1} aria-required="true" aria-labelledby="spot-rating-label" aria-invalid={invalid || undefined} aria-describedby={invalid ? 'spot-err-rating' : undefined}>
+    {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" ref={(el) => { refs.current[n - 1] = el; }}
+      aria-checked={value === n} aria-label={`${n} of 5`} tabIndex={value ? (value === n ? 0 : -1) : (n === 1 ? 0 : -1)}
+      disabled={disabled} className={n <= value ? 'is-on' : ''} onClick={() => onChange(n)} onKeyDown={(e) => key(e, n)}
+      data-testid={`button-rating-${n}`}><Star size={22} aria-hidden="true" /></button>)}
+    <span className="spot-rating__text" aria-hidden="true">{value ? `${value} / 5` : 'Not rated'}</span>
+  </div>;
+}
+
+function ImageSlot({ label, slot, disabled, needsPatient, onPick, onRemove, onRetry }) {
+  const input = useRef(null);
+  const id = `spot-img-${label.toLowerCase()}`;
+  return <div className="spot-slot">
+    <span className="spot-label" id={`${id}-label`}>{label} image <em>optional</em></span>
+    <div className={`spot-slot__box${slot?.url ? ' has-img' : ''}`}>
+      {slot?.url ? <img src={slot.url} alt={`${label} preview (unsaved draft)`} />
+        : <button type="button" className="spot-slot__pick" disabled={disabled || needsPatient} onClick={() => input.current?.click()} data-testid={`button-pick-${label.toLowerCase()}`}>
+          <ImagePlus size={22} aria-hidden="true" /><span>{needsPatient ? 'Choose a patient first' : `Add ${label.toLowerCase()} image`}</span></button>}
+      <input ref={input} id={id} type="file" accept={IMAGE_TYPES.join(',')} hidden aria-labelledby={`${id}-label`}
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPick(f); }} />
+    </div>
+    {slot && <div className="spot-slot__meta" role={slot.error ? 'alert' : 'status'}>
+      <span>{slot.status === 'uploading' ? 'Uploading and scanning…' : slot.status === 'ready' ? 'Verified and ready' : slot.error}</span>
+      {slot.status === 'failed' && slot.file && <button type="button" disabled={disabled} onClick={onRetry}><RotateCcw size={14} aria-hidden="true" /> Retry upload</button>}
+      <button type="button" disabled={disabled || slot.status === 'uploading'} onClick={onRemove} data-testid={`button-remove-${label.toLowerCase()}`}><Trash2 size={14} aria-hidden="true" /> Remove</button>
+    </div>}
+  </div>;
+}
+
+export default function TestimonialForm({ onSaved, onClose }) {
+  const [, navigate] = useLocation();
+  const confirm = usePlatformConfirm();
+  const [draft, setDraft] = useState(EMPTY);
+  const [images, setImages] = useState({ before: null, after: null });
+  const [errors, setErrors] = useState({});
+  const [today, setToday] = useState(kolkataDay);
+  // phase: editing | submitting | uncertain | checking
+  const [phase, setPhase] = useState('editing');
+  const [notice, setNotice] = useState('');
+  const frozen = useRef(null);
+  const busy = useRef(false);
+  const everUncertain = useRef(false);
+  const alive = useRef(true);
+  const title = useRef(null);
+  const patients = useRemoteChoices(searchPatients);
+  const categories = useRemoteChoices(searchCategories);
+  const urls = useRef(new Set());
+  const locked = phase !== 'editing';
+  const dirty = Boolean(Object.entries(draft).some(([k, v]) => v !== EMPTY[k]) || images.before || images.after || frozen.current);
+
+  useEffect(() => {
+    const tick = () => setToday(kolkataDay());
+    const t = setInterval(tick, 60000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick); };
+  }, []);
+  useEffect(() => {
+    alive.current = true;
+    title.current?.focus();
+    return () => { alive.current = false; urls.current.forEach((u) => URL.revokeObjectURL(u)); };
+  }, []);
+  const askRef = useRef(null);
+  askRef.current = async (request) => {
+    if (busy.current) { setNotice('Keep this draft open while the submission is being confirmed.'); return; }
+    const msg = frozen.current ? 'This testimonial may already be saved. Leaving loses this draft and its retry identity. Check saved status first, or review saved records before creating any replacement.' : 'Discard this unsaved testimonial draft and leave?';
+    if (await confirm(msg, { actionLabel: 'Discard draft' })) { release.current?.(); continueNavigation(request, navigate); }
+  };
+  const release = useRef(null);
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const off = setNavigationGuard((req) => { void askRef.current(req); return true; });
+    const beforeUnload = (event) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', beforeUnload);
+    release.current = off;
+    return () => { off(); release.current = null; window.removeEventListener('beforeunload', beforeUnload); };
+  }, [dirty]);
+
+  const set = (k, v) => { setDraft((d) => ({ ...d, [k]: v })); setErrors((e) => ({ ...e, [k]: undefined })); };
+  function dropImage(which) {
+    setImages((s) => { if (s[which]?.url) { URL.revokeObjectURL(s[which].url); urls.current.delete(s[which].url); } return { ...s, [which]: null }; });
+  }
+  function choosePatient(id) {
+    const p = patients.items.find((x) => x.id === id) || (draft.patient?.id === id ? draft.patient : null);
+    if (!p) return;
+    if (draft.patient && draft.patient.id !== p.id) { dropImage('before'); dropImage('after'); }
+    set('patient', p);
+  }
+  async function upload(which, file, previous) {
+    if (!draft.patient) return;
+    if (!IMAGE_TYPES.includes(file.type)) { setImages((s) => ({ ...s, [which]: { status: 'failed', error: 'Use a JPEG, PNG or WebP image.' } })); return; }
+    if (!file.size || file.size > MAX_IMAGE) { setImages((s) => ({ ...s, [which]: { status: 'failed', error: 'Choose a nonempty image up to 5 MiB.' } })); return; }
+    const url = previous?.url || URL.createObjectURL(file); urls.current.add(url);
+    const patientId = draft.patient.id;
+    setImages((s) => ({ ...s, [which]: { file, url, status: 'uploading' } }));
+    try {
+      const res = await uploadImage(patientId, file);
+      if (!alive.current) return;
+      if (res?.state !== 'verified' || res?.scannerStatus !== 'clean') throw new Error('Image was not verified clean.');
+      setImages((s) => s[which]?.url === url ? { ...s, [which]: { file, url, status: 'ready', id: res.id, patientId } } : s);
+    } catch (e) {
+      if (!alive.current) return;
+      const msg = e?.status === 503 ? 'Image storage or scanning is unavailable right now.' : errorText(e, 'Upload failed. Your draft is kept.');
+      setImages((s) => s[which]?.url === url ? { ...s, [which]: { file, url, status: 'failed', error: msg } } : s);
+    }
+  }
+  function validate() {
+    const e = {};
+    if (!draft.patient) e.patient = 'Choose a saved patient.';
+    if (!DOSES.includes(draft.dosage)) e.dosage = 'Choose a dosage.';
+    if (!draft.category) e.category = 'Choose an Allergen Category.';
+    if (!OUTCOMES.includes(draft.outcome)) e.outcome = 'Choose an outcome.';
+    if (!draft.text.trim() || !/[\p{L}\p{N}]/u.test(draft.text)) e.text = 'Write meaningful testimonial text, not symbols alone.';
+    if (draft.comments.trim() && !/[\p{L}\p{N}]/u.test(draft.comments)) e.comments = 'Use meaningful comments, not symbols alone.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date) || Number.isNaN(Date.parse(draft.date))
+        || new Date(`${draft.date}T00:00:00Z`).toISOString().slice(0, 10) !== draft.date) e.date = 'Enter a valid date.';
+    else if (draft.date > today) e.date = 'Date cannot be after today (Asia/Kolkata).';
+    if (!Number.isInteger(draft.rating) || draft.rating < 1 || draft.rating > 5) e.rating = 'Choose a rating from 1 to 5.';
+    if (Object.values(images).some((s) => s && (s.status !== 'ready' || !s.id))) e.images = 'An image failed or is still uploading. Retry or remove it before submitting.';
+    return e;
+  }
+  async function send() {
+    if (busy.current || !frozen.current) return;
+    const body = frozen.current;
+    busy.current = true;
+    setPhase('submitting'); setNotice('');
+    try {
+      const record = await submitTestimonial(body);
+      if (!matchesBody(record, body)) throw Object.assign(new Error('Saved reply does not match this unchanged submission.'), { ambiguous: true });
+      if (!alive.current) return;
+      frozen.current = null; release.current?.(); onSaved(record);
+    } catch (e) {
+      if (!alive.current) return;
+      if (e?.ambiguous || everUncertain.current || e?.code === 'spotlight_request_conflict') {
+        everUncertain.current = true;
+        setPhase('uncertain'); setNotice(`${e?.message || 'The submission outcome remains unconfirmed.'} Check saved status, or retry only the identical submission. Editing stays paused; session or assignment errors do not prove a previous save failed.`); return;
+      }
+      frozen.current = null; setPhase('editing');
+      setNotice(e?.status === 409 ? 'This submission conflicts with a saved record and was not saved. Review the draft and submit again.'
+        : e?.status === 403 || e?.status === 404 ? 'This patient is no longer assigned to you or the category is unavailable. Nothing was saved.'
+        : errorText(e, 'The testimonial was not saved. Your draft is kept.'));
+    } finally { busy.current = false; }
+  }
+  function submit(ev) {
+    ev.preventDefault();
+    if (locked || busy.current || frozen.current) return;
+    const e = validate(); setErrors(e);
+    if (Object.keys(e).length) { setNotice('Please fix the highlighted fields.'); requestAnimationFrame(() => document.querySelector('.spot-form [aria-invalid="true"]')?.focus()); return; }
+    frozen.current = Object.freeze({
+      requestId: newRequestId(), patientId: draft.patient.id, categoryId: draft.category.id, dosage: draft.dosage,
+      outcome: draft.outcome, text: draft.text.trim(), comments: draft.comments.trim(), date: draft.date, rating: draft.rating,
+      beforeImageId: images.before?.id || null, afterImageId: images.after?.id || null,
+    });
+    void send();
+  }
+  async function reconcile() {
+    if (busy.current || !frozen.current) return;
+    busy.current = true;
+    setPhase('checking'); setNotice('');
+    try {
+      const res = await reconcileTestimonial(frozen.current.requestId);
+      if (!alive.current) return;
+      if (res?.state === 'saved' && res.item && !matchesBody(res.item, frozen.current)) {
+        setPhase('uncertain'); setNotice('A record exists for this submission ID but does not match this draft. Nothing will be retried automatically; contact support before resubmitting.'); return;
+      }
+      if (res?.state === 'saved' && res.item) { frozen.current = null; release.current?.(); onSaved(res.item); return; }
+      setPhase('uncertain'); setNotice('No saved record found yet. That does not prove it failed; you may retry the identical submission or check again shortly.');
+    } catch (e) {
+      if (!alive.current) return;
+      setPhase('uncertain'); setNotice(errorText(e, 'Status check failed. The draft remains frozen; try again.'));
+    } finally { busy.current = false; }
+  }
+  async function cancel() {
+    if (busy.current) return;
+    if (!dirty || await confirm(frozen.current ? 'This testimonial may already be saved. Discarding loses its retry identity. Review saved records before creating any replacement. Discard anyway?' : 'Discard this unsaved testimonial draft?', { actionLabel: 'Discard draft' })) {
+      release.current?.(); onClose();
+    }
+  }
+  const duration = draft.patient ? registrationDuration(draft.patient.registeredAt, today) : null;
+  const err = (k) => errors[k] ? <p className="spot-err" id={`spot-err-${k}`}>{errors[k]}</p> : null;
+  const pLabel = (p) => `${p.name} · ${p.code}`;
+
+  return <form className="spot-form" onSubmit={submit} noValidate aria-labelledby="spot-form-title" data-testid="form-testimonial">
+    <div className="spot-form__top">
+      <div><p className="spot-eyebrow">New entry</p><h2 id="spot-form-title" tabIndex={-1} ref={title}>Add Testimonial</h2></div>
+      <button type="button" className="spot-icon-btn" disabled={phase === 'submitting' || phase === 'checking'} onClick={cancel} aria-label="Close form" data-testid="button-close-form"><X size={18} aria-hidden="true" /></button>
+    </div>
+    <fieldset disabled={locked} className="spot-grid">
+      <div className="spot-field spot-span-2">
+        <label className="spot-label" htmlFor="spot-patient">Patient <b aria-hidden="true">*</b></label>
+        <SearchableControl id="spot-patient" name="patient" label="Patient" value={draft.patient?.id ?? ''} required invalid={Boolean(errors.patient)}
+          selectedLabel={draft.patient ? pLabel(draft.patient) : ''} placeholder="Search your saved patients"
+          choices={patients.items.map((p) => ({ value: p.id, label: pLabel(p) }))} onChange={choosePatient} onSearch={patients.search}
+          loading={patients.loading} describedBy={errors.patient ? 'spot-err-patient' : 'spot-patient-help'} disabled={locked}
+          feedback={patients.error || (patients.loading ? 'Searching…' : patients.capped ? 'Showing the first 100 matches. Refine your search.' : patients.partial ? 'Showing a partial page. Refine your search or load more.' : '')}
+          action={patients.error ? { label: 'Retry', run: patients.retry } : patients.cursor ? { label: 'Load more patients', run: patients.more, pending: patients.loading } : undefined}
+          testId="select-patient" />
+        <p className="spot-help" id="spot-patient-help">Only patients currently assigned to you. <Link href="/doctor/patients/new" className="spot-inline-link" data-testid="link-add-patient"><UserPlus size={14} aria-hidden="true" /> Add Patient</Link></p>
+        {err('patient')}
+      </div>
+      <div className="spot-field spot-span-2 spot-duration" aria-live="polite">
+        <span className="spot-label" id="spot-duration-label">Time since patient registration</span>
+        <output aria-labelledby="spot-duration-label" data-testid="text-duration">
+          {!draft.patient ? 'Choose a patient to calculate' : duration ? duration.text : 'Unavailable — no usable registration date on record'}
+        </output>
+        <span className="spot-help">{duration ? `From registration on ${duration.from} to today, ${today} (Asia/Kolkata). Not treatment duration.` : 'Calculated from the saved registration timestamp to the current Kolkata day.'}</span>
+      </div>
+      <div className="spot-field">
+        <label className="spot-label" htmlFor="spot-dosage">Dosage <b aria-hidden="true">*</b></label>
+        <select id="spot-dosage" className="spot-input" value={draft.dosage} onChange={(e) => set('dosage', e.target.value)} aria-invalid={Boolean(errors.dosage)} aria-describedby={errors.dosage ? 'spot-err-dosage' : undefined} required data-testid="select-dosage">
+          <option value="">Choose dosage</option>{DOSES.map((d) => <option key={d} value={d}>{d}</option>)}
+        </select>{err('dosage')}
+      </div>
+      <div className="spot-field">
+        <label className="spot-label" htmlFor="spot-category">Allergen Category <b aria-hidden="true">*</b></label>
+        <SearchableControl id="spot-category" name="category" label="Allergen Category" value={draft.category?.id ?? ''} required invalid={Boolean(errors.category)}
+          selectedLabel={draft.category?.name || ''} placeholder="Search categories" disabled={locked}
+          choices={categories.items.map((c) => ({ value: c.id, label: c.name }))}
+          onChange={(id) => { const c = categories.items.find((x) => x.id === id); if (c) set('category', c); }} onSearch={categories.search}
+          loading={categories.loading} describedBy={errors.category ? 'spot-err-category' : undefined}
+          feedback={categories.error || (categories.loading ? 'Searching…' : categories.capped ? 'Showing the first 100 matches. Refine your search.' : '')}
+          action={categories.error ? { label: 'Retry', run: categories.retry } : categories.cursor ? { label: 'Load more categories', run: categories.more, pending: categories.loading } : undefined}
+          testId="select-category" />{err('category')}
+      </div>
+      <fieldset className="spot-field spot-span-2 spot-outcomes" aria-describedby={errors.outcome ? 'spot-err-outcome' : undefined}>
+        <legend className="spot-label">Outcome <b aria-hidden="true">*</b></legend>
+        <div className="spot-chips">{OUTCOMES.map((o) => <label key={o} className={`spot-chip-opt spot-chip--${o.toLowerCase()}${draft.outcome === o ? ' is-on' : ''}`}>
+          <input type="radio" name="outcome" value={o} required checked={draft.outcome === o} onChange={() => set('outcome', o)} aria-invalid={Boolean(errors.outcome)} data-testid={`radio-outcome-${o.toLowerCase()}`} />{o}</label>)}</div>
+        {err('outcome')}
+      </fieldset>
+      <div className="spot-field">
+        <label className="spot-label" htmlFor="spot-date">Testimonial date <b aria-hidden="true">*</b></label>
+        <input id="spot-date" type="date" className="spot-input" max={today} value={draft.date} onChange={(e) => set('date', e.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? 'spot-err-date' : undefined} required data-testid="input-date" />
+        {err('date')}
+      </div>
+      <div className="spot-field">
+        <span className="spot-label" id="spot-rating-label">Rating <b aria-hidden="true">*</b></span>
+        <RatingInput value={draft.rating} onChange={(n) => set('rating', n)} disabled={locked} invalid={Boolean(errors.rating)} />
+        {err('rating')}
+      </div>
+      <div className="spot-field spot-span-2">
+        <label className="spot-label" htmlFor="spot-text">Testimonial <b aria-hidden="true">*</b></label>
+        <textarea id="spot-text" className="spot-input" rows={4} maxLength={8000} value={draft.text} onChange={(e) => set('text', e.target.value)} placeholder="Record the patient’s shared experience" aria-invalid={Boolean(errors.text)} aria-describedby={errors.text ? 'spot-err-text' : undefined} required data-testid="input-text" />
+        {err('text')}
+      </div>
+      <div className="spot-field spot-span-2">
+        <label className="spot-label" htmlFor="spot-comments">Comments <em>optional</em></label>
+        <textarea id="spot-comments" className="spot-input" rows={2} maxLength={4000} value={draft.comments} onChange={(e) => set('comments', e.target.value)} aria-invalid={Boolean(errors.comments)} aria-describedby={errors.comments ? 'spot-err-comments' : undefined} data-testid="input-comments" />{err('comments')}
+      </div>
+      <div className="spot-span-2 spot-slots">
+        {['before', 'after'].map((w) => <ImageSlot key={w} label={w === 'before' ? 'Before' : 'After'} slot={images[w]} disabled={locked} needsPatient={!draft.patient}
+          onPick={(f) => { dropImage(w); void upload(w, f); }} onRemove={() => dropImage(w)} onRetry={() => upload(w, images[w].file, images[w])} />)}
+        {errors.images && <p className="spot-err spot-span-2">{errors.images}</p>}
+      </div>
+      <p className="spot-help spot-span-2">Optional Before and After images: verified JPEG, PNG or WebP, up to 5 MiB each. Private storage and a clean malware scan are required.</p>
+    </fieldset>
+    {notice && <div className={`spot-notice${phase === 'uncertain' ? ' is-warn' : ''}`} role="alert" data-testid="status-form">{notice}</div>}
+    <div className="spot-form__actions">
+      {phase === 'uncertain' || phase === 'checking' ? <>
+        <button type="button" className="spot-btn spot-btn--ghost" disabled={phase === 'checking'} onClick={reconcile} data-testid="button-check-status">{phase === 'checking' ? 'Checking…' : 'Check saved status'}</button>
+        <button type="button" className="spot-btn" disabled={phase === 'checking'} onClick={() => void send()} data-testid="button-retry-same">Retry identical submission</button>
+      </> : <>
+        <button type="button" className="spot-btn spot-btn--ghost" onClick={cancel} disabled={phase === 'submitting'} data-testid="button-cancel">Cancel</button>
+        <button type="submit" className="spot-btn" disabled={phase === 'submitting' || Object.values(images).some((s) => s && s.status !== 'ready')} data-testid="button-submit">{phase === 'submitting' ? 'Submitting…' : 'Submit testimonial'}</button>
+      </>}
+    </div>
+  </form>;
+}

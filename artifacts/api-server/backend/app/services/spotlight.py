@@ -1,0 +1,221 @@
+"""Doctor-only testimonials. All access requires creator AND current assignment."""
+import uuid
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import SQLAlchemyError
+from app.core.security import utcnow
+from app.db.patient_models import PatientDirectory as Patient
+from app.db.product_category_models import ProductCategory as Category
+from app.db.spotlight_models import DoctorTestimonial as Testimonial, SpotlightImage as Image
+from app.services import directory_runtime as encrypted, doctor_patients, mrs
+from app.services.file_policy import FileError
+from app.services.spotlight_crypto import seal, unseal
+
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def fail(message="This private record is unavailable.", status=404, code="spotlight_unavailable"):
+    raise FileError(status, code, message)
+
+
+def transaction(db, work):
+    try:
+        db.execute(text("SET LOCAL lock_timeout='5s'"))
+        db.execute(text("SET LOCAL statement_timeout='10s'"))
+        return work()
+    except SQLAlchemyError:
+        db.rollback()
+        fail("Customer Spotlight is unavailable. Preserve your draft and retry explicitly; schema activation may be pending.",
+             503, "spotlight_storage")
+    except Exception:
+        db.rollback()
+        raise
+
+
+def actor_scope(db, actor):
+    current = doctor_patients.authorize(db, actor, lock=True)
+    # Shared with Patient mapping/creation; hold through scoped DB operations.
+    mrs.graph_lock(db)
+    return current
+
+
+def patient_scope(db, current, patient_id):
+    row = db.scalar(select(Patient).where(
+        Patient.id == patient_id, Patient.doctorId == current.doctor.id,
+        Patient.deleted_at.is_(None)).with_for_update().execution_options(populate_existing=True))
+    if row is None:
+        fail()
+    return row
+
+
+def registration(row):
+    value = row.created_at
+    # Never substitute an update, import, order or testimonial date.
+    return value if isinstance(value, datetime) and value.tzinfo and value <= utcnow() else None
+
+
+def patient_view(row):
+    return dict(id=row.id, code=row.code, name=row.name, registeredAt=registration(row))
+
+
+def predicate(current):
+    return (Testimonial.creator_id == current.user.id,
+            Testimonial.doctor_id == current.doctor.id,
+            Patient.id == Testimonial.patient_id,
+            Patient.doctorId == current.doctor.id, Patient.deleted_at.is_(None))
+
+
+def record(db, row, patient, keys):
+    payload = unseal(keys, row.id, row.payload_ciphertext)
+    images = list(db.scalars(select(Image).where(Image.testimonial_id == row.id,
+        Image.creator_id == row.creator_id, Image.doctor_id == row.doctor_id,
+        Image.patient_id == row.patient_id, Image.state == "verified", Image.scanner_status == "clean")))
+    return dict(id=row.id, patient=patient_view(patient),
+                category=dict(id=row.category_id, name=payload["categoryName"]),
+                dosage=row.dosage, outcome=row.outcome, date=row.date, rating=row.rating,
+                text=payload["request"]["text"], comments=payload["request"]["comments"],
+                beforeImageId=next((i.id for i in images if i.slot == "before"), None),
+                afterImageId=next((i.id for i in images if i.slot == "after"), None))
+
+
+def scoped_row(db, current, *, record_id=None, request_id=None):
+    clauses = predicate(current)
+    query = select(Testimonial, Patient).join(Patient, Patient.id == Testimonial.patient_id).where(*clauses)
+    if record_id is not None:
+        query = query.where(Testimonial.id == record_id)
+    if request_id is not None:
+        query = query.where(Testimonial.request_id == request_id)
+    return db.execute(query).first()
+
+
+def listing(db, actor, limit, offset, category_id=None, dosage=None):
+    current = actor_scope(db, actor)
+    clauses = predicate(current)
+    base = select(func.count()).select_from(Testimonial).join(Patient, Patient.id == Testimonial.patient_id)
+    unfiltered = db.scalar(base.where(*clauses)) or 0
+    filters = [*clauses]
+    if category_id:
+        filters.append(Testimonial.category_id == category_id)
+    if dosage:
+        filters.append(Testimonial.dosage == dosage)
+    total = db.scalar(base.where(*filters)) or 0
+    rows = db.execute(select(Testimonial, Patient).join(Patient, Patient.id == Testimonial.patient_id)
+        .where(*filters).order_by(Testimonial.created_at.desc(), Testimonial.id.desc()).limit(limit).offset(offset)).all()
+    with encrypted.crypto_scope(db) as keys:
+        result = dict(items=[record(db, t, p, keys) for t, p in rows],
+                      total=total, unfilteredTotal=unfiltered, limit=limit, offset=offset)
+    db.commit()
+    return result
+
+
+def detail(db, actor, record_id):
+    current = actor_scope(db, actor)
+    found = scoped_row(db, current, record_id=record_id)
+    if not found:
+        fail()
+    with encrypted.crypto_scope(db) as keys:
+        result = record(db, *found, keys)
+    db.commit()
+    return result
+
+
+def request_lock(db, current, request_id):
+    # Same lock for original, explicit retry and reconciliation, across processes.
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope,0))"),
+               dict(scope=f"doctor-spotlight:{current.user.id}:{request_id}"))
+
+
+def recover(db, actor, request_id):
+    current = actor_scope(db, actor)
+    request_lock(db, current, request_id)
+    found = scoped_row(db, current, request_id=request_id)
+    # Absence is intentionally nonterminal: a delayed original may still arrive.
+    with encrypted.crypto_scope(db) as keys:
+        result = dict(state="saved" if found else "absent", item=record(db, *found, keys) if found else None)
+    db.commit()
+    return result
+
+
+def create(db, actor, body):
+    current = actor_scope(db, actor)
+    request_lock(db, current, body.requestId)
+    supplied = body.model_dump(mode="json")
+    existing = db.scalar(select(Testimonial).where(
+        Testimonial.creator_id == current.user.id, Testimonial.request_id == body.requestId))
+    with encrypted.crypto_scope(db) as keys:
+        if existing:
+            patient = patient_scope(db, current, existing.patient_id)
+            if existing.doctor_id != current.doctor.id:
+                fail()
+            if unseal(keys, existing.id, existing.payload_ciphertext)["request"] != supplied:
+                fail("This submission identity already belongs to a different unchanged request.", 409, "spotlight_request_conflict")
+            result = record(db, existing, patient, keys)
+            db.commit()
+            return result
+        patient = patient_scope(db, current, body.patientId)
+        category = db.scalar(select(Category).where(Category.id == body.categoryId,
+            Category.deleted_at.is_(None)).with_for_update())
+        if not category:
+            fail("Select an available saved Allergen Category.", 409, "spotlight_category")
+        if body.date > utcnow().astimezone(IST).date():
+            fail("Testimonial date cannot be in the future.", 422, "spotlight_date")
+        ids = [i for i in (body.beforeImageId, body.afterImageId) if i is not None]
+        if len(set(ids)) != len(ids):
+            fail("Before and After must use separately uploaded images.", 422, "spotlight_image")
+        images = list(db.scalars(select(Image).where(Image.id.in_(ids)).order_by(Image.id).with_for_update())) if ids else []
+        if len(images) != len(ids) or any(i.creator_id != current.user.id or i.doctor_id != current.doctor.id
+                or i.patient_id != patient.id or i.testimonial_id is not None or i.state != "verified"
+                or i.scanner_status != "clean" or not i.checksum or i.size <= 0 for i in images):
+            fail("Images must be your verified, clean, unattached uploads for this patient.", 409, "spotlight_image")
+        identity = uuid.uuid4()
+        row = Testimonial(id=identity, request_id=body.requestId, creator_id=current.user.id,
+            doctor_id=current.doctor.id, patient_id=patient.id, category_id=category.id,
+            dosage=body.dosage, outcome=body.outcome, date=body.date, rating=body.rating,
+            payload_ciphertext=seal(keys, identity, dict(request=supplied, categoryName=category.name)))
+        db.add(row)
+        db.flush()
+        for image in images:
+            image.testimonial_id = row.id
+            image.slot = "before" if image.id == body.beforeImageId else "after"
+        db.flush()
+        result = record(db, row, patient, keys)
+        db.commit()
+        return result
+
+
+def patients(db, actor, query, limit, cursor):
+    current = actor_scope(db, actor)
+    statement = select(Patient.id, Patient.code, Patient.name_ciphertext, Patient.created_at).where(
+        Patient.doctorId == current.doctor.id, Patient.deleted_at.is_(None))
+    if cursor:
+        statement = statement.where(Patient.id > cursor)
+    candidates = db.execute(statement.order_by(Patient.id).limit(501)).all()
+    items, last, scanned = [], None, 0
+    with encrypted.crypto_scope(db) as keys:
+        for row in candidates[:500]:
+            scanned += 1
+            last = row.id
+            name = keys.decrypt("patient_directory", row.id, "name", row.name_ciphertext)
+            if encrypted.match(query, name, row.code):
+                items.append(dict(id=row.id, code=row.code, name=name, registeredAt=registration(row)))
+            if len(items) == limit:
+                break
+    result = dict(items=items, nextCursor=str(last) if last and scanned < len(candidates) else None,
+                  partial=True, scanned=scanned)
+    db.commit()
+    return result
+
+
+def categories(db, actor, query, limit, cursor):
+    actor_scope(db, actor)
+    statement = select(Category.id, Category.name).where(Category.deleted_at.is_(None))
+    if cursor:
+        statement = statement.where(Category.id > cursor)
+    if query.strip():
+        statement = statement.where(func.strpos(func.lower(Category.name), query.strip().lower()) > 0)
+    rows = db.execute(statement.order_by(Category.id).limit(limit + 1)).all()
+    result = dict(items=[dict(id=r.id, name=r.name) for r in rows[:limit]],
+                  nextCursor=rows[limit - 1].id if len(rows) > limit else None)
+    db.commit()
+    return result

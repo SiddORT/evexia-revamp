@@ -1,6 +1,74 @@
 {
   "components": {
     "schemas": {
+      "SpotlightDosage": {"type":"string","enum":["PD","DD","B1","B2","B3","B4","B5","B6","B7","B8"]},
+      "SpotlightPatient": {
+        "type":"object","additionalProperties":false,"required":["id","code","name","registeredAt"],
+        "properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"name":{"type":"string"},
+          "registeredAt":{"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}],
+            "description":"Authoritative saved Patient creation timestamp, or unavailable. Duration is recomputed through the current Asia/Kolkata calendar date, never treatment duration."}}
+      },
+      "SpotlightCategory": {
+        "type":"object","additionalProperties":false,"required":["id","name"],
+        "properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"}}
+      },
+      "SpotlightCreate": {
+        "type":"object","additionalProperties":false,
+        "required":["requestId","patientId","categoryId","dosage","outcome","text","date","rating"],
+        "properties":{
+          "requestId":{"type":"string","format":"uuid","description":"Immutable creator-bound request identity. Replays must use the identical body; absent recovery is not a terminal rejection."},
+          "patientId":{"type":"string","format":"uuid"},"categoryId":{"type":"string","format":"uuid"},
+          "dosage":{"$ref":"#/components/schemas/SpotlightDosage"},
+          "outcome":{"type":"string","enum":["Successful","Ongoing","Paused"]},
+          "text":{"type":"string","minLength":1,"maxLength":8000},
+          "comments":{"type":"string","maxLength":4000,"default":""},
+          "date":{"type":"string","format":"date","description":"Explicit testimonial date, not in the future in Asia/Kolkata."},
+          "rating":{"type":"integer","minimum":1,"maximum":5},
+          "beforeImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}],"default":null},
+          "afterImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}],"default":null}
+        }
+      },
+      "SpotlightRecord": {
+        "type":"object","additionalProperties":false,
+        "required":["id","patient","category","dosage","outcome","text","comments","date","rating","beforeImageId","afterImageId"],
+        "properties":{
+          "id":{"type":"string","format":"uuid"},"patient":{"$ref":"#/components/schemas/SpotlightPatient"},
+          "category":{"$ref":"#/components/schemas/SpotlightCategory"},"dosage":{"$ref":"#/components/schemas/SpotlightDosage"},
+          "outcome":{"type":"string","enum":["Successful","Ongoing","Paused"]},"text":{"type":"string"},
+          "comments":{"type":"string"},"date":{"type":"string","format":"date"},"rating":{"type":"integer","minimum":1,"maximum":5},
+          "beforeImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]},
+          "afterImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        }
+      },
+      "SpotlightPage": {
+        "type":"object","additionalProperties":false,"required":["items","total","unfilteredTotal","limit","offset"],
+        "properties":{"items":{"type":"array","maxItems":25,"items":{"$ref":"#/components/schemas/SpotlightRecord"}},
+          "total":{"type":"integer","minimum":0},"unfilteredTotal":{"type":"integer","minimum":0},
+          "limit":{"type":"integer","minimum":1,"maximum":25},"offset":{"type":"integer","minimum":0,"maximum":1000000}}
+      },
+      "SpotlightPatientPage": {
+        "type":"object","additionalProperties":false,"required":["items","nextCursor","partial","scanned"],
+        "properties":{"items":{"type":"array","maxItems":25,"items":{"$ref":"#/components/schemas/SpotlightPatient"}},
+          "nextCursor":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]},
+          "partial":{"type":"boolean","description":"A bounded encrypted search slice, not a complete matching count."},
+          "scanned":{"type":"integer","minimum":0,"maximum":500}}
+      },
+      "SpotlightCategoryPage": {
+        "type":"object","additionalProperties":false,"required":["items","nextCursor"],
+        "properties":{"items":{"type":"array","maxItems":25,"items":{"$ref":"#/components/schemas/SpotlightCategory"}},
+          "nextCursor":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}}
+      },
+      "SpotlightRecovery": {
+        "type":"object","additionalProperties":false,"required":["state","item"],
+        "properties":{"state":{"type":"string","enum":["saved","absent"]},
+          "item":{"anyOf":[{"$ref":"#/components/schemas/SpotlightRecord"},{"type":"null"}]}},
+        "description":"Creator/current-assignment scoped. Absent is nonterminal; never permits replacement with a new request identity."
+      },
+      "SpotlightUpload": {
+        "type":"object","additionalProperties":false,"required":["id","state","scannerStatus"],
+        "properties":{"id":{"type":"string","format":"uuid"},"state":{"type":"string","enum":["verified"]},
+          "scannerStatus":{"type":"string","enum":["clean"]}}
+      },
       "RecordUpdate": {
         "type": "object",
         "description": "User-facing business-update evidence. Raw updatedAt/updatedBy and updated_at/updated_by remain technical compatibility fields, not proof of an edit. Missing or unknown evidence must not display an updater or edit date.",
@@ -43415,6 +43483,92 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/doctor/testimonials": {
+      "get": {
+        "operationId":"listDoctorTestimonials","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "description":"Private creating Doctor AND currently assigned non-deleted Patient, including count and filtering. No management access.",
+        "parameters":[
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":25,"default":12}},
+          {"name":"offset","in":"query","schema":{"type":"integer","minimum":0,"maximum":1000000,"default":0}},
+          {"name":"categoryId","in":"query","schema":{"type":"string","format":"uuid"}},
+          {"name":"dosage","in":"query","schema":{"$ref":"#/components/schemas/SpotlightDosage"}}],
+        "responses":{"200":{"description":"No-store private page.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightPage"}}}},
+          "503":{"description":"Schema or storage unavailable; not an empty page."}}
+      },
+      "post": {
+        "operationId":"createDoctorTestimonial","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "description":"Transactional current assignment recheck. Creator is server-derived. Same request identity and identical body return the saved record without duplicates.",
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightCreate"}}}},
+        "responses":{"201":{"description":"Saved private testimonial, or identical successful replay.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightRecord"}}}},
+          "409":{"description":"Request identity conflict, unavailable category or invalid image attachment."},
+          "422":{"description":"Invalid required fields or testimonial date."},
+          "503":{"description":"Save unconfirmed; preserve unchanged request identity and reconcile."}}
+      }
+    },
+    "/v1/doctor/testimonials/patients": {
+      "get": {
+        "operationId":"listSpotlightPatients","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "description":"Only this Doctor's current non-deleted Patients. At most 500 candidates per encrypted search slice; explicit continuation only.",
+        "parameters":[
+          {"name":"query","in":"query","schema":{"type":"string","maxLength":100,"default":""}},
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":25,"default":25}},
+          {"name":"cursor","in":"query","schema":{"type":"string","format":"uuid"}}],
+        "responses":{"200":{"description":"Minimal private Patient references.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightPatientPage"}}}}}
+      }
+    },
+    "/v1/doctor/testimonials/categories": {
+      "get": {
+        "operationId":"listSpotlightCategories","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "description":"Existing saved Allergen Category identities and names only. No prices, category tags or editing grants.",
+        "parameters":[
+          {"name":"query","in":"query","schema":{"type":"string","maxLength":100,"default":""}},
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":25,"default":25}},
+          {"name":"cursor","in":"query","schema":{"type":"string","format":"uuid"}}],
+        "responses":{"200":{"description":"Minimal category references.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightCategoryPage"}}}}}
+      }
+    },
+    "/v1/doctor/testimonials/requests/{request_id}": {
+      "get": {
+        "operationId":"recoverDoctorTestimonial","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "parameters":[{"name":"request_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+        "responses":{"200":{"description":"Durable save evidence, or explicitly nonterminal absence.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightRecovery"}}}}}
+      }
+    },
+    "/v1/doctor/testimonials/{testimonial_id}": {
+      "get": {
+        "operationId":"getDoctorTestimonial","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "parameters":[{"name":"testimonial_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+        "responses":{"200":{"description":"Creator/current-assignment scoped private testimonial.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightRecord"}}}},"404":{"description":"Not available in current scope."}}
+      }
+    },
+    "/v1/doctor/testimonials/patients/{patient_id}/images": {
+      "post": {
+        "operationId":"uploadSpotlightImage","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "description":"Raw image up to 5 MiB; reserve after Doctor/current Patient authorization. Verified content and real clean malware scan required. Private immutable bytes; unattached IDs cannot be read.",
+        "parameters":[{"name":"patient_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+        "requestBody":{"required":true,"content":{
+          "image/jpeg":{"schema":{"type":"string","format":"binary"}},
+          "image/png":{"schema":{"type":"string","format":"binary"}},
+          "image/webp":{"schema":{"type":"string","format":"binary"}}}},
+        "responses":{"201":{"description":"Verified private upload; no read access until saved attachment.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightUpload"}}}},
+          "413":{"description":"Image exceeds enforced size limit."},"415":{"description":"Media invalid or infected."},
+          "503":{"description":"Storage/scanner unavailable; image not attached."}}
+      }
+    },
+    "/v1/doctor/testimonials/{testimonial_id}/images/{image_id}": {
+      "get": {
+        "operationId":"readSpotlightImage","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "description":"Private bytes only after creator/current Patient scope and immutable saved attachment validation; checksum and size verified, authorization repeated after storage I/O.",
+        "parameters":[
+          {"name":"testimonial_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
+          {"name":"image_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+        "responses":{"200":{"description":"No-store authenticated image, no public URL.","content":{
+          "image/jpeg":{"schema":{"type":"string","format":"binary"}},
+          "image/png":{"schema":{"type":"string","format":"binary"}},
+          "image/webp":{"schema":{"type":"string","format":"binary"}}}},
+          "404":{"description":"Unavailable, unattached, unverified or outside current scope."}}
+      }
+    },
     "/v1/admin/pricing-rules/combinations/export": {
       "get": {
         "operationId": "exportExactPricingRules", "tags": ["IT Pricing Rules"],

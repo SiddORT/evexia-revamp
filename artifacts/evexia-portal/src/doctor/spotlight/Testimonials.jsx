@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react';
+import { LayoutGrid, List, MessageSquareQuote, Plus, RotateCcw, Star, Table2 } from 'lucide-react';
+import SearchableControl from '../../components/admin/SearchableControl.jsx';
+import { DOSES } from '../../services/serverImmunotherapy.js';
+import TestimonialForm from './TestimonialForm.jsx';
+import SavedImage from './SavedImage.jsx';
+import useRemoteChoices from './useRemoteChoices.js';
+import { PAGE_SIZE, listTestimonials, searchCategories, registrationDuration, kolkataDay, displayDate, errorText } from './spotlightApi.js';
+import './spotlight.css';
+
+const VIEWS = [['card', 'Cards', LayoutGrid], ['list', 'List', List], ['table', 'Table', Table2]];
+
+const Stars = ({ n }) => <span className="spot-stars" aria-label={`Rated ${n} of 5`} data-testid="text-rating">
+  {[1, 2, 3, 4, 5].map((i) => <Star key={i} size={14} aria-hidden="true" className={i <= n ? 'is-on' : ''} />)}</span>;
+const Outcome = ({ o }) => <span className={`spot-chip spot-chip--${String(o).toLowerCase()}`}>{o}</span>;
+
+function Entry({ r, view, today }) {
+  const dur = registrationDuration(r.patient?.registeredAt, today);
+  const durText = dur ? dur.text : 'Unavailable';
+  const imgs = (r.beforeImageId || r.afterImageId) && <div className="spot-pair">
+    <SavedImage testimonialId={r.id} imageId={r.beforeImageId} label="Before" />
+    <SavedImage testimonialId={r.id} imageId={r.afterImageId} label="After" /></div>;
+  return <article className={`spot-entry spot-entry--${view}`} data-testid={`card-testimonial-${r.id}`}>
+    <header className="spot-entry__head">
+      <div><h3>{r.patient?.name || 'Patient unavailable'}</h3><span className="spot-code">{r.patient?.code}</span></div>
+      <Outcome o={r.outcome} />
+    </header>
+    <blockquote className="spot-quote">{r.text}</blockquote>
+    {imgs}
+    <dl className="spot-facts">
+      <div><dt>Dosage</dt><dd>{r.dosage}</dd></div>
+      <div><dt>Allergen Category</dt><dd>{r.category?.name || 'Unavailable'}</dd></div>
+      <div><dt>Time since patient registration</dt><dd>{durText}</dd></div>
+      <div><dt>Date</dt><dd>{displayDate(r.date)}</dd></div>
+    </dl>
+    {r.comments && <p className="spot-comments"><span>Comments</span>{r.comments}</p>}
+    <footer><Stars n={r.rating} /></footer>
+  </article>;
+}
+
+export default function Testimonials({ authorized = true }) {
+  const [view, setView] = useState('card');
+  const [filters, setFilters] = useState({ category: null, dosage: '' });
+  const [offset, setOffset] = useState(0);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [saved, setSaved] = useState('');
+  const [today, setToday] = useState(kolkataDay);
+  const cats = useRemoteChoices(searchCategories);
+  const restoreAddFocus = () => requestAnimationFrame(() => document.querySelector('[data-testid="button-add-testimonial"]')?.focus());
+
+  useEffect(() => { const t = setInterval(() => setToday(kolkataDay()), 60000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    if (!authorized) return undefined;
+    const ctrl = new AbortController();
+    setLoading(true); setError('');
+    listTestimonials({ categoryId: filters.category?.id, dosage: filters.dosage, offset }, ctrl.signal)
+      .then((d) => {
+        if (ctrl.signal.aborted) return;
+        if (!d.items.length && offset > 0) {
+          setOffset(Math.max(0, Math.ceil(d.total / PAGE_SIZE) - 1) * PAGE_SIZE);
+        }
+        setData(d); setLoading(false);
+      })
+      .catch((e) => { if (!ctrl.signal.aborted) { setError(errorText(e, 'Testimonials could not be loaded.')); setLoading(false); } });
+    return () => ctrl.abort();
+  }, [filters, offset, attempt, authorized]);
+
+  const filtered = Boolean(filters.category || filters.dosage);
+  const clear = () => { setFilters({ category: null, dosage: '' }); setOffset(0); };
+  const items = data?.items || [];
+  const total = data?.total ?? 0;
+  const page = Math.floor(offset / PAGE_SIZE) + 1, pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  return <div className="spot">
+    <div className="spot-head">
+      <div><p className="spot-eyebrow">Customer Spotlight</p><h1 tabIndex={-1}>Testimonials</h1>
+        <p className="spot-sub">Words from your own patients, kept private to you. Patient-reported experiences are not clinical verification or treatment advice.</p></div>
+      <div className="mrw-actions">
+        <button type="button" className="spot-btn spot-btn--ghost" disabled={loading || !authorized} onClick={() => setAttempt((n) => n + 1)}><RotateCcw size={16} aria-hidden="true" /> Refresh</button>
+        {!adding && <button type="button" className="spot-btn spot-btn--lg" onClick={() => { setAdding(true); setSaved(''); }} data-testid="button-add-testimonial"><Plus size={18} aria-hidden="true" /> Add Testimonial</button>}
+      </div>
+    </div>
+    {saved && <div className="spot-notice is-ok" role="status">{saved}</div>}
+    {adding && <TestimonialForm onClose={() => { setAdding(false); restoreAddFocus(); }} onSaved={(rec) => {
+      setAdding(false); setSaved(`Testimonial for ${rec?.patient?.name || 'the patient'} saved.`); setOffset(0); setAttempt((n) => n + 1); restoreAddFocus();
+    }} />}
+
+    <section className="spot-toolbar" aria-label="Filters and view">
+      <div className="spot-filter">
+        <label className="spot-label" htmlFor="spot-f-category">Allergen Category</label>
+        <SearchableControl id="spot-f-category" label="Allergen Category filter" value={filters.category?.id ?? ''} selectedLabel={filters.category?.name || ''}
+          placeholder="All categories" choices={cats.items.map((c) => ({ value: c.id, label: c.name }))} onSearch={cats.search} loading={cats.loading}
+          feedback={cats.error || (cats.loading ? 'Searching…' : cats.capped ? 'Showing the first 100 matches. Refine your search.' : '')}
+          action={cats.error ? { label: 'Retry', run: cats.retry } : cats.cursor ? { label: 'Load more categories', run: cats.more, pending: cats.loading } : undefined}
+          onChange={(id) => { const c = cats.items.find((x) => x.id === id); if (c) { setFilters((f) => ({ ...f, category: c })); setOffset(0); } }} testId="filter-category" />
+      </div>
+      <div className="spot-filter">
+        <label className="spot-label" htmlFor="spot-f-dosage">Type / Dosage</label>
+        <select id="spot-f-dosage" className="spot-input" value={filters.dosage} onChange={(e) => { setFilters((f) => ({ ...f, dosage: e.target.value })); setOffset(0); }} data-testid="filter-dosage">
+          <option value="">All dosages</option>{DOSES.map((d) => <option key={d} value={d}>{d}</option>)}
+        </select>
+      </div>
+      {filtered && <button type="button" className="spot-btn spot-btn--ghost" onClick={clear} data-testid="button-clear-filters">Clear filters</button>}
+      <div className="spot-views" role="group" aria-label="View">
+        {VIEWS.map(([k, l, Icon]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} data-testid={`button-view-${k}`}><Icon size={16} aria-hidden="true" /><span>{l}</span></button>)}
+      </div>
+    </section>
+
+    <p className="spot-count" role="status" data-testid="text-count">{loading ? 'Loading testimonials…' : error ? '' :
+      filtered ? `${total} of ${data?.unfilteredTotal ?? total} testimonials match` : `${total} testimonial${total === 1 ? '' : 's'}`}</p>
+    <p className="spot-help">Duration counts calendar days from the saved patient registration timestamp through today in Asia/Kolkata. It is not treatment duration.</p>
+
+    {loading ? <div className="spot-cards" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="spot-entry spot-skel spot-shimmer" />)}</div>
+      : error ? <section className="spot-empty is-error" role="alert"><h2>Couldn’t load testimonials</h2><p>{error}</p>
+        <button type="button" className="spot-btn" onClick={() => setAttempt((n) => n + 1)} data-testid="button-retry-list"><RotateCcw size={16} aria-hidden="true" /> Retry</button></section>
+      : !items.length ? (filtered || (data?.unfilteredTotal ?? 0) > 0
+        ? <section className="spot-empty" data-testid="empty-no-match"><h2>No testimonials match these filters</h2><p>Try a different Allergen Category or dosage.</p><button type="button" className="spot-btn spot-btn--ghost" onClick={clear}>Clear filters</button></section>
+        : <section className="spot-empty" data-testid="empty-testimonials"><span className="spot-empty__mark" aria-hidden="true"><MessageSquareQuote size={28} /></span><h2>No testimonials yet</h2><p>When a patient shares their experience, record it here. Only you can see it.</p>
+          {!adding && <button type="button" className="spot-btn" onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /> Add the first testimonial</button>}</section>)
+      : view === 'table' ? <div className="spot-table-wrap" tabIndex={0} role="region" aria-label="Testimonials table">
+        <table className="spot-table"><thead><tr><th scope="col">Patient</th><th scope="col">Dosage</th><th scope="col">Allergen Category</th><th scope="col">Time since patient registration</th><th scope="col">Date</th><th scope="col">Outcome</th><th scope="col">Rating</th><th scope="col">Testimonial</th><th scope="col">Comments</th><th scope="col">Images</th></tr></thead>
+          <tbody>{items.map((r) => { const d = registrationDuration(r.patient?.registeredAt, today); return <tr key={r.id} data-testid={`row-testimonial-${r.id}`}>
+            <td><strong>{r.patient?.name}</strong><br /><span className="spot-code">{r.patient?.code}</span></td><td>{r.dosage}</td><td>{r.category?.name}</td>
+            <td>{d ? d.text : 'Unavailable'}</td><td>{displayDate(r.date)}</td><td><Outcome o={r.outcome} /></td><td><Stars n={r.rating} /></td>
+            <td className="spot-table__text">{r.text}</td><td className="spot-table__text">{r.comments || '—'}</td>
+            <td>{r.beforeImageId || r.afterImageId ? <div className="spot-pair spot-pair--mini"><SavedImage testimonialId={r.id} imageId={r.beforeImageId} label="Before" /><SavedImage testimonialId={r.id} imageId={r.afterImageId} label="After" /></div> : '—'}</td>
+          </tr>; })}</tbody></table></div>
+      : <div className={view === 'card' ? 'spot-cards' : 'spot-list'} aria-busy={loading}>{items.map((r) => <Entry key={r.id} r={r} view={view} today={today} />)}</div>}
+
+    {!error && total > PAGE_SIZE && <nav className="spot-pager" aria-label="Pages">
+      <button type="button" className="spot-btn spot-btn--ghost" disabled={offset === 0 || loading} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} data-testid="button-prev">Previous</button>
+      <span>Page {page} of {pages}</span>
+      <button type="button" className="spot-btn spot-btn--ghost" disabled={offset + PAGE_SIZE >= total || offset + PAGE_SIZE > 1000000 || loading} onClick={() => setOffset(offset + PAGE_SIZE)} data-testid="button-next">Next</button>
+    </nav>}
+  </div>;
+}

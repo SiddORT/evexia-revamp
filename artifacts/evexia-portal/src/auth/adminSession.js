@@ -8,6 +8,7 @@ import { pricingReadMessage } from './pricingReadErrors.js';
 import { inventoryReadFailure } from './inventoryReadErrors.js';
 import { productReferenceMessage } from './productReferenceErrors.js';
 import { EXTRACT_POLICY, expectedExtractSaveRows, validExtractBulkReply } from '../services/extractSettingsContract.js';
+import { validSpotlightReply } from './spotlightResponse.js';
 const AUTH_URL = '/api/v1/auth';
 const LOCK_NAME = 'evexia-auth-cookie';
 const REPLACED_MESSAGE = 'Your Admin session ended because this account was signed in elsewhere. Please log in again.';
@@ -35,6 +36,81 @@ function publish(next) {
 
 export const getSession = () => state;
 export const subscribeSession = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
+
+// Narrow Doctor-only transport. Never replay writes, cache content or expose a bearer.
+export async function doctorSpotlightRequest(path = '', { body, file, params = {}, signal, image = false } = {}) {
+  const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+  const upload = new RegExp(`^/patients/${uuid}/images$`, 'i').test(path);
+  const imagePath = new RegExp(`^/${uuid}/images/${uuid}$`, 'i').test(path);
+  const readPath = path === '' || ['/patients', '/categories'].includes(path)
+    || new RegExp(`^/(?:requests/)?${uuid}$`, 'i').test(path);
+  const writing = body !== undefined || file !== undefined;
+  if ((body !== undefined && (path !== '' || file !== undefined))
+      || (file !== undefined && !upload) || (!writing && !(image ? imagePath : readPath))
+      || (writing && image)) throw new SessionError('Unsupported Customer Spotlight request.');
+  const epoch = generation, owner = state.user?.id, doctor = state.user?.doctor_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || !doctor || state.user?.id !== owner
+        || state.user?.doctor_id !== doctor || state.user?.identity_kind !== 'doctor'
+        || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your Doctor session changed. Verify your session before retrying.', 401);
+    }
+  };
+  const uncertain = () => Object.assign(new SessionError(
+    'The submission could not be confirmed. Your draft is kept. Check submission status or retry only this unchanged request.'),
+  { ambiguous: true });
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  check();
+  let response, data;
+  try {
+    const qs = new URLSearchParams(params).toString();
+    response = await fetch(`/api/v1/doctor/testimonials${path}${qs ? `?${qs}` : ''}`, {
+      method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(file ? { 'Content-Type': file.type } : body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      ...(writing ? { body: file || JSON.stringify(body) } : {}),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(file ? 90000 : 30000)]) : AbortSignal.timeout(file ? 90000 : 30000),
+    });
+    data = response.ok && image ? await response.blob() : await response.json();
+  } catch (cause) {
+    if (body !== undefined) throw uncertain();
+    if (signal?.aborted) throw cause;
+    throw new SessionError(file
+      ? 'Image upload could not be confirmed. It has not been attached; reselect it explicitly.'
+      : 'Customer Spotlight could not be loaded. Retry explicitly; no empty result has been assumed.');
+  }
+  if (pending) await pending;
+  try { check(); } catch (cause) { if (body !== undefined) throw uncertain(); throw cause; }
+  if (!response.ok) {
+    if (body !== undefined && (response.status >= 500 || response.status === 408)) throw uncertain();
+    if (response.status === 401) await verifySession(true, 'doctor');
+    const messages = {
+      spotlight_category: 'Select an available saved Allergen Category.',
+      spotlight_date: 'Choose a valid testimonial date that is not in the future.',
+      spotlight_image: 'Images must be your separate verified uploads for this patient.',
+      spotlight_media: 'Choose a valid JPEG, PNG or WebP image up to 5 MiB.',
+      spotlight_size: 'Choose an image up to 5 MiB.',
+      spotlight_scanner: 'Image was not attached. A clean scan is required; scanning is unavailable or rejected the image.',
+      spotlight_request_conflict: 'This request identity already belongs to different content. Do not create a replacement submission.',
+      spotlight_storage: 'Private storage or schema is unavailable. Your draft is kept; operator review may be required.',
+    };
+    throw Object.assign(new SessionError(messages[data?.error?.code]
+      || (file && response.status === 413 ? 'The image exceeds the permitted upload size (at most 5 MiB). Choose a smaller image.'
+        : response.status === 422 ? 'Review patient, dosage, category, outcome, text, date and rating.'
+        : response.status === 401 ? 'Session checked. Retry explicitly with the original account.'
+          : response.status === 403 || response.status === 404 ? 'This record is unavailable to your current Doctor and patient assignment.'
+            : 'Customer Spotlight is unavailable. Your draft is kept; retry explicitly.'), response.status),
+    { code: data?.error?.code });
+  }
+  if (image) {
+    if (!data.size || data.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(data.type)) throw new SessionError('Private image response was invalid.');
+  } else if (!validSpotlightReply(path, data, { body, file, params })) {
+    if (body !== undefined) throw uncertain();
+    throw new SessionError('Customer Spotlight returned an unreadable reply. Retry explicitly; your draft is kept.');
+  }
+  return data;
+}
 
 // Doctor creation support is deliberately separate from Admin master transport.
 // Never replay a POST, including after renewal or a lost response.

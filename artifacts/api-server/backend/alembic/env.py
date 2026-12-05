@@ -7,6 +7,7 @@ from app.core.config import get_settings
 from app.db.base import Base
 from app.db import models  # noqa: F401 - register all tables
 from app.db import patient_models  # noqa: F401
+from app.db import spotlight_models  # noqa: F401 - additive, operator-only schema
 
 config = context.config
 if config.config_file_name is not None:

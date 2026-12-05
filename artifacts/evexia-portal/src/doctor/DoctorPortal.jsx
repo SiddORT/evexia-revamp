@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, Link } from 'wouter';
-import { CalendarClock, LayoutDashboard, LogOut, Settings, User, Users } from 'lucide-react';
+import { CalendarClock, ChevronDown, LayoutDashboard, Sparkles, LogOut, Settings, User, Users } from 'lucide-react';
 import BrandMark from '../components/BrandMark.jsx';
 import { getSession, subscribeSession, verifySession, logoutAdmin, sessionEpoch } from '../auth/adminSession.js';
 import { flushActivityBeforeExit, recordPageVisit } from '../activity/activityTracker.js';
@@ -13,13 +13,43 @@ import DoctorSettings from './DoctorSettings.jsx';
 import PatientFormPage from './PatientFormPage.jsx';
 import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import PortalBreadcrumbs from '../components/navigation/PortalBreadcrumbs.jsx';
+import Testimonials from './spotlight/Testimonials.jsx';
+import SuccessStories from './spotlight/SuccessStories.jsx';
+import './spotlight/spotlight.css';
 import '../admin.css';
 import '../mr/mrWorkspace.css';
 import './doctor.css';
 import './doctorWorkspace.css';
 
 const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock]];
-const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/settings']);
+const SPOT_T = '/doctor/customer-spotlight/testimonials';
+const SPOT_S = '/doctor/customer-spotlight/success-stories';
+const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/settings', SPOT_T, SPOT_S]);
+
+function SpotlightNav({ clean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const btn = useRef(null);
+  const active = clean.startsWith('/doctor/customer-spotlight/');
+  useEffect(() => { setOpen(false); }, [clean]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const key = (e) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus(); } };
+    document.addEventListener('pointerdown', outside); document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', key); };
+  }, [open]);
+  return <div className="spot-nav mrw-orders-nav" ref={ref} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+    <button type="button" ref={btn} className="spot-nav__toggle mrw-nav__orders" aria-expanded={open} aria-controls="drw-spotlight-menu"
+      data-active={active || undefined} onClick={() => setOpen(!open)} data-testid="button-nav-customer-spotlight">
+      <Sparkles className="mrw-nav__icon" size={20} aria-hidden="true" /><span>Customer Spotlight</span><ChevronDown size={14} aria-hidden="true" />
+    </button>
+    <div id="drw-spotlight-menu" className="spot-nav__menu" hidden={!open}>
+      <Link href={SPOT_T} aria-current={clean === SPOT_T ? 'page' : undefined} data-testid="link-nav-testimonials">Testimonials</Link>
+      <Link href={SPOT_S} aria-current={clean === SPOT_S ? 'page' : undefined} data-testid="link-nav-success-stories">Success Stories</Link>
+    </div>
+  </div>;
+}
 
 function Frame({ prefs, children }) {
   return <div className="admin-shell mrw drw" data-admin-theme={prefs.theme} data-admin-appearance={prefs.appearance}>{children}</div>;
@@ -121,6 +151,8 @@ export default function DoctorPortal() {
     </section>}</>;
   }
   const user = session.user;
+  // Spotlight editors key on identity only, so session renewal (epoch) never restarts a mounted draft.
+  const spotKey = `${user.id}/doctor/${user.doctor_id ?? ''}`;
   const listKey = `${user.id}/doctor/${user.doctor_id ?? ''}/${epoch}`;
   return <Frame prefs={prefs}>
     {retainedDoctor && <section className="mrw-card" role={session.status === 'renewal-error' ? 'alert' : 'status'}>
@@ -132,7 +164,8 @@ export default function DoctorPortal() {
       <Link href="/doctor/home" className="mrw-brand" aria-label="EVEXIA Doctor dashboard"><BrandMark /></Link>
       <nav className="mrw-nav" aria-label="Doctor navigation">{NAV.map(([l, h, Icon]) =>
         <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/patients' && clean === '/doctor/patients/new') ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : h === '/doctor/allergy-tests' ? 'allergy-tests' : l.toLowerCase()}`}>
-          <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}</nav>
+          <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}
+        <SpotlightNav clean={clean} /></nav>
       <Profile user={user} onLogout={logout} busy={busy} error={logoutError} />
     </div></header>
     <main className="mrw-main" ref={mainRef} data-testid="page-doctor">
@@ -143,6 +176,10 @@ export default function DoctorPortal() {
         ? <AllergySchedule key={listKey} role="doctor" />
         : clean === '/doctor/patients'
         ? <Patients key={`${listKey}/${patientsRevision}`} saved={savedFor === listKey} />
+        : clean === SPOT_T
+        ? <Testimonials key={spotKey} authorized={authorized} />
+        : clean === SPOT_S
+        ? <SuccessStories key={spotKey} />
         : clean === '/doctor/settings'
         ? <DoctorSettings key={listKey} authorized={authorized} identityKey={listKey} />
         : <div className="mrw-head"><div><h1 tabIndex={-1}>Dashboard</h1></div></div>}

@@ -164,6 +164,7 @@
 - [Order cancellation policy](order-cancellation-policy.md) — never-shipped staff-only cancellation, financial clearance and explicit IT disposition; no Settings reversal or refunds.
 - [Saved-record deletion presentation](saved-record-deletion-presentation.md) — hide saved Delete/removal launch controls for every role; keep endpoints, grants, history and draft/operational actions.
 - [Doctor workspace scope](doctor-workspace-scope.md) — Dashboard, own Patient Master/creation and explicitly approved scheduling; no fictional clinical modules or mapping management.
+- [Doctor Spotlight policy](doctor-spotlight-policy.md) — private creating-Doctor/current-Patient testimonials; Success Stories empty, dosage not therapy advice, duration since registration.
 - [Allergy scheduling policy](allergy-scheduling-policy.md) — own-Patient booking with one linked MR at the saved Doctor venue; original recipients never silently reroute.
 - [Staff concurrent login](staff-concurrent-login-policy.md) — Admin/staff may use independent devices; MR/Doctor remain single-session and shared-cookie tabs stay coupled.
 - [Stellergo blank templates](stellergo-template-scope.md) — exactly three authored language columns; reference layout never authorizes patient reports or clinical defaults.
