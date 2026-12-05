@@ -99,6 +99,29 @@ export async function listAllergens({ query = '', limit = 25, offset = 0 } = {},
   if (!Array.isArray(data?.items) || !data.items.every(allergenOK) || !Number.isSafeInteger(data.total)) throw new SessionError('Allergen library could not be confirmed.');
   return data;
 }
+/** Read the entire matching set sequentially; never return a partial collection. */
+export async function collectAllergens(query, signal, onProgress) {
+  const limit = 100;
+  const entries = new Map();
+  let total;
+  for (let offset = 0; ; offset += limit) {
+    signal.throwIfAborted();
+    const page = await listAllergens({ query: query.trim(), limit, offset }, signal);
+    signal.throwIfAborted();
+    if (total === undefined) total = page.total;
+    if (total < 0 || total > 1000000 || page.total !== total
+        || page.items.length !== Math.min(limit, Math.max(0, total - offset))) {
+      throw new SessionError('The matching library results changed or could not be collected completely. Retry; nothing was added.');
+    }
+    page.items.forEach((a) => entries.set(a.id, a));
+    onProgress?.(Math.min(offset + limit, total), total);
+    if (offset + limit >= total) break;
+  }
+  if (entries.size !== total) {
+    throw new SessionError('The matching library results changed while paging. Retry; nothing was added.');
+  }
+  return [...entries.values()];
+}
 export async function getAllergen(id, signal) {
   const data = confirmedAllergen(await stellergoRequest(`/allergens/${id}`, { signal }));
   if (data.id !== id) throw new SessionError('The requested library entry was not returned.');

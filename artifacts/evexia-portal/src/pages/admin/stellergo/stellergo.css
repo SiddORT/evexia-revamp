@@ -76,6 +76,12 @@
 .stg-grid th, .stg-grid td, .stg { position: relative; }
 .stg-lib-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .stg-lib-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+.stg-lib-selection { display: grid; gap: 8px; font-size: 12px; }
+.stg-lib-check { display: flex; align-items: flex-start; gap: 8px; min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.stg-lib-check input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--ink); }
+.stg-lib-check input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.stg-lib-explanation { display: block; margin-top: 3px; }
+.stg-lib-list li > button { flex: 0 0 auto; }
 .stg-lang-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; margin-bottom: 10px; }
 .stg-readonly { display: block; white-space: pre-wrap; font-size: 12px; line-height: 1.45; }
 .stg-readonly[aria-invalid="true"] { outline: 1px dashed var(--admin-danger); outline-offset: 2px; }

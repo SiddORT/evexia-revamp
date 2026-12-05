@@ -63,3 +63,13 @@ visibility, search and paging without UI changes or service restoration.
 **How to apply:** Establish the target and inspect stable source identities before
 any import. Reuse the existing conflict-preserving manual seed only for approved
 missing data, and record the actual target with its resulting evidence.
+
+Library “Select all” means every eligible result matching the current search
+across pagination, not only the visible page. An empty search means the entire
+library; bulk addition is still an unsaved template-draft edit.
+
+**Why:** The user explicitly confirmed the all-matching-results scope while
+retaining the existing explicit template-save boundary.
+
+**How to apply:** Do not replace this with page-only selection or automatic
+saving when changing the picker.

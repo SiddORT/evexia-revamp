@@ -4,7 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, RefreshCw, X } fro
 import AdminLayout from '../../../components/admin/AdminLayout.jsx';
 import ConfirmationDialog from '../../../components/admin/ConfirmationDialog.jsx';
 import { continueNavigation, setNavigationGuard } from '../../../auth/navigationGuard.js';
-import { getAllergen, getTemplate, itemLabel, listLanguageChoices, saveTemplate, templateErrors, templatePayload } from '../../../services/stellergoTemplates.js';
+import { allergenComplete, getAllergen, getTemplate, itemLabel, listLanguageChoices, saveTemplate, templateErrors, templatePayload } from '../../../services/stellergoTemplates.js';
 import AllergenPicker from './AllergenPicker.jsx';
 import LanguageSlotPicker from './LanguageSlotPicker.jsx';
 import PhotoCell from './PhotoCell.jsx';
@@ -43,7 +43,14 @@ function cellErrors(draft) {
 export default function StellergoEditor({ id }) {
   const [, navigate] = useLocation();
   const [load, setLoad] = useState({ loading: !!id, error: '', nonce: 0 });
-  const [draft, setDraft] = useState(() => (id ? null : blankDraft()));
+  const [draft, updateDraft] = useState(() => (id ? null : blankDraft()));
+  // Serialize draft mutations immediately, including multiple actions before React renders.
+  const draftRef = useRef(draft);
+  const setDraft = (change) => {
+    const next = typeof change === 'function' ? change(draftRef.current) : change;
+    draftRef.current = next;
+    updateDraft(next);
+  };
   const [baseline, setBaseline] = useState(() => (id ? '' : canonical(blankDraft())));
   const [savedIds, setSavedIds] = useState(() => new Set());
   const [pending, setPending] = useState({});
@@ -132,6 +139,27 @@ export default function StellergoEditor({ id }) {
   });
   const move = (index, delta) => patch((d) => { const items = [...d.items]; const [r] = items.splice(index, 1); items.splice(index + delta, 0, r); return { ...d, items }; });
   const addAllergen = (a) => patch((d) => (d.items.some((r) => r.id === a.id) || d.items.length >= 200 ? d : { ...d, items: [...d.items, fromLibrary(a)] }));
+  function addAllergens(entries) {
+    if (!alive.current || frozenRef.current || busy.current) {
+      return { error: 'The editor is locked. Nothing was added.' };
+    }
+    const current = draftRef.current;
+    const seen = new Set(current.items.map((r) => r.id));
+    const additions = entries.filter((a) => {
+      if (seen.has(a.id)) return false;
+      seen.add(a.id);
+      return true;
+    });
+    if (additions.some((a) => !allergenComplete(a))) {
+      return { error: 'A selected entry is no longer eligible. Nothing was added. Review the library and select again.' };
+    }
+    if (current.items.length + additions.length > 200) {
+      return { error: `The template allows 200 items. ${additions.length} selected entries need space, but only ${200 - current.items.length} spaces remain. Nothing was added; reduce your selection.` };
+    }
+    setDraft({ ...current, items: [...current.items, ...additions.map(fromLibrary)] });
+    setNotice(`${additions.length} library ${additions.length === 1 ? 'entry added' : 'entries added'} to the unsaved draft. Save the template explicitly to keep these changes.`);
+    return { added: additions.length };
+  }
   const removeUnsaved = (rowId) => { if (savedIds.has(rowId) || refreshing.current.has(rowId)) return; patch((d) => ({ ...d, items: d.items.filter((r) => r.id !== rowId) })); };
 
   // Explicit per-row refresh: adopts the current library revision (texts + photo) for this row only.
@@ -398,7 +426,7 @@ export default function StellergoEditor({ id }) {
             </span>
           </div>
           <div className="stg-section__body">
-            <AllergenPicker selectedIds={draft.items.map((r) => r.id)} languages={draft.languages} onAdd={addAllergen} disabled={frozen} full={draft.items.length >= 200} />
+            <AllergenPicker selectedIds={draft.items.map((r) => r.id)} languages={draft.languages} onAdd={addAllergen} onAddSelected={addAllergens} disabled={frozen} full={draft.items.length >= 200} />
           </div>
         </section>
         {draft.version > 0 && stamp(draft, timestamp) && <span className="stg-meta">{stamp(draft, timestamp)}</span>}
