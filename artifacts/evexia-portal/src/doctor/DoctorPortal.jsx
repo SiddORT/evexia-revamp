@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, Link } from 'wouter';
-import { CalendarClock, LayoutDashboard, LogOut, User, Users } from 'lucide-react';
+import { CalendarClock, LayoutDashboard, LogOut, Settings, User, Users } from 'lucide-react';
 import BrandMark from '../components/BrandMark.jsx';
 import { getSession, subscribeSession, verifySession, logoutAdmin, sessionEpoch } from '../auth/adminSession.js';
 import { flushActivityBeforeExit, recordPageVisit } from '../activity/activityTracker.js';
@@ -9,6 +9,7 @@ import { usePlatformConfirm } from '../components/PlatformConfirmation.jsx';
 import { interceptNavigation } from '../auth/navigationGuard.js';
 import { Login } from './Entry.jsx';
 import Patients from './Patients.jsx';
+import DoctorSettings from './DoctorSettings.jsx';
 import PatientFormPage from './PatientFormPage.jsx';
 import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import PortalBreadcrumbs from '../components/navigation/PortalBreadcrumbs.jsx';
@@ -18,7 +19,7 @@ import './doctor.css';
 import './doctorWorkspace.css';
 
 const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock]];
-const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests']);
+const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/settings']);
 
 function Frame({ prefs, children }) {
   return <div className="admin-shell mrw drw" data-admin-theme={prefs.theme} data-admin-appearance={prefs.appearance}>{children}</div>;
@@ -55,6 +56,8 @@ function Profile({ user, onLogout, busy, error }) {
     </button>
     {open && <div id="drw-profile-menu" className="mrw-menu" role="menu" aria-label="Profile" onKeyDown={keys}>
       <div className="mrw-menu__id" data-testid="text-doctor-account"><strong>{user.display_name}</strong><span>{user.doctor_number}</span><br /><span>{user.email}</span></div>
+      <Link href="/doctor/settings" role="menuitem" onClick={() => { setOpen(false); btn.current?.focus(); }} data-testid="link-doctor-settings">
+        <Settings size={16} aria-hidden="true" /> Settings</Link>
       <button type="button" role="menuitem" disabled={busy} onClick={() => { setOpen(false); btn.current?.focus(); onLogout(); }} data-testid="button-doctor-signout">
         <LogOut size={16} aria-hidden="true" /> {busy ? 'Logging out…' : 'Logout'}</button>
     </div>}
@@ -140,6 +143,8 @@ export default function DoctorPortal() {
         ? <AllergySchedule key={listKey} role="doctor" />
         : clean === '/doctor/patients'
         ? <Patients key={`${listKey}/${patientsRevision}`} saved={savedFor === listKey} />
+        : clean === '/doctor/settings'
+        ? <DoctorSettings key={listKey} authorized={authorized} identityKey={listKey} />
         : <div className="mrw-head"><div><h1 tabIndex={-1}>Dashboard</h1></div></div>}
     </main>
     </div>

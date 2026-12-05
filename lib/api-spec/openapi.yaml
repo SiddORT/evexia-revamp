@@ -42651,6 +42651,28 @@
         },
         "required": ["id", "code"]
       },
+      "DoctorProfileMR": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "name": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "number": { "type": "string" }
+        },
+        "required": ["name", "number"]
+      },
+      "DoctorSelfProfile": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "name": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "email": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "phone": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "website": { "type": "null", "default": null },
+          "associatedMr": { "anyOf": [{ "$ref": "#/components/schemas/DoctorProfileMR" }, { "type": "null" }] },
+          "patientCount": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["name", "email", "phone", "associatedMr", "patientCount"]
+      },
       "DoctorPatientPage": {
         "additionalProperties": false,
         "properties": {
@@ -198779,6 +198801,20 @@
         "tags": [
           "order-cancellation"
         ]
+      }
+    },
+    "/v1/doctor/profile": {
+      "get": {
+        "operationId": "getDoctorSelfProfile",
+        "summary": "Read saved profile and current all-status assigned patient count for the authenticated Doctor",
+        "tags": ["Doctor Profile"],
+        "security": [{ "HTTPBearer": [] }],
+        "responses": {
+          "200": {
+            "description": "Minimal Doctor-self profile. No-store; no caller-selected ownership.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DoctorSelfProfile" } } }
+          }
+        }
       }
     },
     "/v1/doctor/patients": {

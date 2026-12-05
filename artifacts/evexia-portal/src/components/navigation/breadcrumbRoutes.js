@@ -84,6 +84,7 @@ export function breadcrumbTrail(path, data = {}) {
       '/doctor/patients': [segment('Patient Master', '/doctor/patients')],
       '/doctor/patients/new': [segment('Patient Master', '/doctor/patients'), segment('Add Patient')],
       '/doctor/allergy-tests': [segment('Schedule Allergy Test')],
+      '/doctor/settings': [segment('Settings')],
     };
     return [dashboard, ...(routes[path] || [segment('Page unavailable')])];
   }

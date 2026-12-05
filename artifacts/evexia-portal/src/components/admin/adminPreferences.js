@@ -29,7 +29,11 @@ export function readAdminPreferences() {
 }
 
 let current;
+let persistence = Object.freeze({ dateFormat: 'unknown', timeZone: 'unknown', clock: 'unknown' });
 const listeners = new Set();
+export function useDisplayPreferencePersistence() {
+  return useSyncExternalStore(subscribeAdminPreferences, () => persistence, () => persistence);
+}
 function snapshot() {
   if (!current) current = readAdminPreferences();
   return current;
@@ -43,16 +47,22 @@ export function useAdminPreferences() {
 }
 export function setAdminPreference(key, value, { recordActivity = true } = {}) {
   if (!Object.hasOwn(OPTIONS, key) || validatePreference(key, value) !== value) return;
+  let persisted = false;
   current = { ...snapshot(), [key]: value };
   if (key === 'theme') saveAdminTheme(value);
   else if (key === 'appearance') saveAdminAppearance(value);
   else try {
     window.localStorage.setItem(DISPLAY_KEYS[key], value);
     setUnsavedExportPreference(key, undefined);
+    persisted = true;
   }
   catch { setUnsavedExportPreference(key, value); /* In-memory choice remains active for this visit. */ }
+  if (Object.hasOwn(DISPLAY_KEYS, key)) {
+    persistence = Object.freeze({ ...persistence, [key]: persisted ? 'saved' : 'unsaved' });
+  }
   if (recordActivity) recordLocalAction('settings', 'settings_changed');
   listeners.forEach((listener) => listener());
+  return { persisted };
 }
 
 export function getAdminDisplayPreferences() {

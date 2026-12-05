@@ -167,6 +167,51 @@ export async function allergyScheduleRequest(path = '', { method = 'GET', body, 
   return data;
 }
 
+// GET-only Doctor-self summary. No caller-selected owner or directory grant.
+export async function doctorProfileRequest({ signal } = {}) {
+  const epoch = generation, owner = state.user?.id, doctor = state.user?.doctor_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || !doctor || state.user?.id !== owner
+        || state.user?.doctor_id !== doctor || state.user?.identity_kind !== 'doctor'
+        || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your Doctor session changed. Retry after signing in.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  check();
+  let response, data;
+  try {
+    response = await fetch('/api/v1/doctor/profile', {
+      credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+    });
+    data = await response.json();
+  } catch {
+    if (pending) await pending;
+    check();
+    throw new SessionError('Doctor Profile could not be loaded. Check your connection and retry.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'doctor');
+    check();
+    throw new SessionError(response.status === 401 ? 'Session checked. Retry loading Doctor Profile.'
+      : response.status === 403 ? 'Doctor Profile requires your active saved Doctor identity.'
+        : 'Doctor Profile could not be loaded. Please retry.', response.status);
+  }
+  const nullableText = (value) => value === null || typeof value === 'string';
+  if (!data || !['name', 'email', 'phone'].every((key) => nullableText(data[key]))
+      || data.website !== null || !Number.isSafeInteger(data.patientCount) || data.patientCount < 0
+      || !(data.associatedMr === null || (data.associatedMr && nullableText(data.associatedMr.name)
+        && typeof data.associatedMr.number === 'string'))) {
+    throw new SessionError('Doctor Profile returned an invalid response. Please retry.');
+  }
+  return data;
+}
+
 // GET-only Doctor-self listing. No directory permissions or actor selectors.
 export async function doctorPatientsRequest({ limit = 25, offset = 0, signal } = {}) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100

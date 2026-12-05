@@ -3,8 +3,8 @@ name: Doctor workspace scope
 description: Approved live Doctor destinations and current-assignment privacy boundary
 ---
 
-The Doctor workspace is approved for Dashboard, Patient Master and Allergy Test
-Scheduling only. Scheduling explicitly extends the former two-destination limit:
+The Doctor workspace is approved for Dashboard, Patient Master, Allergy Test
+Scheduling and Doctor-only Settings. Scheduling explicitly extends the former two-destination limit:
 the Doctor books a currently assigned eligible Patient with the Doctor's one
 linked eligible MR, at the saved Doctor address; only that requested MR confirms.
 Fresh shared-directory Patient creation is explicitly approved, superseding the
@@ -24,6 +24,19 @@ directory permissions or enabling legacy fictional clinical modules.
 
 **How to apply:** New Doctor reads need explicit identity-derived server scope
 and minimal response contracts, not client filtering of existing master APIs.
+
+Doctor Settings explicitly permits shared browser display choices, placeholder-only
+story template previews and a read-only saved self-profile. Its patient count must
+NOT include other patients belonging to the associated MR. Website absence is
+honest missing data, not permission to infer a company site or introduce editing.
+Story authoring, real patient/photo integration, publishing and account sync remain
+outside this approval.
+
+**Why:** The user approved these four Settings areas and explicitly distinguished
+Doctor-assigned patients from the associated MR's wider patient population.
+
+**How to apply:** Keep future Settings extensions separately approved; a template
+preview is not authorization to create patient success records or clinical claims.
 
 Doctor Add Patient explanatory help belongs in adjacent info disclosures.
 This presentation is approved for Doctor creation only, not shared Admin/MR
