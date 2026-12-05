@@ -1,0 +1,201 @@
+number	english	marathi	hindi	clarification
+1	Milk	दूध	दूध	
+2	Curd	दही	दही	
+3	Cheese	चीज	चीज	
+4	Paneer	पनीर	पनीर	
+5	Butter	लोणी	माखन	
+6	Apple	सफरचंद	सेब	
+7	Banana	केळी	केला	
+8	Lemon	लिंबू	नींबू	
+9	Mango	आंबा	आम	
+10	Grape	द्राक्ष	अंगूर	
+11	Orange	संत्री	संतरा	
+12	Papaya	पपई	पपीता	
+13	Pear	नाशपाती	नाशपाती	
+14	Pineapple	अननस	अनन्नास	
+15	Watermelon	कलिंगड	तरबूज	
+16	Pomegranate	डाळिंब	अनार	
+17	Chikoo	चिकू	चीकू	
+18	Strawberry	स्ट्रॉबेरी	स्ट्रॉबेरी	
+19	Musk Melon	खरबुज	खरबूजा	
+20	Plum	आलुबुखारा	आलूबुखारा	
+21	Guava	पेरू	अमरूद	
+22	Cherry	चेरी	चेरी	
+23	Peach	पीच	आडू	
+24	Custard Apple	सीताफळ	सीताफल	
+25	Jackfruit	फणस	कटहल	
+26	Rose Apple	जाम	सफेद जामुन	
+27	Black Plum	जांभूळ	काला जामु	
+28	Rice	तांदूळ	चावल	
+29	Dal Arhar (Tur Dal)	तूर डाळ	तुर दाल	
+30	Wheat	गहू	गेहूँ	
+31	Soyabean	सोयाबीन	सोयाबीन	
+32	Gram Bengali	चना डाळ	चना	
+33	Urad Dal	उडीद डाळ	उडद दाल	
+34	Rajma	राजमा	राजमा	
+35	Bajra	बाजरी	बाजरा	
+36	Gram Kabuli	काबुली चणा	काबुली चने	
+37	Masoor Dal	मसूर डाळ	मसूर दाल	
+38	Sabudana	साबुदाणा	साबूदाना	
+39	Moong dal	मूग डाळ	मूंग दाल	
+40	Jowar	ज्वारी	ज्वार	
+41	Barley	जव	जौ	
+42	Tomato	टोमॅटो	टमाटर	
+43	Potato	बटाटा	आलू	
+44	Garlic	लसूण	लहसुन	
+45	Ginger	आले	अदरक	
+46	Onion	कांदा	प्याज	
+47	Yeast	यीस्ट	खमीर	
+48	Pea	मटार	मटर	
+49	Brinjal	वांगी	बैंगन	
+50	Coconut	नारळ	नारियल	
+51	Bean	बीन	सेम	
+52	Cucumber	काकडी	खीरा	
+53	Carrot	गाजर	गाजर	
+54	Cabbage	कोबी	पत्ता गोभी	
+55	Cauliflower	फुलकोबी	फूलगोभी	
+56	Coriander	कोथिंबीर	धनियाँ	
+57	Mint	पुदिना	पुदीना	
+58	Mushroom	मशरूम	मशरूम	
+59	Bitter Gourd	कारले	करेला	
+60	Maize	मका	मक्का	
+61	Sweet Gourd	दुधी भोपळा	लौकी	
+62	Spinach	पालक	पालक	
+63	Celery	ओवा	अजवायन (अजमोदा)	
+64	Sweet Potato	रताळे	शकरकंद	
+65	Pumpkin	भोपळा	कद्दू	
+66	Radish	मुळे	मूली	
+67	Drumstick	शेवग्याच्या शेंगा	ढोल का छडी	
+68	Lady Finger	भेंडी	भिन्डी	
+69	Tamarind	चिंच	इमली	
+70	Lettuce	लेट्यूस	सलाद	
+71	Sugarcane	ऊस	गन्ना	
+72	Ghevada	घेवडा	घेवडा	
+73	Turai	तुरई	तोरई	
+74	Ghilaki	गिलकी	गीलकी	
+75	Gowar	गवार	गँवार	
+76	Capsicum	ढोबळी मिर्ची	शिमला मिर्च	
+77	Water Nut	शिंगाडा	पानी अखरोट	
+78	Papadi	पापडी	पापड़ी	
+79	Tendi	तोंडली	कुंदरू	
+80	Red Pumpkin	लालभोपळा	लाल कद्दू	
+81	Parwal	परवल	परवल	
+82	Snake Gourd	पडवळ	चिचिंडा	
+83	Gum Acasia	बाभळीचे डिंक	गम बबूल	
+84	Dal moth	वालमोठ	कीट से	
+85	Tea	चहा	चाय	
+86	Coffee	कॉफी	कॉफ़ी	
+87	Chilli Powder	तिखट	मिर्च पाउडर	
+88	Black pepper	काळीमिरी	काली मिर्च	
+89	Cocoa	कोको	कोको	
+90	Dalda	डालडा	डाल्डा	
+91	Chocolate	चॉकलेट	चॉकलेट	
+92	Cumin Seeds	जिरे	जीरा	
+93	Mustard	मोहरी	सरसों	
+94	Methi Seeds	मेथीदाणे	मेथी बीज	
+95	Curry Leaves	कढी पत्ता	करी पत्ते	
+96	Hing	हिंग	हिंग	
+97	Ajinomoto	अजिनोमोटो	अजीनोमोटो	
+98	Vinegar	व्हिनेगर	सिरका	
+99	Sesame Seeds	तीळ	तिल	
+100	Clove	लवंग	लौंग	
+101	Cinnamon	दालचिनी	दालचीनी	
+102	Cardamom	वेलदोडे	इलायची	
+103	Saffron	केशर	केसर	
+104	Lemon Grass	गवतीचहा	नींबू घास	
+105	Snauf	शोप	सौंफ	
+106	Sonth	सुंठ	सोंठ	
+107	Turmeric	हळद	हल्दी	
+108	Betel Nut	सुपारी	सुपारी	
+109	Betel Leaf	विड्याची पाने	पान	
+110	Tobacco	तंबाखू	तंबाकू	
+111	Almond	बदाम	बादाम	
+112	Peanut/Groundnut	शेंगदाणे / भुईमूग	मूंगफली	
+113	Cashewnut	काजू	काजू	
+114	Walnut	अखरोट	अखरोट	
+115	Anjeer	अंजीर	अंजीर	
+116	Dates	खजूर	खजूर	
+117	Pista	पिस्ता	पिस्ता	
+118	Hazel Nut	हेजलनट	हेजलनट	
+119	Chicken	कोंबडी	मुर्गी	
+120	Egg White	अंड्याचा पांढरा भाग	अंडे सा सफेद हिस्सा	
+121	Egg Yolk	अंड्याबालक	अंडे की जर्दी	
+122	Prawn	कोळंबी	झींगा	
+123	Mutton	मटन	भेड़ का मांस	
+124	Sardine(Fish)	सारडीन (मासा)	चुन्नी मछली	
+125	Beef	गोमांस	गाय का मांस	
+126	Pork	डुकराचे मांस	सुअर का मांस	
+127	Crab	खेकडा	केकड़ा	
+128	Salmon	सॅलमन मासळी	सैलमन मछली	
+129	Lobster	लॉबस्टर	झींगा मछली	
+130	Ischaemum Indicum	गवत	घास	
+131	Parthenium	गवत	गाजर घास	
+132	Azadirachta Indica	कडुलिंब	नीम	
+133	Cocos Nucifera	नारळाचे झाड	नारियल का पेड़	
+134	Xanthium	गवत	घास	
+135	Peltophorum	जंगली बदाम	गुलमोहर	
+136	Ailanthus Excesia		महानिंब	Marathi glyphs need clarification from a clearer source; not guessed.
+137	Prosopis Juliflora	विदेशीबाभळी	विलायति बबूल	
+138	Samania Saman	गुलाबी शिरीष	विलायती शिरीष	
+139	Putranjiva Roxburghii	पुत्रंजीवा	पुत्रंजीव	
+140	Eucalyptus	नीलगिरी	नीलगिरी	
+141	Acacia Arabica	बाभळीचे झाड	बबूल का पेड़	
+142	Cassia Siamea	कासोड	घास	
+143	Cenchrus Barbatus	गवत	चारा के लिए घास	
+144	Cyperus Rondus	नागरमोथा	बड़ा घास	
+145	Typha Angustata	पान कणीस	बजरिया	
+146	Zea Mays	मका	मक्का	
+147	Argemone Mexicana	गवत	गरड़ी	
+148	Amaranthus	राजगिरा भाजी	चौलाई	
+149	Brassica Nigra	काळी मोहरी	काली सरसों	
+150	Chenopodium Album	चाकवत	बथुआ	
+151	Chenopodium Murale	जंगली चाकवत	जंगली बथुआ	
+152	Casuariana Equisetifolia	सुरू	सरू	
+153	Carica Papaya	पपई	पपीता	
+154	Holoptelea Integrifolia	एरंडोल	कनजो	
+155	Ipomoea sp.	रताळे	शकरकंद की बेल	
+156	Ricinus Communis	एरंड तेल	एरंड तेल	
+157	Cynodon	दुर्वा	दूर्वा	
+158	Alternaria Alternata	अळंबे	फफूँद	
+159	Aspergillus Fumigatus	फुमिगाटुस	किसी सड़ी हुई वस्तु पर जमी फफूँद	
+160	Aspergillus Niger		किसी सड़ी हुई वस्तु पर जमी फफूँद	Marathi spelling needs clarification from a clearer source; not corrected or guessed.
+161	Fusarium	अळंबे	फफूँद	
+162	Penicillium Sp	पेनिसिलियम	फफूँद	
+163	Candida Albicans		जानवरों के ऊतकों पर बढ़ता	Marathi conjuncts need clarification from a clearer source; not guessed.
+164	Cladosporium	क्लॅडोस्पोरियम	बरसात में पौधों पर बढ़ता है	
+165	Curvularia lunata		फसलों पर परजीवी	Marathi vowel marks need clarification from a clearer source; not guessed.
+166	Rhizopus Nigricans	अळंबे	कवक के प्रकार	
+167	Aspergillus Flavus		कवक के प्रकार	Marathi transliterated spelling needs clarification from a clearer source; not guessed.
+168	Aspergillus Tamarii	बुरशी	फफूँद	
+169	Cat	मांजर	बिल्लीके शरीर कणों	
+170	Dog	कुत्रा	कुत्ते के शरीर कण	
+171	Human Dander	मानवी रोप	मानव रोंए	
+172	Pigeon feather	कबूतरपंख	कबूतर के पंख	
+173	Pigeon dropping	कबूतरचीविष्ठा	कबूतर गोबर	
+174	Buffalo Dander	म्हशीची त्वचा	भैंस की रूसी	
+175	Chicken Feather	कोंबडीचे पंख	मुर्गीके पंख	
+176	Sheeps Wool	मेंढीचे केस	भेड़ के बाल	
+177	Latex	लेटेक्स	वनस्पतीका दूध	
+178	Cotton Dust	कापसाचा भुसा	कपास धूल	
+179	House Dust	घरातीलधुळ	घर धूल	
+180	Paper Dust	कागदाचीधूळ	कागज धूल	
+181	Wheat Dust ( Threshing )	गव्हाचा भुसा	गेहूँ धूल खलिहान	
+182	Grain Wheat Dust	धान्याचाभुसा	अनाज गेहूँ की धूल	
+183	Saw Dust	लाकडाचा भुसा	लकड़ी धूल	
+184	Rice Dust	तांदळाचाभुसा	चावल धूल	
+185	Spider Dust	कोळीची धूळ	मकड़ी धूल	
+186	Hay Dust	गवताचा भुसा	घास धूल	
+187	Mite(D Farinae)	माइट (डीफरीना)	धूल	
+188	Mite (D Pteronyssinus)		धूल	Marathi parenthesized spelling needs clarification from a clearer source; not guessed.
+189	Mite (Blomia)	माइट (ब्लोमिया)	धूल	
+190	Ant (Black)	काळी मुंगी	काली चींटी	
+191	Cockroach	झुरळ	तिलचट्टा	
+192	Mosquito	डास	मच्छर	
+193	House Fly	माशी	मक्खी	
+194	Honey bee	मधमाशी	मधुमक्खी	
+195	Moth	मॉथ	कीट	
+196	Rice Weevil	तांदळाचा भुंगा	चावल घुन	
+197	Cricket		क्रिकेट	Marathi conjunct needs clarification from a clearer source; not guessed.
+198	Grass Hopper	नाकतोडा	टिड्डी	
+199	Histamine	हिस्टामाइन	शरीर के कोशिकाओं द्वारा रक्त में एलर्जी	No printed photograph; printed Hindi phrase retained without completion.
+200	Saline	सलाईन	क्षारयुक्त पानी	No printed photograph.

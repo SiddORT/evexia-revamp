@@ -36,3 +36,18 @@ historical-content or activation boundaries.
 report issuance, staff/MR/Doctor grants and order/inventory/scheduling integrations
 outside this feature unless separately requested. Do not infer translation or
 font coverage from a catalogue label.
+
+The user subsequently approved a one-time reusable-library import of the
+scanned reference's printed English, Marathi and Hindi names and tightly bounded
+source photographs, plus a manually invoked seed. Adding the missing Marathi
+Language Master choice was explicitly approved. This supersedes the earlier
+layout-only reference restriction for those reusable printed names/photos only.
+
+**Why:** The user requested this specific data import and seed, not patient-report
+reuse, spelling correction, translation activation or automatic startup seeding.
+
+**How to apply:** Preserve uncertain fields as missing; never substitute Gujarati
+for Marathi. Keep the cover, patient data, handwriting/results and clinic branding
+out of seed inputs. Missing source photographs do not authorize invented images
+or claims of template completeness. Import approval does not authorize production
+execution or unrelated service activation.
