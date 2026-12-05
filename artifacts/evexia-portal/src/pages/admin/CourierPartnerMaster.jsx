@@ -13,7 +13,8 @@ import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import useCourierPartners from '../../hooks/useCourierPartners.js';
 import { exportCouriers, downloadCourierFile } from '../../services/serverCouriers.js';
-import { reportingIdentityGuard } from '../../auth/adminSession.js';
+import { getSession, reportingIdentityGuard } from '../../auth/adminSession.js';
+import { hasMasterPermission } from '../../auth/capabilities.js';
 import { useMasterActions } from '../../auth/useMasterActions.js';
 
 function details(by, at) {
@@ -69,7 +70,8 @@ export default function CourierPartnerMaster() {
     else { setActionError(result.error); setBlocked(result.code === 'courier_stale' || Boolean(result.ambiguous)); }
   }
   async function exportVisible(format) {
-    if (error || loading || exportBusy.current) return;
+    if (error || loading || exportBusy.current || getSession().status !== 'authenticated'
+        || !hasMasterPermission(getSession().user, 'courier', 'export')) return;
     exportBusy.current = true;
     setActionError('');
     setExporting(true);
@@ -77,6 +79,7 @@ export default function CourierPartnerMaster() {
     try {
       const blob = await exportCouriers({ query: search, status: filter }, format);
       guard();
+      if (!hasMasterPermission(getSession().user, 'courier', 'export')) throw new Error('Courier export permission changed. Check saved access before retrying.');
       if (exportMounted.current) downloadCourierFile(blob, format);
     } catch (cause) {
       if (exportMounted.current) setActionError(`Export failed (${format === 'xlsx' ? 'Excel' : 'CSV'}). ${cause.message || 'Refresh records and try again.'}`);
@@ -119,7 +122,7 @@ export default function CourierPartnerMaster() {
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>}
-        {can.add && <button type="button" className="admin-button" disabled={Boolean(error)} onClick={() => { clearFeedback(); setEditing('new'); }} data-testid="button-add-courier-partner"><Plus size={16} aria-hidden="true" /> Add courier partner</button>}
+        {can.add && <button type="button" className="admin-button" disabled={Boolean(error) || loading || pending} onClick={() => { clearFeedback(); setEditing('new'); }} data-testid="button-add-courier-partner"><Plus size={16} aria-hidden="true" /> Add courier partner</button>}
       </div>
     </div>
     {feedback && <div className="admin-feedback" role="status" data-testid="status-courier-partner-feedback">{feedback}</div>}
