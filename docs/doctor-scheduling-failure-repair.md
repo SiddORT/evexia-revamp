@@ -257,6 +257,39 @@ The new operator source was inspected only, not executed, imported as a probe,
 compiled or tested. Its active-target gate remains unsatisfied at 0124. No
 source-refresh or schema mutation command was issued by this task.
 
+### Operational continuation blocked in an isolated task workspace
+
+The operational continuation was assigned to another isolated task workspace,
+not the independently confirmed original development workspace. Gate 1 of the
+activation procedure therefore remains unmet. No attempt was made to substitute
+the fork identity, connect to the target database, inspect private recovery
+inputs or invoke the activation tool.
+
+At the first process inspection, release runners, the ordinary API launcher,
+Uvicorn, both frontend previews and scanner processes were already active.
+Workflow inspection also reported the coverage audit as finished; this is
+observed workflow state, not evidence that its checks passed. All 24 workflows
+then reported running were stopped through their owners. A subsequent process
+inspection found no matching release, API, frontend, startup or scanner
+processes. This establishes local shutdown only, not isolation of the original
+workspace or prevention of future automatic restarts.
+
+Earlier effects of this incidental activity remain unknown. No assertion is
+made that no migrations, checks, writes, notification claims or sends occurred.
+No services or checks were intentionally started, and no activation, source
+refresh, recovery operation, SMTP change, booking, confirmation or deployment
+command was issued during this continuation. The source declaration still
+reads `0124_it_order_documents`; that file is not a fresh observation of the
+original database revision.
+
+Continue only from the main app chat in the independently confirmed original
+workspace, beginning again at Gate 1. Current recovery/key-custody evidence,
+execution authorization and any bounded worker-free service authorization
+remain prerequisites, not satisfied assumptions. Committed schema, loaded
+API/frontend agreement and authorized Doctor calendar/options availability
+remain separately unverified. Doctor scheduling has not been restored by this
+continuation.
+
 ### Earlier diagnosis limits
 
 Only source/diff inspection, source-ancestry extraction and bounded read-only
