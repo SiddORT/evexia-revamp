@@ -78,7 +78,9 @@ def invalid(message):
 
 def exact_workbook_rows(data):
     """Preserve monetary XML precision after the shared inert-workbook checks."""
-    rows = workbook_rows(data, max_columns=len(EXPORT_HEADERS + AUDIT))
+    # Excel may attach mailto/web relationships to literal cells. Permit only
+    # inert worksheet hyperlink metadata here, never for other master imports.
+    rows = workbook_rows(data, max_columns=len(EXPORT_HEADERS + AUDIT), allow_worksheet_hyperlinks=True)
     if not rows or "Payment Limit" not in rows[0]:
         return rows
     column = rows[0].index("Payment Limit")

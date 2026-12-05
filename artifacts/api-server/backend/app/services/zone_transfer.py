@@ -8,6 +8,7 @@ import io
 import json
 import re
 import zipfile
+from urllib.parse import urlsplit
 
 from defusedxml import ElementTree
 from openpyxl import Workbook, load_workbook
@@ -53,7 +54,73 @@ def header_failure(headers):
             "Use the CSV or genuine XLSX sample/backup without extra or reordered columns.")
 
 
-def workbook_rows(data, max_columns=6):
+def inert_worksheet_hyperlink(archive, member, root, node, max_columns, context):
+    """MR opt-in only: validate metadata without following or returning its target."""
+    relationships = "http://schemas.openxmlformats.org/package/2006/relationships"
+    document = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    match = re.fullmatch(r"xl/worksheets/_rels/([^/]+\.xml)\.rels", member)
+    if (not match or root.tag != f"{{{relationships}}}Relationships"
+            or node.tag != f"{{{relationships}}}Relationship"
+            or node.attrib.get("Type") != f"{document}/hyperlink"):
+        return False
+    # Parse each worksheet and index its relationship IDs once, not once per
+    # linked cell. The existing archive/XML bounds still apply to every member.
+    if member not in context:
+        ids = [child.attrib.get("Id") for child in root]
+        if any(child.tag != f"{{{relationships}}}Relationship" for child in root) or len(set(ids)) != len(ids):
+            return False
+        sheet = ElementTree.fromstring(archive.read("xl/worksheets/" + match[1]))
+        if sheet.tag != f"{{{spreadsheet}}}worksheet":
+            return False
+        references = {}
+        for link in sheet.findall(f"{{{spreadsheet}}}hyperlinks/{{{spreadsheet}}}hyperlink"):
+            references.setdefault(link.attrib.get(f"{{{document}}}id"), []).append(link.attrib.get("ref", ""))
+        context[member] = (references, {id(child) for child in root})
+    references_by_id, direct_children = context[member]
+    if id(node) not in direct_children:
+        return False
+    relation_id = node.attrib.get("Id")
+    references = references_by_id.get(relation_id, [])
+    if not relation_id or not references:
+        return False
+    target = node.attrib.get("Target", "")
+    # urlsplit strips some controls, so reject them before parsing. No target
+    # text is ever included in errors or supplied to a network client.
+    if (not target or len(target) > 10000 or "\\" in target
+            or any(character.isspace() or ord(character) < 32 or ord(character) == 127 for character in target)
+            or re.search(r"%(?:0[0-9a-f]|1[0-9a-f]|7f)", target, re.IGNORECASE)):
+        return False
+    try:
+        url = urlsplit(target)
+        if url.scheme in ("http", "https"):
+            if not url.hostname or url.username is not None or url.password is not None:
+                return False
+            url.port  # Reject malformed ports without opening a connection.
+        elif url.scheme == "mailto":
+            if url.netloc or not url.path or "@" not in url.path or url.path.startswith("/"):
+                return False
+        else:
+            return False
+    except ValueError:
+        return False
+    for reference in references:
+        coordinates = reference.split(":")
+        if not 1 <= len(coordinates) <= 2:
+            return False
+        for reference in coordinates:
+            coordinate = re.fullmatch(r"([A-Z]{1,2})([1-9][0-9]{0,3})", reference)
+            if not coordinate:
+                return False
+            column = 0
+            for character in coordinate[1]:
+                column = column * 26 + ord(character) - ord("A") + 1
+            if column > max_columns or int(coordinate[2]) > MAX_ROWS + 1:
+                return False
+    return True
+
+
+def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False):
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             members = archive.infolist()
@@ -63,20 +130,40 @@ def workbook_rows(data, max_columns=6):
             if len(set(names)) != len(names):
                 invalid()
             cells = 0
+            hyperlink_context = {}
             for item in members:
                 if item.flag_bits & 1 or item.file_size > 4 * 1024 * 1024:
                     invalid()
                 name = item.filename.lower()
-                if any(part in name for part in ("vbaproject", "externallink", "macros", "embedding")):
-                    invalid("Macros, embedded objects and external spreadsheet links are not supported.")
+                if "vbaproject" in name or "macros" in name:
+                    invalid("Macros are not supported. Remove macros and save a genuine .xlsx workbook.")
+                if "embedding" in name:
+                    invalid("Embedded objects are not supported. Remove embedded files or objects and upload again.")
+                if "externallink" in name:
+                    invalid("External workbook references are not supported. Paste values and remove workbook links before uploading.")
                 if name.endswith((".xml", ".rels")):
                     root = ElementTree.fromstring(archive.read(item))
                     for node in root.iter():
                         tag = node.tag.rsplit("}", 1)[-1]
-                        if tag == "f" or node.attrib.get("TargetMode") == "External":
-                            invalid("Formulas and external links are not supported.")
+                        if allow_worksheet_hyperlinks:
+                            relation_type = node.attrib.get("Type", "").rsplit("/", 1)[-1]
+                            content_type = node.attrib.get("ContentType", "").lower()
+                            if tag in ("externalReference", "externalReferences") or relation_type in ("externalLink", "externalLinkPath"):
+                                invalid("External workbook references are not supported. Paste values and remove workbook links before uploading.")
+                            if relation_type == "vbaProject" or "vbaproject" in content_type:
+                                invalid("Macros are not supported. Remove macros and save a genuine .xlsx workbook.")
+                            if tag in ("oleObject", "oleObjects") or relation_type in ("oleObject", "package") or "oleobject" in content_type:
+                                invalid("Embedded objects are not supported. Remove embedded files or objects and upload again.")
+                        if tag == "f":
+                            invalid("Formula cells are not supported. Paste values instead of formulas and upload again.")
+                        if node.attrib.get("TargetMode") == "External":
+                            if not (allow_worksheet_hyperlinks and inert_worksheet_hyperlink(
+                                    archive, item.filename, root, node, max_columns, hyperlink_context)):
+                                if node.attrib.get("Type", "").rsplit("/", 1)[-1] in ("externalLink", "externalLinkPath"):
+                                    invalid("External workbook references are not supported. Paste values and remove workbook links before uploading.")
+                                invalid("Unsupported external link. Remove unsupported links and upload again; MR imports only ignore standard worksheet email or HTTP/HTTPS hyperlinks.")
                         if tag == "Override" and "macroEnabled" in node.attrib.get("ContentType", ""):
-                            invalid("Macro-enabled workbooks are not supported.")
+                            invalid("Macro-enabled workbooks are not supported. Save a macro-free .xlsx workbook.")
                         if tag == "c":
                             cells += 1
                             if cells > max_columns * (MAX_ROWS + 1):
@@ -112,7 +199,7 @@ def workbook_rows(data, max_columns=6):
                 values = []
                 for cell in row:
                     if cell.data_type == "f":
-                        invalid("Formulas are not supported.")
+                        invalid("Formula cells are not supported. Paste values instead of formulas and upload again.")
                     value = "" if cell.value is None else str(cell.value)
                     if len(value) > 10000:
                         invalid("A cell exceeds the limit.")

@@ -65,6 +65,7 @@
 - [Deferred migration integrity](deferred-migration-integrity.md) — validate pending integrity checks before backfill-following DDL without disabling guards or breaking atomicity.
 - [Frontend test HMR isolation](frontend-test-hmr-isolation.md) — freeze source during Vite browser passes; isolated listeners do not isolate hot reloads.
 - [Exact workbook decimals](exact-workbook-decimals.md) — validate monetary XML lexemes, not parser floats; text cells retain long prices.
+- [MR workbook hyperlink scope](mr-workbook-hyperlink-policy.md) — MR-only inert email/web metadata approval; formulas and external workbook dependencies remain blocked.
 - [Rate policy scope](rate-policy-scope.md) — rates/discounts round half-up; later quantity policy expands scope without changing exact money or historical financial facts.
 - [Business quantity precision](business-quantity-policy.md) — approved operational quantities now round half-up to hundredths; transition residuals and immutable originals must remain explicit.
 - [Import navigation ownership](import-navigation-ownership.md) — backend-only import tabs must not require mock templates or weaken authenticated transfers.
