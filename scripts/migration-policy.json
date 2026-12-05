@@ -110,6 +110,7 @@
     "0118_patient_doctor_mapping": "automatic",
     "0119_patient_mapping_merge": "automatic",
     "0132_stellergo_library": "operator_only",
-    "0133_doctor_spotlight": "operator_only"
+    "0133_doctor_spotlight": "operator_only",
+    "0134_spotlight_category_merge": "operator_only"
   }
 }

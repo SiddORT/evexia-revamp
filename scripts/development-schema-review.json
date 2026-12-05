@@ -1,7 +1,7 @@
 {
   "version": 1,
   "target": "0124_it_order_documents",
-  "policy_sha256": "1499884d2b9751c89b3714e18721aa0901c2f1289782c25da81e4bcc55dd14e7",
+  "policy_sha256": "d4ae1a9807828439b00c8ad5f9e38f9332efcb1b4ea1a23aabd3343e0d492068",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -153,7 +153,9 @@
     "0130_it_shipping_address": "371a7f718663bd9196b90b652227a4f83593bbc2746534e932c6f93cede246d9",
     "0131_it_abroad_letter": "f2f6de6d18be278debc36680e441275291dff073e5c5be10636a3eb9712045b2",
     "0132_stellergo_library": "8a36e346d50f2d7a76457b2c3a03ebd0208c6f58928f257cb4ed0d04afd03615",
-    "0133_product_category_tags": "a1fa5ee22afedf56769f6d79b2a23e6276facd364861bf0220a8b2f84c2e0b0a"
+    "0133_doctor_spotlight": "ff2df70be9de70ba61d37b47bb4b65cd4e301c3e1c67f83048727f3b941f0136",
+    "0133_product_category_tags": "a1fa5ee22afedf56769f6d79b2a23e6276facd364861bf0220a8b2f84c2e0b0a",
+    "0134_spotlight_category_merge": "e889aab7882fe84da602221d3c7408989521d1307e3847419d6da6f3f580eee9"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",
