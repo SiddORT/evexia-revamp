@@ -15,6 +15,7 @@
     "check:portal-hostname": "node scripts/check-portal-hostname.mjs",
     "test:portal-hostname-smoke": "node --test scripts/check-portal-hostname.test.mjs",
     "test:authenticated-previews": "sh scripts/run-authenticated-previews.sh",
+    "test:product-references": "node --test artifacts/evexia-portal/src/services/productMaster.test.js && sh scripts/test-api-foundation.sh tests/test_product_references.py",
     "check:api-contract": "sh scripts/check-api-contract.sh",
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",

@@ -255,10 +255,22 @@ def detail(db, actor, record_id, section=None, offset=0, limit=25):
 
 def references(db, actor, query="", offset=0, limit=25):
     def work(_, crypto):
-        rows = inv.bounded(db, select(AllergenProduct).where(AllergenProduct.deleted_at.is_(None), AllergenProduct.status == "active").order_by(AllergenProduct.name, AllergenProduct.id))
+        # Page the catalogue in SQL. The inventory transaction's safety/readiness
+        # gates remain mandatory, but its whole-ledger scan limit is not a
+        # catalogue size limit (nor a reason for a narrow search to fail).
+        conditions = [AllergenProduct.deleted_at.is_(None), AllergenProduct.status == "active"]
+        term = normalized(query)
+        if term:
+            term = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            searchable = func.regexp_replace(
+                AllergenProduct.name + " " + AllergenProduct.concentration, r"\s+", " ", "g")
+            conditions.append(searchable.ilike("%" + term + "%", escape="\\"))
+        count = db.scalar(select(func.count()).select_from(AllergenProduct).where(*conditions))
+        rows = db.scalars(select(AllergenProduct).where(*conditions)
+                          .order_by(AllergenProduct.name, AllergenProduct.id).offset(offset).limit(limit))
         data = [dict(id=str(r.id), name=f"{r.name} · {r.concentration}", version=r.version, unit=UNIT)
-                for r in rows if normalized(query) in normalized(f"{r.name} {r.concentration}")]
-        return dict(items=data[offset:offset + limit], filtered=len(data), offset=offset, limit=limit)
+                for r in rows]
+        return dict(items=data, filtered=count, offset=offset, limit=limit)
     return inv.transaction(db, actor, work, capability=("product", None))
 
 

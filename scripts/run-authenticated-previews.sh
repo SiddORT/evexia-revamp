@@ -153,7 +153,8 @@ heads = ScriptDirectory.from_config(config).get_heads()
 # Test the exact pin, never activate a later feature merely to run auth checks.
 history_pair = ((SCHEMA_REVISION == "0116_achievement_history" and heads == ["0117_history_staged_merge"])
                 or (SCHEMA_REVISION == "0118_patient_doctor_mapping" and heads == ["0119_patient_mapping_merge"])
-                or (SCHEMA_REVISION == "0124_it_order_documents" and heads == ["0128_allergy_scheduling"]))
+                or (SCHEMA_REVISION == "0124_it_order_documents" and heads == ["0128_allergy_scheduling"])
+                or (SCHEMA_REVISION == "0124_it_order_documents" and heads == ["0131_it_abroad_letter"]))
 if heads != [SCHEMA_REVISION] and not history_pair:
     raise RuntimeError("Preview application revision must match the single repository head.")
 with create_engine(url, hide_parameters=True).connect() as connection:
@@ -273,6 +274,7 @@ if [ "$#" -eq 0 ]; then
   SPECS="$SPECS artifacts/evexia-portal/tests/sales-targets-backend.preview.spec.mjs"
   SPECS="$SPECS artifacts/evexia-portal/tests/product-categories-backend.preview.spec.mjs"
   SPECS="$SPECS artifacts/evexia-portal/tests/allergens-backend.preview.spec.mjs"
+  SPECS="$SPECS artifacts/evexia-portal/tests/product-members.preview.spec.mjs"
   SPECS="$SPECS artifacts/evexia-portal/tests/master-listing-notices.preview.spec.mjs"
   SPECS="$SPECS artifacts/evexia-portal/tests/opening-balances-backend.preview.spec.mjs"
   SPECS="$SPECS artifacts/evexia-portal/tests/mrs-backend.preview.spec.mjs"
@@ -307,12 +309,16 @@ ISOLATE_DIRECTORY_DELETION=0
 ISOLATE_ROLE_LIFECYCLE=0
 ISOLATE_PATIENT=0
 ISOLATE_CONCURRENT_STAFF=0
+ISOLATE_PRODUCT_MEMBERS=0
 SPEC_COUNT=0
 for spec in $SPECS; do
   case "$spec" in *.preview.spec.mjs) SPEC_COUNT=$((SPEC_COUNT + 1)) ;; esac
 done
 for spec in $SPECS; do
   case "$spec" in
+    */product-members.preview.spec.mjs)
+      # Synthetic 55-choice catalogue assertions require their own database.
+      if [ "$SPEC_COUNT" -gt 1 ]; then ISOLATE_PRODUCT_MEMBERS=1; else OTHER_SPECS="$OTHER_SPECS $spec"; fi ;;
     */concurrent-staff-sessions.preview.spec.mjs)
       # Retained Staff/role fixtures must not contaminate empty-directory checks.
       if [ "$SPEC_COUNT" -gt 1 ]; then ISOLATE_CONCURRENT_STAFF=1; else OTHER_SPECS="$OTHER_SPECS $spec"; fi ;;
@@ -409,6 +415,9 @@ if [ "$ISOLATE_CONCURRENT_STAFF" -eq 1 ]; then
 fi
 if [ "$ISOLATE_MR_WORKSPACE" -eq 1 ]; then
   sh "$ROOT/scripts/run-authenticated-previews.sh" artifacts/evexia-portal/tests/mr-workspace.preview.spec.mjs
+fi
+if [ "$ISOLATE_PRODUCT_MEMBERS" -eq 1 ]; then
+  sh "$ROOT/scripts/run-authenticated-previews.sh" artifacts/evexia-portal/tests/product-members.preview.spec.mjs
 fi
 if [ "$ISOLATE_SALES_TARGET" -eq 1 ]; then
   echo "Sales Target flows: separate private database, listeners and MR credential budget."

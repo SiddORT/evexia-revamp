@@ -5,7 +5,19 @@ const clean = (params) => Object.fromEntries(Object.entries(params || {}).filter
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const listProducts = (params, signal) => request('', { params: clean(params), signal });
-export const listMemberReferences = (_kind, params, signal) => request('/references', { params: clean(params), signal });
+export const listMemberReferences = async (_kind, params, signal) => {
+  const data = await request('/references', { params: clean(params), signal });
+  const offset = params?.offset ?? 0, limit = params?.limit ?? 25;
+  if (!data || !Array.isArray(data.items) || data.offset !== offset || data.limit !== limit
+      || !Number.isSafeInteger(data.filtered) || data.filtered < 0
+      || data.items.length > Math.min(limit, Math.max(0, data.filtered - offset))
+      || new Set(data.items.map((item) => item?.id)).size !== data.items.length
+      || data.items.some((item) => !uuid.test(item?.id || '') || typeof item.name !== 'string'
+        || !item.name.trim() || !Number.isSafeInteger(item.version) || item.version < 1 || typeof item.unit !== 'string')) {
+    throw new Error('Product allergen choices returned an unreadable response. Retry; no empty catalogue is assumed. Your draft is preserved.');
+  }
+  return data;
+};
 export const listProductFilterReferences = (kind, params, signal) => {
   if (!['categories', 'allergens'].includes(kind)) throw new Error('Unsupported product filter directory.');
   return request(`/filter-references/${kind}`, { params: clean(params), signal });

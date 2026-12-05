@@ -6,6 +6,7 @@ import { validOrderDraft } from './orderDraftResponse.js';
 import { extractSettingsFailure } from './extractSettingsErrors.js';
 import { pricingReadMessage } from './pricingReadErrors.js';
 import { inventoryReadFailure } from './inventoryReadErrors.js';
+import { productReferenceMessage } from './productReferenceErrors.js';
 import { EXTRACT_POLICY, expectedExtractSaveRows, validExtractBulkReply } from '../services/extractSettingsContract.js';
 const AUTH_URL = '/api/v1/auth';
 const LOCK_NAME = 'evexia-auth-cookie';
@@ -1629,6 +1630,9 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const form = file === undefined ? null : new FormData();
   if (form) form.append('file', file);
   const uncertain = (reason = 'delivery') => {
+    if (resource === 'products' && path === '/references' && !writing) {
+      return new SessionError(productReferenceMessage({ status: response?.status, code: data?.error?.code, reason }), response?.status || 0);
+    }
     if (resource === 'inventory' && !mutation) {
       const details = inventoryReadFailure(path, { response, data, reason });
       return Object.assign(new SessionError(details.message, details.status), details);
@@ -1707,6 +1711,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       throw error;
     }
     if (resource === 'inventory' && !mutation) throw uncertain('service');
+    if (resource === 'products' && path === '/references' && !writing) throw uncertain('service');
     // Only the generic router 404 means endpoint availability is in question.
     // Preserve imm_not_found, authorization, stale-order and other domain errors.
     const missingBatchEndpoint = immBatchRead && response.status === 404

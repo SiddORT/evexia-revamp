@@ -26,6 +26,7 @@ SEPARATE = {
     "sales-targets-backend", "opening-balances-backend",
     "master-staff-permissions", "directory-deletion", "patients-backend",
     "orders-navigation", "patients-layout", "download-logs",
+    "product-members",
 }
 
 

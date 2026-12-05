@@ -23,6 +23,11 @@ test('private database is forced before initialization, empty and graph checked'
   }
   assert.ok(source.indexOf('get_table_names()') < source.indexOf('command.upgrade'));
 });
+test('later staged templates do not activate during protected preview initialization', () => {
+  assert.ok(source.includes('SCHEMA_REVISION == "0124_it_order_documents" and heads == ["0131_it_abroad_letter"]'));
+  assert.ok(source.includes('command.upgrade(config, SCHEMA_REVISION)'));
+  assert.ok(!source.includes('command.upgrade(config, heads'));
+});
 test('preview cannot send recovery mail using inherited operator secrets', () => {
   assert.ok(source.includes('export PASSWORD_RECOVERY_URL= SMTP_HOST= SMTP_USERNAME= SMTP_PASSWORD= SMTP_FROM='));
   assert.ok(source.includes('export SMTP_PORT=587 SMTP_IMPLICIT_TLS=false'));

@@ -51,6 +51,7 @@ run sh scripts/test-api-foundation.sh tests/test_account_crypto.py
 run node --test artifacts/evexia-portal/src/services/serverHeadquarters.test.js
 run node --test artifacts/evexia-portal/src/services/serverProductCategories.test.js artifacts/evexia-portal/src/services/productCategories.test.js
 run node --test artifacts/evexia-portal/src/services/serverAllergens.test.js artifacts/evexia-portal/src/services/allergens.test.js
+run pnpm run test:product-references
 run sh scripts/test-api-foundation.sh tests/test_allergens.py tests/test_migration_allergens.py
 run sh scripts/test-api-foundation.sh tests/test_product_categories.py tests/test_product_category_files.py tests/test_migration_product_categories.py
 run node --test artifacts/evexia-portal/src/services/serverMRs.test.js
