@@ -94,6 +94,21 @@ def ready(db):
             or logging.getLogger("sqlalchemy.engine.Engine").isEnabledFor(logging.INFO)):
         raise AccountCryptoError()
     revisions = db.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+    # These exact additive successors retain the account/encryption contract.
+    # Require their own stored fields before inheriting every 0132 probe.
+    if revisions in (["0133_doctor_spotlight"], ["0133_product_category_tags"],
+                     ["0134_spotlight_category_merge"]):
+        successor = revisions[0]
+        if successor != "0133_product_category_tags":
+            db.execute(text("SELECT id,request_id,creator_id,doctor_id,patient_id,category_id,dosage,"
+                            "outcome,date,rating,payload_ciphertext,created_at FROM doctor_testimonials LIMIT 0"))
+            db.execute(text("SELECT id,creator_id,doctor_id,patient_id,testimonial_id,slot,object_key,"
+                            "content_type,state,scanner_status,size,checksum,created_at "
+                            "FROM doctor_testimonial_images LIMIT 0"))
+        if successor != "0133_doctor_spotlight":
+            db.execute(text("SELECT id,name,normalized_key FROM product_category_tags LIMIT 0"))
+            db.execute(text("SELECT category_id,tag_id,position FROM product_category_tag_assignments LIMIT 0"))
+        revisions = ["0132_stellergo_library"]
     # Explicitly reviewed successors do not alter account storage or its anchors.
     # 0041 adds only Storage Location geography; 0042 changes catalogue rates,
     # not account ciphertext/index contracts. Never infer future compatibility.

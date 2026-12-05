@@ -45,6 +45,15 @@ represented as successful verification.
 
 ### Preview-only recovery after the incomplete activation
 
+**Subsequent full development synchronization:** the user later approved the
+entire pending development ancestry through `0134_spotlight_category_merge`.
+Following the separately approved shipping/Abroad-letter compatibility repair,
+all 35 pending revisions committed, including 0128. The earlier 0124 preview-only
+recovery below is historical, not the current database revision. Background
+workers remain disabled under the same explicit preview-only launcher. See
+`docs/development-migration-sync-attempt.md`; this is not production approval or
+evidence that live scheduling bookings or delivery have been exercised.
+
 The user subsequently approved restoring preview availability without Doctor
 scheduling. The original database was reconfirmed at `0124_it_order_documents`;
 the development declaration and normally generated metadata are coordinated

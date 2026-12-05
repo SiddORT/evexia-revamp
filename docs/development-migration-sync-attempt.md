@@ -1,4 +1,49 @@
-# Development migration execution: blocked at the shipping constraint
+# Development migration execution
+
+## Approved compatibility repair and successful retry — 2026-12-05
+
+After reviewing the concrete failure below, the user explicitly chose
+**Fix compatibility and retry**. The shipping migration now retains an already
+installed, fully verified shipping/Abroad-letter kind schema instead of
+narrowing its constraints over saved letters. Its existing base-schema guard
+and the normal box/bottle-to-shipping upgrade remain unchanged.
+
+The exact Spotlight/category-tag successor schemas now inherit account and
+system readiness through 0132, including new-field probes and all predecessor
+readiness. No arbitrary future revision is accepted and no existing readiness
+probe was removed.
+
+The approved retry committed all 35 pending revisions through
+`0134_spotlight_category_merge`, using the existing development synchronizer's
+bound database, advisory/table locks, source hashes, atomic migration execution
+and readiness postcondition. The declaration and normally generated development
+metadata now target that explicit head. No policy classifications changed.
+The one-attempt approval acknowledgment plumbing was removed after execution;
+the original synchronizer remains the ongoing mechanism.
+
+Independent post-commit observations confirmed:
+
+- Original database revision: exactly `0134_spotlight_category_merge`.
+- All four saved document-state kind counts and all six retained PDF-object
+  counts matched the pre-attempt observations, including the saved Abroad letter.
+- Actual API `/api/v1/version`: 0134. The frontend's served development identity
+  matched the loaded API identity exactly, without restarting the frontend.
+- Routed API readiness: HTTP 200, `ready`.
+- Normal inspection-account sign-in: HTTP 200. Authenticated template-list and
+  allergen-library GETs both returned HTTP 200 with `items=[]`, `total=0`,
+  matching the independent database counts. No template/sample was created.
+- Only the inspection session was logged out afterward (HTTP 204).
+
+These were bounded live metadata/API observations, not a browser or regression
+test run. The rendered signed-in Stellergo page was not browser-verified.
+
+The API continues to use the explicitly approved preview-only launcher, without
+schema synchronization on startup or lifespan workers. No production activation,
+notification delivery, PDF generation, sample records or reseeding is authorized
+by this synchronization. No regression/release/completion wrappers, tests,
+builds or typechecks were run.
+
+## Historical failed attempt — rolled back
 
 On 2026-12-05 the user requested execution of the accepted development database
 synchronization task in the original workspace. Its approval included the
@@ -50,7 +95,7 @@ performed. Source declaration/generated metadata were returned to the existing
 upgrade. The managed API was resumed in its already-approved preview-only mode,
 with schema synchronization skipped and background workers disabled.
 
-## Required next work
+## Required next work recorded at the failed attempt
 
 Resolve the shipping migration's compatibility with the already-approved,
 fully installed Abroad-letter successor without discarding retained documents
@@ -59,5 +104,5 @@ before choosing the source repair; a later successor alone cannot fix failure
 while traversing 0130. Then regenerate the existing development metadata and
 retry the explicitly approved development path through the existing mechanism.
 
-The synchronization task remains incomplete. No Stellergo listing success,
-production change, notification or PDF generation is claimed.
+At that point the synchronization task was incomplete. The later approved
+repair and committed retry are recorded at the start of this document.

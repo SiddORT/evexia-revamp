@@ -15,6 +15,10 @@ def upgrade():
     connection = op.get_bind()
     if not verified_kinds(connection):
         raise RuntimeError("Recognized box/bottle schema required before shipping support; reconcile prerequisites separately.")
+    # Previously activated shipping/Abroad-letter schemas already satisfy this
+    # capability. Never narrow their validated allowlists over retained letters.
+    if verified_kinds(connection, shipping=True):
+        return
     for table in ("imm_label_states", "imm_document_objects"):
         op.drop_constraint(f"{table}_kind", table, type_="check")
         op.create_check_constraint(f"{table}_kind", table,

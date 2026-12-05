@@ -87,6 +87,10 @@ def readiness(db: Session = Depends(get_db)):
         # Catalogue-only successor inherits every predecessor readiness probe.
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
+        # accounts_ready above also verifies the exact new successor fields.
+        if revisions in (["0133_doctor_spotlight"], ["0133_product_category_tags"],
+                         ["0134_spotlight_category_merge"]):
+            revisions = ["0132_stellergo_library"]
         stellergo_library = revisions == ["0132_stellergo_library"]
         if stellergo_library:
             from app.services.stellergo import ready as library_ready

@@ -39,3 +39,16 @@ schema heads. A clean Git merge does not establish a coordinated Alembic chain.
 appropriate inherited named revision. Never rewrite applied history or infer
 permission to activate inherited staged work. Review full revision identifiers,
 not just numeric filename prefixes.
+
+Separately approved retained-document extensions can predate their normal
+Alembic catch-up. A predecessor revision therefore does not prove that only
+predecessor document kinds are stored.
+
+**Why:** Previously activated Abroad letters existed while the recorded revision
+still preceded shipping; traversing shipping's narrower allowlist rejected those
+retained rows and rolled back the complete synchronization.
+
+**How to apply:** Preserve exactly verified installed successor capabilities when
+reconciling this approved extension history. Keep normal first-install behavior,
+partial/unknown-schema rejection, graph ancestry and retained data intact; never
+delete documents, stamp history or infer installation from column presence alone.
