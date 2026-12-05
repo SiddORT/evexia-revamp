@@ -1,5 +1,9 @@
 # Allergy Test Scheduling — source-only handoff
 
+For the subsequent layout and coordinated read-state improvements, see
+[Doctor scheduling UI](doctor-scheduling-ui.md). That handoff is source-only
+and does not restore or verify backend availability.
+
 For the subsequently observed development capability blocker, narrow 503 repair,
 complete staged ancestry and explicit activation boundary, see
 `doctor-scheduling-failure-repair.md`. Scheduling remains unavailable until

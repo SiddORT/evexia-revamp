@@ -54,3 +54,10 @@ export function validRecord(r) {
 }
 export const isElapsed = (iso) => { const t = Date.parse(iso); return !Number.isFinite(t) || t <= Date.now(); };
 export const newRequestId = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : null);
+
+// Only the source-owned 503 contract identifies a common scheduling outage.
+// Connection errors, arbitrary 503s and authentication failures stay independent.
+export const scheduleReadFailure = (error) => (
+  error?.status === 503 && error?.code === 'allergy_scheduling_unavailable' ? 'unavailable'
+    : error?.status === 401 ? 'auth' : 'read'
+);

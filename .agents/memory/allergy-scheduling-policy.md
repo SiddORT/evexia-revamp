@@ -23,3 +23,15 @@ details and no silent rerouting, Patient/manager/staff copies or historical repl
 **How to apply:** Future extensions must keep current-directory eligibility for
 new requests separate from saved scheduling evidence, and need explicit approval
 for rescheduling/cancellation, reminders, new recipients or broader visibility.
+
+Scheduling UI improvements and operational capability restoration are separate
+approval scopes. Do not treat clearer outage presentation as restored service
+or historical catalog findings as current runtime evidence.
+
+**Why:** The user explicitly separated the scheduling page redesign from the
+approved but separately managed development activation and its later read-only
+confirmation.
+
+**How to apply:** Keep UI handoffs explicit about what was inspected and what
+remains unavailable or unverified; never start migration-capable previews merely
+to obtain UI evidence when service restoration or checks are prohibited.

@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, List, MapPin, RefreshCw } from 'lucide-react';
 import { allergyScheduleRequest, getSession, subscribeSession } from '../../auth/adminSession.js';
 import {
-  WEEKDAYS, addDays, addMonths, isElapsed, istDayKey, istTime, longDate, monthGrid, monthLabel, monthOf, todayIst, validRecord, weekday,
+  WEEKDAYS, addDays, addMonths, isElapsed, istDayKey, istTime, longDate, monthGrid, monthLabel, monthOf, todayIst, validRecord, weekday, scheduleReadFailure,
 } from './schedulingUtils.js';
 import BookingPanel from './BookingPanel.jsx';
+import useScheduleOptions from './useScheduleOptions.js';
 import './scheduling.css';
 
 const PAGE = 100;
@@ -30,23 +31,27 @@ export default function AllergySchedule({ role }) {
   const [selected, setSelected] = useState(todayIst);
   const month = monthOf(selected);
   const [view, setView] = useState('calendar');
-  const [list, setList] = useState({ month: '', items: [], total: 0, loading: true, error: '', more: false, note: '' });
+  const [list, setList] = useState({ month: '', items: [], total: 0, loading: true, error: '', more: false, note: '', verified: false, failure: '', retryOffset: 0 });
+  const [options, loadOptions] = useScheduleOptions(live && role === 'doctor');
   const [detailId, setDetailId] = useState(null);
   const [pinned, setPinned] = useState(null); // last saved record from a mutation, kept across list reloads
   const [confirmState, setConfirmState] = useState(NO_CONFIRM);
   const [focusDay, setFocusDay] = useState(false);
   const gridRef = useRef(null);
   const ctrl = useRef(null);
+  const reading = useRef(null);
   const confirming = useRef(false);
   const listRef = useRef(list);
   listRef.current = list;
 
   const load = useCallback(async (m, offset) => {
+    if (ctrl.current && !ctrl.current.signal.aborted && reading.current === m) return;
     ctrl.current?.abort();
     const ac = new AbortController(); ctrl.current = ac;
+    reading.current = m;
     const prev = listRef.current;
-    setList((l) => (offset ? { ...l, loading: true, error: '', more: true }
-      : { month: m, items: [], total: 0, loading: true, error: '', more: false, note: '' }));
+    setList((l) => ({ ...(l.month === m ? l : { month: m, items: [], total: 0 }),
+      loading: true, error: '', more: !!offset, note: '', verified: false, failure: l.month === m ? l.failure : '', retryOffset: offset }));
     try {
       const data = await allergyScheduleRequest('', { params: { month: m, limit: PAGE, offset }, signal: ac.signal });
       if (ac.signal.aborted) return;
@@ -56,30 +61,35 @@ export default function AllergySchedule({ role }) {
         // Paging over changed data could skip or repeat records; restart instead of merging.
         if (prev.month !== m || data.total !== prev.total || data.items.some((r) => seen.has(r.id))) {
           if (ac.signal.aborted) return;
-          setList({ month: m, items: [], total: 0, loading: false, error: 'Schedules changed while loading more. Refresh to reload the month from the start.', more: false, note: 'changed' });
+          setList((l) => ({ ...l, loading: false, error: 'Schedules changed while loading more. Refresh to reload the month from the start.', more: false, note: 'changed', verified: false, failure: 'changed', retryOffset: 0 }));
           return;
         }
-        setList({ month: m, items: [...prev.items, ...data.items], total: data.total, loading: false, error: '', more: false, note: '' });
+        setList({ month: m, items: [...prev.items, ...data.items], total: data.total, loading: false, error: '', more: false, note: '', verified: true, failure: '', retryOffset: 0 });
       } else {
-        setList({ month: m, items: data.items, total: data.total, loading: false, error: '', more: false, note: '' });
+        setList({ month: m, items: data.items, total: data.total, loading: false, error: '', more: false, note: '', verified: true, failure: '', retryOffset: 0 });
       }
+      // Only an actual returned record resolves an uncertain confirmation.
+      setConfirmState((s) => !s.busy && s.ambiguous && data.items.some((r) => r.id === s.id) ? NO_CONFIRM : s);
     } catch (e) {
       if (ac.signal.aborted) return;
-      setList((l) => ({ ...l, loading: false, more: false, error: e?.message || 'Schedules could not be loaded. Retry.' }));
+      setList((l) => ({ ...l, loading: false, more: false, verified: false, failure: scheduleReadFailure(e), error: e?.message || 'Schedules could not be loaded. Retry.' }));
+    } finally {
+      if (ctrl.current === ac) ctrl.current = null;
     }
   }, []);
 
   useEffect(() => { if (live) void load(month, 0); return () => ctrl.current?.abort(); }, [month, live, load]);
 
-  const sorted = useMemo(() => [...list.items].sort(sortAt), [list.items]);
+  const sorted = useMemo(() => list.month === month ? [...list.items].sort(sortAt) : [], [list.items, list.month, month]);
   const byDay = useMemo(() => {
     const map = new Map();
     sorted.forEach((r) => { const k = istDayKey(r.scheduled_at); if (!map.has(k)) map.set(k, []); map.get(k).push(r); });
     return map;
   }, [sorted]);
-  const loadedAll = !list.error && !list.loading && list.items.length >= list.total;
+  const verified = live && list.month === month && list.verified && !list.loading && !list.error;
+  const loadedAll = verified && list.items.length >= list.total;
   const dayItems = byDay.get(selected) || [];
-  const detail = list.items.find((r) => r.id === detailId) || (pinned?.id === detailId ? pinned : null);
+  const detail = sorted.find((r) => r.id === detailId) || (pinned?.id === detailId ? pinned : null);
   const today = todayIst();
 
   useEffect(() => {
@@ -101,8 +111,17 @@ export default function AllergySchedule({ role }) {
     e.preventDefault(); move(to);
   }
   function refresh() {
-    setConfirmState(NO_CONFIRM); setPinned(null); setDetailId(null);
+    if (!live || confirming.current) return;
     void load(month, 0);
+    if (role === 'doctor') void loadOptions(0);
+  }
+  const calendarOutage = list.month === month && list.failure === 'unavailable';
+  const optionsOutage = role === 'doctor' && options.failure === 'unavailable';
+  const outage = calendarOutage || optionsOutage;
+  function retryUnavailable() {
+    if (!live || confirming.current) return;
+    if (calendarOutage) void load(month, list.retryOffset);
+    if (optionsOutage) void loadOptions(0);
   }
   function openRecord(r) { setSelected(istDayKey(r.scheduled_at)); setDetailId(r.id); }
 
@@ -116,7 +135,7 @@ export default function AllergySchedule({ role }) {
   }
 
   async function confirmRecord(rec) {
-    if (!canConfirm || !live || confirming.current || rec.status !== 'pending' || isElapsed(rec.scheduled_at)) return;
+    if (!canConfirm || !verified || confirming.current || (confirmState.id === rec.id && confirmState.ambiguous) || rec.status !== 'pending' || isElapsed(rec.scheduled_at)) return;
     confirming.current = true;
     setConfirmState({ id: rec.id, busy: true, error: '', ambiguous: false, saved: false });
     try {
@@ -133,33 +152,44 @@ export default function AllergySchedule({ role }) {
   const weeks = [];
   for (let i = 0; i < grid.length; i += 7) weeks.push(grid.slice(i, i + 7));
   const title = role === 'doctor' ? 'Schedule Allergy Test' : 'Allergy Tests Schedules';
-  const firstLoad = list.loading && !list.more;
+  const firstLoad = (list.loading || list.month !== month) && sorted.length === 0;
+  const stale = !verified && sorted.length > 0;
+  const readBusy = list.loading || (role === 'doctor' && options.loading);
+  const outageBusy = (calendarOutage && list.loading) || (optionsOutage && options.loading);
 
   const coverage = <>
     <div className="sch-meta" role="status" data-testid="status-month-load">
-      {firstLoad ? 'Loading schedules…' : list.error ? null : `${list.items.length} of ${list.total} schedules loaded for ${monthLabel(month)}.`}
+      {list.loading ? (sorted.length ? 'Refreshing schedules… Previous information is not currently verified.' : 'Loading schedules…')
+        : verified ? `${list.items.length} of ${list.total} schedules loaded for ${monthLabel(month)}.`
+          : stale ? 'Previous schedules shown — not currently verified. Counts and day markers may be out of date.' : null}
     </div>
-    {list.error && <div className="sch-error" role="alert"><p>{list.error}</p>
-      <button type="button" className="admin-button" onClick={() => (list.note === 'changed' || !list.items.length ? load(month, 0) : load(month, list.items.length))} data-testid="button-retry-load">Retry</button></div>}
-    {!list.loading && !list.error && !loadedAll && <div className="sch-more">
+    {list.error && !calendarOutage && <div className="sch-error" role="alert"><p>{list.error}</p>
+      <button type="button" className="admin-button" disabled={!live || list.loading || confirmState.busy} onClick={() => load(month, list.retryOffset)} data-testid="button-retry-load">Retry schedules</button></div>}
+    {verified && !loadedAll && <div className="sch-more">
       <p>Partial month: {list.total - list.items.length} more schedules are not loaded. Day markers and the list may be incomplete until all are loaded.</p>
       <button type="button" className="admin-button admin-button--secondary" onClick={() => load(month, list.items.length)} data-testid="button-load-more">Load more schedules</button>
     </div>}
-    {list.more && <p className="sch-meta" role="status">Loading more…</p>}
   </>;
 
-  return <div className="sch" inert={!live ? true : undefined} aria-busy={!live || undefined} data-testid={`page-allergy-${role}`}>
-    <div className="mrw-head">
+  return <div className="sch" data-testid={`page-allergy-${role}`}>
+    <div className="mrw-head sch-head">
       <div>
         <h1 tabIndex={-1}>{title}</h1>
-        <p>{role === 'doctor' ? 'Book an Allergy Test for one of your active patients with your linked MR. All times are IST.' : 'Allergy Tests booked by your Doctors. All times are IST.'}</p>
+        <p>{role === 'doctor' ? 'Review your schedule and book for your assigned Patients.' : 'Review Allergy Tests booked by your Doctors.'} All times IST (UTC+05:30).</p>
       </div>
-      <button type="button" className="admin-button admin-button--secondary sch-refresh" onClick={refresh} disabled={!live || list.loading} data-testid="button-refresh">
-        <RefreshCw size={15} aria-hidden="true" /> Refresh</button>
+      <button type="button" className="admin-button admin-button--secondary sch-refresh" onClick={refresh} disabled={!live || readBusy || confirmState.busy} data-testid="button-refresh">
+        <RefreshCw size={15} aria-hidden="true" /> {readBusy ? 'Refreshing…' : 'Refresh'}</button>
     </div>
     {!live && <p className="sch-note" role="status">Session is being verified. Scheduling is paused until it is confirmed.</p>}
+    {live && outage && <div className="sch-outage" role="alert" data-testid="status-scheduling-unavailable">
+      <div><strong>Scheduling service unavailable</strong>
+        <p>{calendarOutage && optionsOutage ? 'Saved schedules and booking eligibility could not be verified.'
+          : calendarOutage ? 'Saved schedules could not be verified.' : 'Booking eligibility could not be verified.'} This is not an empty result. Ask an administrator to review service availability.</p>
+      </div>
+      <button type="button" className="admin-button admin-button--secondary" disabled={outageBusy || confirmState.busy} onClick={retryUnavailable} data-testid="button-retry-scheduling">{outageBusy ? 'Retrying…' : 'Retry'}</button>
+    </div>}
 
-    <div className={`sch-layout${role === 'doctor' ? ' sch-layout--book' : ''}`}>
+    <div className={`sch-layout${role === 'doctor' ? ' sch-layout--book' : ''}`} inert={!live ? true : undefined}>
       <section className="mrw-card sch-cal" aria-labelledby="sch-month">
         <div className="sch-cal__bar">
           <h2 id="sch-month" aria-live="polite" data-testid="text-month">{monthLabel(month)}</h2>
@@ -169,6 +199,8 @@ export default function AllergySchedule({ role }) {
             <button type="button" className="sch-icon" aria-label="Next month" onClick={() => move(addMonths(selected, 1), false)} data-testid="button-next-month"><ChevronRight size={18} aria-hidden="true" /></button>
           </div>
         </div>
+        {!verified && !list.loading && sorted.length === 0 && <p className="sch-note">Schedules unavailable. Dates remain selectable; appointment information has not been verified.</p>}
+        {stale && <p className="sch-note">Previous schedules — not currently verified.</p>}
         <div className="sch-switch" role="group" aria-label="View">
           <button type="button" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')} data-testid="button-view-calendar"><CalendarDays size={15} aria-hidden="true" /> Calendar</button>
           <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')} data-testid="button-view-list"><List size={15} aria-hidden="true" /> List</button>
@@ -183,7 +215,7 @@ export default function AllergySchedule({ role }) {
               return <td key={k} role="gridcell" aria-selected={k === selected}>
                 <button type="button" data-day={k} tabIndex={k === selected ? 0 : -1}
                   className={`sch-day${monthOf(k) !== month ? ' is-out' : ''}${k === today ? ' is-today' : ''}${k === selected ? ' is-sel' : ''}`}
-                  aria-label={`${longDate(k)}${k === today ? ', today' : ''}${recs.length ? `, ${recs.length} scheduled, ${pend} pending, ${recs.length - pend} confirmed` : ''}`}
+                  aria-label={`${longDate(k)}${k === today ? ', today' : ''}${k === selected ? ', selected' : ''}${recs.length ? `, ${recs.length} scheduled, ${pend} pending, ${recs.length - pend} confirmed` : ''}${!verified ? ', schedules not currently verified' : !loadedAll ? ', partial month' : ''}`}
                   aria-current={k === today ? 'date' : undefined}
                   onClick={() => move(k, false)} data-testid={`button-day-${k}`}>
                   <span className="sch-day__n">{Number(k.slice(8))}</span>
@@ -199,7 +231,7 @@ export default function AllergySchedule({ role }) {
           <p className="sch-hint">Arrow keys move by day and week. Page Up and Page Down change month. <span className="sch-legend"><i className="sch-dot--pending" /> Pending <i className="sch-dot--confirmed" /> Confirmed</span></p>
         </> : <div className="sch-month-list" data-testid="list-month">
           {firstLoad ? <ul className="sch-skel" aria-hidden="true"><li /><li /><li /></ul>
-            : list.error && sorted.length === 0 ? <p role="status">Saved schedules could not be verified. Retry loading or refresh; this is not an empty-month result.</p>
+            : !verified && sorted.length === 0 ? <p className="sch-meta">Month list unavailable until schedules are verified.</p>
             : sorted.length === 0 ? <div className="sch-empty"><p><strong>No Allergy Tests loaded for {monthLabel(month)}.</strong></p></div>
               : [...byDay.entries()].map(([k, recs]) => <section key={k} className="sch-group" aria-label={longDate(k)}>
                 <h3>{longDate(k)}{k === today ? ' (today)' : ''}</h3>
@@ -217,11 +249,13 @@ export default function AllergySchedule({ role }) {
       </section>
 
       <section className="mrw-card sch-agenda" aria-labelledby="sch-agenda-h">
+        <p className="sch-eyebrow">Selected day · IST</p>
         <h2 id="sch-agenda-h"><CalendarDays size={16} aria-hidden="true" /> {longDate(selected)}</h2>
-        {list.error ? <p role="status">Saved schedules could not be verified. Retry loading or refresh; this is not an empty-day result.</p>
-          : firstLoad ? <ul className="sch-skel" aria-hidden="true"><li /><li /><li /></ul>
+        {stale && <p className="sch-note">Previous agenda — not currently verified.</p>}
+        {firstLoad ? <p className="sch-meta">Loading selected-day agenda…</p>
+          : !verified && dayItems.length === 0 ? <p className="sch-note">Agenda unavailable. No empty-day result has been verified.</p>
           : dayItems.length === 0 ? <div className="sch-empty" data-testid="text-agenda-empty">
-            <p><strong>No Allergy Tests on this day.</strong></p>
+            <p><strong>{loadedAll ? 'No Allergy Tests on this day.' : 'No Allergy Tests in the loaded portion.'}</strong></p>
             <p>{loadedAll ? (role === 'doctor' ? 'Use the booking form to schedule one.' : 'Your Doctors have not booked any for this date.') : 'More schedules may exist. Load more to be sure.'}</p>
           </div>
             : <ol className="sch-list">{dayItems.map((r) => <li key={r.id}>
@@ -235,6 +269,7 @@ export default function AllergySchedule({ role }) {
 
         {detail && <div className="sch-detail" data-testid={`card-appointment-${detail.id}`}>
           <h3>Saved schedule</h3>
+          {(!verified || !sorted.some((r) => r.id === detail.id)) && <p className="sch-note">Previously saved details — not currently verified.</p>}
           <dl>
             <div><dt>Patient</dt><dd>{detail.patient_name}</dd></div>
             <div><dt>Doctor</dt><dd>{detail.doctor_name}</dd></div>
@@ -248,17 +283,17 @@ export default function AllergySchedule({ role }) {
           {canConfirm && confirmState.id === detail.id && confirmState.error && <div className="sch-error" role="alert">
             <p>{confirmState.error}</p>
             {confirmState.ambiguous && <p>The confirmation may or may not have been saved. Refresh to reconcile before retrying.</p>}
-            <button type="button" className="admin-button admin-button--secondary" onClick={refresh} data-testid="button-refresh-reconcile"><RefreshCw size={14} aria-hidden="true" /> Refresh</button>
+            <button type="button" className="admin-button admin-button--secondary" disabled={!live || readBusy || confirmState.busy} onClick={refresh} data-testid="button-refresh-reconcile"><RefreshCw size={14} aria-hidden="true" /> Refresh to reconcile</button>
           </div>}
           {canConfirm && detail.status === 'pending' && (isElapsed(detail.scheduled_at)
             ? <p className="sch-meta">This scheduled time has passed, so it can no longer be confirmed.</p>
-            : <button type="button" className="admin-button" disabled={!live || (confirmState.id === detail.id && confirmState.busy)}
+            : <button type="button" className="admin-button" disabled={!verified || !sorted.some((r) => r.id === detail.id) || confirmState.busy || (confirmState.id === detail.id && confirmState.ambiguous)}
               onClick={() => confirmRecord(detail)} data-testid="button-confirm-appointment">
               {confirmState.id === detail.id && confirmState.busy ? 'Confirming…' : confirmState.id === detail.id && confirmState.error ? 'Retry confirm' : 'Confirm schedule'}</button>)}
         </div>}
       </section>
 
-      {role === 'doctor' && <BookingPanel live={live} defaultDate={selected >= today ? selected : today}
+      {role === 'doctor' && <BookingPanel live={live} opts={options} loadOptions={loadOptions} outage={outage} defaultDate={selected >= today ? selected : today}
         onSaved={(rec) => { upsert(rec); setSelected(istDayKey(rec.scheduled_at)); setDetailId(rec.id); }} />}
     </div>
   </div>;
