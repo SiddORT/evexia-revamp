@@ -5,17 +5,20 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
-import type { StellergoItem } from './stellergoItem';
 import type { StellergoLanguage } from './stellergoLanguage';
+import type { StellergoPdfState } from './stellergoPdfState';
+import type { StellergoSnapshotItem } from './stellergoSnapshotItem';
 
 export interface StellergoTemplate {
   created_at: string;
   created_by: string;
   heading: string;
   id: string;
-  items: StellergoItem[];
+  items: StellergoSnapshotItem[];
   languages: StellergoLanguage[];
   name: string;
+  pdf: StellergoPdfState;
+  source_digest: string;
   updated_at: string;
   updated_by: string;
   version: number;

@@ -17,7 +17,7 @@ function glyphChecker(buffer) {
     const at = 12 + n * 16;
     if (data.getUint32(at) === 0x636d6170) cmap = data.getUint32(at + 8);
   }
-  if (cmap === undefined) throw new Error('A bundled report font has no Unicode character map.');
+  if (cmap === undefined) throw Object.assign(new Error('A bundled report font has no Unicode character map.'), { renderFault: true });
   const subtables = [];
   for (let n = 0; n < data.getUint16(cmap + 2); n++) {
     const at = cmap + 4 + n * 8;
@@ -72,7 +72,7 @@ export async function withStellergoFonts(text, signal, render) {
       loaded.push({ face, has });
     }
     const missing = codes.filter((code) => !loaded.some(({ has }) => has(code)));
-    if (missing.length) throw new Error(`Report fonts do not cover ${missing.slice(0, 8).map((code) => `U+${code.toString(16).toUpperCase()}`).join(', ')}. Ask for local font support for this script; no PDF was generated.`);
+    if (missing.length) throw Object.assign(new Error(`Report fonts do not cover ${missing.slice(0, 8).map((code) => `U+${code.toString(16).toUpperCase()}`).join(', ')}. Ask for local font support for this script; no PDF was generated.`), { renderFault: true });
     const family = selected.map((name) => `"Stellergo${name}"`).join(', ');
     return await render(family);
   } finally {

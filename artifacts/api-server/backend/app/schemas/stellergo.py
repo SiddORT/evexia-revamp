@@ -1,5 +1,5 @@
 """Blank, reusable forms only; no patient or result fields are accepted."""
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from app.schemas.master_validation import BusinessWriteFields, business_text
@@ -16,6 +16,77 @@ class StellergoItem(BaseModel):
     photo_id: UUID
 
 
+class StellergoSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    revision: int = Field(ge=1, le=2147483647)
+
+
+class StellergoPhotoMetadata(BaseModel):
+    id: UUID
+    key: str
+    content_type: str
+    size: int
+    checksum: str
+    state: Literal["verified"]
+
+
+class StellergoSnapshotItem(StellergoItem):
+    revision: int
+    photo: StellergoPhotoMetadata
+    source_kind: Literal["legacy_snapshot"] | None = None
+
+
+class StellergoAllergenSave(BusinessWriteFields):
+    business_fields = frozenset({"name"})
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    expected_revision: int = Field(ge=0, le=2147483646)
+    name: Title
+    texts: dict[UUID, Text] = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def authored(self):
+        for value in self.texts.values():
+            business_text(value)
+        return self
+
+
+class StellergoAllergen(BaseModel):
+    id: UUID
+    revision: int
+    name: str
+    texts: dict[UUID, str]
+    photo: StellergoPhotoMetadata | None
+    photos: list[StellergoPhotoMetadata]
+    created_at: str
+    updated_at: str
+
+
+class StellergoAllergenPage(BaseModel):
+    items: list[StellergoAllergen]
+    total: int
+    limit: int
+    offset: int
+
+
+class StellergoPdfState(BaseModel):
+    status: Literal["pending", "failed", "ready"]
+    failure: str | None = None
+    key: str | None = None
+    checksum: str | None = None
+    size: int | None = None
+    renderer: str | None = None
+    source_digest: str | None = None
+    saved_at: str | None = None
+
+
+class StellergoPdfFailure(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_digest: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    reason: Annotated[str, StringConstraints(pattern=r"^render_failed$")]
+
+
 class StellergoSave(BusinessWriteFields):
     business_fields = frozenset({"name", "heading"})
     model_config = ConfigDict(extra="forbid")
@@ -25,7 +96,8 @@ class StellergoSave(BusinessWriteFields):
     name: Title
     heading: Title
     language_ids: list[UUID] = Field(min_length=3, max_length=3)
-    items: list[StellergoItem] = Field(min_length=1, max_length=200)
+    # Legacy row bodies are accepted only to reconcile already successful saves.
+    items: list[StellergoSelection | StellergoItem] = Field(min_length=1, max_length=200)
 
     @model_validator(mode="after")
     def complete(self):
@@ -33,7 +105,11 @@ class StellergoSave(BusinessWriteFields):
             raise ValueError("Select exactly three distinct languages in display order.")
         if len({item.id for item in self.items}) != len(self.items):
             raise ValueError("Each item must have a distinct row identity.")
+        if len({type(item) for item in self.items}) != 1:
+            raise ValueError("Use library selections, or an unchanged historical save request, not a mixture.")
         for index, item in enumerate(self.items, 1):
+            if isinstance(item, StellergoSelection):
+                continue
             for text in item.texts.values():
                 business_text(text)
             if set(item.texts) != set(self.language_ids):
@@ -52,7 +128,9 @@ class StellergoTemplate(BaseModel):
     name: str
     heading: str
     languages: list[StellergoLanguage]
-    items: list[StellergoItem]
+    items: list[StellergoSnapshotItem]
+    source_digest: str
+    pdf: StellergoPdfState
     created_at: str
     updated_at: str
     created_by: UUID

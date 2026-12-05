@@ -87,6 +87,11 @@ def readiness(db: Session = Depends(get_db)):
         # Catalogue-only successor inherits every predecessor readiness probe.
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
+        stellergo_library = revisions == ["0132_stellergo_library"]
+        if stellergo_library:
+            from app.services.stellergo import ready as library_ready
+            library_ready(db)
+            revisions = ["0131_it_abroad_letter"]
         if revisions == ["0131_it_abroad_letter"]:
             from app.services.immunotherapy_box_labels import abroad_letter_ready
             abroad_letter_ready(db)
@@ -96,8 +101,9 @@ def readiness(db: Session = Depends(get_db)):
             shipping_address_ready(db)
             revisions = ["0129_stellergo_templates"]
         if revisions == ["0129_stellergo_templates"]:
-            from app.services.stellergo import ready as stellergo_ready
-            stellergo_ready(db)
+            if not stellergo_library:
+                from app.services.stellergo import legacy_ready
+                legacy_ready(db)
             revisions = ["0128_allergy_scheduling"]
         if revisions == ["0128_allergy_scheduling"]:
             from app.services.allergy_schedules import ready as scheduling_ready

@@ -13,6 +13,15 @@ patient reports. The supplied scanned reference authorizes layout structure,
 not reuse of its patient identity, clinic branding, watermark, handwritten
 measurements, signature or clinical interpretation/treatment guidance.
 
+Reusable authored Stellergo allergens and their photographs are approved for
+selection across blank templates, independently of inventory/clinical Allergen
+Master. Catalogue changes must never revise a saved template's content or PDF.
+PDF generation is explicit and saved-version-only, not automatic on save or from
+unsaved drafts; preparing this source does not authorize shared activation.
+
+**Why:** The user confirmed reusable authoring and retained version-bound output,
+not automatic translation, catalogue-driven historical changes or live activation.
+
 **How to apply:** Keep patient selection/results, clinical interpretation,
 report issuance, staff/MR/Doctor grants and order/inventory/scheduling integrations
 outside this feature unless separately requested. Do not infer translation or

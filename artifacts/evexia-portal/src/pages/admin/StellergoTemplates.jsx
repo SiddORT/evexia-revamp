@@ -5,6 +5,8 @@ import AccessDenied from '../../components/admin/AccessDenied.jsx';
 import StellergoList from './stellergo/StellergoList.jsx';
 import StellergoEditor from './stellergo/StellergoEditor.jsx';
 import StellergoPreview from './stellergo/StellergoPreview.jsx';
+import AllergenLibrary from './stellergo/AllergenLibrary.jsx';
+import AllergenEditor from './stellergo/AllergenEditor.jsx';
 import './stellergo/stellergo.css';
 
 // Super Admin only. While the outer AdminBoundary hides/locks the tree during a
@@ -23,6 +25,9 @@ export default function StellergoTemplates({ mode, id }) {
   const key = `${active.id}:${mode}:${id || ''}`;
   if (mode === 'new') return <StellergoEditor key={key} />;
   if (mode === 'edit') return <StellergoEditor key={key} id={id} />;
+  if (mode === 'allergens') return <AllergenLibrary key={key} />;
+  if (mode === 'allergen-new') return <AllergenEditor key={key} />;
+  if (mode === 'allergen-edit') return <AllergenEditor key={key} id={id} />;
   if (mode === 'preview') return <StellergoPreview key={key} id={id} />;
   return <StellergoList key={key} />;
 }

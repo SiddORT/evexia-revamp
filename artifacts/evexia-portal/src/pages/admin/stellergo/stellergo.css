@@ -74,3 +74,11 @@
 @media (prefers-reduced-motion: reduce) { .stg-skel { animation: none; } }
 .stg .sr-only { position: absolute; top: 0; left: 0; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 .stg-grid th, .stg-grid td, .stg { position: relative; }
+.stg-lib-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.stg-lib-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+.stg-lang-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; margin-bottom: 10px; }
+.stg-readonly { display: block; white-space: pre-wrap; font-size: 12px; line-height: 1.45; }
+.stg-readonly[aria-invalid="true"] { outline: 1px dashed var(--admin-danger); outline-offset: 2px; }
+.stg-chip--warn { border-color: #b7791f; color: #8a5a12; }
+.stg-pdf { display: grid; gap: 8px; }
+.stg-pdf-view { width: min(100%, 794px); height: min(80dvh, 1123px); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }

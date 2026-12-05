@@ -307,8 +307,8 @@ export async function adminDashboardRequest(path, { params = {}, signal } = {}) 
 }
 
 // Private template assets intentionally do not use order/patient file transports.
-export async function stellergoRequest(path = '', { body, file, params = {}, signal, image = false } = {}) {
-  if (!/^(?:|\/languages|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?)?)$/.test(path)) {
+export async function stellergoRequest(path = '', { body, file, params = {}, signal, image = false, pdf = false } = {}) {
+  if (!/^(?:|\/languages(?:\/labels)?|\/allergens(?:\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {
     throw new SessionError('Unsupported template operation.');
   }
   const epoch = generation;
@@ -332,7 +332,7 @@ export async function stellergoRequest(path = '', { body, file, params = {}, sig
       body: file || (body !== undefined ? JSON.stringify(body) : undefined),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000),
     });
-    data = response.ok && image ? await response.blob() : await response.json();
+    data = response.ok && (image || pdf) ? await response.blob() : await response.json();
   } catch (cause) {
     check();
     const error = new SessionError(writing
@@ -355,6 +355,9 @@ export async function stellergoRequest(path = '', { body, file, params = {}, sig
   }
   if (image && !['image/jpeg', 'image/png', 'image/webp'].includes(data.type)) {
     throw new SessionError('Photograph response was not a verified image.');
+  }
+  if (pdf && data.type !== 'application/pdf') {
+    throw new SessionError('Stored PDF response was not a PDF document.');
   }
   return data;
 }

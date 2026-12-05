@@ -4,7 +4,7 @@ import { listLanguageChoices } from '../../../services/stellergoTemplates.js';
 const LIMIT = 25;
 
 // One of three ordered language slots. Searchable, paged, abortable.
-export default function LanguageSlotPicker({ index, value, takenIds, onChoose, invalid, disabled }) {
+export default function LanguageSlotPicker({ index, value, takenIds, onChoose, invalid, disabled, label, chooseLabel }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);
@@ -37,14 +37,14 @@ export default function LanguageSlotPicker({ index, value, takenIds, onChoose, i
   const listId = `stg-lang-list-${index}`;
   return (
     <div className="stg-slot" data-filled={!!value?.id} ref={boxRef} onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); closeToTrigger(); } }}>
-      <span className="stg-slot__n">Column {index + 1}</span>
+      <span className="stg-slot__n">{label || `Column ${index + 1}`}</span>
       <span className="stg-slot__name" data-testid={`text-language-slot-${index}`}>{value?.name || <span className="stg-meta">Not chosen</span>}</span>
       <button ref={triggerRef} type="button" className="admin-button admin-button--secondary" disabled={disabled} aria-expanded={open} aria-controls={listId} aria-invalid={invalid || undefined}
         onClick={() => setOpen((o) => !o)} data-testid={`button-choose-language-${index}`}>
-        {value?.id ? 'Change language' : 'Choose language'}
+        {chooseLabel || (value?.id ? 'Change language' : 'Choose language')}
       </button>
       {open && (
-        <div className="stg-picker" role="group" aria-label={`Choose language for column ${index + 1}`}>
+        <div className="stg-picker" role="group" aria-label={label ? `Choose language: ${label}` : `Choose language for column ${index + 1}`}>
           <input className="stg-search" type="search" autoFocus placeholder="Search active languages" aria-label="Search languages" value={query} maxLength={200}
             onChange={(e) => { setQuery(e.target.value); setOffset(0); }} data-testid={`input-search-language-${index}`} />
           {state.error ? (

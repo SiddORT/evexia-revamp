@@ -101,6 +101,12 @@ def object_key(
 
 
 def _validate_key(key: str) -> tuple[str, str]:
+    library = re.fullmatch(rf"stellergo/allergens/({_UUID})/photos/({_UUID})\.(jpg|jpeg|png|webp)", key) if isinstance(key, str) else None
+    if library:
+        return library.group(3), library.group(2)
+    pdf = re.fullmatch(rf"stellergo/templates/({_UUID})/versions/([1-9][0-9]{{0,9}})/pdf/({_UUID})\.pdf", key) if isinstance(key, str) else None
+    if pdf:
+        return "pdf", pdf.group(3)
     # Separate template namespace: never recognized by order/patient file grants.
     template = re.fullmatch(rf"stellergo/({_UUID})/photos/({_UUID})\.(jpg|jpeg|png|webp)", key) if isinstance(key, str) else None
     if template:

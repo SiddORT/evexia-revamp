@@ -10,7 +10,8 @@ class RequestTooLarge(HTTPException):
 
 def body_limit(method, path, max_upload_bytes):
     if method == "POST":
-        if re.fullmatch(r"/api/v1/admin/stellergo/[0-9a-f-]{36}/photos", path):
+        if (re.fullmatch(r"/api/v1/admin/stellergo/allergens/[0-9a-f-]{36}/photos", path)
+                or re.fullmatch(r"/api/v1/admin/stellergo/[0-9a-f-]{36}/versions/[1-9][0-9]{0,9}/pdf", path)):
             return min(max_upload_bytes, 10 * 1024 * 1024)
         if path.startswith("/api/v1/admin/immunotherapy-orders/prescriptions/") or path == "/api/v1/admin/kits-orders/attachments":
             return min(max_upload_bytes, 10 * 1024 * 1024) + 64 * 1024

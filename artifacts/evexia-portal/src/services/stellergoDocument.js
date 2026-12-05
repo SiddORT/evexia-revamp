@@ -8,6 +8,8 @@ const W = 794, H = 1123, M = 42, SCALE = 2;
 const WIDTHS = [32, 147, 147, 147, 95, 70, 72];
 const prepared = new WeakMap();
 const rtl = /[\u0600-\u08ff]/;
+/** Deterministic layout/content failure of this saved version (not transient). */
+const fault = (message) => Object.assign(new Error(message), { renderFault: true });
 const graphemes = (value) => Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value), (v) => v.segment);
 function deepFreeze(value) {
   if (value && typeof value === 'object') { Object.values(value).forEach(deepFreeze); Object.freeze(value); }
@@ -36,7 +38,7 @@ function wrap(ctx, text, width) {
       // Break unusually long tokens only at grapheme boundaries.
       for (const cluster of graphemes(word)) {
         if (ctx.measureText(line + cluster).width > width) {
-          if (!line) throw new Error('A translation character cannot fit in its report column.');
+          if (!line) throw fault('A translation character cannot fit in its report column.');
           lines.push(line); line = '';
         }
         line += cluster;
@@ -87,7 +89,7 @@ function photoImage(blob, signal) {
     const cleanup = () => { URL.revokeObjectURL(url); signal?.removeEventListener('abort', abort); };
     const abort = () => { image.src = ''; cleanup(); reject(new Error('Report preparation was cancelled.')); };
     image.onload = () => { cleanup(); resolve(image); };
-    image.onerror = () => { cleanup(); reject(new Error('A saved photograph could not be decoded. No PDF was generated.')); };
+    image.onerror = () => { cleanup(); reject(fault('A saved photograph could not be decoded. No PDF was generated.')); };
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted) { abort(); return; }
     image.src = url;
@@ -122,17 +124,17 @@ export async function prepareStellergoDocument(savedTemplate, signal) {
       snapshot.items.forEach((item, index) => {
         const translations = snapshot.languages.map((l, column) => wrap(measuring.ctx, item.texts[l.id], WIDTHS[column + 1] - 16));
         const height = Math.max(80, ...translations.map((v) => v.length * 24 + 20));
-        if (height > H - 65 - top) throw new Error(`Row ${index + 1} is too tall for an A4 page. Shorten its translations or heading; no row was clipped.`);
+        if (height > H - 65 - top) throw fault(`Row ${index + 1} is too tall for an A4 page. Shorten its translations or heading; no row was clipped.`);
         if (y + height > H - 65) { groups.push([]); y = top; }
         groups.at(-1).push({ item, index, translations, height }); y += height;
       });
     } finally { measuring.canvas.width = 0; measuring.canvas.height = 0; }
-    if (groups.length > 70) throw new Error('This template needs more than 70 table pages. Shorten the text or split it into named templates.');
+    if (groups.length > 70) throw fault('This template needs more than 70 table pages. Shorten the text or split it into named templates.');
     const pages = [];
     const cover = surface(family);
     const start = Math.max(220, header(cover, snapshot) + 50);
     const fields = ['Date', 'Name', 'Age', 'Sex', 'Telephone', 'Referred By', 'Histamine', 'Saline', 'Reporting Doctor', 'Signature'];
-    if (start + fields.length * 65 > H - 70) throw new Error('The printed heading is too tall for the blank patient-details cover. Shorten the heading.');
+    if (start + fields.length * 65 > H - 70) throw fault('The printed heading is too tall for the blank patient-details cover. Shorten the heading.');
     frame(cover.ctx, M, start - 20, W - M * 2, fields.length * 65 + 30);
     cover.font(16);
     fields.forEach((label, index) => {
@@ -149,9 +151,9 @@ export async function prepareStellergoDocument(savedTemplate, signal) {
         let rowY = tableHead(s, snapshot, header(s, snapshot));
         for (const { item, index, translations, height } of group) {
           guard(); signal?.throwIfAborted();
-          const blob = await getPhoto(snapshot.id, item.photo_id, signal);
+          const blob = await getPhoto(snapshot.id, item.photo_id, signal, snapshot.version);
           totalPhotoBytes += blob.size;
-          if (totalPhotoBytes > 80 * 1024 * 1024) throw new Error('Saved photographs exceed the 80 MiB report preparation limit. Use smaller images or split the template.');
+          if (totalPhotoBytes > 80 * 1024 * 1024) throw fault('Saved photographs exceed the 80 MiB report preparation limit. Use smaller images or split the template.');
           const image = await photoImage(blob, signal);
           guard();
           s.font(14);
@@ -184,16 +186,44 @@ function assertPrepared(doc) {
   if (!guard) throw new Error('Prepare the saved template before printing or downloading.');
   guard(); return guard;
 }
+/** Build the exact A4 PDF bytes from prepared pages, without any download or logging. */
+export function renderStellergoPdf(doc) {
+  const guard = assertPrepared(doc);
+  const images = doc.pages.map((page) => ({ width: W * SCALE, height: H * SCALE,
+    bytes: Uint8Array.from(atob(page.split(',')[1]), (v) => v.charCodeAt(0)) }));
+  const bytes = buildInvoicePdf(images);
+  guard();
+  return new Blob([bytes], { type: 'application/pdf' });
+}
 export async function downloadStellergoDocument(doc) {
   const guard = assertPrepared(doc);
   return prepareDownload('stellergo', async () => {
-    const images = doc.pages.map((page) => ({ width: W * SCALE, height: H * SCALE,
-      bytes: Uint8Array.from(atob(page.split(',')[1]), (v) => v.charCodeAt(0)) }));
-    const bytes = buildInvoicePdf(images);
-    guard();
-    return downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `stellergo-${doc.template.id}-v${doc.template.version}.pdf`,
+    const blob = renderStellergoPdf(doc);
+    return downloadBlob(blob, `stellergo-${doc.template.id}-v${doc.template.version}.pdf`,
       { source: 'stellergo', kind: 'template', format: 'PDF' }, { guard });
   });
+}
+/** Download retained server bytes for a saved version; never renders. */
+export async function downloadStoredStellergoPdf(template, blob) {
+  const guard = reportingIdentityGuard();
+  return prepareDownload('stellergo', () => downloadBlob(blob, `stellergo-${template.id}-v${template.version}.pdf`,
+    { source: 'stellergo', kind: 'template', format: 'PDF' }, { guard }));
+}
+/** Print retained server bytes through a private frame; never renders. */
+export async function printStoredStellergoPdf(blob) {
+  const guard = reportingIdentityGuard();
+  guard();
+  const url = URL.createObjectURL(blob);
+  const frame = document.createElement('iframe');
+  frame.title = 'Print stored blank Stellergo PDF';
+  frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0';
+  const release = () => { frame.remove(); URL.revokeObjectURL(url); };
+  try {
+    await new Promise((resolve, reject) => { frame.onload = resolve; frame.onerror = () => reject(new Error('The stored PDF could not be opened for printing.')); frame.src = url; document.body.appendChild(frame); });
+    guard();
+    frame.contentWindow.focus(); frame.contentWindow.print();
+    setTimeout(release, 120000);
+  } catch (cause) { release(); throw cause; }
 }
 export async function printStellergoDocument(doc) {
   const guard = assertPrepared(doc);

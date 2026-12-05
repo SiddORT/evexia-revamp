@@ -1,0 +1,204 @@
+# Reusable Stellergo library — source-only handoff
+
+## Delivery and evidence boundary
+
+This prepares reusable authored allergens and privately retained PDFs in the
+existing EVEXIA Portal/API Server. It does **not** restore live availability.
+No shared migration, DDL, development-target advancement, service restart,
+deployment, activation, database inspection or file move was performed.
+No regression/release/completion suite, build, typecheck or browser run was
+executed. The dedicated offline OpenAPI exporter and scoped Orval generator
+were used to prepare contracts, without the package wrapper that chains checks.
+Changed Python and JavaScript/TypeScript sources were parsed for syntax only
+(no imports/startup, emit or typechecking); whitespace and unrelated parsed API
+contract preservation were also checked. These passed. Focused source/diff
+inspection is not runtime or migration evidence.
+
+The previously documented inspection found development at
+`0124_it_order_documents` with all four original Stellergo tables absent.
+That is historical evidence, not a new inspection or an assertion about the
+current shared database. `development-contract.json` remains unchanged.
+
+## Exactly two feature tables
+
+* `stellergo_allergens`: mutable authored library entries with optimistic
+  revision, explicit Language Master ID → authored-name mappings, current photo
+  metadata and an append-only list of **all** previous verified photo metadata.
+  New entries may be saved without a photograph, but are clearly incomplete.
+  Photos are attached only to a saved entry using its expected revision.
+* `stellergo_templates`: composite `(id, version)` primary key, one row per
+  immutable saved version. Contains frozen language IDs/labels, selected ordered
+  allergen IDs/revisions, selected text, photo IDs/keys/checksums/types/sizes,
+  timestamps/actors, canonical source digest, successful-save evidence and PDF
+  state. No separate asset/revision/request table is introduced.
+
+Successful-save evidence includes globally unique request UUIDs, actor UUIDs,
+canonical request digests and original responses. A PostgreSQL admission guard
+serializes request-ID admission across logical templates; a GIN array index
+supports receipt lookup. Historical multiple receipts can be retained on one
+version without creating fictional extra versions. Reads return the version
+that originally committed even after later saves. Request reuse with a different
+actor/body/template is rejected. Legacy row-entry payloads can recover existing
+successful saves; they cannot author new content.
+
+Version content/evidence is immutable. The only updateable field is PDF state.
+Ready PDF metadata is terminal, and version/library DELETE and TRUNCATE are
+blocked. Library edits increment revision and cannot remove historical photo
+metadata. These guards are included in successor readiness probes.
+
+## Authoring and selection
+
+Only freshly revalidated protected Super Admin may read or write this feature,
+including every byte read. Existing inventory/clinical Allergen Master is
+unchanged. No role/grant or patient reporting feature was added.
+
+Library authoring uses 1–100 explicit Language Master-labelled names and no
+automatic translation. New/changed translations require active, nondeleted
+languages; unchanged historical translations can be retained. A separate bounded
+ID-label lookup resolves retired saved language names without scanning the whole
+catalogue; normal language choices remain active-only.
+
+Templates retain exactly three distinct ordered languages, name and authored
+heading, and 1–200 unique ordered library selections. New entries are searched
+and selected rather than retyped. The server locks and resolves the selected
+revisions at save time, not client-provided text or photo metadata. Missing
+translations identify the row/allergen/language; missing/unverified photographs
+identify the affected entry. Both prevent incomplete saves. Changed revisions
+return 409 and require explicit refresh/review. Snapshot reopening never silently
+refreshes current catalogue content.
+
+Latest-version listing groups by logical ID before counting and paging. Historical
+detail and photograph reads use an explicit saved version. Draft recovery retains
+the existing captured-request, unknown-outcome and explicit conflict-review
+behavior; mounted forms are not replaced by background catalogue refreshes.
+There are no saved-entry deletion controls.
+
+## Photo and PDF custody
+
+All bytes use the **existing** configured private folder/S3-compatible adapter.
+No provider provisioning/replacement or file relocation is included.
+
+* New photos: `stellergo/allergens/<allergen UUID>/photos/<photo UUID>.<image>`
+* Legacy photos: original `stellergo/<template UUID>/photos/<photo UUID>.<image>`
+* PDFs: `stellergo/templates/<template UUID>/versions/<version>/pdf/<object UUID>.pdf`
+
+Keys are strictly allowlisted and server-constructed. Neither patient/order file
+grants nor public folders/URLs are used. A library photo read resolves only its
+retained library manifest; a template photo read resolves the frozen version
+manifest, even after replacement in the library. Reads are bounded and
+checksum-verified, with no-store/nosniff responses.
+
+Photograph uploads are authorized before streaming, bounded by the smaller of
+10 MiB/configured maximum, format/filename/parser checked and fail-closed scanned.
+Only clean images with matching put/head metadata become usable references.
+Replacing/failed uploads never overwrite historical files.
+
+### Explicit saved-version PDF generation
+
+Template saving always succeeds or fails independently from PDF generation.
+New saved versions start `pending`; no unsaved draft generates an artifact and
+there is no worker or automatic generation on save.
+
+The explicit Generate PDF action uses the guarded, multilingual A4 renderer and
+the exact saved version. Its Blob is uploaded to the version-specific endpoint
+with the saved source digest and fixed renderer identity `stellergo-a4-v1`.
+The raw body has the same 10 MiB/configured bound and timeout as photos. PDFs are
+untrusted input: the existing isolated PDF parser, active-content refusal,
+resource limits and clean malware-scanner result are mandatory. Matching
+private put/head metadata is required before ready.
+
+**Trust boundary:** the source digest binds the requested immutable version and
+the renderer identity is a client assertion. Neither is server-side verification
+that PDF pixels/text match the saved snapshot. File safety and custody checks
+are not clinical validation or a semantic rendering attestation. The endpoint
+is narrowly tied to an existing Stellergo saved version, not a generic arbitrary
+document-attachment API.
+
+A per-version database row lock serializes verification/publication. The first
+committed ready file wins; later/concurrent uploads return it without replacing
+bytes or creating another version. Renderer failures have a fixed failure-state
+endpoint; it cannot demote ready. Verification/storage failures record `failed`
+while the template remains saved, and explicit retry uses that same version.
+Unknown uploads are reconciled by reloading exact-version status or safe retry,
+never by inventing a failed save. A crash before metadata commit can leave an
+unreferenced immutable private object; no cleanup/deletion job is introduced.
+
+Ready reopen/download/print use retained PDF bytes. Snapshot preview while
+pending uses saved text and saved-version photos only. Existing A4 blank cover,
+three authored language columns, saved row order, glyph refusal and browser
+multilingual shaping remain; no clinical defaults, results or interpretation
+are introduced. Download Logs metadata remains the existing Super Admin-scoped
+`stellergo/template/PDF` event, not document content.
+
+## Forward transition and ancestry
+
+Historical `0129_stellergo_templates`, `0130_it_shipping_address` and
+`0131_it_abroad_letter` source remains unchanged.
+The new **prepared** successor is:
+
+`0131_it_abroad_letter` → `0132_stellergo_library`
+
+An empty installation reaches the original four-table schema through historical
+ancestry, then consolidates to two in the successor transaction. A populated
+four-table installation follows exactly the same forward transition:
+
+1. Lock old relations and rename the old current-template table transactionally.
+2. Create the two final tables; import every retained version, plus any current
+   version not represented in history. Conflicting current/history identities or
+   snapshots fail explicitly rather than choosing silently.
+3. Import library identities from **explicit per-template row IDs**, never
+   similar translated names. Separate template rows remain separate entries.
+   Existing same-row history supplies its latest authored selection; historical
+   template text/photo snapshots stay frozen. Imported `revision=1` is an import
+   baseline, not a reconstructed clinical/catalogue edit history; snapshots
+   carry `source_kind=legacy_snapshot` provenance.
+4. Preserve original revision IDs as provenance, every successful-save receipt
+   including its original snapshot, and every photograph metadata/key. Unreferenced
+   draft/replaced photographs become clearly incomplete retained library entries;
+   no translation or upload timestamp is invented. No object is moved/read/deleted.
+5. Compare version, receipt and retained-photo inventories before retiring the
+   three redundant relations and old current-table storage. Any mismatch aborts
+   the transaction. Apply immutable-content and constrained-PDF guards.
+
+The successor is classified `operator_only`; migration integrity hashes are prepared source only.
+They do not approve execution or advance development. Account/system readiness
+recognize the exact successor, check its two-table guards and retain all
+predecessor capabilities without expecting the retired four tables at that head.
+Predecessor four-table readiness remains separate, so preparing this source does
+not break an older approved identity schema.
+
+**Coordination:** scheduling restoration and the staged document ancestors remain
+separately owned/approved. Do not run this successor merely because another
+operation approves scheduling or shipping. Any activation must review the entire
+actual ancestry and current schema, including those effects, and coordinate its
+target rather than editing `0129` or independently advancing the shared target.
+
+## Prepared verification cases — not executed
+
+Database-free examples are prepared in
+`artifacts/api-server/backend/tests/focused/test_stellergo_library.py`.
+They cover language cardinality, duplicate/mixed selections, authored-name
+refusal, hostile keys, PDF source mismatch, ready replay, scanner failure and
+private metadata mismatch.
+
+A separately authorized verification pass should additionally cover:
+
+| Area | Cases and expected evidence |
+| --- | --- |
+| Migration | Disposable empty full ancestry and populated four-table restore, including multiple versions/receipts and orphan uploads. Exactly two final tables; compare every original text/label/order/actor/receipt/photo key and checksum; guard refusal and inventory-abort behavior. No heuristic name merging or file moves. |
+| Revision races | Select A revision 1, edit A elsewhere, save must 409; mounted row survives, explicit refresh/review then save revision 2 snapshot. Stale library edit/photo attachment must not overwrite. |
+| Completeness | Missing one selected translation, blank/symbol-only name, missing photo, spoofed image, scanner unavailable and language retirement; identify affected row/language, never fall back or translate. |
+| Snapshots | Rename/retranslate/rephoto library after saving v1, create v2; reopen both and verify v1 text, labels, order and old asset checksums stay unchanged. |
+| Pagination | At least 26 logical templates with different version counts; latest-only results, accurate total and boundaries without duplicate logical IDs. Search library beyond first page. |
+| Save replay | Hold original save response, retry same global request ID after a newer version; return original version. Different actor/body/logical ID must 409; delayed first create must not duplicate. Verify legacy delayed request digest compatibility. |
+| PDF lifecycle | Saved/pending versus failed/ready shown separately. Bad/active/encrypted/oversized PDF or unavailable scanner stores no ready metadata. Put/head mismatch and storage exceptions retain saved version and explicit retry. |
+| PDF concurrency | Two uploads held at the version lock; only one ready key commits. Retry with different bytes returns that ready metadata; failure callback cannot demote ready. Disconnect before/after metadata commit; no overwrite or extra version. |
+| Custody | Historical library and template photo read, exact-version PDF read, missing/corrupt object and checksum mismatch. Every unauthorized role/unauthenticated read/write denied before bytes consumed/returned. Hostile UUID/version/key/media/filename inputs rejected. |
+| Rendering | All supported complex scripts, unsupported glyph refusal, 3-column order, long rows, page breaks, saved heading, blank result/cover fields and preview/print/download parity. Ready reopen must not invoke renderer/current catalogue. |
+| Drafts | Keyboard ordering/search, errors with labelled focus, narrow view, session renewal, unknown save and conflict review, navigation guard and photo double-pick; unsaved edits remain mounted. |
+| Readiness | Exact successor with any predecessor capability missing must fail; existing approved predecessor remains compatible; retired tables at successor fail capability readiness. |
+
+Real loading recovery requires separate explicit activation approval, completion
+of its reviewed migration/readiness evidence, then an authenticated Stellergo
+listing **and** saved-version PDF store/read check. A health socket, generated
+contract, source review or successful schema change alone is insufficient.

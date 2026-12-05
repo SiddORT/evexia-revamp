@@ -220,9 +220,15 @@ def ready(db):
         ["0129_stellergo_templates"],
         ["0130_it_shipping_address"],
         ["0131_it_abroad_letter"],
+        ["0132_stellergo_library"],
     ):
         raise AccountCryptoError()
     # Check the added capability, then retain every predecessor account probe.
+    stellergo_library = revisions == ["0132_stellergo_library"]
+    if stellergo_library:
+        from app.services.stellergo import ready as library_ready
+        library_ready(db)
+        revisions = ["0131_it_abroad_letter"]
     if revisions == ["0131_it_abroad_letter"]:
         from app.services.immunotherapy_box_labels import abroad_letter_ready
         abroad_letter_ready(db)
@@ -232,8 +238,9 @@ def ready(db):
         shipping_address_ready(db)
         revisions = ["0129_stellergo_templates"]
     if revisions == ["0129_stellergo_templates"]:
-        from app.services.stellergo import ready as stellergo_ready
-        stellergo_ready(db)
+        if not stellergo_library:
+            from app.services.stellergo import legacy_ready
+            legacy_ready(db)
         revisions = ["0128_allergy_scheduling"]
     if revisions == ["0128_allergy_scheduling"]:
         from app.services.allergy_schedules import ready as scheduling_ready

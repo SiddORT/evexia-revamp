@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { Download, Eye, FileText, Pencil, Plus, RefreshCw } from 'lucide-react';
+import { BookOpen, Download, Eye, FileText, Pencil, Plus, RefreshCw } from 'lucide-react';
 import { useAdminDateFormatters } from '../../../components/admin/adminPreferences.js';
 import AdminLayout from '../../../components/admin/AdminLayout.jsx';
-import { getTemplate, listTemplates } from '../../../services/stellergoTemplates.js';
-import { downloadStellergoDocument, prepareStellergoDocument } from '../../../services/stellergoDocument.js';
+import { getTemplatePdf, listTemplates } from '../../../services/stellergoTemplates.js';
+import { downloadStoredStellergoPdf } from '../../../services/stellergoDocument.js';
 import { BASE, stamp } from './shared.jsx';
 
 const LIMIT = 10;
@@ -33,14 +33,13 @@ export default function StellergoList() {
     const c = new AbortController(); controllers.current.add(c);
     setDownloads((d) => ({ ...d, [t.id]: { busy: true, error: '' } }));
     try {
-      // Export exactly the listed saved version, not a concurrently changed latest.
-      const saved = await getTemplate(t.id, c.signal, t.version);
-      const doc = await prepareStellergoDocument(saved, c.signal);
+      // Retained bytes of exactly the listed saved version; never re-rendered here.
+      const blob = await getTemplatePdf(t.id, t.version, c.signal);
       if (c.signal.aborted) return;
-      await downloadStellergoDocument(doc);
+      await downloadStoredStellergoPdf(t, blob);
       if (!c.signal.aborted) setDownloads((d) => ({ ...d, [t.id]: { busy: false, error: '' } }));
     } catch (e) {
-      if (!c.signal.aborted) setDownloads((d) => ({ ...d, [t.id]: { busy: false, error: `${e.message || 'PDF could not be prepared.'} Open Preview to check photographs and fonts, then retry.` } }));
+      if (!c.signal.aborted) setDownloads((d) => ({ ...d, [t.id]: { busy: false, error: `${e.message || 'Stored PDF could not be downloaded.'} Retry, or open Preview to check its status.` } }));
     } finally { controllers.current.delete(c); }
   }
 
@@ -54,6 +53,7 @@ export default function StellergoList() {
           </div>
           <div className="stg-actions">
           <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={() => setNonce((n) => n + 1)} data-testid="button-refresh-list"><RefreshCw size={15} aria-hidden="true" /> {loading ? 'Refreshing…' : 'Refresh'}</button>
+          <Link href={`${BASE}/allergens`} className="admin-button admin-button--secondary" data-testid="link-allergen-library"><BookOpen size={15} aria-hidden="true" /> Allergen library</Link>
           <Link href={`${BASE}/new`} className="admin-button" data-testid="link-add-template"><Plus size={15} aria-hidden="true" /> Add template</Link>
           </div>
         </div>
@@ -67,7 +67,7 @@ export default function StellergoList() {
             <div className="admin-empty" data-testid="status-list-empty">
               <span className="admin-empty__icon"><FileText size={21} aria-hidden="true" /></span>
               <strong>No templates yet</strong>
-              <p>Create the first blank report: choose three languages, then add each test item with its photograph.</p>
+              <p>Create the first blank report: choose three languages, then select authored allergens from the library.</p>
               <Link href={`${BASE}/new`} className="admin-button">Add template</Link>
             </div>
           ) : (
@@ -88,9 +88,13 @@ export default function StellergoList() {
                             <div className="stg-row-actions">
                               <Link href={`${BASE}/${t.id}`} className="admin-button admin-button--secondary" data-testid={`link-preview-${t.id}`}><Eye size={14} aria-hidden="true" /> Preview</Link>
                               <Link href={`${BASE}/${t.id}/edit`} className="admin-button admin-button--secondary" data-testid={`link-edit-${t.id}`}><Pencil size={14} aria-hidden="true" /> Edit</Link>
-                              <button type="button" className="admin-button admin-button--secondary" disabled={downloads[t.id]?.busy} onClick={() => download(t)} data-testid={`button-download-${t.id}`}>
-                                <Download size={14} aria-hidden="true" /> {downloads[t.id]?.busy ? 'Preparing…' : 'Download PDF'}
-                              </button>
+                              {t.pdf?.status === 'ready' ? (
+                                <button type="button" className="admin-button admin-button--secondary" disabled={downloads[t.id]?.busy} onClick={() => download(t)} data-testid={`button-download-${t.id}`}>
+                                  <Download size={14} aria-hidden="true" /> {downloads[t.id]?.busy ? 'Downloading…' : 'Download PDF'}
+                                </button>
+                              ) : (
+                                <span className={`stg-chip${t.pdf?.status === 'failed' ? ' stg-chip--warn' : ''}`} data-testid={`status-pdf-${t.id}`}>{t.pdf?.status === 'failed' ? 'PDF failed' : 'PDF not generated'}</span>
+                              )}
                             </div>
                             {downloads[t.id]?.error && <div className="stg-err" role="alert" style={{ textAlign: 'right', marginTop: 4 }}>{downloads[t.id].error}</div>}
                           </td>

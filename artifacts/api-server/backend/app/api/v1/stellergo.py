@@ -1,13 +1,15 @@
 import asyncio
 import uuid
-from fastapi import APIRouter, Depends, Query, Request, Response, HTTPException
+from fastapi import APIRouter, Depends, Path, Query, Request, Response, HTTPException
 from sqlalchemy.orm import Session
 from app.api.deps import require_permissions
 from app.core.config import get_settings, Settings
 from app.db.session import get_db
-from app.schemas.stellergo import StellergoSave, StellergoTemplate, StellergoPage, StellergoLanguagePage, StellergoPhoto
+from app.schemas.stellergo import StellergoSave, StellergoTemplate, StellergoPage, StellergoLanguagePage
+from app.schemas.stellergo import StellergoAllergenSave, StellergoAllergen, StellergoAllergenPage, StellergoPdfFailure
 from app.services.auth import Identity
 from app.services import stellergo as service
+from app.services import stellergo_library as library, stellergo_pdf as pdf_service
 
 router = APIRouter(prefix="/admin/stellergo", tags=["Stellergo Kit Test"])
 protected = require_permissions("admin.access")
@@ -17,6 +19,18 @@ protected = require_permissions("admin.access")
 def languages(query: str = Query("", max_length=200), limit: int = Query(25, ge=1, le=100),
               offset: int = Query(0, ge=0, le=1000000), actor: Identity = Depends(protected), db: Session = Depends(get_db)):
     return service.transaction(db, lambda: service.languages(db, actor, query, limit, offset), action="languages")
+
+
+@router.get("/languages/labels", response_model=StellergoLanguagePage, operation_id="stellergoLanguageLabels")
+def language_labels(ids: str = Query(min_length=36, max_length=3699),
+                    actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    try:
+        values = [uuid.UUID(value) for value in ids.split(",")]
+    except ValueError:
+        raise HTTPException(422, "Provide one to 100 distinct language UUIDs.") from None
+    if not 1 <= len(values) <= 100 or len(set(values)) != len(values):
+        raise HTTPException(422, "Provide one to 100 distinct language UUIDs.")
+    return service.transaction(db, lambda: service.language_labels(db, actor, values), action="languages")
 
 
 @router.get("", response_model=StellergoPage, operation_id="listStellergoTemplates")
@@ -30,16 +44,28 @@ def save(body: StellergoSave, actor: Identity = Depends(protected), db: Session 
     return service.transaction(db, lambda: service.save(db, actor, body), action="save")
 
 
-@router.get("/{template_id}", response_model=StellergoTemplate, operation_id="getStellergoTemplate")
-def detail(template_id: uuid.UUID, version: int | None = Query(None, ge=1),
-           actor: Identity = Depends(protected), db: Session = Depends(get_db)):
-    return service.transaction(db, lambda: service.detail(db, actor, template_id, version), action="detail")
+@router.get("/allergens", response_model=StellergoAllergenPage, operation_id="listStellergoAllergens")
+def allergens(query: str = Query("", max_length=200), limit: int = Query(25, ge=1, le=100),
+              offset: int = Query(0, ge=0, le=1000000), actor: Identity = Depends(protected),
+              db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: library.listing(db, actor, query, limit, offset), action="library")
 
 
-@router.post("/{template_id}/photos", response_model=StellergoPhoto, operation_id="uploadStellergoPhoto",
+@router.post("/allergens", response_model=StellergoAllergen, operation_id="saveStellergoAllergen")
+def save_allergen(body: StellergoAllergenSave, actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: library.save(db, actor, body), action="library")
+
+
+@router.get("/allergens/{allergen_id}", response_model=StellergoAllergen, operation_id="getStellergoAllergen")
+def allergen(allergen_id: uuid.UUID, actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: library.detail(db, actor, allergen_id), action="library")
+
+
+@router.post("/allergens/{allergen_id}/photos", response_model=StellergoAllergen, operation_id="uploadStellergoAllergenPhoto",
              openapi_extra={"requestBody": {"required": True, "content": {
                  mime: {"schema": {"type": "string", "format": "binary"}} for mime in ("image/jpeg", "image/png", "image/webp")}}})
-async def upload(template_id: uuid.UUID, request: Request, filename: str = Query(min_length=1, max_length=200),
+async def upload(allergen_id: uuid.UUID, request: Request, expected_revision: int = Query(ge=1, le=2147483647),
+                 filename: str = Query(min_length=1, max_length=200),
                  actor: Identity = Depends(protected), db: Session = Depends(get_db),
                  settings: Settings = Depends(get_settings)):
     # Fresh authoritative identity BEFORE consuming any upload bytes.
@@ -48,6 +74,12 @@ async def upload(template_id: uuid.UUID, request: Request, filename: str = Query
     media = request.headers.get("content-type", "")
     if media not in ("image/jpeg", "image/png", "image/webp"):
         raise HTTPException(415, "Choose a raw JPEG, PNG or WebP photograph.")
+    data = await bounded_body(request, settings, "Photograph")
+    return service.transaction(db, lambda: service.upload(
+        db, actor, allergen_id, expected_revision, data, filename, media, settings), action="upload")
+
+
+async def bounded_body(request, settings, label):
     limit = min(settings.max_upload_bytes, 10 * 1024 * 1024)
     chunks, size = [], 0
     try:
@@ -55,18 +87,76 @@ async def upload(template_id: uuid.UUID, request: Request, filename: str = Query
             async for chunk in request.stream():
                 size += len(chunk)
                 if size > limit:
-                    raise HTTPException(413, "Photograph exceeds the configured limit (maximum 10 MiB).")
+                    raise HTTPException(413, f"{label} exceeds the configured limit (maximum 10 MiB).")
                 chunks.append(chunk)
     except TimeoutError:
-        raise HTTPException(408, "Photograph upload timed out. Retry explicitly.") from None
-    return service.transaction(db, lambda: service.upload(
-        db, actor, template_id, b"".join(chunks), filename, media, settings), action="upload")
+        raise HTTPException(408, f"{label} upload timed out. Retry explicitly.") from None
+    return b"".join(chunks)
+
+
+def private_response(data, content_type):
+    return Response(data, media_type=content_type, headers={
+        "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none'",
+    })
+
+
+@router.get("/allergens/{allergen_id}/photos/{asset_id}", response_class=Response,
+            operation_id="getStellergoAllergenPhoto")
+def allergen_photo(allergen_id: uuid.UUID, asset_id: uuid.UUID, actor: Identity = Depends(protected),
+                   db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    data, content_type = service.transaction(db, lambda: service.photo(
+        db, actor, allergen_id, asset_id, settings, library=True), action="photo")
+    return private_response(data, content_type)
+
+
+@router.get("/{template_id}", response_model=StellergoTemplate, operation_id="getStellergoTemplate")
+def detail(template_id: uuid.UUID, version: int | None = Query(None, ge=1, le=2147483647),
+           actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: service.detail(db, actor, template_id, version), action="detail")
 
 
 @router.get("/{template_id}/photos/{asset_id}", response_class=Response, operation_id="getStellergoPhoto",
             responses={200: {"content": {mime: {"schema": {"type": "string", "format": "binary"}}
                                         for mime in ("image/jpeg", "image/png", "image/webp")}}})
 def photo(template_id: uuid.UUID, asset_id: uuid.UUID, actor: Identity = Depends(protected),
+          version: int | None = Query(None, ge=1, le=2147483647),
           db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
-    data, content_type = service.transaction(db, lambda: service.photo(db, actor, template_id, asset_id, settings), action="photo")
-    return Response(data, media_type=content_type, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+    data, content_type = service.transaction(db, lambda: service.photo(db, actor, template_id, asset_id, settings, version), action="photo")
+    return private_response(data, content_type)
+
+
+@router.post("/{template_id}/versions/{version}/pdf", response_model=StellergoTemplate,
+             operation_id="persistStellergoPdf", openapi_extra={"requestBody": {"required": True, "content": {
+                 "application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+async def persist_pdf(template_id: uuid.UUID, request: Request, version: int = Path(ge=1, le=2147483647),
+                      source_digest: str = Query(pattern=r"^[0-9a-f]{64}$"),
+                      renderer: str = Query(pattern=r"^stellergo-a4-v1$"),
+                      actor: Identity = Depends(protected), db: Session = Depends(get_db),
+                      settings: Settings = Depends(get_settings)):
+    service.transaction(db, lambda: service.authorize(db, actor), action="authorize")
+    db.commit()
+    if request.headers.get("content-type", "") != "application/pdf":
+        raise HTTPException(415, "Send the generated saved-version PDF as application/pdf.")
+    data = await bounded_body(request, settings, "PDF")
+    return service.transaction(db, lambda: pdf_service.persist(
+        db, actor, template_id, version, source_digest, renderer, data, settings), action="pdf")
+
+
+@router.post("/{template_id}/versions/{version}/pdf/failure", response_model=StellergoTemplate,
+             operation_id="failStellergoPdf")
+def pdf_failure(template_id: uuid.UUID, body: StellergoPdfFailure, version: int = Path(ge=1, le=2147483647),
+                actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: pdf_service.failed(db, actor, template_id, version, body), action="pdf")
+
+
+@router.get("/{template_id}/versions/{version}/pdf", response_class=Response,
+            operation_id="getStellergoPdf", responses={200: {"content": {
+                "application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def pdf(template_id: uuid.UUID, version: int = Path(ge=1, le=2147483647), actor: Identity = Depends(protected),
+        db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    data, content_type = service.transaction(db, lambda: pdf_service.read(
+        db, actor, template_id, version, settings), action="pdf")
+    response = private_response(data, content_type)
+    response.headers["Content-Disposition"] = f'attachment; filename="stellergo-{template_id}-v{version}.pdf"'
+    return response

@@ -5,12 +5,13 @@ import json
 import logging
 import re
 import uuid
-from sqlalchemy import select, func, text
+from sqlalchemy import select, func, text, and_
 from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException
 from app.core.security import utcnow
 from app.db.language_models import Language
-from app.db.stellergo_models import StellergoTemplateRow, StellergoRevision, StellergoAsset, StellergoSaveReceipt
+from app.db.stellergo_models import StellergoTemplateRow, StellergoAllergen
+from app.schemas.stellergo import StellergoSelection
 from app.services.auth import revalidate_identity
 from app.services.capability_policy import is_super_admin
 from app.services.storage import get_storage
@@ -20,7 +21,7 @@ from app.services.verification import verify
 logger = logging.getLogger(__name__)
 _TEMPLATE_RELATION = re.compile(
     r'\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:"?public"?\.)?"?'
-    r'(stellergo_templates|stellergo_revisions|stellergo_assets|stellergo_save_receipts)"?(?=[\s.(]|$)',
+    r'(stellergo_templates|stellergo_allergens|stellergo_revisions|stellergo_assets|stellergo_save_receipts)"?(?=[\s.(]|$)',
     re.IGNORECASE,
 )
 
@@ -41,6 +42,30 @@ def authorize(db, actor):
 
 
 def ready(db):
+    db.execute(text("SELECT id,version,snapshot,source_digest,request_ids,receipts,pdf FROM stellergo_templates LIMIT 0"))
+    db.execute(text("SELECT id,revision,name,snapshot FROM stellergo_allergens LIMIT 0"))
+    for table, name, function, kind in (
+            ("stellergo_templates", "stellergo_version_guard", "stellergo_version_guard_fn", 31),
+            ("stellergo_templates", "stellergo_version_no_truncate", "stellergo_version_guard_fn", 34),
+            ("stellergo_allergens", "stellergo_library_guard", "stellergo_library_guard_fn", 31),
+            ("stellergo_allergens", "stellergo_library_no_truncate", "stellergo_library_guard_fn", 34)):
+        if not db.scalar(text("""
+            SELECT EXISTS(SELECT 1 FROM pg_trigger t JOIN pg_proc p ON p.oid=t.tgfoid
+            WHERE tgrelid=CAST(:table AS regclass) AND tgname=:name
+              AND tgenabled='O' AND NOT tgisinternal AND tgtype=:kind AND p.proname=:function)
+        """), {"table": table, "name": name, "function": function, "kind": kind}):
+            raise RuntimeError("Stellergo retained-content guards required")
+    if db.scalar(text("""
+        SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        WHERE n.nspname=current_schema() AND c.relkind IN ('r','p')
+          AND c.relname IN ('stellergo_templates','stellergo_allergens',
+                           'stellergo_revisions','stellergo_assets','stellergo_save_receipts')
+    """)) != 2:
+        raise RuntimeError("Stellergo two-table transition required")
+
+
+def legacy_ready(db):
+    """Historical ancestry only; never claim the library works on four tables."""
     db.execute(text("SELECT id,version,snapshot FROM stellergo_templates LIMIT 0"))
     db.execute(text("SELECT id,template_id,version,snapshot FROM stellergo_revisions LIMIT 0"))
     db.execute(text("SELECT id,template_id,uploader_id,key,content_type,size,checksum FROM stellergo_assets LIMIT 0"))
@@ -65,7 +90,7 @@ def transaction(db, operation, *, action="unspecified"):
         except (ValueError, TypeError, AttributeError):
             request_id = None
         logger.error("stellergo_database_failure category=%s action=%s sqlstate=%s relation=%s request_id=%s",
-                     category, action if action in {"languages", "listing", "save", "detail", "authorize", "upload", "photo"} else "unspecified",
+                     category, action if action in {"languages", "listing", "save", "detail", "authorize", "upload", "photo", "library", "pdf"} else "unspecified",
                      state, relation.group(1).lower() if relation else "unconfirmed", request_id)
         db.rollback()
         fail("Template storage is unavailable. Preserve your draft and use Retry. If this persists, ask the administrator to check template database availability. Inspect saved versions before starting a new save.", 503)
@@ -84,39 +109,68 @@ def languages(db, actor, query, limit, offset):
     return dict(items=[dict(id=r.id, name=r.name) for r in rows], total=total, limit=limit, offset=offset)
 
 
+def language_labels(db, actor, ids):
+    authorize(db, actor)
+    rows = db.scalars(select(Language).where(Language.id.in_(ids)).order_by(Language.id))
+    items = [dict(id=r.id, name=r.name) for r in rows]
+    return dict(items=items, total=len(items), limit=len(ids), offset=0)
+
+
 def listing(db, actor, limit, offset):
     authorize(db, actor)
-    total = db.scalar(select(func.count()).select_from(StellergoTemplateRow))
-    rows = db.scalars(select(StellergoTemplateRow).order_by(StellergoTemplateRow.id).limit(limit).offset(offset))
-    return dict(items=[r.snapshot for r in rows], total=total, limit=limit, offset=offset)
+    latest = select(StellergoTemplateRow.id, func.max(StellergoTemplateRow.version).label("v")).group_by(
+        StellergoTemplateRow.id).subquery()
+    total = db.scalar(select(func.count()).select_from(latest))
+    rows = db.scalars(select(StellergoTemplateRow).join(latest, and_(
+        StellergoTemplateRow.id == latest.c.id, StellergoTemplateRow.version == latest.c.v)
+    ).order_by(StellergoTemplateRow.id).limit(limit).offset(offset))
+    return dict(items=[view(r) for r in rows], total=total, limit=limit, offset=offset)
+
+
+def view(row):
+    return dict(row.snapshot, source_digest=row.source_digest, pdf=row.pdf)
+
+
+def version_row(db, template_id, version=None, *, lock=False):
+    query = select(StellergoTemplateRow).where(StellergoTemplateRow.id == template_id)
+    if version is not None:
+        query = query.where(StellergoTemplateRow.version == version)
+    query = query.order_by(StellergoTemplateRow.version.desc()).limit(1)
+    if lock:
+        query = query.with_for_update()
+    row = db.scalar(query)
+    if not row:
+        fail("Saved template version not found.", 404)
+    return row
 
 
 def detail(db, actor, template_id, version=None):
     authorize(db, actor)
-    row = db.get(StellergoTemplateRow, template_id)
-    if not row:
-        fail("Template not found.", 404)
-    if version is None or row.version == version:
-        return row.snapshot
-    revision = db.scalar(select(StellergoRevision).where(
-        StellergoRevision.template_id == template_id, StellergoRevision.version == version))
-    if not revision:
-        fail("Saved template version not found.", 404)
-    return revision.snapshot
+    return view(version_row(db, template_id, version))
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                     ensure_ascii=False).encode()).hexdigest()
 
 
 def save(db, actor, body):
     current = authorize(db, actor)
-    # Serialize creates too; an uncertain response must never create a duplicate.
+    # Lock request identity globally as well as logical-template creation.
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"), {"scope": f"stellergo-request:{body.request_id}"})
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"), {"scope": f"stellergo:{body.id}"})
-    digest = hashlib.sha256(json.dumps(body.model_dump(mode="json"), sort_keys=True,
-                                      separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
-    receipt = db.get(StellergoSaveReceipt, body.request_id)
-    if receipt:
-        if receipt.actor_id != current.user.id or receipt.template_id != body.id or receipt.digest != digest:
+    request_digest = digest(body.model_dump(mode="json"))
+    saved = db.scalar(select(StellergoTemplateRow).where(
+        StellergoTemplateRow.request_ids.any(body.request_id)))
+    if saved:
+        receipt = next(r for r in saved.receipts if r["id"] == str(body.request_id))
+        if receipt["actor_id"] != str(current.user.id) or saved.id != body.id or receipt["digest"] != request_digest:
             fail("This save reference belongs to a different request. Inspect saved versions before creating a new save.", 409)
-        return receipt.snapshot
-    row = db.scalar(select(StellergoTemplateRow).where(StellergoTemplateRow.id == body.id).with_for_update())
+        return view(saved)
+    if not all(isinstance(item, StellergoSelection) for item in body.items):
+        fail("Select reviewed allergens from the reusable library. Legacy row bodies are supported only for successful-save recovery.", 409)
+    row = db.scalar(select(StellergoTemplateRow).where(StellergoTemplateRow.id == body.id).order_by(
+        StellergoTemplateRow.version.desc()).limit(1).with_for_update())
     if (row.version if row else 0) != body.expected_version:
         fail("A newer saved version exists. Your draft is preserved. Open the saved template separately and reconcile before saving.", 409)
     previous = {v["id"]: v["name"] for v in row.snapshot["languages"]} if row else {}
@@ -133,31 +187,45 @@ def save(db, actor, body):
                 fail(f"Language {language_id} is unavailable. Select an active Language Master entry.")
             name = language.name
         selected.append(dict(id=str(language_id), name=name))
+    entries = {r.id: r for r in db.scalars(select(StellergoAllergen).where(
+        StellergoAllergen.id.in_([i.id for i in body.items])).order_by(
+            StellergoAllergen.id).with_for_update())}
+    items = []
     for index, item in enumerate(body.items, 1):
-        photo = db.get(StellergoAsset, item.photo_id)
-        if not photo or photo.template_id != body.id:
-            fail(f"Row {index}: select a verified photograph uploaded for this template.")
+        entry = entries.get(item.id)
+        if not entry or entry.revision != item.revision:
+            fail(f"Row {index}: allergen {item.id} changed or is unavailable. Preserve your draft; explicitly refresh and review this selection before saving.", 409)
+        data = entry.snapshot
+        for language in selected:
+            if not data["texts"].get(language["id"], "").strip():
+                fail(f"Row {index}, {entry.name}: missing authored {language['name']} translation.")
+        photo = data.get("photo")
+        if not photo or photo.get("state") != "verified":
+            fail(f"Row {index}, {entry.name}: attach a verified library photograph first.")
+        items.append(dict(id=str(item.id), revision=item.revision, photo_id=photo["id"], photo=photo,
+                          texts={l["id"]: data["texts"][l["id"]] for l in selected}))
     now = utcnow().isoformat()
     snapshot = dict(id=str(body.id), version=body.expected_version + 1, name=body.name, heading=body.heading,
-                    languages=selected, items=[v.model_dump(mode="json") for v in body.items],
+                    languages=selected, items=items,
                     created_at=row.snapshot["created_at"] if row else now, updated_at=now,
                     created_by=row.snapshot["created_by"] if row else str(current.user.id),
                     updated_by=str(current.user.id))
-    if row:
-        row.version, row.snapshot = snapshot["version"], snapshot
-    else:
-        row = StellergoTemplateRow(id=body.id, version=1, snapshot=snapshot)
-        db.add(row)
-    db.flush()
-    db.add(StellergoRevision(template_id=body.id, version=snapshot["version"], snapshot=snapshot))
-    db.add(StellergoSaveReceipt(id=body.request_id, actor_id=current.user.id,
-                               template_id=body.id, digest=digest, snapshot=snapshot))
+    row = StellergoTemplateRow(id=body.id, version=snapshot["version"], snapshot=snapshot,
+        source_digest=digest(snapshot), request_ids=[body.request_id],
+        receipts=[dict(id=str(body.request_id), actor_id=str(current.user.id), digest=request_digest,
+                       snapshot=snapshot)], pdf=dict(status="pending"))
+    db.add(row)
     db.commit()
-    return snapshot
+    return view(row)
 
 
-def upload(db, actor, scope, data, filename, content_type, settings):
-    current = authorize(db, actor)
+def upload(db, actor, scope, expected_revision, data, filename, content_type, settings):
+    authorize(db, actor)
+    entry = db.scalar(select(StellergoAllergen).where(StellergoAllergen.id == scope).with_for_update())
+    if not entry:
+        fail("Save the library entry before attaching its photograph.", 404)
+    if entry.revision != expected_revision:
+        fail("This library entry changed. Preserve your draft and explicitly review the saved entry before retrying.", 409)
     if content_type not in ("image/jpeg", "image/png", "image/webp"):
         fail("Choose a JPEG, PNG or WebP photograph.", 415)
     try:
@@ -167,11 +235,11 @@ def upload(db, actor, scope, data, filename, content_type, settings):
     if result.scanner_status != "clean":
         fail("Photograph verification did not confirm a clean image. Retry when the configured scanner is available.", 503)
     asset_id = uuid.uuid4()
-    key = f"stellergo/{scope}/photos/{asset_id}.{result.extension}"
+    key = f"stellergo/allergens/{scope}/photos/{asset_id}.{result.extension}"
     try:
         storage = get_storage(settings)
         metadata = storage.put(key, io.BytesIO(data), result.content_type)
-        if (metadata.size, metadata.checksum) != (result.size, result.checksum):
+        if (metadata.content_type, metadata.size, metadata.checksum) != (result.content_type, result.size, result.checksum):
             fail("Photograph storage verification failed. No photograph was attached.", 503)
         if storage.head(key) != metadata:
             fail("Photograph storage verification failed. No photograph was attached.", 503)
@@ -179,24 +247,37 @@ def upload(db, actor, scope, data, filename, content_type, settings):
         raise
     except Exception:
         fail("Private photograph storage is unavailable. No photograph was attached.", 503)
-    db.add(StellergoAsset(id=asset_id, template_id=scope, uploader_id=current.user.id, key=key,
-                         content_type=result.content_type, size=result.size, checksum=result.checksum))
+    photo = dict(id=str(asset_id), key=key, content_type=result.content_type, size=result.size,
+                 checksum=result.checksum, state="verified")
+    snapshot = dict(entry.snapshot, revision=entry.revision + 1, photo=photo,
+                    photos=[*entry.snapshot["photos"], photo], updated_at=utcnow().isoformat())
+    entry.revision += 1
+    entry.snapshot = snapshot
     db.commit()
-    return dict(id=asset_id, template_id=scope, content_type=result.content_type, size=result.size, state="verified")
+    return entry.snapshot
 
 
-def photo(db, actor, scope, asset_id, settings):
+def photo(db, actor, scope, asset_id, settings, version=None, *, library=False):
     authorize(db, actor)
-    asset = db.get(StellergoAsset, asset_id)
-    if not asset or asset.template_id != scope:
-        fail("Photograph not found in this template.", 404)
+    if library:
+        entry = db.get(StellergoAllergen, scope)
+        candidates = entry.snapshot["photos"] if entry else []
+    else:
+        candidates = [i["photo"] for i in version_row(db, scope, version).snapshot["items"]]
+    asset = next((p for p in candidates if p["id"] == str(asset_id)), None)
+    if not asset:
+        fail("Photograph not found in this saved scope.", 404)
+    return read_private(asset, settings, "Photograph")
+
+
+def read_private(asset, settings, label):
     try:
-        with get_storage(settings).get(asset.key) as stream:
+        with get_storage(settings).get(asset["key"]) as stream:
             data = stream.read(min(settings.max_upload_bytes, 10 * 1024 * 1024) + 1)
-        if len(data) != asset.size or hashlib.sha256(data).hexdigest() != asset.checksum:
-            fail("Photograph integrity could not be confirmed.", 503)
+        if len(data) != asset["size"] or hashlib.sha256(data).hexdigest() != asset["checksum"]:
+            fail(f"{label} integrity could not be confirmed.", 503)
     except HTTPException:
         raise
     except Exception:
-        fail("Private photograph could not be read. Retry; no placeholder is used in output.", 503)
-    return data, asset.content_type
+        fail(f"Private {label.lower()} could not be read. Retry; no placeholder is used in output.", 503)
+    return data, asset["content_type"]

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { StellergoItem } from './stellergoItem';
+import type { StellergoSelection } from './stellergoSelection';
 
 export interface StellergoSave {
   /**
@@ -24,7 +25,7 @@ export interface StellergoSave {
      * @minItems 1
      * @maxItems 200
      */
-  items: StellergoItem[];
+  items: (StellergoSelection | StellergoItem)[];
   /**
      * @minItems 3
      * @maxItems 3

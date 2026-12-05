@@ -108,6 +108,9 @@ function App() {
       <Route path="/admin/download-logs" component={DownloadLogs} />
       <Route path="/admin/email-logs" component={EmailLogs} />
       <Route path="/admin/stellergo-kit-test">{() => <StellergoTemplates mode="list" />}</Route>
+      <Route path="/admin/stellergo-kit-test/allergens">{() => <StellergoTemplates mode="allergens" />}</Route>
+      <Route path="/admin/stellergo-kit-test/allergens/new">{() => <StellergoTemplates mode="allergen-new" />}</Route>
+      <Route path="/admin/stellergo-kit-test/allergens/:aid">{(params) => <StellergoTemplates mode="allergen-edit" id={params.aid} />}</Route>
       <Route path="/admin/stellergo-kit-test/new">{() => <StellergoTemplates mode="new" />}</Route>
       <Route path="/admin/stellergo-kit-test/:id/edit">{(params) => <StellergoTemplates mode="edit" id={params.id} />}</Route>
       <Route path="/admin/stellergo-kit-test/:id">{(params) => <StellergoTemplates mode="preview" id={params.id} />}</Route>

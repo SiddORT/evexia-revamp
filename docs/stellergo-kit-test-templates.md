@@ -1,5 +1,11 @@
 # Stellergo Kit Test — prepared source, not activated
 
+> **Current source contract:** see [Reusable library handoff](stellergo-library-handoff.md).
+> The new forward successor consolidates storage into exactly two tables and
+> adds explicit saved-version PDF custody. The four-table/per-template authoring
+> descriptions below document the historical implementation and investigation,
+> not the new runtime contract. They remain for migration provenance only.
+
 ## Scope
 
 Protected Super Admin profile → **Stellergo Kit Test** opens a shared, reusable

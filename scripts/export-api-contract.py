@@ -499,6 +499,13 @@ def main() -> None:
             return source[:start + 1] + ",".join(fragments) + source[previous:end] + source[end:]
 
         content = original
+        if args.scope == "stellergo":
+            # Retire template-draft photo upload; library uploads have their
+            # own deliberate authorization. Keep unrelated contract bytes.
+            removed = {p for p in existing["paths"]
+                       if (p == "/v1/admin/stellergo" or p.startswith("/v1/admin/stellergo/"))
+                       and p not in selected}
+            content = remove_members(content, ["paths"], removed)
         if args.scope == "pricing-retirement":
             prefix = "/v1/admin/pricing-rules"
             removed = {p for p in existing["paths"] if (p == prefix or p.startswith(prefix + "/"))

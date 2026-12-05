@@ -1,12 +1,26 @@
 import { stellergoRequest, SessionError } from '../auth/adminSession.js';
 
 const uuid = (value) => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value);
+const revisionOK = (v) => Number.isSafeInteger(v) && v > 0;
+export const PDF_RENDERER = 'stellergo-a4-v1';
+export const PDF_MAX_BYTES = 10 * 1024 * 1024;
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+const photoMetaOK = (p) => p && uuid(p.id) && typeof p.key === 'string' && typeof p.content_type === 'string'
+  && Number.isSafeInteger(p.size) && typeof p.checksum === 'string' && p.state === 'verified';
+const pdfOK = (p) => p == null || (['pending', 'failed', 'ready'].includes(p.status)
+  && (p.status !== 'ready' || (typeof p.key === 'string' && typeof p.checksum === 'string')));
+// Saved items are frozen snapshots of the selected library revisions.
+const itemOK = (i, languages) => uuid(i.id) && revisionOK(i.revision) && uuid(i.photo_id) && photoMetaOK(i.photo) && i.photo.id === i.photo_id
+  && languages.every((l) => typeof i.texts?.[l.id] === 'string' && i.texts[l.id].trim());
 const templateOK = (v) => v && uuid(v.id) && Number.isSafeInteger(v.version) && v.version > 0
   && typeof v.name === 'string' && typeof v.heading === 'string' && v.languages?.length === 3
   && new Set(v.languages.map((l) => l.id)).size === 3
   && v.languages.every((l) => uuid(l.id) && typeof l.name === 'string')
   && Array.isArray(v.items) && v.items.length > 0 && v.items.length <= 200
-  && v.items.every((i) => uuid(i.id) && uuid(i.photo_id) && v.languages.every((l) => typeof i.texts?.[l.id] === 'string' && i.texts[l.id].trim()));
+  && new Set(v.items.map((i) => i.id)).size === v.items.length
+  && v.items.every((i) => itemOK(i, v.languages))
+  && typeof v.source_digest === 'string' && /^[0-9a-f]{64}$/i.test(v.source_digest) && pdfOK(v.pdf);
 function confirmed(data, writing = false) {
   if (templateOK(data)) return data;
   const error = new SessionError('Template response could not be confirmed. Preserve your draft and inspect saved versions.');
@@ -38,17 +52,98 @@ export async function listLanguageChoices({ query = '', offset = 0, limit = 25 }
       || !data.items.every((v) => uuid(v.id) && typeof v.name === 'string')) throw new SessionError('Language choices could not be confirmed.');
   return data;
 }
-export async function uploadPhoto(templateId, file) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file?.type) || file.size > 10 * 1024 * 1024 || !file.size) {
-    throw new Error('Choose a JPEG, PNG or WebP image up to 10 MiB (or the configured smaller server limit).');
-  }
-  const data = await stellergoRequest(`/${templateId}/photos`, { file, params: { filename: file.name } });
-  if (!uuid(data?.id) || data.template_id !== templateId || data.state !== 'verified') {
-    throw new Error('Photograph verification could not be confirmed. Retry the image upload; the previous photo is unchanged.');
+/** Labels for saved language IDs (1..100), including inactive/deleted ones. Not author choices. */
+export async function getLanguageLabels(ids, signal) {
+  const unique = [...new Set(ids)];
+  if (!unique.length) return {};
+  if (unique.length > 100 || !unique.every(uuid)) throw new SessionError('Too many or invalid language IDs to label.');
+  const data = await stellergoRequest('/languages/labels', { params: { ids: unique.join(',') }, signal });
+  if (!Array.isArray(data?.items) || !data.items.every((v) => uuid(v.id) && typeof v.name === 'string')) throw new SessionError('Language labels could not be confirmed.');
+  const names = Object.fromEntries(data.items.filter((v) => unique.includes(v.id)).map((v) => [v.id, v.name]));
+  if (unique.some((v) => !names[v])) throw new SessionError('Some saved language labels were not returned. Retry.');
+  return names;
+}
+// Frozen template snapshot photograph (never the current library photo).
+export const getPhoto = (templateId, assetId, signal, version) =>
+  stellergoRequest(`/${templateId}/photos/${assetId}`, { signal, image: true, params: version ? { version } : {} });
+
+/* ---------- Allergen library ---------- */
+const allergenOK = (a) => a && uuid(a.id) && Number.isSafeInteger(a.revision) && a.revision > 0 && typeof a.name === 'string'
+  && a.texts && typeof a.texts === 'object' && Object.entries(a.texts).every(([k, v]) => uuid(k) && typeof v === 'string')
+  && (a.photo === null || photoMetaOK(a.photo)) && Array.isArray(a.photos);
+function confirmedAllergen(data, writing = false) {
+  if (allergenOK(data)) return data;
+  const error = new SessionError('Library entry response could not be confirmed. Your form is kept; reload the entry to review.');
+  error.ambiguous = writing;
+  throw error;
+}
+/** Entry is usable in a template only with a verified photo and at least one name. */
+export const allergenComplete = (a) => !!a?.photo && Object.values(a.texts || {}).some((t) => t.trim());
+/** Reasons an entry cannot be used yet (missing names and/or photograph). */
+export const allergenGaps = (a) => [...(Object.values(a?.texts || {}).some((t) => t.trim()) ? [] : ['no names']), ...(a?.photo ? [] : ['no photo'])];
+export async function listAllergens({ query = '', limit = 25, offset = 0 } = {}, signal) {
+  const data = await stellergoRequest('/allergens', { params: { query, limit, offset }, signal });
+  if (!Array.isArray(data?.items) || !data.items.every(allergenOK) || !Number.isSafeInteger(data.total)) throw new SessionError('Allergen library could not be confirmed.');
+  return data;
+}
+export async function getAllergen(id, signal) {
+  const data = confirmedAllergen(await stellergoRequest(`/allergens/${id}`, { signal }));
+  if (data.id !== id) throw new SessionError('The requested library entry was not returned.');
+  return data;
+}
+export async function saveAllergen(body) {
+  const data = confirmedAllergen(await stellergoRequest('/allergens', { body }), true);
+  if (data.id !== body.id || data.revision !== body.expected_revision + 1) {
+    const error = new SessionError('Saved library revision could not be confirmed. Reload the entry to review before saving again.');
+    error.ambiguous = true;
+    throw error;
   }
   return data;
 }
-export const getPhoto = (templateId, assetId, signal) => stellergoRequest(`/${templateId}/photos/${assetId}`, { signal, image: true });
+export async function uploadAllergenPhoto(id, expectedRevision, file) {
+  if (!IMAGE_TYPES.includes(file?.type) || file.size > 10 * 1024 * 1024 || !file.size) {
+    throw new Error('Choose a JPEG, PNG or WebP image up to 10 MiB (or the configured smaller server limit).');
+  }
+  const data = confirmedAllergen(await stellergoRequest(`/allergens/${id}/photos`, { file, params: { filename: file.name, expected_revision: expectedRevision } }), true);
+  if (data.id !== id || data.revision !== expectedRevision + 1 || !data.photo) {
+    const error = new SessionError('Photograph attachment could not be confirmed. Reload the entry to check the current photograph.');
+    error.ambiguous = true;
+    throw error;
+  }
+  return data;
+}
+export const getAllergenPhoto = (id, photoId, signal) => stellergoRequest(`/allergens/${id}/photos/${photoId}`, { signal, image: true });
+
+/* ---------- Retained PDF for a saved version ---------- */
+const pdfPath = (id, version) => `/${id}/versions/${version}/pdf`;
+function confirmedVersion(data, id, version, writing) {
+  const t = confirmed(data, writing);
+  if (t.id !== id || t.version !== version) {
+    const error = new SessionError('PDF status for this saved version could not be confirmed. Reload the status.');
+    error.ambiguous = writing;
+    throw error;
+  }
+  return t;
+}
+export async function uploadTemplatePdf(template, blob, signal) {
+  if (!(blob instanceof Blob) || blob.type !== 'application/pdf' || !blob.size || blob.size > PDF_MAX_BYTES) {
+    throw new Error('The rendered PDF is larger than 10 MiB or empty. Shorten the template or use smaller photographs.');
+  }
+  return confirmedVersion(await stellergoRequest(pdfPath(template.id, template.version), {
+    file: blob, signal, params: { source_digest: template.source_digest, renderer: PDF_RENDERER },
+  }), template.id, template.version, true);
+}
+export async function recordPdfFailure(template, signal) {
+  return confirmedVersion(await stellergoRequest(`${pdfPath(template.id, template.version)}/failure`, {
+    signal, body: { source_digest: template.source_digest, reason: 'render_failed' },
+  }), template.id, template.version, true);
+}
+export const getTemplatePdf = (id, version, signal) => stellergoRequest(pdfPath(id, version), { signal, pdf: true });
+
+/* ---------- Draft helpers ---------- */
+export const itemLabel = (item, languages) => item.name
+  || languages.map((l) => (l?.id ? item.texts?.[l.id] : '')).find((v) => v?.trim())
+  || Object.values(item.texts || {}).find((v) => v?.trim()) || 'Library entry';
 
 export function templateErrors(draft) {
   const errors = [];
@@ -56,17 +151,17 @@ export function templateErrors(draft) {
   if (!draft.heading?.trim()) errors.push('Enter the printed heading.');
   const languages = draft.languages || [];
   if (languages.length !== 3 || languages.some((v) => !v?.id) || new Set(languages.map((v) => v?.id)).size !== 3) errors.push('Choose exactly three distinct languages in display order.');
-  if (!draft.items?.length) errors.push('Add at least one test item.');
+  if (!draft.items?.length) errors.push('Add at least one allergen from the library.');
   draft.items?.forEach((item, index) => {
     languages.forEach((language, column) => {
-      if (language?.id && !item.texts?.[language.id]?.trim()) errors.push(`Row ${index + 1}: enter ${language.name || `language ${column + 1}`} text.`);
+      if (language?.id && !item.texts?.[language.id]?.trim()) errors.push(`Row ${index + 1}: no ${language.name || `language ${column + 1}`} name in the selected library revision. Add it in the library, then refresh this row.`);
     });
-    if (!item.photo_id) errors.push(`Row ${index + 1}: upload a verified photograph.`);
+    if (!item.photo_id) errors.push(`Row ${index + 1}: the library entry has no verified photograph. Attach one in the library, then refresh this row.`);
   });
   return errors;
 }
 export function templatePayload(draft) {
   return { request_id: crypto.randomUUID(), id: draft.id, expected_version: draft.version || 0, name: draft.name, heading: draft.heading,
     language_ids: draft.languages.map((l) => l.id),
-    items: draft.items.map((i) => ({ id: i.id, photo_id: i.photo_id, texts: Object.fromEntries(draft.languages.map((l) => [l.id, i.texts[l.id]])) })) };
+    items: draft.items.map((i) => ({ id: i.id, revision: i.revision })) };
 }

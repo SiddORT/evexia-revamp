@@ -108,6 +108,7 @@
     "0044_purchase_received": "automatic",
     "0045_pr_batch_numbers": "automatic",
     "0118_patient_doctor_mapping": "automatic",
-    "0119_patient_mapping_merge": "automatic"
+    "0119_patient_mapping_merge": "automatic",
+    "0132_stellergo_library": "operator_only"
   }
 }

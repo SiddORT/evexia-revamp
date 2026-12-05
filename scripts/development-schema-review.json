@@ -1,7 +1,7 @@
 {
   "version": 1,
   "target": "0124_it_order_documents",
-  "policy_sha256": "83bcce3f00dbdf338c82ca2eabb4e32040473ddbf6fcb42f7369db3a83248290",
+  "policy_sha256": "1499884d2b9751c89b3714e18721aa0901c2f1289782c25da81e4bcc55dd14e7",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -151,7 +151,8 @@
     "0128_allergy_scheduling": "9fb19b54dad5bbbecec23d4f0febac604f2d3c76f42a7852276c64f818bccbbd",
     "0129_stellergo_templates": "752d71da3a2cd712558489303a026b5bf15f23206a15d3a6d542b7a3cc1e5c13",
     "0130_it_shipping_address": "371a7f718663bd9196b90b652227a4f83593bbc2746534e932c6f93cede246d9",
-    "0131_it_abroad_letter": "f2f6de6d18be278debc36680e441275291dff073e5c5be10636a3eb9712045b2"
+    "0131_it_abroad_letter": "f2f6de6d18be278debc36680e441275291dff073e5c5be10636a3eb9712045b2",
+    "0132_stellergo_library": "8a36e346d50f2d7a76457b2c3a03ebd0208c6f58928f257cb4ed0d04afd03615"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",

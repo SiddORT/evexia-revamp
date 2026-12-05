@@ -1,23 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, RefreshCw, X } from 'lucide-react';
 import AdminLayout from '../../../components/admin/AdminLayout.jsx';
 import ConfirmationDialog from '../../../components/admin/ConfirmationDialog.jsx';
 import { continueNavigation, setNavigationGuard } from '../../../auth/navigationGuard.js';
-import { getTemplate, listLanguageChoices, saveTemplate, templateErrors, templatePayload, uploadPhoto } from '../../../services/stellergoTemplates.js';
+import { getAllergen, getTemplate, itemLabel, listLanguageChoices, saveTemplate, templateErrors, templatePayload } from '../../../services/stellergoTemplates.js';
+import AllergenPicker from './AllergenPicker.jsx';
 import LanguageSlotPicker from './LanguageSlotPicker.jsx';
 import PhotoCell from './PhotoCell.jsx';
 import { useAdminDateFormatters } from '../../../components/admin/adminPreferences.js';
 import { BASE, LIMITS, SavedSummary, codepoints, stamp } from './shared.jsx';
-import { businessTextError, businessTextErrors } from '../../../services/masterValidation.js';
+import { businessTextErrors } from '../../../services/masterValidation.js';
 
 const blankDraft = () => ({ id: crypto.randomUUID(), version: 0, name: '', heading: '', languages: [null, null, null], items: [] });
 const fromSaved = (t) => ({ id: t.id, version: t.version, name: t.name, heading: t.heading,
   languages: t.languages.map((l) => ({ id: l.id, name: l.name })),
-  items: t.items.map((i) => ({ id: i.id, photo_id: i.photo_id, texts: { ...i.texts } })) });
-// Dirty comparison uses only what would be saved, so off-selection texts kept in memory do not count.
+  // Reopened rows keep their frozen snapshot texts/photos until an explicit per-row refresh.
+  items: t.items.map((i) => ({ id: i.id, revision: i.revision, texts: { ...i.texts }, photo_id: i.photo_id, source: 'snapshot' })) });
+const fromLibrary = (a) => ({ id: a.id, revision: a.revision, name: a.name, texts: { ...a.texts }, photo_id: a.photo?.id || null, source: 'library' });
+// Dirty comparison uses only what would be saved: selected entries and their revisions.
 const canonical = (d) => JSON.stringify({ n: d.name, h: d.heading, l: d.languages.map((l) => l?.id || null),
-  i: d.items.map((i) => [i.id, i.photo_id, d.languages.map((l) => (l?.id ? i.texts[l.id] || '' : ''))]) });
+  i: d.items.map((i) => [i.id, i.revision]) });
 
 function cellErrors(draft) {
   const e = businessTextErrors(draft, ['name', 'heading']);
@@ -29,11 +32,10 @@ function cellErrors(draft) {
   draft.items.forEach((row) => {
     draft.languages.forEach((l) => {
       if (!l?.id) return;
-      if (!row.texts[l.id]?.trim()) e[`${row.id}:${l.id}`] = `Enter ${l.name} text.`;
-      else if (businessTextError(row.texts[l.id])) e[`${row.id}:${l.id}`] = businessTextError(row.texts[l.id]);
-      else if (codepoints(row.texts[l.id]) > LIMITS.text) e[`${row.id}:${l.id}`] = `${l.name}: use at most ${LIMITS.text} characters (now ${codepoints(row.texts[l.id])}).`;
+      if (!row.texts[l.id]?.trim()) e[`${row.id}:${l.id}`] = `No ${l.name} name in this revision. Add it in the library, then refresh this row.`;
+      else if (codepoints(row.texts[l.id]) > LIMITS.text) e[`${row.id}:${l.id}`] = `${l.name}: library text exceeds ${LIMITS.text} characters.`;
     });
-    if (!row.photo_id) e[`${row.id}:photo`] = 'Upload a verified photograph.';
+    if (!row.photo_id) e[`${row.id}:photo`] = 'No verified library photograph. Attach one in the library, then refresh this row.';
   });
   return e;
 }
@@ -45,7 +47,7 @@ export default function StellergoEditor({ id }) {
   const [baseline, setBaseline] = useState(() => (id ? '' : canonical(blankDraft())));
   const [savedIds, setSavedIds] = useState(() => new Set());
   const [pending, setPending] = useState({});
-  const [photoErrors, setPhotoErrors] = useState({});
+  const [rowErrors, setRowErrors] = useState({});
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
   const [outcome, setOutcome] = useState(null); // { kind: 'unknown'|'conflict'|'error', message }
@@ -56,7 +58,7 @@ export default function StellergoEditor({ id }) {
   const alive = useRef(true);
   const saveRef = useRef(null);
   const busy = useRef(false);
-  const uploading = useRef(new Set());
+  const refreshing = useRef(new Set());
   const captured = useRef(null);
   const frozenRef = useRef(false);
 
@@ -96,7 +98,7 @@ export default function StellergoEditor({ id }) {
 
   useEffect(() => setNavigationGuard((target) => {
     const s = state.current;
-    if (s.anyPending || s.saving) { setNotice(s.saving ? 'Wait for the save to finish before leaving.' : 'Wait for photograph uploads to finish before leaving.'); return true; }
+    if (s.anyPending || s.saving) { setNotice(s.saving ? 'Wait for the save to finish before leaving.' : 'Wait for library refreshes to finish before leaving.'); return true; }
     if (s.outcome?.kind === 'unknown') { setNotice('The save outcome is unknown. Retry the original save or open the saved snapshot before leaving.'); return true; }
     if (!s.dirty && !s.outcome) return false;
     setLeave(target); return true;
@@ -114,7 +116,7 @@ export default function StellergoEditor({ id }) {
     if (codepoints(draft.name) > LIMITS.name) over.push(`Template name: use at most ${LIMITS.name} characters.`);
     if (codepoints(draft.heading) > LIMITS.heading) over.push(`Printed heading: use at most ${LIMITS.heading} characters.`);
     draft.items.forEach((row, n) => draft.languages.forEach((l) => {
-      if (l?.id && codepoints(row.texts[l.id]) > LIMITS.text) over.push(`Row ${n + 1}: ${l.name} text exceeds ${LIMITS.text} characters.`);
+      if (l?.id && codepoints(row.texts[l.id]) > LIMITS.text) over.push(`Row ${n + 1}: ${l.name} library text exceeds ${LIMITS.text} characters.`);
     }));
     return [...templateErrors(draft), ...over];
   }, [draft]);
@@ -128,24 +130,24 @@ export default function StellergoEditor({ id }) {
     [languages[index], languages[index + delta]] = [languages[index + delta], languages[index]];
     return { ...d, languages };
   });
-  const setText = (rowId, langId, value) => patch((d) => ({ ...d, items: d.items.map((r) => (r.id === rowId ? { ...r, texts: { ...r.texts, [langId]: value } } : r)) }));
   const move = (index, delta) => patch((d) => { const items = [...d.items]; const [r] = items.splice(index, 1); items.splice(index + delta, 0, r); return { ...d, items }; });
-  const addRow = () => patch((d) => ({ ...d, items: [...d.items, { id: crypto.randomUUID(), photo_id: null, texts: {} }] }));
-  const removeUnsaved = (rowId) => { if (savedIds.has(rowId) || uploading.current.has(rowId)) return; patch((d) => ({ ...d, items: d.items.filter((r) => r.id !== rowId) })); };
+  const addAllergen = (a) => patch((d) => (d.items.some((r) => r.id === a.id) || d.items.length >= 200 ? d : { ...d, items: [...d.items, fromLibrary(a)] }));
+  const removeUnsaved = (rowId) => { if (savedIds.has(rowId) || refreshing.current.has(rowId)) return; patch((d) => ({ ...d, items: d.items.filter((r) => r.id !== rowId) })); };
 
-  async function upload(rowId, file) {
-    // Synchronous guard closes the same-row double-pick race before state commits.
-    if (uploading.current.has(rowId) || frozenRef.current) return;
-    uploading.current.add(rowId);
-    setPending((p) => ({ ...p, [rowId]: true })); setPhotoErrors((p) => ({ ...p, [rowId]: '' }));
+  // Explicit per-row refresh: adopts the current library revision (texts + photo) for this row only.
+  async function refreshRow(rowId) {
+    if (refreshing.current.has(rowId) || frozenRef.current) return;
+    refreshing.current.add(rowId);
+    setPending((p) => ({ ...p, [rowId]: true })); setRowErrors((p) => ({ ...p, [rowId]: '' }));
     try {
-      const asset = await uploadPhoto(draft.id, file);
+      const a = await getAllergen(rowId);
       if (!alive.current) return;
-      patch((d) => ({ ...d, items: d.items.map((r) => (r.id === rowId ? { ...r, photo_id: asset.id } : r)) }));
+      patch((d) => ({ ...d, items: d.items.map((r) => (r.id === rowId ? fromLibrary(a) : r)) }));
+      setNotice(`Row refreshed to library revision ${a.revision}. Review it before saving.`);
     } catch (e) {
-      if (alive.current) setPhotoErrors((p) => ({ ...p, [rowId]: e.message || 'Upload failed. The previous photo is unchanged.' }));
+      if (alive.current) setRowErrors((p) => ({ ...p, [rowId]: e.message || 'Library entry could not be loaded. The row is unchanged.' }));
     } finally {
-      uploading.current.delete(rowId);
+      refreshing.current.delete(rowId);
       if (alive.current) setPending((p) => ({ ...p, [rowId]: false }));
     }
   }
@@ -167,7 +169,7 @@ export default function StellergoEditor({ id }) {
       if (!alive.current) return;
       setSaving(false);
       if (e?.status === 409) {
-        setOutcome({ kind: 'conflict', message: 'A newer saved version exists, so this save was not applied. Your draft is kept. Open the saved snapshot and compare every row before deciding whether to overwrite it.' });
+        setOutcome({ kind: 'conflict', message: `${e.message ? `${e.message} ` : ''}This save was not applied and your draft is kept. Either a newer template version exists or a selected library entry changed. Open the saved snapshot to compare, or refresh the affected rows below and review them before saving again.` });
       } else if (e?.ambiguous || !e?.status || e.status >= 500) {
         setOutcome({ kind: 'unknown', message: `${e?.message || 'The save outcome is unknown.'} Your draft is kept and locked. Retry the original save; it reuses the same request and cannot create a duplicate version.` });
       } else {
@@ -179,7 +181,7 @@ export default function StellergoEditor({ id }) {
   }
 
   function save() {
-    if (busy.current || uploading.current.size || captured.current) return;
+    if (busy.current || refreshing.current.size || captured.current) return;
     setShowErrors(true);
     if (summary.length || Object.keys(errs).length) {
       setNotice('Complete every highlighted field before saving.');
@@ -206,6 +208,12 @@ export default function StellergoEditor({ id }) {
         ? 'No saved version is visible yet; the original request may still be pending. Retry original save safely.'
         : (e.message || 'Saved snapshot could not be loaded.') });
     }
+  }
+  // Explicit review after a catalogue conflict: release the captured body so a reviewed draft can be saved with a new request.
+  function releaseConflict() {
+    if (outcome?.kind !== 'conflict' || busy.current) return;
+    captured.current = null; setOutcome(null); setSnapshot({ loading: false, data: null, error: '' });
+    setNotice('Captured save released. Saving again sends your reviewed rows as a new request.');
   }
   // Deliberate rebase after a stale conflict only: keep authored edits, target the
   // inspected newer version, and drop the captured body so the next save gets a new request_id.
@@ -241,13 +249,13 @@ export default function StellergoEditor({ id }) {
         <div className="stg-head">
           <div>
             <h1>{title}</h1>
-            <p>Blank allergy report template. Authored text and photographs only; patient details and results are filled on paper.</p>
+            <p>Blank allergy report template. Rows come from the allergen library; patient details and results are filled on paper.</p>
             <span className="stg-meta">{draft.version ? `Editing from saved version ${draft.version}` : 'Not saved yet'}{dirty ? ' · Unsaved changes' : ''}</span>
           </div>
           <div className="stg-actions">
             <button type="button" className="admin-button admin-button--secondary" onClick={() => { if (!interceptLocal()) navigate(BASE); }} data-testid="button-cancel-editor">Cancel</button>
             <button ref={saveRef} type="button" className="admin-button" disabled={blocked} onClick={save} data-testid="button-save-template">
-              {saving ? 'Saving…' : anyPending ? 'Waiting for uploads…' : `Save version ${draft.version + 1}`}
+              {saving ? 'Saving…' : anyPending ? 'Refreshing rows…' : `Save version ${draft.version + 1}`}
             </button>
           </div>
         </div>
@@ -258,6 +266,7 @@ export default function StellergoEditor({ id }) {
             <strong>{outcome.kind === 'conflict' ? 'Saved version changed' : outcome.kind === 'unknown' ? 'Save outcome unknown' : 'Save failed'}</strong>
             <span>{outcome.message}</span>
             {outcome.kind !== 'error' && <div className="stg-actions">
+              {outcome.kind === 'conflict' && <button type="button" className="admin-button admin-button--secondary" onClick={releaseConflict} data-testid="button-release-conflict">I reviewed the rows — allow a new save</button>}
               {outcome.kind === 'unknown' && <button type="button" className="admin-button" disabled={saving} onClick={retryOriginal} data-testid="button-retry-original-save">{saving ? 'Retrying…' : 'Retry original save'}</button>}
               <button type="button" className="admin-button admin-button--secondary" disabled={snapshot.loading || saving} onClick={openSnapshot} data-testid="button-open-snapshot">{snapshot.loading ? 'Loading snapshot…' : 'Open saved snapshot'}</button>
             </div>}
@@ -322,7 +331,7 @@ export default function StellergoEditor({ id }) {
                 </div>
               ))}
             </div>
-            <span className="stg-meta">Changing a language keeps text typed for the previous one in this editor; only the three selected columns are saved.</span>
+            <span className="stg-meta">Names come from each library revision. A newly chosen language may need an explicit row refresh to pick up translations added in the library.</span>
           </div>
         </section>
 
@@ -333,25 +342,39 @@ export default function StellergoEditor({ id }) {
               <thead><tr>
                 <th scope="col">#</th>
                 {draft.languages.map((l, i) => <th key={i} scope="col">{l?.name || `Language ${i + 1}`}</th>)}
-                <th scope="col">Photo</th><th scope="col"><span className="sr-only">Row controls</span></th>
+                <th scope="col">Photo</th><th scope="col">Library revision</th><th scope="col"><span className="sr-only">Row controls</span></th>
               </tr></thead>
               <tbody>
                 {draft.items.map((row, index) => {
                   const isNew = !savedIds.has(row.id);
+                  const label = itemLabel(row, draft.languages);
                   return (
                     <tr key={row.id} data-new={isNew} data-testid={`row-item-${row.id}`}>
                       <td className="stg-serial">{index + 1}</td>
                       {draft.languages.map((l, i) => (
                         <td key={i} className="stg-cell">
                           {l?.id ? <>
-                            <textarea maxLength={LIMITS.text} disabled={frozen} aria-label={`Row ${index + 1} ${l.name}`} value={row.texts[l.id] || ''} aria-invalid={!!shown(`${row.id}:${l.id}`) || undefined} aria-describedby={shown(`${row.id}:${l.id}`) ? `stg-error-${row.id}-${l.id}` : undefined}
-                              onChange={(e) => setText(row.id, l.id, e.target.value)} data-testid={`input-row-${row.id}-lang-${i}`} />
+                            <span className="stg-readonly" aria-invalid={!!shown(`${row.id}:${l.id}`) || undefined} tabIndex={shown(`${row.id}:${l.id}`) ? -1 : undefined}
+                              aria-describedby={shown(`${row.id}:${l.id}`) ? `stg-error-${row.id}-${l.id}` : undefined} data-testid={`text-row-${row.id}-lang-${i}`}>
+                              {row.texts[l.id] || <span className="stg-meta">No name</span>}
+                            </span>
                             {shown(`${row.id}:${l.id}`) && <span id={`stg-error-${row.id}-${l.id}`} className="stg-err">{shown(`${row.id}:${l.id}`)}</span>}
                           </> : <span className="stg-meta">Choose language {i + 1} first</span>}
                         </td>
                       ))}
-                      <td><PhotoCell templateId={draft.id} row={row} serial={index + 1} pending={!!pending[row.id]} disabled={frozen}
-                        error={photoErrors[row.id] || shown(`${row.id}:photo`)} onUpload={(f) => upload(row.id, f)} /></td>
+                      <td>
+                        <PhotoCell templateId={draft.id} version={draft.version || undefined} row={row} serial={index + 1} />
+                        {shown(`${row.id}:photo`) && <span className="stg-err" role="alert">{shown(`${row.id}:photo`)}</span>}
+                      </td>
+                      <td>
+                        <span className="stg-chip stg-chip--ver" data-testid={`text-row-revision-${row.id}`}>r{row.revision}</span>
+                        <div className="stg-meta">{row.source === 'snapshot' ? 'Saved snapshot' : 'From library'}</div>
+                        <button type="button" className="admin-button admin-button--secondary" style={{ marginTop: 6 }} disabled={frozen || !!pending[row.id]} onClick={() => refreshRow(row.id)}
+                          aria-label={`Refresh row ${index + 1} ${label} from library`} data-testid={`button-refresh-row-${row.id}`}>
+                          <RefreshCw size={13} aria-hidden="true" /> {pending[row.id] ? 'Refreshing…' : 'Refresh'}
+                        </button>
+                        {rowErrors[row.id] && <span className="stg-err" role="alert">{rowErrors[row.id]}</span>}
+                      </td>
                       <td>
                         <div className="stg-ctrl">
                           <button type="button" className="admin-icon-button" aria-label={`Move row ${index + 1} up`} disabled={index === 0 || frozen} onClick={() => move(index, -1)} data-testid={`button-move-up-${row.id}`}><ArrowUp size={15} aria-hidden="true" /></button>
@@ -362,15 +385,20 @@ export default function StellergoEditor({ id }) {
                     </tr>
                   );
                 })}
-                {!draft.items.length && <tr><td colSpan={6}><div className="admin-empty" style={{ padding: 20 }}>
-                  <strong>No test items yet</strong><p>Add a row for each allergen tested. Every row needs text in all three languages and a photograph.</p>
+                {!draft.items.length && <tr><td colSpan={7}><div className="admin-empty" style={{ padding: 20 }}>
+                  <strong>No test items yet</strong><p>Add allergens from the library. Each entry needs names in all three languages and a verified photograph.</p>
                 </div></td></tr>}
               </tbody>
             </table>
           </div>
           <div className="stg-pager">
-            <span className="stg-meta">Saved rows stay in place and can be reordered; only rows added in this session can be removed.</span>
-            <button type="button" className="admin-button admin-button--secondary" disabled={frozen || draft.items.length >= 200} onClick={addRow} data-testid="button-add-row"><Plus size={15} aria-hidden="true" /> Add row</button>
+            <span className="stg-meta">Text and photographs are edited once in the library. Saved rows stay in place and can be reordered; only rows added in this session can be removed.</span>
+            <span className="stg-actions">
+              <Link href={`${BASE}/allergens`} className="admin-button admin-button--secondary" data-testid="link-open-library"><BookOpen size={15} aria-hidden="true" /> Library</Link>
+            </span>
+          </div>
+          <div className="stg-section__body">
+            <AllergenPicker selectedIds={draft.items.map((r) => r.id)} languages={draft.languages} onAdd={addAllergen} disabled={frozen} full={draft.items.length >= 200} />
           </div>
         </section>
         {draft.version > 0 && stamp(draft, timestamp) && <span className="stg-meta">{stamp(draft, timestamp)}</span>}
@@ -382,7 +410,7 @@ export default function StellergoEditor({ id }) {
 
   function interceptLocal() {
     const s = state.current;
-    if (s.anyPending || s.saving) { setNotice('Wait for uploads or the save to finish before leaving.'); return true; }
+    if (s.anyPending || s.saving) { setNotice('Wait for row refreshes or the save to finish before leaving.'); return true; }
     if (s.outcome?.kind === 'unknown') { setNotice('The save outcome is unknown. Retry the original save before leaving.'); return true; }
     if (s.dirty || s.outcome) { setLeave({ kind: 'href', href: BASE }); return true; }
     return false;
