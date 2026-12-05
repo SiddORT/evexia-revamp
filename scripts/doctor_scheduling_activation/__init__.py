@@ -12,7 +12,11 @@ PREDECESSOR = "0124_it_order_documents"
 TARGET = "0128_allergy_scheduling"
 BINDING = dict(version=1, host="helium", port=5432, database="heliumdb",
                cluster="7689828272860483604", oid=16384)
-HELD = {"0126_it_bottle_labels", "0127_order_cancellation"}
+HELD = {
+    "0121_doctor_release_merge",
+    "0126_it_bottle_labels",
+    "0127_order_cancellation",
+}
 PARENTS = {
     "0091_low_stock_alerts": ("0089_it_material_pricing",),
     "0092_low_stock_cron": ("0091_low_stock_alerts",),

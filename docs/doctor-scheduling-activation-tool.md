@@ -17,12 +17,14 @@ main-app continuation instructions at the start of the guarded procedure.
 Task completion means the tool source is handed off, not that scheduling or
 the database has been repaired.
 
-No startup hook, workflow command, migration classification, active development
-target, generated source pin, applied migration or application guard was changed.
-The active source declaration remains 0124, so the tool must currently refuse
-activation. It requires coordinated, normally generated 0128 source metadata
-before it can open its activation transaction. Do not change that declaration
-merely to try the tool.
+The initial handoff changed no startup hook, workflow command, migration
+classification, active development target, generated source pin, applied
+migration or application guard. On 5 December, the user separately approved
+original-workspace source-only coordination to 0128 and reconciliation of the
+operator's expected holds with all three existing policy holds. This permits
+the documented source generation, not invocation of the migration tool.
+Migration policy and migration files remain unchanged. Separate final source,
+recovery-receipt and execution approval are still required before activation.
 
 ## What it does, if execution is separately authorized
 
@@ -36,7 +38,9 @@ merely to try the tool.
   external workflow isolation and original-preview routing confirmation.
 - Uses the existing normal full-graph/source review; requires the literal 0128
   declaration, exact 28 pending revisions and their parent links, no added
-  dependencies, and precisely the two existing operator-only holds.
+   dependencies, and precisely the three existing operator-only holds:
+   `0121_doctor_release_merge`, `0126_it_bottle_labels` and
+   `0127_order_cancellation`. A missing or additional hold still blocks execution.
 - Holds the normal source-metadata read lock and database operator lock
   `145002`, locks all predecessor tables against writers and reconfirms database
   identity, predecessor, source bytes and recovery coverage after waiting.

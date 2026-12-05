@@ -33,11 +33,15 @@ Suggested main-app handoff:
 > report the exact blocker instead of bypassing it. Report committed schema
 > separately from authorized, worker-free scheduling availability.
 
-The active declaration was deliberately left at `0124_it_order_documents`.
-Applying this source handoff must not be treated as authority for an unattended
-declaration advance or ordinary API restart. Unexpected automatic workflows were
-observed and stopped again at handoff; earlier incidental activity is documented
-in the diagnosis record rather than represented as successful verification.
+The initial handoff deliberately left the declaration at
+`0124_it_order_documents`. During original-workspace maintenance on 5 December,
+the user separately authorized source-only coordination to
+`0128_allergy_scheduling` and reconciliation of all three existing policy holds.
+This does not authorize database activation, an unattended lifecycle, or an
+ordinary API restart. Generated source metadata is not an applied revision.
+Unexpected automatic workflows were observed and stopped again at handoff;
+earlier incidental activity is documented in the diagnosis record rather than
+represented as successful verification.
 
 ### Earlier preparation and implementation authority
 
@@ -68,7 +72,7 @@ preparation gates below.
 | Database identity | `helium` / port `5432` / `heliumdb`, cluster `7689828272860483604`, OID `16384`, primary |
 | Exact predecessor | Single revision `0124_it_order_documents` |
 | Exact target | Single revision `0128_allergy_scheduling` |
-| Explicit held ancestors | `0126_it_bottle_labels`, `0127_order_cancellation` |
+| Explicit held ancestors | `0121_doctor_release_merge`, `0126_it_bottle_labels`, `0127_order_cancellation` |
 | Excluded successors | `0129_stellergo_templates`, `0130_it_shipping_address`, `0131_it_abroad_letter` and any later additions |
 
 The identifiers above are previously recorded approval coordinates, not proof
