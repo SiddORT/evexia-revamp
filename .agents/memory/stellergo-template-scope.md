@@ -51,3 +51,13 @@ for Marathi. Keep the cover, patient data, handwriting/results and clinic brandi
 out of seed inputs. Missing source photographs do not authorize invented images
 or claims of template completeness. Import approval does not authorize production
 execution or unrelated service activation.
+
+Diagnose seeded-library visibility using the affected preview's running API and
+actual saved rows, not a successful import report from another task context.
+
+**Why:** Historical import/reconciliation reports described a populated library
+while the original preview's database was genuinely empty.
+
+**How to apply:** Establish the target and inspect stable source identities before
+any import. Reuse the existing conflict-preserving manual seed only for approved
+missing data, and record the actual target with its resulting evidence.

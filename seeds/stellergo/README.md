@@ -3,6 +3,40 @@
 This is a **manually run, development-only data seed**, not a PDF-import feature,
 translation provider, migration, startup hook or release check.
 
+## Original-preview visibility repair — 2026-12-05
+
+The original workspace `9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0` and its
+already-running API were inspected before importing. Its confirmed development
+binding was `helium:5432/heliumdb`, primary, cluster `7689828272860483604`,
+database OID `16384`, actual schema `0134_spotlight_category_merge`.
+The saved library contained **zero** rows and no Milk source identity. The
+affected routed protected API likewise returned HTTP 200 with `total=0`.
+The earlier historical reports below were therefore not evidence that this
+target currently contained the entries.
+
+The existing seed was then explicitly applied to that existing local API, whose
+loaded identity matched the affected routed preview. The already-approved
+Marathi choice was added through the protected Language Master API; English,
+Hindi and Gujarati were not changed. The import saved **200** source entries
+with their stable IDs and **198** verified private photographs. No source
+spellings, uncertain Marathi fields or missing source photos were invented.
+The nine incomplete rows below remain incomplete. Saved template versions
+remained zero before and after; no template/PDF was created or edited.
+
+`original-preview-import-report.json` retains this run separately from the
+historical reports, including the confirmed target and post-import observations.
+Independent read-only database observations found all 200 stable seed IDs.
+Protected reads through the affected original preview returned 25 distinct rows
+on each of the first two pages with total 200. Milk search found the stable
+source identity and its three saved language texts; its protected photograph
+returned HTTP 200 and matched the reviewed checksum.
+
+The original API process was left running unchanged, with lifespan workers
+disabled. No check commands, builds, typechecks, migrations, startup hooks,
+service starts/restarts or workflow restoration were invoked. No preview tool
+or automated browser run was used. Confirmation of the rendered library in the
+user's existing signed-in session remains pending.
+
 ## Saved outcome
 
 The first import saved **200 new reusable Stellergo library entries** in the
