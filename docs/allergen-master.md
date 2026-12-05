@@ -250,8 +250,18 @@ payloads, unsafe archives, multiple sheets, oversized cells/rows/columns and
 unsupported formats. Decimal XLSX imports read the original validated monetary
 XML lexemes, not openpyxl's binary floats. Bounded scientific XML notation is
 supported only when exact; text cells are recommended because precision already
-lost in an Excel producer cannot be recovered. HSN cells **must be text**:
-numeric identifier cells are rejected rather than inventing lost leading zeros.
+lost in an Excel producer cannot be recovered. HSN text/CSV codes retain leading
+zeros and must contain 1–16 ASCII digits. Excel numeric HSN cells are read from
+their original XML lexemes, not reader floats: exact nonnegative whole numbers
+of at most 15 digits are converted to their digit code, including exact bounded
+scientific notation. No fraction is rounded, no zeros are inferred from display
+formatting, and no code is inferred from GST. Use text for leading zeros and all
+16-digit codes; precision-risk numeric codes, date/time, boolean and error cells
+are invalid. Formula cells remain prohibited by the existing inert parser.
+Invalid HSN values remain visible separately from their HSN-specific errors and
+do not trigger cascading mapping errors. Valid candidates still require an active
+saved HSN mapping matching GST. Confirmation repeats normalization and locked
+mapping checks; the revised review signature invalidates older interpretations.
 All workbook export cells are
 text, and formula-like strings use reversible spreadsheet-safe escaping.
 
@@ -289,6 +299,13 @@ Failed saves preserve edits. A conflict disables blind retry until an explicit
 review of current server details; Cancel is an explicit discard decision.
 
 ## Automated checks
+
+The numeric-HSN alignment was inspected in source/diff only. No tests, builds,
+typechecks, browser/runtime probes, workflow starts/restarts, release/completion
+checks, startup/post-merge runners, live imports or data mutations were performed.
+Runtime behavior was not verified. The original workbook was not supplied, so
+its actual HSN values and saved master mappings have not been verified. Status
+normalization/validation is unchanged; separate Status errors still block a row.
 
 Regression and release checks were explicitly excluded from the HSN change and
 were not run for it. The commands below describe the pre-existing catalogue suite;

@@ -149,7 +149,7 @@ export default function AllergenImportPage() {
               <strong>Earlier files</strong><span>Prior 9-column samples and 13-column backups without HSN can be reviewed, but new products still need explicit HSN and threshold values.</span>
             </div>
             <ul>
-              <li>HSN is required and must match an active HSN mapping for the row’s GST. Use digits only and Excel text cells to preserve leading zeros.</li>
+              <li>HSN is required: 1–16 ASCII digits matching an active HSN mapping for the row’s GST. Excel whole-number cells are accepted up to 15 digits; use text for leading zeros or 16-digit codes. Fractions and precision-risk numbers are rejected; missing zeros are never guessed.</li>
               <li>Low-stock threshold in ml is required; zero is valid.</li>
               <li>Selling Price is optional: leave cells blank or omit the column. Earlier files with supplied prices remain accepted.</li>
               <li>GST must be 0–100. Prices and GST accept up to six source decimals and round half-up to two places. Maximum rounded price: 999999999999.99. Keep long prices as Excel text; review shows saved values.</li>

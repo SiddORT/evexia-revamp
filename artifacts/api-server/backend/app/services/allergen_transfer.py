@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import io
 import posixpath
+import re
 import zipfile
 from decimal import Decimal, InvalidOperation
 from defusedxml import ElementTree
@@ -50,8 +51,33 @@ def invalid(message):
     raise allergens.AllergenError(message, 422, "allergen_invalid_file")
 
 
-def exact_workbook_rows(data, *, max_columns=14, numeric_columns=None):
+HSN_DIGITS = re.compile(r"[0-9]{1,16}")
+WORKBOOK_NUMBER = re.compile(r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+
+
+def numeric_hsn(value):
+    """Convert only exact, bounded worksheet numbers; never use reader floats."""
+    malformed = "HSN code: Use a nonnegative whole-number Excel code or 1–16 ASCII digits as text; fractions are not rounded."
+    if not value or len(value) > 64 or not WORKBOOK_NUMBER.fullmatch(value):
+        return value, malformed
+    try:
+        amount = Decimal(value)
+        # Excel preserves only 15 decimal identifier digits. Even an exactly
+        # representable 16-digit integer cannot establish the producer's intent.
+        if not amount.is_finite() or amount.adjusted() > 14:
+            return value, "HSN code: Precision-risk numeric identifier. Supply the original code as text (1–16 ASCII digits)."
+        if amount != amount.to_integral_value():
+            return value, malformed
+        # Bound above before expanding exponent notation; zero needs no expansion.
+        return ("0" if amount.is_zero() else format(amount, "f").split(".")[0]), None
+    except InvalidOperation:
+        return value, malformed
+
+
+def exact_workbook_rows(data, *, max_columns=14, numeric_columns=None, hsn_errors=None):
     rows = workbook_rows(data, max_columns=max_columns)
+    if hsn_errors is None:
+        hsn_errors = {}
     # Retain original numeric XML lexemes for all decimal columns. Excel numeric
     # cells can already be rounded by their producer; text cells are recommended.
     try:
@@ -66,25 +92,43 @@ def exact_workbook_rows(data, *, max_columns=14, numeric_columns=None):
                 invalid("Unsupported worksheet location.")
             root = ElementTree.fromstring(archive.read(path))
             # Resolve optional-column shifts by header, not fixed letters.
-            headers = rows[0] if rows else []
+            # Export audit headers may carry recognized date/time context.
+            # Normalize a header copy here too, before identifying HSN layouts.
+            headers = normalized_import_dates([list(rows[0])], invalid)[0] if rows else []
             columns = numeric_columns if numeric_columns is not None else {
                 chr(65 + index): index for index, header in enumerate(headers)
                 if header in ("Selling Price", "GST", "Threshold limit")
             }
             hsn_index = headers.index("HSN code") if "HSN code" in headers else None
             for cell in root.iter():
-                if cell.tag.rsplit("}", 1)[-1] != "c" or cell.attrib.get("t", "n") != "n":
+                if cell.tag.rsplit("}", 1)[-1] != "c":
                     continue
                 coordinate = cell.attrib.get("r", "")
-                # Codes are identifiers, not numbers. A numeric Excel cell
-                # cannot prove its leading zeros; require an explicit text cell.
+                cell_type = cell.attrib.get("t", "n")
                 if (numeric_columns is None and hsn_index is not None
                         and coordinate[:1] == chr(65 + hsn_index) and coordinate[1:].isdigit()
                         and int(coordinate[1:]) > 1 and headers in IMPORT_LAYOUTS
                         and headers not in (LEGACY, LEGACY_PRICE_FREE)):
                     index = int(coordinate[1:]) - 1
                     if index < len(rows) and len(rows[index]) > hsn_index:
-                        rows[index][hsn_index] = "HSN must be a text cell"
+                        if cell_type == "n":
+                            value = next((node.text for node in cell if node.tag.rsplit("}", 1)[-1] == "v"), None)
+                            # A styled date/time is ambiguous as an identifier.
+                            # Do not turn the reader's date into an Excel serial.
+                            rendered = rows[index][hsn_index]
+                            if value is not None and (":" in rendered or re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}", rendered)):
+                                text, error = value, "HSN code: Date/time cells are not identifiers. Supply the original digit code as text."
+                            elif value is None and not rows[index][hsn_index]:
+                                continue  # Truly blank: retain the required-field error.
+                            else:
+                                text, error = numeric_hsn(value)
+                            rows[index][hsn_index] = text or ""
+                            if error:
+                                hsn_errors[index + 1] = error
+                        elif cell_type not in ("s", "inlineStr"):
+                            hsn_errors[index + 1] = "HSN code: Use a whole-number numeric cell or 1–16 ASCII digits as text; boolean, error and other cell types are not identifiers."
+                    continue
+                if cell_type != "n":
                     continue
                 if coordinate[:1] not in columns or not coordinate[1:].isdigit():
                     continue
@@ -113,6 +157,7 @@ def parse(data, filename):
     if not data or len(data) > MAX_BYTES:
         raise allergens.AllergenError("Use a non-empty file no larger than 2 MiB.", 413, "allergen_file_limit")
     csv_file = filename.lower().endswith(".csv")
+    hsn_errors = {}
     if csv_file:
         try:
             rows = []
@@ -124,7 +169,7 @@ def parse(data, filename):
             invalid("Use valid UTF-8 CSV with well-formed quoted cells.")
     elif filename.lower().endswith(".xlsx"):
         try:
-            rows = exact_workbook_rows(data)
+            rows = exact_workbook_rows(data, hsn_errors=hsn_errors)
         except ZoneError as exc:
             invalid(exc.message)
     else:
@@ -156,8 +201,15 @@ def parse(data, filename):
         row["selling_price"] = row["selling_price"] or None
         row["threshold_limit"] = row["threshold_limit"] or None
         row["hsn_code"] = row["hsn_code"] or None
-        if row["hsn_code"] is None:
+        hsn_error = hsn_errors.get(number)
+        if hsn_error:
+            errors.append(hsn_error)
+        if row["hsn_code"] is None and not hsn_error:
             errors.append("HSN code is required for every imported new product; no mapping is inferred from GST.")
+        # Keep the supplied invalid value in the review, with evidence separate
+        # from it. resolve() consumes this internal flag before serialization.
+        row["_hsn_invalid"] = bool(hsn_error or (
+            row["hsn_code"] is not None and not HSN_DIGITS.fullmatch(row["hsn_code"])))
         if row["threshold_limit"] is None:
             errors.append("Threshold limit (ml) is required for every imported new product; zero is valid.")
         row["status"] = row["status"].lower()
@@ -176,6 +228,10 @@ def parse(data, filename):
                       "hsn_code": "HSN code", "concentration": "Concentration", "threshold_limit": "Threshold limit", "status": "Status"}
             for issue in exc.errors():
                 field = issue["loc"][0]
+                if field == "hsn_code":
+                    if not hsn_error:
+                        errors.append("HSN code: Use 1–16 ASCII digits only; preserve leading zeros as text.")
+                    continue
                 errors.append(f"{labels.get(field, 'Product')}: {issue['msg']}.")
         reviewed.append(dict(row=number, **row, errors=errors))
     if not reviewed:
@@ -220,11 +276,21 @@ def resolve(db, rows):
             if record is None:
                 row["errors"].append(f"{title} must uniquely match an active non-deleted shared record by name.")
     from app.db.hsn_models import HsnMapping
+    # Only syntactically valid, losslessly represented candidates reach SQL.
+    # Never resolve a diagnostic string or a precision-risk numeric identifier.
+    candidates = {}
+    for row in rows:
+        invalid_hsn = row.pop("_hsn_invalid", False)
+        if not invalid_hsn and row["hsn_code"] and HSN_DIGITS.fullmatch(row["hsn_code"]):
+            candidates[row["row"]] = row["hsn_code"]
     mappings = list(db.scalars(select(HsnMapping).where(
-        HsnMapping.code.in_({row["hsn_code"] for row in rows if row["hsn_code"] and "\0" not in row["hsn_code"]}))
+        HsnMapping.code.in_(set(candidates.values())))
         .order_by(HsnMapping.id).execution_options(populate_existing=True).with_for_update(read=True)))
     by_code = {mapping.code: mapping for mapping in mappings}
     for row in rows:
+        if row["row"] not in candidates:
+            snapshots.append(f"hsn:{row['row']}:invalid-or-missing")
+            continue
         mapping = by_code.get(row["hsn_code"])
         snapshots.append(f"hsn:{row['row']}:{mapping.id}:{mapping.version}:{mapping.code}:{mapping.gst}:{mapping.status}"
                          if mapping else f"hsn:{row['row']}:unavailable")
@@ -244,7 +310,7 @@ def review_digest(actor, data, filename, snapshots):
     # An intentionally short, stateless review lease: no file bytes saved.
     # References, actor and refresh session are bound, not merely file bytes.
     bucket = int(utcnow().timestamp()) // REVIEW_SECONDS
-    message = "\0".join(("allergen:optional-price-v1", str(actor.user.id), actor.session_id, str(bucket), filename,
+    message = "\0".join(("allergen:lossless-hsn-v2", str(actor.user.id), actor.session_id, str(bucket), filename,
                          hashlib.sha256(data).hexdigest(), *snapshots)).encode()
     return hmac.new(get_settings().signing_key.encode(), message, hashlib.sha256).hexdigest()
 
