@@ -1,5 +1,10 @@
 # Admin sign-in diagnosis
 
+For the subsequent Master-navigation session repair, isolated checks and the
+remaining deployed-revision uncertainty, see
+[Master session interruption repair](master-session-recovery.md). The historical
+observations below are not evidence about the current UAT runtime.
+
 ## Evidence and boundary (2026-10-14)
 
 The reported message alone does not identify the failing service operation.

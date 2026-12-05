@@ -52,3 +52,19 @@ account's private records. These two kinds of state need different lifetimes.
 **How to apply:** Do not reuse editor-preservation behavior as a private-data
 cache policy. Requests must guard both completion and response-body decoding
 against logout/login generation changes.
+
+Renewal must preserve the verified owner and distinguish a login lifetime from
+credential renewal within that lifetime. Old unauthorized responses cannot
+invalidate a newer verified credential. Only explicitly safe directory reads
+may retry once; imports, writes and downloads need an explicit user retry.
+
+**Why:** Immediate logout on every unauthorized response mistakes ordinary access
+expiry for session loss, while a single login-generation guard does not identify
+stale responses arriving after same-owner renewal. A shared cookie may also
+belong to a different owner by the time renewal completes.
+
+**How to apply:** Retain owner checks through decoding, compare the dispatched
+credential revision before acting on denial, and require verified owner equality
+before publishing renewed access. Known invalid/replaced bearers are terminal;
+do not recover them through a newer shared cookie. An unproven UAT report needs
+sanitized operation/status/request-ID evidence, not credentials or raw HAR files.

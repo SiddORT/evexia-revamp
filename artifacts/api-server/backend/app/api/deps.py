@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
 from app.repositories.sessions import event
-from app.services.auth import AuthError, Identity, SessionReplaced, identity_from_token
+from app.services.auth import AccessExpired, AuthError, Identity, SessionReplaced, identity_from_token
 from app.services.zone_policy import zone_allowed
 from app.services.master_policy import master_allowed
 
@@ -66,6 +66,8 @@ def current_identity(
         headers = {"WWW-Authenticate": "Bearer", "Cache-Control": "no-store"}
         if isinstance(exc, SessionReplaced):
             headers["X-Session-Reason"] = "replaced"
+        else:
+            headers["X-Session-Reason"] = "expired" if isinstance(exc, AccessExpired) else "invalid"
         raise HTTPException(status_code=401, detail="Authentication required", headers=headers) from None
 
 

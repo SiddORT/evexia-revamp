@@ -27,6 +27,11 @@ class AuthError(Exception):
     pass
 
 
+class AccessExpired(AuthError):
+    """A signature-verified access JWT expired; this is not session revocation."""
+    pass
+
+
 class SessionReplaced(AuthError):
     """A presented, owner-bound credential belongs to a new-login revocation."""
 
@@ -350,8 +355,15 @@ def create_refresh(db: Session, identity: Identity, settings: Settings,
 
 def identity_from_token(db: Session, token: str, settings: Settings) -> Identity:
     request_id = db.info.get("request_id")
+    expired = False
     try:
-        claims = decode_access(token, settings)
+        try:
+            claims = decode_access(token, settings)
+        except jwt.ExpiredSignatureError:
+            # Inspect signed claims only to distinguish an expired access token
+            # from revoked ownership/security versions. Never authorize it.
+            expired = True
+            claims = decode_access(token, settings, inspect_expired=True)
         if (claims["typ"] != "access" or type(claims["ver"]) is not int
                 or type(claims["identity_version"]) is not int or "org" in claims
                 or not isinstance(claims["sid"], str) or not 32 <= len(claims["sid"]) <= 64
@@ -373,6 +385,11 @@ def identity_from_token(db: Session, token: str, settings: Settings) -> Identity
             if replaced:
                 raise SessionReplaced() from None
             raise
+    if expired:
+        try:
+            _reject(db, "token_validation_failure", "invalid_token", request_id)
+        except AuthError:
+            raise AccessExpired() from None
     try:
         identity = _load_identity(db, user)
     except AuthError:

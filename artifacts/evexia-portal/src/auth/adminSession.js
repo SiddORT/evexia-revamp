@@ -15,6 +15,7 @@ let state = Object.freeze({ status: 'idle', user: null, message: '' });
 let token = null;
 let expiresAt = 0;
 let generation = 0;
+let credentialRevision = 0;
 let pending = null;
 let expiryTimer = null;
 let restorationAllowed = true;
@@ -425,7 +426,10 @@ async function request(path, body, bearer) {
     // is not authorization and is displayed only for a previously verified tab.
     const replaced = response.status === 401 && ['/me', '/refresh'].includes(path)
       && response.headers.get('X-Session-Reason') === 'replaced';
-    throw new SessionError(message, response.status, replaced);
+    const failure = new SessionError(message, response.status, replaced);
+    failure.terminal = response.status === 401 && ['/me', '/refresh'].includes(path)
+      && ['replaced', 'invalid'].includes(response.headers.get('X-Session-Reason'));
+    throw failure;
   }
   if (response.status === 204) return null;
   try { return await response.json(); }
@@ -458,6 +462,8 @@ function safeDoctor(user) {
 const safeFor = (user, portal) => (portal === 'doctor' ? safeDoctor(user) : portal === 'mr' ? safeMr(user) : safeAdmin(user));
 // Presentation-only values: never participate in permissions or routing.
 const displayDetail = (value) => typeof value === 'string' && value.trim() ? value.trim() : null;
+const sameSessionOwner = (left, right) => contactReadScope(left) === contactReadScope(right)
+  && left?.identity_kind === right?.identity_kind && left?.doctor_id === right?.doctor_id;
 
 function safeAdmin(user) {
   const permissions = Array.isArray(user?.permissions) ? user.permissions : null;
@@ -478,7 +484,7 @@ function safeAdmin(user) {
   throw new SessionError('This account does not have Admin access.', 403);
 }
 
-async function accept(payload, epoch, portal = 'admin') {
+async function accept(payload, epoch, portal = 'admin', previousUser = null) {
   if (epoch !== generation) return;
   if (typeof payload?.access_token !== 'string' || !Number.isFinite(payload.expires_in) || payload.expires_in <= 0) {
     throw new SessionError('The sign-in service returned an invalid session.');
@@ -486,7 +492,13 @@ async function accept(payload, epoch, portal = 'admin') {
   // Do not authorize using login/refresh role selection alone: verify DB identity.
   const user = safeFor(await request('/me', undefined, payload.access_token), portal);
   if (epoch !== generation) return;
+  if (previousUser && !sameSessionOwner(previousUser, user)) {
+    restorationAllowed = false;
+    clear('Your session changed. Please log in again.');
+    return;
+  }
   token = payload.access_token;
+  credentialRevision += 1;
   expiresAt = Date.now() + payload.expires_in * 1000;
   publish({ status: 'authenticated', user, message: '' });
   clearTimeout(expiryTimer);
@@ -600,26 +612,31 @@ export function verifySession(forceRefresh = false, portalArg) {
   publish({ status: previousUser ? 'renewing' : 'checking', user: previousUser, message: '' });
   pending = (async () => {
     try {
-      if (oldToken && Date.now() < expiresAt) {
+      if (oldToken) {
         try {
           const user = safeFor(await request('/me', undefined, oldToken), portal);
-          if (!forceRefresh) {
+          if (epoch !== generation) return;
+          if (previousUser && !sameSessionOwner(previousUser, user)) {
+            restorationAllowed = false;
+            clear('Your session changed. Please log in again.');
+            return;
+          }
+          if (!forceRefresh && Date.now() < expiresAt) {
             if (epoch === generation) publish({ status: 'authenticated', user, message: '' });
             return;
           }
         } catch (error) {
           // A known replaced bearer must not restore through a newer shared
           // cookie. Ordinary access expiry still follows the renewal path.
-          if (error.status !== 401 || error.replaced) throw error;
+          if (error.status !== 401 || error.replaced || error.terminal) throw error;
         }
       }
       await cookieLock(async () => {
         if (epoch !== generation || !restorationAllowed) return;
-        await accept(await request('/refresh', {}), epoch, portal);
+        await accept(await request('/refresh', {}), epoch, portal, previousUser);
       });
     } catch (error) {
       if (epoch !== generation) return;
-      token = null;
       clearTimeout(expiryTimer);
       if (error.status === 401 || error.status === 403) {
         restorationAllowed = false;
@@ -629,6 +646,9 @@ export function verifySession(forceRefresh = false, portalArg) {
           : notice === 'denied' ? 'This account no longer has access to this workspace. Sign in again after access is restored.'
           : notice === 'expired' ? 'Your session has expired. Please sign in again to continue.' : '', notice);
       }
+      // Retain the old in-memory bearer as verification evidence only. All
+      // transports block outside authenticated state; retry must still check
+      // revocation before using a potentially newer shared cookie.
       else publish({ status: previousUser ? 'renewal-error' : 'error', user: previousUser, message: error.message });
     } finally { pending = null; }
   })();
@@ -671,6 +691,40 @@ export function reportingIdentityGuard() {
       throw new SessionError('Your session changed. Export cancelled. Please retry after signing in.', 401);
     }
   };
+}
+
+// Only opted-in directory reads may be replayed, once. A generation identifies
+// a login lifetime; credentialRevision identifies renewal within that lifetime.
+// Check ownership before interpreting even a terminal response from an old call.
+async function sessionFetch(url, options, check, replayRead = false) {
+  let sentRevision = credentialRevision;
+  const load = () => fetch(url, { ...options, headers: { ...options.headers, Authorization: `Bearer ${token}` } });
+  let response = await load();
+  if (pending) await pending;
+  check();
+  if (response.status !== 401) return response;
+  if (sentRevision === credentialRevision) {
+    const reason = response.headers?.get('X-Session-Reason');
+    if (reason === 'invalid' || reason === 'replaced') {
+      restorationAllowed = false;
+      clear(reason === 'replaced' ? REPLACED_MESSAGE : 'Your session has expired. Please sign in again.', reason === 'replaced' ? 'replaced' : 'expired');
+      check();
+    }
+    await verifySession(true);
+  }
+  check();
+  if (!replayRead) return response; // Never replay writes, imports or downloads.
+  sentRevision = credentialRevision;
+  response = await load();
+  if (pending) await pending;
+  check();
+  if (response.status === 401 && sentRevision === credentialRevision
+      && ['invalid', 'replaced'].includes(response.headers?.get('X-Session-Reason'))) {
+    restorationAllowed = false;
+    clear('Your session has expired. Please sign in again.', 'expired');
+    check();
+  }
+  return response; // Persistent rejection remains an explicit, bounded failure.
 }
 
 // Dedicated authenticated staff transport. Never replay mutations: a lost create
@@ -717,12 +771,12 @@ export async function staffRequest(path = '', body, { signal } = {}) {
   };
   let response;
   try {
-    response = await fetch(`/api/v1/admin/staff${path}`, {
+    response = await sessionFetch(`/api/v1/admin/staff${path}`, {
       method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
-    });
+    }, checkResponse, body === undefined);
   } catch {
     if (pending) await pending;
     checkResponse();
@@ -746,10 +800,9 @@ export async function staffRequest(path = '', body, { signal } = {}) {
   checkResponse();
   if (!response.ok) {
     if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession(false, 'admin');
-    if (response.status === 401) { restorationAllowed = false; clear(); }
     const code = data?.error?.code;
     const error = new SessionError(
-      accessDirectoryRead ? (response.status === 401 ? 'Your session expired. Please sign in again.'
+      accessDirectoryRead ? (response.status === 401 ? 'Session checked. Use Refresh access to retry explicitly.'
         : response.status === 403 ? 'Staff Management access denied.'
         : 'Unable to load Staff Access because the service is unavailable. Use Refresh access to retry.')
         : code === 'staff_stale' ? 'This staff record changed. Your draft is still here. Review current details before retrying.'
@@ -764,7 +817,7 @@ export async function staffRequest(path = '', body, { signal } = {}) {
         : code === 'staff_duplicate' ? 'Email ID or Employee Code is already used or reserved. Check both fields.'
         : response.status === 422 ? 'Some staff fields are invalid. Check the details and try again.'
         : response.status === 403 ? 'Staff Management access denied.'
-        : response.status === 401 ? 'Your session expired. Please sign in again.'
+        : response.status === 401 ? 'Session checked. Your draft is preserved; retry explicitly.'
         : 'Staff service is unavailable. Your draft has not been discarded.', response.status);
     error.code = code;
     error.ambiguous = mutation && response.status >= 500 && code !== 'staff_unavailable';
@@ -836,12 +889,12 @@ export async function roleRequest(path = '', body, { signal } = {}) {
   };
   let response;
   try {
-    response = await fetch(`/api/v1/admin/roles${path}`, {
+    response = await sessionFetch(`/api/v1/admin/roles${path}`, {
       method: mutation ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(mutation ? { 'Content-Type': 'application/json' } : {}) },
       ...(mutation ? { body: JSON.stringify(body) } : {}),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
-    });
+    }, guardResponse, !mutation);
   } catch {
     if (pending) await pending;
     guardResponse();
@@ -856,7 +909,6 @@ export async function roleRequest(path = '', body, { signal } = {}) {
   guardResponse();
   if (!response.ok) {
     if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession(false, 'admin');
-    if (response.status === 401) { restorationAllowed = false; clear(); }
     const code = data?.error?.code;
     const error = new SessionError(
       code === 'role_stale' ? 'This role changed. Your draft is still here. Review current details before retrying.'
@@ -867,7 +919,7 @@ export async function roleRequest(path = '', body, { signal } = {}) {
         : response.status === 422 && path.endsWith('/permissions') ? 'The permission selection was rejected. Reload this role and try again.'
         : response.status === 422 ? 'Role fields are invalid. Use a name of 1–100 characters and a description of at most 1,000 characters.'
         : response.status === 403 ? 'Role Management access denied.'
-        : response.status === 401 ? 'Your session expired. Please sign in again.'
+        : response.status === 401 ? 'Session checked. Your draft is preserved; retry explicitly.'
         : response.status >= 500 && code !== 'roles_unavailable' && mutation ? uncertain().message
         : 'Role service is unavailable. Your draft has not been discarded.', response.status);
     error.code = code;
@@ -1217,25 +1269,18 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
   const downloadGuard = reportingIdentityGuard();
   const writing = body !== undefined || file !== undefined;
   const budget = resource === 'mrs' && path === '/import/commit' ? 150000 : 30000;
-  const load = () => fetch(`/api/v1/admin/${resource}${path}?${new URLSearchParams(params)}`, {
+  const load = () => sessionFetch(`/api/v1/admin/${resource}${path}?${new URLSearchParams(params)}`, {
     method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
     headers: { Authorization: `Bearer ${token}`, ...(download ? { 'X-Download-Initiation': initiation } : {}), ...(exportDisplay ? { 'X-Evexia-Export-Display': exportDisplay } : {}), ...(writing ? { 'Content-Type': file ? 'application/octet-stream' : 'application/json' } : {}) },
     ...(writing ? { body: file || JSON.stringify(body) } : {}),
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(budget)]) : AbortSignal.timeout(budget),
-  });
+  }, check, !writing && !download && !['/sample', '/export'].includes(path));
   let response;
   try {
     languageWriteDispatched = (['languages', 'hsn', 'doctors'].includes(resource) || salesTargetHistory) && writing && path !== '/import/review';
     response = await load();
     languageWriteRejected = response.status >= 400 && response.status < 500;
-    if (response.status === 401) {
-      // A rejected request cannot have mutated data. Renew, but ask the user
-      // to explicitly retry writes; reads can safely be repeated once.
-      await verifySession(true);
-      check();
-      if (writing) throw new SessionError('Session renewed. Your draft is preserved; retry explicitly.', 401);
-      response = await load();
-    }
+    if (response.status === 401 && writing) throw new SessionError('Session checked. Your draft is preserved; retry explicitly.', 401);
   } catch (error) {
     check();
     if (error instanceof SessionError) throw error;
@@ -2132,13 +2177,13 @@ export async function reportingRequest(resource, params = {}, { signal } = {}) {
   const load = async (bearer) => {
     let response;
     try {
-      response = await fetch(`/api/v1/admin/reporting/${resource}${query.size ? `?${query}` : ''}`, {
+      response = await sessionFetch(`/api/v1/admin/reporting/${resource}${query.size ? `?${query}` : ''}`, {
         method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
         ...(writing ? { keepalive: true } : {}),
         headers: { Authorization: `Bearer ${bearer}`, ...(writing ? { 'Content-Type': 'application/json' } : {}) },
         ...(writing ? { body: JSON.stringify(params) } : {}),
         signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
-      });
+      }, check, !writing && !resource.includes('export'));
     } catch {
       signal?.throwIfAborted();
       if (pending) await pending;
@@ -2149,26 +2194,18 @@ export async function reportingRequest(resource, params = {}, { signal } = {}) {
     check();
     return response;
   };
-  const original = token;
-  let response = await load(original);
-  if (response.status === 401) {
-    // Another simultaneous request may already have renewed this token.
-    if (pending) await pending;
-    else if (token === original) await verifySession(true);
-    check();
-    if (!invitation) response = await load(token); // never replay an invitation mutation
-  }
+  let response = await load(token);
   if (!response.ok) {
     if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession(false, 'admin');
     if (invitation && ![401, 403].includes(response.status)) {
       const data = await response.json().catch(() => null);
       throw new SessionError(data?.error?.message || data?.detail || 'Invitation could not complete. Check Email Logs before trying again.', response.status);
     }
-    if (response.status === 401 || (response.status === 403 && state.user?.identity_kind !== 'staff')) clear();
+    if (response.status === 403 && state.user?.identity_kind !== 'staff') clear();
     else if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession();
     throw new SessionError(
       response.status === 403 ? 'This account is not permitted to perform this reporting or download action.'
-        : response.status === 401 ? 'Your session expired. Please log in again.'
+        : response.status === 401 ? 'Session checked. Retry explicitly; nothing was repeated automatically beyond one safe read.'
         : response.status === 422 ? 'Invalid report filters. Check the date range.'
         : response.status === 409 && resource.endsWith('/export') ? 'More than 5,000 rows match. Narrow the user or UTC date filters and retry. No file was downloaded.'
         : 'Unable to load reports. Please retry.', response.status,
@@ -2228,12 +2265,12 @@ export async function orderNotificationRequest(path = '', body, { signal } = {})
   };
   let response, data;
   try {
-    response = await fetch(`/api/v1${path}`, {
+    response = await sessionFetch(`/api/v1${path}`, {
       method: mutation ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(mutation ? { 'Content-Type': 'application/json' } : {}) },
       ...(mutation ? { body: JSON.stringify(body) } : {}),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
-    });
+    }, check, !mutation);
     data = await response.json().catch(() => null);
   } catch (e) {
     if (signal?.aborted) throw e;
@@ -2242,7 +2279,6 @@ export async function orderNotificationRequest(path = '', body, { signal } = {})
   if (pending) await pending;
   try { check(); } catch (error) { error.ambiguous = mutation; throw error; }
   if (!response.ok) {
-    if (response.status === 401) { restorationAllowed = false; clear(); }
     const code = data?.error?.code;
     const error = new SessionError(response.status === 409
       ? 'Another template already uses this event for this channel, or the template changed. Your draft is kept. Load latest and review.'

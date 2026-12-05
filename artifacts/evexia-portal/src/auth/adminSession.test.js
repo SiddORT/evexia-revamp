@@ -799,7 +799,9 @@ test('report aborts and terminal permissions fail closed, no refresh loop or uns
   status = 401;
   await assert.rejects(api.reportingRequest('summary'), { status: 401 });
   assert.equal(refreshes, 1);
-  assert.equal(api.getSession().status, 'anonymous');
+  // A persistent report denial must not override a freshly verified /me.
+  assert.equal(api.getSession().status, 'authenticated');
+  await api.logoutAdmin();
 });
 
 test('a report for an earlier login cannot be returned to a different identity', async () => {

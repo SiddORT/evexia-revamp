@@ -39,11 +39,12 @@ def access_token(user_id: uuid.UUID, version: int, identity_version: int, settin
     return jwt.encode(claims, settings.signing_key, algorithm="HS256")
 
 
-def decode_access(token: str, settings: Settings) -> dict:
+def decode_access(token: str, settings: Settings, *, inspect_expired: bool = False) -> dict:
     return jwt.decode(
         token, settings.signing_key, algorithms=["HS256"],
         issuer=settings.jwt_issuer, audience=settings.jwt_audience,
-        options={"require": ["sub", "ver", "identity_version", "typ", "jti", "iat", "exp", "iss", "aud", "sid"]},
+        options={"require": ["sub", "ver", "identity_version", "typ", "jti", "iat", "exp", "iss", "aud", "sid"],
+                 "verify_exp": not inspect_expired},
         leeway=5,
     )
 
