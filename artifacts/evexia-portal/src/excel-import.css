@@ -17,6 +17,12 @@
 .excel-import__card p, .excel-import__report p { margin: 0; color: var(--admin-text-soft); font-size: 12px; line-height: 1.6; }
 .excel-import__columns { display: grid; gap: 5px; color: var(--admin-text-soft); font-size: 11px; line-height: 1.5; }
 .excel-import__columns strong { color: var(--admin-text); }
+.excel-import__help { min-width: 0; max-width: 100%; color: var(--admin-text-soft); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.excel-import__help > summary { color: var(--admin-text); cursor: pointer; font-weight: 600; }
+.excel-import__help > summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 3px; }
+.excel-import__help > :not(summary) { margin-top: 10px; }
+.excel-import__help ul { padding-left: 20px; }
+.excel-import__help li + li { margin-top: 6px; }
 .excel-import__card > .admin-button { margin-top: auto; }
 .excel-import__sample-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
 .excel-import__picker { display: flex; align-items: center; gap: 10px; box-sizing: border-box; max-width: 100%; width: 100%; border: 1px dashed var(--admin-border); border-radius: 8px; padding: 15px; color: var(--admin-text); font-size: 12px; cursor: pointer; }

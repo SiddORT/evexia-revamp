@@ -141,12 +141,22 @@ export default function AllergenImportPage() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample Excel</h2>
-          <p>Use the sample headers and exactly one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
-          <div className="excel-import__columns"><strong>Expected columns (exact order)</strong><span>{ALLERGEN_COLUMNS.map(([, label]) => label).join(' · ')}</span>
-            <strong>Current record export (CSV or Excel)</strong><span>The sample columns without Selling Price, followed by Created By · Created At · Updated By · Updated At (13 columns). Price-free files with or without these audit columns are accepted.</span>
-            <strong>Earlier files still recognized for review</strong><span>Prior 9-column samples and 13-column backups without HSN are recognized, but missing HSN or thresholds produce row errors. Add explicit values before importing new products.</span>
-          </div>
-          <p>GST must originally be 0 to 100. Selling Price remains an optional sample column: leave its cell blank or omit the entire column for no saved selling price. Earlier samples and exports with supplied prices are still accepted. Prices/GST accept up to six source decimals and round half-up to two places; review shows the values that will be saved. Rounded price maximum 999999999999.99. Keep long prices as Excel text. Low-stock thresholds in ml are required for every imported new product; zero is valid. HSN code is required, digits only (leading zeros kept), must be an Excel text cell, and must match an active HSN mapping for the row's GST. The obsolete legacy HSN column is accepted only after this same authoritative validation.</p>
+          <p>Fill the sample without changing its headers or column order. Use one worksheet for Excel files.</p>
+          <details className="excel-import__help">
+            <summary>Allergen fields, HSN &amp; backup formats</summary>
+            <div className="excel-import__columns"><strong>Sample columns (exact order)</strong><span>{ALLERGEN_COLUMNS.map(([, label]) => label).join(' · ')}</span>
+              <strong>Current exports</strong><span>Sample columns without Selling Price, followed by Created By · Created At · Updated By · Updated At. Price-free files with or without audit columns are accepted.</span>
+              <strong>Earlier files</strong><span>Prior 9-column samples and 13-column backups without HSN can be reviewed, but new products still need explicit HSN and threshold values.</span>
+            </div>
+            <ul>
+              <li>HSN is required and must match an active HSN mapping for the row’s GST. Use digits only and Excel text cells to preserve leading zeros.</li>
+              <li>Low-stock threshold in ml is required; zero is valid.</li>
+              <li>Selling Price is optional: leave cells blank or omit the column. Earlier files with supplied prices remain accepted.</li>
+              <li>GST must be 0–100. Prices and GST accept up to six source decimals and round half-up to two places. Maximum rounded price: 999999999999.99. Keep long prices as Excel text; review shows saved values.</li>
+              <li>Use unique product names and an active Category and Storage Location. Mix accepts Mix (true) or No Mix (false).</li>
+              <li>No ID, version or deletion columns, .xls, .xlsm, formulas, macros, external links or encrypted archives. Split files above 1,000 records.</li>
+            </ul>
+          </details>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
@@ -157,8 +167,7 @@ export default function AllergenImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records. At least one valid entry is required. Product names must be unique among non-deleted products. Category and Storage Location must match one active shared record. Mix imports as Mix (true) or No Mix (false); legacy HSN values require the same active mapping validation. Invalid entries are skipped, never upserted.</p>
-          <p>No ID, version or deletion columns, .xls, .xlsm, formulas, macros, external links or encrypted archives.</p>
+          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Allergen CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -167,7 +176,6 @@ export default function AllergenImportPage() {
           <button type="button" className="admin-button" disabled={Boolean(pending) || !file || uncertain} onClick={() => run(false)}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
         </section>
       </div>
-      <p className="admin-page-head__description">Local browser allergen data is never migrated or mirrored. Exports allow 5,000 matches; files above 1,000 rows must be split before import. A new login requires fresh review.</p>
       {error && <div className="admin-feedback admin-feedback--error" role="alert">{error}</div>}
       {uncertain && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run(false, true)}>Check current server conflicts (no writes)</button>}
       {message && <div className="admin-feedback" role="status">{message}</div>}

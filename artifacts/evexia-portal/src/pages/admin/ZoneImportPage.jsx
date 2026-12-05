@@ -95,9 +95,12 @@ export default function ZoneImportPage() {
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample Excel</h2>
           <p>Use the sample headers and first worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
+          <details className="excel-import__help"><summary>Zone fields &amp; backup format</summary>
           <div className="excel-import__columns"><strong>Expected columns</strong><span>Zone Name · Status</span>
             <strong>Compatible backup schema (CSV or Excel)</strong><span>Zone Name · Status · Created By · Created At · Updated By · Updated At</span>
           </div>
+          <p>Names must be unique among non-deleted zones, including inactive records.</p>
+          </details>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" onClick={() => sample('csv')}>Download CSV sample</button>
             <button type="button" className="admin-button admin-button--secondary" onClick={() => sample('xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
@@ -107,7 +110,7 @@ export default function ZoneImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records. At least one valid new zone is required. Non-deleted names, including inactive zones, must be unique. Invalid rows are skipped; existing zones are never overwritten.</p>
+          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Zone CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -116,7 +119,6 @@ export default function ZoneImportPage() {
           <button type="button" className="admin-button" disabled={Boolean(pending) || !file} onClick={() => run(false)}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
         </section>
       </div>
-      <p className="admin-page-head__description">Browser data clearing does not remove shared zones. No local records are migrated or mirrored. MR, Doctor, Patient and Sales Target demo assignments retain their separate browser-local zones.</p>
       {error && <div className="admin-feedback admin-feedback--error" role="alert">{error}</div>}
       {message && <div className="admin-feedback" role="status">{message}</div>}
       {review && <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="zone-excel-report">

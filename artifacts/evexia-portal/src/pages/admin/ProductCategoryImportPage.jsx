@@ -106,9 +106,12 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
       <section className="excel-import__card" aria-labelledby="excel-sample-title">
         <span className="excel-import__number">01</span>
         <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-        <h2 id="excel-sample-title">Download sample Excel</h2><p>{openingBalance ? 'Keep the headers and column order unchanged.' : 'Unit Price is optional in both samples: leave its cell blank or omit the entire column. Keep the remaining headers and order unchanged.'} UTF-8 CSV and genuine single-sheet .xlsx workbooks are supported.</p>
+        <h2 id="excel-sample-title">Download sample Excel</h2><p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
+        <details className="excel-import__help"><summary>{title} fields &amp; backup formats</summary>
         <div className="excel-import__columns"><strong>Sample columns</strong><span>{openingBalance ? 'Financial Start Year · Financial End Year · Doctor Registration Number · Opening Balance · Status' : 'Product Category Name · Description · Unit Price (optional) · Status'}</span><strong>Current record export (CSV or Excel)</strong><span>{openingBalance ? 'The five columns above' : 'Product Category Name · Description · Status'} · Created By · Created At · Updated By · Updated At</span>{!openingBalance && <span>Earlier four-column samples and eight-column exports with Unit Price are still accepted. Current price-free exports are also importable.</span>}</div>
-        <p>Imported audit values are ignored; new rows belong to the authenticated importer and current server time. Existing records cannot be overwritten.</p>
+        <p>{openingBalance ? 'Start year 1900–9998; end year exactly the following year. Doctor Registration Number must identify one active shared Doctor. Signed amounts within ±9999999999999.99 accept up to two decimals, including zero, and are never rounded.' : 'Name is required (up to 200 characters); Description is optional (up to 2,000). Unit Price is optional: blank cells or an omitted column use zero. Supplied non-negative prices accept 12 integer and 6 source fractional digits, rounding half-up to two places; maximum rounded value 999999999999.99.'} Keep long monetary values as Excel text. Audit columns are ignored.</p>
+        <p>Use unique non-deleted {openingBalance ? 'Doctor/year pairs' : 'names'}, including inactive records. No .xls, formulas, macros, external links or ID/version/deletion columns. Split files above 1,000 rows.</p>
+        </details>
         <div className="excel-import__sample-actions">
           <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'csv')}>Download CSV sample</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
@@ -117,8 +120,8 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
       <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span>
         <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
-        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Up to 2 MiB and 1,000 rows. At least one valid entry is required, with unique non-deleted {openingBalance ? 'Doctor/year pairs' : 'names'}, including inactive records. Invalid entries are skipped, never upserted.</p>
-        <p>{openingBalance ? 'Start year 1900–9998; end year exactly the following year. Registration must resolve unambiguously to an active shared Doctor. Signed amount within ±9999999999999.99; up to two decimal places, zero accepted, never rounded. Keep long monetary values as text in Excel.' : 'Name is required (200 characters); description optional (2,000). Unit Price is optional: blank or omitted creates use zero. Supplied prices must be non-negative, with up to 12 integer and 6 source fractional digits. Review shows the two-place half-up value that will be saved (1.005 → 1.01); rounded maximum 999999999999.99. Keep long prices as text in Excel.'} No .xls, formulas, macros, external links or ID/version/deletion columns.</p>
+        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 rows.</p>
+        {openingBalance && <p>This register does not post ledger entries or change legacy browser-local balances.</p>}
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span><input ref={picker} aria-label={`${title} CSV or Excel file`} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit'} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid={openingBalance ? 'input-opening-balance-import' : 'input-category-import'} /></label>
         <button type="button" className="admin-button" disabled={!file || Boolean(pending) || uncertain} onClick={() => run('review')}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
       </section>
@@ -138,7 +141,6 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
       </div>
       <button type="button" className="admin-button" disabled={!review.valid || Boolean(pending)} onClick={() => run('commit')}><ImportConfirmation valid={valid.length} invalid={invalid.length} label={plural} /></button>
     </section>}
-    <p className="admin-page-head__description">{openingBalance ? 'Legacy browser-local balances, Doctors and demo payments remain untouched and unused. This register does not post ledger entries.' : 'Allergen/procurement category data and IDs remain browser-local, untouched and separate from this live directory.'} This is an explicit create-only import, never automatic migration or historical audit restoration.</p>
     </div>
   </AdminLayout>;
 }

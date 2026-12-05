@@ -141,9 +141,12 @@ export default function SalesTargetImportPage() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample Excel</h2>
-          <p>Use the sample headers and exactly one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
+          <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
+          <details className="excel-import__help"><summary>Sales Target fields &amp; backup formats</summary>
           <div className="excel-import__columns"><strong>Expected columns (exact order)</strong><span>{SALES_TARGET_HEADERS.join(' · ')}</span><strong>Legacy and backup schemas</strong><span>The first seven headers (without Status) default to Active. Current exports add Created By · Created At · Updated By · Updated At, which are ignored on import.</span></div>
           <p>Employee Code must match a saved server MR. End Year must equal Start Year + 1 (years 1 to 9998). Each quarter is a non-negative amount up to 999,999,999,999.99 with at most two decimals. Status: Active or Inactive. Duplicate MR and financial-year targets, including inactive ones, are rejected.</p>
+          <p>No .xls, .xlsm, formulas, macros, external links or encrypted archives. Split files above 1,000 rows.</p>
+          </details>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
@@ -154,8 +157,7 @@ export default function SalesTargetImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records. At least one valid entry is required. Invalid entries are skipped; existing targets are never overwritten.</p>
-          <p>No .xls, .xlsm, formulas, macros, external links or encrypted archives.</p>
+          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Sales Target CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -164,7 +166,6 @@ export default function SalesTargetImportPage() {
           <button type="button" className="admin-button" disabled={Boolean(pending) || !file || uncertain} onClick={() => run(false)}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
         </section>
       </div>
-      <p className="admin-page-head__description">Browser-local sales targets are not migrated or mirrored. Exports include up to 5,000 matches; split files above 1,000 rows before importing. A new login requires fresh review.</p>
       {error && <div className="admin-feedback admin-feedback--error" role="alert">{error}</div>}
       {uncertain && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run(false, true)}>Check current server conflicts (no writes)</button>}
       {message && <div className="admin-feedback" role="status">{message}</div>}

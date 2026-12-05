@@ -100,11 +100,14 @@ export default function HeadquarterImportPage() {
       <section className="excel-import__card" aria-labelledby="excel-sample-title">
         <span className="excel-import__number">01</span>
         <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-        <h2 id="excel-sample-title">Download sample Excel</h2><p>Keep the headers and column order unchanged. UTF-8 CSV and genuine single-sheet .xlsx workbooks are supported.</p>
+        <h2 id="excel-sample-title">Download sample Excel</h2><p>Keep the sample headers and use one worksheet. Replace the sample Zone ID with a saved active Zone below.</p>
+        <details className="excel-import__help"><summary>Headquarter fields, areas &amp; backup formats</summary>
         <div className="excel-import__columns"><strong>Current sample columns</strong><span>HQ Name · State Code · Status · Zone ID · Zone Name · Area Name · Area Code</span><strong>Current exports</strong><span>Current sample columns followed by Created By · Created At · Updated By · Updated At</span><strong>Legacy files still accepted</strong><span>HQ Name · State Code · Status, optionally followed by the four audit columns. Legacy files create no zone and no areas.</span></div>
         <p>One row per area; repeat exactly the same HQ and Zone fields on every row for that HQ. For no areas, use exactly one row with both Area Name and Area Code blank. Keep file order. Replace the sample Zone ID placeholder with a saved active Zone ID below; Zone Name is a readable label, and the saved ID determines the assignment.</p>
+        <p>At most 200 areas per HQ. Blank State Code generates an HQ-name abbreviation, not a geographic state identifier. A named area with blank Area Code requests automatic numbering; supplied codes are preserved and uppercased. Area names and codes must be unique within their HQ.</p>
+        <p>Current files require an active Zone; replace missing or inactive exported links. Existing HQ names, including inactive ones, cannot add areas or change a zone through import. Audit values are ignored. No .xls, formulas, macros, external links or record ID/version/deletion columns; Zone ID is the supported reference.</p>
+        </details>
         <HeadquarterImportZones disabled={Boolean(pending)} />
-        <p>Imported audit values are ignored; new rows belong to the authenticated importer and current server time. Existing names cannot be overwritten.</p>
         <div className="excel-import__sample-actions">
           <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'csv')}>Download CSV sample</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
@@ -113,8 +116,7 @@ export default function HeadquarterImportPage() {
       <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span>
         <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
-        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Up to 2 MiB and 1,000 data rows total, including repeated HQ rows; at most 200 areas per HQ. At least one complete valid new headquarter is required. Invalid groups are skipped whole. Existing HQ names (including inactive records) are conflicts, never permission to add areas, change a zone or overwrite a record.</p>
-        <p>Blank State Code generates an HQ-name abbreviation. A named area with blank Area Code explicitly requests the live server numbering rule; supplied codes are preserved and uppercased, never regenerated from State Code. Area names and codes must be unique within their HQ. State Code is not a geographic state identifier. Current files require a saved active Zone; missing/inactive/deleted exported links must be replaced before creation. No .xls, formulas, macros, external links or record ID/version/deletion columns (Zone ID is the only supported reference).</p>
+        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 data rows, including repeated HQ rows.</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span><input ref={picker} aria-label="Headquarter CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit'} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid="input-headquarter-import" /></label>
         <button type="button" className="admin-button" disabled={!file || Boolean(pending) || uncertain} onClick={() => run('review')}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
       </section>
@@ -134,7 +136,6 @@ export default function HeadquarterImportPage() {
       </div>
       <button type="button" className="admin-button" disabled={!review.valid || Boolean(pending)} onClick={() => run('commit')}><ImportConfirmation valid={valid.length} invalid={invalid.length} label="headquarters" invalidLabel={invalid.length === 1 ? 'group' : 'groups'} /> ({valid.reduce((sum, row) => sum + row.areas.length, 0)} areas included)</button>
     </section>}
-    <p className="admin-page-head__description">Existing local headquarters and drafts remain untouched. This is an explicit create-only import, never automatic migration or historical audit restoration.</p>
     </div>
   </AdminLayout>;
 }

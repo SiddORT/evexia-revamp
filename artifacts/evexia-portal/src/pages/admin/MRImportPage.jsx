@@ -105,7 +105,7 @@ export default function MRImportPage() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/mrs')}><ArrowLeft size={16} aria-hidden="true" /> Back to MR Master</button>
       <div className="admin-page-head">
         <div><h1>Import MR data</h1>
-          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid MRs with their login accounts and skips invalid entries. MRs depending on an invalid same-file manager are also skipped.</p></div>
+          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation creates eligible new MRs and their login accounts, skips invalid entries and never overwrites existing records.</p></div>
       </div>
       <MasterImportTabs kind="mr" />
       <div className="excel-import__steps">
@@ -113,10 +113,13 @@ export default function MRImportPage() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample</h2>
-          <p>Use the sample headers and exactly one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
+          <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
+          <details className="excel-import__help"><summary>MR fields, manager references &amp; backup formats</summary>
           <div className="excel-import__columns"><strong>Columns</strong><span>{COLUMNS}</span>
             <strong>Backup schema</strong><span>Previously exported headers remain supported. Saved manager-name and audit columns are informational. Contact Requirement is legacy metadata only: phone, email, or both must be supplied regardless of its value.</span></div>
           <p>Passwords, hashes, identity links, versions and deletion columns are rejected. HQ and zone labels must resolve uniquely. Use Reporting Staff ID for an active Staff manager UUID; leave Reporting Manager blank for new Staff assignments. Historical Reporting Manager references still resolve to MRs, including same-file MRs, and are never converted to Staff. Designation must be one active catalogue name or UUID. Imports retain their supplied User IDs.</p>
+          <p>MRs depending on an invalid same-file manager are also skipped.</p>
+          </details>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')} data-testid="button-sample-mr-csv">Download CSV sample</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')} data-testid="button-sample-mr-xlsx"><Download size={16} aria-hidden="true" /> Download Excel sample</button>
@@ -127,7 +130,7 @@ export default function MRImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records. At least one valid MR is required. Create-only: invalid entries are skipped and existing records are never overwritten. Creating accounts can take up to two minutes.</p>
+          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records. Creating accounts can take up to two minutes.</p>
           <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="MR CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               disabled={pending === 'commit' || uncertain} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid="input-mr-import" /></label>

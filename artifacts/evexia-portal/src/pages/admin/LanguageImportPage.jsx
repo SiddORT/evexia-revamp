@@ -171,7 +171,11 @@ function LanguageImportWorkspace() {
           <h2 id="language-sample-title">Download sample</h2>
           <p>UTF-8 CSV and genuine .xlsx workbooks with exactly one worksheet are supported.</p>
           <div className="excel-import__columns"><strong>Only column (exact header)</strong><span>Language name</span></div>
-          <p>No status, code, locale, ID, version or attribution columns. Unknown or extra columns are rejected.</p>
+          <details className="excel-import__help"><summary>Language names &amp; file rules</summary>
+            <ul><li>Names must contain 1–200 Unicode characters. Names are trimmed; duplicates in the file or saved non-deleted catalogue use the database’s Unicode lowercase comparison.</li>
+              <li>No status, code, locale, ID, version, attribution or other extra columns. No formulas, macros, external links, embedded objects or encrypted archives.</li>
+              <li>For portable CSV and Excel, prefix names starting with =, +, - or @ with one apostrophe; double a literal leading apostrophe. Import removes exactly that escape. Keep exported cell text unchanged.</li></ul>
+          </details>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
@@ -182,8 +186,7 @@ function LanguageImportWorkspace() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="language-upload-title">Upload &amp; review</h2>
-          <p>Up to 2 MiB and 1,000 records. Names must contain 1–200 Unicode characters. Duplicate names within the file or current non-deleted catalogue are rejected using the database’s Unicode lowercase comparison.</p>
-          <p>Create-only: valid entries import and invalid entries are skipped. No overwrites or browser-local data. Formulas, macros, external links, embedded objects and encrypted archives are rejected.</p>
+          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Language CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -192,7 +195,6 @@ function LanguageImportWorkspace() {
           <button type="button" className="admin-button" disabled={Boolean(pending) || !file || uncertain} onClick={() => run(false)}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
         </section>
       </div>
-      <p className="admin-page-head__description">Portable CSV and Excel files use the same escaping: prefix names starting with =, +, - or @ with one apostrophe; double a literal leading apostrophe. Import removes exactly that escape. Keep exported cell text unchanged, including its apostrophes. Names are trimmed on review. Exports include every name-search match across all pages, up to 1,000 records; larger selections are rejected, never truncated. A new login requires a fresh review.</p>
       <div ref={notice} tabIndex={-1}>
         {error && <div className="admin-feedback admin-feedback--error" role="alert">{error}</div>}
         {uncertain && <div className="admin-feedback admin-feedback--error" role="alert">

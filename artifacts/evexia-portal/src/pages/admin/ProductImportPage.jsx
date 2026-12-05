@@ -101,9 +101,15 @@ export default function ProductImportPage() {
       <section className="excel-import__card" aria-labelledby="product-sample-title">
         <span className="excel-import__number">01</span><FileSpreadsheet size={23} aria-hidden="true" />
         <h2 id="product-sample-title">Download a recipe sample</h2>
-        <p>UTF-8 CSV or genuine single-sheet Excel (.xlsx). One row per member; repeat Product Name, MRP, Selling Price and Status for each member of the same recipe.</p>
+        <p>Fill one row per recipe member using the sample headers. Use one worksheet for Excel files. No stock is created.</p>
+        <details className="excel-import__help"><summary>Recipe fields, quantities &amp; export compatibility</summary>
         <div className="excel-import__columns"><strong>Sample columns</strong><span>Product Name · MRP · Selling Price · Status · Allergen ID · Allergen Name · Quantity</span><strong>Compatible export</strong><span>The same seven columns plus Recipe Format = EVEXIA recipe v1. Keep that marker to decode portable text escaping.</span></div>
-        <p>Replace sample UUIDs with saved active Allergen IDs. Allergen Name is informational, never matched by name. Files transfer only to databases with the same allergen identities; existing product names cause create-only conflicts.</p>
+        <ul><li>Repeat Product Name, MRP, Selling Price and Status for every member. Names group regardless of case or normalized whitespace; do not combine separate recipes under one name.</li>
+          <li>Use 2–100 distinct active Allergen IDs per product. Replace sample UUIDs; Allergen Name is informational, not matched by name. Transfers require the same saved allergen identities.</li>
+          <li>MRP and Selling Price are independent combo-level prices, not component totals. Prices are non-negative, accept 12 integer and 6 source fractional digits and round half-up to two places. Selling Price cannot exceed MRP. Use Excel text cells for exact decimals.</li>
+          <li>Quantities are per whole combo in procurement units, not packs. Positive quantities up to 1,000,000 accept six source decimals and round half-up to two places, at least 0.01.</li>
+          <li>Duplicate members and inconsistent repeated fields are rejected. No .xls, formulas, macros, external links, stock, assemblies, lots or historical activity.</li></ul>
+        </details>
         <div className="excel-import__sample-actions">
           <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'csv')}>Download CSV sample</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
@@ -112,9 +118,7 @@ export default function ProductImportPage() {
       <section className="excel-import__card" aria-labelledby="product-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span><Upload size={23} aria-hidden="true" />
         <h2 id="product-upload-title">Upload &amp; review</h2>
-        <p>Up to 2 MiB, 500 products and 1,000 total member rows; 2–100 distinct active allergens per product. Grouping uses whitespace-normalized, case-insensitive product names. Do not combine separate recipes under the same name. Duplicate members and inconsistent repeated fields are rejected.</p>
-        <p>MRP and selling price are independent combo-level prices, never component totals. Non-negative prices accept up to 12 integer and 6 fractional digits and save half-up to two places; selling price cannot exceed MRP. Keep exact decimals as text in Excel. Positive quantities up to 1,000,000 accept six source fractional digits and save half-up to two places, at least 0.01, in procurement quantity units per whole combo, not packs.</p>
-        <p>No .xls, formulas, macros, external links, stock, assemblies, lots or uploaded historical activity. Export includes all search/status matches, not just the page, or rejects above 500 products / 1,000 member rows. Shared catalogue scans are bounded to 2,000 products.</p>
+        <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB, 500 products and 1,000 total member rows.</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span><input ref={picker} aria-label="Product recipe CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit' || blocked} onChange={(e) => replaceFile(e.target.files?.[0] || null)} /></label>
         <button type="button" className="admin-button" disabled={!file || Boolean(pending) || blocked} onClick={() => run('review')}>{pending === 'review' ? 'Reviewing…' : 'Upload & review'}</button>
       </section>

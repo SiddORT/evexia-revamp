@@ -136,11 +136,14 @@ export default function StorageLocationImportPage() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample Excel</h2>
-          <p>Use the sample headers and exactly one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
+          <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
+          <details className="excel-import__help"><summary>Storage Location fields &amp; backup formats</summary>
           <div className="excel-import__columns"><strong>Expected columns</strong><span>Storage Location · Address · Status · PIN Code · Country Code · State/UT · City</span>
             <strong>Current export schema</strong><span>The structured columns followed by Created By · Created At · Updated By · Updated At. Country Code uses ISO identifiers such as IN. Geography is optional; legacy files get empty geography, never guessed addresses.</span>
             <strong>Compatible backup schema (CSV or Excel)</strong><span>Storage Location · Address · Status · Created By · Created At · Updated By · Updated At</span>
           </div>
+          <p>Names must be unique among non-deleted locations, including inactive records, regardless of case or normalized whitespace. No ID/version/deletion columns, .xls, .xlsm, formulas, macros, external links or encrypted archives. Split files above 1,000 records.</p>
+          </details>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
@@ -151,8 +154,7 @@ export default function StorageLocationImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records. At least one valid entry is required. Non-deleted names, including active and inactive locations, must be unique regardless of case or normalized whitespace. Invalid entries are skipped, never upserted.</p>
-          <p>No ID, version or deletion columns, .xls, .xlsm, formulas, macros, external links or encrypted archives.</p>
+          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Storage Location CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -161,7 +163,6 @@ export default function StorageLocationImportPage() {
           <button type="button" className="admin-button" disabled={Boolean(pending) || !file} onClick={() => run(false)}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
         </section>
       </div>
-      <p className="admin-page-head__description">Old browser backups remain compatible; no browser records are automatically migrated or mirrored. Allergen, Purchase Order and Purchase Received retain separate browser-local locations and IDs. Exports allow 5,000 name/address/status matches; files above 1,000 rows must be split before import. A new login requires fresh review.</p>
       {error && <div className="admin-feedback admin-feedback--error" role="alert">{error}</div>}
       {message && <div className="admin-feedback" role="status">{message}</div>}
       {review && <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="storage-location-excel-report">

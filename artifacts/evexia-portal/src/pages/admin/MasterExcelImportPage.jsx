@@ -96,14 +96,14 @@ function PreviewExcelImportPage({ kind }) {
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample Excel</h2>
           <p>Start with the column names and an example row. Keep the first worksheet and column order unchanged.</p>
-          <div className="excel-import__columns"><strong>Expected columns</strong><span>{template.columns.join(' · ')}</span></div>
+          <details className="excel-import__help"><summary>Sample column reference</summary><div className="excel-import__columns"><span>{template.columns.join(' · ')}</span></div></details>
           <button type="button" className="admin-button admin-button--secondary" onClick={downloadSample} data-testid={`button-download-${kind}-sample`}><Download size={16} aria-hidden="true" /> Download sample .xlsx</button>
         </section>
         <section className="excel-import__card" aria-labelledby="excel-upload-title">
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose an .xlsx file (up to 2 MB). Uploading checks its rows for this mock preview; it does not add records.</p>
+          <p>Choose an .xlsx file, up to 2 MB and 1,000 rows. Preview only; no records are saved.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" />
             <span>{file ? file.name : 'Choose Excel file'}</span>

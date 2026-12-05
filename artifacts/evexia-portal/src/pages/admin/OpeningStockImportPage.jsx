@@ -14,6 +14,7 @@ import '../../mr.css';
 import '../../moveStocks.css';
 import '../../inventoryServer.css';
 import '../../openingStock.css';
+import '../../excel-import.css';
 
 const BASE = '/admin/masters/opening-stock';
 async function loadAll(fetchPage, kind) {
@@ -131,8 +132,12 @@ export default function OpeningStockImportPage() {
         <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy)} onClick={() => sample('csv')} data-testid="button-sample-csv"><Download size={16} /> Sample CSV</button>
         <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy)} onClick={() => sample('xlsx')} data-testid="button-sample-xlsx"><Download size={16} /> Sample XLSX</button>
       </div>
-      <p className="mr-form__hint">Untouched catalogue rows are skipped. Partially filled rows show errors. A quantity of zero creates no posting. Rows already imported, including rows from an export, are not posted again.</p>
-      <p className="mr-form__hint">Expiry date uses YYYY-MM-DD in samples; blank means unknown. Exact previous 12-column backups remain supported with unknown expiry. A saved source/row identity cannot be reused with a changed expiry. Unknown, expiry-today and expired allergens remain unusable under the Asia/Kolkata boundary.</p>
+      <p className="mr-form__hint">UTF-8 CSV or XLSX, up to 2 MiB and 1,000 catalogue rows. Review saves nothing; confirmation posts eligible new entries without overwriting saved openings. Untouched, zero-quantity and already-imported rows are not posted.</p>
+      <details className="excel-import__help"><summary>Opening Stock fields, expiry &amp; older backups</summary>
+        <ul><li>Fill quantity and unit rate only for rows you need. Partially filled rows show errors. Use a saved active location ID or unique name, or leave location blank for Unallocated.</li>
+          <li>Expiry uses YYYY-MM-DD; blank means unknown. Unknown, expiry-today and expired allergens remain unusable under the Asia/Kolkata boundary.</li>
+          <li>Keep the sample headers and source/row identities unchanged. Exact previous 12-column backups remain supported with unknown expiry. A saved source/row identity cannot be reused with a changed expiry.</li></ul>
+      </details>
       <div className="ms-field"><label htmlFor="os-file">Filled file (CSV or XLSX)</label>
         <input id="os-file" ref={input} type="file" className="mr-form__control" accept=".csv,.xlsx" disabled={Boolean(busy)} onChange={(e) => { setFile(e.target.files?.[0] || null); setReview(null); keyRef.current = null; }} data-testid="input-opening-file" /></div>
       <div><button type="button" className="admin-button" disabled={!file || Boolean(busy) || blocked} onClick={doReview} data-testid="button-review-import">{busy === 'review' ? 'Reviewing…' : 'Review file'}</button></div>

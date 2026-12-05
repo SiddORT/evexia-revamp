@@ -131,9 +131,16 @@ function PricingImport() {
       <section className="excel-import__card" aria-labelledby="pricing-sample-title">
         <span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
         <h2 id="pricing-sample-title">Download samples</h2>
-        <p>Keep exact headers and column order. Replace placeholder names with saved catalogue names, or supply canonical saved UUIDs. IDs are authoritative; supplied names must match. Blank IDs require an unambiguous current catalogue name. Samples do not edit the catalogue.</p>
+        <p>Keep the sample headers and column order. Replace placeholders with saved catalogue references. Use one worksheet for Excel files.</p>
+        <details className="excel-import__help"><summary>Pricing Rule fields, amounts &amp; file rules</summary>
         <div className="excel-import__columns"><strong>Sample columns</strong><span>{columns.join(' · ')}</span>
           <strong>Additional CSV export columns</strong><span>Latest Recorded Revision · Recorded At (informational; never restored)</span></div>
+        <ul><li>Saved IDs are authoritative and supplied names must match. Blank IDs require an unambiguous current catalogue name.</li>
+          <li>Dosage: PD, DD, B1–B8. Supply one to three distinct eligible allergens in the exact active category; pairs/triples must all be Mix. Dilution categories and the bound Dilution material are excluded. No automatic expansion.</li>
+          <li>Total MRP is required, nonnegative, up to 999999999999.99 and two decimals, never rounded; blank is not zero. This is total combination MRP, not a per-allergen rate. Keep long amounts as Excel text.</li>
+          <li>Effective From requires ISO YYYY-MM-DD; Status requires active or inactive.</li>
+          <li>Names: up to 200 characters; cells: 10,000. Workbooks: up to 100 archive entries, 8 MiB expanded and 4 MiB per entry. No .xls, formulas, macros, links, embedded objects or extra columns.</li></ul>
+        </details>
         <div className="excel-import__sample-actions">
           <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => run('sample', 'csv')}>Download CSV sample</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
@@ -142,9 +149,7 @@ function PricingImport() {
       <section className="excel-import__card" aria-labelledby="pricing-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span><div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
         <h2 id="pricing-upload-title">Upload &amp; review</h2>
-        <p>UTF-8/BOM CSV or genuine single-sheet .xlsx only; up to 2 MiB, 1,000 rows and 500 distinct allergens. Names: 200 characters; cells: 10,000 characters. Workbooks: up to 100 archive entries and 8 MiB expanded, 4 MiB per entry. No .xls, formulas, macros, links, embedded objects or extra columns.</p>
-        <p>Dosage: PD, DD, B1–B8. Supply one to three distinct eligible allergens in the exact active category; pairs/triples must all be Mix. Dilution categories and the bound Dilution material are excluded. No automatic expansion.</p>
-        <p>Total MRP is required, nonnegative, up to 999999999999.99 and two decimals, never rounded; blank is not zero. Keep long amounts as text in Excel. Effective From: explicit ISO YYYY-MM-DD. Status: explicit active or inactive. This is total combination MRP, not a per-allergen rate.</p>
+        <p>Choose UTF-8 CSV (with or without BOM) or .xlsx, up to 2 MiB, 1,000 rows and 500 distinct allergens.</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span>
           <input ref={picker} type="file" aria-label="Pricing Rules CSV or Excel file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             disabled={locked} onChange={(event) => replaceFile(event.target.files?.[0] || null)} /></label>
