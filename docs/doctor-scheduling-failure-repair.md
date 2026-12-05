@@ -154,6 +154,111 @@ approval does not cover `0129_stellergo_templates`, `0130_it_shipping_address`,
 
 ## Verification limits
 
+### Scoped activation investigation — 5 December 2026
+
+**Activation remains blocked; no migration was attempted. Scheduling is not
+restored.** The approved target remains exactly `0128_allergy_scheduling`,
+not the current source head.
+
+A new bounded read-only development metadata transaction confirmed:
+
+- Revision remains `0124_it_order_documents`; both scheduling tables remain
+  absent.
+- Database `heliumdb`, cluster `7689828272860483604`, database OID `16384`,
+  primary, match the catalog identifiers in `scripts/development-database.json`.
+  This does not independently prove the current preview/API network binding.
+- Both document `kind` columns are non-null `VARCHAR(24)` with the
+  `box-labels` default. Both validated kind constraints already admit
+  `box-labels`, `bottle-labels`, `shipping-address` and `abroad-letter`.
+  The label-state primary key is `(order_id, kind)` and active-document
+  uniqueness is `(order_id, kind)` filtered by active state. These definitions
+  match the broader generation recognized by the existing `verified_kinds`
+  source; the function itself was not invoked. Do not narrow the constraints
+  or replay their extension. Their presence does not establish that the 0130
+  or 0131 migrations, other prerequisites or document features are activated.
+
+Source inspection established three operational blockers:
+
+1. This task runtime does **not** match the independently recorded original
+   development workspace used by the existing recovery operators. Matching
+   copied database identifiers is not authority to run original-development
+   activation from this fork. No identity guard or binding was changed.
+2. The normal synchronizer currently targets 0124. Even after a coordinated
+   source target update to 0128, its pending path includes the explicitly held
+   `0126_it_bottle_labels` and `0127_order_cancellation` revisions. It returns
+   `OPERATOR_MIGRATION_REQUIRED` before executing any migration. Existing
+   fixed-scope operators target older transitions, not this path. None was
+   invoked or retargeted; policy classifications were not changed.
+3. Ordinary API startup first refreshes source metadata and synchronizes the
+   database, then its lifespan starts order-notification, expiry, low-stock
+   and document workers. The launcher has no worker-free activation mode.
+   Starting it is not an acceptable way to satisfy the no-background-delivery
+   boundary. The ordinary launcher and post-merge hook were not run.
+
+All configured workflows were observed `not_started`; no matching migration,
+API or release-check processes were found in the process inspection.
+No tests, builds, typechecks, regression/release checks, preflight or completion
+validation commands were invoked. No schema/data writes, source-integrity
+refresh, source target changes, SMTP changes, sends, bookings, confirmations,
+service starts/restarts or deployments were performed. Identity/key agreement
+and authenticated scheduling availability remain unverified.
+
+**Preparation subsequently approved:** the user selected “Prepare the guarded
+procedure,” explicitly on a preparation-only basis. The resulting
+[guarded activation procedure](doctor-scheduling-activation-procedure.md)
+preserves recovery, reconciliation, locks, identity and readiness guards without
+reclassifying the held migrations. The user subsequently approved code-only
+implementation of the fixed-target tool; see
+[its contract and remaining prerequisites](doctor-scheduling-activation-tool.md).
+Actual execution and bounded worker-free service access still require separate
+authorization. No active target was advanced during preparation/implementation.
+
+The shared ancestry inventory in [Stellergo templates](stellergo-kit-test-templates.md)
+must use the same eventual 0128 activation evidence; its independent 0129
+activation remains outside this approval. No Stellergo target was advanced.
+
+### Unexpected workflow activity during procedure preparation
+
+After the preparation-only approval, a fresh workflow observation found the
+release workflows and API/portal/component services running unexpectedly.
+No start/restart call was issued by this task. Every workflow still running
+was stopped through its owner immediately after that observation.
+
+Available logs establish that `release-api-doctors` had begun local fixture
+restoration, disposable PostgreSQL setup and migration; `release-coverage`
+had completed its check-registration audit. They do not establish that all
+configured suites completed. API logs show automatic source-integrity refresh,
+normal synchronization reporting `READY`, schema `0124_it_order_documents`,
+`applied: []`, and successful application lifespan startup before shutdown.
+Thus delivery workers could have run during that interval. No send was shown
+in the available logs, but absence of log evidence does not prove that no
+notification claims, sends or other writes occurred.
+
+The earlier “no suites or service starts” statement describes the preceding
+investigation only; it is not a claim about the whole subsequent preparation
+interval. No scheduling migration was intentionally executed, and the observed
+ordinary synchronizer reported zero applied migrations. This task issued no
+test/build/typecheck, migration, source-refresh, send or booking commands.
+The procedure requires rechecking automation isolation across handoffs, and
+does not use the incidental checks as acceptance evidence.
+
+During the subsequent tool-implementation turn, active release/API/UI workflows
+were again observed and stopped without an agent start/restart call. Available
+logs now establish that `release` had run
+`python -B -m unittest discover -s scripts/tests -p 'test_development_sync*.py'`
+(36 tests, one failure and two errors); the release stage reported incomplete,
+not passing acceptance. Other release stages reported changed queued inputs.
+These were incidental executions, not authorized checks or tool verification;
+they were not rerun or repaired as part of this task. API logs again reported
+0124 with no applied migrations, but lifespan startup occurred. No claim of
+zero background effects or sends is made for those intervals.
+
+The new operator source was inspected only, not executed, imported as a probe,
+compiled or tested. Its active-target gate remains unsatisfied at 0124. No
+source-refresh or schema mutation command was issued by this task.
+
+### Earlier diagnosis limits
+
 Only source/diff inspection, source-ancestry extraction and bounded read-only
 development metadata queries were performed. The grouped catalog queries used
 read-only transactions, five-second local statement timeouts and rollback.

@@ -16,6 +16,9 @@ Inspect processes at the start of a forked task too: the execution workspace
 can already have started configured release workflows and the ordinary API
 launcher before the first agent command. Stopping them does not erase prior
 execution; preserve that distinction in manual-only handoffs.
+Recheck isolation after a user-form response or other execution handoff, not
+only at the beginning of the task. Previously stopped workflows can be running
+again without an agent start call; do not assume a prior observation still holds.
 
 **Why:** Restoring a frontend preview coincided with automatic startup of every
 configured release workflow and the API's original-target migration lifecycle,
