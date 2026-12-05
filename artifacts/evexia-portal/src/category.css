@@ -11,17 +11,20 @@
 .admin-category-audit strong { color: var(--admin-text); font-weight: 600; }
 .admin-category-audit time { color: var(--admin-text-soft); white-space: nowrap; }
 .admin-category-mobile { display: none; }
-.admin-category-form { color: var(--admin-text); }
+.admin-category-form { color: var(--admin-text); container: allergen-category-form / inline-size; }
+.admin-category-form-head .admin-info__row { display: flex; align-items: center; }
 .admin-category-form__intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 24px 32px 0; }
 .admin-category-form__intro h2 { margin: 0 0 5px; font-size: 16px; font-weight: 700; }
-.admin-category-form__intro p { margin: 0; color: var(--admin-text-soft); font-size: 12px; line-height: 1.5; }
-.admin-category-form__intro svg { flex: none; color: var(--admin-accent); }
+.admin-category-form__intro > svg { flex: none; color: var(--admin-accent); }
 .admin-category-form .mr-form__body { min-height: 0; }
-.admin-category-form .mr-form__grid { max-width: 980px; }
+.admin-category-form .mr-form__grid { max-width: 980px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .admin-category-form .admin-info__row { min-width: 0; }
 .admin-category-form .admin-info__row .mr-form__label { min-width: 0; overflow-wrap: anywhere; }
 .admin-category-form textarea.mr-form__control { height: auto; min-height: 98px; padding: 11px; resize: vertical; line-height: 1.5; }
 .admin-category-form .mr-form__footer { justify-content: flex-end; }
+@container allergen-category-form (max-width: 560px) {
+  .admin-category-form .mr-form__grid { grid-template-columns: minmax(0, 1fr); }
+}
 .category-tags { min-width: 0; display: grid; gap: 8px; }
 .category-tags__entry { display: flex; flex-wrap: wrap; gap: 8px; }
 .category-tags__entry > .searchable-control { flex: 1 1 220px; }

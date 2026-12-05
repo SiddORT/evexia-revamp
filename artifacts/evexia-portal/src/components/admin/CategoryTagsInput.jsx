@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import InfoDisclosure from './InfoDisclosure.jsx';
 import { reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { suggestProductCategoryTags } from '../../services/serverProductCategories.js';
 import { categoryTagError, normalizeCategoryTag } from '../../services/productCategoryValidation.js';
@@ -81,7 +82,9 @@ export default function CategoryTagsInput({ value, onChange, query, onQueryChang
   return <div className="category-tags" onBlur={(event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) { invalidate(); setOpen(false); setActive(-1); }
   }}>
-    <label className="mr-form__label" htmlFor="category-tags">Tags (optional)</label>
+    <InfoDisclosure id="category-tags-help" title="category tags" text="Up to 20 tags, 80 characters each. Choose a suggestion with arrows and Enter, or use Add tag. New tags are shared only after saving the category.">
+      <label className="mr-form__label" htmlFor="category-tags">Tags (optional)</label>
+    </InfoDisclosure>
     {value.length > 0 && <ul className="category-tags__chips" aria-label="Selected category tags">
       {value.map((tag, index) => <li key={tag}><span>{tag}</span><button type="button" disabled={disabled}
         aria-label={`Remove tag ${tag}`} onClick={() => {
@@ -94,7 +97,7 @@ export default function CategoryTagsInput({ value, onChange, query, onQueryChang
           aria-autocomplete="list" aria-expanded={open && !disabled} aria-haspopup="listbox"
           aria-controls={open && !disabled ? 'category-tags-options' : undefined}
           aria-activedescendant={open && !disabled && active >= 0 && items[active] ? `category-tags-option-${active}` : undefined}
-          aria-describedby={`category-tags-help category-tags-feedback${error ? ' category-tags-error' : ''}`}
+          aria-describedby={`category-tags-feedback${error ? ' category-tags-error' : ''}`}
           aria-invalid={Boolean(error)} aria-busy={lookup.state === 'loading'} disabled={disabled}
           maxLength={320} autoComplete="off" value={query} placeholder="Search saved tags or enter a new tag"
           onFocus={() => setOpen(true)} onChange={(event) => changeQuery(event.target.value)} onKeyDown={keyDown} /></div>
@@ -102,7 +105,6 @@ export default function CategoryTagsInput({ value, onChange, query, onQueryChang
       <button type="button" className="admin-button admin-button--secondary" disabled={!canAdd}
         onClick={() => choose(exact || normalized)}>{exact ? 'Add existing tag' : 'Add tag'}</button>
     </div>
-    <p id="category-tags-help" className="category-tags__help">Up to 20 tags, 80 characters each. Choose a suggestion with arrows and Enter, or use Add tag. New tags are shared only after saving the category.</p>
     {open && !disabled && <div className="category-tags__suggestions">
       <div id="category-tags-options" role="listbox" aria-label="Saved category tag suggestions" aria-busy={lookup.state === 'loading'}>
         {items.map((tag, index) => <div key={tag} id={`category-tags-option-${index}`} role="option" aria-selected={active === index}

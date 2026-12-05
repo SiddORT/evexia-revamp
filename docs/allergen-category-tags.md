@@ -60,3 +60,77 @@ separate activation work.
 **Runtime behavior is unverified.** No tests, regression/release checks,
 builds, typechecks, completion validation commands, workflow starts/restarts,
 migrations, browser sessions or deployments were run for this task.
+
+## Category form refinement and reported save rejection
+
+Add/Edit field order is now name and Status, then full-width Description,
+then Tags immediately above the unchanged action footer. Category-scoped
+two-column styling stacks at a form-container width of 560px or less,
+independently of the browser viewport. Static page, form and tag guidance
+uses the existing accessible info disclosure, retaining the original wording.
+Tag progress, lookup retry, validation and uncertain-save feedback remain
+visible. Input descriptions reference only mounted feedback/error elements;
+the disclosure button owns the conditional tooltip description.
+
+### Source trace
+
+1. `ProductCategoryFormPage.jsx` submits exactly `name`, `description`,
+   `status` and `tags` for both Add and Edit. No hidden `unit_price` is read
+   into form state or submitted.
+2. `serverProductCategories.js` preserves that payload; Edit adds only
+   `expected_version` from the current saved snapshot. Its price helper
+   leaves an omitted price omitted.
+3. `adminSession.js` sends the body as JSON to
+   `POST /api/v1/admin/product-categories` or
+   `POST /api/v1/admin/product-categories/{id}/edit`, with existing session,
+   permission and no-write-replay protection.
+4. The corresponding routes accept `ProductCategoryFields` and
+   `ProductCategoryEdit`. The former declares all four form keys; the latter
+   also inherits `expected_version`. Both retain `extra="forbid"`.
+5. The FastAPI request-validation handler calls `master_field_errors`.
+   Pydantic `extra_forbidden` becomes the constant message
+   `Remove unsupported fields from the request.` Unknown property paths are
+   deliberately redacted to `body`; submitted keys/values are not echoed.
+6. `attachMasterValidation` renders that body-level field as
+   `Allergen category: Remove unsupported fields from the request.`
+   The form displays the failure and retains the draft, including tags.
+   It navigates to the saved list only after the save promise resolves.
+
+**Finding:** the displayed error identifies strict request-schema rejection,
+not the rejected field. Every key emitted by the current form is supported by
+the current route schema. No source payload defect explaining this exact
+error was established, so the request adapter, strict schema and save path
+were not changed. Tags were not stripped, and a rejected save is not treated
+as success. Optional edit tags still preserve assignments when omitted and
+clear them only with `[]`; omitted prices still preserve saved prices.
+
+### Runtime boundary and separate approval
+
+There is no captured failing network request, running API schema or
+running-process source revision in this investigation. A running-service /
+frontend revision mismatch remains a hypothesis, not a proven cause or proof
+that `tags` was rejected. A missing database table alone does not produce
+Pydantic `extra_forbidden`: request validation happens before the category
+service's SQL; SQL failures instead use the existing unavailable/rollback
+path.
+
+The existing unapplied-migration notice above remains relevant.
+`docs/staged-feature-source-join.md` additionally records a prepared join
+after the tag and Spotlight branches and a development target still at
+`0124_it_order_documents`. These are source/handoff evidence, not an observed
+database revision or the loaded API revision.
+
+Before any operational correction, seek separate approval to obtain the
+actual failing request's **field names only**, safe structured validation
+response, loaded API contract and running revision. Do not capture bearer
+headers or business values. If revision alignment is needed, obtain approval
+for that specific service change. Tag persistence additionally requires
+reviewed activation of `0133_product_category_tags` and its staged ancestry
+(including the source join where applicable), the vocabulary/assignment
+tables, and compatible readiness/startup support. Approval for this layout
+change does not authorize any of those operations or unrelated features.
+
+This refinement was reviewed in source/diff only. **Runtime saving and
+rendered layout remain unverified.** No checks, tests, builds, typechecks,
+completion validation commands, startup/setup wrappers, service
+starts/restarts, migrations, deployments or preview screenshots were run.
