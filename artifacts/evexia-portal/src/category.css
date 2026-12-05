@@ -22,6 +22,16 @@
 .admin-category-form .admin-info__row .mr-form__label { min-width: 0; overflow-wrap: anywhere; }
 .admin-category-form textarea.mr-form__control { height: auto; min-height: 98px; padding: 11px; resize: vertical; line-height: 1.5; }
 .admin-category-form .mr-form__footer { justify-content: flex-end; }
+.category-tags { min-width: 0; display: grid; gap: 8px; }
+.category-tags__entry { display: flex; flex-wrap: wrap; gap: 8px; }
+.category-tags__entry > .searchable-control { flex: 1 1 220px; }
+.category-tags__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.category-tags__chips li { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 7px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-table-head); }
+.category-tags__chips span { min-width: 0; overflow-wrap: anywhere; }
+.category-tags__chips button { display: grid; place-items: center; flex: none; min-width: 28px; min-height: 28px; border: 0; border-radius: 4px; color: var(--admin-text); background: transparent; cursor: pointer; }
+.category-tags__chips button:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.category-tags__suggestions { max-height: 240px; overflow-y: auto; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); padding: 5px; }
+.category-tags__help { margin: 0; color: var(--admin-text-soft); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .admin-category-form__recovery { max-width: 700px; padding: 28px; color: var(--admin-text); }
 .admin-category-form__recovery h2 { margin: 0 0 8px; font-size: 20px; }
 .admin-category-form__recovery p { margin: 0 0 20px; color: var(--admin-text-soft); line-height: 1.5; }

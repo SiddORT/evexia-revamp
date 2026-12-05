@@ -8,6 +8,8 @@
 import type { ProductCategoryResponseStatus } from "./productCategoryResponseStatus";
 
 export interface ProductCategoryResponse {
+  /** Established spellings in assignment order. */
+  tags?: string[];
   createdAt: Date;
   createdBy: string;
   /** @maxLength 2000 */

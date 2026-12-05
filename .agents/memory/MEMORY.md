@@ -172,3 +172,4 @@
 - [Shipping address policy](shipping-address-policy.md) — Settings reference, saved recipient and Invoice Details sender; no fabricated checking evidence or implicit historical generation.
 - [Abroad letter policy](abroad-letter-policy.md) — preserve authored duration wording, saved SUB doses/membership and unsigned output; activation and real generation remain separate.
 - [Allergen Category terminology](allergen-category-terminology.md) — display/transfer rename only; preserve technical identities, historical business data and exact legacy file layouts.
+- [Category tag policy](category-tag-policy.md) — shared spellings only after successful saves; explicit new terminology, no fuzzy correction or transfer columns.

@@ -1236,6 +1236,7 @@ function masterAllowed(user, resource, path, writing, params = {}, body) {
     : /^\/[0-9a-f-]{36}\/doctors$/.test(path) && resource === 'mrs' ? null
     : /^\/postal\//.test(path) ? (params.action || 'add')
     : path === '/language-choices' && resource === 'patients' && !writing ? null
+    : path === '/tag-suggestions' && resource === 'product-categories' && !writing ? null
     : (resource === 'allergens' && path === '/hsn-lookup' && !writing)
       || ['/references', '/filters', '/choices'].includes(path) || /^\/references\/(?:categories|locations)$/.test(path) ? null : undefined;
   if (need === undefined) return false;
@@ -1279,7 +1280,9 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
     && file === undefined && !download && Object.keys(params).length === 0;
   const salesTargetHistory = resource === 'sales-targets' && /^\/[0-9a-f-]{36}\/history$/.test(path)
     && file === undefined && !download && Object.keys(params).length === 0;
-  if (!route.test(path) && !mrEmailAvailability && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !patientMappingRoute && !(resource === 'patients' && path === '/language-choices' && body === undefined && file === undefined)
+  if (!route.test(path) && !mrEmailAvailability && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !patientMappingRoute
+      && !(resource === 'product-categories' && path === '/tag-suggestions' && body === undefined && file === undefined && !download)
+      && !(resource === 'patients' && path === '/language-choices' && body === undefined && file === undefined)
       && !(resource === 'doctors' && /^\/[0-9a-f-]{36}\/orders$/.test(path) && body === undefined && file === undefined && !download)
       && !(resource === 'headquarters' && path === '/zone-choices' && body === undefined && file === undefined)
       && !(resource === 'storage-locations' && /^\/postal\/[1-9][0-9]{5}$/.test(path))

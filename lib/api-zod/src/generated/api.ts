@@ -36456,6 +36456,7 @@ export const ListProductCategoriesResponse = zod.object({
   filtered: zod.number().int(),
   items: zod.array(
     zod.object({
+      tags: zod.array(zod.string().min(1).max(80)).max(20).optional(),
       createdAt: zod.coerce.date(),
       createdBy: zod.string(),
       description: zod
@@ -36491,6 +36492,7 @@ export const ListProductCategoriesResponse = zod.object({
 export const createProductCategoryBodyDescriptionDefault = ``;
 
 export const CreateProductCategoryBody = zod.object({
+  tags: zod.array(zod.string().min(1).max(80)).max(20).optional(),
   description: zod
     .string()
     .max(createProductCategoryBodyDescriptionMax)
@@ -36509,6 +36511,7 @@ export const CreateProductCategoryBody = zod.object({
 export const createProductCategoryResponseDescriptionDefault = ``;
 
 export const CreateProductCategoryResponse = zod.object({
+  tags: zod.array(zod.string().min(1).max(80)).max(20).optional(),
   createdAt: zod.coerce.date(),
   createdBy: zod.string(),
   description: zod
@@ -36661,6 +36664,7 @@ export const GetProductCategoryParams = zod.object({
 export const getProductCategoryResponseDescriptionDefault = ``;
 
 export const GetProductCategoryResponse = zod.object({
+  tags: zod.array(zod.string().min(1).max(80)).max(20).optional(),
   createdAt: zod.coerce.date(),
   createdBy: zod.string(),
   description: zod
@@ -36696,6 +36700,7 @@ export const DeleteProductCategoryBody = zod.object({
 export const deleteProductCategoryResponseDescriptionDefault = ``;
 
 export const DeleteProductCategoryResponse = zod.object({
+  tags: zod.array(zod.string().min(1).max(80)).max(20).optional(),
   createdAt: zod.coerce.date(),
   createdBy: zod.string(),
   description: zod
@@ -36727,6 +36732,7 @@ export const EditProductCategoryParams = zod.object({
 export const editProductCategoryBodyDescriptionDefault = ``;
 
 export const EditProductCategoryBody = zod.object({
+  tags: zod.array(zod.string().min(1).max(80)).max(20).optional(),
   description: zod
     .string()
     .max(editProductCategoryBodyDescriptionMax)
@@ -36746,6 +36752,7 @@ export const EditProductCategoryBody = zod.object({
 export const editProductCategoryResponseDescriptionDefault = ``;
 
 export const EditProductCategoryResponse = zod.object({
+  tags: zod.array(zod.string().min(1).max(80)).max(20).optional(),
   createdAt: zod.coerce.date(),
   createdBy: zod.string(),
   description: zod
@@ -36782,6 +36789,7 @@ export const SetProductCategoryStatusBody = zod.object({
 export const setProductCategoryStatusResponseDescriptionDefault = ``;
 
 export const SetProductCategoryStatusResponse = zod.object({
+  tags: zod.array(zod.string().min(1).max(80)).max(20).optional(),
   createdAt: zod.coerce.date(),
   createdBy: zod.string(),
   description: zod

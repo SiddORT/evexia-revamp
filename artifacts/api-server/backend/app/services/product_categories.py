@@ -1,9 +1,11 @@
 from decimal import Decimal
-from sqlalchemy import func, select, or_
+import uuid
+from sqlalchemy import delete, func, select, or_
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.core.security import utcnow
 from app.db.models import AuditEvent
-from app.db.product_category_models import ProductCategory, normalized_name
+from app.db.product_category_models import ProductCategory, ProductCategoryTag, ProductCategoryTagAssignment, normalized_name
 from app.schemas.product_categories import exact_price
 from app.schemas.rates import display_rate
 from app.services.zones import label
@@ -39,7 +41,10 @@ def authorize(db, actor, action=None):
 
 def projection(db, row):
     from app.services.record_updates import record_update
-    return dict(id=row.id, name=row.name, description=row.description, unit_price=display_rate(row.unit_price), status=row.status, version=row.version,
+    tags = list(db.scalars(select(ProductCategoryTag.name).join(
+        ProductCategoryTagAssignment, ProductCategoryTagAssignment.tag_id == ProductCategoryTag.id).where(
+        ProductCategoryTagAssignment.category_id == row.id).order_by(ProductCategoryTagAssignment.position)))
+    return dict(id=row.id, name=row.name, description=row.description, tags=tags, unit_price=display_rate(row.unit_price), status=row.status, version=row.version,
                 createdBy=label(db, row.created_by), updatedBy=label(db, row.updated_by),
                 createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "product_category"))
 
@@ -88,12 +93,47 @@ def audit(db, actor, row, operation):
                       request_id=db.info.get("request_id"), created_at=row.updated_at))
 
 
+def assign_tags(db, row, names):
+    # Lock vocabulary keys in a consistent order across concurrent categories.
+    # ON CONFLICT waits for a racing committed spelling; never overwrites it.
+    by_key = {name.casefold(): name for name in names}
+    ids = {}
+    for key in sorted(by_key):
+        db.execute(pg_insert(ProductCategoryTag).values(
+            id=uuid.uuid4(), name=by_key[key], normalized_key=key
+        ).on_conflict_do_nothing(index_elements=["normalized_key"]))
+        ids[key] = db.scalar(select(ProductCategoryTag.id).where(ProductCategoryTag.normalized_key == key))
+    db.execute(delete(ProductCategoryTagAssignment).where(ProductCategoryTagAssignment.category_id == row.id))
+    for position, key in enumerate(by_key):
+        db.add(ProductCategoryTagAssignment(category_id=row.id, tag_id=ids[key], position=position))
+    db.flush()
+
+
+def tag_suggestions(db, actor, query, limit, excluded):
+    def work():
+        authorize(db, actor)
+        # Literal substring matching, never SQL wildcard interpretation.
+        term = " ".join(query.split()).casefold()
+        term = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        statement = select(ProductCategoryTag).where(
+            ProductCategoryTag.normalized_key.like("%" + term + "%", escape="\\"))
+        if excluded:
+            keys = [" ".join(name.split()).casefold() for name in excluded]
+            statement = statement.where(ProductCategoryTag.normalized_key.not_in(keys))
+        rows = list(db.scalars(statement.order_by(ProductCategoryTag.normalized_key).limit(limit + 1)))
+        result = dict(items=[row.name for row in rows[:limit]], has_more=len(rows) > limit)
+        db.commit()
+        return result
+    return transaction(db, work)
+
+
 def insert(db, actor, body):
     now = utcnow()
     row = ProductCategory(name=body.name, description=body.description, unit_price=Decimal(body.unit_price), status=body.status,
                       created_by=actor.user.id, updated_by=actor.user.id, created_at=now, updated_at=now)
     db.add(row)
     db.flush()
+    assign_tags(db, row, body.tags)
     audit(db, actor, row, "create")
     return row
 
@@ -142,6 +182,8 @@ def mutate(db, actor, record_id, body, operation):
                 # Hidden form fields must not rewrite historical saved prices.
                 if "unit_price" in body.model_fields_set:
                     row.unit_price = Decimal(body.unit_price)
+                if "tags" in body.model_fields_set:
+                    assign_tags(db, row, body.tags)
         row.version += 1
         row.updated_at, row.updated_by = now, current.user.id
         audit(db, current, row, operation)

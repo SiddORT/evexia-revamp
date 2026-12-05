@@ -10420,6 +10420,8 @@ export const ProductCategoryEditStatus = {
 } as const;
 
 export interface ProductCategoryEdit {
+  /** Optional: omitted preserves assignments; [] clears them. */
+  tags?: string[];
   /** @maxLength 2000 */
   description?: string;
   /** @minimum 1 */
@@ -10446,6 +10448,8 @@ export const ProductCategoryFieldsStatus = {
 } as const;
 
 export interface ProductCategoryFields {
+  /** Up to 20 tags, each 1–80 normalized characters. */
+  tags?: string[];
   /** @maxLength 2000 */
   description?: string;
   /**
@@ -10485,6 +10489,8 @@ export const ProductCategoryResponseStatus = {
 } as const;
 
 export interface ProductCategoryResponse {
+  /** Established spellings in assignment order. */
+  tags?: string[];
   recordUpdate?: RecordUpdate | null;
   createdAt: string;
   createdBy: string;

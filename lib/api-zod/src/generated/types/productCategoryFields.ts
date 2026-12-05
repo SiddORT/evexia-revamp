@@ -8,6 +8,8 @@
 import type { ProductCategoryFieldsStatus } from "./productCategoryFieldsStatus";
 
 export interface ProductCategoryFields {
+  /** Up to 20 tags, each 1–80 normalized characters. */
+  tags?: string[];
   /** @maxLength 2000 */
   description?: string;
   /**

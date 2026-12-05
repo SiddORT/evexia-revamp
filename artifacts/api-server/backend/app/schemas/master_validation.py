@@ -130,6 +130,7 @@ def master_field_errors(path, errors):
         "rows": {"sourceId", "rowId", "itemKind", "itemId", "quantity", "unitRate", "locationId"},
     }
     guidance = {
+        "tags": "Use up to 20 tags with letters or numbers, each 1–80 characters after whitespace normalization.",
         "status": "Select Active or Inactive.",
         "mix": "Select Mix or No Mix.",
         "gender": "Select male, female, other or prefer not to say.",

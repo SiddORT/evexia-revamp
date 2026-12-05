@@ -26838,6 +26838,7 @@
       "ProductCategoryEdit": {
         "additionalProperties": false,
         "properties": {
+          "tags": {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 80}, "description": "Optional. Omission preserves assignments; [] clears them. Trim/collapse whitespace and deduplicate Unicode casefold keys, retaining the first saved spelling."},
           "description": {
             "default": "",
             "maxLength": 2000,
@@ -26881,6 +26882,7 @@
       "ProductCategoryFields": {
         "additionalProperties": false,
         "properties": {
+          "tags": {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 80}, "description": "Optional. New categories default to no tags. Trim/collapse whitespace and deduplicate Unicode casefold keys, retaining the first saved spelling."},
           "description": {
             "default": "",
             "maxLength": 2000,
@@ -27010,6 +27012,7 @@
       "ProductCategoryResponse": {
         "additionalProperties": false,
         "properties": {
+          "tags": {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 80}, "description": "Assigned tags in selection order, using established saved spellings."},
           "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "createdAt": {
             "format": "date-time",
@@ -27079,6 +27082,14 @@
         ],
         "title": "ProductCategoryResponse",
         "type": "object"
+      },
+      "ProductCategoryTagSuggestions": {
+        "type": "object",
+        "properties": {
+          "items": {"type": "array", "items": {"type": "string"}},
+          "has_more": {"type": "boolean"}
+        },
+        "required": ["items", "has_more"]
       },
       "ProductCategoryReview": {
         "properties": {
@@ -114593,6 +114604,23 @@
         "tags": [
           "Product Category Master"
         ]
+      }
+    },
+    "/v1/admin/product-categories/tag-suggestions": {
+      "get": {
+        "tags": ["Product Category Master"],
+        "summary": "Suggest saved category tags",
+        "operationId": "suggestProductCategoryTags",
+        "parameters": [
+          {"name": "query", "in": "query", "required": false, "schema": {"type": "string", "maxLength": 320, "default": ""}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20}},
+          {"name": "exclude", "in": "query", "required": false, "style": "form", "explode": true, "schema": {"type": "array", "maxItems": 20, "items": {"type": "string", "maxLength": 320}, "default": []}}
+        ],
+        "responses": {
+          "200": {"description": "Successful Response", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProductCategoryTagSuggestions"}}}},
+          "422": {"description": "Validation Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HTTPValidationError"}}}}
+        },
+        "security": [{"HTTPBearer": []}]
       }
     },
     "/v1/admin/product-categories/export": {

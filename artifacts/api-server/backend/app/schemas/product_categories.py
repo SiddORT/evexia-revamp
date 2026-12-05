@@ -1,7 +1,8 @@
 from app.schemas.record_updates import RecordUpdate
 import uuid
+import unicodedata
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from app.schemas.rates import rate, source_decimal
 from app.schemas.master_validation import MasterWriteFields
@@ -17,6 +18,18 @@ def exact_quantity(value):
     return rate(value)
 
 
+def normalize_category_tag(value):
+    if not isinstance(value, str) or len(value) > 320:
+        raise ValueError("Use tag text of at most 80 characters after whitespace normalization.")
+    if any((unicodedata.category(char).startswith("C") and char not in "\n\r\t\u0085\u200c\u200d")
+           or char in "\ufffe\uffff" for char in value):
+        raise ValueError("Unsupported tag characters.")
+    value = " ".join(value.split())
+    if not 1 <= len(value) <= 80 or not any(char.isalnum() for char in value):
+        raise ValueError("Tags require letters or numbers and at most 80 characters.")
+    return value
+
+
 class ProductCategoryFields(MasterWriteFields):
     business_fields = frozenset({"description"})
     master_names = {"name": ("allergen category name", False)}
@@ -26,6 +39,22 @@ class ProductCategoryFields(MasterWriteFields):
     # No schema-level default: generated edit parsers must retain omission too.
     unit_price: str = Field(default_factory=lambda: "0.00", max_length=64, description="Optional on writes; omitted or blank creates use zero. Omitted or blank edits preserve the saved price. Supplied decimals accept six source places, round half-up to two places, maximum 999999999999.99.")
     status: Literal["active", "inactive"]
+    tags: list[Annotated[str, Field(min_length=1, max_length=80)]] = Field(default_factory=list, max_length=20,
+                            description="Up to 20 tags, each 1–80 characters. Whitespace collapses; Unicode casefold keys reuse the first saved spelling. Omitted edits preserve assignments; [] clears them.")
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def normalize_tags(cls, values):
+        if not isinstance(values, list) or len(values) > 20:
+            raise ValueError("Use a list of at most 20 tags.")
+        result, seen = [], set()
+        for value in values:
+            name = normalize_category_tag(value)
+            key = name.casefold()
+            if key not in seen:
+                result.append(name)
+                seen.add(key)
+        return result
 
     @field_validator("name", "description", mode="before")
     @classmethod
@@ -85,6 +114,11 @@ class ProductCategoryPage(BaseModel):
     filtered: int
     limit: int
     offset: int
+
+
+class ProductCategoryTagSuggestions(BaseModel):
+    items: list[str]
+    has_more: bool
 
 
 class ProductCategoryImportRow(BaseModel):

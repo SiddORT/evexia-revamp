@@ -3,6 +3,9 @@ import { downloadServerBlob } from './downloads.js';
 import { catalogueRate } from './rates.js';
 
 export const listProductCategories = (params, signal) => productCategoryRequest('', { params, signal });
+export const suggestProductCategoryTags = (query, selected, signal) => productCategoryRequest('/tag-suggestions', {
+  params: new URLSearchParams([['query', query], ['limit', '20'], ...selected.map((tag) => ['exclude', tag])]), signal,
+});
 // Omission is intentional, especially on edit: never round-trip a hidden price.
 const priceWrite = (body) => body.unit_price === undefined ? body : { ...body, unit_price: body.unit_price.trim() ? catalogueRate(body.unit_price) : '' };
 export const createProductCategory = (body) => productCategoryRequest('', { body: priceWrite(body) });

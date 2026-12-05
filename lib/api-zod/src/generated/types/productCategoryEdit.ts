@@ -8,6 +8,8 @@
 import type { ProductCategoryEditStatus } from "./productCategoryEditStatus";
 
 export interface ProductCategoryEdit {
+  /** Optional: omitted preserves assignments; [] clears them. */
+  tags?: string[];
   /** @maxLength 2000 */
   description?: string;
   /** @minimum 1 */

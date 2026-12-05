@@ -1,5 +1,5 @@
 import uuid
-from typing import Literal
+from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy.orm import Session
 from app.api.deps import master_router
@@ -8,6 +8,7 @@ from app.db.session import get_db
 from app.schemas.product_categories import (
     ProductCategoryFields, ProductCategoryEdit, ProductCategoryVersion, ProductCategoryStatus,
     ProductCategoryResponse, ProductCategoryPage, ProductCategoryReview, ProductCategoryImportResult,
+    ProductCategoryTagSuggestions,
 )
 from app.services.auth import Identity
 from app.services import product_categories, product_category_transfer
@@ -32,6 +33,16 @@ def listing(query: str = Query("", max_length=200), status: Literal["all", "acti
 @router.post("", response_model=ProductCategoryResponse, status_code=201, operation_id="createProductCategory")
 def create(body: ProductCategoryFields, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
     return product_categories.create(db, actor, body)
+
+
+@router.get("/tag-suggestions", response_model=ProductCategoryTagSuggestions, operation_id="suggestProductCategoryTags")
+def tag_suggestions(query: str = Query("", max_length=320),
+                    limit: int = Query(20, ge=1, le=50),
+                    exclude: Annotated[list[str], Query(max_length=20)] = [],
+                    actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    if any(len(name) > 320 for name in exclude):
+        raise product_categories.ProductCategoryError("Excluded tag text is too long.", 422, "product_category_invalid_tags")
+    return product_categories.tag_suggestions(db, actor, query, limit, exclude)
 
 
 def release(db, actor, initiation_id, format, operation, data):

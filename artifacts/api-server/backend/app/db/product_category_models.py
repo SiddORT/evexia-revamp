@@ -32,3 +32,25 @@ class ProductCategory(Timestamps, Base):
 
 Index("uq_product_category_live_name", normalized_name(ProductCategory.name), unique=True,
       postgresql_where=ProductCategory.deleted_at.is_(None))
+
+
+class ProductCategoryTag(Base):
+    __tablename__ = "product_category_tags"
+    __table_args__ = (
+        CheckConstraint("length(name) BETWEEN 1 AND 80 AND name = btrim(name)", name="ck_category_tag_name"),
+        CheckConstraint("length(normalized_key) BETWEEN 1 AND 240", name="ck_category_tag_key"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    normalized_key: Mapped[str] = mapped_column(String(240), nullable=False, unique=True)
+
+
+class ProductCategoryTagAssignment(Base):
+    __tablename__ = "product_category_tag_assignments"
+    __table_args__ = (
+        CheckConstraint("position BETWEEN 0 AND 19", name="ck_category_tag_position"),
+        Index("uq_category_tag_position", "category_id", "position", unique=True),
+    )
+    category_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("product_categories.id"), primary_key=True)
+    tag_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("product_category_tags.id"), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
