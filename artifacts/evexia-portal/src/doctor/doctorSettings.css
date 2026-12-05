@@ -1,4 +1,4 @@
-/* Doctor Settings — scoped, reuses admin/mrw tokens. */
+/* Doctor Settings and read-only Profile — scoped, reuses admin/mrw tokens. */
 .dst { display: grid; gap: 22px; }
 .dst-lede { margin: 6px 0 0; max-width: 62ch; font-size: 14px; line-height: 1.55; color: var(--admin-text-soft); }
 .dst-help { margin: 0; font-size: 13px; line-height: 1.5; color: var(--admin-text-soft); }

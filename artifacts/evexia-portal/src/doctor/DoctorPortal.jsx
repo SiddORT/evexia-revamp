@@ -10,6 +10,7 @@ import { interceptNavigation } from '../auth/navigationGuard.js';
 import { Login } from './Entry.jsx';
 import Patients from './Patients.jsx';
 import DoctorSettings from './DoctorSettings.jsx';
+import DoctorProfile from './DoctorProfile.jsx';
 import PatientFormPage from './PatientFormPage.jsx';
 import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import PortalBreadcrumbs from '../components/navigation/PortalBreadcrumbs.jsx';
@@ -24,7 +25,7 @@ import './doctorWorkspace.css';
 const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock]];
 const SPOT_T = '/doctor/customer-spotlight/testimonials';
 const SPOT_S = '/doctor/customer-spotlight/success-stories';
-const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/settings', SPOT_T, SPOT_S]);
+const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', SPOT_T, SPOT_S]);
 
 function SpotlightNav({ clean }) {
   const [open, setOpen] = useState(false);
@@ -86,6 +87,8 @@ function Profile({ user, onLogout, busy, error }) {
     </button>
     {open && <div id="drw-profile-menu" className="mrw-menu" role="menu" aria-label="Profile" onKeyDown={keys}>
       <div className="mrw-menu__id" data-testid="text-doctor-account"><strong>{user.display_name}</strong><span>{user.doctor_number}</span><br /><span>{user.email}</span></div>
+      <Link href="/doctor/profile" role="menuitem" onClick={() => { setOpen(false); btn.current?.focus(); }} data-testid="link-doctor-profile">
+        <User size={16} aria-hidden="true" /> Profile</Link>
       <Link href="/doctor/settings" role="menuitem" onClick={() => { setOpen(false); btn.current?.focus(); }} data-testid="link-doctor-settings">
         <Settings size={16} aria-hidden="true" /> Settings</Link>
       <button type="button" role="menuitem" disabled={busy} onClick={() => { setOpen(false); btn.current?.focus(); onLogout(); }} data-testid="button-doctor-signout">
@@ -181,7 +184,9 @@ export default function DoctorPortal() {
         : clean === SPOT_S
         ? <SuccessStories key={spotKey} />
         : clean === '/doctor/settings'
-        ? <DoctorSettings key={listKey} authorized={authorized} identityKey={listKey} />
+        ? <DoctorSettings key={listKey} authorized={authorized} />
+        : clean === '/doctor/profile'
+        ? <DoctorProfile key={listKey} authorized={authorized} identityKey={listKey} />
         : <div className="mrw-head"><div><h1 tabIndex={-1}>Dashboard</h1></div></div>}
     </main>
     </div>

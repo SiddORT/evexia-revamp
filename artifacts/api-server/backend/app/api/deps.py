@@ -37,13 +37,14 @@ def current_identity(
         raise HTTPException(status_code=401, detail="Authentication required", headers={"WWW-Authenticate": "Bearer"})
     try:
         identity = identity_from_token(db, credentials.credentials, settings)
-        # Admit only Doctor-self Patient access and approved scheduling requests.
+        # Admit only approved Doctor-self reads, Patient access and scheduling.
         # Dedicated services still revalidate the saved Doctor and ownership;
         # this does not grant Admin directories or MR-only confirmation.
         if identity.role == "doctor" and (request.method, request.url.path) not in {
             ("GET", "/api/v1/auth/me"), ("GET", "/api/v1/auth/session"),
             ("POST", "/api/v1/admin/reporting/activity"),
             ("GET", "/api/v1/doctor/patients"),
+            ("GET", "/api/v1/doctor/profile"),
             ("POST", "/api/v1/doctor/patients"),
             ("GET", "/api/v1/doctor/patients/language-choices"),
             ("GET", "/api/v1/allergy-tests"),

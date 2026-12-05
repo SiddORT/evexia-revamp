@@ -25,8 +25,10 @@ directory permissions or enabling legacy fictional clinical modules.
 **How to apply:** New Doctor reads need explicit identity-derived server scope
 and minimal response contracts, not client filtering of existing master APIs.
 
-Doctor Settings explicitly permits shared browser display choices, placeholder-only
-story template previews and a read-only saved self-profile. Its patient count must
+Doctor Settings explicitly permits shared browser display choices and placeholder-only
+story template previews. The read-only saved self-profile belongs in a separate
+Doctor-only Profile destination through the avatar dropdown, not in Settings.
+Its patient count must
 NOT include other patients belonging to the associated MR. Website absence is
 honest missing data, not permission to infer a company site or introduce editing.
 Story authoring, real patient/photo integration within Settings, publishing and
@@ -34,8 +36,9 @@ account sync remain outside this Settings approval. Separately approved private
 Customer Spotlight testimonials do not expand template access; see
 [Doctor Spotlight policy](doctor-spotlight-policy.md).
 
-**Why:** The user approved these four Settings areas and explicitly distinguished
-Doctor-assigned patients from the associated MR's wider patient population.
+**Why:** The user approved these Settings areas, then explicitly requested a
+separate Profile destination, and distinguished Doctor-assigned patients from the
+associated MR's wider patient population. Profile editing remains unapproved.
 
 **How to apply:** Keep future Settings extensions separately approved; a template
 preview is not authorization to create patient success records or clinical claims.

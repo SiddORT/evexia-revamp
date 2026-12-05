@@ -85,6 +85,7 @@ export function breadcrumbTrail(path, data = {}) {
       '/doctor/patients/new': [segment('Patient Master', '/doctor/patients'), segment('Add Patient')],
       '/doctor/allergy-tests': [segment('Schedule Allergy Test')],
       '/doctor/settings': [segment('Settings')],
+      '/doctor/profile': [segment('Profile')],
       '/doctor/customer-spotlight/testimonials': [segment('Customer Spotlight'), segment('Testimonials')],
       '/doctor/customer-spotlight/success-stories': [segment('Customer Spotlight'), segment('Success Stories')],
     };

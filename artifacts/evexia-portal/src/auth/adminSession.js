@@ -263,7 +263,8 @@ export async function doctorProfileRequest({ signal } = {}) {
       credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     });
-    data = await response.json();
+    // Preserve HTTP failure status even when a proxy/service sends a non-JSON body.
+    data = await response.json().catch(() => null);
   } catch {
     if (pending) await pending;
     check();
@@ -276,14 +277,17 @@ export async function doctorProfileRequest({ signal } = {}) {
     check();
     throw new SessionError(response.status === 401 ? 'Session checked. Retry loading Doctor Profile.'
       : response.status === 403 ? 'Doctor Profile requires your active saved Doctor identity.'
-        : 'Doctor Profile could not be loaded. Please retry.', response.status);
+        : response.status === 404 ? 'Your saved Doctor Profile is unavailable. Ask an administrator to review your Doctor record, then retry.'
+          : response.status === 503 ? 'Doctor Profile is temporarily unavailable. Ask an administrator to review service availability, then retry. Your details and patient count have not been verified.'
+            : response.status >= 500 ? 'Doctor Profile encountered a service error. Retry; if it continues, contact your administrator. No profile or patient count has been assumed.'
+              : 'Doctor Profile could not be loaded. Please retry.', response.status);
   }
   const nullableText = (value) => value === null || typeof value === 'string';
   if (!data || !['name', 'email', 'phone'].every((key) => nullableText(data[key]))
       || data.website !== null || !Number.isSafeInteger(data.patientCount) || data.patientCount < 0
       || !(data.associatedMr === null || (data.associatedMr && nullableText(data.associatedMr.name)
         && typeof data.associatedMr.number === 'string'))) {
-    throw new SessionError('Doctor Profile returned an invalid response. Please retry.');
+    throw new SessionError('Doctor Profile returned an unreadable response. Retry; if it continues, contact your administrator. Your details and patient count have not been verified.');
   }
   return data;
 }
