@@ -43,6 +43,24 @@ Unexpected automatic workflows were observed and stopped again at handoff;
 earlier incidental activity is documented in the diagnosis record rather than
 represented as successful verification.
 
+### Preview-only recovery after the incomplete activation
+
+The user subsequently approved restoring preview availability without Doctor
+scheduling. The original database was reconfirmed at `0124_it_order_documents`;
+the development declaration and normally generated metadata are coordinated
+back to that existing revision, not used to downgrade or restore the database.
+The managed API uses `EVEXIA_PREVIEW_ONLY=1`: it skips schema synchronization
+and runs Uvicorn with `--lifespan off`, retaining request authentication,
+development compatibility and document/storage gates. The existing conditional
+upload scanner remains supervised normally. Background notification, expiry,
+low-stock and document workers remain disabled. Production configuration is
+unchanged. This disclosed preview mode is not an ordinary-processing restart.
+
+Previous 0128 source/receipt approvals are no longer executable against this
+source. Any future scheduling activation requires renewed coordination, source/
+recovery review and explicit execution approval. Resuming ordinary workers is
+also outside this preview-only recovery.
+
 ### Earlier preparation and implementation authority
 
 The user approved preparation of this procedure after the ordinary activation

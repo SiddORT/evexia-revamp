@@ -6,10 +6,19 @@ export EVEXIA_MANAGED_PREVIEW=1
 # Uvicorn's --app-dir adjusts only its own sys.path. Explicit diagnostics can
 # launch Python children from the managed service's artifact directory.
 export PYTHONPATH="$ROOT/artifacts/api-server/backend${PYTHONPATH:+:$PYTHONPATH}"
-# Refresh generated source integrity metadata without a separate approval.
-python -B "$ROOT/scripts/review-development-schema.py" --refresh
-# Automatic database sync, not compatibility preflight or ingress verification.
-python -B "$ROOT/scripts/development-sync.py"
+lifespan=auto
+if [ "${EVEXIA_PREVIEW_ONLY:-0}" = 1 ]; then
+  # Explicit preview recovery: source was coordinated separately against the
+  # existing database. Keep request/authentication gates, but run no schema
+  # synchronizer or lifespan delivery/document/expiry workers.
+  lifespan=off
+  printf '%s\n' 'PREVIEW_ONLY: schema synchronization skipped; background workers disabled.'
+else
+  # Refresh generated source integrity metadata without a separate approval.
+  python -B "$ROOT/scripts/review-development-schema.py" --refresh
+  # Automatic database sync, not compatibility preflight or ingress verification.
+  python -B "$ROOT/scripts/development-sync.py"
+fi
 # Compatibility diagnostics are manual-only; normal startup does not run them.
 if [ "${EVEXIA_DEVELOPMENT_LOCAL_UPLOADS:-0}" = 1 ]; then
   # Own both children, including shutdown. A scanner failure leaves uploads
@@ -28,9 +37,9 @@ if [ "${EVEXIA_DEVELOPMENT_LOCAL_UPLOADS:-0}" = 1 ]; then
   trap 'exit 130' INT
   bash "$ROOT/scripts/start-development-scanner.sh" &
   scanner_pid=$!
-  python -m uvicorn app.main:app --no-proxy-headers --app-dir "$ROOT/artifacts/api-server/backend" --host 0.0.0.0 --port "${PORT:-8080}" &
+  python -m uvicorn app.main:app --no-proxy-headers --app-dir "$ROOT/artifacts/api-server/backend" --host 0.0.0.0 --port "${PORT:-8080}" --lifespan "$lifespan" &
   api_pid=$!
   wait "$api_pid"
   exit 0
 fi
-exec python -m uvicorn app.main:app --no-proxy-headers --app-dir "$ROOT/artifacts/api-server/backend" --host 0.0.0.0 --port "${PORT:-8080}"
+exec python -m uvicorn app.main:app --no-proxy-headers --app-dir "$ROOT/artifacts/api-server/backend" --host 0.0.0.0 --port "${PORT:-8080}" --lifespan "$lifespan"

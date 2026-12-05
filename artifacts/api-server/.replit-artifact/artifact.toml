@@ -10,7 +10,7 @@ name = "API Server"
 paths = ["/api"]
 
 [services.development]
-run = "sh ../../scripts/start-development-api.sh"
+run = "EVEXIA_PREVIEW_ONLY=1 sh ../../scripts/start-development-api.sh"
 
 [services.production]
 
