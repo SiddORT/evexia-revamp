@@ -6,8 +6,8 @@ import useDirectoryContinuation from '../../hooks/useDirectoryContinuation.js';
 
 const PAGE_SIZE = 50;
 
-export default function PatientDoctorSelect({ value, original, savedName, blocked, error, onChange, id = 'patient-doctorId', label: fieldLabel = 'Assigned doctor', required = true, filter = false, placeholder, help, testId = 'select-patient-doctorId', onSelectItem, onResolve }) {
-  // Reports fresh server metadata for the selected Doctor on every load (null when not returned).
+export default function PatientDoctorSelect({ value, original, savedName, blocked, error, onChange, id = 'patient-doctorId', label: fieldLabel = 'Assigned doctor', required = true, filter = false, placeholder, help, testId = 'select-patient-doctorId', onSelectItem, onResolve, refreshKey = 0 }) {
+  // Reports fresh selected metadata; pending/failed resolution invalidates it.
   const onResolveRef = useRef(onResolve);
   onResolveRef.current = onResolve;
   const [open, setOpen] = useState(false);
@@ -27,6 +27,8 @@ export default function PatientDoctorSelect({ value, original, savedName, blocke
   function invalidate() {
     request.current++;
     controllerRef.current?.abort();
+    setSelection(null);
+    onResolveRef.current?.(null);
     setActive(-1);
     setState((old) => ({ ...old, items: [], loading: true, error: '' }));
   }
@@ -35,14 +37,16 @@ export default function PatientDoctorSelect({ value, original, savedName, blocke
     const current = ++request.current;
     const controller = new AbortController();
     controllerRef.current = controller;
+    setSelection(null);
+    onResolveRef.current?.(null);
     setState((old) => ({ ...old, items: [], loading: true, error: '' }));
     const timer = setTimeout(async () => {
       try {
         const data = await patientDoctorChoices({ query, offset, cursor, limit: PAGE_SIZE, include_saved: value || undefined }, controller.signal);
         if (controller.signal.aborted || current !== request.current) return;
-        const saved = data.items.find((item) => item.id === value);
-        if (saved) setSelection(saved);
-        if (value && !query && !offset && !cursor) onResolveRef.current?.(saved || null);
+        const saved = data.savedChoice?.id === value ? data.savedChoice : data.items.find((item) => item.id === value);
+        setSelection(saved || null);
+        if (value) onResolveRef.current?.(saved || null);
         setState({ ...data, loading: false, error: '' });
       } catch (cause) {
         if (!controller.signal.aborted && current === request.current) {
@@ -51,7 +55,7 @@ export default function PatientDoctorSelect({ value, original, savedName, blocke
       }
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [query, offset, value, revision, cursor]);
+  }, [query, offset, value, revision, cursor, refreshKey]);
 
   function close() { setOpen(false); setActive(-1); }
   useEffect(() => {
@@ -65,12 +69,13 @@ export default function PatientDoctorSelect({ value, original, savedName, blocke
   const selected = selection?.id === value ? selection : null;
   const retained = value && value === original;
   const label = !value ? '' : selected
-    ? `${selected.name} · Doctor number: ${selected.doctorNumber}${!selected.usable ? ' (inactive relationship; retained only)' : ''}`
-    : retained ? `${savedName || 'Saved Doctor'} — unavailable; unchanged reference retained`
-      : 'Doctor unavailable — choose another';
-  // Filters may target unavailable Doctors too; assignment choices stay usable-only.
-  const choices = state.items.filter((item) => filter || item.usable || (item.id === original && item.id === value));
-  const pickable = (item) => Boolean(item) && (filter || item.usable);
+    ? `${selected.name} · Doctor number: ${selected.doctorNumber}${!selected.usable ? (retained ? ' (unavailable; unchanged reference retained)' : ' (unavailable; choose another)') : ''}`
+    : state.loading ? `${retained ? savedName || 'Saved Doctor' : 'Selected Doctor'} — checking current eligibility`
+      : retained ? `${savedName || 'Saved Doctor'} — unavailable; unchanged reference retained`
+        : 'Doctor unavailable — choose another';
+  // Saved references are readable metadata, never eligible destinations.
+  const choices = state.items.filter((item) => item.usable);
+  const pickable = (item) => Boolean(item?.usable);
   useEffect(() => {
     if (open && active >= 0) document.getElementById(`${id}-option-${active}`)?.scrollIntoView({ block: 'nearest' });
   }, [active, open]);
@@ -89,20 +94,26 @@ export default function PatientDoctorSelect({ value, original, savedName, blocke
     setOffset(next);
     input.current?.focus();
   }
+  function openChoices() {
+    if (blocked) return;
+    invalidate(); setQuery(''); setOffset(0); continuation.restart();
+    setRevision((n) => n + 1); setOpen(true);
+  }
   function keyDown(event) {
     if (event.key === 'Escape' && open) {
       event.preventDefault(); event.stopPropagation(); close(); input.current?.focus();
     } else if (event.target === input.current) {
       const eligible = choices.map((item, index) => pickable(item) ? index : -1).filter((index) => index >= 0);
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault(); setOpen(true);
+        event.preventDefault();
+        if (!open) { openChoices(); return; }
         const position = eligible.indexOf(active);
         setActive(eligible[event.key === 'ArrowDown' ? Math.min(position + 1, eligible.length - 1) : Math.max(position - 1, 0)] ?? -1);
       } else if (open && (event.key === 'Home' || event.key === 'End')) {
         event.preventDefault(); setActive(eligible[event.key === 'Home' ? 0 : eligible.length - 1] ?? -1);
       } else if (event.key === 'Enter') {
         event.preventDefault();
-        if (!open) setOpen(true);
+        if (!open) openChoices();
         else if (active >= 0) choose(choices[active]);
       }
     }
@@ -121,11 +132,11 @@ export default function PatientDoctorSelect({ value, original, savedName, blocke
           aria-activedescendant={open && choices[active] ? `${id}-option-${active}` : undefined}
           autoComplete="off" value={open ? query : label} title={label}
           placeholder={open ? 'Search Doctors…' : placeholder || 'Select a Doctor'}
-          onClick={() => setOpen(true)}
+          onClick={() => { if (!open) openChoices(); }}
           onChange={(event) => { invalidate(); setQuery(event.target.value); setOffset(0); setOpen(true); }}
           data-testid={testId} />
         <ChevronDown size={16} className="searchable-select__chevron" aria-hidden="true"
-          onClick={() => { if (!blocked) { input.current?.focus(); setOpen(!open); } }} />
+          onClick={() => { if (!blocked) { input.current?.focus(); if (open) close(); else openChoices(); } }} />
       </div>
       {open && <div className="searchable-select__menu patient-doctor__menu">
         <div id={`${id}-options`} role="listbox" aria-label={fieldLabel} aria-busy={state.loading}>
@@ -133,7 +144,7 @@ export default function PatientDoctorSelect({ value, original, savedName, blocke
             role="option" aria-selected={item.id === value} aria-disabled={!pickable(item)}
             className={`searchable-select__option${active === index ? ' searchable-select__option--active' : ''}`}
             onMouseDown={(event) => event.preventDefault()} onClick={() => choose(item)}>
-            <span>{item.name} · Doctor number: {item.doctorNumber}{!item.usable ? (filter ? ' (unavailable for new assignments)' : ' (inactive relationship; retained only)') : ''}
+            <span>{item.name} · Doctor number: {item.doctorNumber}
               <small>MR: {item.mrName || 'Missing'} · Zone: {item.zoneName || 'Missing'}</small></span>
           </div>)}
         </div>
@@ -157,7 +168,7 @@ export default function PatientDoctorSelect({ value, original, savedName, blocke
     {value && <p className="mr-form__hint" id={`${id}-selection`}>Doctor: {label}</p>}
     {filter && value && !blocked && <button type="button" className="doctor-master__text-button" onClick={() => { setSelection(null); onChange(''); }} data-testid={`${testId}-clear`}>Clear Doctor filter</button>}
     <p className="mr-form__hint" id={`${id}-help`}>{help || (selected
-      ? `MR: ${selected.mrName || 'Missing'} · Zone: ${selected.zoneName || 'Missing'}`
+      ? `${selected.unavailableReason ? `${selected.unavailableReason} ` : ''}MR: ${selected.mrName || 'Missing'} · Zone: ${selected.zoneName || 'Missing'}`
       : retained ? 'The saved assignment is retained unchanged. Search to choose an eligible replacement.'
         : 'Search server Doctors and select an active Doctor, MR and Zone relationship.')}</p>
     {error && <p className="mr-form__error" id={`${id}-error`} role="alert" data-testid="error-patient-doctorId">{error}</p>}

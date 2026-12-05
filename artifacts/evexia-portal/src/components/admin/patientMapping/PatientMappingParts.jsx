@@ -6,7 +6,10 @@ import { patientAssignmentHistory } from '../../../services/serverPatients.js';
 import { REASON_MAX, person } from '../doctorMapping/MappingParts.jsx';
 import { businessTextError } from '../../../services/masterValidation.js';
 
-export const doctorText = (row) => row?.doctorId ? `${row.doctorName || 'Unnamed Doctor'}${row.doctorNumber ? ` (${row.doctorNumber})` : ''}` : 'Unmapped';
+export const doctorText = (row) => row?.doctorId ? `${row.doctorName || 'Saved Doctor record unavailable'}${row.doctorNumber ? ` (${row.doctorNumber})` : ''}` : 'Unmapped';
+export const doctorAssignmentStatus = (row) => !row?.doctorId ? 'Unmapped'
+  : row.doctorAvailable === true ? 'Current eligible Doctor'
+    : row.doctorUnavailableReason || 'Current eligibility could not be confirmed; saved reference retained.';
 export const mrText = (row) => row?.mrId || row?.mrName ? `${row.mrName || 'Unnamed MR'}${row.mrUserId ? ` (${row.mrUserId})` : ''}` : 'No MR';
 
 const TITLES = { map: 'Map Patient to a Doctor', change: 'Change Patient Doctor', unmap: 'Unmap Patient from Doctor' };
@@ -60,7 +63,7 @@ export function AssignmentDialog({ mode, listed, current, loadError, onRetryLoad
             <div className="doctor-mapping__review" role="region" aria-label="Assignment review" tabIndex={0}>
               <table className="doctor-mapping__review-table" data-testid="table-patient-assignment-review"><thead><tr><th scope="col" /><th scope="col">Previous</th><th scope="col">New</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">Doctor</th><td>{doctorText(current)}</td><td>{mode === 'unmap' ? 'Unmapped' : choice ? person(choice, 'doctorNumber') : draft.doctorId ? 'Selected Doctor' : '—'}</td></tr>
+                  <tr><th scope="row">Doctor</th><td>{doctorText(current)}{current.doctorId && current.doctorAvailable !== true && <p className="doctor-mapping__hint">Saved assignment unavailable: {doctorAssignmentStatus(current)}</p>}</td><td>{mode === 'unmap' ? 'Unmapped' : choice ? person(choice, 'doctorNumber') : draft.doctorId ? 'Selected Doctor' : '—'}</td></tr>
                   <tr><th scope="row">MR</th><td>{mrText(current)}</td><td data-testid="text-patient-mr-outcome">{mode === 'unmap' ? <>Retained: {mrText(current)}</>
                     : !newMR ? '—' : mrChanges ? <strong>Changes to {newMR.name || 'Missing MR'}</strong> : <>Retained: {mrText(current)}</>}</td></tr>
                 </tbody></table>

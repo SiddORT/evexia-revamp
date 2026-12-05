@@ -1,5 +1,59 @@
 # Doctor Patient Mapping — prepared source only
 
+## Current Doctor visibility correction — source only
+
+Current eligibility means exactly the existing new Patient assignment rule:
+a nondeleted active Doctor with a nondeleted active MR whose saved Zone is
+nondeleted and active. Names, sample/demo labels, verification, Doctor location
+completeness and the Patient's retained owner are not additional eligibility
+tests. No pictured record has been classified from live data or from its name.
+
+Patient projections now include `doctorAvailable` and
+`doctorUnavailableReason`, evaluated against the saved Doctor's relationship
+before projecting the Patient's independent saved MR owner. Tombstone names
+remain readable; a missing Doctor has an explicit missing-record reason.
+Only a null Doctor reference is genuinely unmapped.
+
+Doctor-wise ordinary headings contain eligible Doctors and their actual saved
+Patients. Other nonnull references appear together under **Saved unavailable
+assignments**, with the saved Doctor label and reason on each row. Patient-wise
+rows and assignment reviews disclose the same unavailable status. Change,
+explicit unmap and history controls retain their existing permission checks;
+immutable history labels are unchanged.
+
+The Mapping filter now offers all assignments, eligible assignments (`mapped`),
+saved unavailable assignments (`unavailable`) and genuinely unmapped Patients.
+Doctor UUID filters additionally require current eligibility, so a stale
+selected Doctor cannot masquerade as a current filter destination. Clear that
+filter to see its Patients in the unavailable section. These predicates apply
+before SQL totals/pagination and before encrypted bounded-search scanning.
+All-assignment totals still include every nondeleted Patient exactly once.
+Group counts remain page/section counts, not global Doctor totals. Refresh
+restarts the Patient listing at the first page/search section and refreshes
+Doctor choices; a shortened final page is clamped to the new last page.
+
+The shared Patient Doctor choices endpoint now applies the same eligibility
+predicate before counting, paging or encrypted scanning. Its `items` are only
+eligible choices, never supplemented with an extra retained item.
+`include_saved` resolves separately as `savedChoice` (including tombstones) for
+the controlled label and fresh destination review; a missing reference resolves
+to null and retains the editor's saved-label fallback. It is not a selectable
+destination or part of the matching total. An unchanged saved reference remains
+readable without granting it new-assignment eligibility. Opening the selector
+refreshes choices; pending/failed loads invalidate previously resolved metadata.
+The existing write-side assignment validation, version/destination checks and
+unchanged-reference exceptions are untouched.
+
+Only source and diff inspection was performed for this correction. No tests,
+regression/release checks, builds/typechecks, completion-validation wrappers,
+code generation, runtime/API/browser probes, screenshot capture, workflow or
+service actions, migrations, seeders, live-data changes, deployment or automated
+post-merge validation were run. FastAPI schemas are the updated contract source;
+generated OpenAPI/client snapshots were intentionally not regenerated under
+this execution restriction. The mapping uses its existing handwritten transport.
+Runtime behavior, concurrency, rendered layout and accessibility remain
+unverified and require separate authorization to validate.
+
 ## Doctor Patient Master creation extension — source only
 
 The Doctor portal now prepares fresh shared-directory Patient enrollment at

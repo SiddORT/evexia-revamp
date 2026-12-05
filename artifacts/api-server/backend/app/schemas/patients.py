@@ -88,6 +88,8 @@ class PatientDirectoryResponse(PatientFields):
     version: int
     doctorName: str
     doctorNumber: str
+    doctorAvailable: bool = False
+    doctorUnavailableReason: str = ""
     mrUserId: str
     doctorRegistrationNumber: str
     mrId: uuid.UUID | None
@@ -116,6 +118,7 @@ class PatientChoice(BaseModel):
     doctorNumber: str
     status: str
     usable: bool
+    unavailableReason: str = ""
     mrName: str
     mrId: uuid.UUID | None = None
     zoneName: str
@@ -123,6 +126,8 @@ class PatientChoice(BaseModel):
 
 class PatientChoices(SearchSection):
     items: list[PatientChoice]
+    # Display/resolution metadata only; never an extra selectable page item.
+    savedChoice: PatientChoice | None = None
     total: int | None
     limit: int
     offset: int

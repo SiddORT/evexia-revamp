@@ -121,7 +121,7 @@ async def commit(request: Request, filename: str = Query(min_length=1, max_lengt
 def mappings(query: str = Query("", max_length=200),
              status: Literal["all", "active", "inactive"] = "all",
              doctor_id: uuid.UUID | None = None,
-             mapping_state: Literal["all", "mapped", "unmapped"] = "all",
+             mapping_state: Literal["all", "mapped", "unmapped", "unavailable"] = "all",
              limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0, le=1000000),
              cursor: uuid.UUID | None = None,
              actor=Depends(manager), db: Session = Depends(get_db)):

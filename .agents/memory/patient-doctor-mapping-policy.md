@@ -18,6 +18,18 @@ Preserve saved orders, financial ownership, documents and historical snapshots.
 Show access consequences before saving; do not silently accept a changed
 destination MR after review.
 
+Normal current Doctor headings and selectable Doctor filters must use existing
+new-assignment eligibility: live active Doctor and usable active MR/Zone.
+Saved unavailable assignments remain separate from genuinely unmapped Patients.
+
+**Why:** The user explicitly rejected treating historical retention as current
+eligibility, name-based sample detection, automatic cleanup or a new verification
+requirement.
+
+**How to apply:** Keep saved labels and authorized repair/history access without
+clearing references or changing ownership. Apply eligibility before choice
+counts, pagination and encrypted bounded scans, not as page-local hiding.
+
 Existing relationships start with current-state evidence and unknown original
 dates/reasons, never inferred historical assignments.
 

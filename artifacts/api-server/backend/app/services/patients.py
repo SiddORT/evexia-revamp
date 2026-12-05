@@ -114,6 +114,26 @@ def relationship(context, doctor):
     return mr, zone, warnings
 
 
+def eligible_doctor_ids():
+    """Read-side equivalent of assignment(db, doctor_id) without retention."""
+    active_zones = select(Zone.id).where(Zone.deleted_at.is_(None), Zone.status == "active")
+    active_mrs = select(MRDirectory.id).where(
+        MRDirectory.deleted_at.is_(None), MRDirectory.status == "active",
+        MRDirectory.zoneId.in_(active_zones))
+    return select(Doctor.id).where(
+        Doctor.deleted_at.is_(None), Doctor.status == "active", Doctor.mrId.in_(active_mrs))
+
+
+def doctor_availability(context, doctor_id):
+    if doctor_id is None:
+        return False, "Unmapped"
+    doctor = context["doctors"].get(doctor_id)
+    if doctor is None:
+        return False, "Saved Doctor record is missing."
+    _, _, warnings = relationship(context, doctor)
+    return not warnings, " ".join(warnings)
+
+
 def projection(db, row, context=None):
     from app.services.record_updates import record_update
     context = context if context is not None else projection_context(db, [row])
@@ -121,6 +141,7 @@ def projection(db, row, context=None):
     if owner is None:
         raise PatientError("Patient identity is missing. Refresh and repair explicitly.", 409, "patient_identity_missing")
     doctor = context["doctors"].get(row.doctorId)
+    available, unavailable_reason = doctor_availability(context, row.doctorId)
     mr, zone, warnings = relationship(context, doctor)
     # The identity's owner is authoritative, including intentionally unmapped
     # Patients and legacy discrepancies. A missing Doctor grants nobody access.
@@ -134,6 +155,7 @@ def projection(db, row, context=None):
                 id=row.id, code=row.code, version=owner.version,
                 doctorName=doctor.name if doctor else "",
                 doctorNumber=doctor.doctorNumber if doctor else "",
+                doctorAvailable=available, doctorUnavailableReason=unavailable_reason,
                 mrUserId=context["mrLabels"].get(owner.assigned_mr_id, ""),
                 doctorRegistrationNumber=doctor.registrationNumber if doctor else "",
                 mrId=owner.assigned_mr_id, mrName=mr.name if mr else "",
@@ -173,8 +195,15 @@ def listing(db, actor, query="", status="all", zone_id="", mr_id="", limit=10, o
         clauses = predicates("", status, zone_id, mr_id)
         if doctor_id:
             clauses.append(Directory.doctorId == doctor_id)
+            if mapping:
+                clauses.append(Directory.doctorId.in_(eligible_doctor_ids()))
         if mapping_state != "all":
-            clauses.append(Directory.doctorId.is_(None) if mapping_state == "unmapped" else Directory.doctorId.is_not(None))
+            if mapping_state == "unmapped":
+                clauses.append(Directory.doctorId.is_(None))
+            elif mapping_state == "unavailable":
+                clauses.extend([Directory.doctorId.is_not(None), Directory.doctorId.not_in(eligible_doctor_ids())])
+            else:
+                clauses.append(Directory.doctorId.in_(eligible_doctor_ids()))
         meta = {}
         if query.strip():
             rows, meta = encrypted.scan(db, Directory, clauses, lambda row: encrypted.match(query, row.name, row.code),
@@ -220,7 +249,9 @@ def choices(db, actor, query="", limit=100, offset=0, include_saved=None, cursor
             admin(db, actor)
         else:
             authorize(db, actor, lock=False)
-        clauses = [Doctor.deleted_at.is_(None)]
+        # Filter eligibility before both offset paging and bounded encrypted
+        # scanning. Retained metadata is separate and never consumes a choice.
+        clauses = [Doctor.id.in_(eligible_doctor_ids())]
         if query:
             rows, meta = encrypted.scan(db, Doctor, clauses, lambda row: encrypted.match(query, row.name, row.doctorNumber, row.registrationNumber), limit=limit, cursor=cursor)
             total = None
@@ -229,19 +260,20 @@ def choices(db, actor, query="", limit=100, offset=0, include_saved=None, cursor
             rows = list(db.scalars(select(Doctor).where(*clauses).order_by(Doctor.id).limit(limit).offset(offset)))
             meta = {}
         saved = db.get(Doctor, include_saved) if include_saved else None
-        if saved and not saved.deleted_at and saved not in rows:
-            rows.append(saved)
-        context = doctor_context(db, (row.id for row in rows))
-        items = []
-        for row in rows:
+        context = doctor_context(db, [row.id for row in rows] + ([saved.id] if saved else []))
+
+        def choice(row):
             mr, zone, warnings = relationship(context, row)
-            items.append(dict(id=row.id, name=row.name, doctorNumber=row.doctorNumber, status=row.status,
-                              usable=row.status == "active" and not warnings,
-                              mrId=mr.id if mr else None,
-                              mrName=mr.name if mr and not mr.deleted_at else "",
-                              zoneName=zone.name if zone and not zone.deleted_at else ""))
+            return dict(id=row.id, name=row.name, doctorNumber=row.doctorNumber, status=row.status,
+                        usable=not warnings, unavailableReason=" ".join(warnings),
+                        mrId=mr.id if mr else None,
+                        mrName=mr.name if mr and not mr.deleted_at else "",
+                        zoneName=zone.name if zone and not zone.deleted_at else "")
+
+        items = [choice(row) for row in rows]
+        saved_choice = choice(saved) if saved else None
         db.commit()
-        return dict(items=items, total=total, limit=limit, offset=offset, **meta)
+        return dict(items=items, savedChoice=saved_choice, total=total, limit=limit, offset=offset, **meta)
     return transaction(db, work)
 
 

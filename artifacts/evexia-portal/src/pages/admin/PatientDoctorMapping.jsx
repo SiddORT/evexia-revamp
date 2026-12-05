@@ -6,7 +6,7 @@ import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import DirectorySearchStatus from '../../components/admin/DirectorySearchStatus.jsx';
 import PatientDoctorSelect from '../../components/admin/PatientDoctorSelect.jsx';
-import { AssignmentDialog, PatientHistoryDialog, doctorText, mrText } from '../../components/admin/patientMapping/PatientMappingParts.jsx';
+import { AssignmentDialog, PatientHistoryDialog, doctorText, doctorAssignmentStatus, mrText } from '../../components/admin/patientMapping/PatientMappingParts.jsx';
 import useDirectoryContinuation from '../../hooks/useDirectoryContinuation.js';
 import { assignPatientDoctor, getPatient, listPatientMappings } from '../../services/serverPatients.js';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
@@ -30,13 +30,15 @@ function DoctorGroup({ group, children }) {
     <header className="doctor-mapping__group-head">
       <h2><button type="button" id={`${id}-title`} className="doctor-mapping__group-toggle" aria-expanded={expanded} aria-controls={`${id}-patients`}
         onClick={() => setExpanded((old) => !old)} data-testid={`button-toggle-patient-group-${group.id}`}>
-        <span className="doctor-mapping__group-summary"><span className={group.id === 'unmapped' ? 'patient-mapping__unmapped-label' : ''}>{group.name}</span>
+        <span className="doctor-mapping__group-summary"><span className={group.special ? 'patient-mapping__unmapped-label' : ''}>{group.name}</span>
           <span className="doctor-mapping__group-count">{group.rows.length} Patient{group.rows.length === 1 ? '' : 's'} on this page</span></span>
         <ChevronDown size={18} aria-hidden="true" />
       </button></h2>
     </header>
     <div id={`${id}-patients`} hidden={!expanded}>
-      <p className="doctor-mapping__hint doctor-mapping__group-details">{group.id === 'unmapped' ? 'These Patients have no Doctor. Their last MR is retained and shown per row.' : `Patient MR owners on these rows: ${group.mrs.join(', ') || 'No MR'}`}</p>
+      <p className="doctor-mapping__hint doctor-mapping__group-details">{group.id === 'unmapped' ? 'These Patients have no Doctor. Their last MR is retained and shown per row.'
+        : group.id === 'unavailable' ? 'These Patients still have saved Doctor references, but those assignments are unavailable. Links and MR ownership are retained until an authorized explicit change.'
+          : `Patient MR owners on these rows: ${group.mrs.join(', ') || 'No MR'}`}</p>
       {children}
     </div>
   </section>;
@@ -107,7 +109,7 @@ export default function PatientDoctorMapping() {
   const set = (patch) => { setFilters((old) => ({ ...old, ...patch })); setPage(1); };
   const activeFilterCount = [filters.status !== 'all', filters.doctor, filters.mapping !== 'all', query].filter(Boolean).length;
   const hasFilters = activeFilterCount > 0 || Boolean(search);
-  const reload = () => setRevision((n) => n + 1);
+  const reload = () => { continuation.restart(); setPage(1); setRevision((n) => n + 1); };
   // Reconciliation reads the affected Patient directly, so it works even when filters hide that row.
   async function reconcileCurrent() {
     if (!reconcile || reconcile.loading) return;
@@ -128,20 +130,25 @@ export default function PatientDoctorMapping() {
     setDialog(null);
   }
   const pageCount = Math.max(1, Math.ceil(data.filtered / limit));
+  useEffect(() => {
+    if (!data.loading && !data.error && !data.partial && page > pageCount) setPage(pageCount);
+  }, [data.loading, data.error, data.partial, page, pageCount]);
   // Preserve loaded-list positions even when Doctor groups reorder the rows.
   // Bounded search sections have no known global offset.
   const serialNumbers = new Map(data.items.map((row, index) => [row.id, (data.partial ? 0 : (page - 1) * limit) + index + 1]));
   const groups = useMemo(() => {
     const map = new Map();
     for (const row of data.items) {
-      const id = row.doctorId || 'unmapped';
-      if (!map.has(id)) map.set(id, { id, name: row.doctorId ? doctorText(row) : 'Unmapped Patients', mrs: [], rows: [] });
+      const id = !row.doctorId ? 'unmapped' : row.doctorAvailable === true ? row.doctorId : 'unavailable';
+      const special = id === 'unmapped' || id === 'unavailable';
+      if (!map.has(id)) map.set(id, { id, special, name: id === 'unmapped' ? 'Unmapped Patients'
+        : id === 'unavailable' ? 'Saved unavailable assignments' : doctorText(row), mrs: [], rows: [] });
       const group = map.get(id);
       const mr = mrText(row);
       if (row.doctorId && !group.mrs.includes(mr)) group.mrs.push(mr);
       group.rows.push(row);
     }
-    return [...map.values()].sort((a, b) => (a.id === 'unmapped') - (b.id === 'unmapped'));
+    return [...map.values()].sort((a, b) => Number(a.special) - Number(b.special));
   }, [data.items]);
   const locked = pending || data.loading || Boolean(data.error);
   const saveBlocked = Boolean(reconcile) || !can.edit;
@@ -197,7 +204,8 @@ export default function PatientDoctorMapping() {
   }
 
   const patientCell = (row) => <span className="doctor-mapping__stack"><strong>{row.name}</strong><small>{row.code || 'No Patient ID'}</small></span>;
-  const doctorCell = (row) => row.doctorId ? <span className="doctor-mapping__stack"><span>{row.doctorName || 'Unnamed Doctor'}</span><small>{row.doctorNumber || 'No number'}</small></span>
+  const doctorCell = (row) => row.doctorId ? <span className="doctor-mapping__stack"><span>{doctorText(row)}</span>
+    {row.doctorAvailable !== true && <><strong>Saved assignment unavailable</strong><small>{doctorAssignmentStatus(row)}</small></>}</span>
     : <span className="patient-mapping__unmapped" data-testid={`status-unmapped-${row.id}`}>Unmapped</span>;
   const mrCell = (row) => <span className="doctor-mapping__stack"><span className={row.mrName ? '' : 'admin-record-missing'}>{row.mrName || 'No MR'}</span>
     {!row.doctorId && row.mrName && <small>Retained from last Doctor</small>}{row.zoneName && <small>Zone: {row.zoneName}</small>}</span>;
@@ -246,14 +254,15 @@ export default function PatientDoctorMapping() {
                 <input id="patient-mapping-search" placeholder="Search Patient name or ID" value={search} maxLength={200} onChange={(event) => setSearch(event.target.value)} data-testid="input-search-patient-mappings" /></div>
             </div>
             <div className="admin-filter"><label className="doctor-mapping__label" htmlFor="patient-mapping-state">Mapping</label>
-              <select id="patient-mapping-state" className="admin-select" value={filters.mapping} onChange={(event) => set({ mapping: event.target.value, doctor: event.target.value === 'unmapped' ? '' : filters.doctor })} data-testid="select-patient-mapping-state">
-                <option value="all">Mapped and unmapped</option><option value="mapped">Mapped only</option><option value="unmapped">Unmapped only</option></select></div>
+              <select id="patient-mapping-state" className="admin-select" value={filters.mapping} onChange={(event) => set({ mapping: event.target.value, doctor: ['unmapped', 'unavailable'].includes(event.target.value) ? '' : filters.doctor })} data-testid="select-patient-mapping-state">
+                <option value="all">All assignments and unmapped</option><option value="mapped">Eligible Doctor assignments</option><option value="unavailable">Saved unavailable assignments</option><option value="unmapped">Unmapped only</option></select></div>
             <div className="admin-filter"><label className="doctor-mapping__label" htmlFor="patient-mapping-status">Patient status</label>
               <select id="patient-mapping-status" className="admin-select" value={filters.status} onChange={(event) => set({ status: event.target.value })} data-testid="select-patient-mapping-status">
                 <option value="all">All Patients</option><option value="active">Active Patients</option><option value="inactive">Inactive Patients</option></select></div>
             <div className="admin-filter patient-mapping__doctor-filter">
-              <PatientDoctorSelect id="patient-mapping-filter-doctor" label="Doctor" required={false} filter value={filters.doctor} blocked={filters.mapping === 'unmapped'}
-                placeholder="All Doctors" help={filters.mapping === 'unmapped' ? 'Unmapped Patients have no Doctor.' : 'Includes Doctors unavailable for new assignments.'}
+              <PatientDoctorSelect id="patient-mapping-filter-doctor" label="Current eligible Doctor" required={false} filter value={filters.doctor} blocked={['unmapped', 'unavailable'].includes(filters.mapping)} refreshKey={revision}
+                placeholder="All eligible Doctors" help={filters.mapping === 'unmapped' ? 'Unmapped Patients have no Doctor.'
+                  : 'Only active Doctors with a usable MR and Zone are current choices. If a selected Doctor becomes unavailable, clear the filter to see saved unavailable assignments.'}
                 testId="select-patient-mapping-doctor-filter" onChange={(doctor) => set({ doctor })} /></div>
           </div>
         <MasterFilterReset disabled={!hasFilters} onClick={() => { setSearch(''); setQuery(''); set(EMPTY); }} testId="button-reset-patient-mapping-filters" />
@@ -287,7 +296,7 @@ export default function PatientDoctorMapping() {
                     {groups.map((group) => <DoctorGroup key={group.id} group={group}>
                       <ul className="patient-mapping__group-list">{group.rows.map((row) => <li key={row.id} className="patient-mapping__group-row" data-testid={`group-row-patient-${row.id}`}>
                         <span className="patient-mapping__serial"><small>Sr. No.{data.partial ? ' (in section)' : ''}</small>{serialNumbers.get(row.id)}</span>
-                        {patientCell(row)}<span data-label="MR">{mrCell(row)}</span><StatusBadge status={row.status} id={row.id} kind="patient-mapping-group" />{rowActions(row)}</li>)}</ul>
+                        <span className="doctor-mapping__stack">{patientCell(row)}{group.id === 'unavailable' && <span data-label="Saved Doctor">{doctorCell(row)}</span>}</span><span data-label="MR">{mrCell(row)}</span><StatusBadge status={row.status} id={row.id} kind="patient-mapping-group" />{rowActions(row)}</li>)}</ul>
                     </DoctorGroup>)}</div>}
         </div>
         {!data.error && !data.loading && (data.partial
