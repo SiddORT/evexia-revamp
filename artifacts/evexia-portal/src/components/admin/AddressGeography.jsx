@@ -44,7 +44,7 @@ export function useAddressCatalogue(address) {
   return { countryList, stateList, cityList };
 }
 
-export function GeographyLabel({ field, id, label, required, className }) {
+export function GeographyLabel({ field, id, label, required, className, compactHelp = false, catalogue }) {
   const [licenseUrl, setLicenseUrl] = useState('');
   useEffect(() => {
     if (!['state', 'city'].includes(field)) return undefined;
@@ -57,18 +57,26 @@ export function GeographyLabel({ field, id, label, required, className }) {
   }, [field]);
   const content = <label className={className} htmlFor={id}>{label}
     {required && <span className={className?.replace('__label', '__required')} aria-hidden="true"> *</span>}</label>;
-  if (!['state', 'city'].includes(field)) return content;
-  return <InfoDisclosure id={`${id}-help`} title={label} testId={`button-${id}-info`} interactive
-    text={<>{field === 'state' ? 'Select a country first.' : 'Select a country and state first.'}
-      {' '}Geography: <a href="https://github.com/harpreetkhalsagtbit/country-state-city"
-        target="_blank" rel="noreferrer">country-state-city</a> · <a href={licenseUrl || undefined}
-        target="_blank" rel="noreferrer">GPL-3.0 license</a></>}>{content}</InfoDisclosure>;
+  if (!compactHelp && !['state', 'city'].includes(field)) return content;
+  const result = catalogue && (field === 'country' ? catalogue.countryList : field === 'state' ? catalogue.stateList : catalogue.cityList);
+  const detail = compactHelp ? <> Saved and PIN-derived values can be retained even when there are no catalogue choices for this parent.
+    {result?.error && <> {result.error}</>}</> : null;
+  const help = <>{field === 'country' ? 'Select a country.' : field === 'state' ? 'Select a country first.' : 'Select a country and state first.'}
+    {detail}
+    {['state', 'city'].includes(field) && <> Geography: <a href="https://github.com/harpreetkhalsagtbit/country-state-city"
+      target="_blank" rel="noreferrer">country-state-city</a> · <a href={licenseUrl || undefined}
+      target="_blank" rel="noreferrer">GPL-3.0 license</a></>}</>;
+  return <>
+    {compactHelp && <span id={`${id}-description`} hidden>{field === 'country' ? 'Select a country.' : field === 'state' ? 'Select a country first.' : 'Select a country and state first.'}{detail}</span>}
+    <InfoDisclosure id={`${id}-help`} title={label} testId={`button-${id}-info`} interactive
+      text={help}>{content}</InfoDisclosure>
+  </>;
 }
 
 // Names are the save contract; dataset IDs are only selection identities.
 // A selected legacy/postal-only spelling is scoped to the current parents and
 // remains retainable even if it has no entry in this version of the catalogue.
-export function GeographyControl({ address, catalogue, field, id, label, required, invalid, describedBy }) {
+export function GeographyControl({ address, catalogue, field, id, label, required, invalid, describedBy, compactHelp = false }) {
   const country = field === address.countryField;
   const result = country ? catalogue.countryList : field === 'state' ? catalogue.stateList : catalogue.cityList;
   const parentMissing = !country && (!address.values[address.countryField] || (field === 'city' && !address.values.state));
@@ -96,13 +104,14 @@ export function GeographyControl({ address, catalogue, field, id, label, require
   const retained = { value: `retained:${field}:${selected}`, label: selected, name: selected };
   const choices = [{ value: '', label: `Clear ${label.toLowerCase()}` }, ...rows];
   if (selected && !match) choices.push(retained);
-  const guidance = parentMissing ? '' : result.error || (result.loading ? `Loading ${label.toLowerCase()} choices…`
+  const guidance = parentMissing ? '' : (compactHelp && result.error ? `${label} catalogue unavailable. Retry the catalogue.` : result.error) || (result.loading ? `Loading ${label.toLowerCase()} choices…`
+    : compactHelp && !rows.length ? `No catalogue ${label.toLowerCase()} choices for this parent.`
       : !rows.length ? `No catalogue ${label.toLowerCase()} choices for this parent. Saved and PIN-derived values can be retained.` : '');
   return <>
     <SearchableControl id={id} name={field} label={label} required={required}
       value={selected ? match?.value || retained.value : ''} selectedLabel={selected} choices={choices}
        placeholder={`Select ${label.toLowerCase()}`} disabled={address.disabled || parentMissing}
-      invalid={invalid} describedBy={[describedBy, guidance && `${id}-guidance`].filter(Boolean).join(' ') || undefined}
+      invalid={invalid} describedBy={[describedBy, compactHelp && `${id}-description`, guidance && `${id}-guidance`].filter(Boolean).join(' ') || undefined}
       loading={result.loading} feedback={guidance}
       action={result.error ? { label: 'Retry geography catalogue', run: result.retry } : undefined}
       onChange={(value) => {
@@ -121,11 +130,11 @@ export function GeographyControl({ address, catalogue, field, id, label, require
   </>;
 }
 
-export function PostalSelection({ address, prefix, fieldClass = 'mr-form__field mr-form__field--wide', labelClass = 'mr-form__label', hintClass = 'mr-form__hint' }) {
+export function PostalSelection({ address, prefix, fieldClass = 'mr-form__field mr-form__field--wide', labelClass = 'mr-form__label', hintClass = 'mr-form__hint', compactHelp = false }) {
   const { postal } = address;
   if (!postal.message && !postal.choices.length) return null;
   return <div className={fieldClass}>
-    <p className={hintClass} id={`${prefix}-pin-feedback`} role="status">{postal.message}</p>
+    <p className={hintClass} id={`${prefix}-pin-feedback`} role="status">{compactHelp ? compactPostalMessage(postal) : postal.message}</p>
     {postal.retryable && <button type="button" className="admin-button admin-button--secondary"
       disabled={address.disabled} aria-describedby={`${prefix}-pin-feedback`}
       onClick={address.retryPostal}>Retry PIN lookup</button>}
@@ -140,4 +149,15 @@ export function PostalSelection({ address, prefix, fieldClass = 'mr-form__field 
     {postal.required && <button type="button" className="admin-button admin-button--secondary" disabled={address.disabled}
       onClick={address.manual}>Use catalogue selection instead</button>}
   </div>;
+}
+
+// Only shorten known explanatory feedback. Unknown messages, failures and
+// required decisions keep their complete visible wording and existing actions.
+function compactPostalMessage(postal) {
+  if (postal.required) return postal.message;
+  if (postal.message === 'No PIN location found. Your draft is retained; select from the geography catalogue.') return 'No PIN location found. Select from the geography catalogue.';
+  // Keep the failure and its recovery instructions visible; only the draft
+  // retention explanation moves into PIN help.
+  if (postal.message.endsWith(' Your draft is retained.')) return postal.message.slice(0, -' Your draft is retained.'.length);
+  return postal.message;
 }

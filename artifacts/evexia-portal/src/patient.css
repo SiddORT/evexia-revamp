@@ -1,4 +1,5 @@
 /* Patient Master follows MR Master's spacing and Admin semantic theme tokens. */
+.admin-info__row > .doctor-patient-help-heading { display: inline; }
 /* Wrap the complete header action group before squeezing the heading or buttons. */
 .admin-page-head.patient-master__head { flex-wrap: wrap; }
 .patient-master__heading { flex: 1 1 28rem; min-width: 0; overflow-wrap: anywhere; }

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import SearchableControl from './SearchableControl.jsx';
+import InfoDisclosure from './InfoDisclosure.jsx';
 import { patientLanguageChoices } from '../../services/serverPatients.js';
 
 const INITIAL = { items: [], nextCursor: null, loading: true, error: '' };
 
-export default function PatientLanguageSelect({ value, original, blocked, error, onChange, loadChoices = patientLanguageChoices }) {
+export default function PatientLanguageSelect({ value, original, blocked, error, onChange, loadChoices = patientLanguageChoices, compactHelp = false }) {
   const [search, setSearch] = useState({ query: '', cursor: null, revision: 0 });
   const [state, setState] = useState(INITIAL);
   const request = useRef(0);
@@ -52,25 +53,25 @@ export default function PatientLanguageSelect({ value, original, blocked, error,
     : state.nextCursor ? { label: 'Load more languages', run: () => load(search.query, state.nextCursor),
       pending: state.loading, testId: 'button-more-patient-languages' } : undefined;
 
-  return <div className="mr-form__field">
-    <label className="mr-form__label" htmlFor="patient-instructionsLanguage">
+  const help = original && value === original
+    ? `Saved language: ${original}. Retained unchanged, even if renamed or removed from Language Master. Select a current language only to replace it.`
+    : 'Search current Language Master names. Only selecting a choice changes the patient language.';
+  const label = <label className="mr-form__label" htmlFor="patient-instructionsLanguage">
       Instructions language <span className="mr-form__required" aria-hidden="true">*</span>
-    </label>
+    </label>;
+  return <div className="mr-form__field">
+    {compactHelp ? <InfoDisclosure id="patient-language-tooltip" title="Instructions language" text={help}>{label}</InfoDisclosure> : label}
     <SearchableControl id="patient-instructionsLanguage" name="instructionsLanguage" label="Instructions language"
       required value={value} selectedLabel={value} searchMaxLength={200}
       choices={state.loading || state.error ? [] : state.items.map((name) => ({ value: name, label: name }))}
       onSearch={(query) => load(query)} onChange={onChange} disabled={blocked}
-      invalid={Boolean(error)} describedBy={`patient-language-help${error ? ' patient-instructionsLanguage-error' : ''}`}
+      invalid={Boolean(error)} describedBy={`patient-language-help${compactHelp ? ' patient-language-status' : ''}${error ? ' patient-instructionsLanguage-error' : ''}`}
       loading={state.loading} feedback={feedback} action={action}
       placeholder="Select a language" testId="select-patient-instructionsLanguage" />
-    <p className="mr-form__hint" role="status">{feedback}</p>
+    <p className="mr-form__hint" id={compactHelp ? 'patient-language-status' : undefined} role="status">{feedback}</p>
     {state.error && <button type="button" className="admin-button admin-button--secondary"
       disabled={blocked} onClick={retry}>Retry languages</button>}
-    <p className="mr-form__hint" id="patient-language-help">
-      {original && value === original
-        ? `Saved language: ${original}. Retained unchanged, even if renamed or removed from Language Master. Select a current language only to replace it.`
-        : 'Search current Language Master names. Only selecting a choice changes the patient language.'}
-    </p>
+    <p className="mr-form__hint" id="patient-language-help" hidden={compactHelp}>{help}</p>
     {error && <p className="mr-form__error" role="alert" id="patient-instructionsLanguage-error"
       data-testid="error-patient-instructionsLanguage">{error}</p>}
   </div>;

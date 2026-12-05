@@ -24,3 +24,14 @@ directory permissions or enabling legacy fictional clinical modules.
 
 **How to apply:** New Doctor reads need explicit identity-derived server scope
 and minimal response contracts, not client filtering of existing master APIs.
+
+Doctor Add Patient explanatory help belongs in adjacent info disclosures.
+This presentation is approved for Doctor creation only, not shared Admin/MR
+forms. Operational status, blocking errors and recovery/selection actions
+must stay visible; geography attribution and postal-only retention remain available.
+
+**Why:** The user requested less always-visible explanation without changing
+Patient creation or the presentation used by other roles.
+
+**How to apply:** Keep shared-control help consolidation explicitly opt-in
+for Doctor creation; do not infer permission for a portal-wide help redesign.

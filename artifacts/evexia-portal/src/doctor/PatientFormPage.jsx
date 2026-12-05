@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { ArrowLeft } from 'lucide-react';
 import PatientForm from '../components/admin/PatientForm.jsx';
+import InfoDisclosure from '../components/admin/InfoDisclosure.jsx';
 import { createDoctorPatient } from '../services/doctorPatients.js';
 import { usePlatformConfirm } from '../components/PlatformConfirmation.jsx';
 import PortalBreadcrumbs from '../components/navigation/PortalBreadcrumbs.jsx';
@@ -33,8 +34,10 @@ export default function PatientFormPage({ onCreated }) {
     <PortalBreadcrumbs onNavigate={leaveFromBreadcrumb} />
     <div className="admin-page-head">
       <div>
-        <h1 tabIndex={-1}>Add Patient</h1>
-        <p className="admin-page-head__description">The new Patient is assigned to your signed-in Doctor account automatically.</p>
+        <InfoDisclosure id="doctor-patient-assignment-help" title="Add Patient"
+          text="The new Patient is assigned to your signed-in Doctor account automatically.">
+          <h1 tabIndex={-1} className="doctor-patient-help-heading">Add Patient</h1>
+        </InfoDisclosure>
       </div>
       <button type="button" className="admin-button admin-button--secondary" disabled={saving} onClick={close}><ArrowLeft size={16} aria-hidden="true" /> Back to Patient Master</button>
     </div>

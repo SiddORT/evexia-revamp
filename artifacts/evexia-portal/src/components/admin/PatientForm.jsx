@@ -157,7 +157,12 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
     const id = `patient-${key}`;
     const errorId = `${id}-error`;
     const hintId = `${id}-hint`;
-    const describedBy = [errors[key] && errorId, hint && hintId, key === 'pincode' && address.postal.message && 'patient-pin-feedback'].filter(Boolean).join(' ') || undefined;
+    const pinHelp = doctorCreation && key === 'pincode'
+      ? ['6-digit pincode for India.', address.postal.message].filter(Boolean).join(' ') : '';
+    const describedBy = [errors[key] && errorId, hint && hintId, pinHelp && 'patient-pin-description', key === 'pincode' && address.postal.message && 'patient-pin-feedback'].filter(Boolean).join(' ') || undefined;
+    const fieldLabel = <label className="mr-form__label" htmlFor={id}>
+      {label} {!OPTIONAL.has(key) && <span className="mr-form__required" aria-hidden="true">*</span>}
+    </label>;
     const shared = {
       id, name: key, className: 'mr-form__control', value: values[key],
       onChange: (event) => change(key, event.target.value),
@@ -169,12 +174,12 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
     return (
       <div className={`mr-form__field${span ? ' mr-form__field--wide' : ''}${key === 'phone' ? ' patient-form__phone-field' : ''}`} key={key}>
         {['country', 'state', 'city'].includes(key) ? <GeographyLabel field={key} id={id} label={label}
-          required={!OPTIONAL.has(key)} className="mr-form__label" /> : <label className="mr-form__label" htmlFor={id}>
-          {label} {!OPTIONAL.has(key) && <span className="mr-form__required" aria-hidden="true">*</span>}
-        </label>}
+          required={!OPTIONAL.has(key)} className="mr-form__label" compactHelp={doctorCreation} catalogue={catalogue} />
+          : pinHelp ? <InfoDisclosure id="patient-pin-help" title={label} text={pinHelp}>{fieldLabel}</InfoDisclosure> : fieldLabel}
+        {pinHelp && <span id="patient-pin-description" hidden>{pinHelp}</span>}
         {['country', 'state', 'city'].includes(key) ? <GeographyControl address={address} catalogue={catalogue}
           field={key} id={id} label={label} required={!OPTIONAL.has(key)} invalid={Boolean(errors[key])}
-          describedBy={describedBy} /> : selectOptions ? (
+          describedBy={describedBy} compactHelp={doctorCreation} /> : selectOptions ? (
           <select {...shared} data-testid={`select-patient-${key}`}>
             <option value="">{placeholder || 'Select an option'}</option>
             {selectOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -192,6 +197,15 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
         {key === 'phone' && errors.dialCountry && <p id="patient-dialCountry-error" className="mr-form__error" role="alert">{errors.dialCountry}</p>}
       </div>
     );
+  }
+
+  function sectionHeading(title, id) {
+    const heading = <h3 className={`mr-form__section-title${doctorCreation ? ' doctor-patient-help-heading' : ''}`}>{title}</h3>;
+    return <div className="mr-form__section-head">
+      {doctorCreation ? <InfoDisclosure id={`patient-${id}-required-help`} title={title}
+        text="Fields marked * are required">{heading}</InfoDisclosure> : heading}
+      {!doctorCreation && id === 'identity' && <p className="mr-form__section-note">Fields marked * are required</p>}
+    </div>;
   }
 
   async function handleSubmit(event) {
@@ -278,7 +292,7 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
         )}
         <section className="mr-form__section" id="patient-panel-identity" role="tabpanel" aria-labelledby="patient-tab-identity" tabIndex={0} hidden={activeTab !== 'identity'}>
           {patient && <p className="mr-form__hint">Patient ID: {patient.code}</p>}
-          <div className="mr-form__section-head"><h3 className="mr-form__section-title">Identity & contact</h3><p className="mr-form__section-note">Fields marked * are required</p></div>
+          {sectionHeading('Identity & contact', 'identity')}
           <div className="mr-form__grid patient-form__identity-grid">
             {renderField('name', 'Patient name', { placeholder: 'Patient name', autoComplete: 'name' })}
             {renderField('gender', 'Gender', { selectOptions: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }, { value: 'other', label: 'Other' }, { value: 'prefer not to say', label: 'Prefer not to say' }] })}
@@ -290,12 +304,14 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
                 <label className="mr-form__label" htmlFor="patient-age">Age</label>
               </InfoDisclosure>
               <input id="patient-age" className="mr-form__control patient-form__age" type="text" value={ageFromDate(values.dateOfBirth)}
+                aria-describedby={doctorCreation ? 'patient-age-description' : undefined}
                 placeholder="Calculated from date of birth" readOnly data-testid="input-patient-age" />
+              {doctorCreation && <span id="patient-age-description" hidden>Calculated automatically; not saved separately.</span>}
             </div>
           </div>
         </section>
         <section className="mr-form__section" id="patient-panel-care" role="tabpanel" aria-labelledby="patient-tab-care" tabIndex={0} hidden={activeTab !== 'care'}>
-          <div className="mr-form__section-head"><h3 className="mr-form__section-title">{doctorCreation ? 'Care' : 'Care & assignment'}</h3></div>
+          {sectionHeading(doctorCreation ? 'Care' : 'Care & assignment', 'care')}
           <div className="mr-form__grid patient-form__care-grid">
             {!doctorCreation && <div className="mr-form__field--wide patient-form__doctor-block">
               <PatientDoctorSelect value={values.doctorId} original={patient?.doctorId} savedName={patient?.doctorName} blocked={blocked || saving || (Boolean(patient) && !mappingAccess.reassign)} error={errors.doctorId}
@@ -324,6 +340,7 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
               <a className="doctor-master__text-button" href="/admin/masters/doctor-patient-mapping" target="_blank" rel="noreferrer" data-testid="link-patient-mapping">Open Doctor Patient Mapping</a>
             </div>}
             <PatientLanguageSelect value={values.instructionsLanguage} original={patient?.instructionsLanguage}
+              compactHelp={doctorCreation}
               loadChoices={doctorCreation ? doctorPatientLanguages : undefined}
               blocked={blocked || saving} error={errors.instructionsLanguage}
               onChange={(value) => change('instructionsLanguage', value)} />
@@ -331,12 +348,12 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
           </div>
         </section>
         <section className="mr-form__section" id="patient-panel-address" role="tabpanel" aria-labelledby="patient-tab-address" tabIndex={0} hidden={activeTab !== 'address'}>
-          <div className="mr-form__section-head"><h3 className="mr-form__section-title">Address</h3></div>
+          {sectionHeading('Address', 'address')}
           <div className="mr-form__grid patient-form__address-grid">
             <div className="patient-form__pincode-row">
               {renderField('pincode', 'Pincode', { placeholder: '6-digit pincode for India', inputMode: 'numeric', autoComplete: 'postal-code' })}
             </div>
-            <PostalSelection address={address} prefix="patient" fieldClass="mr-form__field patient-form__pin-choices" />
+            <PostalSelection address={address} prefix="patient" fieldClass="mr-form__field patient-form__pin-choices" compactHelp={doctorCreation} />
             {renderField('addressLine1', 'Address line 1', { placeholder: 'Street address', span: true, autoComplete: 'address-line1' })}
             {renderField('addressLine2', 'Address line 2', { placeholder: 'Apartment, suite or area', span: true, autoComplete: 'address-line2' })}
             {renderField('landmark', 'Landmark', { placeholder: 'Nearby landmark' })}
