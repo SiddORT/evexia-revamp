@@ -100,19 +100,21 @@ def transaction(db, operation, *, action="unspecified"):
 
 
 def languages(db, actor, query, limit, offset):
+    from app.services.stellergo_translation import language_code
     authorize(db, actor)
     criteria = [Language.status == "active", Language.deleted_at.is_(None)]
     if query:
         criteria.append(Language.name.ilike("%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%", escape="\\"))
     total = db.scalar(select(func.count()).select_from(Language).where(*criteria))
     rows = db.scalars(select(Language).where(*criteria).order_by(Language.name, Language.id).limit(limit).offset(offset))
-    return dict(items=[dict(id=r.id, name=r.name) for r in rows], total=total, limit=limit, offset=offset)
+    return dict(items=[dict(id=r.id, name=r.name, translation_code=language_code(r.name)) for r in rows], total=total, limit=limit, offset=offset)
 
 
 def language_labels(db, actor, ids):
+    from app.services.stellergo_translation import language_code
     authorize(db, actor)
     rows = db.scalars(select(Language).where(Language.id.in_(ids)).order_by(Language.id))
-    items = [dict(id=r.id, name=r.name) for r in rows]
+    items = [dict(id=r.id, name=r.name, translation_code=language_code(r.name)) for r in rows]
     return dict(items=items, total=len(items), limit=len(ids), offset=0)
 
 

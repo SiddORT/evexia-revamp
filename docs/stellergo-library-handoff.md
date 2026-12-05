@@ -52,8 +52,10 @@ Only freshly revalidated protected Super Admin may read or write this feature,
 including every byte read. Existing inventory/clinical Allergen Master is
 unchanged. No role/grant or patient reporting feature was added.
 
-Library authoring uses 1–100 explicit Language Master-labelled names and no
-automatic translation. New/changed translations require active, nondeleted
+Library authoring uses 1–100 explicit Language Master-labelled names. Optional,
+deliberately requested translation suggestions are prepared for this editor only
+(see below); no background translation or automatic acceptance occurs.
+New/changed translations require active, nondeleted
 languages; unchanged historical translations can be retained. A separate bounded
 ID-label lookup resolves retired saved language names without scanning the whole
 catalogue; normal language choices remain active-only.
@@ -202,3 +204,100 @@ Real loading recovery requires separate explicit activation approval, completion
 of its reviewed migration/readiness evidence, then an authenticated Stellergo
 listing **and** saved-version PDF store/read check. A health socket, generated
 contract, source review or successful schema change alone is insufficient.
+
+## Name-entry layout and optional translation assistance
+
+The library editor now has an editor-scoped entry/photo overview and bordered,
+two-column printed-name grid, stacking below 800px. Its language picker remains
+separate from the translation controls. The internal library search name is not
+the printed English source. Other Stellergo screens retain their existing styles.
+
+`POST /v1/admin/stellergo/name-suggestions` accepts only `english` (1–240
+Unicode code points), `source_language_id` and 1–10 distinct
+`target_language_ids`. All are Language Master identities, not client-supplied
+language names or array positions. The source must resolve to active English;
+every target must resolve to an active supported language. Names are matched by
+exact NFKC/case-normalized catalogue labels, not inferred from native labels,
+approximate spelling or row position. Supported labels/codes:
+
+English/en (source only); Hindi/hi, Marathi/mr, Bengali/bn, Gujarati/gu,
+Tamil/ta, Telugu/te, Kannada/kn, Malayalam/ml, Punjabi/pa, Urdu/ur, Odia/or,
+Assamese/as, French/fr, German/de, Spanish/es, Portuguese/pt, Arabic/ar.
+Unsupported labels remain fully manual. Historical saved-language label lookup
+still works; translation additionally rejects inactive/deleted languages.
+Support means this adapter accepts the code, not verified linguistic accuracy.
+
+The endpoint freshly validates protected Super Admin authorization, consumes
+the existing durable attempt ledger (five requests per rolling 15 minutes,
+both actor-scoped and global across workers), revalidates after that quota
+commit and releases database locks before network I/O. It revalidates again
+before returning suggestions. It writes no library/template revision, name
+or provider result. Only hashed quota references enter the existing ledger.
+No new tables, migrations, grants or development target changes are included.
+
+### Provider setup — not enabled or exercised
+
+The prepared server-only adapter uses OpenAI Chat Completions, the fixed
+`https://api.openai.com/v1/chat/completions` HTTPS endpoint and `gpt-4.1-mini`.
+It requests strict JSON-schema output, disables response storage with
+`store: false`, performs no retries, bounds output to 2,000 tokens/32 KiB,
+and applies a 20-second overall deadline plus shorter connection/read timeouts.
+Redirects and environment-derived proxies are disabled. There is no configurable
+provider URL, browser credential, paid provisioning or service activation.
+
+Reference: [OpenAI Create chat completion](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create).
+Provider availability, pricing and retention terms must be reviewed by the
+operator before enabling. `store: false` is not a zero-retention guarantee.
+
+After explicit provider/data-sharing/cost approval, an operator can configure
+`STELLERGO_TRANSLATION_API_KEY` through workspace secrets and explicitly set
+`STELLERGO_TRANSLATION_ENABLED=true` in the server environment. Neither was
+configured in this task. No credentials should be placed in chat, frontend
+variables or tracked files. Enabling/restarting any service remains separately
+approved work. Without both settings the endpoint honestly reports unavailable,
+and users can still type and save names.
+
+Only the requested English term and fixed supported language codes are sent
+alongside fixed translation instructions. No catalogue IDs, search name, existing
+translations, photographs, patient data or complete records are sent. This is a
+blank-library authoring feature; users must not place patient information in the
+English field. Request text, provider bodies/errors and credentials are not logged
+by this feature.
+
+The provider is instructed to translate meaning, never transliterate, identify
+species, infer clinical meaning or guess abbreviations. Ambiguous, unknown or
+unreliably translatable terms return a fixed request-to-clarify message with no
+suggestions. Provider refusal, malformed/duplicate/missing/extra target output,
+blank/symbol-only/oversized names, failures and timeouts return fixed safe
+messages. This is conservative author assistance, **not** a guarantee that all
+ambiguity will be detected or a clinical identification service.
+
+### Review, acceptance and async boundaries
+
+`Suggest names` is explicit; unsupported languages are labelled manual-only.
+An empty English source produces guidance without a provider request. Results
+are editable review text, never automatically inserted into draft fields.
+Each language has separate acceptance/dismissal. Populated fields show the
+current text and require `Accept and replace draft name`; no silent replacement.
+Accepted names use the original validation and explicit Save revision path.
+Accepting one keeps the remaining review items; it never saves or generates PDFs.
+
+Requests and review are tied to the exact draft ID/revision, search name,
+language IDs and printed values. Source/target/draft edits, save/photo frozen
+states and conflicts invalidate review; requests are aborted with sequence and
+snapshot guards against late responses, including responses after unmount.
+Only the explicit acceptance transition preserves remaining suggestions against
+its newly updated snapshot. The existing unknown-save lock, optimistic revision
+checks, conflict review, navigation protection and private photo flow remain.
+Translation transport failures never become an unknown-save outcome.
+Saved templates, historical snapshots and PDFs are not changed or translated.
+
+### Evidence boundary for this change
+
+Only focused source/diff inspection, syntax-only parsing, the offline scoped
+OpenAPI exporter and scoped Stellergo code generation were used. No regression,
+release or completion suites, build/typecheck wrappers, development verification,
+database operations, provider requests, browser runs or managed workflow
+starts/restarts were performed. Runtime translation, authorization/rate behavior,
+signed-in layout, keyboard behavior and narrow-screen rendering have **not**
+been verified. Existing readiness/migration activation work remains separate.

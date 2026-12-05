@@ -79,6 +79,9 @@ class Settings(BaseSettings):
     clamd_port: int = 3310
     scanner_timeout_seconds: int = 10
     file_request_timeout_seconds: int = 30
+    # Explicit operator opt-in; preparing this adapter does not enable paid calls.
+    stellergo_translation_enabled: bool = False
+    stellergo_translation_api_key: SecretStr | None = None
 
     @field_validator("app_env")
     @classmethod

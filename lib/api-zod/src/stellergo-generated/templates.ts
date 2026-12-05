@@ -67,6 +67,12 @@ export const failStellergoPdfResponseItemsItemTextsMaxOne = 240;
 export const failStellergoPdfResponseItemsItemTextsRegExpOne = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
 export const stellergoLanguageLabelsQueryIdsMin = 36;
 export const stellergoLanguageLabelsQueryIdsMax = 3699;
+export const suggestStellergoNamesBodyEnglishMax = 240;
+export const suggestStellergoNamesBodyEnglishRegExp = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
+export const suggestStellergoNamesBodyTargetLanguageIdsMax = 10;
+export const suggestStellergoNamesResponseSuggestionsItemTextMax = 240;
+export const suggestStellergoNamesResponseSuggestionsItemTextRegExp = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
+export const suggestStellergoNamesResponseSuggestionsMax = 10;
 
 
 /**
@@ -255,7 +261,8 @@ export const StellergoLanguagesQueryParams = zod.object({
 export const StellergoLanguagesResponse = zod.object({
   "items": zod.array(zod.object({
   "id": zod.string().uuid(),
-  "name": zod.string()
+  "name": zod.string(),
+  "translation_code": zod.union([zod.string(),zod.null()]).optional()
 })),
   "limit": zod.number().int(),
   "offset": zod.number().int(),
@@ -702,9 +709,43 @@ export const StellergoLanguageLabelsQueryParams = zod.object({
 export const StellergoLanguageLabelsResponse = zod.object({
   "items": zod.array(zod.object({
   "id": zod.string().uuid(),
-  "name": zod.string()
+  "name": zod.string(),
+  "translation_code": zod.union([zod.string(),zod.null()]).optional()
 })),
   "limit": zod.number().int(),
   "offset": zod.number().int(),
   "total": zod.number().int()
+})
+
+
+/**
+ * @summary Name Suggestions
+ */
+
+
+
+
+
+
+
+
+export const SuggestStellergoNamesBody = zod.object({
+  "english": zod.string().min(1).max(suggestStellergoNamesBodyEnglishMax).regex(suggestStellergoNamesBodyEnglishRegExp),
+  "source_language_id": zod.string().uuid(),
+  "target_language_ids": zod.array(zod.string().uuid()).min(1).max(suggestStellergoNamesBodyTargetLanguageIdsMax)
+})
+
+
+
+
+
+
+
+
+
+export const SuggestStellergoNamesResponse = zod.object({
+  "suggestions": zod.array(zod.object({
+  "language_id": zod.string().uuid(),
+  "text": zod.string().min(1).max(suggestStellergoNamesResponseSuggestionsItemTextMax).regex(suggestStellergoNamesResponseSuggestionsItemTextRegExp)
+})).min(1).max(suggestStellergoNamesResponseSuggestionsMax)
 })

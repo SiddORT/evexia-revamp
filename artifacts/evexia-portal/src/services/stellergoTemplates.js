@@ -54,14 +54,27 @@ export async function listLanguageChoices({ query = '', offset = 0, limit = 25 }
 }
 /** Labels for saved language IDs (1..100), including inactive/deleted ones. Not author choices. */
 export async function getLanguageLabels(ids, signal) {
+  return Object.fromEntries((await getLanguageDetails(ids, signal)).map((v) => [v.id, v.name]));
+}
+export async function getLanguageDetails(ids, signal) {
   const unique = [...new Set(ids)];
-  if (!unique.length) return {};
+  if (!unique.length) return [];
   if (unique.length > 100 || !unique.every(uuid)) throw new SessionError('Too many or invalid language IDs to label.');
   const data = await stellergoRequest('/languages/labels', { params: { ids: unique.join(',') }, signal });
-  if (!Array.isArray(data?.items) || !data.items.every((v) => uuid(v.id) && typeof v.name === 'string')) throw new SessionError('Language labels could not be confirmed.');
+  if (!Array.isArray(data?.items) || !data.items.every((v) => uuid(v.id) && typeof v.name === 'string'
+      && (v.translation_code == null || (typeof v.translation_code === 'string' && /^[a-z]{2}$/.test(v.translation_code))))) throw new SessionError('Language labels could not be confirmed.');
   const names = Object.fromEntries(data.items.filter((v) => unique.includes(v.id)).map((v) => [v.id, v.name]));
   if (unique.some((v) => !names[v])) throw new SessionError('Some saved language labels were not returned. Retry.');
-  return names;
+  return data.items.filter((v) => unique.includes(v.id));
+}
+export async function suggestAllergenNames(body, signal) {
+  const data = await stellergoRequest('/name-suggestions', { body, signal });
+  const ids = body.target_language_ids;
+  if (!Array.isArray(data?.suggestions) || data.suggestions.length !== ids.length
+      || new Set(data.suggestions.map((s) => s.language_id)).size !== ids.length
+      || !data.suggestions.every((s) => ids.includes(s.language_id) && typeof s.text === 'string'
+        && s.text.trim() && [...s.text].length <= 240)) throw new SessionError('Translation suggestions could not be confirmed. Your work is unchanged.');
+  return data.suggestions;
 }
 // Frozen template snapshot photograph (never the current library photo).
 export const getPhoto = (templateId, assetId, signal, version) =>

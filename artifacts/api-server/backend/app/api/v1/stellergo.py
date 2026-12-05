@@ -7,6 +7,7 @@ from app.core.config import get_settings, Settings
 from app.db.session import get_db
 from app.schemas.stellergo import StellergoSave, StellergoTemplate, StellergoPage, StellergoLanguagePage
 from app.schemas.stellergo import StellergoAllergenSave, StellergoAllergen, StellergoAllergenPage, StellergoPdfFailure
+from app.schemas.stellergo import StellergoNameSuggestionRequest, StellergoNameSuggestions
 from app.services.auth import Identity
 from app.services import stellergo as service
 from app.services import stellergo_library as library, stellergo_pdf as pdf_service
@@ -59,6 +60,21 @@ def save_allergen(body: StellergoAllergenSave, actor: Identity = Depends(protect
 @router.get("/allergens/{allergen_id}", response_model=StellergoAllergen, operation_id="getStellergoAllergen")
 def allergen(allergen_id: uuid.UUID, actor: Identity = Depends(protected), db: Session = Depends(get_db)):
     return service.transaction(db, lambda: library.detail(db, actor, allergen_id), action="library")
+
+
+@router.post("/name-suggestions", response_model=StellergoNameSuggestions, operation_id="suggestStellergoNames")
+async def name_suggestions(body: StellergoNameSuggestionRequest, response: Response,
+                           actor: Identity = Depends(protected), db: Session = Depends(get_db),
+                           settings: Settings = Depends(get_settings)):
+    from app.services import stellergo_translation as translation
+    response.headers["Cache-Control"] = "no-store"
+    targets = service.transaction(db, lambda: translation.prepare(db, actor, body, settings), action="authorize")
+    # Never hold identity locks/DB connections while awaiting the provider.
+    db.rollback()
+    result = await translation.suggest(body.english, targets, settings)
+    service.transaction(db, lambda: service.authorize(db, actor), action="authorize")
+    db.rollback()
+    return result
 
 
 @router.post("/allergens/{allergen_id}/photos", response_model=StellergoAllergen, operation_id="uploadStellergoAllergenPhoto",

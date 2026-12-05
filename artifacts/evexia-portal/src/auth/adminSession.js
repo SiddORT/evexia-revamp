@@ -429,7 +429,7 @@ export async function adminDashboardRequest(path, { params = {}, signal } = {}) 
 
 // Private template assets intentionally do not use order/patient file transports.
 export async function stellergoRequest(path = '', { body, file, params = {}, signal, image = false, pdf = false } = {}) {
-  if (!/^(?:|\/languages(?:\/labels)?|\/allergens(?:\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {
+  if (!/^(?:|\/name-suggestions|\/languages(?:\/labels)?|\/allergens(?:\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {
     throw new SessionError('Unsupported template operation.');
   }
   const epoch = generation;
@@ -444,11 +444,12 @@ export async function stellergoRequest(path = '', { body, file, params = {}, sig
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
   check();
-  const writing = body !== undefined || file !== undefined;
+  const posting = body !== undefined || file !== undefined;
+  const writing = posting && path !== '/name-suggestions';
   let response, data;
   try {
     response = await fetch(`/api/v1/admin/stellergo${path}?${new URLSearchParams(params)}`, {
-      method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+      method: posting ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(file ? { 'Content-Type': file.type } : body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: file || (body !== undefined ? JSON.stringify(body) : undefined),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000),
@@ -458,7 +459,8 @@ export async function stellergoRequest(path = '', { body, file, params = {}, sig
     check();
     const error = new SessionError(writing
       ? 'Save outcome is unknown. Your draft is preserved. Inspect saved templates before retrying; do not repeat this save blindly.'
-      : 'Template content could not be loaded. Check the connection and retry.');
+      : path === '/name-suggestions' ? 'Translation suggestions could not be loaded. Nothing was saved; enter names manually or retry explicitly.'
+        : 'Template content could not be loaded. Check the connection and retry.');
     error.ambiguous = writing;
     throw error;
   }

@@ -5,10 +5,10 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
-import type { StellergoLanguage } from './stellergoLanguage';
+import type { StellergoLanguageChoice } from './stellergoLanguageChoice';
 
 export interface StellergoLanguagePage {
-  items: StellergoLanguage[];
+  items: StellergoLanguageChoice[];
   limit: number;
   offset: number;
   total: number;

@@ -7,6 +7,7 @@ import { continueNavigation, setNavigationGuard } from '../../../auth/navigation
 import { getAllergen, getLanguageLabels, saveAllergen, uploadAllergenPhoto } from '../../../services/stellergoTemplates.js';
 import { businessTextError } from '../../../services/masterValidation.js';
 import LanguageSlotPicker from './LanguageSlotPicker.jsx';
+import NameSuggestions from './NameSuggestions.jsx';
 import { PhotoFrame, useLibraryPhoto } from './PhotoCell.jsx';
 import { BASE, LIMITS, codepoints } from './shared.jsx';
 
@@ -210,11 +211,11 @@ export default function AllergenEditor({ id }) {
   const blocked = frozen || outcome?.kind === 'conflict';
   return (
     <AdminLayout title="Stellergo Kit Test" breadcrumb={{ label: draft.name || 'Library entry', editing: !!id }}>
-      <div className="stg">
+      <div className="stg stg-allergen-editor">
         <div className="stg-head">
           <div>
             <h1>{draft.revision ? 'Edit library entry' : 'New library entry'}</h1>
-            <p>Authored names in each language and one verified photograph. Templates use these instead of per-template text.</p>
+            <p>Review printed names in each language and attach one verified photograph. Only explicitly saved revisions enter the library.</p>
             <span className="stg-meta" data-testid="text-allergen-revision">{draft.revision ? `Revision ${draft.revision}` : 'Not saved yet'}{dirty ? ' · Unsaved changes' : ''}</span>
           </div>
           <div className="stg-actions">
@@ -264,43 +265,24 @@ export default function AllergenEditor({ id }) {
           </div>
         )}
 
+        <div className="stg-entry-overview">
         <section className="stg-section">
-          <header><h2>Entry</h2><span className="stg-meta">Library name for search; not printed</span></header>
-          <div className="stg-section__body stg-fields">
+          <header><h2>Entry details</h2><span className="stg-meta">Internal search label</span></header>
+          <div className="stg-section__body">
             <label className="stg-field">Library name
               <input value={draft.name} maxLength={LIMITS.name} disabled={frozen} aria-invalid={!!shown('name') || undefined} aria-describedby={shown('name') ? 'stg-a-name-error' : undefined}
                 onChange={(e) => patch((d) => ({ ...d, name: e.target.value }))} data-testid="input-allergen-name" />
               {shown('name') && <span id="stg-a-name-error" className="stg-err">{shown('name')}</span>}
+              <span className="stg-meta">For library search only. Not printed and never sent for translation.</span>
             </label>
           </div>
         </section>
 
         <section className="stg-section">
-          <header><h2>Printed names</h2><span className="stg-meta">{draft.rows.length} of up to {MAX_LANGUAGES} languages · typed by you, never translated</span></header>
-          <div className="stg-section__body">
-            {draft.rows.map((r) => (
-              <div key={r.id} className="stg-lang-row" data-testid={`row-allergen-lang-${r.id}`}>
-                <label className="stg-field">{r.name || (labels.loading ? 'Loading language…' : 'Language label unavailable')}
-                  <textarea maxLength={LIMITS.text} disabled={frozen} value={r.text} aria-invalid={!!shown(r.id) || undefined} aria-describedby={shown(r.id) ? `stg-a-err-${r.id}` : undefined}
-                    onChange={(e) => patch((d) => ({ ...d, rows: d.rows.map((x) => (x.id === r.id ? { ...x, text: e.target.value } : x)) }))} data-testid={`input-allergen-text-${r.id}`} />
-                  {shown(r.id) && <span id={`stg-a-err-${r.id}`} className="stg-err">{shown(r.id)}</span>}
-                </label>
-                <button type="button" className="admin-icon-button" aria-label={`Remove ${r.name || 'language'} name`} disabled={frozen}
-                  onClick={() => patch((d) => ({ ...d, rows: d.rows.filter((x) => x.id !== r.id) }))} data-testid={`button-remove-allergen-lang-${r.id}`}><X size={15} aria-hidden="true" /></button>
-              </div>
-            ))}
-            {shown('rows') && <span className="stg-err" role="alert">{shown('rows')}</span>}
-            {draft.rows.length < MAX_LANGUAGES && (
-              <LanguageSlotPicker index="add" value={null} takenIds={taken} label="Add a language" chooseLabel="Choose language" disabled={frozen} invalid={!!shown('rows')}
-                onChoose={(l) => patch((d) => (d.rows.some((x) => x.id === l.id) ? d : { ...d, rows: [...d.rows, { id: l.id, name: l.name, text: '' }] }))} />
-            )}
-          </div>
-        </section>
-
-        <section className="stg-section">
           <header><h2>Photograph</h2><span className="stg-meta">{draft.photos.length ? `${draft.photos.length} verified upload${draft.photos.length === 1 ? '' : 's'} on record` : 'None yet'}</span></header>
-          <div className="stg-section__body">
+          <div className="stg-section__body stg-entry-photo">
             <PhotoFrame photo={photo} alt={`${draft.name || 'Entry'} photograph`} testId="img-allergen-photo" empty={draft.revision ? 'No photograph attached' : 'Save the entry first'} />
+            <div className="stg-entry-photo__controls">
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" tabIndex={-1} aria-hidden="true" hidden
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f); }} />
             <div className="stg-actions">
@@ -310,8 +292,39 @@ export default function AllergenEditor({ id }) {
             <span className="stg-meta">{draft.revision ? 'Attaching creates a new revision immediately. Templates keep their saved photograph until a row is refreshed.' : 'Photographs attach to a saved entry; save the names first.'}</span>
             {uploading && <span className="stg-meta" role="status">Previous photograph kept until the new one is verified.</span>}
             {photoError && <span className="stg-err" role="alert">{photoError}</span>}
+            </div>
           </div>
         </section>
+        </div>
+
+        <section className="stg-section">
+          <header><h2>Printed names</h2><span className="stg-meta">{draft.rows.length} of up to {MAX_LANGUAGES} languages · review before saving</span></header>
+          <div className="stg-section__body">
+            <NameSuggestions draft={draft} blocked={blocked} onAccept={(languageId, text) => {
+              if (busy.current || uploadingRef.current || captured.current || state.current.outcome?.kind === 'conflict') return;
+              patch((d) => ({ ...d, rows: d.rows.map((r) => r.id === languageId ? { ...r, text } : r) }));
+            }} />
+            <div className="stg-name-grid">
+            {draft.rows.map((r) => (
+              <div key={r.id} className="stg-lang-row" data-testid={`row-allergen-lang-${r.id}`}>
+                <label className="stg-field">{r.name || (labels.loading ? 'Loading language…' : 'Language label unavailable')}{r.name.normalize('NFKC').trim().toLowerCase() === 'english' ? ' · Printed translation source' : ' · Printed name'}
+                  <textarea maxLength={LIMITS.text} disabled={frozen} value={r.text} aria-invalid={!!shown(r.id) || undefined} aria-describedby={shown(r.id) ? `stg-a-err-${r.id}` : undefined}
+                    onChange={(e) => patch((d) => ({ ...d, rows: d.rows.map((x) => (x.id === r.id ? { ...x, text: e.target.value } : x)) }))} data-testid={`input-allergen-text-${r.id}`} />
+                  {shown(r.id) && <span id={`stg-a-err-${r.id}`} className="stg-err">{shown(r.id)}</span>}
+                </label>
+                <button type="button" className="admin-icon-button" aria-label={`Remove ${r.name || 'language'} name`} disabled={frozen}
+                  onClick={() => patch((d) => ({ ...d, rows: d.rows.filter((x) => x.id !== r.id) }))} data-testid={`button-remove-allergen-lang-${r.id}`}><X size={15} aria-hidden="true" /></button>
+              </div>
+            ))}
+            </div>
+            {shown('rows') && <span className="stg-err" role="alert">{shown('rows')}</span>}
+            {draft.rows.length < MAX_LANGUAGES && (
+              <LanguageSlotPicker index="add" value={null} takenIds={taken} label="Add a language" chooseLabel="Choose language" disabled={frozen} invalid={!!shown('rows')}
+                onChoose={(l) => patch((d) => (d.rows.some((x) => x.id === l.id) ? d : { ...d, rows: [...d.rows, { id: l.id, name: l.name, text: '' }] }))} />
+            )}
+          </div>
+        </section>
+
       </div>
       {leave && <ConfirmationDialog title="Discard unsaved entry changes?" description="Your unsaved edits to this library entry will be lost. Saved revisions are not affected." actionLabel="Discard and leave" destructive
         returnFocusRef={saveRef} onClose={() => setLeave(null)} onConfirm={() => { const t = leave; setLeave(null); state.current = { ...state.current, dirty: false, outcome: null }; setBaseline(canonical(draft)); setOutcome(null); continueNavigation(t, navigate); }} />}

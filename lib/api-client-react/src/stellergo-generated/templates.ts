@@ -17,6 +17,8 @@ import type {
   StellergoLanguageLabelsParams,
   StellergoLanguagePage,
   StellergoLanguagesParams,
+  StellergoNameSuggestionRequest,
+  StellergoNameSuggestions,
   StellergoPage,
   StellergoPdfFailure,
   StellergoSave,
@@ -503,5 +505,43 @@ export const stellergoLanguageLabels = async (params: StellergoLanguageLabelsPar
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getSuggestStellergoNamesUrl = () => {
+
+
+
+
+  return `/api/v1/admin/stellergo/name-suggestions`
+}
+
+/**
+ * @summary Name Suggestions
+ */
+export const suggestStellergoNames = async (stellergoNameSuggestionRequest: StellergoNameSuggestionRequest, options?: Parameters<typeof customFetch>[1]): Promise<StellergoNameSuggestions> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoNameSuggestions>(getSuggestStellergoNamesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(stellergoNameSuggestionRequest)
   }
 );}

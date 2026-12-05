@@ -82,3 +82,36 @@
 .stg-chip--warn { border-color: #b7791f; color: #8a5a12; }
 .stg-pdf { display: grid; gap: 8px; }
 .stg-pdf-view { width: min(100%, 794px); height: min(80dvh, 1123px); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+
+/* Library editor only: shared template fields and other Stellergo screens stay unchanged. */
+.stg-allergen-editor .stg-entry-overview,
+.stg-allergen-editor .stg-name-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.stg-allergen-editor .stg-entry-overview > *,
+.stg-allergen-editor .stg-field,
+.stg-allergen-editor .stg-section,
+.stg-allergen-editor .stg-lang-row { min-width: 0; }
+.stg-allergen-editor .stg-entry-photo { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+.stg-allergen-editor .stg-entry-photo__controls,
+.stg-allergen-editor .stg-name-assist,
+.stg-allergen-editor .stg-name-suggestion { display: grid; gap: 8px; min-width: 0; }
+.stg-allergen-editor .stg-name-assist { padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--canvas); }
+.stg-allergen-editor .stg-name-assist p { margin: 0; }
+.stg-allergen-editor .stg-name-suggestion { padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.stg-allergen-editor .stg-lang-row { grid-template-columns: minmax(0, 1fr) auto; margin: 0; }
+.stg-allergen-editor .stg-lang-row > button { margin-top: 23px; }
+.stg-allergen-editor .stg-field textarea { width: 100%; box-sizing: border-box; min-height: 76px; resize: vertical; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; line-height: 1.5; }
+.stg-allergen-editor .stg-field textarea[aria-invalid="true"] { border-color: var(--admin-danger); }
+.stg-allergen-editor textarea:focus-visible,
+.stg-allergen-editor input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.stg-allergen-editor .stg-section > header { flex-wrap: wrap; }
+.stg-allergen-editor .stg-meta,
+.stg-allergen-editor .stg-err,
+.stg-allergen-editor button { overflow-wrap: anywhere; white-space: normal; }
+.stg-allergen-editor .stg-picker { min-width: 0; }
+@media (max-width: 800px) {
+  .stg-allergen-editor .stg-entry-overview,
+  .stg-allergen-editor .stg-name-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 420px) {
+  .stg-allergen-editor .stg-entry-photo { grid-template-columns: minmax(0, 1fr); }
+}

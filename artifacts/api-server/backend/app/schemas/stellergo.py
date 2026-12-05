@@ -122,6 +122,33 @@ class StellergoLanguage(BaseModel):
     name: str
 
 
+class StellergoLanguageChoice(StellergoLanguage):
+    translation_code: str | None = None
+
+
+class StellergoNameSuggestionRequest(BusinessWriteFields):
+    model_config = ConfigDict(extra="forbid")
+    business_fields = frozenset({"english"})
+    english: Text
+    source_language_id: UUID
+    target_language_ids: list[UUID] = Field(min_length=1, max_length=10)
+
+    @model_validator(mode="after")
+    def distinct_languages(self):
+        if len(set(self.target_language_ids)) != len(self.target_language_ids) or self.source_language_id in self.target_language_ids:
+            raise ValueError("Choose distinct source and target languages.")
+        return self
+
+
+class StellergoNameSuggestion(BaseModel):
+    language_id: UUID
+    text: Text
+
+
+class StellergoNameSuggestions(BaseModel):
+    suggestions: list[StellergoNameSuggestion] = Field(min_length=1, max_length=10)
+
+
 class StellergoTemplate(BaseModel):
     id: UUID
     version: int
@@ -145,7 +172,7 @@ class StellergoPage(BaseModel):
 
 
 class StellergoLanguagePage(BaseModel):
-    items: list[StellergoLanguage]
+    items: list[StellergoLanguageChoice]
     total: int
     limit: int
     offset: int

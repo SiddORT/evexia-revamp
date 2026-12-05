@@ -20,7 +20,17 @@ PDF generation is explicit and saved-version-only, not automatic on save or from
 unsaved drafts; preparing this source does not authorize shared activation.
 
 **Why:** The user confirmed reusable authoring and retained version-bound output,
-not automatic translation, catalogue-driven historical changes or live activation.
+not catalogue-driven historical changes or live activation.
+
+Optional English-to-selected-language translation suggestions are now approved
+for the reusable allergen-library editor only, not phonetic transliteration.
+Suggestions must remain editable review text until individually accepted into
+the draft; the existing explicit save alone creates a library revision.
+No saved template/PDF or inventory Allergen Master translation is authorized.
+
+**Why:** The user explicitly chose layout plus translation assistance for this
+editor, superseding its prior manual-only policy without changing clinical,
+historical-content or activation boundaries.
 
 **How to apply:** Keep patient selection/results, clinical interpretation,
 report issuance, staff/MR/Doctor grants and order/inventory/scheduling integrations
