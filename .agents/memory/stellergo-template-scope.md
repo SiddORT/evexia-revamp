@@ -56,7 +56,9 @@ Diagnose seeded-library visibility using the affected preview's running API and
 actual saved rows, not a successful import report from another task context.
 
 **Why:** Historical import/reconciliation reports described a populated library
-while the original preview's database was genuinely empty.
+while the original preview's database was genuinely empty. The user confirmed
+that a target-specific import through its existing running API restored
+visibility, search and paging without UI changes or service restoration.
 
 **How to apply:** Establish the target and inspect stable source identities before
 any import. Reuse the existing conflict-preserving manual seed only for approved

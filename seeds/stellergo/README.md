@@ -34,8 +34,10 @@ returned HTTP 200 and matched the reviewed checksum.
 The original API process was left running unchanged, with lifespan workers
 disabled. No check commands, builds, typechecks, migrations, startup hooks,
 service starts/restarts or workflow restoration were invoked. No preview tool
-or automated browser run was used. Confirmation of the rendered library in the
-user's existing signed-in session remains pending.
+or automated browser run was used. The user subsequently confirmed in the
+existing signed-in session: **Visible; Milk and paging work**. The actual
+preview's rendered listing, Milk search and page navigation are therefore
+user-confirmed, independently of the protected API observations above.
 
 ## Saved outcome
 

@@ -21,7 +21,7 @@
     "routed_second_page": {"status": 200, "offset": 25, "limit": 25, "items": 25, "total": 200},
     "routed_milk_search": {"status": 200, "stable_source_id_found": true, "saved_languages": 3},
     "routed_milk_photo": {"status": 200, "reviewed_checksum_matched": true},
-    "rendered_browser_confirmation": "pending"
+    "rendered_browser_confirmation": "user_confirmed_entries_milk_search_and_paging"
   },
   "rows": [
     {
