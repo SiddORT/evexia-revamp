@@ -1,4 +1,44 @@
-# Missing batch configuration — explicit recovery prepared, runtime unresolved
+# Shared batch configuration — UAT restored, both environments confirmed
+
+Continuation on 2026-12-05 confirmed that the task fork still has the valid
+initial singleton, not that the affected original preview is repaired. UAT's
+public version endpoint reports schema `0124_it_order_documents`. Subsequent
+user-run read-only inspection reports the UAT backend uses production-designated
+`postgres:5432/newevexia_db`, OID `16389`, actual revision
+`0131_it_abroad_letter`, with all batch tables present but no settings row,
+counters or allocations. The user confirmed fresh creation and no successfully
+saved batch policy; a further read-only inspection confirmed cluster
+`7695689362652876835`, valid PR key configuration and the recovery module's
+presence. The user explicitly approved restoring only UAT's initial
+`(1,1,NULL)` singleton. `scripts/recover-approved-uat-batch-settings.sh` is the
+separate, fixed-target UAT operator entry point reusing the installed recovery
+transaction. The user reported `UAT_BATCH_RECOVERY:
+MISSING_CONFIGURATION_RESTORED` after executing it; that success is emitted
+only after commit. The user subsequently confirmed Manual loads without error
+in the existing signed-in UAT session.
+
+Read-only version requests now connect the exact supplied Replit-preview origin
+to the already-running local API's reported source/schema. Development metadata
+still has the valid initial singleton; no development write was applied.
+The user confirmed Manual loads without error in the existing signed-in
+Replit-preview session as well. The user also confirmed **Error cleared,
+entries kept** after explicit batch-default retries in the existing Purchase
+Received drafts in both environments. Both Settings reads and kept-draft
+recovery are confirmed. Intentional policy save/reload and automatic allocation
+remain unverified; Manual remains saved and no new policy is authorized.
+The development-only CLI and its fork guards are unchanged.
+
+During this later preview inspection, 15 already-running release wrappers and
+three descendants were found and stopped immediately; zero wrappers remained.
+No workflow/check/startup command was launched by the agent, but earlier
+execution of these externally started checks cannot be claimed absent.
+The approved user-run UAT repair is the only confirmed database write.
+See the first section of `docs/pr-batch-number-settings.md` for observations,
+automation hazards and verification boundaries. Do not use the development-only
+recovery command against UAT or interpret this repair as approval for policy
+changes, deployment or automatic allocation tests.
+
+## Historical development-only inspection — before the UAT repair
 
 Bounded read-only development inspection on 2026-12-04 found revision
 `0124_it_order_documents`, all three batch tables, the valid `(1,1,NULL)` initial

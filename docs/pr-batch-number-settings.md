@@ -1,5 +1,267 @@
 # PR Batch Number Settings
 
+## Both-environment recovery — confirmed in existing sessions, 2026-12-05
+
+### Final outcome and verification boundaries
+
+- **UAT:** restored only the approved initial `(1,1,NULL)` singleton on the
+  independently identified production-designated target. The operator command
+  reported success after commit. The user confirmed Manual loads without error
+  in Settings and **Error cleared, entries kept** in the existing Purchase
+  Received draft after the explicit batch-default retry.
+- **Replit preview:** the valid initial singleton was left unchanged. The user
+  confirmed Manual loads without error in Settings and **Error cleared,
+  entries kept** in the existing Purchase Received draft.
+- Both environments retain Manual as the authoritative saved mode. No new
+  automatic policy was selected. Intentional settings save/reload and automatic
+  allocation behavior were **not exercised**; no temporary shared-policy
+  changes, synthetic receipt creation or allocation consumption was used for
+  verification. Existing optimistic-save and unknown-outcome safeguards were
+  not modified.
+- No historical batches, receipt history, allocation identities, counters,
+  encryption keys, permissions or signed-in sessions were changed by the
+  recovery. No code deployment, Git push, migration, service restart, normal
+  startup/post-merge runner or notification send was invoked by the agent.
+- Source/diff inspection, bounded read-only observations, the explicitly
+  approved user-run UAT write and the user's existing-session confirmations are
+  the evidence. No test/build/typecheck/release command was launched by the
+  agent. Unexpected externally started release wrappers were stopped; their
+  prior execution cannot be claimed absent, as detailed below.
+
+### Subsequent UAT operator inspection
+
+**Actual UAT repair result:** after explicit one-row approval and execution of
+the fixed-target operator command, the user reported
+`UAT_BATCH_RECOVERY: MISSING_CONFIGURATION_RESTORED`. The command prints this
+only after the recovery transaction commits. This establishes the initial
+singleton restoration on the checked UAT target, not merely source readiness.
+The reused transaction leaves counters, allocations, receipts, keys,
+permissions and sessions unchanged. The user then confirmed authenticated
+**Load saved settings** in the existing UAT session: **Manual loads without
+error**. This verifies UAT's saved-policy read after repair. An intentional
+policy save/reload and automatic PR allocation remain unverified; no new
+mode/prefix save or allocation was authorized.
+
+### Subsequent Replit-preview observations and unexpected automation
+
+After UAT's authenticated-load confirmation, a new process inspection found
+15 release wrappers and already-running frontend/API processes. These were not
+started by the agent. All 15 wrappers and their three present descendants were
+stopped immediately; the follow-up process scan reported zero remaining release
+wrappers. Their execution before discovery was not audited, and **absence of
+regression/release execution in the environment cannot be claimed**. The agent
+did not invoke a test, workflow start/restart, migration or startup wrapper.
+The task's initial process inspection had found none of these processes.
+
+Read-only `/api/v1/version` requests to the exact supplied preview origin
+`https://9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0-00-4nbv234okadk-urodfe5m.sisko.replit.dev`
+and the already-running local API on port 8080 both returned HTTP 200 JSON,
+without redirect, and the same reported identity: schema
+`0124_it_order_documents`, source
+`bc46aff070bafdd39897703b12a763c950cf9a981f1f79fc7a0b41ec1e4eca77`.
+This now connects that preview origin to the observed API identity; it is not
+an authenticated batch-policy read.
+
+A further bounded read-only development SQL observation still found primary
+database `heliumdb`, cluster `7689828272860483604`, OID `16384`, revision
+`0124_it_order_documents`, the valid `(1,1,NULL)` singleton and no counters or
+allocations. No development write is justified or applied. The exact preview's
+authenticated **Load saved settings** result was subsequently confirmed by the
+user: **Manual loads without error**. Both environments' saved-policy reads
+are now confirmed. The development singleton was not deleted, rewritten or
+reseeded, and no service restart was performed by the agent. The user's later
+existing-draft confirmations for both environments are recorded in the final
+outcome above. Intentional policy save/reload and automatic allocation remain
+unverified; no temporary policy change, synthetic receipt or test allocation
+was used to obtain evidence.
+
+### UAT diagnosis and approved recovery record
+
+The user supplied terminal output from the UAT checkout after running the
+read-only inspection. It reports:
+
+- Backend container `evexia-backend`, configured image
+  `newuatallergyevexiain-backend`, image ID
+  `sha256:ece648cda212a7c3a181b23e3ec30d45c2ae5972c8b016208033b5fa9b23781e`,
+  network `newuatallergyevexiain_default`.
+- Backend configuration `APP_ENV=production`, endpoint `postgres:5432`,
+  database `newevexia_db`; connection reports primary and database OID `16389`.
+- Actual Alembic revision `0131_it_abroad_letter`; all three batch tables
+  exist. The settings query returns **zero rows**. Counters and allocations
+  report no rows.
+
+Together with the signed-in UAT 503 screenshot, this confirms a missing
+singleton on the operator-inspected backend database, rather than absent batch
+tables. The database revision is distinct from the public endpoint's declared
+schema; do not downgrade, stamp or migrate to make those labels equal.
+At this intermediate stage the operator output had not established the PostgreSQL cluster identifier,
+active reverse-proxy binding, initialization/restore provenance or latest saved
+batch policy. No repair had yet been executed. Empty operational tables do not
+prove that settings were never saved.
+
+The user subsequently confirmed that Batch Number Settings were **never
+successfully saved on this UAT**. This is operator-provided usage history,
+not proof that a restored/copied database never contained a saved policy.
+The user then confirmed that the UAT database was **created fresh**, not
+restored or copied. These explicit history attestations, together with the
+missing settings row and empty operational tables, support the canonical
+initial-marker recovery path. Independent cluster identity, PR encryption
+configuration validation and explicit production-designated one-row write
+approval were then outstanding. No write approval was requested or inferred
+from either history answer.
+
+The user's final read-only inspection subsequently reported:
+`PR_KEY_CONFIGURATION_VALID: True`, `RECOVERY_MODULE_PRESENT: True`,
+`DATABASE_CLUSTER: 7695689362652876835`, and
+`READ_ONLY_INSPECTION_COMPLETE`. This validates PR key configuration shape and
+separation using the existing backend code; it does not claim decryption of a
+nonexistent saved policy. The preceding script required production mode and
+the exact endpoint `postgres:5432/newevexia_db` before reading this cluster.
+
+The user explicitly approved the one-row UAT restoration after reviewing the
+target, initial Manual marker, preservation boundaries and no-check/no-deploy
+limitations. This is not approval for a policy save or preview restoration.
+
+Approved recovery plan, subsequently executed as recorded above: a separately UAT-approved
+operator entry point binding the reviewed backend image, endpoint, cluster
+`7695689362652876835`, database OID `16389` and revision
+`0131_it_abroad_letter`, restoring only `(id=1, version=1,
+payload_ciphertext=NULL)`. Reinspect under writer exclusion; refuse changed or
+unexpected target/state and keep an existing valid singleton unchanged.
+The initial marker additionally requires counters and allocations still empty.
+Reuse the transactional recovery operation rather than invoking the
+development-only CLI or spoofing its environment. Do not deploy, restart,
+migrate, test or change any other records. This proposed initial Manual marker
+is justified by the user's fresh/never-configured attestations, not inferred
+from empty counters. No settings mode/prefix save is part of this proposal.
+
+The development-only command remains ineligible because this runtime is
+production-designated. The standalone one-operation entry point is
+`scripts/recover-approved-uat-batch-settings.sh`, executed from the approved UAT
+checkout with `--approve-initial-marker-recovery`. It is not wired to any
+workflow, HTTP route, startup, migration or post-merge runner.
+
+This script pins the previously observed backend image and network, resolves
+the immutable container ID before `docker exec`, requires actual production
+mode without `REPL_ID`, checks the exact configured endpoint, validates PR key
+configuration and pins the installed recovery-library SHA-256. It calls the
+existing `recover` transaction; it does not duplicate the SQL or invoke that
+module's development-only `main`. The shared library's legacy envelope field
+`workspace_id` carries the truthful UAT checkout scope for this separate
+entry point, not a fabricated Replit ID. The development CLI and all its
+original-workspace/environment guards remain unchanged. No environment
+override, deployed-file replacement, new image or service restart is used.
+
+The script accepts only this already-reviewed initial marker and fixed target;
+it does not offer arbitrary snapshots, mode/prefix inputs or alternate targets.
+It suppresses SQL logging, never outputs ciphertext or keys, and prints success
+only after transaction commit. Lock contention, source/image/target drift,
+unreadable existing policy or newly present allocation evidence blocks the
+operation. After an uncertain connection outcome, reinspect before retrying.
+Source preparation alone was not evidence of execution. The subsequent
+user-run committed result and authenticated load/draft confirmations are
+recorded above. No deployment or broader runner is authorized.
+
+### Earlier observations in this continuation
+
+**Historical state before the operator repair; superseded by the final outcome above.**
+Neither reported environment had then been established as repaired. The earlier
+development recovery command was not executed or extended. No demonstrated
+recovery-code defect was found: the missing singleton must be diagnosed on the
+actual affected database before choosing a recovery path.
+
+### Environment-specific observations
+
+| Target | Observation in this continuation | What it does not prove |
+| --- | --- | --- |
+| Accessible task-fork development database | Connection classified as current Replit-managed development. Read-only metadata reports primary `heliumdb`, cluster `7689828272860483604`, OID `16384`, revision `0124_it_order_documents`; all three batch tables exist; exactly one bounded settings row, `(id=1, version=1, payload_ciphertext=NULL)`; no counters or allocations present. | Physical identifiers and a healthy copied marker do not map the affected original signed-in preview to this fork. No repair was applied. |
+| Affected Replit development preview | No app process or release-check process was present in the initial process inspection. No workflow or preview was restored. The configured API preview path is `/api`; source routes batch settings through `/api/v1/admin/purchase-received/batch-settings`. | The affected browser origin, serving process/source and authoritative database are not independently confirmed. Its singleton state remains unknown. |
+| `https://admin-uat.allergyevexia.in` | A single unauthenticated read-only GET of `/api/v1/version` returned HTTP 200, JSON, with server header `nginx/1.18.0 (Ubuntu)`. Its reported release is format `1`, contract `evexia-preview-2026-10`, schema `0124_it_order_documents`, source `abd2936d5c82d7de4a617fdb1f68889c506b9efd715bbb3c4d65abab1dee040b`. | This is a server-reported runtime identity, not independent image/checkout verification or the actual database revision. It does not establish singleton presence, decryption, authenticated access, or PR allocation behavior. |
+
+The platform reports no active Replit publication for this task workspace.
+That does not identify or disprove an independently hosted UAT deployment.
+Repository Compose/nginx source describes frontend `/api/` proxying to
+`backend:8080` and a separate PostgreSQL service; this is not confirmation of
+the running UAT topology. Historical operator documentation names checkout
+`/var/www/admin-uat.allergyevexia.in`. No approved VPS connection or UAT database
+connection was available in this continuation; GitHub deployment secret names
+are not access to their values or permission to run that deployment.
+
+### Automation boundary inspected before service interaction
+
+**Subsequent user-supplied browser evidence:** the UAT screenshot shows the
+signed-in Settings page at
+`https://admin-uat.allergyevexia.in/admin/settings?tab=batch-numbers`,
+with GET
+`https://admin-uat.allergyevexia.in/api/v1/admin/purchase-received/batch-settings`
+returning **503 Service Unavailable**, alongside the exact visible
+“Batch Number Settings configuration is missing” message. This establishes the
+affected UAT origin and failed request; it does not independently identify its
+database or supply the latest saved policy. The previously requested original
+preview origin has also been supplied through preview context, but its serving
+backend/database has not been inspected or restored.
+
+- `.replit` Project workflow fans out into release checks. It was not started.
+- The managed API launcher regenerates schema metadata and runs
+  `development-sync.py`; it was not started, restarted or invoked directly.
+- `scripts/post-merge.sh` installs dependencies and synchronizes schema; it
+  was not invoked.
+- `.github/workflows/deploy.yml` runs release validation and Docker
+  initialization checks on push to `main`, then deploys/migrates on the VPS.
+  No push, workflow dispatch, deployment, image build or service replacement
+  was performed.
+- No tests, harnesses, regression/release/completion wrappers, builds,
+  typechecks, readiness suites, migrations, synthetic receipts, settings
+  saves, allocations, logins, notification sends or screenshots were run.
+
+### Required next action, before any write
+
+1. Supply the exact affected original preview origin and an independently
+   approved mapping to its running API/source and database. Do not restore its
+   normal workflow merely to inspect it: startup can synchronize schema and the
+   Project workflow can launch prohibited checks.
+2. An authorized UAT operator must independently confirm the active checkout,
+   backend image/source identity, proxy target, database endpoint/name,
+   primary cluster/OID and actual Alembic revision. Confirm whether UAT is
+   production-designated. Do not expose `.env`, passwords, keys, connection
+   strings, container environments, ciphertext or business records.
+3. On each confirmed target, obtain only bounded read-only metadata: presence
+   of the three batch tables; up to two settings rows projected to id/version/
+   null-payload flag; counter/allocation existence. Review initialization,
+   restore and settings-change provenance independently. If ciphertext exists,
+   authenticate it inside the target using its existing PR keys without
+   printing it or its decrypted contents.
+4. If the singleton is absent, obtain the exact latest authoritative encrypted
+   settings row and original version through private operator custody, or
+   reliable never-configured evidence. Empty counters and this fork's initial
+   marker are insufficient. Do not extract a policy from allocation tokens,
+   guess Manual, reset anything or rewrite a valid record.
+5. Use the existing development command only if its original-workspace,
+   endpoint and provenance guards genuinely match. UAT is **not eligible** for
+   that development-only entry point. Once UAT's actual target, state and
+   approvals are available, determine whether a separately approved UAT
+   recovery entry point is needed; preserve equivalent target binding,
+   encryption validation, latest-state evidence, writer exclusion and
+   existing-valid-record no-op safeguards. Never spoof `APP_ENV=development`
+   or remove workspace guards. Any production-designated write or required
+   code deployment needs separate explicit approval; ordinary deployment
+   remains out of scope.
+6. After a confirmed eligible repair, use the user's existing authorized
+   sessions: **Load saved settings** preserves kept Settings edits; compare
+   them against the loaded version before an agreed intentional save.
+   **Retry batch defaults** preserves entered PR values and reuses any pending
+   allocation identity. Do not refresh/discard a kept receipt draft, create a
+   receipt or consume allocations merely for verification. A deliberate retry
+   in an automatic mode can allocate numbers and must be intentional, not a
+   read-only probe. Agree the desired policy before any settings save.
+
+Authenticated policy load/save/reload and automatic PR defaults remain
+**unverified on both reported targets**. Existing policies, versions, counters,
+allocations, receipts, encryption keys, permissions and sessions were not
+modified. The task remains blocked on actual-target access/mapping and, if a
+missing singleton is confirmed, authoritative recovery provenance and any
+required environment-specific approval.
+
 ## Missing-singleton recovery — development inspection, 2026-12-04
 
 **The reported signed-in failure is not established as repaired.** The task
