@@ -26,3 +26,13 @@ clinical taxonomy, dosage inference or treatment recommendations.
 
 **How to apply:** Do not infer progression, administer treatment or retrofit
 Immunotherapy orders when extending testimonials.
+
+An assignment warning in the Spotlight UI is not, by itself, evidence that a
+Patient mapping is wrong.
+
+**Why:** A central Doctor route-admission denial was translated into the same
+generic assignment warning before the feature's ownership checks ran.
+
+**How to apply:** Identify the actual rejection layer before considering any
+mapping changes. Repairing feature access must preserve the existing creating
+Doctor and current Patient-assignment boundary.

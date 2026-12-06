@@ -1,6 +1,45 @@
-# Doctor Customer Spotlight — source-only handoff
+# Doctor Customer Spotlight
 
-## Activation status
+## Original-preview Doctor access repair — 2026-12-06
+
+The affected original preview's running API returned HTTP 403 for both
+testimonial listing and Allergen Category choices. The central Doctor access
+allowlist omitted the existing Spotlight operations, so these requests were
+rejected before the feature's patient-ownership checks. The browser's generic
+assignment warning did not establish an actual mapping problem.
+
+After explicit user approval, Doctor admission was extended only to these
+already-registered operations under `/api/v1/doctor/testimonials`:
+
+- `GET` and `POST` on the collection.
+- `GET /patients` and `GET /categories`.
+- `GET /requests/{request_id}` and `GET /{testimonial_id}`.
+- `POST /patients/{patient_id}/images`.
+- `GET /{testimonial_id}/images/{image_id}`.
+
+Dynamic identities must have the exact hyphenated hexadecimal UUID shape.
+Matching is method-specific and full-path, not a prefix-wide grant. Other
+methods, sibling paths, Admin directories and MR-only scheduling confirmation
+remain outside the grant. Endpoint Doctor-only authorization and all fresh
+identity, creating-Doctor/current-Patient, revision, image, scanner and private
+storage checks were left unchanged. No mapping or business record was edited.
+
+The existing original-preview API was reloaded once using its declared
+`EVEXIA_PREVIEW_ONLY=1` command: no schema synchronization or lifespan workers.
+The routed version endpoint returned HTTP 200 with schema
+`0134_spotlight_category_merge` and the newly loaded source identity.
+Unauthenticated testimonial and category requests still returned HTTP 401.
+The API is running; regression/release workflows remained stopped.
+
+Verification was limited to source/diff inspection, the running service's
+sanitized request logs and bounded HTTP observations. No Doctor login or
+impersonation, testimonial submission, image upload, migration, test suite,
+regression/release check, build, typecheck or document generation was performed.
+The signed-in Doctor screen and authoring flow are not independently verified.
+Use the existing Testimonials and category-menu Retry controls without
+changing assignments or reloading an unsaved form.
+
+## Historical source-only activation status
 
 Source/schema preparation only. Focused source and diff review was performed.
 No tests, regression/release checks, typechecks, builds, code generation,

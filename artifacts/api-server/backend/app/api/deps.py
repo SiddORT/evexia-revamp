@@ -25,6 +25,27 @@ PERMISSION_ROLES = {
 }
 
 
+def _doctor_spotlight_request_allowed(method: str, path: str) -> bool:
+    """Admit only the existing private Spotlight operations, not a prefix grant."""
+    prefix = "/api/v1/doctor/testimonials"
+    identity = (
+        r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+        r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+    )
+    if method == "GET":
+        return (
+            path in {prefix, f"{prefix}/patients", f"{prefix}/categories"}
+            or re.fullmatch(rf"{prefix}/(?:requests/)?{identity}", path) is not None
+            or re.fullmatch(rf"{prefix}/{identity}/images/{identity}", path) is not None
+        )
+    if method == "POST":
+        return (
+            path == prefix
+            or re.fullmatch(rf"{prefix}/patients/{identity}/images", path) is not None
+        )
+    return False
+
+
 def current_identity(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
@@ -37,7 +58,7 @@ def current_identity(
         raise HTTPException(status_code=401, detail="Authentication required", headers={"WWW-Authenticate": "Bearer"})
     try:
         identity = identity_from_token(db, credentials.credentials, settings)
-        # Admit only approved Doctor-self reads, Patient access and scheduling.
+        # Admit only approved Doctor-self, Patient, scheduling and Spotlight routes.
         # Dedicated services still revalidate the saved Doctor and ownership;
         # this does not grant Admin directories or MR-only confirmation.
         if identity.role == "doctor" and (request.method, request.url.path) not in {
@@ -60,7 +81,7 @@ def current_identity(
                     request.url.path,
                 )
             )
-        ):
+        ) and not _doctor_spotlight_request_allowed(request.method, request.url.path):
             raise HTTPException(403, "Doctor access is limited to the authenticated Doctor workspace.")
         return identity
     except AuthError as exc:
