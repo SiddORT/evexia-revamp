@@ -88,6 +88,7 @@ function validate(values, doctorOptional = false) {
 
 export default function PatientForm({ patient, blocked = false, onSave, onClose, onRefresh, reconciliationEpoch = 0, doctorCreation = false }) {
   const mappingAccess = useResourceActions('patient_mapping');
+  const compactCareHelp = Boolean(patient) && !doctorCreation;
   const [values, setValues] = useState(() => initialValues(patient));
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState('');
@@ -315,6 +316,7 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
           <div className="mr-form__grid patient-form__care-grid">
             {!doctorCreation && <div className="mr-form__field--wide patient-form__doctor-block">
               <PatientDoctorSelect value={values.doctorId} original={patient?.doctorId} savedName={patient?.doctorName} blocked={blocked || saving || (Boolean(patient) && !mappingAccess.reassign)} error={errors.doctorId}
+                compactHelp={compactCareHelp}
                 required={!unmapped} placeholder={unmapped ? 'Unmapped — no Doctor' : undefined}
                 help={unmapped && !values.doctorId ? 'This Patient is unmapped. Saving other details keeps it unmapped. Use Doctor Patient Mapping to review and record a Doctor assignment.' : undefined}
                 onChange={(value) => { if (value !== values.doctorId) setConfirmLink(false); change('doctorId', value); }}
@@ -340,7 +342,7 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
               <a className="doctor-master__text-button" href="/admin/masters/doctor-patient-mapping" target="_blank" rel="noreferrer" data-testid="link-patient-mapping">Open Doctor Patient Mapping</a>
             </div>}
             <PatientLanguageSelect value={values.instructionsLanguage} original={patient?.instructionsLanguage}
-              compactHelp={doctorCreation}
+              compactHelp={doctorCreation || compactCareHelp}
               loadChoices={doctorCreation ? doctorPatientLanguages : undefined}
               blocked={blocked || saving} error={errors.instructionsLanguage}
               onChange={(value) => change('instructionsLanguage', value)} />

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import InfoDisclosure from './InfoDisclosure.jsx';
 import { patientDoctorChoices } from '../../services/serverPatients.js';
 import './searchableSelect.css';
 import useDirectoryContinuation from '../../hooks/useDirectoryContinuation.js';
 
 const PAGE_SIZE = 50;
 
-export default function PatientDoctorSelect({ value, original, savedName, blocked, error, onChange, id = 'patient-doctorId', label: fieldLabel = 'Assigned doctor', required = true, filter = false, placeholder, help, testId = 'select-patient-doctorId', onSelectItem, onResolve, refreshKey = 0 }) {
+export default function PatientDoctorSelect({ value, original, savedName, blocked, error, onChange, id = 'patient-doctorId', label: fieldLabel = 'Assigned doctor', required = true, filter = false, placeholder, help, compactHelp = false, testId = 'select-patient-doctorId', onSelectItem, onResolve, refreshKey = 0 }) {
   // Reports fresh selected metadata; pending/failed resolution invalidates it.
   const onResolveRef = useRef(onResolve);
   onResolveRef.current = onResolve;
@@ -73,6 +74,14 @@ export default function PatientDoctorSelect({ value, original, savedName, blocke
     : state.loading ? `${retained ? savedName || 'Saved Doctor' : 'Selected Doctor'} — checking current eligibility`
       : retained ? `${savedName || 'Saved Doctor'} — unavailable; unchanged reference retained`
         : 'Doctor unavailable — choose another';
+  const guidance = help || (selected
+    ? `MR: ${selected.mrName || 'Missing'} · Zone: ${selected.zoneName || 'Missing'}`
+    : retained ? 'The saved assignment is retained unchanged. Search to choose an eligible replacement.'
+      : 'Search server Doctors and select an active Doctor, MR and Zone relationship.');
+  const unavailableReason = !help && selected?.unavailableReason;
+  const selectionNeedsAttention = state.loading || state.error || !selected?.usable;
+  const disclosureText = [value && `Doctor: ${label}`, guidance].filter(Boolean).join(' ');
+  const fieldHeading = <label className="mr-form__label" htmlFor={id}>{fieldLabel} {required && <span className="mr-form__required" aria-hidden="true">*</span>}</label>;
   // Saved references are readable metadata, never eligible destinations.
   const choices = state.items.filter((item) => item.usable);
   const pickable = (item) => Boolean(item?.usable);
@@ -121,12 +130,12 @@ export default function PatientDoctorSelect({ value, original, savedName, blocke
 
   return <div className="mr-form__field patient-doctor" ref={root} onKeyDown={keyDown}
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
-    <label className="mr-form__label" htmlFor={id}>{fieldLabel} {required && <span className="mr-form__required" aria-hidden="true">*</span>}</label>
+    {compactHelp ? <InfoDisclosure id={`${id}-tooltip`} title={fieldLabel} text={disclosureText}>{fieldHeading}</InfoDisclosure> : fieldHeading}
     <div className={`searchable-select${open ? ' searchable-select--open' : ''}`}>
       <div className="searchable-select__control">
         <input ref={input} id={id} name="doctorId" type="text" role="combobox"
           required={required} aria-required={required} aria-invalid={Boolean(error)} disabled={blocked}
-          aria-describedby={`${id}-help${value ? ` ${id}-selection` : ''}${error ? ` ${id}-error` : ''}`}
+          aria-describedby={`${id}-help${value ? ` ${id}-selection` : ''}${compactHelp && unavailableReason ? ` ${id}-unavailable` : ''}${error ? ` ${id}-error` : ''}`}
           aria-autocomplete="list" aria-haspopup="listbox" aria-expanded={open}
           aria-controls={open ? `${id}-options` : undefined}
           aria-activedescendant={open && choices[active] ? `${id}-option-${active}` : undefined}
@@ -165,12 +174,10 @@ export default function PatientDoctorSelect({ value, original, savedName, blocke
         </div>}
       </div>}
     </div>
-    {value && <p className="mr-form__hint" id={`${id}-selection`}>Doctor: {label}</p>}
+    {value && <p className="mr-form__hint" id={`${id}-selection`} hidden={compactHelp && !selectionNeedsAttention}>Doctor: {label}</p>}
     {filter && value && !blocked && <button type="button" className="doctor-master__text-button" onClick={() => { setSelection(null); onChange(''); }} data-testid={`${testId}-clear`}>Clear Doctor filter</button>}
-    <p className="mr-form__hint" id={`${id}-help`}>{help || (selected
-      ? `${selected.unavailableReason ? `${selected.unavailableReason} ` : ''}MR: ${selected.mrName || 'Missing'} · Zone: ${selected.zoneName || 'Missing'}`
-      : retained ? 'The saved assignment is retained unchanged. Search to choose an eligible replacement.'
-        : 'Search server Doctors and select an active Doctor, MR and Zone relationship.')}</p>
+    <p className="mr-form__hint" id={`${id}-help`} hidden={compactHelp}>{!compactHelp && unavailableReason ? `${unavailableReason} ` : ''}{guidance}</p>
+    {compactHelp && unavailableReason && <p className="mr-form__hint" id={`${id}-unavailable`}>{unavailableReason}</p>}
     {error && <p className="mr-form__error" id={`${id}-error`} role="alert" data-testid="error-patient-doctorId">{error}</p>}
   </div>;
 }
