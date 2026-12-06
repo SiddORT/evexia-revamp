@@ -155,13 +155,14 @@
     "0132_stellergo_library": "8a36e346d50f2d7a76457b2c3a03ebd0208c6f58928f257cb4ed0d04afd03615",
     "0133_doctor_spotlight": "ff2df70be9de70ba61d37b47bb4b65cd4e301c3e1c67f83048727f3b941f0136",
     "0133_product_category_tags": "a1fa5ee22afedf56769f6d79b2a23e6276facd364861bf0220a8b2f84c2e0b0a",
-    "0134_spotlight_category_merge": "e889aab7882fe84da602221d3c7408989521d1307e3847419d6da6f3f580eee9"
+    "0134_spotlight_category_merge": "e889aab7882fe84da602221d3c7408989521d1307e3847419d6da6f3f580eee9",
+    "0135_testimonial_consent": "909930f2b5cbcf8ce7226afa37709dd1e229327c135c5e4ea19f19b6cebd119c"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",
     "scripts/development-sync.py": "a4a421a58120fd7efba5b738d8848ecfd8b7778d8a8137e559960a757f1d0d7f",
     "scripts/deploy-migrations.py": "720e8bcae3216c92c47ae1ca94fa7f70eb48769d642cd9a11b05179bda6c10b4",
     "scripts/development-database.json": "32817cf58e25993a0abfd65f90f73c86a3304f180a55e2925ab775a229e388c1",
-    "artifacts/api-server/backend/alembic/env.py": "5e40450e5fce9fb8363bbc580fb9d2c6f4f9bc092e15fd7e213b56925353598d"
+    "artifacts/api-server/backend/alembic/env.py": "dd6331f68050a49ff0d095d66c78b9542df8b5d671a1521b75ebe46db1bc7a08"
   }
 }
