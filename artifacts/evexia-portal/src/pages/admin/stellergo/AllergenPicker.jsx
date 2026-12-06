@@ -193,7 +193,7 @@ export default function AllergenPicker({ selectedIds, languages, onAdd, onAddSel
                         <strong>{a.name}</strong> <span className="stg-chip stg-chip--ver">r{a.revision}</span>
                         <span className="stg-meta stg-lib-explanation" id={`allergen-eligibility-${a.id}`}>
                           {taken ? 'Already added. ' : ''}
-                           {a.status !== 'active' ? 'Inactive — unavailable for new selection' : !complete ? `Incomplete: ${allergenGaps(a).join(', ')}` : missing.length ? `No name yet for ${missing.join(', ')}` : 'Ready for the chosen languages'}
+                          {a.status !== 'active' ? 'Inactive — unavailable for new selection' : !complete ? `Incomplete: ${allergenGaps(a).join(', ')}` : missing.length ? `Missing ${missing.join(', ')} names will save and print as blank cells.` : 'Ready for the chosen languages'}
                         </span>
                         </span>
                       </label>

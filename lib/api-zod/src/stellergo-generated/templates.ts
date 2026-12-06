@@ -131,7 +131,7 @@ export const ListStellergoTemplatesResponse = zod.object({
   "photo_id": zod.string().uuid(),
   "revision": zod.number().int(),
   "source_kind": zod.union([zod.literal("legacy_snapshot"),zod.null()]).optional(),
-  "texts": zod.record(zod.string().uuid(), zod.string().min(1).max(listStellergoTemplatesResponseItemsItemItemsItemTextsMaxOne).regex(listStellergoTemplatesResponseItemsItemItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
+  "texts": zod.record(zod.string().uuid(), zod.string().max(listStellergoTemplatesResponseItemsItemItemsItemTextsMaxOne).regex(listStellergoTemplatesResponseItemsItemItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
 })),
   "languages": zod.array(zod.object({
   "id": zod.string().uuid(),
@@ -227,7 +227,7 @@ export const SaveStellergoTemplateResponse = zod.object({
   "photo_id": zod.string().uuid(),
   "revision": zod.number().int(),
   "source_kind": zod.union([zod.literal("legacy_snapshot"),zod.null()]).optional(),
-  "texts": zod.record(zod.string().uuid(), zod.string().min(1).max(saveStellergoTemplateResponseItemsItemTextsMaxOne).regex(saveStellergoTemplateResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
+  "texts": zod.record(zod.string().uuid(), zod.string().max(saveStellergoTemplateResponseItemsItemTextsMaxOne).regex(saveStellergoTemplateResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
 })),
   "languages": zod.array(zod.object({
   "id": zod.string().uuid(),
@@ -323,7 +323,7 @@ export const GetStellergoTemplateResponse = zod.object({
   "photo_id": zod.string().uuid(),
   "revision": zod.number().int(),
   "source_kind": zod.union([zod.literal("legacy_snapshot"),zod.null()]).optional(),
-  "texts": zod.record(zod.string().uuid(), zod.string().min(1).max(getStellergoTemplateResponseItemsItemTextsMaxOne).regex(getStellergoTemplateResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
+  "texts": zod.record(zod.string().uuid(), zod.string().max(getStellergoTemplateResponseItemsItemTextsMaxOne).regex(getStellergoTemplateResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
 })),
   "languages": zod.array(zod.object({
   "id": zod.string().uuid(),
@@ -629,7 +629,7 @@ export const PersistStellergoPdfResponse = zod.object({
   "photo_id": zod.string().uuid(),
   "revision": zod.number().int(),
   "source_kind": zod.union([zod.literal("legacy_snapshot"),zod.null()]).optional(),
-  "texts": zod.record(zod.string().uuid(), zod.string().min(1).max(persistStellergoPdfResponseItemsItemTextsMaxOne).regex(persistStellergoPdfResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
+  "texts": zod.record(zod.string().uuid(), zod.string().max(persistStellergoPdfResponseItemsItemTextsMaxOne).regex(persistStellergoPdfResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
 })),
   "languages": zod.array(zod.object({
   "id": zod.string().uuid(),
@@ -698,7 +698,7 @@ export const FailStellergoPdfResponse = zod.object({
   "photo_id": zod.string().uuid(),
   "revision": zod.number().int(),
   "source_kind": zod.union([zod.literal("legacy_snapshot"),zod.null()]).optional(),
-  "texts": zod.record(zod.string().uuid(), zod.string().min(1).max(failStellergoPdfResponseItemsItemTextsMaxOne).regex(failStellergoPdfResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
+  "texts": zod.record(zod.string().uuid(), zod.string().max(failStellergoPdfResponseItemsItemTextsMaxOne).regex(failStellergoPdfResponseItemsItemTextsRegExpOne)).refine((texts) => Object.keys(texts).length === 3, "Exactly three translations are required.")
 })),
   "languages": zod.array(zod.object({
   "id": zod.string().uuid(),

@@ -167,7 +167,7 @@
 - [Doctor Spotlight policy](doctor-spotlight-policy.md) — private creating-Doctor/current-Patient testimonials; Success Stories empty, dosage not therapy advice, duration since registration.
 - [Allergy scheduling policy](allergy-scheduling-policy.md) — own-Patient booking with one linked MR at the saved Doctor venue; original recipients never silently reroute.
 - [Staff concurrent login](staff-concurrent-login-policy.md) — Admin/staff may use independent devices; MR/Doctor remain single-session and shared-cookie tabs stay coupled.
-- [Stellergo blank templates](stellergo-template-scope.md) — three authored columns; reviewed library-only translation is approved, not clinical inference or historical template/PDF changes.
+- [Stellergo blank templates](stellergo-template-scope.md) — three selected columns may contain blank names; library-only translation assistance never changes historical templates/PDFs.
 - [Business-text policy](business-text-policy.md) — reject symbol-only ordinary business writes, not mixed punctuation; preserve historical reads and typed/source/auth exceptions.
 - [Password minimum scope](password-minimum-scope.md) — eight is the manual minimum, not a generator length; preserve maximum, existing logins and recovery eligibility.
 - [Shipping address policy](shipping-address-policy.md) — Settings reference, saved recipient and Invoice Details sender; no fabricated checking evidence or implicit historical generation.

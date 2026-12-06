@@ -11,8 +11,10 @@ const photoMetaOK = (p) => p && uuid(p.id) && typeof p.key === 'string' && typeo
 const pdfOK = (p) => p == null || (['pending', 'failed', 'ready'].includes(p.status)
   && (p.status !== 'ready' || (typeof p.key === 'string' && typeof p.checksum === 'string')));
 // Saved items are frozen snapshots of the selected library revisions.
+const snapshotTextOK = (value) => typeof value === 'string' && [...value].length <= 240
+  && !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value);
 const itemOK = (i, languages) => uuid(i.id) && revisionOK(i.revision) && uuid(i.photo_id) && photoMetaOK(i.photo) && i.photo.id === i.photo_id
-  && languages.every((l) => typeof i.texts?.[l.id] === 'string' && i.texts[l.id].trim());
+  && languages.every((l) => snapshotTextOK(i.texts?.[l.id]));
 const templateOK = (v) => v && uuid(v.id) && Number.isSafeInteger(v.version) && v.version > 0
   && typeof v.name === 'string' && typeof v.heading === 'string' && v.languages?.length === 3
   && new Set(v.languages.map((l) => l.id)).size === 3
@@ -206,9 +208,6 @@ export function templateErrors(draft) {
   if (languages.length !== 3 || languages.some((v) => !v?.id) || new Set(languages.map((v) => v?.id)).size !== 3) errors.push('Choose exactly three distinct languages in display order.');
   if (!draft.items?.length) errors.push('Add at least one allergen from the library.');
   draft.items?.forEach((item, index) => {
-    languages.forEach((language, column) => {
-      if (language?.id && !item.texts?.[language.id]?.trim()) errors.push(`Row ${index + 1}: no ${language.name || `language ${column + 1}`} name in the selected library revision. Add it in the library, then refresh this row.`);
-    });
     if (!item.photo_id) errors.push(`Row ${index + 1}: the library entry has no verified photograph. Attach one in the library, then refresh this row.`);
   });
   return errors;

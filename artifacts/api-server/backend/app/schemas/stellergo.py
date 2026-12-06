@@ -6,6 +6,7 @@ from app.schemas.master_validation import BusinessWriteFields, business_text
 
 SAFE_TEXT = r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$"
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240, pattern=SAFE_TEXT)]
+SnapshotText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=240, pattern=SAFE_TEXT)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160, pattern=SAFE_TEXT)]
 
 
@@ -32,6 +33,9 @@ class StellergoPhotoMetadata(BaseModel):
 
 
 class StellergoSnapshotItem(StellergoItem):
+    # Blank selected-language cells are valid output, not authored library text
+    # or a relaxation of the historical StellergoItem replay contract.
+    texts: dict[UUID, SnapshotText] = Field(min_length=3, max_length=3)
     revision: int
     photo: StellergoPhotoMetadata
     source_kind: Literal["legacy_snapshot"] | None = None

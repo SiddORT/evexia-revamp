@@ -84,3 +84,16 @@ prohibiting historical rewrites, reseeding and shared activation/migrations.
 **How to apply:** Preserve inactive state through authoring/photo edits and keep
 new-selection eligibility separate from historical content and successful-save
 recovery. Do not treat this approval as permission to change clinical masters.
+
+Missing template translations are explicitly allowed, including a row blank in
+all three chosen columns. Missing selected-language names must remain blank,
+not block saving, substitute another language or trigger automatic translation.
+Exactly three distinct language choices remain mandatory; a library entry still
+needs at least one authored name in any language and a verified photograph.
+
+**Why:** The user explicitly superseded the all-three-translations-required
+template rule without making library identity, language choices or photos optional.
+
+**How to apply:** Preserve saved blanks through reopening, preview and explicit
+saved-version PDF generation. Later library translations require explicit row
+refresh and a new version save; never retrofit historical templates or PDFs.

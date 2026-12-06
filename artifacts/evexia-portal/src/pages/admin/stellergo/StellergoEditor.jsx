@@ -32,8 +32,7 @@ function cellErrors(draft) {
   draft.items.forEach((row) => {
     draft.languages.forEach((l) => {
       if (!l?.id) return;
-      if (!row.texts[l.id]?.trim()) e[`${row.id}:${l.id}`] = `No ${l.name} name in this revision. Add it in the library, then refresh this row.`;
-      else if (codepoints(row.texts[l.id]) > LIMITS.text) e[`${row.id}:${l.id}`] = `${l.name}: library text exceeds ${LIMITS.text} characters.`;
+      if (codepoints(row.texts[l.id]) > LIMITS.text) e[`${row.id}:${l.id}`] = `${l.name}: library text exceeds ${LIMITS.text} characters.`;
     });
     if (!row.photo_id) e[`${row.id}:photo`] = 'No verified library photograph. Attach one in the library, then refresh this row.';
   });
@@ -366,7 +365,7 @@ export default function StellergoEditor({ id }) {
                 </div>
               ))}
             </div>
-            <span className="stg-meta">Names come from each library revision. A newly chosen language may need an explicit row refresh to pick up translations added in the library.</span>
+            <span className="stg-meta">Names come from each library revision. Missing names can be saved and print as blank cells. To adopt names added later, explicitly refresh the row and save a new version.</span>
           </div>
         </section>
 
@@ -391,7 +390,7 @@ export default function StellergoEditor({ id }) {
                           {l?.id ? <>
                             <span className="stg-readonly" aria-invalid={!!shown(`${row.id}:${l.id}`) || undefined} tabIndex={shown(`${row.id}:${l.id}`) ? -1 : undefined}
                               aria-describedby={shown(`${row.id}:${l.id}`) ? `stg-error-${row.id}-${l.id}` : undefined} data-testid={`text-row-${row.id}-lang-${i}`}>
-                              {row.texts[l.id] || <span className="stg-meta">No name</span>}
+                              {row.texts[l.id] || <span className="stg-meta">Blank when saved and printed</span>}
                             </span>
                             {shown(`${row.id}:${l.id}`) && <span id={`stg-error-${row.id}-${l.id}`} className="stg-err">{shown(`${row.id}:${l.id}`)}</span>}
                           </> : <span className="stg-meta">Choose language {i + 1} first</span>}
@@ -421,7 +420,7 @@ export default function StellergoEditor({ id }) {
                   );
                 })}
                 {!draft.items.length && <tr><td colSpan={7}><div className="admin-empty" style={{ padding: 20 }}>
-                  <strong>No test items yet</strong><p>Add allergens from the library. Each entry needs names in all three languages and a verified photograph.</p>
+                  <strong>No test items yet</strong><p>Add allergens from the library. Each entry needs at least one authored name in the library and a verified photograph. Names may be missing from any or all three chosen columns; those cells save and print blank.</p>
                 </div></td></tr>}
               </tbody>
             </table>

@@ -64,8 +64,10 @@ Templates retain exactly three distinct ordered languages, name and authored
 heading, and 1–200 unique ordered library selections. New entries are searched
 and selected rather than retyped. The server locks and resolves the selected
 revisions at save time, not client-provided text or photo metadata. Missing
-translations identify the row/allergen/language; missing/unverified photographs
-identify the affected entry. Both prevent incomplete saves. Changed revisions
+translations now save as empty strings for their selected language keys, including
+when all three selected cells are blank. The library entry still needs at least
+one authored name in any language and a verified photograph. Missing/unverified
+photographs prevent saving. Changed revisions
 return 409 and require explicit refresh/review. Snapshot reopening never silently
 refreshes current catalogue content.
 
@@ -74,6 +76,49 @@ detail and photograph reads use an explicit saved version. Draft recovery retain
 the existing captured-request, unknown-outcome and explicit conflict-review
 behavior; mounted forms are not replaced by background catalogue refreshes.
 There are no saved-entry deletion controls.
+
+### Missing template translations — bounded source change
+
+Missing Marathi, English or any other selected-language name no longer blocks
+the editor or shared template-save validation. The editor and library picker
+explain neutrally that missing cells save and print blank. Exactly three distinct
+language choices, required template name/heading, 240-code-point text limits,
+safe-text rules, unique row identities/revisions and verified photographs remain.
+Fully nameless library authoring is not enabled.
+
+The saved-response model has a separate blank-permitting text constraint.
+Ordinary library authoring and legacy row-body replay retain their original
+nonempty constraints, request shapes and digest calculation. The OpenAPI change
+is restricted to saved snapshot text values; scoped generated validators accept
+blanks in list, save, detail and PDF-state responses. String/UUID, text-size,
+safe-character and three-key checks remain.
+
+Source tracing of the three missing-name cases (Marathi, another selected
+language, all three selected cells) reaches the same path:
+
+- The server resolves the locked library revision and writes `""` for an absent
+  selected-language key. An all-selected-cells-blank row remains eligible only
+  when another library language has an authored name and the photo is verified.
+- Response confirmation accepts empty strings. Reopening copies the frozen
+  snapshot without fetching current library names. Library changes increment
+  revision; saving a stale selection conflicts rather than silently adopting it.
+  Explicit row refresh plus a new version save is required to adopt later names.
+- Document preparation still requires a saved version. It collects only saved
+  language labels and cell strings for fonts. Wrapping `""` yields an empty
+  line, with existing minimum row height, borders and photograph unchanged.
+  The renderer receives no editor hint, alternate-language fallback or invented
+  translation. The accessible saved-summary table also uses the snapshot strings.
+- The preview, font loader, PDF serializer, source-digest function and retained
+  PDF custody code are unchanged. Ready versions still use stored bytes without
+  re-rendering; no existing snapshot, digest or PDF was rewritten or generated.
+
+Verification for this bounded change is source/diff inspection and offline scoped
+contract generation, with syntax-only parsing. No regression/release checks,
+test suites, builds, typechecks, completion-validation commands, shared migrations,
+database writes, service starts/restarts, startup/post-merge workflows, deployment
+or activation were run. No signed-in save/reopen or actual canvas/font/PDF
+generation was exercised. Runtime save confirmation, browser layout and printed
+output therefore remain unverified; source tracing is not runtime evidence.
 
 ## Photo and PDF custody
 

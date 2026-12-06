@@ -202,14 +202,15 @@ def save(db, actor, body):
         if not entry or entry.revision != item.revision:
             fail(f"Row {index}: allergen {item.id} changed or is unavailable. Preserve your draft; explicitly refresh and review this selection before saving.", 409)
         data = entry.snapshot
-        for language in selected:
-            if not data["texts"].get(language["id"], "").strip():
-                fail(f"Row {index}, {entry.name}: missing authored {language['name']} translation.")
+        if not any(value.strip() for value in data["texts"].values()):
+            fail(f"Row {index}, {entry.name}: add at least one authored library name first.")
         photo = data.get("photo")
         if not photo or photo.get("state") != "verified":
             fail(f"Row {index}, {entry.name}: attach a verified library photograph first.")
         items.append(dict(id=str(item.id), revision=item.revision, photo_id=photo["id"], photo=photo,
-                          texts={l["id"]: data["texts"][l["id"]] for l in selected}))
+                          # Freeze missing names as blank cells. Never substitute
+                          # another language or look up translations on reopen.
+                          texts={l["id"]: data["texts"].get(l["id"], "") for l in selected}))
     now = utcnow().isoformat()
     snapshot = dict(id=str(body.id), version=body.expected_version + 1, name=body.name, heading=body.heading,
                     languages=selected, items=items,
