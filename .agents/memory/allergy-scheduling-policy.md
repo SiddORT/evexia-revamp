@@ -12,6 +12,16 @@ clinical module or general staff/Admin calendar.
 the previous limited Doctor workspace did not authorize fictional clinical
 features or broader directory access.
 
+The Doctor booking form must use that saved linked MR automatically, not require
+a selection from a one-option dropdown. Its name may be shown read-only.
+
+**Why:** The user explicitly said the MR is already mapped to the Doctor and
+there is no need for the dropdown.
+
+**How to apply:** Use the currently verified mapping for a new submission, retain
+the original MR in an unresolved frozen request, and keep server-side mapping
+and eligibility revalidation. Do not infer an MR when the mapping is unavailable.
+
 Saved requests retain their original participants, venue and email recipients
 after later mappings/contact changes. Scheduling facts do not confer current
 Patient-directory access. Booking emails go only to the requested MR;

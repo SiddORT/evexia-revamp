@@ -7,9 +7,10 @@ import Dialog from '../admin/Dialog.jsx';
 // Doctor booking form. A submitted body is frozen with its request_id until resolved;
 // no new booking can start while a prior submission is unresolved.
 export default function BookingPanel({ open, onClose, returnFocusRef, live, defaultDate, onSaved, opts, loadOptions }) {
-  const [form, setForm] = useState({ patient: '', mr: '', date: '', time: '' });
+  const [form, setForm] = useState({ patient: '', date: '', time: '' });
   const [errors, setErrors] = useState({});
   const [frozen, setFrozen] = useState(null);
+  const [submittedMrName, setSubmittedMrName] = useState('');
   const [phase, setPhase] = useState('idle'); // idle | sending | unresolved | checking | absent | saved | failed
   const [message, setMessage] = useState('');
   const [saved, setSaved] = useState(null);
@@ -58,7 +59,8 @@ export default function BookingPanel({ open, onClose, returnFocusRef, live, defa
   }
   function done(rec) {
     setFrozen(null); setSaved(rec); setPhase('saved'); setMessage('');
-    setForm({ patient: '', mr: '', date: '', time: '' });
+    setForm({ patient: '', date: '', time: '' });
+    setSubmittedMrName('');
     onSavedRef.current(rec);
   }
   function submit(e) {
@@ -66,7 +68,6 @@ export default function BookingPanel({ open, onClose, returnFocusRef, live, defa
     if (!live || operation.current || locked || frozen || !ready) return;
     const x = {};
     if (!opts.patients.some((p) => p.id === form.patient)) x.patient = 'Select a currently available patient.';
-    if (form.mr !== opts.mr.id) x.mr = 'Select the linked MR for this test.';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) x.date = 'Select a date (IST).';
     else if (form.date < todayIst()) x.date = 'Select today or a future date.';
     if (!/^\d{2}:\d{2}$/.test(form.time)) x.time = 'Select a time (IST).';
@@ -75,7 +76,8 @@ export default function BookingPanel({ open, onClose, returnFocusRef, live, defa
     if (Object.keys(x).length) return;
     const id = newRequestId();
     if (!id) { setPhase('failed'); setMessage('This browser cannot create a safe request key. Use a current browser.'); return; }
-    const body = Object.freeze({ request_id: id, patient_id: form.patient, mr_id: form.mr, scheduled_at: `${form.date}T${form.time}:00+05:30` });
+    const body = Object.freeze({ request_id: id, patient_id: form.patient, mr_id: opts.mr.id, scheduled_at: `${form.date}T${form.time}:00+05:30` });
+    setSubmittedMrName(opts.mr.name);
     setFrozen(body); setSaved(null);
     void send(body);
   }
@@ -145,12 +147,8 @@ export default function BookingPanel({ open, onClose, returnFocusRef, live, defa
               </label>
               {opts.patients.length < opts.total && <button type="button" className="admin-button admin-button--secondary sch-small" onClick={() => loadOptions(opts.patients.length)} disabled={opts.loading} data-testid="button-more-patients">
                 {opts.more ? 'Loading…' : `Load more patients (${opts.patients.length} of ${opts.total})`}</button>}
-              <label className="sch-field"><span>MR <em>required</em></span>
-                <select value={form.mr} onChange={set('mr')} aria-invalid={!!errors.mr} data-testid="select-mr">
-                  <option value="">Select MR</option>
-                  <option value={opts.mr.id}>{opts.mr.name}</option>
-                </select>
-                {errors.mr && <small role="alert">{errors.mr}</small>}
+              <label className="sch-field"><span>Linked MR</span>
+                <input type="text" readOnly value={frozen ? submittedMrName : opts.mr.name} aria-readonly="true" data-testid="text-linked-mr" />
               </label>
               <div className="sch-row">
                 <label className="sch-field"><span>Date (IST) <em>required</em></span>
