@@ -96,6 +96,12 @@ def ready(db):
     revisions = db.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
     # These exact additive successors retain the account/encryption contract.
     # Require their own stored fields before inheriting every 0132 probe.
+    if revisions == ["0135_allergy_results"]:
+        # Exact additive successor only. Inherit every predecessor capability
+        # after checking the result columns and retention guards themselves.
+        from app.services.allergy_results import ready as results_ready
+        results_ready(db)
+        revisions = ["0134_spotlight_category_merge"]
     if revisions in (["0133_doctor_spotlight"], ["0133_product_category_tags"],
                      ["0134_spotlight_category_merge"]):
         successor = revisions[0]

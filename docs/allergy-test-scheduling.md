@@ -1,3 +1,8 @@
+# Allergy results extension
+
+The staged, original-participant report/result workflow and its separate
+activation boundary are documented in [Allergy Test Results](allergy-test-results.md).
+
 # Allergy Test Scheduling — source-only handoff
 
 For the subsequent layout and coordinated read-state improvements, see

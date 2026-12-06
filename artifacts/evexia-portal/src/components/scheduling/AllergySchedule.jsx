@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, List, RefreshCw } from 'lucide-react';
+import { useLocation } from 'wouter';
 import { allergyScheduleRequest, getSession, subscribeSession } from '../../auth/adminSession.js';
 import {
   WEEKDAYS, addDays, addMonths, isElapsed, istDayKey, istTime, longDate, monthGrid, monthLabel, monthOf, todayIst, validRecord, weekday, scheduleReadFailure,
@@ -25,6 +26,7 @@ export default function AllergySchedule({ role }) {
   const session = useSyncExternalStore(subscribeSession, getSession, getSession);
   const live = session.status === 'authenticated' && session.user?.identity_kind === role;
   const canConfirm = role === 'mr';
+  const [, navigate] = useLocation();
   const [selected, setSelected] = useState(todayIst);
   const month = monthOf(selected);
   const [view, setView] = useState('calendar');
@@ -128,7 +130,8 @@ export default function AllergySchedule({ role }) {
     if (calendarOutage) void load(month, list.retryOffset);
     if (optionsOutage) void loadOptions(0);
   }
-  function openRecord(r) { setSelected(istDayKey(r.scheduled_at)); setDetailId(r.id); }
+  // Clicking a saved appointment opens its routed details page; hover/focus previews stay read-only.
+  function openRecord(r) { calendarPreview.dismiss(); navigate(`/${role}/allergy-tests/${r.id}`); }
 
   function upsert(rec) {
     setPinned(rec);
@@ -268,9 +271,9 @@ export default function AllergySchedule({ role }) {
             <p>{loadedAll ? (role === 'doctor' ? 'Select Book Allergy Test to schedule one.' : 'Your Doctors have not booked any for this date.') : 'More schedules may exist. Load more to be sure.'}</p>
           </div>
             : <ol className="sch-list">{dayItems.map((r) => <li key={r.id}>
-              <button type="button" className={`sch-item${detailId === r.id ? ' is-open' : ''}`} aria-expanded={detailId === r.id}
+              <button type="button" className={`sch-item${detailId === r.id ? ' is-open' : ''}`}
                 {...calendarPreview.trigger(`appointment-${r.id}`, [r])}
-                onClick={() => { calendarPreview.dismiss(); setDetailId(detailId === r.id ? null : r.id); }} data-testid={`button-appointment-${r.id}`}>
+                onClick={() => openRecord(r)} data-testid={`button-appointment-${r.id}`}>
                 <span className="sch-item__time"><Clock size={14} aria-hidden="true" /> {istTime(r.scheduled_at)} <small>IST</small></span>
                 <span className="sch-item__who">{r.patient_name}</span>
                 <StatusPill status={r.status} />

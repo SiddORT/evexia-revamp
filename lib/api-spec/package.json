@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
+    "codegen:allergy-results": "python3 ../../scripts/export-api-contract.py --scope allergy-results && orval --config allergy-results.orval.config.ts",
     "export": "python3 ../../scripts/export-api-contract.py",
     "codegen": "orval --config ./orval.config.ts && node ../../scripts/hoist-generated-zod-constants.mjs && pnpm -w exec prettier --write lib/api-client-react/src/generated lib/api-zod/src/generated && pnpm -w run typecheck:libs"
   },

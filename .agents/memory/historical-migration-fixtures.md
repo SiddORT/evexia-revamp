@@ -109,3 +109,14 @@ though a later stock safeguard stopped the downgrade earlier, as intended.
 upgrading to the declared current schema for service tests. Separately verify
 the current path's first actual refusal and retained revision/data; do not
 weaken guards or drop the earlier protection assertion to obtain a passing test.
+
+Search-path isolation cannot isolate a migration that deliberately inspects
+public-qualified catalog objects from a newer public-schema fixture.
+
+**Why:** A historical rehearsal encountered newer public objects and correctly
+rejected what appeared to be a partial activation, despite an empty private
+search-path schema.
+
+**How to apply:** Use a fresh disposable database for public-bound migration
+rehearsals. Keep production guards and the full-head release fixture intact;
+predecessor compatibility belongs in its own isolated fixture.

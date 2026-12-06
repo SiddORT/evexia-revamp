@@ -157,6 +157,7 @@ def main() -> None:
     parser._option_string_actions["--scope"].choices.append("doctor-recovery")
     parser._option_string_actions["--scope"].choices.append("doctor-patients")
     parser._option_string_actions["--scope"].choices.append("stellergo")
+    parser._option_string_actions["--scope"].choices.append("allergy-results")
     args = parser.parse_args()
 
     contract = normalize_spec(app.openapi())
@@ -182,7 +183,8 @@ def main() -> None:
             args.output.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return
         selected = {path: item for path, item in contract["paths"].items()
-                     if (args.scope == "stellergo" and (path == "/v1/admin/stellergo" or path.startswith("/v1/admin/stellergo/")))
+                     if (args.scope == "allergy-results" and path.startswith("/v1/allergy-tests/{appointment_id}"))
+                     or (args.scope == "stellergo" and (path == "/v1/admin/stellergo" or path.startswith("/v1/admin/stellergo/")))
                      or (args.scope == "order-cancellation" and path.startswith("/v1/admin/order-cancellations/"))
                      or (args.scope == "doctor-patients" and path == "/v1/doctor/patients")
                      or (args.scope == "doctor-recovery" and path in (
@@ -429,6 +431,8 @@ def main() -> None:
                         else ("GST", "Kits") if args.scope == "gst-kits" else ("LowStock",))
             if args.scope == "stellergo":
                 prefixes = ("Stellergo",)
+            if args.scope == "allergy-results":
+                prefixes = ("AllergyResult", "AllergyReview", "AllergyConduct", "ResultAllergen", "ResultMeasurements", "ResultHistamineControl")
             if name.startswith(prefixes) or name not in existing["components"]["schemas"]:
                 schema_updates[name] = contract["components"]["schemas"][name]
         if args.scope == "territories":

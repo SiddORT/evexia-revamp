@@ -17,6 +17,8 @@ import { DoctorDetail, DoctorForm, DoctorImport, DoctorList } from './Doctors.js
 import LiveOrders from './LiveOrders.jsx';
 import OrdersNavigation from './OrdersNavigation.jsx';
 import AccountsNavigation from './AccountsNavigation.jsx';
+import AllergyTestDetails from '../components/scheduling/AllergyTestDetails.jsx';
+import { UUID } from '../components/scheduling/schedulingUtils.js';
 import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import MRAccountsSettlements from './AccountsSettlements.jsx';
 import PortalBreadcrumbs, { BreadcrumbRecordProvider } from '../components/navigation/PortalBreadcrumbs.jsx';
@@ -48,6 +50,13 @@ function AllergyRoute() {
   return <AllergySchedule key={`${user.id}/mr/${user.mr_id}/${sessionEpoch()}`} role="mr" />;
 }
 
+function AllergyDetailRoute({ id }) {
+  const { user } = useAdminSession();
+  if (user?.identity_kind !== 'mr' || !user?.mr_id || !UUID.test(id)) return <div className="mrw-card"><Empty title="Not available" text="This Allergy Test could not be opened." to="/mr/allergy-tests" action="Back to schedules" /></div>;
+  // Keyed on identity only so session renewal keeps a mounted draft.
+  return <AllergyTestDetails key={`${user.id}/mr/${user.mr_id}/${id}`} role="mr" id={id} />;
+}
+
 function Routes() {
   const [path] = useLocation();
   const seg = path.replace(/\/+$/, '').split('/').slice(2).map(dec);
@@ -57,6 +66,7 @@ function Routes() {
   if (a === 'orders') return <LiveOrders />;
   if (a === 'targets' && !b) return <Targets />;
   if (a === 'allergy-tests' && !b) return <AllergyRoute />;
+  if (a === 'allergy-tests' && b && !c) return <AllergyDetailRoute id={b} />;
   // Legacy demo Payments URLs (list, new, detail ids) never resolve to fictional receipts.
   if (a === 'payments') return <Redirect to="/mr/accounts" replace />;
   if (a === 'accounts') return b ? <Redirect to="/mr/accounts" replace /> : <MRAccountsSettlements />;

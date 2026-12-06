@@ -194,14 +194,27 @@ export async function doctorPatientFormRequest(path, { body, params = {}, signal
 // Allergy Test scheduling for Doctor (own patients, linked MR) and MR (own schedules).
 // Role and identity are captured at call time; mutations are never replayed here.
 const ALLERGY_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export async function allergyScheduleRequest(path = '', { method = 'GET', body, params = {}, signal } = {}) {
+export async function allergyScheduleRequest(path = '', { method = 'GET', body, params = {}, signal, file, binary = false } = {}) {
   const kind = state.user?.identity_kind;
   const confirmPath = /^\/([0-9a-f-]{36})\/confirm$/i.exec(path);
   const lookup = /^\/requests\/([0-9a-f-]{36})$/i.exec(path);
+  const detail = /^\/([0-9a-f-]{36})$/i.exec(path);
+  const action = /^\/([0-9a-f-]{36})\/(conducted|results|review|reports)$/i.exec(path);
+  const source = /^\/([0-9a-f-]{36})\/reports\/([0-9a-f-]{36})\/source$/i.exec(path);
+  const reconcileReport = /^\/([0-9a-f-]{36})\/reports\/([0-9a-f-]{36})\/reconcile$/i.exec(path);
+  const validAction = action && ALLERGY_UUID.test(action[1]);
+  const validSource = source && ALLERGY_UUID.test(source[1]) && ALLERGY_UUID.test(source[2]);
   const mutation = method === 'POST';
-  const ok = (kind === 'doctor' || kind === 'mr') && (
+  const original = (
     (method === 'GET' && body === undefined && (path === '' || (kind === 'doctor' && (path === '/options' || (lookup && ALLERGY_UUID.test(lookup[1]))))))
     || (mutation && body && typeof body === 'object' && ((path === '' && kind === 'doctor') || (confirmPath && kind === 'mr' && ALLERGY_UUID.test(confirmPath[1])))));
+  const resultRequest = method === 'GET' && body === undefined && (binary ? validSource : detail && ALLERGY_UUID.test(detail[1]));
+  const resultWrite = mutation && validAction && !binary && (action[2] === 'reports'
+    ? file instanceof Blob && body === undefined && ALLERGY_UUID.test(params.request_id || '')
+    : !file && body && typeof body === 'object' && (action[2] !== 'review' || kind === 'doctor'));
+  const reconcileWrite = mutation && !binary && !file && body && reconcileReport
+    && ALLERGY_UUID.test(reconcileReport[1]) && ALLERGY_UUID.test(reconcileReport[2]);
+  const ok = (kind === 'doctor' || kind === 'mr') && ((original && !file && !binary) || (resultRequest && !file) || resultWrite || reconcileWrite);
   if (!ok) throw new SessionError('Unsupported Allergy Test request.');
   const epoch = generation, owner = state.user?.id;
   const actor = kind === 'doctor' ? state.user?.doctor_id : state.user?.mr_id;
@@ -223,11 +236,11 @@ export async function allergyScheduleRequest(path = '', { method = 'GET', body, 
     const qs = new URLSearchParams(params).toString();
     response = await fetch(`/api/v1/allergy-tests${path}${qs ? `?${qs}` : ''}`, {
       method, credentials: 'same-origin', cache: 'no-store',
-      headers: { Authorization: `Bearer ${token}`, ...(mutation ? { 'Content-Type': 'application/json' } : {}) },
-      ...(mutation ? { body: JSON.stringify(body) } : {}),
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
+      headers: { Authorization: `Bearer ${token}`, ...(mutation ? { 'Content-Type': file ? 'application/pdf' : 'application/json' } : {}) },
+      ...(mutation ? { body: file || JSON.stringify(body) } : {}),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(file ? 120000 : 20000)]) : AbortSignal.timeout(file ? 120000 : 20000),
     });
-    data = await response.json().catch(() => null);
+    data = response.ok && binary ? await response.blob() : await response.json().catch(() => null);
   } catch (cause) {
     if (mutation) throw uncertain();
     if (signal?.aborted) throw cause;
@@ -248,9 +261,12 @@ export async function allergyScheduleRequest(path = '', { method = 'GET', body, 
             : response.status >= 500 ? 'Allergy Test scheduling encountered an unexpected service error. Retry explicitly; saved schedules and eligibility could not be verified.'
           : response.status === 409 ? (typeof data?.error?.message === 'string' ? data.error.message.slice(0, 240)
             : 'This request could not be accepted. Refresh the saved schedule and booking options before retrying.')
-            : response.status === 422 ? 'Review the patient, MR, date and time. All are required.'
+            : response.status === 422 ? (action ? 'Review names, non-negative decimal measurements, source references and the explicit review checkbox. Your draft is kept.' : 'Review the patient, MR, date and time. All are required.')
               : (data?.error?.message && typeof data.error.message === 'string' ? data.error.message.slice(0, 200) : 'The request could not be completed. Retry explicitly.'),
       response.status), { code });
+  }
+  if (binary && (!(data instanceof Blob) || data.type !== 'application/pdf' || !data.size || data.size > 10 * 1024 * 1024)) {
+    throw new SessionError('Private report did not return a valid PDF response.');
   }
   return data;
 }

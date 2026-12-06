@@ -144,3 +144,4 @@ export * as mrDirectReportSchemas from "./mr-dashboard-generated/dashboard";
 export * as adminDashboardSchemas from "./admin-dashboard-generated/dashboard";
 export * as orderConsumptionSchemas from "./order-consumption-generated/consumption";
 export * as stellergoSchemas from "./stellergo-generated/templates";
+export * as allergyResultsSchemas from "./allergy-results-generated/results";

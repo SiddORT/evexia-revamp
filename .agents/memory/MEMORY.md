@@ -61,7 +61,7 @@
 - [Browser-only auth channels](browser-only-auth-channels.md) — Node exposes BroadcastChannel too; imported browser auth must not keep pure service tests alive.
 - [Browser engine evidence](browser-engine-evidence.md) — overridden WebKit versions can reflect the driver, not the binary; verify matching revisions and page creation.
 - [Browser download gestures](browser-download-gestures.md) — use a trusted click per expected file handoff; script-only download bursts can hit Chromium protection.
-- [Historical migration fixtures](historical-migration-fixtures.md) — seed older schemas through historical contracts, not current ORM fields.
+- [Historical migration fixtures](historical-migration-fixtures.md) — use historical contracts; public-bound migrations need database, not only search-path, isolation.
 - [Deferred migration integrity](deferred-migration-integrity.md) — validate pending integrity checks before backfill-following DDL without disabling guards or breaking atomicity.
 - [Frontend test HMR isolation](frontend-test-hmr-isolation.md) — freeze source during Vite browser passes; isolated listeners do not isolate hot reloads.
 - [Exact workbook decimals](exact-workbook-decimals.md) — validate monetary XML lexemes, not parser floats; text cells retain long prices.
@@ -165,7 +165,7 @@
 - [Saved-record deletion presentation](saved-record-deletion-presentation.md) — hide saved Delete/removal launch controls for every role; keep endpoints, grants, history and draft/operational actions.
 - [Doctor workspace scope](doctor-workspace-scope.md) — Dashboard, own Patient Master/creation and explicitly approved scheduling; no fictional clinical modules or mapping management.
 - [Doctor Spotlight policy](doctor-spotlight-policy.md) — explicit marketing consent/private PDFs approved; Success Stories remains creating-Doctor-only, never a public gallery.
-- [Allergy scheduling policy](allergy-scheduling-policy.md) — own-Patient booking with one linked MR at the saved Doctor venue; original recipients never silently reroute.
+- [Allergy scheduling policy](allergy-scheduling-policy.md) — saved-venue booking; original participants own private results, exact Histamine offsets and revision-bound Doctor review.
 - [Staff concurrent login](staff-concurrent-login-policy.md) — Admin/staff may use independent devices; MR/Doctor remain single-session and shared-cookie tabs stay coupled.
 - [Stellergo blank templates](stellergo-template-scope.md) — three selected columns may contain blank names; library-only translation assistance never changes historical templates/PDFs.
 - [Business-text policy](business-text-policy.md) — reject symbol-only ordinary business writes, not mixed punctuation; preserve historical reads and typed/source/auth exceptions.

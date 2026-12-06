@@ -55,3 +55,37 @@ click/touch access and existing explicit booking/confirmation behavior.
 
 **How to apply:** Preserve original saved participants/venue and stale/partial
 warnings; never infer current directory facts or mutate on hover or focus.
+
+Result entry/report access is approved only for the original authenticated MR
+and Doctor. Conducted is explicit and cannot confirm a pending appointment.
+Only the original Doctor can mark a specific saved revision clinically reviewed;
+later edits need a new review. Local extraction is assistance, never verified
+clinical interpretation or permission to transmit patient reports externally.
+
+**Why:** The user explicitly approved this extension while excluding staff/Admin
+access, cloud/external OCR transmission, historical backfills and treatment advice.
+
+**How to apply:** Retain separate participant-entry and Doctor-review evidence,
+original report custody and the separate operator approval for schema activation.
+
+The requested reaction rule is exact: for positive Histamine Wheal x, only Wheal
+values equal to x−1, x−2 or x−3 match. Histamine 10 matches 9, 8 and 7, not 6,
+9.5, 10 or 11. Rank all measured allergens numerically by Wheal descending;
+retain missing cells and independent Erythema and controls without rounding.
+
+**Why:** The user supplied this precise rule; it is not an independently validated
+diagnosis, severity scale or treatment recommendation.
+
+**How to apply:** Disclose the formula and its limits next to rankings. Never
+broaden it into a threshold range or reuse the sample report's printed advice.
+
+A staged results capability must not make existing appointment details or MR
+confirmation depend on activation of the new schema.
+
+**Why:** The user requires the schema to remain unactivated while preserving the
+existing booking/confirmation workflow; moving navigation alone can break that
+workflow even when its original endpoint is unchanged.
+
+**How to apply:** Offer explicitly labelled appointment-only details on the exact
+unactivated predecessor, without implying that inaccessible result history is
+empty. Partial or broken successor schemas must still fail closed.

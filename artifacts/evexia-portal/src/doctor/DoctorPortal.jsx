@@ -12,6 +12,7 @@ import Patients from './Patients.jsx';
 import DoctorSettings from './DoctorSettings.jsx';
 import DoctorProfile from './DoctorProfile.jsx';
 import PatientFormPage from './PatientFormPage.jsx';
+import AllergyTestDetails from '../components/scheduling/AllergyTestDetails.jsx';
 import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import PortalBreadcrumbs from '../components/navigation/PortalBreadcrumbs.jsx';
 import Testimonials from './spotlight/Testimonials.jsx';
@@ -24,6 +25,7 @@ import './doctor.css';
 import './doctorWorkspace.css';
 
 const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock]];
+const DETAIL = /^\/doctor\/allergy-tests\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 const SPOT_T = '/doctor/customer-spotlight/testimonials';
 const SPOT_NEW = `${SPOT_T}/new`;
 const SPOT_S = '/doctor/customer-spotlight/success-stories';
@@ -127,7 +129,7 @@ export default function DoctorPortal() {
   useEffect(() => {
     if (authorized) {
       // Root and any unknown/legacy Doctor URL resolve to the Dashboard; no sample pages exist.
-      if (!KNOWN.has(clean)) { navigate('/doctor/home', { replace: true }); return; }
+      if (!KNOWN.has(clean) && !DETAIL.test(clean)) { navigate('/doctor/home', { replace: true }); return; }
       recordPageVisit(path);
     } else if (session.status === 'anonymous' && path !== '/doctor') navigate('/doctor', { replace: true });
   }, [authorized, clean, path, session.status, navigate]);
@@ -174,7 +176,7 @@ export default function DoctorPortal() {
     <header className="mrw-top"><div className="mrw-top__bar">
       <Link href="/doctor/home" className="mrw-brand" aria-label="EVEXIA Doctor dashboard"><BrandMark /></Link>
       <nav className="mrw-nav" aria-label="Doctor navigation">{NAV.map(([l, h, Icon]) =>
-        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/patients' && clean === '/doctor/patients/new') ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : h === '/doctor/allergy-tests' ? 'allergy-tests' : l.toLowerCase()}`}>
+        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/patients' && clean === '/doctor/patients/new') || (h === '/doctor/allergy-tests' && DETAIL.test(clean)) ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : h === '/doctor/allergy-tests' ? 'allergy-tests' : l.toLowerCase()}`}>
           <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}
         <SpotlightNav clean={clean} /></nav>
       <Profile user={user} onLogout={logout} busy={busy} error={logoutError} />
@@ -183,6 +185,8 @@ export default function DoctorPortal() {
       {clean !== '/doctor/patients/new' && <PortalBreadcrumbs user={user} />}
       {clean === '/doctor/patients/new'
         ? <PatientFormPage key={listKey} onCreated={() => { setSavedFor(listKey); setPatientsRevision((n) => n + 1); }} />
+        : DETAIL.test(clean)
+        ? <AllergyTestDetails key={`${spotKey}/${clean}`} role="doctor" id={clean.match(DETAIL)[1].toLowerCase()} />
         : clean === '/doctor/allergy-tests'
         ? <AllergySchedule key={listKey} role="doctor" />
         : clean === '/doctor/patients'

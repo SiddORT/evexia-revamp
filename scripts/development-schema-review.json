@@ -156,7 +156,9 @@
     "0133_doctor_spotlight": "ff2df70be9de70ba61d37b47bb4b65cd4e301c3e1c67f83048727f3b941f0136",
     "0133_product_category_tags": "a1fa5ee22afedf56769f6d79b2a23e6276facd364861bf0220a8b2f84c2e0b0a",
     "0134_spotlight_category_merge": "e889aab7882fe84da602221d3c7408989521d1307e3847419d6da6f3f580eee9",
-    "0135_testimonial_consent": "909930f2b5cbcf8ce7226afa37709dd1e229327c135c5e4ea19f19b6cebd119c"
+    "0135_allergy_results": "814a628005a4532557922ff03e0c6d5285111d4cafdcf05e5c687964346caca4",
+    "0135_testimonial_consent": "909930f2b5cbcf8ce7226afa37709dd1e229327c135c5e4ea19f19b6cebd119c",
+    "0136_allergy_consent_merge": "b3948cc76b051a1b9c6be4ea2242d88f59cd2c304745c5613b43460cf1592b3a"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",

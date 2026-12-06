@@ -101,6 +101,10 @@ def object_key(
 
 
 def _validate_key(key: str) -> tuple[str, str]:
+    report = re.fullmatch(rf"allergy/({_UUID})/reports/({_UUID})\.pdf", key) if isinstance(key, str) else None
+    if report:
+        # Separate records/namespace: generic file grants never resolve these.
+        return "pdf", report.group(2)
     spotlight = re.fullmatch(rf"spotlight/({_UUID})/images/({_UUID})\.(jpg|png|webp)", key) if isinstance(key, str) else None
     if spotlight:
         return spotlight.group(3), spotlight.group(2)

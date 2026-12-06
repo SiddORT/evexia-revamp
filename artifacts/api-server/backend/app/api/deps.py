@@ -49,6 +49,17 @@ def _doctor_spotlight_request_allowed(method: str, path: str) -> bool:
     return False
 
 
+def _doctor_allergy_results_allowed(method: str, path: str) -> bool:
+    identity = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+    prefix = rf"/api/v1/allergy-tests/{identity}"
+    return bool(
+        method == "GET" and (re.fullmatch(prefix, path)
+                            or re.fullmatch(rf"{prefix}/reports/{identity}/source", path))
+        or method == "POST" and (re.fullmatch(rf"{prefix}/(?:conducted|results|review|reports)", path)
+                                or re.fullmatch(rf"{prefix}/reports/{identity}/reconcile", path))
+    )
+
+
 def current_identity(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
@@ -84,7 +95,7 @@ def current_identity(
                     request.url.path,
                 )
             )
-        ) and not _doctor_spotlight_request_allowed(request.method, request.url.path):
+        ) and not _doctor_spotlight_request_allowed(request.method, request.url.path) and not _doctor_allergy_results_allowed(request.method, request.url.path):
             raise HTTPException(403, "Doctor access is limited to the authenticated Doctor workspace.")
         return identity
     except AuthError as exc:

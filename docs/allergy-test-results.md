@@ -1,0 +1,223 @@
+# Allergy Test Results workflow
+
+## Delivery and activation boundary
+
+This extends the existing Doctor/MR appointment workflow. It does not grant staff
+or Admin access to results, change Patient Master permissions, or add booking,
+notification, rescheduling or cancellation operations.
+
+The additive `0135_allergy_results` migration is **staged only**. The coordinated
+development target remains unchanged. Do not run `alembic upgrade head`, the
+normal shared startup synchronizer, or a deployment to activate this feature
+without a separate, current-target operator approval. The new endpoints probe
+their own columns and retention guards. The exact, completely unactivated
+predecessor provides an explicitly labelled **appointment-only** details page:
+MR confirmation stays available while reports/results/Conducted recording are
+unavailable. It does not present empty results as real history. Partial or broken
+successor capabilities fail closed. Existing booking/listing and MR confirmation
+remain on their prior persistence/notification contracts.
+
+The explicitly recognized successor inherits predecessor account and health
+readiness probes. Recognition is not execution or approval of that migration.
+
+## Participants and retention
+
+Detail pages are `/mr/allergy-tests/:id` and `/doctor/allergy-tests/:id`.
+Authorization uses both the originally saved user and MR/Doctor identities on
+every detail, mutation and report read. A subsequent Doctor/MR or Patient mapping
+change does not change those original participants or grant directory access.
+
+Conducted is independent retained evidence for a confirmed appointment. It does
+not change the confirmation version, confirm pending appointments or dispatch
+mail. The first actor/time wins under an appointment row lock; repeated and
+competing participant requests return that evidence.
+
+Results are immutable encrypted revisions. Explicit participant entry review is
+required for every save. Clinical review is an independent original-Doctor-only
+marker bound to exactly one revision. An edit never inherits the previous review.
+Controls, allergen rows and extraction evidence use authenticated encryption in a
+separate AAD domain with the existing directory keyring. Key rotation/retention
+therefore must keep the keys needed for historical appointment evidence.
+
+## Private PDF custody and recovery
+
+Raw PDF uploads go to `POST /api/v1/allergy-tests/:id/reports?request_id=:uuid`.
+They do not use multipart or the generic patient/order file lifecycle. A report
+belongs to exactly one appointment and its actor/request reference is bound to
+the uploaded byte digest. Retrying that reference never creates another report;
+changing its file or appointment is rejected.
+
+The separate logical key is `allergy/<appointment-uuid>/reports/<report-uuid>.pdf`
+in the configured private **local** storage root. No cloud migration, public URL,
+generic FileRecord, generic download grant or externally hosted viewer is used.
+Generic `/files` routes cannot resolve these report IDs; storage's existing
+no-follow, private-directory, immutable-publication protections are reused.
+
+Source reads recheck the original participant and the appointment/report link,
+require a clean, ready report, and verify its exact length and SHA-256 digest.
+The client receives a no-store PDF Blob and revokes viewing URLs on close,
+unmount or actor change.
+
+Limits: 10 MiB raw request/file (or a smaller configured upload limit), 12 pages,
+20 report attempts and 200 result revisions per appointment, 200 allergen rows
+per revision, and 2,000 extracted evidence lines. The global ASGI body counter
+recognizes only the exact PDF-upload route; JSON result requests keep their
+existing 1 MiB boundary. Existing authenticated file quotas apply to uploads
+and source reads. Existing cross-process file-operation slots bound concurrent
+PDF validation, scanning, local OCR, storage and source retrieval.
+
+Processing reserves an encrypted digest-bound record before filesystem work.
+Malformed, encrypted, active/embedded-content, oversized or unreadable PDFs are
+not exposed. A clean malware scan is mandatory; unavailable/infected/error
+scanner outcomes do not become readable reports. An extraction failure after a
+verified safe upload leaves the original source available and asks for manual
+entry. Parser/provider diagnostics and original filenames are not exposed.
+
+If processing is interrupted, the reservation remains visible. The explicit
+**Check processing outcome** action lets either original participant close an
+attempt older than three minutes without reselecting its bytes. Retrying the
+**same file and request** after three minutes closes an unfinished attempt as
+failed; a late original response cannot publish over that terminal outcome.
+Selecting a new file/request is explicit. An interrupted post-storage attempt
+may retain unreachable private bytes; this task intentionally does not introduce
+an unapproved cleanup/deletion job or remove retained report evidence.
+
+## Local extraction and its prerequisites
+
+Extraction is entirely local. No AI endpoint, external OCR API or patient
+document transmission is used.
+
+Python dependencies already used by the project (`pypdf`, `defusedxml`, Pillow)
+provide bounded validation. Local executable prerequisites are Poppler's
+`pdftotext`/`pdftoppm` and **Tesseract with an English language pack** for scanned
+pages. Provision/verify these in the actual runtime through the existing
+package-management process as part of a separately approved activation.
+Tesseract was not installed or activated on the shared runtime by this task.
+If an executable is missing, the source remains private and manual entry works;
+the UI does not claim successful handwriting extraction.
+
+A Python isolated child receives bytes over stdin, a restricted environment and
+explicit package search roots, not credentials or a shell command. The child has
+memory, CPU, file-size, descriptor, object/depth, decoded-output and page bounds.
+The parent enforces a 10-second validation and 65-second extraction deadline.
+Each local Poppler/Tesseract invocation has its own shorter deadline. OCR renders
+at most a 2,000-pixel longest edge and limits OpenMP to one thread.
+
+PDF dictionaries, escaped names and compressed objects are inspected, not only
+raw-byte keyword matches. Forms, actions, embedded files and script content are
+rejected before source publication. The existing bounded PDF parser and malware
+scanner are also retained.
+
+Text/OCR row association is page-local and geometric, requiring recognizable
+Allergen/Wheal/Erythema column headers. It does not shift a later measurement
+into an empty cell. Ambiguous/non-numeric and low-confidence OCR measurements
+stay missing. Raw source line, page, row and method are retained. Every proposal
+is marked uncertain; selecting and importing it is explicit, replacement of
+existing draft values needs confirmation, and saving needs a new review.
+Handwriting quality is not guaranteed. Printed advice, grades and diagnosis or
+treatment recommendations from a report are not interpreted or reused.
+
+## Exact requested rule
+
+Measurements are decimal strings, not binary floats. A numeric cell accepts a
+nonnegative value up to 1000 with up to six decimal places; excessive precision
+is rejected, never rounded. Blank is missing, not zero.
+
+For a positive, present Histamine Wheal `x`, the **only** requested matches are
+Wheal values numerically equal to `x−1`, `x−2` or `x−3`. For Histamine `10`, `9`,
+`8`, and `7` match; `6`, `9.5`, `10`, `11`, and `7.000001` do not. `9.000000`
+is exactly the same numeric value as `9` and matches without rounding.
+
+All measured allergens remain visible in descending numeric Wheal order,
+including nonmatches and zero. Input order breaks exact ties deterministically.
+Missing Wheal rows remain separate at the end. Histamine and Saline are separate
+controls, never ranked allergens. Missing/zero Histamine disables calculated
+flags without blocking a saved incomplete entry. Invalid/unreadable Histamine
+text can be saved separately as an **unresolved control**, never a numeric
+measurement; it also disables flags. Invalid allergen/Erythema numeric syntax
+remains an editable draft error. Erythema is independent and is never used to classify
+Wheal. The interface says explicitly that this requested rule and ranking are
+not a validated diagnosis, severity scale or treatment instruction.
+
+## Focused verification
+
+All fixtures are synthetic; the supplied handwritten patient report was inspected
+privately for layout only and was not copied into application data or fixtures.
+
+Run the isolated backend/parser checks:
+
+```sh
+PYTHONPATH=artifacts/api-server/backend python -m unittest discover \
+  -s artifacts/api-server/backend/tests/focused -p test_allergy_results.py -v
+```
+
+This creates and destroys its **own Unix-socket-only PostgreSQL cluster**. It
+never uses configured DATABASE_URL, shared schema activation or business data.
+It executes the new migration, row locks and retention triggers for real; the
+pre-existing identity/directory readiness layer is replaced with synthetic actors.
+It covers ownership after remapping, guessed identities, Conducted/edit races,
+stale review, manual-only results, exact decimals/sorting, encrypted snapshots,
+safe source custody, source provenance, parser rejection, missing scanner,
+request limits and narrow Doctor route admission.
+
+```sh
+pnpm --filter @workspace/evexia-portal run test:allergy-results
+pnpm --filter @workspace/api-spec run codegen:allergy-results
+```
+
+Frontend helpers/transport checks cover manual drafts, independent columns,
+explicit extraction adoption, source references, raw PDF transfer, no automatic
+mutation replay, and rejection of late decoded responses after logout.
+The scoped generator deliberately preserves unrelated curated API outputs.
+The repository-wide generator currently encounters an unrelated missing
+HTTPValidationError reference in the Product Category tag-suggestions contract.
+
+The repository-wide `pnpm run typecheck` currently fails on pre-existing duplicate
+`AdminDashboardOptionsResource` declarations and a duplicate
+`GetPatientAssignmentHistoryParams` export. Do not interpret that as a passing
+full-project typecheck. Scoped generated-client checking and the portal production
+build are the separate checks for this delivery.
+
+These checks are not a real signed-in MR/Doctor browser acceptance test, a real
+handwriting OCR-engine benchmark, live scanner verification or shared-runtime
+activation. Those distinctions must remain explicit in handoff.
+
+### Completion gate status
+
+The configured repository-wide release validation was attempted and did **not**
+pass. Examples include
+`python3 -B scripts/local-release-checks.py run api-password-recovery`
+(`saved_smtp_missing`),
+`python3 -B scripts/local-release-checks.py run api-shared-phone` (older MR
+fixtures missing explicit responsibility scope),
+`python3 -B scripts/local-release-checks.py run api-staff` (older fixtures
+submitting now-automatic Employee Codes), and
+`python3 -B scripts/local-release-checks.py run api-allergens` (older fixtures
+missing required low-stock thresholds). Other configured stages failed or timed
+out, including `python3 -B scripts/local-release-checks.py run services`.
+These earlier failures were not fixed by changing unrelated business rules.
+
+The completion review identified an appointment-confirmation regression before
+schema activation. That regression was fixed with the explicit appointment-only
+capability state described above. A focused disposable predecessor-schema check
+now opens a pending MR appointment, calls the unchanged confirmation service,
+verifies idempotent notification intent, and confirms that neither the schema
+revision nor missing result tables were activated. The complete focused suite now
+passes 17 backend and 11 frontend checks, plus scoped client typechecking and the
+portal production build.
+
+The user subsequently instructed: "do not run any regression and release checks
+and complete the task." All release-check workflows were stopped, the unfinished
+wider test-fixture repairs were removed, and further configured regression/release
+validation is intentionally skipped for completion at the user's request.
+The earlier focused results above remain the available evidence, not a claim
+that the wider release suite passed. No shared schema activation or deployment
+was performed, and signed-in browser acceptance and real handwriting OCR remain
+unverified as disclosed above.
+
+Final source synchronization retained the separately staged testimonial-consent
+work. The DDL-free `0136_allergy_consent_merge` joins the two source histories
+without advancing the development contract or admitting the combined revision
+through the account-readiness boundary. Combined activation requires its own
+operator review; this source join is not permission to execute either feature
+or its staged ancestors.
