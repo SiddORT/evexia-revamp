@@ -12,6 +12,7 @@ from app.schemas.product_categories import exact_price
 from app.schemas.rates import display_rate
 from app.services.zones import label
 from app.services.auth import revalidate_identity
+from app.services.allergen_choices import category_choice, is_dilution_category
 
 REFERENCE_MODELS = {"categories": ProductCategory, "locations": StorageLocation}
 
@@ -127,6 +128,8 @@ def references(db, actor, kind, query="", limit=20, offset=0, include_unusable=F
         authorize_catalogue(db, actor)
         model = REFERENCE_MODELS[kind]
         conditions = [] if include_unusable else [model.deleted_at.is_(None), model.status == "active"]
+        if kind == "categories":
+            conditions.append(category_choice())
         term = literal_term(query)
         if term:
             conditions.append(model.name.ilike("%" + term + "%", escape="\\"))
@@ -139,7 +142,7 @@ def references(db, actor, kind, query="", limit=20, offset=0, include_unusable=F
     return transaction(db, work)
 
 
-def validate_references(db, body, existing=None):
+def validate_references(db, body, existing=None, *, dilution=False):
     # SHARE locks serialize against reference edit/status/delete, held until the
     # catalogue commit. Never trust preflight choices or a prior import review.
     snapshots = {}
@@ -150,6 +153,9 @@ def validate_references(db, body, existing=None):
         retained = existing is not None and getattr(existing, field) == record_id
         if row is None or (not retained and reference_status(row) != "active"):
             raise AllergenError(f"{title} must be an active, non-deleted shared record. An unchanged saved reference may be retained.",
+                               409, "allergen_reference_changed")
+        if model is ProductCategory and not retained and not dilution and is_dilution_category(row.name):
+            raise AllergenError("Dilution is an inventory category, not a selectable Allergen Category.",
                                409, "allergen_reference_changed")
         if not retained:
             snapshots["category_name" if field == "category_id" else "storage_location_name"] = row.name
@@ -190,7 +196,7 @@ def insert(db, actor, body, *, dilution=False):
         raise AllergenError("Low stock alert (ml) is required for a new product; zero is valid.",
                             422, "allergen_threshold_required")
     validate_hsn(db, body, dilution=dilution)
-    snapshots = validate_references(db, body)
+    snapshots = validate_references(db, body, dilution=dilution)
     now = utcnow()
     row = AllergenProduct(**assignments(body), **snapshots, created_by=actor.user.id, updated_by=actor.user.id,
                           created_at=now, updated_at=now)
@@ -285,7 +291,7 @@ def mutate(db, actor, record_id, body, operation):
                 if not dilution and row.threshold_limit is not None and body.threshold_limit is None:
                     raise AllergenError("A saved low stock threshold cannot be cleared for an ordinary product. Zero is valid.",
                                         422, "allergen_threshold_required")
-                snapshots = validate_references(db, body, row)
+                snapshots = validate_references(db, body, row, dilution=dilution)
                 for field, value in assignments(body).items():
                     if field == "selling_price" and field not in body.model_fields_set:
                         continue

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { listAllergenReferences } from '../../services/serverAllergens.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import AllergenSearchableSelect from './AllergenSearchableSelect.jsx';
+import { isDilutionCategory } from '../../services/allergenChoices.js';
 
 const PAGE = 25;
 export default function AllergenRefPicker({ id, kind, label, value, onChange, retained = null, includeUnusable = false, allLabel = '', invalid = false, testId, disabled = false, describedBy }) {
@@ -53,7 +54,10 @@ export default function AllergenRefPicker({ id, kind, label, value, onChange, re
   const options = items.map((item) => ({ value: item.id, label: `${item.name}${item.status !== 'active' ? ` (${item.status})` : ''}`, item }));
   const known = selected?.id === value ? selected : retained?.id === value ? retained : null;
   const knownLabel = known ? `${known.name}${known.status !== 'active' ? ` (${known.status})` : ''}` : undefined;
-  if (known && !options.some((option) => option.value === value) && (!request.search || known.name.toLocaleLowerCase().includes(request.search.trim().toLocaleLowerCase()))) options.unshift({ value: known.id, label: knownLabel, item: known });
+  // A retained historical label may remain on the trigger, never as a new
+  // selectable reserved category when it is absent from the option provider.
+  if (known && !(kind === 'categories' && isDilutionCategory(known.name))
+    && !options.some((option) => option.value === value) && (!request.search || known.name.toLocaleLowerCase().includes(request.search.trim().toLocaleLowerCase()))) options.unshift({ value: known.id, label: knownLabel, item: known });
   options.unshift({ value: '', label: allLabel || `Select ${label.toLowerCase()}` });
   return <AllergenSearchableSelect id={id} label={label} value={value} options={options} selectedLabel={knownLabel} empty={!items.length} invalid={invalid} describedBy={describedBy}
     disabled={disabled} testId={testId} placeholder={allLabel || `Select ${label.toLowerCase()}`} onSearch={search}

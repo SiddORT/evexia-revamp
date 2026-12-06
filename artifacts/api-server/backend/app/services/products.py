@@ -278,6 +278,9 @@ def filter_references(db, actor, kind, query="", offset=0, limit=25):
     def work(_, crypto):
         model = ProductCategory if kind == "categories" else AllergenProduct
         conditions = [model.deleted_at.is_(None)]
+        if kind == "categories":
+            from app.services.allergen_choices import category_choice
+            conditions.append(category_choice())
         if query.strip():
             term = query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             searchable = model.name if kind == "categories" else model.name + " · " + model.concentration

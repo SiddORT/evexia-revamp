@@ -11,6 +11,7 @@ from app.db.spotlight_models import DoctorTestimonial as Testimonial, SpotlightI
 from app.services import directory_runtime as encrypted, doctor_patients, mrs
 from app.services.file_policy import FileError
 from app.services.spotlight_crypto import seal, unseal
+from app.services.allergen_choices import category_choice
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -155,7 +156,7 @@ def create(db, actor, body):
             return result
         patient = patient_scope(db, current, body.patientId)
         category = db.scalar(select(Category).where(Category.id == body.categoryId,
-            Category.deleted_at.is_(None)).with_for_update())
+            Category.deleted_at.is_(None), category_choice()).with_for_update())
         if not category:
             fail("Select an available saved Allergen Category.", 409, "spotlight_category")
         if body.date > utcnow().astimezone(IST).date():
@@ -209,7 +210,7 @@ def patients(db, actor, query, limit, cursor):
 
 def categories(db, actor, query, limit, cursor):
     actor_scope(db, actor)
-    statement = select(Category.id, Category.name).where(Category.deleted_at.is_(None))
+    statement = select(Category.id, Category.name).where(Category.deleted_at.is_(None), category_choice())
     if cursor:
         statement = statement.where(Category.id > cursor)
     if query.strip():

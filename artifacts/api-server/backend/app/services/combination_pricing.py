@@ -7,11 +7,12 @@ from itertools import combinations
 from sqlalchemy import select, func, text, literal_column, or_, tuple_
 from app.core.security import utcnow
 from app.db.allergen_models import AllergenProduct as Allergen, ImmunotherapyDilutionMaterial
-from app.db.product_category_models import ProductCategory, normalized_name
+from app.db.product_category_models import ProductCategory
 from app.db.pricing_rule_models import CombinationTariff as Tariff, CombinationRequest, CombinationRuleStatus
 from app.db.models import AuditEvent
 from app.schemas.combination_pricing import MAX_MEMBERS, MAX_ROWS, CombinationRevision
 from app.services.pricing_rules import transaction, PricingRuleError
+from app.services.allergen_choices import category_choice, is_dilution_category
 
 
 def fail(message, code="eligibility", status=409):
@@ -60,7 +61,7 @@ def eligible(db, category_id):
 def categories(db, actor, query, offset, limit):
     def work(_, crypto):
         stmt = select(ProductCategory).where(or_(ProductCategory.deleted_at.is_(None),
-            ProductCategory.id.in_(select(Tariff.category_id))))
+            ProductCategory.id.in_(select(Tariff.category_id))), category_choice())
         if query.strip():
             stmt = stmt.where(ProductCategory.name.icontains(query.strip(), autoescape=True))
         rows = list(db.scalars(stmt.order_by(ProductCategory.name, ProductCategory.id).offset(offset).limit(limit + 1)))
@@ -90,7 +91,7 @@ def scope_categories(db, actor, query, offset, limit):
         # Entry choices only: retain Dilution in saved rules and other directories.
         stmt = select(ProductCategory).where(
             ProductCategory.deleted_at.is_(None), ProductCategory.status == "active",
-            normalized_name(ProductCategory.name) != "dilution")
+            category_choice())
         # A catalogue change detector, not authorization/eligibility evidence.
         # Hash the same selectable directory before search, without materializing it.
         stamp = db.execute(select(func.count(), literal_column("""
@@ -134,7 +135,7 @@ def resolved_scope(db, body):
     if body.categoryScope == "all":
         return all_category_scope(db, body)
     category = db.scalar(select(ProductCategory).where(ProductCategory.id == body.categoryId).with_for_update())
-    if not category or category.deleted_at or category.status != "active":
+    if not category or category.deleted_at or category.status != "active" or is_dilution_category(category.name):
         fail("Choose an active saved Allergen Category.")
     stmt = eligible(db, category.id)
     if body.allergenIds is not None:
@@ -162,7 +163,7 @@ def all_category_scope(db, body):
     # A bounded catalogue read is rejected, never treated as a complete prefix.
     instruction = "Use single-category entry and a smaller allergen subset. Nothing was truncated or saved partially."
     cats = list(db.scalars(select(ProductCategory).where(
-        ProductCategory.deleted_at.is_(None), ProductCategory.status == "active")
+        ProductCategory.deleted_at.is_(None), ProductCategory.status == "active", category_choice())
         .order_by(ProductCategory.id).limit(MAX_MEMBERS + 1).with_for_update()))
     if len(cats) > MAX_MEMBERS:
         fail(f"All Categories exceeds {MAX_MEMBERS} active categories. {instruction}", "bound", 422)
@@ -199,7 +200,7 @@ def selected_scope(db, body):
     cats = list(db.scalars(select(ProductCategory).where(ProductCategory.id.in_(body.categoryIds))
                           .order_by(ProductCategory.id).with_for_update()))
     if ([c.id for c in cats] != body.categoryIds
-            or any(c.deleted_at or c.status != "active" for c in cats)):
+            or any(c.deleted_at or c.status != "active" or is_dilution_category(c.name) for c in cats)):
         fail("A selected category is no longer eligible. Review the complete selection and reload.")
     rows = list(db.scalars(select(Allergen).where(
         Allergen.category_id.in_(body.categoryIds), Allergen.deleted_at.is_(None), Allergen.status == "active",

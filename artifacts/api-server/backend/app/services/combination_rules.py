@@ -4,10 +4,12 @@ from sqlalchemy import select, text, func, and_, case
 from sqlalchemy.orm import aliased
 from app.core.security import utcnow
 from app.db.models import AuditEvent
+from app.db.product_category_models import ProductCategory
 from app.db.pricing_rule_models import CombinationTariff as Tariff, CombinationRuleStatus as Status, CombinationRequest
 from app.schemas.combination_pricing import CombinationScope
 from app.services.pricing_rules import transaction, PricingRuleError
 from app.services.combination_pricing import fail, project, scope
+from app.services.allergen_choices import category_choice, is_dilution_category
 
 
 def ready(db):
@@ -87,31 +89,31 @@ def require_safe_search(db, stmt):
 def saved_categories(db, actor, query, offset, limit):
     """Saved identities, independent of visible groups and current master status.
 
-    Names come only from the latest immutable saved category snapshot. Search
-    decrypts a bounded category directory; no plaintext name index is created.
+    Names come only from the latest immutable saved category snapshot. Choices
+    exclude reserved current/snapshot names, without changing saved rule reads.
     """
     def work(_, crypto):
         ranked = select(Tariff.id.label("id"), Tariff.category_id.label("category_id"),
             func.row_number().over(partition_by=Tariff.category_id,
                 order_by=(Tariff.recorded_at.desc(), Tariff.id.desc())).label("position")).subquery()
         representatives = select(ranked).where(ranked.c.position == 1).subquery()
-        stmt = select(Tariff).join(representatives, Tariff.id == representatives.c.id).order_by(Tariff.category_id)
+        stmt = select(Tariff).join(representatives, Tariff.id == representatives.c.id).where(
+            ~Tariff.category_id.in_(select(ProductCategory.id).where(~category_choice()))
+        ).order_by(Tariff.category_id)
         term = query.strip().casefold()
-        if term:
-            count = db.scalar(select(func.count()).select_from(representatives))
-            if count > 20000:
-                fail("Saved-category search exceeds the safe 20,000-category scan limit. Clear search to page all choices; no partial results are shown.", "search_bound", 422)
-            items, total = [], 0
-            for row in db.scalars(stmt.execution_options(yield_per=100)):
-                name = project(row, crypto)["categoryName"]
-                if term in name.casefold():
-                    if offset <= total < offset + limit:
-                        items.append(dict(id=str(row.category_id), name=name))
-                    total += 1
-        else:
-            total = db.scalar(select(func.count()).select_from(representatives))
-            items = [dict(id=str(row.category_id), name=project(row, crypto)["categoryName"])
-                     for row in db.scalars(stmt.offset(offset).limit(limit))]
+        count = db.scalar(select(func.count()).select_from(stmt.subquery()))
+        if count > 20000:
+            fail("Saved-category choices exceed the safe 20,000-category scan limit. No partial results are shown.",
+                 "search_bound", 422)
+        # Snapshot names are encrypted: apply eligibility in the bounded stream
+        # before offset/count, including the initial unsearched page.
+        items, total = [], 0
+        for row in db.scalars(stmt.execution_options(yield_per=100)):
+            name = project(row, crypto)["categoryName"]
+            if not is_dilution_category(name) and term in name.casefold():
+                if offset <= total < offset + limit:
+                    items.append(dict(id=str(row.category_id), name=name))
+                total += 1
         return dict(items=items, total=total, query=query.strip(), offset=offset, limit=limit,
                     nextOffset=offset + limit if offset + limit < total else None)
     return transaction(db, actor, work)

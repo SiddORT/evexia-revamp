@@ -19,6 +19,7 @@ import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { exportStockCSV, isSuperAdmin, listStock, STOCK_STATUSES, STOCK_QUANTITY_SCOPE } from '../../services/serverInventory.js';
 import { STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
 import { hasRemainingQuantity, stockExpiryPresentation } from '../../services/stockLotPresentation.js';
+import { isDilutionCategory } from '../../services/allergenChoices.js';
 import '../../stockStatus.css';
 import '../../inventoryServer.css';
 
@@ -90,7 +91,7 @@ export default function StockStatus() {
   const options = useMemo(() => {
     const cats = new Map(); const allergens = [];
     (base || []).forEach((r) => {
-      if (r.categoryId) cats.set(r.categoryId, r.category);
+      if (r.categoryId && !isDilutionCategory(r.category)) cats.set(r.categoryId, r.category);
       allergens.push({ value: r.productId, label: `${r.name} - ${r.concentration}` });
     });
     return { categories: [...cats].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)), allergens };

@@ -17,6 +17,7 @@ from app.schemas.immunotherapy_extract import (
 from app.services.immunotherapy import ImmError, seal, unseal
 from app.services.directory_runtime import crypto_scope
 from app.services.directory_inventory import DirectoryCryptoError
+from app.services.allergen_choices import category_choice, is_dilution_category
 
 # Writers and final placements share this lock. A placement sees one coherent
 # committed configuration across all categories, including absent rows.
@@ -29,9 +30,9 @@ def require_schema(db):
                        503, "imm_extract_schema")
 
 
-def category(db, category_id):
+def category(db, category_id, *, selectable=False):
     row = db.get(ProductCategory, category_id)
-    if row is None or row.deleted_at is not None:
+    if row is None or row.deleted_at is not None or (selectable and is_dilution_category(row.name)):
         raise ImmError("Saved category is unavailable. Choose a current saved category.", 409, "imm_extract_category")
     return row
 
@@ -98,7 +99,7 @@ def categories(db, actor, query, offset, limit):
     def work(current, keys):
         # Fingerprint the complete finite selectable directory, including inactive
         # categories. A search never narrows Select all's membership.
-        rows = list(db.scalars(select(ProductCategory).where(ProductCategory.deleted_at.is_(None))
+        rows = list(db.scalars(select(ProductCategory).where(ProductCategory.deleted_at.is_(None), category_choice())
                                .order_by(ProductCategory.name, ProductCategory.id)))
         directory = [dict(id=str(row.id), name=row.name, status=row.status) for row in rows]
         version = hashlib.sha256(json.dumps(directory, sort_keys=True).encode()).hexdigest()
@@ -118,7 +119,7 @@ def read(db, actor, category_id, dosage):
 def write(db, actor, category_id, body):
     def work(current, keys):
         db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": POLICY_LOCK})
-        category(db, category_id)
+        category(db, category_id, selectable=True)
         saved = view(db, keys, category_id, body.dosage)
         if saved["version"] != body.expected_version:
             raise ImmError("Settings changed. Load the saved version and compare it with your kept edits before saving.",
@@ -157,7 +158,7 @@ def bulk_write(db, actor, body):
     def work(current, keys):
         payloads = {}
         for category_id in body.categoryIds:
-            category(db, category_id)
+            category(db, category_id, selectable=True)
             payloads[category_id] = configuration(db, keys, category_id)
         # Validate every version and decrypt every category before touching any
         # row. Any later flush/encryption/acknowledgement error also rolls back.

@@ -163,7 +163,7 @@ export default function ImmunotherapyExtractSettings({ onGuardChange }) {
         <ExtractMultiSelect id="imm-extract-categories" label="Allergen Category" values={categories} fetchPage={categoryPage}
           disabled={busy || blocked || selecting === 'dosages'} onChange={(values) => choose('categories', values)}
           onBusyChange={(value) => setSelecting((old) => value ? 'categories' : old === 'categories' ? '' : old)}
-          scope="Select all existing active and inactive categories · all pages · ignores search · future categories excluded" />
+          scope="Select all eligible active and inactive categories · excludes Dilution · all pages · ignores search · future categories excluded" />
       </div>
       <div className="imm-extract-settings__field"><label htmlFor="imm-extract-dosages">Dosage</label>
         <ExtractMultiSelect id="imm-extract-dosages" label="Dosage" values={dosages} fetchPage={dosagePage}

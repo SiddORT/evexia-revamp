@@ -15,3 +15,16 @@ edits. Preserve original unchanged committed setup replays, including older
 No Mix payloads, without backfills or digest rewrites. Binding is by stable
 identity, never inferred from the name. Mix does not make Dilution a clinical
 allergen or bottle-group member.
+
+Exclude the reserved category from allergen/Allergen Category dropdown sources
+using normalized exact-name equality. Exclude the clinical material by its
+bound identity even after a display-name change. Do not exclude an otherwise
+legitimate category merely because it contains that material.
+
+**Why:** The user distinguishes inventory Dilution from clinical allergen
+choices, while requiring original saved references and dedicated inventory
+setup, stock, costing and dilution operations to remain available.
+
+**How to apply:** Apply category eligibility before paging, counts and bulk
+selection. Keep historical labels readable without adding them back as options;
+reject stale new clinical/testimonial selections but retain committed retries.
