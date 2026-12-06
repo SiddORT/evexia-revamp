@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'wouter';
 import { LayoutGrid, List, MessageSquareQuote, Plus, RotateCcw, Star, Table2 } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
 import { DOSES } from '../../services/serverImmunotherapy.js';
-import TestimonialForm from './TestimonialForm.jsx';
 import SavedImage from './SavedImage.jsx';
 import useRemoteChoices from './useRemoteChoices.js';
 import { PAGE_SIZE, listTestimonials, searchCategories, registrationDuration, kolkataDay, displayDate, errorText } from './spotlightApi.js';
@@ -38,7 +38,7 @@ function Entry({ r, view, today }) {
   </article>;
 }
 
-export default function Testimonials({ authorized = true }) {
+export default function Testimonials({ authorized = true, saved = '' }) {
   const [view, setView] = useState('card');
   const [filters, setFilters] = useState({ category: null, dosage: '' });
   const [offset, setOffset] = useState(0);
@@ -46,11 +46,8 @@ export default function Testimonials({ authorized = true }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
-  const [adding, setAdding] = useState(false);
-  const [saved, setSaved] = useState('');
   const [today, setToday] = useState(kolkataDay);
   const cats = useRemoteChoices(searchCategories);
-  const restoreAddFocus = () => requestAnimationFrame(() => document.querySelector('[data-testid="button-add-testimonial"]')?.focus());
 
   useEffect(() => { const t = setInterval(() => setToday(kolkataDay()), 60000); return () => clearInterval(t); }, []);
   useEffect(() => {
@@ -81,13 +78,10 @@ export default function Testimonials({ authorized = true }) {
         <p className="admin-page-head__description">Words from your own patients, kept private to you. Patient-reported experiences are not clinical verification or treatment advice.</p></div>
       <div className="admin-mr-head-actions mrw-actions">
         <button type="button" className="admin-button admin-button--secondary" disabled={loading || !authorized} onClick={() => setAttempt((n) => n + 1)}><RotateCcw size={16} aria-hidden="true" /> Refresh</button>
-        {!adding && <button type="button" className="admin-button" onClick={() => { setAdding(true); setSaved(''); }} data-testid="button-add-testimonial"><Plus size={18} aria-hidden="true" /> Add Testimonial</button>}
+        <Link href="/doctor/customer-spotlight/testimonials/new" className="admin-button" data-testid="button-add-testimonial"><Plus size={18} aria-hidden="true" /> Add Testimonial</Link>
       </div>
     </div>
     {saved && <div className="spot-notice is-ok" role="status">{saved}</div>}
-    {adding && <TestimonialForm onClose={() => { setAdding(false); restoreAddFocus(); }} onSaved={(rec) => {
-      setAdding(false); setSaved(`Testimonial for ${rec?.patient?.name || 'the patient'} saved.`); setOffset(0); setAttempt((n) => n + 1); restoreAddFocus();
-    }} />}
 
     <section className="spot-toolbar" aria-label="Filters and view">
       <div className="spot-filter">
@@ -120,7 +114,7 @@ export default function Testimonials({ authorized = true }) {
       : !items.length ? (filtered || (data?.unfilteredTotal ?? 0) > 0
         ? <section className="spot-empty" data-testid="empty-no-match"><h2>No testimonials match these filters</h2><p>Try a different Allergen Category or dosage.</p><button type="button" className="admin-button admin-button--secondary" onClick={clear}>Clear filters</button></section>
         : <section className="spot-empty" data-testid="empty-testimonials"><span className="spot-empty__mark" aria-hidden="true"><MessageSquareQuote size={28} /></span><h2>No testimonials yet</h2><p>When a patient shares their experience, record it here. Only you can see it.</p>
-          {!adding && <button type="button" className="admin-button" onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /> Add the first testimonial</button>}</section>)
+          <Link href="/doctor/customer-spotlight/testimonials/new" className="admin-button" data-testid="button-add-first-testimonial"><Plus size={16} aria-hidden="true" /> Add the first testimonial</Link></section>)
       : view === 'table' ? <div className="spot-table-wrap" tabIndex={0} role="region" aria-label="Testimonials table">
         <table className="spot-table"><thead><tr><th scope="col">Patient</th><th scope="col">Dosage</th><th scope="col">Allergen Category</th><th scope="col">Time since patient registration</th><th scope="col">Date</th><th scope="col">Outcome</th><th scope="col">Rating</th><th scope="col">Testimonial</th><th scope="col">Comments</th><th scope="col">Images</th></tr></thead>
           <tbody>{items.map((r) => { const d = registrationDuration(r.patient?.registeredAt, today); return <tr key={r.id} data-testid={`row-testimonial-${r.id}`}>

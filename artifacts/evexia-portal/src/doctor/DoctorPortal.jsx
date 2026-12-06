@@ -15,6 +15,7 @@ import PatientFormPage from './PatientFormPage.jsx';
 import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import PortalBreadcrumbs from '../components/navigation/PortalBreadcrumbs.jsx';
 import Testimonials from './spotlight/Testimonials.jsx';
+import TestimonialForm from './spotlight/TestimonialForm.jsx';
 import SuccessStories from './spotlight/SuccessStories.jsx';
 import './spotlight/spotlight.css';
 import '../admin.css';
@@ -24,8 +25,9 @@ import './doctorWorkspace.css';
 
 const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock]];
 const SPOT_T = '/doctor/customer-spotlight/testimonials';
+const SPOT_NEW = `${SPOT_T}/new`;
 const SPOT_S = '/doctor/customer-spotlight/success-stories';
-const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', SPOT_T, SPOT_S]);
+const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', SPOT_T, SPOT_NEW, SPOT_S]);
 
 function SpotlightNav({ clean }) {
   const [open, setOpen] = useState(false);
@@ -46,7 +48,7 @@ function SpotlightNav({ clean }) {
       <Sparkles className="mrw-nav__icon" size={20} aria-hidden="true" /><span>Customer Spotlight</span><ChevronDown size={14} aria-hidden="true" />
     </button>
     <div id="drw-spotlight-menu" className="mrw-orders-subnav spot-nav__menu" hidden={!open}>
-      <Link href={SPOT_T} aria-current={clean === SPOT_T ? 'page' : undefined} data-testid="link-nav-testimonials">Testimonials</Link>
+      <Link href={SPOT_T} aria-current={clean === SPOT_T || clean === SPOT_NEW ? 'page' : undefined} data-testid="link-nav-testimonials">Testimonials</Link>
       <Link href={SPOT_S} aria-current={clean === SPOT_S ? 'page' : undefined} data-testid="link-nav-success-stories">Success Stories</Link>
     </div>
   </div>;
@@ -106,6 +108,7 @@ export default function DoctorPortal() {
   const [logoutError, setLogoutError] = useState('');
   const [patientsRevision, setPatientsRevision] = useState(0);
   const [savedFor, setSavedFor] = useState(null);
+  const [testimonialSaved, setTestimonialSaved] = useState(null);
   const confirm = usePlatformConfirm();
   const epoch = sessionEpoch();
   const mainRef = useRef(null);
@@ -116,6 +119,11 @@ export default function DoctorPortal() {
   const clean = path.replace(/\/+$/, '') || '/doctor';
   useEffect(() => { void verifySession(false, 'doctor'); }, [path]);
   useEffect(() => { setLogoutError(''); }, [session.user?.id, epoch]);
+  // The save notice belongs only to this Doctor's immediate return to the list.
+  useEffect(() => {
+    const owner = `${session.user?.id}/doctor/${session.user?.doctor_id ?? ''}`;
+    setTestimonialSaved((current) => clean === SPOT_T && current?.owner === owner ? current : null);
+  }, [clean, session.user?.id, session.user?.doctor_id]);
   useEffect(() => {
     if (authorized) {
       // Root and any unknown/legacy Doctor URL resolve to the Dashboard; no sample pages exist.
@@ -179,8 +187,13 @@ export default function DoctorPortal() {
         ? <AllergySchedule key={listKey} role="doctor" />
         : clean === '/doctor/patients'
         ? <Patients key={`${listKey}/${patientsRevision}`} saved={savedFor === listKey} />
+        : clean === SPOT_NEW
+        ? <TestimonialForm key={spotKey} onClose={() => navigate(SPOT_T)} onSaved={(record) => {
+          setTestimonialSaved({ owner: spotKey, message: `Testimonial for ${record?.patient?.name || 'the patient'} saved.` });
+          navigate(SPOT_T);
+        }} />
         : clean === SPOT_T
-        ? <Testimonials key={spotKey} authorized={authorized} />
+        ? <Testimonials key={spotKey} authorized={authorized} saved={testimonialSaved?.owner === spotKey ? testimonialSaved.message : ''} />
         : clean === SPOT_S
         ? <SuccessStories key={spotKey} />
         : clean === '/doctor/settings'

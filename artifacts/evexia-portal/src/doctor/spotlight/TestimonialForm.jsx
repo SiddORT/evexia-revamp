@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ImagePlus, RotateCcw, Star, Trash2, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, ImagePlus, RotateCcw, Star, Trash2, UserPlus } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import { setNavigationGuard, continueNavigation } from '../../auth/navigationGuard.js';
@@ -203,11 +203,12 @@ export default function TestimonialForm({ onSaved, onClose }) {
   const err = (k) => errors[k] ? <p className="spot-err" id={`spot-err-${k}`}>{errors[k]}</p> : null;
   const pLabel = (p) => `${p.name} · ${p.code}`;
 
-  return <form className="spot-form" onSubmit={submit} noValidate aria-labelledby="spot-form-title" data-testid="form-testimonial">
-    <div className="spot-form__top">
-      <div><p className="spot-eyebrow">New entry</p><h2 id="spot-form-title" tabIndex={-1} ref={title}>Add Testimonial</h2></div>
-      <button type="button" className="admin-icon-button spot-icon-btn" disabled={phase === 'submitting' || phase === 'checking'} onClick={cancel} aria-label="Close form" data-testid="button-close-form"><X size={18} aria-hidden="true" /></button>
+  return <div className="spot">
+    <div className="admin-page-head spot-head">
+      <div><p className="spot-eyebrow">Customer Spotlight</p><h1 id="spot-form-title" tabIndex={-1} ref={title}>Add Testimonial</h1></div>
+      <button type="button" className="admin-button admin-button--secondary" disabled={phase === 'submitting' || phase === 'checking'} onClick={cancel} data-testid="button-back-testimonials"><ArrowLeft size={16} aria-hidden="true" /> Back to Testimonials</button>
     </div>
+    <form className="spot-form" onSubmit={submit} noValidate aria-labelledby="spot-form-title" data-testid="form-testimonial">
     <fieldset disabled={locked} className="spot-grid">
       <div className="spot-field spot-span-2">
         <label className="spot-label" htmlFor="spot-patient">Patient <b aria-hidden="true">*</b></label>
@@ -287,5 +288,6 @@ export default function TestimonialForm({ onSaved, onClose }) {
         <button type="submit" className="admin-button" disabled={phase === 'submitting' || Object.values(images).some((s) => s && s.status !== 'ready')} data-testid="button-submit">{phase === 'submitting' ? 'Submitting…' : 'Submit testimonial'}</button>
       </>}
     </div>
-  </form>;
+    </form>
+  </div>;
 }
