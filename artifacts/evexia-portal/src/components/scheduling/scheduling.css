@@ -8,7 +8,12 @@
 .sch-note { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--admin-state-hover, rgba(0,0,0,.04)); color: var(--admin-text-soft); }
 .sch-layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; }
 .sch-layout > * { min-width: 0; }
-.sch-layout--book .sch-book { grid-column: 1 / -1; }
+.sch .sch-book-dialog { width: min(100%, 720px); min-width: 0; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; overflow: hidden; color: var(--admin-text); }
+.sch-book-dialog > .admin-dialog__top { flex: none; }
+.sch-book-dialog .admin-dialog__top h2 { overflow-wrap: anywhere; }
+.sch-book-dialog .admin-dialog__top > .admin-icon-button { flex: none; }
+.sch-book-dialog__body { min-height: 0; min-width: 0; margin-top: 16px; overflow-y: auto; overscroll-behavior: contain; container: booking / inline-size; }
+@container booking (max-width: 440px) { .sch-book-dialog .sch-row { grid-template-columns: minmax(0, 1fr); } }
 @container scheduling (min-width: 960px) {
   .sch-layout { grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); }
 }

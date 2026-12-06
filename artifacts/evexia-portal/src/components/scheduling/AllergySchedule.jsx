@@ -37,6 +37,8 @@ export default function AllergySchedule({ role }) {
   const [pinned, setPinned] = useState(null); // last saved record from a mutation, kept across list reloads
   const [confirmState, setConfirmState] = useState(NO_CONFIRM);
   const [focusDay, setFocusDay] = useState(false);
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const bookingButton = useRef(null);
   const gridRef = useRef(null);
   const ctrl = useRef(null);
   const reading = useRef(null);
@@ -177,6 +179,9 @@ export default function AllergySchedule({ role }) {
         <h1 tabIndex={-1}>{title}</h1>
         <p>{role === 'doctor' ? 'Review your schedule and book for your assigned Patients.' : 'Review Allergy Tests booked by your Doctors.'} All times IST (UTC+05:30).</p>
       </div>
+      {role === 'doctor' && <button type="button" ref={bookingButton} className="admin-button"
+        aria-haspopup="dialog" disabled={!live} onClick={() => setBookingOpen(true)} data-testid="button-open-booking">
+        Book Allergy Test</button>}
       <button type="button" className="admin-button admin-button--secondary sch-refresh" onClick={refresh} disabled={!live || readBusy || confirmState.busy} data-testid="button-refresh">
         <RefreshCw size={15} aria-hidden="true" /> {readBusy ? 'Refreshing…' : 'Refresh'}</button>
     </div>
@@ -189,7 +194,7 @@ export default function AllergySchedule({ role }) {
       <button type="button" className="admin-button admin-button--secondary" disabled={outageBusy || confirmState.busy} onClick={retryUnavailable} data-testid="button-retry-scheduling">{outageBusy ? 'Retrying…' : 'Retry'}</button>
     </div>}
 
-    <div className={`sch-layout${role === 'doctor' ? ' sch-layout--book' : ''}`} inert={!live ? true : undefined}>
+    <div className="sch-layout" inert={!live ? true : undefined}>
       <section className="mrw-card sch-cal" aria-labelledby="sch-month">
         <div className="sch-cal__bar">
           <h2 id="sch-month" aria-live="polite" data-testid="text-month">{monthLabel(month)}</h2>
@@ -256,7 +261,7 @@ export default function AllergySchedule({ role }) {
           : !verified && dayItems.length === 0 ? <p className="sch-note">Agenda unavailable. No empty-day result has been verified.</p>
           : dayItems.length === 0 ? <div className="sch-empty" data-testid="text-agenda-empty">
             <p><strong>{loadedAll ? 'No Allergy Tests on this day.' : 'No Allergy Tests in the loaded portion.'}</strong></p>
-            <p>{loadedAll ? (role === 'doctor' ? 'Use the booking form to schedule one.' : 'Your Doctors have not booked any for this date.') : 'More schedules may exist. Load more to be sure.'}</p>
+            <p>{loadedAll ? (role === 'doctor' ? 'Select Book Allergy Test to schedule one.' : 'Your Doctors have not booked any for this date.') : 'More schedules may exist. Load more to be sure.'}</p>
           </div>
             : <ol className="sch-list">{dayItems.map((r) => <li key={r.id}>
               <button type="button" className={`sch-item${detailId === r.id ? ' is-open' : ''}`} aria-expanded={detailId === r.id}
@@ -292,9 +297,9 @@ export default function AllergySchedule({ role }) {
               {confirmState.id === detail.id && confirmState.busy ? 'Confirming…' : confirmState.id === detail.id && confirmState.error ? 'Retry confirm' : 'Confirm schedule'}</button>)}
         </div>}
       </section>
-
-      {role === 'doctor' && <BookingPanel live={live} opts={options} loadOptions={loadOptions} outage={outage} defaultDate={selected >= today ? selected : today}
-        onSaved={(rec) => { upsert(rec); setSelected(istDayKey(rec.scheduled_at)); setDetailId(rec.id); }} />}
     </div>
+    {role === 'doctor' && <BookingPanel open={bookingOpen} onClose={() => setBookingOpen(false)} returnFocusRef={bookingButton}
+      live={live} opts={options} loadOptions={loadOptions} defaultDate={selected >= today ? selected : today}
+      onSaved={(rec) => { upsert(rec); setSelected(istDayKey(rec.scheduled_at)); setDetailId(rec.id); }} />}
   </div>;
 }

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { allergyScheduleRequest } from '../../auth/adminSession.js';
 import { istDayKey, istTime, longDate, newRequestId, todayIst, validRecord } from './schedulingUtils.js';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
+import Dialog from '../admin/Dialog.jsx';
 
 // Doctor booking form. A submitted body is frozen with its request_id until resolved;
 // no new booking can start while a prior submission is unresolved.
-export default function BookingPanel({ live, defaultDate, onSaved, opts, loadOptions, outage }) {
+export default function BookingPanel({ open, onClose, returnFocusRef, live, defaultDate, onSaved, opts, loadOptions }) {
   const [form, setForm] = useState({ patient: '', mr: '', date: '', time: '' });
   const [errors, setErrors] = useState({});
   const [frozen, setFrozen] = useState(null);
@@ -94,11 +95,33 @@ export default function BookingPanel({ live, defaultDate, onSaved, opts, loadOpt
   const pname = (id) => opts.patients.find((p) => p.id === id)?.name || 'Selected patient';
   const busy = phase === 'sending' || phase === 'checking';
 
-  return <section className="mrw-card sch-book" aria-labelledby="sch-book-h">
-    <h2 id="sch-book-h">Book an Allergy Test</h2>
+  // Keep this component (and its navigation guard) mounted while only the dialog
+  // is hidden. Closing never discards the draft or creates a new request key.
+  if (!open) return null;
+  function close() {
+    if (operation.current || navigation.current.uncertain || navigation.current.busy) return;
+    onClose();
+  }
+  function containFallbackFocus(event) {
+    // The shared dialog focuses its container when saving disables a field.
+    // Contain Tab from that fallback too, without changing other dialogs.
+    if (event.key !== 'Tab' || event.defaultPrevented || !event.target.matches('.sch-book-dialog')) return;
+    const controls = [...event.target.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled)')]
+      .filter((node) => !node.closest('[inert]') && node.getClientRects().length > 0);
+    event.preventDefault();
+    (event.shiftKey ? controls.at(-1) : controls[0])?.focus();
+  }
+
+  return <div onKeyDownCapture={containFallbackFocus}><Dialog title="Book Allergy Test" eyebrow="Schedule Allergy Test" className="sch-book-dialog"
+    onClose={close} dismissDisabled={busy || locked} returnFocusRef={returnFocusRef}>
+    <div className="sch-book-dialog__body">
+    {!live && <p className="sch-note" role="status">Session is being verified. Your draft and request reference are kept; booking is paused.</p>}
+    <p className="sch-meta">Closing keeps your unsaved draft in this tab while you stay on this page. Unresolved bookings must be checked before closing.</p>
+    <div className="sch-book" inert={!live ? true : undefined}>
     <p className="sch-meta">For your assigned Patient, with your linked MR. Date and time are IST (UTC+05:30).</p>
     {opts.loading && <p className="sch-meta" role="status">{opts.more ? 'Loading more Patients…' : 'Checking booking options…'}{opts.hasData ? ' Previous options are not currently verified; your draft is kept.' : ''}</p>}
-    {opts.error && !(outage && opts.failure === 'unavailable') && <div className="sch-error" role="alert"><p>{opts.error}</p>
+    {opts.error && <div className="sch-error" role="alert"><p>{opts.error}</p>
+      {opts.failure === 'unavailable' && <p>Scheduling service unavailable. Booking eligibility could not be verified. Ask an administrator to review service availability.</p>}
       <button type="button" className="admin-button" disabled={!live || opts.loading} onClick={() => loadOptions(0)} data-testid="button-retry-options">Retry booking options</button></div>}
     {(opts.error || !live) && <p className="sch-note">{opts.hasData ? 'Previous booking options are not currently verified. Your draft is kept; booking is paused.' : 'Booking options unavailable. Patient and MR eligibility has not been checked.'}</p>}
     {live && opts.verified && !opts.loading && !opts.error && !hasChoices && <div className="sch-guide" role="status" data-testid="text-booking-prerequisites">
@@ -158,5 +181,7 @@ export default function BookingPanel({ live, defaultDate, onSaved, opts, loadOpt
     {phase === 'failed' && !frozen && message && <p className="sch-error" role="alert">{message}</p>}
     {phase === 'saved' && saved && <p className="sch-ok" role="status" data-testid="status-booking-saved">
       Saved: {saved.patient_name}, {longDate(istDayKey(saved.scheduled_at))} at {istTime(saved.scheduled_at)} IST. Status when saved: {saved.status === 'pending' ? 'Pending confirmation' : 'Confirmed'}. Any notification is sent separately.</p>}
-  </section>;
+    </div>
+    </div>
+  </Dialog></div>;
 }
