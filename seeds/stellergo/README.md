@@ -3,6 +3,79 @@
 This is a **manually run, development-only data seed**, not a PDF-import feature,
 translation provider, migration, startup hook or release check.
 
+## First-time setup from the library page
+
+The protected Super Admin library page now offers **Seed allergens** beside
+Refresh and New entry. This prepares source code only; it does not authorize
+reseeding the populated shared preview or production execution.
+
+- Setup status uses the whole saved library, stable source UUIDs and unique
+  exact name/text equivalents, never the visible page or search/language/status
+  filters. Loading, unreadable status and API errors disable setup.
+- A fully accounted-for library shows **Already seeded**, even if source
+  entries were subsequently edited or deactivated. Those differences are
+  reported, never reset. A populated unrelated library is blocked. Missing
+  source identities with ambiguous same-name entries remain conflicts rather
+  than being declared successfully seeded.
+- Opening the page, dialog or **Reconcile setup status** performs reads only.
+  The themed confirmation describes the 200 entries, 198 reviewed private
+  photographs, seven uncertain Marathi fields and two absent photographs.
+  Missing selected-language text is now allowed to remain blank in templates;
+  the older all-three-texts-required statement below is historical, superseded
+  by the current blank-language template policy. Photos remain mandatory.
+- English, Marathi and Hindi must each resolve to one exact active,
+  non-deleted Language Master choice. Missing/unavailable/ambiguous choices
+  block setup. **Open Language Master separately** uses the existing protected
+  page: explicitly add Marathi there if missing, then return and reconcile.
+  Setup never creates, reactivates or duplicates a language.
+- Only `APP_ENV=development` admits a step. The server reads the tracked
+  `seeds/stellergo` inputs relative to the application source root. Package that
+  directory, including all 198 crops, in supported development runtimes; never
+  copy it into frontend/public assets. Missing files, changed source TSV or
+  checksum manifest, or changed crop bytes fail closed before writes.
+- The confirmed run sends sequential **one-row** requests, not a background
+  task or subprocess. A row's names and photo are committed atomically through
+  ordinary validated library saving, active-language admission, optimistic
+  revision checks, clean-image scanning, private put/head and protected
+  checksum-verified photo read-back. No new database table/migration is needed.
+- Each step requires a fingerprint of the current saved identities/revisions,
+  source, language admission and environment. A transaction-scoped library
+  admission lock serializes setup with ordinary name saves, including
+  equivalents under other IDs; existing row/revision locks protect photo and
+  status races. Stale fingerprints or duplicate requests stop with a conflict.
+- Stable saved rows are the durable progress journal. Unique exact equivalents
+  are skipped without attaching any photo. Only a matching, active,
+  revision-one stable source entry with no current/retained photos can receive
+  its missing source photo. No edited/inactive entry or existing photo is
+  replaced. No template/PDF operation is called.
+- Pausing/leaving stops subsequent requests; the current request may finish.
+  Scanner/storage/transport failures stop the run without retries. After an
+  uncertain response, explicitly **Reconcile setup status**, then review and
+  confirm **Resume setup**. A concurrent/original request either holds the
+  admission lock or invalidates the prior fingerprint when it commits, so an
+  absent read never authorizes a blind replay.
+- Progress and final counts describe all source rows: imported stable source
+  entries, skipped equivalents, conflicts, pending rows and incomplete rows.
+  “Imported” is saved-state evidence, not an attribution to the current browser
+  run. Intentional blanks/photos remain incomplete. Source row details identify
+  incomplete/conflicting entries. Completion refreshes the normal listing.
+
+### Verification limits for the setup control
+
+No seed execution, API mutation, database access, shared migration, service
+start/restart, managed preview restoration, screenshot or browser test was
+performed for this addition. No disposable target was approved, so neither the
+signed-in UI nor scanner/storage/concurrency behavior was verified live.
+Only changed-source inspection, syntax-only parsing, reviewed-input checksum
+inspection and scoped offline API-contract/client generation were performed.
+These are not regression/release results or source-photo reapproval.
+
+At entry, 21 release-check process roots (24 processes including descendants)
+were already running and were stopped. Their earlier execution is disclosed,
+not claimed absent. No regression/release suite, build, typecheck or
+completion-validation wrapper was intentionally invoked. Do not use preview
+tooling that restores workflows to collect evidence for this restricted task.
+
 ## Template-picker runtime repair — 2026-12-06
 
 The original preview still contained all 200 library entries. Its running API,

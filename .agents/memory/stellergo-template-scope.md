@@ -74,6 +74,20 @@ retaining the existing explicit template-save boundary.
 **How to apply:** Do not replace this with page-only selection or automatic
 saving when changing the picker.
 
+First-time library seeding is an explicit protected Super Admin development
+setup action, not an import/reset or authorization to reseed a populated preview.
+Existing edited names, inactive states, photos and template/PDF history must
+survive; setup eligibility must not depend on visible filters or paging.
+Language Master additions, including Marathi, remain separate explicit actions.
+
+**Why:** The user approved a first-time setup control using the reviewed source,
+while explicitly excluding production execution, overwrite/reset behavior and
+running the seed on their currently populated preview.
+
+**How to apply:** Preserve exact source identities/equivalents, uncertain blanks
+and private photos. Reconcile interrupted setup explicitly; do not silently
+resume writes from page load or use missing filtered results as permission.
+
 Reusable library activation is approved independently of completeness and of
 Language Master/inventory status. Entries default Active; deactivation excludes
 new selections and new template saves, not historical snapshot/PDF reads.

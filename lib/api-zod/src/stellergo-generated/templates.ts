@@ -87,6 +87,8 @@ export const stellergoLibraryLanguagesQueryOffsetMin = 0;
 export const stellergoLibraryLanguagesQueryOffsetMax = 1000000;
 export const setStellergoAllergenStatusBodyExpectedRevisionMax = 2147483646;
 export const setStellergoAllergenStatusResponseStatusDefault = `active`;
+export const stellergoSeedStepBodyFingerprintRegExp = new RegExp('^[0-9a-f]{64}$');
+export const stellergoSeedStepBodyNumberMax = 200;
 
 
 /**
@@ -854,4 +856,69 @@ export const SetStellergoAllergenStatusResponse = zod.object({
   "status": zod.enum(['active', 'inactive']).default(setStellergoAllergenStatusResponseStatusDefault),
   "texts": zod.record(zod.string().uuid(), zod.string()),
   "updated_at": zod.string()
+})
+
+
+/**
+ * @summary Seed Status
+ */
+export const StellergoSeedStatusResponse = zod.object({
+  "blockers": zod.array(zod.string()),
+  "can_seed": zod.boolean(),
+  "counts": zod.object({
+  "conflicting": zod.number().int(),
+  "imported": zod.number().int(),
+  "incomplete": zod.number().int(),
+  "pending": zod.number().int(),
+  "skipped": zod.number().int()
+}),
+  "fingerprint": zod.string(),
+  "next_row": zod.union([zod.number().int(),zod.null()]),
+  "rows": zod.array(zod.object({
+  "incomplete": zod.boolean(),
+  "number": zod.number().int(),
+  "outcome": zod.enum(['imported', 'skipped', 'conflicting', 'pending']),
+  "reason": zod.string()
+})),
+  "source_photos": zod.literal(198),
+  "source_rows": zod.literal(200),
+  "state": zod.enum(['not_started', 'partial', 'already_seeded', 'conflicting', 'blocked'])
+})
+
+
+/**
+ * @summary Seed Step
+ */
+
+
+
+
+
+export const StellergoSeedStepBody = zod.object({
+  "confirm": zod.literal(true),
+  "fingerprint": zod.string().regex(stellergoSeedStepBodyFingerprintRegExp),
+  "number": zod.number().int().min(1).max(stellergoSeedStepBodyNumberMax)
+})
+
+export const StellergoSeedStepResponse = zod.object({
+  "blockers": zod.array(zod.string()),
+  "can_seed": zod.boolean(),
+  "counts": zod.object({
+  "conflicting": zod.number().int(),
+  "imported": zod.number().int(),
+  "incomplete": zod.number().int(),
+  "pending": zod.number().int(),
+  "skipped": zod.number().int()
+}),
+  "fingerprint": zod.string(),
+  "next_row": zod.union([zod.number().int(),zod.null()]),
+  "rows": zod.array(zod.object({
+  "incomplete": zod.boolean(),
+  "number": zod.number().int(),
+  "outcome": zod.enum(['imported', 'skipped', 'conflicting', 'pending']),
+  "reason": zod.string()
+})),
+  "source_photos": zod.literal(198),
+  "source_rows": zod.literal(200),
+  "state": zod.enum(['not_started', 'partial', 'already_seeded', 'conflicting', 'blocked'])
 })

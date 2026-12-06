@@ -24,6 +24,8 @@ import type {
   StellergoPage,
   StellergoPdfFailure,
   StellergoSave,
+  StellergoSeedStatus,
+  StellergoSeedStep,
   StellergoTemplate,
   UploadStellergoAllergenPhotoParams
 } from './types';
@@ -615,5 +617,67 @@ return customFetch<StellergoAllergen>(getSetStellergoAllergenStatusUrl(allergenI
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(stellergoAllergenStatus)
+  }
+);}
+
+
+
+export const getStellergoSeedStatusUrl = () => {
+
+
+
+
+  return `/api/v1/admin/stellergo/allergens/seed`
+}
+
+/**
+ * @summary Seed Status
+ */
+export const stellergoSeedStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<StellergoSeedStatus> => {
+
+  return customFetch<StellergoSeedStatus>(getStellergoSeedStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getStellergoSeedStepUrl = () => {
+
+
+
+
+  return `/api/v1/admin/stellergo/allergens/seed/step`
+}
+
+/**
+ * @summary Seed Step
+ */
+export const stellergoSeedStep = async (stellergoSeedStepBody: StellergoSeedStep, options?: Parameters<typeof customFetch>[1]): Promise<StellergoSeedStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoSeedStatus>(getStellergoSeedStepUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(stellergoSeedStepBody)
   }
 );}

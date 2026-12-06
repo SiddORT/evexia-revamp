@@ -1,5 +1,16 @@
 # Reusable Stellergo library — source-only handoff
 
+## First-time library setup control
+
+See `seeds/stellergo/README.md`, **First-time setup from the library page**, for
+the setup protocol, development packaging prerequisites, separate explicit
+Language Master action, failure recovery and exact verification limits.
+The implementation is source-only: no shared-preview seeding, service
+restoration, migration, production execution or document generation was
+performed. Existing library contents and saved template/PDF histories were not
+accessed or changed for this addition. The populated preview must not be used
+as an import test target.
+
 ## Delivery and evidence boundary
 
 This prepares reusable authored allergens and privately retained PDFs in the

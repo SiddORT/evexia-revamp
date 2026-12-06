@@ -89,6 +89,32 @@ export const getPhoto = (templateId, assetId, signal, version) =>
   stellergoRequest(`/${templateId}/photos/${assetId}`, { signal, image: true, params: version ? { version } : {} });
 
 /* ---------- Allergen library ---------- */
+function confirmedSeed(data, writing = false) {
+  const outcomes = ['imported', 'skipped', 'conflicting', 'pending'];
+  if (data && ['not_started', 'partial', 'already_seeded', 'conflicting', 'blocked'].includes(data.state)
+      && /^[0-9a-f]{64}$/.test(data.fingerprint) && data.source_rows === 200 && data.source_photos === 198
+      && typeof data.can_seed === 'boolean' && Array.isArray(data.blockers) && data.blockers.every((v) => typeof v === 'string')
+      && [...outcomes, 'incomplete'].every((k) => Number.isSafeInteger(data.counts?.[k]) && data.counts[k] >= 0 && data.counts[k] <= 200)
+      && outcomes.reduce((n, k) => n + data.counts[k], 0) === 200
+      && Array.isArray(data.rows) && data.rows.length === 200
+      && data.rows.every((r, i) => r.number === i + 1 && outcomes.includes(r.outcome) && typeof r.reason === 'string' && typeof r.incomplete === 'boolean')
+      && outcomes.every((k) => data.rows.filter((r) => r.outcome === k).length === data.counts[k])
+      && data.rows.filter((r) => r.incomplete).length === data.counts.incomplete
+      && (data.next_row === null || (Number.isSafeInteger(data.next_row) && data.rows[data.next_row - 1]?.outcome === 'pending'))
+      && (!data.can_seed || (!data.blockers.length && data.next_row !== null && ['not_started', 'partial'].includes(data.state)))) return data;
+  const error = new SessionError('Setup status could not be confirmed. Reconcile status before any further setup step.');
+  error.ambiguous = writing;
+  throw error;
+}
+export async function getLibrarySeedStatus(signal) {
+  return confirmedSeed(await stellergoRequest('/allergens/seed', { signal }));
+}
+export async function seedLibraryStep(status) {
+  return confirmedSeed(await stellergoRequest('/allergens/seed/step', {
+    body: { fingerprint: status.fingerprint, number: status.next_row, confirm: true },
+  }), true);
+}
+
 const allergenOK = (a) => a && uuid(a.id) && Number.isSafeInteger(a.revision) && a.revision > 0 && typeof a.name === 'string'
   && ['active', 'inactive'].includes(a.status)
   && a.texts && typeof a.texts === 'object' && Object.entries(a.texts).every(([k, v]) => uuid(k) && typeof v === 'string')

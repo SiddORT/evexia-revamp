@@ -62,6 +62,40 @@ class StellergoAllergenStatus(BaseModel):
     status: Literal["active", "inactive"]
 
 
+class StellergoSeedStep(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fingerprint: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    number: int = Field(ge=1, le=200)
+    confirm: Literal[True]
+
+
+class StellergoSeedCounts(BaseModel):
+    imported: int
+    skipped: int
+    conflicting: int
+    pending: int
+    incomplete: int
+
+
+class StellergoSeedRow(BaseModel):
+    number: int
+    outcome: Literal["imported", "skipped", "conflicting", "pending"]
+    reason: str
+    incomplete: bool
+
+
+class StellergoSeedStatus(BaseModel):
+    state: Literal["not_started", "partial", "already_seeded", "conflicting", "blocked"]
+    fingerprint: str
+    counts: StellergoSeedCounts
+    blockers: list[str]
+    can_seed: bool
+    next_row: int | None
+    rows: list[StellergoSeedRow]
+    source_rows: Literal[200]
+    source_photos: Literal[198]
+
+
 class StellergoAllergen(BaseModel):
     id: UUID
     revision: int

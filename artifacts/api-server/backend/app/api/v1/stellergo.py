@@ -10,6 +10,7 @@ from app.schemas.stellergo import StellergoSave, StellergoTemplate, StellergoPag
 from app.schemas.stellergo import StellergoAllergenSave, StellergoAllergen, StellergoAllergenPage, StellergoPdfFailure
 from app.schemas.stellergo import StellergoNameSuggestionRequest, StellergoNameSuggestions
 from app.schemas.stellergo import StellergoAllergenStatus
+from app.schemas.stellergo import StellergoSeedStep, StellergoSeedStatus
 from app.services.auth import Identity
 from app.services import stellergo as service
 from app.services import stellergo_library as library, stellergo_pdf as pdf_service
@@ -62,6 +63,22 @@ def library_languages(query: str = Query("", max_length=200), limit: int = Query
                       actor: Identity = Depends(protected), db: Session = Depends(get_db)):
     return service.transaction(db, lambda: library.language_choices(
         db, actor, query, limit, offset), action="languages")
+
+
+@router.get("/allergens/seed", response_model=StellergoSeedStatus, operation_id="stellergoSeedStatus")
+def seed_status(response: Response, actor: Identity = Depends(protected),
+                db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    from app.services import stellergo_seed
+    response.headers["Cache-Control"] = "no-store"
+    return service.transaction(db, lambda: stellergo_seed.status(db, actor, settings), action="library")
+
+
+@router.post("/allergens/seed/step", response_model=StellergoSeedStatus, operation_id="stellergoSeedStep")
+def seed_step(body: StellergoSeedStep, response: Response, actor: Identity = Depends(protected),
+              db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    from app.services import stellergo_seed
+    response.headers["Cache-Control"] = "no-store"
+    return service.transaction(db, lambda: stellergo_seed.step(db, actor, settings, body), action="library")
 
 
 @router.post("/allergens/{allergen_id}/status", response_model=StellergoAllergen,

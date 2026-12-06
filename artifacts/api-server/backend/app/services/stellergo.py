@@ -226,7 +226,7 @@ def save(db, actor, body):
     return view(row)
 
 
-def upload(db, actor, scope, expected_revision, data, filename, content_type, settings):
+def upload(db, actor, scope, expected_revision, data, filename, content_type, settings, *, commit=True):
     authorize(db, actor)
     entry = db.scalar(select(StellergoAllergen).where(StellergoAllergen.id == scope).with_for_update())
     if not entry:
@@ -260,7 +260,10 @@ def upload(db, actor, scope, expected_revision, data, filename, content_type, se
                     photos=[*entry.snapshot["photos"], photo], updated_at=utcnow().isoformat())
     entry.revision += 1
     entry.snapshot = snapshot
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return entry.snapshot
 
 

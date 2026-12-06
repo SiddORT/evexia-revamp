@@ -72,8 +72,11 @@ def set_status(db, actor, allergen_id, body):
     return row.snapshot
 
 
-def save(db, actor, body):
+def save(db, actor, body, *, commit=True):
     authorize(db, actor)
+    # Serialize creation/name admission with first-time setup, including exact
+    # equivalents under other IDs. Ordinary revision/row locks remain in force.
+    seed_admission_lock(db)
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"),
                {"scope": f"stellergo-allergen:{body.id}"})
     row = db.scalar(select(StellergoAllergen).where(StellergoAllergen.id == body.id).with_for_update())
@@ -101,5 +104,14 @@ def save(db, actor, body):
     else:
         row = StellergoAllergen(id=body.id, revision=1, name=body.name, snapshot=snapshot)
         db.add(row)
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return row.snapshot
+
+
+def seed_admission_lock(db):
+    if not db.scalar(text("SELECT pg_try_advisory_xact_lock(hashtextextended(:scope, 0))"),
+                     {"scope": "stellergo-library-seed-admission"}):
+        fail("Another library save or setup step is active. Reconcile setup status before retrying.", 409)

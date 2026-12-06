@@ -6,6 +6,7 @@ import { useAdminDateFormatters } from '../../../components/admin/adminPreferenc
 import { allergenGaps, listAllergens, listLibraryLanguages } from '../../../services/stellergoTemplates.js';
 import LanguageSlotPicker from './LanguageSlotPicker.jsx';
 import useLibraryStatus from './useLibraryStatus.jsx';
+import useLibrarySeed from './useLibrarySeed.jsx';
 import { BASE } from './shared.jsx';
 
 const LIMIT = 25;
@@ -22,6 +23,10 @@ export default function AllergenLibrary() {
     setState((s) => ({ ...s, loading: true }));
     setNonce((n) => n + 1);
   });
+  const seed = useLibrarySeed(() => {
+    setState((s) => ({ ...s, loading: true }));
+    setNonce((n) => n + 1);
+  }, nonce, activation.locked);
 
   useEffect(() => {
     const c = new AbortController();
@@ -50,11 +55,13 @@ export default function AllergenLibrary() {
           </div>
           <div className="stg-actions">
             <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-back-templates"><ArrowLeft size={15} aria-hidden="true" /> Templates</Link>
+            {seed.control}
               <button type="button" className="admin-button admin-button--secondary" disabled={loading || activation.locked} onClick={() => setNonce((n) => n + 1)} data-testid="button-refresh-library"><RefreshCw size={15} aria-hidden="true" /> {loading ? 'Refreshing…' : 'Refresh'}</button>
             <Link href={`${BASE}/allergens/new`} className="admin-button" data-testid="link-add-allergen"><Plus size={15} aria-hidden="true" /> New entry</Link>
           </div>
         </div>
         {activation.recovery}
+        {seed.feedback}
         <section className="admin-panel stg-section">
           <div className="stg-section__body stg-library-filters">
             <label className="stg-field">Name search<input className="stg-search" type="search" placeholder="Search entries by name" value={query} maxLength={200}
