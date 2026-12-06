@@ -5,6 +5,7 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
+import type { ListStellergoAllergensStatus } from './listStellergoAllergensStatus';
 
 export type ListStellergoAllergensParams = {
 /**
@@ -21,4 +22,6 @@ limit?: number;
  * @maximum 1000000
  */
 offset?: number;
+language_id?: string | null;
+status?: ListStellergoAllergensStatus;
 };

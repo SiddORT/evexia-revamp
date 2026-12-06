@@ -3,30 +3,43 @@ import { Link } from 'wouter';
 import { ArrowLeft, Pencil, Plus, RefreshCw } from 'lucide-react';
 import AdminLayout from '../../../components/admin/AdminLayout.jsx';
 import { useAdminDateFormatters } from '../../../components/admin/adminPreferences.js';
-import { allergenGaps, listAllergens } from '../../../services/stellergoTemplates.js';
+import { allergenGaps, listAllergens, listLibraryLanguages } from '../../../services/stellergoTemplates.js';
+import LanguageSlotPicker from './LanguageSlotPicker.jsx';
+import useLibraryStatus from './useLibraryStatus.jsx';
 import { BASE } from './shared.jsx';
 
 const LIMIT = 25;
 
 export default function AllergenLibrary() {
   const [query, setQuery] = useState('');
+  const [language, setLanguage] = useState(null);
+  const [status, setStatus] = useState('all');
   const [offset, setOffset] = useState(0);
   const [nonce, setNonce] = useState(0);
   const [state, setState] = useState({ loading: true, error: '', items: [], total: 0 });
   const { timestamp } = useAdminDateFormatters();
+  const activation = useLibraryStatus(() => {
+    setState((s) => ({ ...s, loading: true }));
+    setNonce((n) => n + 1);
+  });
 
   useEffect(() => {
     const c = new AbortController();
     setState((s) => ({ ...s, loading: true, error: '' }));
     const timer = setTimeout(() => {
-      listAllergens({ query: query.trim(), limit: LIMIT, offset }, c.signal)
-        .then((d) => { if (!c.signal.aborted) setState({ loading: false, error: '', items: d.items, total: d.total }); })
+      listAllergens({ query: query.trim(), languageId: language?.id, status, limit: LIMIT, offset }, c.signal)
+        .then((d) => {
+          if (c.signal.aborted) return;
+          if (offset && offset >= d.total) { setOffset(Math.max(0, Math.ceil(d.total / LIMIT) - 1) * LIMIT); return; }
+          setState({ loading: false, error: '', items: d.items, total: d.total });
+        })
         .catch((e) => { if (!c.signal.aborted) setState({ loading: false, error: e.message || 'Library could not be loaded.', items: [], total: 0 }); });
     }, 220);
     return () => { clearTimeout(timer); c.abort(); };
-  }, [query, offset, nonce]);
+  }, [query, language?.id, status, offset, nonce]);
 
   const { loading, error, items, total } = state;
+  const filtered = !!query.trim() || !!language || status !== 'all';
   return (
     <AdminLayout title="Stellergo Kit Test" breadcrumb={{ label: 'Allergen library' }}>
       <div className="stg">
@@ -37,14 +50,20 @@ export default function AllergenLibrary() {
           </div>
           <div className="stg-actions">
             <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-back-templates"><ArrowLeft size={15} aria-hidden="true" /> Templates</Link>
-            <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={() => setNonce((n) => n + 1)} data-testid="button-refresh-library"><RefreshCw size={15} aria-hidden="true" /> {loading ? 'Refreshing…' : 'Refresh'}</button>
+              <button type="button" className="admin-button admin-button--secondary" disabled={loading || activation.locked} onClick={() => setNonce((n) => n + 1)} data-testid="button-refresh-library"><RefreshCw size={15} aria-hidden="true" /> {loading ? 'Refreshing…' : 'Refresh'}</button>
             <Link href={`${BASE}/allergens/new`} className="admin-button" data-testid="link-add-allergen"><Plus size={15} aria-hidden="true" /> New entry</Link>
           </div>
         </div>
+        {activation.recovery}
         <section className="admin-panel stg-section">
-          <div className="stg-section__body">
-            <input className="stg-search" type="search" placeholder="Search entries by name" aria-label="Search allergen library" value={query} maxLength={200}
-              onChange={(e) => { setQuery(e.target.value); setOffset(0); }} data-testid="input-search-library" />
+          <div className="stg-section__body stg-library-filters">
+            <label className="stg-field">Name search<input className="stg-search" type="search" placeholder="Search entries by name" value={query} maxLength={200}
+              onChange={(e) => { setQuery(e.target.value); setOffset(0); }} data-testid="input-search-library" /></label>
+            <LanguageSlotPicker index="library-filter" value={language} takenIds={[]} label="Language" chooseLabel="Choose language"
+              loadChoices={listLibraryLanguages} filter onChoose={(l) => { setLanguage(l); setOffset(0); }} />
+            <label className="stg-field">Status<select value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0); }} data-testid="select-library-status">
+              <option value="all">All</option><option value="active">Active</option><option value="inactive">Inactive</option>
+            </select></label>
           </div>
           {error ? (
             <div className="admin-empty" role="alert" data-testid="status-library-error">
@@ -53,17 +72,17 @@ export default function AllergenLibrary() {
             </div>
           ) : !loading && !items.length ? (
             <div className="admin-empty" role="status">
-              <strong>{query.trim() ? 'No entries match' : 'The library is empty'}</strong>
-              <p>{query.trim() ? 'Try another name.' : 'Create an entry, name it in at least one language, then attach its photograph.'}</p>
-              {!query.trim() && <Link href={`${BASE}/allergens/new`} className="admin-button">New entry</Link>}
+              <strong>{filtered ? 'No entries match these filters' : 'The library is empty'}</strong>
+              <p>{filtered ? 'Try another name, language or status.' : 'Create an entry, name it in at least one language, then attach its photograph.'}</p>
+              {!filtered && <Link href={`${BASE}/allergens/new`} className="admin-button">New entry</Link>}
             </div>
           ) : (
             <>
               <div className="admin-table-scroll" tabIndex={0} aria-label="Allergen library entries">
                 <table className="admin-table" aria-busy={loading || undefined}>
-                  <thead><tr><th scope="col">#</th><th scope="col">Entry</th><th scope="col">Languages</th><th scope="col">Status</th><th scope="col">Revision</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+                  <thead><tr><th scope="col">#</th><th scope="col">Entry</th><th scope="col">Languages</th><th scope="col">Status</th><th scope="col">Completeness</th><th scope="col">Revision</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
                   <tbody>
-                    {loading ? Array.from({ length: 4 }, (_, n) => <tr key={n}>{Array.from({ length: 6 }, (__, m) => <td key={m}><div className="stg-skel" /></td>)}</tr>)
+                    {loading ? Array.from({ length: 4 }, (_, n) => <tr key={n}>{Array.from({ length: 7 }, (__, m) => <td key={m}><div className="stg-skel" /></td>)}</tr>)
                       : items.map((a, n) => {
                         const gaps = allergenGaps(a);
                         const count = Object.values(a.texts).filter((t) => t.trim()).length;
@@ -72,9 +91,16 @@ export default function AllergenLibrary() {
                             <td className="admin-table__serial">{offset + n + 1}</td>
                             <td><div className="admin-table__name">{a.name}</div>{a.updated_at && <div className="stg-meta">Updated {timestamp(a.updated_at)}</div>}</td>
                             <td>{count} {count === 1 ? 'language' : 'languages'}</td>
+                             <td><span className={`stg-chip${a.status === 'inactive' ? ' stg-chip--warn' : ''}`}>{a.status === 'active' ? 'Active' : 'Inactive'}</span></td>
                             <td>{!gaps.length ? <span className="stg-chip">Complete</span> : <span className="stg-chip stg-chip--warn" data-testid={`status-incomplete-${a.id}`}>Incomplete: {gaps.join(', ')}</span>}</td>
                             <td><span className="stg-chip stg-chip--ver">r{a.revision}</span></td>
-                            <td><div className="stg-row-actions"><Link href={`${BASE}/allergens/${a.id}`} className="admin-button admin-button--secondary" data-testid={`link-edit-allergen-${a.id}`}><Pencil size={14} aria-hidden="true" /> Edit</Link></div></td>
+                             <td><div className="stg-row-actions">
+                               <button type="button" className="admin-button admin-button--secondary" disabled={activation.locked || loading}
+                                 aria-label={`${a.status === 'active' ? 'Deactivate' : 'Activate'} ${a.name}`}
+                                 onClick={() => activation.change(a)} data-testid={`button-status-allergen-${a.id}`}>
+                                 {activation.pendingId === a.id ? 'Saving…' : a.status === 'active' ? 'Deactivate' : 'Activate'}
+                               </button>
+                               <Link href={`${BASE}/allergens/${a.id}`} className="admin-button admin-button--secondary" data-testid={`link-edit-allergen-${a.id}`}><Pencil size={14} aria-hidden="true" /> Edit</Link></div></td>
                           </tr>
                         );
                       })}

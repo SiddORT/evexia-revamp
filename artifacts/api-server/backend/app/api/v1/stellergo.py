@@ -1,5 +1,6 @@
 import asyncio
 import uuid
+from typing import Literal
 from fastapi import APIRouter, Depends, Path, Query, Request, Response, HTTPException
 from sqlalchemy.orm import Session
 from app.api.deps import require_permissions
@@ -8,6 +9,7 @@ from app.db.session import get_db
 from app.schemas.stellergo import StellergoSave, StellergoTemplate, StellergoPage, StellergoLanguagePage
 from app.schemas.stellergo import StellergoAllergenSave, StellergoAllergen, StellergoAllergenPage, StellergoPdfFailure
 from app.schemas.stellergo import StellergoNameSuggestionRequest, StellergoNameSuggestions
+from app.schemas.stellergo import StellergoAllergenStatus
 from app.services.auth import Identity
 from app.services import stellergo as service
 from app.services import stellergo_library as library, stellergo_pdf as pdf_service
@@ -48,8 +50,25 @@ def save(body: StellergoSave, actor: Identity = Depends(protected), db: Session 
 @router.get("/allergens", response_model=StellergoAllergenPage, operation_id="listStellergoAllergens")
 def allergens(query: str = Query("", max_length=200), limit: int = Query(25, ge=1, le=100),
               offset: int = Query(0, ge=0, le=1000000), actor: Identity = Depends(protected),
-              db: Session = Depends(get_db)):
-    return service.transaction(db, lambda: library.listing(db, actor, query, limit, offset), action="library")
+              db: Session = Depends(get_db), language_id: uuid.UUID | None = Query(None),
+              status: Literal["all", "active", "inactive"] = Query("all")):
+    return service.transaction(db, lambda: library.listing(
+        db, actor, query, limit, offset, language_id, status), action="library")
+
+
+@router.get("/allergens/languages", response_model=StellergoLanguagePage, operation_id="stellergoLibraryLanguages")
+def library_languages(query: str = Query("", max_length=200), limit: int = Query(25, ge=1, le=100),
+                      offset: int = Query(0, ge=0, le=1000000),
+                      actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: library.language_choices(
+        db, actor, query, limit, offset), action="languages")
+
+
+@router.post("/allergens/{allergen_id}/status", response_model=StellergoAllergen,
+             operation_id="setStellergoAllergenStatus")
+def allergen_status(allergen_id: uuid.UUID, body: StellergoAllergenStatus,
+                    actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: library.set_status(db, actor, allergen_id, body), action="library")
 
 
 @router.post("/allergens", response_model=StellergoAllergen, operation_id="saveStellergoAllergen")

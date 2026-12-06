@@ -4,7 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, RefreshCw, X } fro
 import AdminLayout from '../../../components/admin/AdminLayout.jsx';
 import ConfirmationDialog from '../../../components/admin/ConfirmationDialog.jsx';
 import { continueNavigation, setNavigationGuard } from '../../../auth/navigationGuard.js';
-import { allergenComplete, getAllergen, getTemplate, itemLabel, listLanguageChoices, saveTemplate, templateErrors, templatePayload } from '../../../services/stellergoTemplates.js';
+import { allergenEligible, getAllergen, getTemplate, itemLabel, listLanguageChoices, saveTemplate, templateErrors, templatePayload } from '../../../services/stellergoTemplates.js';
 import AllergenPicker from './AllergenPicker.jsx';
 import LanguageSlotPicker from './LanguageSlotPicker.jsx';
 import PhotoCell from './PhotoCell.jsx';
@@ -138,7 +138,10 @@ export default function StellergoEditor({ id }) {
     return { ...d, languages };
   });
   const move = (index, delta) => patch((d) => { const items = [...d.items]; const [r] = items.splice(index, 1); items.splice(index + delta, 0, r); return { ...d, items }; });
-  const addAllergen = (a) => patch((d) => (d.items.some((r) => r.id === a.id) || d.items.length >= 200 ? d : { ...d, items: [...d.items, fromLibrary(a)] }));
+  const addAllergen = (a) => {
+    if (!allergenEligible(a)) { setNotice('This entry is inactive or incomplete. Review the library; nothing was added.'); return; }
+    patch((d) => (d.items.some((r) => r.id === a.id) || d.items.length >= 200 ? d : { ...d, items: [...d.items, fromLibrary(a)] }));
+  };
   function addAllergens(entries) {
     if (!alive.current || frozenRef.current || busy.current) {
       return { error: 'The editor is locked. Nothing was added.' };
@@ -150,7 +153,7 @@ export default function StellergoEditor({ id }) {
       seen.add(a.id);
       return true;
     });
-    if (additions.some((a) => !allergenComplete(a))) {
+    if (additions.some((a) => !allergenEligible(a))) {
       return { error: 'A selected entry is no longer eligible. Nothing was added. Review the library and select again.' };
     }
     if (current.items.length + additions.length > 200) {
@@ -170,6 +173,10 @@ export default function StellergoEditor({ id }) {
     try {
       const a = await getAllergen(rowId);
       if (!alive.current) return;
+      if (a.status !== 'active') {
+        setRowErrors((p) => ({ ...p, [rowId]: 'This library entry is inactive. Your draft row and its content are unchanged. Review the selection before saving a new template version; previously saved templates and PDFs remain readable.' }));
+        return;
+      }
       patch((d) => ({ ...d, items: d.items.map((r) => (r.id === rowId ? fromLibrary(a) : r)) }));
       setNotice(`Row refreshed to library revision ${a.revision}. Review it before saving.`);
     } catch (e) {

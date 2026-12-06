@@ -14,9 +14,11 @@ import type {
   StellergoAllergen,
   StellergoAllergenPage,
   StellergoAllergenSave,
+  StellergoAllergenStatus,
   StellergoLanguageLabelsParams,
   StellergoLanguagePage,
   StellergoLanguagesParams,
+  StellergoLibraryLanguagesParams,
   StellergoNameSuggestionRequest,
   StellergoNameSuggestions,
   StellergoPage,
@@ -543,5 +545,75 @@ return customFetch<StellergoNameSuggestions>(getSuggestStellergoNamesUrl(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(stellergoNameSuggestionRequest)
+  }
+);}
+
+
+
+export const getStellergoLibraryLanguagesUrl = (params?: StellergoLibraryLanguagesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/allergens/languages?${stringifiedParams}` : `/api/v1/admin/stellergo/allergens/languages`
+}
+
+/**
+ * @summary Library Languages
+ */
+export const stellergoLibraryLanguages = async (params?: StellergoLibraryLanguagesParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoLanguagePage> => {
+
+  return customFetch<StellergoLanguagePage>(getStellergoLibraryLanguagesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSetStellergoAllergenStatusUrl = (allergenId: string,) => {
+
+
+
+
+  return `/api/v1/admin/stellergo/allergens/${allergenId}/status`
+}
+
+/**
+ * @summary Allergen Status
+ */
+export const setStellergoAllergenStatus = async (allergenId: string,
+    stellergoAllergenStatus: StellergoAllergenStatus, options?: Parameters<typeof customFetch>[1]): Promise<StellergoAllergen> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoAllergen>(getSetStellergoAllergenStatusUrl(allergenId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(stellergoAllergenStatus)
   }
 );}

@@ -12,6 +12,14 @@
 .stg-skel { height: 14px; border-radius: 4px; background: linear-gradient(90deg, var(--line), var(--canvas), var(--line)); background-size: 200% 100%; animation: stg-shimmer 1.2s linear infinite; }
 @keyframes stg-shimmer { to { background-position: -200% 0; } }
 .stg-pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); font-size: 12px; }
+.stg-library-filters { grid-template-columns: minmax(180px, 2fr) minmax(180px, 1fr) minmax(120px, 1fr); align-items: end; }
+.stg-library-filters > * { min-width: 0; }
+.stg-library-filters .stg-slot { border: 0; padding: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; }
+.stg-library-filters .stg-slot__n { grid-column: 1 / -1; font-size: 12px; letter-spacing: normal; text-transform: none; color: var(--ink); }
+.stg-library-filters .stg-slot__name { font-size: 12px; overflow-wrap: anywhere; }
+.stg-library-filters select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; }
+.stg-library-filters select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 800px) { .stg-library-filters { grid-template-columns: minmax(0, 1fr); } }
 
 .stg-section { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .stg-section > header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }

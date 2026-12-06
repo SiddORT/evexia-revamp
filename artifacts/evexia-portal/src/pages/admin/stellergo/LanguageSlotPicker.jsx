@@ -4,7 +4,7 @@ import { listLanguageChoices } from '../../../services/stellergoTemplates.js';
 const LIMIT = 25;
 
 // One of three ordered language slots. Searchable, paged, abortable.
-export default function LanguageSlotPicker({ index, value, takenIds, onChoose, invalid, disabled, label, chooseLabel }) {
+export default function LanguageSlotPicker({ index, value, takenIds, onChoose, invalid, disabled, label, chooseLabel, loadChoices = listLanguageChoices, filter = false }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);
@@ -20,12 +20,12 @@ export default function LanguageSlotPicker({ index, value, takenIds, onChoose, i
     // Mark loading immediately so the prior page cannot be chosen during the debounce.
     setState((s) => ({ ...s, loading: true, error: '' }));
     const timer = setTimeout(() => {
-      listLanguageChoices({ query: query.trim(), offset, limit: LIMIT }, controller.signal)
+      loadChoices({ query: query.trim(), offset, limit: LIMIT }, controller.signal)
         .then((data) => { if (!controller.signal.aborted) setState({ loading: false, items: data.items, total: data.total, error: '' }); })
         .catch((e) => { if (!controller.signal.aborted) setState({ loading: false, items: [], total: 0, error: e.message || 'Languages could not be loaded.' }); });
     }, 220);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [open, query, offset, nonce]);
+  }, [open, query, offset, nonce, loadChoices]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -38,21 +38,22 @@ export default function LanguageSlotPicker({ index, value, takenIds, onChoose, i
   return (
     <div className="stg-slot" data-filled={!!value?.id} ref={boxRef} onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); closeToTrigger(); } }}>
       <span className="stg-slot__n">{label || `Column ${index + 1}`}</span>
-      <span className="stg-slot__name" data-testid={`text-language-slot-${index}`}>{value?.name || <span className="stg-meta">Not chosen</span>}</span>
+      <span className="stg-slot__name" data-testid={`text-language-slot-${index}`}>{value?.name || <span className="stg-meta">{filter ? 'All languages' : 'Not chosen'}</span>}</span>
       <button ref={triggerRef} type="button" className="admin-button admin-button--secondary" disabled={disabled} aria-expanded={open} aria-controls={listId} aria-invalid={invalid || undefined}
         onClick={() => setOpen((o) => !o)} data-testid={`button-choose-language-${index}`}>
         {chooseLabel || (value?.id ? 'Change language' : 'Choose language')}
       </button>
       {open && (
         <div className="stg-picker" role="group" aria-label={label ? `Choose language: ${label}` : `Choose language for column ${index + 1}`}>
-          <input className="stg-search" type="search" autoFocus placeholder="Search active languages" aria-label="Search languages" value={query} maxLength={200}
+          {filter && <button type="button" className="admin-button admin-button--secondary" onClick={() => { onChoose(null); closeToTrigger(); }}>All languages</button>}
+          <input className="stg-search" type="search" autoFocus placeholder={filter ? 'Search saved languages' : 'Search active languages'} aria-label="Search languages" value={query} maxLength={200}
             onChange={(e) => { setQuery(e.target.value); setOffset(0); }} data-testid={`input-search-language-${index}`} />
           {state.error ? (
             <div className="stg-err" role="alert">{state.error} <button type="button" className="admin-button admin-button--secondary" onClick={() => setNonce((n) => n + 1)}>Retry</button></div>
           ) : state.loading && !state.items.length ? (
             <div aria-busy="true"><div className="stg-skel" /><div className="stg-skel" style={{ marginTop: 6 }} /></div>
           ) : !state.items.length ? (
-            <p className="stg-meta" role="status">No active languages match. Add or reactivate them in Language Master.</p>
+            <p className="stg-meta" role="status">{filter ? 'No saved library languages match.' : 'No active languages match. Add or reactivate them in Language Master.'}</p>
           ) : (
             <ul id={listId} style={state.loading ? { opacity: .55 } : undefined} aria-busy={state.loading || undefined}>
               {state.items.map((l) => {

@@ -14,7 +14,7 @@ import { BASE, LIMITS, codepoints } from './shared.jsx';
 const LIB = `${BASE}/allergens`;
 const MAX_LANGUAGES = 100;
 const blank = () => ({ id: crypto.randomUUID(), revision: 0, name: '', rows: [], photo: null, photos: [] });
-const fromAllergen = (a, names) => ({ id: a.id, revision: a.revision, name: a.name, photo: a.photo, photos: a.photos,
+const fromAllergen = (a, names) => ({ id: a.id, revision: a.revision, name: a.name, status: a.status, photo: a.photo, photos: a.photos,
   rows: Object.entries(a.texts).map(([id, text]) => ({ id, name: names[id] || '', text })) });
 // Only saved fields count; order of language rows does not.
 const canonical = (d) => JSON.stringify({ n: d.name, t: d.rows.map((r) => [r.id, r.text]).sort((x, y) => (x[0] < y[0] ? -1 : 1)) });
@@ -162,7 +162,7 @@ export default function AllergenEditor({ id }) {
   function keepMine() {
     const r = review.data?.allergen; if (!r || busy.current) return;
     captured.current = null;
-    setDraft((d) => ({ ...d, revision: r.revision, photo: r.photo, photos: r.photos }));
+    setDraft((d) => ({ ...d, revision: r.revision, status: r.status, photo: r.photo, photos: r.photos }));
     setOutcome(null); setReview({ loading: false, data: null, error: '' });
     setNotice(`Form now targets revision ${r.revision}. Saving will create revision ${r.revision + 1}.`);
   }
@@ -183,7 +183,7 @@ export default function AllergenEditor({ id }) {
       const a = await uploadAllergenPhoto(draft.id, draft.revision, file);
       if (!alive.current) return;
       // Photo upload never changes names: keep any unsaved name edits, rebase the baseline to the server copy.
-      setDraft((d) => ({ ...d, revision: a.revision, photo: a.photo, photos: a.photos }));
+      setDraft((d) => ({ ...d, revision: a.revision, status: a.status, photo: a.photo, photos: a.photos }));
       setBaseline(canonical(fromAllergen(a, {})));
       setNotice(`Photograph verified and attached as revision ${a.revision}.`);
     } catch (e) {
@@ -225,6 +225,10 @@ export default function AllergenEditor({ id }) {
         </div>
 
         {notice && <div className="admin-feedback" role="status" data-testid="status-allergen-notice">{notice}</div>}
+        {draft.status === 'inactive' && <div className="stg-banner stg-banner--warn" role="status">
+          <strong>Inactive library entry</strong>
+          <span>Editing names or attaching a photograph keeps this entry inactive. Activate it from the library to allow new template selections. Saved templates and PDFs are unchanged.</span>
+        </div>}
         {labels.error && (
           <div className="stg-banner stg-banner--error" role="alert" data-testid="status-language-labels-error">
             <strong>Language labels not loaded</strong><span>{labels.error} Names below are shown without their language until labels load.</span>
@@ -249,6 +253,7 @@ export default function AllergenEditor({ id }) {
               <dl className="stg-dl">
                 <dt>Revision</dt><dd>{review.data.allergen.revision}</dd>
                 <dt>Name</dt><dd>{review.data.allergen.name}</dd>
+                 <dt>Status</dt><dd>{review.data.allergen.status === 'active' ? 'Active' : 'Inactive'}</dd>
                 {review.data.labelError && <><dt>Labels</dt><dd className="stg-err">{review.data.labelError} Reload to retry.</dd></>}
                 {Object.entries(review.data.allergen.texts).map(([lid, text]) => <Fragment key={lid}><dt>{review.data.names[lid] || 'Language'}</dt><dd>{text}</dd></Fragment>)}
                 <dt>Photograph</dt><dd>{review.data.allergen.photo ? 'Verified' : 'None'}</dd>

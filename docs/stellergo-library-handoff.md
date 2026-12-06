@@ -301,3 +301,62 @@ database operations, provider requests, browser runs or managed workflow
 starts/restarts were performed. Runtime translation, authorization/rate behavior,
 signed-in layout, keyboard behavior and narrow-screen rendering have **not**
 been verified. Existing readiness/migration activation work remains separate.
+
+## Library language filters and operational activation
+
+The reusable library now has combined name, Language and Status filters. The
+language picker pages through Language Master identities referenced by saved
+library texts, including retired labels; choosing one matches only its nonblank
+authored value. It does not request translations. Filtering applies before
+counting and pagination. Filter changes reset the page, and a refreshed page
+that is no longer in range moves to the last available page.
+
+Operational Active/Inactive is separate from Complete/Incomplete. Activation
+lives in the existing library JSON snapshot. Missing historical status means
+Active, without a backfill, table change or migration. New name saves explicitly
+start Active; existing name saves retain the saved status. Photo writes preserve
+the snapshot, including its status.
+
+`POST /v1/admin/stellergo/allergens/{allergen_id}/status` accepts only
+`expected_revision` and `status`. It reuses protected Super Admin authorization,
+the library advisory lock and the row revision check; a successful write advances
+the same library revision and timestamp without revalidating historical names.
+The existing retained-photo/revision database guard remains unchanged.
+
+The listing keeps one pending status operation across filter/page changes.
+It disables other status actions and does not automatically repeat a failed
+request. Conflict/unknown outcomes offer a latest-entry read; only a newer
+revision closes the original revision against a delayed write. An unchanged
+read does not prove an uncertain save failed. An explicit original retry uses
+the identical status and revision; after any first commit it is rejected as
+stale rather than saving twice. The UI reports current state without claiming
+an unproven actor attribution.
+
+New template choices and all-matching collection reads request only Active
+entries. Eligibility checks retain the independent completeness requirement.
+The template-save service locks selected library rows and rejects inactive
+entries even in direct requests, with a review message that preserves draft
+content. An explicit row refresh also leaves an inactive row's draft content
+unchanged. Existing successful-save receipt recovery runs before current
+eligibility checks, so recovering a previously committed version is not a new
+selection. Saved-template reads, frozen snapshots, photographs and PDF reads
+were not changed.
+
+### Checks and activation boundary
+
+Regression suites, release checks, builds, typechecks and completion validation
+commands were **not run**, as requested. The only mechanical source work was
+syntax-only parsing, whitespace inspection, offline scoped OpenAPI export and
+scoped client/schema generation. Contract inspection found semantic changes only
+to the library list, its language/status endpoints and their library schemas.
+
+One unauthenticated screenshot reached the Admin login page. It did **not**
+verify the signed-in library layout, responsive controls, actions, persistence,
+filter queries, concurrency, authorization or historical PDF behavior at
+runtime. No browser interaction suite or live mutation was run.
+
+No services were started/restarted, no database migration or seed was executed,
+and no release activation/deployment was performed. This change requires no
+database migration on an already initialized two-table library. Loading the new
+backend process and frontend bundle remains a separately approved operator
+step; the existing library readiness prerequisites still apply.

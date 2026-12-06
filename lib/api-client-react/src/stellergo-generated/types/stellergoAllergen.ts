@@ -5,6 +5,7 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
+import type { StellergoAllergenStatusProperty } from './stellergoAllergenStatusProperty';
 import type { StellergoAllergenTexts } from './stellergoAllergenTexts';
 import type { StellergoPhotoMetadata } from './stellergoPhotoMetadata';
 
@@ -15,6 +16,7 @@ export interface StellergoAllergen {
   photo: StellergoPhotoMetadata | null;
   photos: StellergoPhotoMetadata[];
   revision: number;
+  status?: StellergoAllergenStatusProperty;
   texts: StellergoAllergenTexts;
   updated_at: string;
 }

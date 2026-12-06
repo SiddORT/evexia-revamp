@@ -46,14 +46,19 @@ export const listStellergoAllergensQueryLimitMax = 100;
 export const listStellergoAllergensQueryOffsetDefault = 0;
 export const listStellergoAllergensQueryOffsetMin = 0;
 export const listStellergoAllergensQueryOffsetMax = 1000000;
+export const listStellergoAllergensQueryStatusDefault = `all`;
+export const listStellergoAllergensResponseItemsItemStatusDefault = `active`;
 export const saveStellergoAllergenBodyExpectedRevisionMin = 0;
 export const saveStellergoAllergenBodyExpectedRevisionMax = 2147483646;
 export const saveStellergoAllergenBodyNameMax = 160;
 export const saveStellergoAllergenBodyNameRegExp = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
 export const saveStellergoAllergenBodyTextsMaxOne = 240;
 export const saveStellergoAllergenBodyTextsRegExpOne = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
+export const saveStellergoAllergenResponseStatusDefault = `active`;
+export const getStellergoAllergenResponseStatusDefault = `active`;
 export const uploadStellergoAllergenPhotoQueryExpectedRevisionMax = 2147483647;
 export const uploadStellergoAllergenPhotoQueryFilenameMax = 200;
+export const uploadStellergoAllergenPhotoResponseStatusDefault = `active`;
 export const getStellergoPdfPathVersionMax = 2147483647;
 export const persistStellergoPdfPathVersionMax = 2147483647;
 export const persistStellergoPdfQuerySourceDigestRegExp = new RegExp('^[0-9a-f]{64}$');
@@ -73,6 +78,15 @@ export const suggestStellergoNamesBodyTargetLanguageIdsMax = 10;
 export const suggestStellergoNamesResponseSuggestionsItemTextMax = 240;
 export const suggestStellergoNamesResponseSuggestionsItemTextRegExp = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
 export const suggestStellergoNamesResponseSuggestionsMax = 10;
+export const stellergoLibraryLanguagesQueryQueryDefault = ``;
+export const stellergoLibraryLanguagesQueryQueryMax = 200;
+export const stellergoLibraryLanguagesQueryLimitDefault = 25;
+export const stellergoLibraryLanguagesQueryLimitMax = 100;
+export const stellergoLibraryLanguagesQueryOffsetDefault = 0;
+export const stellergoLibraryLanguagesQueryOffsetMin = 0;
+export const stellergoLibraryLanguagesQueryOffsetMax = 1000000;
+export const setStellergoAllergenStatusBodyExpectedRevisionMax = 2147483646;
+export const setStellergoAllergenStatusResponseStatusDefault = `active`;
 
 
 /**
@@ -370,8 +384,12 @@ export const GetStellergoPhotoResponse = zod.unknown()
 export const ListStellergoAllergensQueryParams = zod.object({
   "query": zod.string().max(listStellergoAllergensQueryQueryMax).default(listStellergoAllergensQueryQueryDefault),
   "limit": zod.number().int().min(1).max(listStellergoAllergensQueryLimitMax).default(listStellergoAllergensQueryLimitDefault),
-  "offset": zod.number().int().min(listStellergoAllergensQueryOffsetMin).max(listStellergoAllergensQueryOffsetMax).default(listStellergoAllergensQueryOffsetDefault)
+  "offset": zod.number().int().min(listStellergoAllergensQueryOffsetMin).max(listStellergoAllergensQueryOffsetMax).default(listStellergoAllergensQueryOffsetDefault),
+  "language_id": zod.union([zod.string().uuid(),zod.null()]).optional(),
+  "status": zod.enum(['all', 'active', 'inactive']).default(listStellergoAllergensQueryStatusDefault)
 })
+
+
 
 export const ListStellergoAllergensResponse = zod.object({
   "items": zod.array(zod.object({
@@ -395,6 +413,7 @@ export const ListStellergoAllergensResponse = zod.object({
   "state": zod.literal("verified")
 })),
   "revision": zod.number().int(),
+  "status": zod.enum(['active', 'inactive']).default(listStellergoAllergensResponseItemsItemStatusDefault),
   "texts": zod.record(zod.string().uuid(), zod.string()),
   "updated_at": zod.string()
 })),
@@ -427,6 +446,8 @@ export const SaveStellergoAllergenBody = zod.object({
   "texts": zod.record(zod.string().uuid(), zod.string().min(1).max(saveStellergoAllergenBodyTextsMaxOne).regex(saveStellergoAllergenBodyTextsRegExpOne)).refine((texts) => Object.keys(texts).length >= 1 && Object.keys(texts).length <= 100, "Author one to 100 language names.")
 })
 
+
+
 export const SaveStellergoAllergenResponse = zod.object({
   "created_at": zod.string(),
   "id": zod.string().uuid(),
@@ -448,6 +469,7 @@ export const SaveStellergoAllergenResponse = zod.object({
   "state": zod.literal("verified")
 })),
   "revision": zod.number().int(),
+  "status": zod.enum(['active', 'inactive']).default(saveStellergoAllergenResponseStatusDefault),
   "texts": zod.record(zod.string().uuid(), zod.string()),
   "updated_at": zod.string()
 })
@@ -459,6 +481,8 @@ export const SaveStellergoAllergenResponse = zod.object({
 export const GetStellergoAllergenParams = zod.object({
   "allergen_id": zod.string().uuid()
 })
+
+
 
 export const GetStellergoAllergenResponse = zod.object({
   "created_at": zod.string(),
@@ -481,6 +505,7 @@ export const GetStellergoAllergenResponse = zod.object({
   "state": zod.literal("verified")
 })),
   "revision": zod.number().int(),
+  "status": zod.enum(['active', 'inactive']).default(getStellergoAllergenResponseStatusDefault),
   "texts": zod.record(zod.string().uuid(), zod.string()),
   "updated_at": zod.string()
 })
@@ -504,6 +529,8 @@ export const UploadStellergoAllergenPhotoQueryParams = zod.object({
   "filename": zod.string().min(1).max(uploadStellergoAllergenPhotoQueryFilenameMax)
 })
 
+
+
 export const UploadStellergoAllergenPhotoResponse = zod.object({
   "created_at": zod.string(),
   "id": zod.string().uuid(),
@@ -525,6 +552,7 @@ export const UploadStellergoAllergenPhotoResponse = zod.object({
   "state": zod.literal("verified")
 })),
   "revision": zod.number().int(),
+  "status": zod.enum(['active', 'inactive']).default(uploadStellergoAllergenPhotoResponseStatusDefault),
   "texts": zod.record(zod.string().uuid(), zod.string()),
   "updated_at": zod.string()
 })
@@ -748,4 +776,82 @@ export const SuggestStellergoNamesResponse = zod.object({
   "language_id": zod.string().uuid(),
   "text": zod.string().min(1).max(suggestStellergoNamesResponseSuggestionsItemTextMax).regex(suggestStellergoNamesResponseSuggestionsItemTextRegExp)
 })).min(1).max(suggestStellergoNamesResponseSuggestionsMax)
+})
+
+
+/**
+ * @summary Library Languages
+ */
+
+
+
+
+
+
+
+
+
+
+
+
+export const StellergoLibraryLanguagesQueryParams = zod.object({
+  "query": zod.string().max(stellergoLibraryLanguagesQueryQueryMax).default(stellergoLibraryLanguagesQueryQueryDefault),
+  "limit": zod.number().int().min(1).max(stellergoLibraryLanguagesQueryLimitMax).default(stellergoLibraryLanguagesQueryLimitDefault),
+  "offset": zod.number().int().min(stellergoLibraryLanguagesQueryOffsetMin).max(stellergoLibraryLanguagesQueryOffsetMax).default(stellergoLibraryLanguagesQueryOffsetDefault)
+})
+
+export const StellergoLibraryLanguagesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "translation_code": zod.union([zod.string(),zod.null()]).optional()
+})),
+  "limit": zod.number().int(),
+  "offset": zod.number().int(),
+  "total": zod.number().int()
+})
+
+
+/**
+ * @summary Allergen Status
+ */
+export const SetStellergoAllergenStatusParams = zod.object({
+  "allergen_id": zod.string().uuid()
+})
+
+
+
+
+
+export const SetStellergoAllergenStatusBody = zod.object({
+  "expected_revision": zod.number().int().min(1).max(setStellergoAllergenStatusBodyExpectedRevisionMax),
+  "status": zod.enum(['active', 'inactive'])
+})
+
+
+
+export const SetStellergoAllergenStatusResponse = zod.object({
+  "created_at": zod.string(),
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "photo": zod.union([zod.object({
+  "checksum": zod.string(),
+  "content_type": zod.string(),
+  "id": zod.string().uuid(),
+  "key": zod.string(),
+  "size": zod.number().int(),
+  "state": zod.literal("verified")
+}),zod.null()]),
+  "photos": zod.array(zod.object({
+  "checksum": zod.string(),
+  "content_type": zod.string(),
+  "id": zod.string().uuid(),
+  "key": zod.string(),
+  "size": zod.number().int(),
+  "state": zod.literal("verified")
+})),
+  "revision": zod.number().int(),
+  "status": zod.enum(['active', 'inactive']).default(setStellergoAllergenStatusResponseStatusDefault),
+  "texts": zod.record(zod.string().uuid(), zod.string()),
+  "updated_at": zod.string()
 })

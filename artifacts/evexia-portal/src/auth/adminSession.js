@@ -433,7 +433,7 @@ export async function adminDashboardRequest(path, { params = {}, signal } = {}) 
 
 // Private template assets intentionally do not use order/patient file transports.
 export async function stellergoRequest(path = '', { body, file, params = {}, signal, image = false, pdf = false } = {}) {
-  if (!/^(?:|\/name-suggestions|\/languages(?:\/labels)?|\/allergens(?:\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {
+  if (!/^(?:|\/name-suggestions|\/languages(?:\/labels)?|\/allergens(?:\/languages|\/[0-9a-f-]{36}(?:\/status|\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {
     throw new SessionError('Unsupported template operation.');
   }
   const epoch = generation;

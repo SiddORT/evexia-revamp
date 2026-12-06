@@ -73,3 +73,14 @@ retaining the existing explicit template-save boundary.
 
 **How to apply:** Do not replace this with page-only selection or automatic
 saving when changing the picker.
+
+Reusable library activation is approved independently of completeness and of
+Language Master/inventory status. Entries default Active; deactivation excludes
+new selections and new template saves, not historical snapshot/PDF reads.
+
+**Why:** The user requested operational library controls while explicitly
+prohibiting historical rewrites, reseeding and shared activation/migrations.
+
+**How to apply:** Preserve inactive state through authoring/photo edits and keep
+new-selection eligibility separate from historical content and successful-save
+recovery. Do not treat this approval as permission to change clinical masters.

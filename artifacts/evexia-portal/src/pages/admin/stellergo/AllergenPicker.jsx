@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { allergenComplete, allergenGaps, collectAllergens, listAllergens } from '../../../services/stellergoTemplates.js';
+import { allergenEligible, allergenGaps, collectAllergens, listAllergens } from '../../../services/stellergoTemplates.js';
 
 const LIMIT = 25;
 
@@ -64,7 +64,7 @@ export default function AllergenPicker({ selectedIds, languages, onAdd, onAddSel
     pageRequest.current = controller;
     setState((s) => ({ ...s, loading: true, error: '' }));
     const timer = setTimeout(() => {
-      listAllergens({ query: query.trim(), offset, limit: LIMIT }, controller.signal)
+      listAllergens({ query: query.trim(), offset, limit: LIMIT, status: 'active' }, controller.signal)
         .then((d) => {
           if (controller.signal.aborted) return;
           setState({ loading: false, items: d.items, total: d.total, error: '' });
@@ -80,8 +80,8 @@ export default function AllergenPicker({ selectedIds, languages, onAdd, onAddSel
   }, [open, query, offset, nonce]);
 
   const taken = new Set(selectedIds);
-  const eligible = [...known.values()].filter((a) => !taken.has(a.id) && allergenComplete(a));
-  const selected = new Set([...selection].filter((id) => !taken.has(id) && (!known.has(id) || allergenComplete(known.get(id)))));
+  const eligible = [...known.values()].filter((a) => !taken.has(a.id) && allergenEligible(a));
+  const selected = new Set([...selection].filter((id) => !taken.has(id) && (!known.has(id) || allergenEligible(known.get(id)))));
   const allChecked = !collecting && !state.loading && !state.error && known.size === state.total && eligible.length > 0 && eligible.every((a) => selected.has(a.id));
   const mixed = !allChecked && selected.size > 0;
   useEffect(() => { if (allRef.current) allRef.current.indeterminate = mixed; }, [mixed, open]);
@@ -105,14 +105,14 @@ export default function AllergenPicker({ selectedIds, languages, onAdd, onAddSel
       const pageOffset = offset < entries.length ? offset : 0;
       setState({ loading: false, items: entries.slice(pageOffset, pageOffset + LIMIT), total: entries.length, error: '' });
       if (pageOffset !== offset) setOffset(pageOffset);
-      const available = entries.filter((a) => !latest.current.selectedIds.includes(a.id) && allergenComplete(a));
+      const available = entries.filter((a) => !latest.current.selectedIds.includes(a.id) && allergenEligible(a));
       if (mode === 'select') {
         setKnown(new Map(entries.map((a) => [a.id, a])));
         setSelection(new Set(available.map((a) => a.id)));
         setFeedback({ error: '', message: `${available.length} eligible results selected across all pages.` });
       } else {
         const matching = entries.filter((a) => requested.has(a.id));
-        if (matching.length !== requested.size || matching.some((a) => !allergenComplete(a))) {
+        if (matching.length !== requested.size || matching.some((a) => !allergenEligible(a))) {
           throw new Error('Some selected entries changed or are no longer available. Nothing was added. Review the results and select again.');
         }
         const result = onAddSelected(matching);
@@ -155,7 +155,7 @@ export default function AllergenPicker({ selectedIds, languages, onAdd, onAddSel
                   data-testid="checkbox-all-allergens" />
                 <span>Select all eligible matching results across all pages</span>
               </label>
-              <span className="stg-meta">An empty search includes the entire library. Already-added and incomplete entries are excluded.</span>
+               <span className="stg-meta">An empty search includes the active library across all pages. Already-added, inactive and incomplete entries are excluded.</span>
               <div className="stg-actions">
                 <span role="status">{selected.size} selected across all pages</span>
                 <button type="button" className="admin-button admin-button--secondary" disabled={disabled || (!selection.size && !collecting)}
@@ -175,12 +175,12 @@ export default function AllergenPicker({ selectedIds, languages, onAdd, onAddSel
             ) : state.loading && !state.items.length ? (
               <div aria-busy="true"><div className="stg-skel" /><div className="stg-skel" style={{ marginTop: 6 }} /></div>
             ) : !state.items.length ? (
-              <p className="stg-meta" role="status">No library entries match. Create entries in the allergen library first.</p>
+               <p className="stg-meta" role="status">No active library entries match. Try another name, or review entries in the allergen library.</p>
             ) : (
               <ul className="stg-lib-list" aria-busy={state.loading || undefined} style={state.loading ? { opacity: .55 } : undefined}>
                 {state.items.map((a) => {
                   const taken = selectedIds.includes(a.id);
-                  const complete = allergenComplete(a);
+                   const complete = allergenEligible(a);
                   const missing = chosen.filter((l) => !a.texts[l.id]?.trim()).map((l) => l.name);
                   return (
                     <li key={a.id} data-testid={`option-allergen-${a.id}`}>
@@ -193,7 +193,7 @@ export default function AllergenPicker({ selectedIds, languages, onAdd, onAddSel
                         <strong>{a.name}</strong> <span className="stg-chip stg-chip--ver">r{a.revision}</span>
                         <span className="stg-meta stg-lib-explanation" id={`allergen-eligibility-${a.id}`}>
                           {taken ? 'Already added. ' : ''}
-                          {!complete ? `Incomplete: ${allergenGaps(a).join(', ')}` : missing.length ? `No name yet for ${missing.join(', ')}` : 'Ready for the chosen languages'}
+                           {a.status !== 'active' ? 'Inactive — unavailable for new selection' : !complete ? `Incomplete: ${allergenGaps(a).join(', ')}` : missing.length ? `No name yet for ${missing.join(', ')}` : 'Ready for the chosen languages'}
                         </span>
                         </span>
                       </label>

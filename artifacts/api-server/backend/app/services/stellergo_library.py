@@ -1,14 +1,23 @@
 """Reusable authored names and retained verified image metadata, not inventory."""
-from sqlalchemy import select, func, text
+from sqlalchemy import select, func, text, cast, Text
 from app.core.security import utcnow
 from app.db.language_models import Language
 from app.db.stellergo_models import StellergoAllergen
 from app.services.stellergo import authorize, fail
 
 
-def listing(db, actor, query, limit, offset):
+def listing(db, actor, query, limit, offset, language_id=None, status="all"):
     authorize(db, actor)
     criteria = []
+    if language_id is not None:
+        # Match only a nonblank authored value for this exact saved identity.
+        criteria.append(func.length(func.btrim(
+            StellergoAllergen.snapshot["texts"][str(language_id)].astext,
+            " \t\n\r\v\f\x1c\x1d\x1e\x1f\x85\xa0\u1680"
+            "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
+            "\u2028\u2029\u202f\u205f\u3000")) > 0)
+    if status != "all":
+        criteria.append(func.coalesce(StellergoAllergen.snapshot["status"].astext, "active") == status)
     if query:
         term = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         # JSON text search is bounded by paging and parameterized; no translation
@@ -26,6 +35,40 @@ def detail(db, actor, allergen_id):
     row = db.get(StellergoAllergen, allergen_id)
     if not row:
         fail("Library allergen not found.", 404)
+    return row.snapshot
+
+
+def language_choices(db, actor, query, limit, offset):
+    authorize(db, actor)
+    # Include retired Language Master identities used by saved library entries.
+    used = select(StellergoAllergen.id).where(
+        StellergoAllergen.snapshot["texts"].has_key(cast(Language.id, Text))
+    ).exists()
+    criteria = [used]
+    if query:
+        term = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        criteria.append(Language.name.ilike(term, escape="\\"))
+    total = db.scalar(select(func.count()).select_from(Language).where(*criteria))
+    rows = db.scalars(select(Language).where(*criteria).order_by(
+        Language.name, Language.id).limit(limit).offset(offset))
+    return dict(items=[dict(id=r.id, name=r.name) for r in rows],
+                total=total, limit=limit, offset=offset)
+
+
+def set_status(db, actor, allergen_id, body):
+    authorize(db, actor)
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"),
+               {"scope": f"stellergo-allergen:{allergen_id}"})
+    row = db.scalar(select(StellergoAllergen).where(
+        StellergoAllergen.id == allergen_id).with_for_update())
+    if not row:
+        fail("Library allergen not found.", 404)
+    if row.revision != body.expected_revision:
+        fail("This library entry changed. Review its latest status and revision before deciding again.", 409)
+    row.snapshot = dict(row.snapshot, status=body.status, revision=row.revision + 1,
+                        updated_at=utcnow().isoformat())
+    row.revision += 1
+    db.commit()
     return row.snapshot
 
 
@@ -48,6 +91,7 @@ def save(db, actor, body):
             fail(f"Language {language_id} is unavailable for a changed translation.")
     now = utcnow().isoformat()
     snapshot = dict(id=str(body.id), revision=body.expected_revision + 1, name=body.name,
+        status=row.snapshot.get("status", "active") if row else "active",
         texts={str(k): v for k, v in body.texts.items()},
         photo=row.snapshot["photo"] if row else None,
         photos=row.snapshot["photos"] if row else [],

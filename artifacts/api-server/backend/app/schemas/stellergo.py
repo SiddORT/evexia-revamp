@@ -52,10 +52,17 @@ class StellergoAllergenSave(BusinessWriteFields):
         return self
 
 
+class StellergoAllergenStatus(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_revision: int = Field(ge=1, le=2147483646)
+    status: Literal["active", "inactive"]
+
+
 class StellergoAllergen(BaseModel):
     id: UUID
     revision: int
     name: str
+    status: Literal["active", "inactive"] = "active"
     texts: dict[UUID, str]
     photo: StellergoPhotoMetadata | None
     photos: list[StellergoPhotoMetadata]

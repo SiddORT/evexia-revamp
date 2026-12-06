@@ -195,6 +195,10 @@ def save(db, actor, body):
     items = []
     for index, item in enumerate(body.items, 1):
         entry = entries.get(item.id)
+        if entry and entry.snapshot.get("status", "active") != "active":
+            fail(f"Row {index}, {entry.name}: this library entry is inactive. Your draft content is preserved. "
+                 "Review the selection; a new template version cannot use inactive entries. "
+                 "Previously saved versions and PDFs remain unchanged.", 409)
         if not entry or entry.revision != item.revision:
             fail(f"Row {index}: allergen {item.id} changed or is unavailable. Preserve your draft; explicitly refresh and review this selection before saving.", 409)
         data = entry.snapshot

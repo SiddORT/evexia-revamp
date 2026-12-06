@@ -52,6 +52,12 @@ export async function listLanguageChoices({ query = '', offset = 0, limit = 25 }
       || !data.items.every((v) => uuid(v.id) && typeof v.name === 'string')) throw new SessionError('Language choices could not be confirmed.');
   return data;
 }
+export async function listLibraryLanguages({ query = '', offset = 0, limit = 25 } = {}, signal) {
+  const data = await stellergoRequest('/allergens/languages', { params: { query, offset, limit }, signal });
+  if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total)
+      || !data.items.every((v) => uuid(v.id) && typeof v.name === 'string')) throw new SessionError('Saved library language choices could not be confirmed.');
+  return data;
+}
 /** Labels for saved language IDs (1..100), including inactive/deleted ones. Not author choices. */
 export async function getLanguageLabels(ids, signal) {
   return Object.fromEntries((await getLanguageDetails(ids, signal)).map((v) => [v.id, v.name]));
@@ -82,6 +88,7 @@ export const getPhoto = (templateId, assetId, signal, version) =>
 
 /* ---------- Allergen library ---------- */
 const allergenOK = (a) => a && uuid(a.id) && Number.isSafeInteger(a.revision) && a.revision > 0 && typeof a.name === 'string'
+  && ['active', 'inactive'].includes(a.status)
   && a.texts && typeof a.texts === 'object' && Object.entries(a.texts).every(([k, v]) => uuid(k) && typeof v === 'string')
   && (a.photo === null || photoMetaOK(a.photo)) && Array.isArray(a.photos);
 function confirmedAllergen(data, writing = false) {
@@ -92,10 +99,11 @@ function confirmedAllergen(data, writing = false) {
 }
 /** Entry is usable in a template only with a verified photo and at least one name. */
 export const allergenComplete = (a) => !!a?.photo && Object.values(a.texts || {}).some((t) => t.trim());
+export const allergenEligible = (a) => a?.status === 'active' && allergenComplete(a);
 /** Reasons an entry cannot be used yet (missing names and/or photograph). */
 export const allergenGaps = (a) => [...(Object.values(a?.texts || {}).some((t) => t.trim()) ? [] : ['no names']), ...(a?.photo ? [] : ['no photo'])];
-export async function listAllergens({ query = '', limit = 25, offset = 0 } = {}, signal) {
-  const data = await stellergoRequest('/allergens', { params: { query, limit, offset }, signal });
+export async function listAllergens({ query = '', limit = 25, offset = 0, languageId, status = 'all' } = {}, signal) {
+  const data = await stellergoRequest('/allergens', { params: { query, limit, offset, status, ...(languageId ? { language_id: languageId } : {}) }, signal });
   if (!Array.isArray(data?.items) || !data.items.every(allergenOK) || !Number.isSafeInteger(data.total)) throw new SessionError('Allergen library could not be confirmed.');
   return data;
 }
@@ -106,7 +114,7 @@ export async function collectAllergens(query, signal, onProgress) {
   let total;
   for (let offset = 0; ; offset += limit) {
     signal.throwIfAborted();
-    const page = await listAllergens({ query: query.trim(), limit, offset }, signal);
+    const page = await listAllergens({ query: query.trim(), limit, offset, status: 'active' }, signal);
     signal.throwIfAborted();
     if (total === undefined) total = page.total;
     if (total < 0 || total > 1000000 || page.total !== total
@@ -131,6 +139,15 @@ export async function saveAllergen(body) {
   const data = confirmedAllergen(await stellergoRequest('/allergens', { body }), true);
   if (data.id !== body.id || data.revision !== body.expected_revision + 1) {
     const error = new SessionError('Saved library revision could not be confirmed. Reload the entry to review before saving again.');
+    error.ambiguous = true;
+    throw error;
+  }
+  return data;
+}
+export async function setAllergenStatus(id, body) {
+  const data = confirmedAllergen(await stellergoRequest(`/allergens/${id}/status`, { body }), true);
+  if (data.id !== id || data.revision !== body.expected_revision + 1 || data.status !== body.status) {
+    const error = new SessionError('Status save could not be confirmed. Load the latest entry before deciding again.');
     error.ambiguous = true;
     throw error;
   }
