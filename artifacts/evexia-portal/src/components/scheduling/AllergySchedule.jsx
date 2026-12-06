@@ -1,21 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, List, MapPin, RefreshCw } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, List, RefreshCw } from 'lucide-react';
 import { allergyScheduleRequest, getSession, subscribeSession } from '../../auth/adminSession.js';
 import {
   WEEKDAYS, addDays, addMonths, isElapsed, istDayKey, istTime, longDate, monthGrid, monthLabel, monthOf, todayIst, validRecord, weekday, scheduleReadFailure,
 } from './schedulingUtils.js';
 import BookingPanel from './BookingPanel.jsx';
 import useScheduleOptions from './useScheduleOptions.js';
+import SavedScheduleDetails, { StatusPill } from './SavedScheduleDetails.jsx';
+import CalendarPreview, { useCalendarPreview } from './CalendarPreview.jsx';
 import './scheduling.css';
 
 const PAGE = 100;
-const STATUS = { pending: 'Pending confirmation', confirmed: 'Confirmed' };
 const NO_CONFIRM = { id: null, busy: false, error: '', ambiguous: false, saved: false };
 const sortAt = (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at);
-
-function StatusPill({ status }) {
-  return <span className={`sch-pill sch-pill--${status}`} data-testid={`status-${status}`}>{STATUS[status] || status}</span>;
-}
 
 function validEnvelope(data, offset) {
   return !!data && Array.isArray(data.items) && data.limit === PAGE && data.offset === offset
@@ -38,6 +35,11 @@ export default function AllergySchedule({ role }) {
   const [confirmState, setConfirmState] = useState(NO_CONFIRM);
   const [focusDay, setFocusDay] = useState(false);
   const [bookingOpen, setBookingOpen] = useState(false);
+  const calendarPreview = useCalendarPreview({
+    enabled: live && list.owner === session.user?.id && view === 'calendar' && !bookingOpen,
+    scope: `${live}:${session.user?.id}:${role}:${selected}:${view}:${bookingOpen}`,
+    records: list.items,
+  });
   const bookingButton = useRef(null);
   const gridRef = useRef(null);
   const ctrl = useRef(null);
@@ -50,6 +52,7 @@ export default function AllergySchedule({ role }) {
     if (ctrl.current && !ctrl.current.signal.aborted && reading.current === m) return;
     ctrl.current?.abort();
     const ac = new AbortController(); ctrl.current = ac;
+    const owner = getSession().user?.id;
     reading.current = m;
     const prev = listRef.current;
     setList((l) => ({ ...(l.month === m ? l : { month: m, items: [], total: 0 }),
@@ -61,14 +64,14 @@ export default function AllergySchedule({ role }) {
       if (offset) {
         const seen = new Set(prev.items.map((r) => r.id));
         // Paging over changed data could skip or repeat records; restart instead of merging.
-        if (prev.month !== m || data.total !== prev.total || data.items.some((r) => seen.has(r.id))) {
+        if (prev.owner !== owner || prev.month !== m || data.total !== prev.total || data.items.some((r) => seen.has(r.id))) {
           if (ac.signal.aborted) return;
           setList((l) => ({ ...l, loading: false, error: 'Schedules changed while loading more. Refresh to reload the month from the start.', more: false, note: 'changed', verified: false, failure: 'changed', retryOffset: 0 }));
           return;
         }
-        setList({ month: m, items: [...prev.items, ...data.items], total: data.total, loading: false, error: '', more: false, note: '', verified: true, failure: '', retryOffset: 0 });
+        setList({ owner, month: m, items: [...prev.items, ...data.items], total: data.total, loading: false, error: '', more: false, note: '', verified: true, failure: '', retryOffset: 0 });
       } else {
-        setList({ month: m, items: data.items, total: data.total, loading: false, error: '', more: false, note: '', verified: true, failure: '', retryOffset: 0 });
+        setList({ owner, month: m, items: data.items, total: data.total, loading: false, error: '', more: false, note: '', verified: true, failure: '', retryOffset: 0 });
       }
       // Only an actual returned record resolves an uncertain confirmation.
       setConfirmState((s) => !s.busy && s.ambiguous && data.items.some((r) => r.id === s.id) ? NO_CONFIRM : s);
@@ -100,7 +103,7 @@ export default function AllergySchedule({ role }) {
     setFocusDay(false);
   }, [focusDay, selected, list.month]);
 
-  function move(to, focus = true) { setSelected(to); setDetailId(null); if (focus) setFocusDay(true); }
+  function move(to, focus = true) { calendarPreview.dismiss(); setSelected(to); setDetailId(null); if (focus) setFocusDay(true); }
   function onGridKey(e) {
     const map = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
     let to;
@@ -219,6 +222,7 @@ export default function AllergySchedule({ role }) {
               const pend = recs.filter((r) => r.status === 'pending').length;
               return <td key={k} role="gridcell" aria-selected={k === selected}>
                 <button type="button" data-day={k} tabIndex={k === selected ? 0 : -1}
+                  {...calendarPreview.trigger(`day-${k}`, recs)}
                   className={`sch-day${monthOf(k) !== month ? ' is-out' : ''}${k === today ? ' is-today' : ''}${k === selected ? ' is-sel' : ''}`}
                   aria-label={`${longDate(k)}${k === today ? ', today' : ''}${k === selected ? ', selected' : ''}${recs.length ? `, ${recs.length} scheduled, ${pend} pending, ${recs.length - pend} confirmed` : ''}${!verified ? ', schedules not currently verified' : !loadedAll ? ', partial month' : ''}`}
                   aria-current={k === today ? 'date' : undefined}
@@ -233,7 +237,7 @@ export default function AllergySchedule({ role }) {
               </td>;
             })}</tr>)}</tbody>
           </table>
-          <p className="sch-hint">Arrow keys move by day and week. Page Up and Page Down change month. <span className="sch-legend"><i className="sch-dot--pending" /> Pending <i className="sch-dot--confirmed" /> Confirmed</span></p>
+          <p className="sch-hint">Hover or focus a populated card for saved details. F2 focuses its preview for scrolling; Escape dismisses it. Arrow keys move by day and week. Page Up and Page Down change month. <span className="sch-legend"><i className="sch-dot--pending" /> Pending <i className="sch-dot--confirmed" /> Confirmed</span></p>
         </> : <div className="sch-month-list" data-testid="list-month">
           {firstLoad ? <ul className="sch-skel" aria-hidden="true"><li /><li /><li /></ul>
             : !verified && sorted.length === 0 ? <p className="sch-meta">Month list unavailable until schedules are verified.</p>
@@ -265,7 +269,8 @@ export default function AllergySchedule({ role }) {
           </div>
             : <ol className="sch-list">{dayItems.map((r) => <li key={r.id}>
               <button type="button" className={`sch-item${detailId === r.id ? ' is-open' : ''}`} aria-expanded={detailId === r.id}
-                onClick={() => setDetailId(detailId === r.id ? null : r.id)} data-testid={`button-appointment-${r.id}`}>
+                {...calendarPreview.trigger(`appointment-${r.id}`, [r])}
+                onClick={() => { calendarPreview.dismiss(); setDetailId(detailId === r.id ? null : r.id); }} data-testid={`button-appointment-${r.id}`}>
                 <span className="sch-item__time"><Clock size={14} aria-hidden="true" /> {istTime(r.scheduled_at)} <small>IST</small></span>
                 <span className="sch-item__who">{r.patient_name}</span>
                 <StatusPill status={r.status} />
@@ -275,15 +280,7 @@ export default function AllergySchedule({ role }) {
         {detail && <div className="sch-detail" data-testid={`card-appointment-${detail.id}`}>
           <h3>Saved schedule</h3>
           {(!verified || !sorted.some((r) => r.id === detail.id)) && <p className="sch-note">Previously saved details — not currently verified.</p>}
-          <dl>
-            <div><dt>Patient</dt><dd>{detail.patient_name}</dd></div>
-            <div><dt>Doctor</dt><dd>{detail.doctor_name}</dd></div>
-            <div><dt>MR</dt><dd>{detail.mr_name}</dd></div>
-            <div><dt>Date</dt><dd>{longDate(istDayKey(detail.scheduled_at))}</dd></div>
-            <div><dt>Time</dt><dd>{istTime(detail.scheduled_at)} IST</dd></div>
-            <div><dt>Venue</dt><dd><MapPin size={13} aria-hidden="true" /> {detail.venue}</dd></div>
-            <div><dt>Status</dt><dd><StatusPill status={detail.status} /></dd></div>
-          </dl>
+          <SavedScheduleDetails record={detail} />
           {canConfirm && confirmState.id === detail.id && confirmState.saved && <p className="sch-ok" role="status">Confirmation saved. Any notification is sent separately and is not guaranteed here.</p>}
           {canConfirm && confirmState.id === detail.id && confirmState.error && <div className="sch-error" role="alert">
             <p>{confirmState.error}</p>
@@ -298,6 +295,7 @@ export default function AllergySchedule({ role }) {
         </div>}
       </section>
     </div>
+    <CalendarPreview {...calendarPreview.panelProps} verified={verified} partial={list.items.length < list.total} />
     {role === 'doctor' && <BookingPanel open={bookingOpen} onClose={() => setBookingOpen(false)} returnFocusRef={bookingButton}
       live={live} opts={options} loadOptions={loadOptions} defaultDate={selected >= today ? selected : today}
       onSaved={(rec) => { upsert(rec); setSelected(istDayKey(rec.scheduled_at)); setDetailId(rec.id); }} />}

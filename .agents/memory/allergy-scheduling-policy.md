@@ -45,3 +45,13 @@ confirmation.
 **How to apply:** Keep UI handoffs explicit about what was inspected and what
 remains unavailable or unverified; never start migration-capable previews merely
 to obtain UI evidence when service restoration or checks are prohibited.
+
+Calendar hover/focus details are read-only views of already authorized, loaded
+saved appointments for both MR and Doctor. They do not authorize new directory
+lookups, broader Patient visibility or any implicit appointment action.
+
+**Why:** The user explicitly requested saved calendar details while retaining
+click/touch access and existing explicit booking/confirmation behavior.
+
+**How to apply:** Preserve original saved participants/venue and stale/partial
+warnings; never infer current directory facts or mutate on hover or focus.
