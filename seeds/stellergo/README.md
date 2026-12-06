@@ -3,6 +3,35 @@
 This is a **manually run, development-only data seed**, not a PDF-import feature,
 translation provider, migration, startup hook or release check.
 
+## Template-picker runtime repair — 2026-12-06
+
+The original preview still contained all 200 library entries. Its running API,
+however, predated the merged activation controls: library responses omitted
+`status`, and both `status=active` and `status=inactive` returned all 200 entries.
+The updated editor correctly rejected that unconfirmed response. This was not
+another missing-data incident and did not justify reseeding or assuming Active
+in the client.
+
+Only the existing managed API service was reloaded using its declared
+`EVEXIA_PREVIEW_ONLY=1` command. Schema synchronization was skipped and lifespan
+workers remained disabled. The reloaded original routed API returned:
+
+- Active listing: HTTP 200, total 200, 25 rows on each of the first two pages,
+  with explicit `status: "active"`.
+- Inactive listing: HTTP 200, total zero.
+- Active Milk search: HTTP 200, one matching entry with explicit Active status.
+
+No library/template/photo writes, reseeding, migration or document generation
+were performed. The frontend contract and eligibility guards were not weakened.
+The existing picker's **Retry** action reloads its results without discarding the
+mounted template draft. The rendered signed-in picker has not been independently
+verified after the reload.
+
+Eight release-check workflows were already running at entry and were stopped.
+Their earlier execution is not claimed absent. No regression/release checks,
+builds, typechecks or completion-validation commands were launched for this
+repair.
+
 ## Original-preview visibility repair — 2026-12-05
 
 The original workspace `9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0` and its

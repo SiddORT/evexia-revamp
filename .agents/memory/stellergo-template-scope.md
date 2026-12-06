@@ -97,3 +97,17 @@ template rule without making library identity, language choices or photos option
 **How to apply:** Preserve saved blanks through reopening, preview and explicit
 saved-version PDF generation. Later library translations require explicit row
 refresh and a new version save; never retrofit historical templates or PDFs.
+
+Do not default a missing library status to Active in the frontend merely to
+accommodate an older running API.
+
+**Why:** An older API omitted status and ignored the active/inactive query filter
+while the updated editor required confirmed status. A client fallback could
+silently offer inactive entries; the underlying problem was runtime mismatch,
+not missing library records.
+
+**How to apply:** Compare the affected API's actual response and filtering with
+the current contract before changing validation or importing data. If a runtime
+reload is needed and authorized, inspect its command first; it must not
+implicitly authorize migrations or background processing. Keep Retry within
+the mounted editor so recovery need not discard an unsaved draft.
