@@ -1,5 +1,79 @@
 # Doctor Patient Mapping — prepared source only
 
+## Named Doctor investigation — development read-only findings
+
+The accessible development snapshot contains exactly one case-insensitive,
+trimmed name match for **Test Doctor Immuno portal**, saved Doctor number
+**DR-005**. A bounded scalar name-only read examined all five Doctor records,
+including tombstones; no Patient names, contacts or clinical fields were read
+or included in this handoff.
+
+Observed saved facts:
+
+- The Doctor is active and not deleted. Its saved MR and that MR's Zone both
+  exist, are active and are not deleted. It meets the existing destination
+  eligibility rule; no extra verification or location requirement applies.
+- One explicit Doctor portal account link exists. This is linkage evidence,
+  not a successful login or a claim that the account/session is usable.
+- **Zero nondeleted Patient directory rows reference this Doctor's stable
+  UUID**, across all Patient statuses. The Doctor-self list and count use this
+  same UUID predicate and deleted-row exclusion. The shared directory and
+  unfiltered mapping list likewise have no current Patient rows for it.
+- The first unfiltered mapping page contains seven Patients: one with an
+  eligible Doctor and six with unavailable saved Doctor references, across
+  three other Doctor identities. Those six Patients' saved Doctors are
+  deleted; their linked MRs are also deleted and inactive. Their Zones remain
+  active. These are not null/unmapped Doctor references, and none points to
+  DR-005. The existing projection retains the saved Doctor labels and reports
+  the deleted Doctor and missing/deleted MR warnings.
+
+Therefore, **in the inspected development snapshot**, the named Doctor has no
+heading because it has no saved nondeleted Patients, not because it fails
+eligibility. No retrieval defect was demonstrated. No code, status, mapping,
+MR/Zone assignment, ownership or history change is warranted by these facts.
+Creating a Patient or changing an existing relationship requires separate
+explicit approval and must not be used merely to force a heading to appear.
+
+### Environment and verification limits
+
+The development SQL connection and the application's normal configured
+database connection both reported `heliumdb`, revision
+`0134_spotlight_category_merge`. The already-running local API and this
+workspace's routed development-preview origin returned identical public
+release identities reporting that schema. The seven-row distribution agrees
+with the described screenshot, but that agreement and a public source/schema
+identity do **not** prove the screenshot's original signed-in origin, account,
+database connection or response. No screenshot origin or reusable authorized
+read session was available for that final comparison. No login, session
+replacement, credential inspection or authenticated mapping/Doctor-portal
+request was performed.
+
+Counts and relationship facts were read directly with narrow SELECTs; the
+application-configured inspection used an explicitly read-only transaction,
+a five-second statement timeout and rollback. Source inspection confirmed:
+
+- Mapping filters and counts apply saved Doctor UUID and eligibility before
+  paging or bounded encrypted search; grouping uses only returned Patients.
+- Refresh restarts paging/continuation and reloads Doctor choices. Search
+  sections retain unknown totals and explicit continuation rather than
+  claiming complete counts.
+- Saved unavailable references remain distinct from null Doctor references.
+  Request failures render an error/retry state rather than a valid empty list.
+
+These are source findings, not executed UI or endpoint validation. Rendered
+labels, filters, refresh, paging and authenticated Doctor portal behavior
+remain runtime-unverified. To investigate a contradictory signed-in view,
+first identify its exact development origin and authorized saved Doctor
+identity; then compare only its bounded read responses and counts. Do not
+repair or reassign records on the basis of a name or this snapshot.
+
+No regression/release checks, tests, builds, typechecks, completion-validation
+wrappers, code generation, service/workflow starts or restarts, migrations,
+production access, data writes or automated post-merge validation were
+initiated. Twenty-one pre-existing release-check wrappers were found running
+at entry and stopped; their earlier execution cannot be claimed absent.
+Existing API and preview services were left running.
+
 ## Current Doctor visibility correction — source only
 
 Current eligibility means exactly the existing new Patient assignment rule:
