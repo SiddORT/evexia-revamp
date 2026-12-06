@@ -4,18 +4,41 @@ import { Download, FileCheck, Pencil, Printer, RefreshCw } from 'lucide-react';
 import AdminLayout from '../../../components/admin/AdminLayout.jsx';
 import { getTemplate, getTemplatePdf, recordPdfFailure, uploadTemplatePdf } from '../../../services/stellergoTemplates.js';
 import { downloadStoredStellergoPdf, prepareStellergoDocument, printStellergoDocument, printStoredStellergoPdf, renderStellergoPdf } from '../../../services/stellergoDocument.js';
-import { BASE, SavedSummary } from './shared.jsx';
+import { BASE } from './shared.jsx';
+import PreviewDetails from './PreviewDetails.jsx';
 
 // Prepared, immutable page images from the saved template only.
-function PreparedPages({ document: doc }) {
+function PreparedPages({ progress, document: doc, error, retry }) {
+  const [page, setPage] = useState(0);
+  const view = doc || progress;
+  const pages = view?.pages || [];
+  const total = view?.pageTotal || pages.length;
+  const current = Math.min(page, Math.max(0, pages.length - 1));
+  function navigate(event) {
+    if (event.target !== event.currentTarget) return;
+    const next = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: pages.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setPage(Math.max(0, Math.min(pages.length - 1, next)));
+  }
   return (
-    <div className="stg-pages" aria-label="Prepared document pages">
-      {doc.pages.map((src, n) => (
-        <figure key={n}>
-          <img src={src} alt={`Page ${n + 1} of ${doc.pages.length}: ${doc.template.heading}${n === 0 ? ', blank patient and reporting cover fields' : ', multilingual test table with blank result cells'}`} data-testid={`img-page-${n + 1}`} />
-          <figcaption>Page {n + 1} of {doc.pages.length}</figcaption>
-        </figure>
-      ))}
+    <div className="stg-pages stg-single-page" aria-label="Prepared document pages" tabIndex={0} onKeyDown={navigate}>
+      <div className="stg-page-stage">
+        {pages.length ? <img src={pages[current]} alt={`Page ${current + 1} of ${total}: ${view.template.heading}${current === 0 ? ', blank patient and reporting cover fields' : ', multilingual test table with blank result cells'}`} data-testid={`img-page-${current + 1}`} />
+          : <p role="status">{progress?.stage === 'layout' ? 'Laying out saved rows…' : 'Loading required local report fonts…'}</p>}
+      </div>
+      <nav className="stg-actions stg-page-nav" aria-label="Document pages">
+        <button type="button" className="admin-button admin-button--secondary" disabled={!current} onClick={() => setPage(current - 1)}>Previous</button>
+        <span role="status">{pages.length ? `Page ${current + 1} of ${total}` : 'Preparing pages'}</span>
+        <button type="button" className="admin-button admin-button--secondary" disabled={current + 1 >= pages.length} onClick={() => setPage(current + 1)}>Next</button>
+      </nav>
+      {error ? <div role="alert" className="stg-prep-status"><strong>Snapshot preparation stopped.</strong> {error.message}
+        {!error.renderFault && <button type="button" className="admin-button" onClick={retry} data-testid="button-retry-preview">Retry preparation</button>}
+        <span>Printing and PDF generation require complete preparation.</span>
+      </div> : !doc ? <div className="stg-prep-status" role="status">
+        <progress max={Math.max(1, total + (progress?.photoTotal || 0))} value={pages.length + (progress?.photoDone || 0)} aria-label="Snapshot preparation" />
+        <span>{pages.length} of {total || '…'} pages · {progress?.photoDone || 0} of {progress?.photoTotal || '…'} photos prepared. Export stays disabled until complete.</span>
+      </div> : <span className="stg-meta">All {pages.length} pages prepared. Use Left/Right, Home/End when this viewer is focused.</span>}
     </div>
   );
 }
@@ -23,7 +46,7 @@ function PreparedPages({ document: doc }) {
 const PDF_LABEL = { ready: 'Stored PDF ready', failed: 'Generation failed', pending: 'Not generated yet' };
 
 // Retained PDF lifecycle for one saved immutable version.
-function PdfPanel({ template: t, doc, prepError, stored: storedBlob, onTemplate, onPrepared }) {
+function PdfPanel({ template: t, doc, prepError, stored: storedBlob, onTemplate, onPrint, printBusy }) {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState({ kind: '', text: '' });
   const busyRef = useRef(false);
@@ -36,20 +59,13 @@ function PdfPanel({ template: t, doc, prepError, stored: storedBlob, onTemplate,
   const status = t.pdf?.status || 'pending';
 
   async function generate() {
-    if (busyRef.current || status === 'ready') return;
+    if (busyRef.current || status === 'ready' || !doc) return;
     busyRef.current = true; setBusy('generate'); setMessage({ kind: '', text: '' });
     const controller = new AbortController();
     operation.current = controller;
     let blob;
     try {
-      let prepared = doc;
-      if (!prepared) {
-        // Explicit attempt: prepare this exact saved version again.
-        prepared = await prepareStellergoDocument(t, controller.signal);
-        controller.signal.throwIfAborted();
-        onPrepared(prepared);
-      }
-      blob = renderStellergoPdf(prepared);
+      blob = renderStellergoPdf(doc);
       if (blob.size > 10 * 1024 * 1024) throw Object.assign(new Error('The rendered PDF exceeds 10 MiB.'), { renderFault: true });
     } catch (e) {
       if (!alive.current || controller.signal.aborted) return;
@@ -92,25 +108,30 @@ function PdfPanel({ template: t, doc, prepError, stored: storedBlob, onTemplate,
   async function stored(kind) {
     if (busyRef.current) return;
     busyRef.current = true; setBusy(kind); setMessage({ kind: '', text: '' });
+    const controller = new AbortController();
+    operation.current = controller;
     try {
-      const blob = storedBlob || await getTemplatePdf(t.id, t.version);
+      const blob = storedBlob || await getTemplatePdf(t.id, t.version, controller.signal);
       if (!alive.current) return;
       await (kind === 'print' ? printStoredStellergoPdf(blob) : downloadStoredStellergoPdf(t, blob));
     } catch (e) {
+      if (!alive.current || controller.signal.aborted) return;
       setMessage({ kind: 'error', text: e.message || 'The stored PDF could not be retrieved. Retry.' });
-    } finally { busyRef.current = false; setBusy(''); }
+    } finally { busyRef.current = false; if (alive.current) setBusy(''); }
   }
 
   async function reload() {
     if (busyRef.current) return;
     busyRef.current = true; setBusy('reload');
+    const controller = new AbortController();
+    operation.current = controller;
     try {
-      const updated = await getTemplate(t.id, undefined, t.version);
+      const updated = await getTemplate(t.id, controller.signal, t.version);
       if (!alive.current) return;
       onTemplate(updated); setMessage({ kind: '', text: '' });
     }
-    catch (e) { setMessage({ kind: 'unknown', text: e.message || 'Status could not be reloaded.' }); }
-    finally { busyRef.current = false; setBusy(''); }
+    catch (e) { if (alive.current && !controller.signal.aborted) setMessage({ kind: 'unknown', text: e.message || 'Status could not be reloaded.' }); }
+    finally { busyRef.current = false; if (alive.current) setBusy(''); }
   }
 
   return (
@@ -131,15 +152,16 @@ function PdfPanel({ template: t, doc, prepError, stored: storedBlob, onTemplate,
               ? `Last attempt failed${t.pdf?.failure ? ` (${t.pdf.failure})` : ''}. Retrying renders this same saved version again.`
               : 'Generate once from this saved version. The file is stored and reused for every download.'}</span>
             <div className="stg-actions">
-              <button type="button" className="admin-button" disabled={!!busy || (!doc && !prepError)} onClick={generate} data-testid="button-generate-pdf">
+              <button type="button" className="admin-button" disabled={!!busy || !doc || printBusy} onClick={generate} data-testid="button-generate-pdf">
                 <FileCheck size={14} aria-hidden="true" /> {busy === 'generate' ? 'Generating…' : status === 'failed' ? 'Retry generation' : 'Generate PDF'}
               </button>
+              <button type="button" className="admin-button admin-button--secondary" disabled={!doc || !!busy || printBusy} onClick={onPrint} data-testid="button-print-preview"><Printer size={14} aria-hidden="true" /> {printBusy ? 'Opening print…' : 'Print preview'}</button>
               <button type="button" className="admin-button admin-button--secondary" disabled={!!busy} onClick={reload} data-testid="button-reload-pdf-status"><RefreshCw size={14} aria-hidden="true" /> {busy === 'reload' ? 'Reloading…' : 'Reload status'}</button>
             </div>
             {!doc && !prepError && <span className="stg-meta" role="status">Waiting for the snapshot preview to finish.</span>}
             {prepError && (prepError.renderFault
-              ? <span className="stg-meta">This version cannot be laid out on A4 ({prepError.message}). Generating records the failure; fix it in a new version.</span>
-              : <span className="stg-meta">The snapshot preview did not load. Generating retries preparation; temporary problems are not recorded as failures.</span>)}
+              ? <span className="stg-meta">This version cannot be laid out on A4 ({prepError.message}). Fix it in a new version.</span>
+              : <span className="stg-meta">Retry snapshot preparation below before generating. No failure was recorded.</span>)}
           </>
         )}
         {message.text && <div className={message.kind === 'ok' ? 'admin-feedback' : 'admin-feedback admin-feedback--error'} role={message.kind === 'ok' ? 'status' : 'alert'} data-testid={`status-pdf-${message.kind}`}>{message.text}</div>}
@@ -149,12 +171,15 @@ function PdfPanel({ template: t, doc, prepError, stored: storedBlob, onTemplate,
 }
 
 export default function StellergoPreview({ id }) {
+  return <SavedPreview key={id} id={id} />;
+}
+function SavedPreview({ id }) {
   const [latest, setLatest] = useState(null);
   const [version, setVersion] = useState(null);
   const [nonce, setNonce] = useState(0);
   const [versionInput, setVersionInput] = useState('');
   const [saved, setSaved] = useState({ loading: true, error: '', template: null });
-  const [prep, setPrep] = useState({ loading: false, error: null, doc: null });
+  const [prep, setPrep] = useState({ key: '', loading: false, error: null, doc: null, progress: null });
   const [stored, setStored] = useState({ loading: false, error: '', blob: null, url: '' });
   const [storedNonce, setStoredNonce] = useState(0);
   const [action, setAction] = useState({ busy: '', error: '' });
@@ -185,8 +210,8 @@ export default function StellergoPreview({ id }) {
     getTemplatePdf(tid, Number(tv), c.signal).then((blob) => {
       if (c.signal.aborted) return;
       url = URL.createObjectURL(blob);
-      setStored({ loading: false, error: '', blob, url });
-    }).catch((e) => { if (!c.signal.aborted) setStored({ loading: false, error: e.message || 'The stored PDF could not be loaded.', blob: null, url: '' }); });
+      setStored({ key: tKey, loading: false, error: '', blob, url });
+    }).catch((e) => { if (!c.signal.aborted) setStored({ key: tKey, loading: false, error: e.message || 'The stored PDF could not be loaded.', blob: null, url: '' }); });
     return () => { c.abort(); if (url) URL.revokeObjectURL(url); };
   }, [tKey, ready, storedNonce]);
 
@@ -194,18 +219,20 @@ export default function StellergoPreview({ id }) {
   const tRef = useRef(t);
   tRef.current = t;
   useEffect(() => {
-    setPrep({ loading: false, error: null, doc: null });
+    setPrep({ key: tKey, loading: false, error: null, doc: null, progress: null });
     if (!tKey || ready) return undefined;
     const c = new AbortController();
-    setPrep({ loading: true, error: null, doc: null });
-    prepareStellergoDocument(tRef.current, c.signal)
-      .then((doc) => { if (!c.signal.aborted) setPrep({ loading: false, error: null, doc }); })
-      .catch((e) => { if (!c.signal.aborted) setPrep({ loading: false, error: e || new Error('The document could not be prepared.'), doc: null }); });
+    setPrep({ key: tKey, loading: true, error: null, doc: null, progress: null });
+    prepareStellergoDocument(tRef.current, c.signal, (progress) => {
+      if (!c.signal.aborted) setPrep({ key: tKey, loading: true, error: null, doc: null, progress });
+    })
+      .then((doc) => { if (!c.signal.aborted) setPrep({ key: tKey, loading: false, error: null, doc, progress: null }); })
+      .catch((e) => { if (!c.signal.aborted) setPrep((previous) => ({ ...previous, loading: false, error: e || new Error('The document could not be prepared.'), doc: null })); });
     return () => c.abort();
   }, [tKey, ready, nonce]);
 
   async function printPreview() {
-    if (action.busy || !prep.doc) return;
+    if (action.busy || prep.key !== tKey || !prep.doc) return;
     setAction({ busy: 'print', error: '' });
     try { await printStellergoDocument(prep.doc); setAction({ busy: '', error: '' }); }
     catch (e) { setAction({ busy: '', error: e.message || 'Printing failed.' }); }
@@ -213,18 +240,18 @@ export default function StellergoPreview({ id }) {
 
   const wanted = Number(versionInput);
   const versionValid = Number.isSafeInteger(wanted) && wanted >= 1 && !!latest && wanted <= latest;
-  const busyView = saved.loading || prep.loading || stored.loading;
+  const busyView = saved.loading;
   function viewVersion(event) {
     event.preventDefault();
     if (!versionValid || busyView) return;
     setVersion(wanted === latest ? null : wanted);
   }
-  const summary = t && <aside className="stg-aside">
-    <section className="stg-section"><header><h2>Saved template</h2></header><div className="stg-section__body"><SavedSummary template={t} full /></div></section>
-  </aside>;
+  const summary = t && <PreviewDetails key={tKey} template={t} />;
+  const currentPrep = prep.key === tKey ? prep : {};
+  const currentStored = stored.key === tKey ? stored : {};
   return (
     <AdminLayout title="Stellergo Kit Test" breadcrumb={{ label: t?.name || '', loading: saved.loading && !t }}>
-      <div className="stg">
+      <div className="stg stg-preview">
         <div className="stg-head">
           <div>
             <h1>{t?.name || 'Template preview'}</h1>
@@ -241,7 +268,6 @@ export default function StellergoPreview({ id }) {
               {version && <button type="button" className="admin-button admin-button--secondary" disabled={busyView} onClick={() => { setVersion(null); setVersionInput(''); }} data-testid="button-view-latest">Latest</button>}
             </form>}
             <Link href={`${BASE}/${id}/edit`} className="admin-button admin-button--secondary" data-testid="link-edit-template"><Pencil size={14} aria-hidden="true" /> Edit latest</Link>
-            {t && !ready && <button type="button" className="admin-button admin-button--secondary" disabled={!prep.doc || !!action.busy} onClick={printPreview} data-testid="button-print-preview"><Printer size={14} aria-hidden="true" /> {action.busy === 'print' ? 'Opening print…' : 'Print preview'}</button>}
           </div>
         </div>
         {action.error && <div className="admin-feedback admin-feedback--error" role="alert">{action.error}</div>}
@@ -251,48 +277,34 @@ export default function StellergoPreview({ id }) {
             <div className="stg-actions"><button type="button" className="admin-button" onClick={() => setNonce((n) => n + 1)} data-testid="button-retry-template">Retry</button></div>
           </div>
         ) : saved.loading ? (
-          <div className="stg-doc" aria-busy="true"><div className="stg-pages"><div className="stg-skel" style={{ width: 'min(100%, 720px)', height: 600 }} /></div></div>
+          <div className="stg-doc" aria-busy="true"><div className="stg-pages"><p role="status">Loading saved template…</p></div></div>
         ) : (
           <>
-            <PdfPanel key={tKey} template={t} doc={prep.doc} prepError={prep.error} stored={stored.blob} onTemplate={(next) => setSaved((s) => ({ ...s, template: next }))}
-              onPrepared={(doc) => setPrep({ loading: false, error: null, doc })} />
+            <PdfPanel key={tKey} template={t} doc={currentPrep.doc} prepError={currentPrep.error} stored={currentStored.blob} onTemplate={(next) => setSaved((s) => ({ ...s, template: next }))}
+              onPrint={printPreview} printBusy={!!action.busy} />
             {ready ? (
-              stored.error ? (
+              currentStored.error ? (
                 <div className="stg-doc">
                   <div className="admin-empty" role="alert" data-testid="status-stored-error">
-                    <strong>Stored PDF not loaded</strong><p>{stored.error} Nothing was re-rendered.</p>
+                    <strong>Stored PDF not loaded</strong><p>{currentStored.error} Nothing was re-rendered.</p>
                     <button type="button" className="admin-button" onClick={() => setStoredNonce((n) => n + 1)} data-testid="button-retry-stored">Retry</button>
                   </div>
                   {summary}
                 </div>
-              ) : stored.loading || !stored.url ? (
-                <div className="stg-doc" aria-busy="true"><div className="stg-pages"><div className="stg-skel" style={{ width: 'min(100%, 720px)', height: 600 }} /></div>{summary}</div>
+              ) : !currentStored.url ? (
+                <div className="stg-doc" aria-busy="true"><div className="stg-pages"><p role="status">Retrieving retained PDF. Nothing is being re-rendered…</p></div>{summary}</div>
               ) : (
                 <div className="stg-doc">
                   <div className="stg-pages">
-                    <object data={stored.url} type="application/pdf" className="stg-pdf-view" aria-label={`Stored PDF of ${t.name}, version ${t.version}`} data-testid="viewer-stored-pdf">
+                    <object data={`${currentStored.url}#view=Fit&page=1`} type="application/pdf" className="stg-pdf-view" aria-label={`Stored PDF of ${t.name}, version ${t.version}`} data-testid="viewer-stored-pdf">
                       <p className="stg-meta">This browser cannot show PDFs inline. Use Download PDF; the saved template summary lists every printed row.</p>
                     </object>
                   </div>
                   {summary}
                 </div>
               )
-            ) : prep.error ? (
-              <div className="stg-doc">
-                <div className="admin-empty" role="alert" data-testid="status-preview-error">
-                  <strong>Snapshot preview not prepared</strong>
-                  <p>{prep.error.message || 'The document could not be prepared.'}</p>
-                  <div className="stg-actions">
-                    {!prep.error.renderFault && <button type="button" className="admin-button" onClick={() => setNonce((n) => n + 1)} data-testid="button-retry-preview">Retry</button>}
-                    <Link href={`${BASE}/${id}/edit`} className="admin-button admin-button--secondary">Open editor</Link>
-                  </div>
-                </div>
-                {summary}
-              </div>
-            ) : prep.loading || !prep.doc ? (
-              <div className="stg-doc" aria-busy="true"><div className="stg-pages"><div className="stg-skel" style={{ width: 'min(100%, 720px)', height: 600 }} /></div>{summary}</div>
             ) : (
-              <div className="stg-doc"><PreparedPages document={prep.doc} />{summary}</div>
+              <div className="stg-doc"><PreparedPages key={`${tKey}:${nonce}`} document={currentPrep.doc} progress={currentPrep.progress} error={currentPrep.error} retry={() => setNonce((n) => n + 1)} />{summary}</div>
             )}
           </>
         )}

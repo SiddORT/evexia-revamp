@@ -56,7 +56,9 @@ export async function withStellergoFonts(text, signal, render) {
   const selected = FONT_NAMES.filter((_, index) => index === 0 || codes.some((code) => code >= BLOCKS[index][0] && code <= BLOCKS[index][1]));
   const loaded = [];
   try {
-    for (const name of selected) {
+    // Wait for every independent load to settle before cleanup, including when
+    // one fails. Otherwise a late sibling could register a leaked FontFace.
+    const outcomes = await Promise.allSettled(selected.map(async (name) => {
       signal?.throwIfAborted();
       let buffer, face;
       try {
@@ -67,10 +69,14 @@ export async function withStellergoFonts(text, signal, render) {
       } catch {
         throw new Error(`The bundled ${name} report font could not be loaded. Retry; no system-font substitute was used.`);
       }
+      signal?.throwIfAborted();
       const has = glyphChecker(buffer);
       document.fonts.add(face);
       loaded.push({ face, has });
-    }
+    }));
+    const failed = outcomes.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
+    signal?.throwIfAborted();
     const missing = codes.filter((code) => !loaded.some(({ has }) => has(code)));
     if (missing.length) throw Object.assign(new Error(`Report fonts do not cover ${missing.slice(0, 8).map((code) => `U+${code.toString(16).toUpperCase()}`).join(', ')}. Ask for local font support for this script; no PDF was generated.`), { renderFault: true });
     const family = selected.map((name) => `"Stellergo${name}"`).join(', ');

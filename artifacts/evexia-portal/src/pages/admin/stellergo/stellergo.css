@@ -97,6 +97,57 @@
 .stg-pdf { display: grid; gap: 8px; }
 .stg-pdf-view { width: min(100%, 794px); height: min(80dvh, 1123px); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 
+/* Saved preview only. Let the shell allocate the actual remaining height after
+   header, breadcrumbs and activity feedback; never change A4/print geometry. */
+.admin-shell:has(.stg-preview) { height: 100dvh; min-height: 0; }
+.admin-shell:has(.stg-preview) .admin-workspace { height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.admin-shell:has(.stg-preview) .admin-content { min-height: 0; display: flex; flex-direction: column; padding: 12px 18px; }
+.admin-shell:has(.stg-preview) .admin-content > :is(.portal-breadcrumbs, .admin-feedback) { flex-shrink: 0; max-height: 20%; overflow: auto; }
+.stg-preview { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.stg-preview > .stg-head { flex: 0 1 auto; max-height: 25%; overflow: auto; align-items: center; }
+.stg-preview .stg-head > div { min-width: 0; }
+.stg-preview .stg-head h1 { font-size: 18px; overflow-wrap: anywhere; }
+.stg-preview .stg-head p { margin: 2px 0; }
+.stg-preview > .stg-section { flex: 0 1 auto; max-height: 30%; overflow: auto; }
+.stg-preview > .stg-section > header { padding: 6px 10px; flex-wrap: wrap; }
+.stg-preview .stg-pdf { padding: 6px 10px; gap: 4px; }
+.stg-preview .stg-pdf > .stg-meta { overflow-wrap: anywhere; }
+.stg-preview .stg-pdf .stg-actions { gap: 6px; }
+.stg-preview .admin-feedback { margin: 0; max-height: 20%; overflow: auto; flex-shrink: 0; }
+.stg-preview .admin-button { min-height: 36px; padding: 5px 10px; white-space: normal; }
+.stg-preview .stg-doc { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 270px; gap: 10px; align-items: stretch; }
+.stg-preview .stg-doc > * { min-width: 0; min-height: 0; }
+.stg-preview .stg-pages { min-height: 0; padding: 8px; overflow: auto; align-content: stretch; }
+.stg-preview .stg-single-page { grid-template-rows: minmax(0, 1fr) auto auto; gap: 6px; }
+.stg-preview .stg-page-stage { min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.stg-preview .stg-page-stage img { width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; object-fit: contain; background: transparent; box-shadow: none; }
+.stg-preview .stg-page-nav { justify-content: center; font-size: 12px; }
+.stg-preview .stg-prep-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 12px; max-height: 90px; overflow: auto; width: 100%; overflow-wrap: anywhere; }
+.stg-preview .stg-prep-status progress { max-width: 100%; }
+.stg-preview .stg-aside { position: static; display: block; overflow: auto; }
+.stg-preview-details summary { padding: 10px; font-size: 12px; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+.stg-preview-details .stg-section__body { padding: 10px; gap: 8px; }
+.stg-preview-details .stg-dl { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.stg-preview-details .stg-dl dd { margin-bottom: 5px; }
+.stg-preview-details .stg-dl dt, .stg-preview-details .stg-meta { overflow-wrap: anywhere; }
+.stg-preview-details .stg-inspect-rows { padding-left: 24px; font-size: 12px; }
+.stg-preview-details .stg-inspect-rows li { padding: 8px 2px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.stg-preview .stg-pdf-view { width: 100%; height: 100%; min-height: 0; box-sizing: border-box; }
+.stg-preview .admin-empty { min-height: 0; padding: 14px; overflow: auto; }
+.stg-preview > .admin-empty { flex: 1; }
+.stg-preview :is(summary, .stg-single-page):focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
+@media (max-width: 1000px) {
+  .stg-preview .stg-doc { position: relative; padding-bottom: 44px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  /* An expanded inspector overlays the page, rather than taking the last
+     remaining page height away on a short display. Its controls scroll inside. */
+  .stg-preview .stg-aside { position: absolute; bottom: 0; left: 0; right: 0; max-height: min(80%, 280px); z-index: 1; }
+}
+@media (max-width: 600px) {
+  .admin-shell:has(.stg-preview) .admin-content { padding: 8px; }
+  .stg-preview > .stg-head { max-height: 23%; }
+  .stg-preview > .stg-section { max-height: 32%; }
+}
+
 /* Library editor only: shared template fields and other Stellergo screens stay unchanged. */
 .stg-allergen-editor .stg-entry-overview,
 .stg-allergen-editor .stg-name-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }

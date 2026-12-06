@@ -86,10 +86,10 @@ function tableHead(s, snapshot, y) {
 function photoImage(blob, signal) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(blob), image = new Image();
-    const cleanup = () => { URL.revokeObjectURL(url); signal?.removeEventListener('abort', abort); };
+    const cleanup = () => { image.onload = null; image.onerror = null; URL.revokeObjectURL(url); signal?.removeEventListener('abort', abort); };
     const abort = () => { image.src = ''; cleanup(); reject(new Error('Report preparation was cancelled.')); };
     image.onload = () => { cleanup(); resolve(image); };
-    image.onerror = () => { cleanup(); reject(fault('A saved photograph could not be decoded. No PDF was generated.')); };
+    image.onerror = () => { cleanup(); image.src = ''; reject(new Error('A saved photograph could not be decoded. Retry preparation; no placeholder or PDF was generated.')); };
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted) { abort(); return; }
     image.src = url;
@@ -101,18 +101,46 @@ function capture(s) {
 }
 
 /** Prepare once from a saved immutable version. The same page images own all output. */
-export async function prepareStellergoDocument(savedTemplate, signal) {
+export async function prepareStellergoDocument(savedTemplate, signal, onProgress) {
+  // One operation owns all requests, decoded images and progressive callbacks.
+  // Failure cancels siblings; version changes/unmount abort this same scope.
+  const operation = new AbortController();
+  const cancel = () => operation.abort();
+  signal?.addEventListener('abort', cancel, { once: true });
+  if (signal?.aborted) cancel();
+  const images = new Map();
+  try {
+    return await prepare(savedTemplate, operation.signal, onProgress, images, cancel);
+  } finally {
+    operation.abort();
+    signal?.removeEventListener('abort', cancel);
+    images.forEach((image) => { image.src = ''; });
+    images.clear();
+  }
+}
+async function prepare(savedTemplate, signal, onProgress, images, cancel) {
   if (!savedTemplate?.version) throw new Error('Save a complete template before previewing or downloading.');
   const errors = templateErrors(savedTemplate);
   if (errors.length) throw new Error(errors.join(' '));
   const guard = reportingIdentityGuard();
   guard(); signal?.throwIfAborted();
   const snapshot = deepFreeze(JSON.parse(JSON.stringify(savedTemplate)));
+  const pages = [];
+  const photoTotal = new Set(snapshot.items.map((item) => item.photo_id)).size;
+  let photoDone = 0, pageTotal = 0;
+  const publish = (stage) => {
+    guard(); signal.throwIfAborted();
+    // A progressive view deliberately is NOT registered in `prepared`.
+    onProgress?.(Object.freeze({ stage, photoDone, photoTotal, pageTotal,
+      pages: Object.freeze([...pages]), template: snapshot }));
+  };
+  publish('fonts');
   const text = ['EVEXIA Blank form Page of Blank skin-prick test form Template version Sr. Photograph Wheal (mm) Erythema',
     'Date Name Age Sex Telephone Referred By Histamine Saline Reporting Doctor Signature',
     snapshot.heading, ...snapshot.languages.map((l) => l.name),
     ...snapshot.items.flatMap((item) => snapshot.languages.map((l) => item.texts[l.id]))].join('\n');
   return withStellergoFonts(text, signal, async (family) => {
+    publish('layout');
     const measure = surface(family);
     let top;
     try { top = tableHead(measure, snapshot, header(measure, snapshot)); }
@@ -130,11 +158,14 @@ export async function prepareStellergoDocument(savedTemplate, signal) {
       });
     } finally { measuring.canvas.width = 0; measuring.canvas.height = 0; }
     if (groups.length > 70) throw fault('This template needs more than 70 table pages. Shorten the text or split it into named templates.');
-    const pages = [];
+    pageTotal = groups.length + 1;
     const cover = surface(family);
     const start = Math.max(220, header(cover, snapshot) + 50);
     const fields = ['Date', 'Name', 'Age', 'Sex', 'Telephone', 'Referred By', 'Histamine', 'Saline', 'Reporting Doctor', 'Signature'];
-    if (start + fields.length * 65 > H - 70) throw fault('The printed heading is too tall for the blank patient-details cover. Shorten the heading.');
+    if (start + fields.length * 65 > H - 70) {
+      cover.canvas.width = 0; cover.canvas.height = 0;
+      throw fault('The printed heading is too tall for the blank patient-details cover. Shorten the heading.');
+    }
     frame(cover.ctx, M, start - 20, W - M * 2, fields.length * 65 + 30);
     cover.font(16);
     fields.forEach((label, index) => {
@@ -143,18 +174,56 @@ export async function prepareStellergoDocument(savedTemplate, signal) {
       cover.ctx.beginPath(); cover.ctx.moveTo(M + 190, at + 25); cover.ctx.lineTo(W - M - 18, at + 25); cover.ctx.stroke();
     });
     footer(cover, 1, groups.length + 1); pages.push(capture(cover));
+    publish('photos');
+    // Yield so the cover is paintable before any photograph finishes.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     let totalPhotoBytes = 0;
+    const remaining = new Map();
+    snapshot.items.forEach(({ photo_id }) => remaining.set(photo_id, (remaining.get(photo_id) || 0) + 1));
     for (const [pageIndex, group] of groups.entries()) {
       guard(); signal?.throwIfAborted();
+      const needed = [...new Map(group.map(({ item }) => [item.photo_id, item])).values()]
+        .filter((item) => !images.has(item.photo_id));
+      let cursor = 0;
+      let photoFailure;
+      // Only this page's photos are prefetched; at most four fetch/decode
+      // round trips are live, never a 198-request burst. Reused photos survive
+      // only until their last saved row, without a cross-operation cache.
+      const workers = Array.from({ length: Math.min(4, needed.length) }, async () => {
+        try {
+          while (cursor < needed.length && !photoFailure) {
+            guard(); signal.throwIfAborted();
+            const item = needed[cursor++];
+            const blob = await getPhoto(snapshot.id, item.photo_id, signal, snapshot.version);
+            guard(); signal.throwIfAborted();
+            totalPhotoBytes += blob.size * remaining.get(item.photo_id);
+            if (totalPhotoBytes > 80 * 1024 * 1024) throw fault('Saved photographs exceed the 80 MiB report preparation limit. Use smaller images or split the template.');
+            const image = await photoImage(blob, signal);
+            images.set(item.photo_id, image);
+            guard(); signal.throwIfAborted();
+            photoDone++;
+            publish('photos');
+          }
+        } catch (error) {
+          photoFailure ||= error;
+          cancel();
+          throw error;
+        }
+      });
+      // Promise.all rejects promptly; the outer scope aborts siblings, then
+      // drains them before decoded-image/font cleanup can finish.
+      try { await Promise.all(workers); }
+      catch (error) {
+        await Promise.allSettled(workers);
+        throw photoFailure || error;
+      }
+      guard(); signal.throwIfAborted();
       const s = surface(family);
       try {
         let rowY = tableHead(s, snapshot, header(s, snapshot));
         for (const { item, index, translations, height } of group) {
           guard(); signal?.throwIfAborted();
-          const blob = await getPhoto(snapshot.id, item.photo_id, signal, snapshot.version);
-          totalPhotoBytes += blob.size;
-          if (totalPhotoBytes > 80 * 1024 * 1024) throw fault('Saved photographs exceed the 80 MiB report preparation limit. Use smaller images or split the template.');
-          const image = await photoImage(blob, signal);
+          const image = images.get(item.photo_id);
           guard();
           s.font(14);
           let x = M;
@@ -170,12 +239,16 @@ export async function prepareStellergoDocument(savedTemplate, signal) {
             // Columns 5/6 deliberately remain empty, without any patient results.
             x += width;
           });
-          image.src = ''; rowY += height;
+          remaining.set(item.photo_id, remaining.get(item.photo_id) - 1);
+          if (!remaining.get(item.photo_id)) { image.src = ''; images.delete(item.photo_id); }
+          rowY += height;
         }
         footer(s, pageIndex + 2, groups.length + 1); pages.push(capture(s));
+        publish('pages');
       } finally { s.canvas.width = 0; s.canvas.height = 0; }
+      await new Promise((resolve) => setTimeout(resolve, 0));
     }
-    guard();
+    guard(); signal.throwIfAborted();
     const result = Object.freeze({ pages: Object.freeze(pages), template: snapshot });
     prepared.set(result, guard);
     return result;

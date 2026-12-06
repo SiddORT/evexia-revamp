@@ -39,3 +39,14 @@ or leaving newly opened overlays at normal text size.
 **How to apply:** Inspect representative computed typography, preserve the real
 CSS tokens, state when external fonts were unavailable, and include open-overlay
 text in any enlarged-text presentation claim.
+
+Check height allocation on both sides of responsive shell breakpoints, with
+inspectors expanded and feedback visible, not just the default desktop state.
+
+**Why:** A height-fitted preview could pass desktop overflow checks while its
+narrow-screen shell stopped constraining the workspace; fixing that exposed
+an inspector that could consume the entire document area.
+
+**How to apply:** Assert both no outer overflow and a positive usable document
+area with visible navigation. Overflow absence alone can conceal a collapsed
+preview. Keep authenticated-runtime claims separate from synthetic shell checks.
