@@ -6,6 +6,7 @@ const TITLES = {
   account_invitation: 'Welcome to the Admin workspace',
   mr_invitation: 'Welcome to the MR portal',
   doctor_invitation: 'Welcome to the Doctor portal',
+  testimonial_marketing_consent: 'Your testimonial permission request',
   mr_immunotherapy_placed: 'Immunotherapy order placed',
   order_placed: 'Order placed',
   order_confirmed: 'Order confirmed',

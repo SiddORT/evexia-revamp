@@ -75,13 +75,17 @@ def dispatch(db, settings, attempt_id, recipient, render, *, event=None, snapsho
         is_invitation = row.purpose == "account_invitation"
         is_recovery = row.purpose == "password_recovery"
         is_scheduling = row.purpose == "allergy_schedule"
+        is_consent = row.purpose == "testimonial_marketing_consent"
         if is_recovery:
             category = "recovery_url_invalid"
         if is_invitation or is_recovery:
             # Real links retain the independent trusted URL boundary, without
             # requiring or selecting environment SMTP. Recheck at dispatch.
             recovery_mail.validate_link_configuration(settings)
-        if not (is_test or is_invitation or is_recovery or is_scheduling):
+        if is_consent:
+            from app.services.spotlight_consent_mail import trusted_url
+            trusted_url(settings)
+        if not (is_test or is_invitation or is_recovery or is_scheduling or is_consent):
             raise ValueError("Unsupported email purpose.")
         category = "configuration"
         saved_transport = template_test_mail.resolve(db, settings)
@@ -92,6 +96,12 @@ def dispatch(db, settings, attempt_id, recipient, render, *, event=None, snapsho
             template, template_id, version = snapshot
             if (row.template_id, row.template_version) != (template_id, version):
                 raise ValueError("Test snapshot mismatch.")
+        elif is_consent:
+            if snapshot is not None or event != "testimonial_marketing_consent" or row.portal != "doctor":
+                raise ValueError("Verified testimonial consent event required.")
+            template, template_id, version = email_templates.resolve_event(db, event)
+            if (row.template_id, row.template_version) != (template_id, version):
+                raise ValueError("Consent email template changed; old work cannot replay.")
         elif is_scheduling:
             from app.services.allergy_schedule_contract import EVENTS
             if snapshot is not None or event not in EVENTS or row.portal != EVENTS[event][2]:

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
-import { LayoutGrid, List, MessageSquareQuote, Plus, RotateCcw, Star, Table2 } from 'lucide-react';
+import { History, LayoutGrid, LayoutTemplate, List, MailQuestion, MessageSquareQuote, Plus, RotateCcw, Star, Table2, X } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
 import { DOSES } from '../../services/serverImmunotherapy.js';
 import SavedImage from './SavedImage.jsx';
 import useRemoteChoices from './useRemoteChoices.js';
-import { PAGE_SIZE, listTestimonials, searchCategories, registrationDuration, kolkataDay, displayDate, errorText } from './spotlightApi.js';
+import RecordPanel from './RecordPanel.jsx';
+import ConsentRequest from './ConsentRequest.jsx';
+import { ConsentBadge } from './consentUi.jsx';
+import { CONSENT_LIMIT, PAGE_SIZE, listTestimonials, searchCategories, registrationDuration, kolkataDay, displayDate, errorText } from './spotlightApi.js';
 import './spotlight.css';
 
 const VIEWS = [['card', 'Cards', LayoutGrid], ['list', 'List', List], ['table', 'Table', Table2]];
@@ -14,7 +17,19 @@ const Stars = ({ n }) => <span className="spot-stars" aria-label={`Rated ${n} of
   {[1, 2, 3, 4, 5].map((i) => <Star key={i} size={14} aria-hidden="true" className={i <= n ? 'is-on' : ''} />)}</span>;
 const Outcome = ({ o }) => <span className={`spot-chip spot-chip--${String(o).toLowerCase()}`}>{o}</span>;
 
-function Entry({ r, view, today }) {
+function Pick({ r, selected, onToggle, full }) {
+  const on = selected.has(r.id);
+  return <label className="spc-check"><input type="checkbox" checked={on} disabled={!on && full} onChange={() => onToggle(r.id)}
+    aria-label={`Select testimonial from ${r.patient?.name || 'patient'} for a consent request`} data-testid={`check-select-${r.id}`} /></label>;
+}
+function Actions({ r, onOpen }) {
+  return <div className="spc-row-actions">
+    <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'design')} data-testid={`button-design-${r.id}`}><LayoutTemplate size={15} aria-hidden="true" /> Design &amp; PDF</button>
+    <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'history')} data-testid={`button-history-${r.id}`}><History size={15} aria-hidden="true" /> History</button>
+  </div>;
+}
+
+function Entry({ r, view, today, selected, onToggle, full, onOpen }) {
   const dur = registrationDuration(r.patient?.registeredAt, today);
   const durText = dur ? dur.text : 'Unavailable';
   const imgs = (r.beforeImageId || r.afterImageId) && <div className="spot-pair">
@@ -22,6 +37,7 @@ function Entry({ r, view, today }) {
     <SavedImage testimonialId={r.id} imageId={r.afterImageId} label="After" /></div>;
   return <article className={`spot-entry spot-entry--${view}`} data-testid={`card-testimonial-${r.id}`}>
     <header className="spot-entry__head">
+      <Pick r={r} selected={selected} onToggle={onToggle} full={full} />
       <div><h3>{r.patient?.name || 'Patient unavailable'}</h3><span className="spot-code">{r.patient?.code}</span></div>
       <Outcome o={r.outcome} />
     </header>
@@ -34,11 +50,12 @@ function Entry({ r, view, today }) {
       <div><dt>Date</dt><dd>{displayDate(r.date)}</dd></div>
     </dl>
     {r.comments && <p className="spot-comments"><span>Comments</span>{r.comments}</p>}
-    <footer><Stars n={r.rating} /></footer>
+    <ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} />
+    <footer><Stars n={r.rating} /><Actions r={r} onOpen={onOpen} /></footer>
   </article>;
 }
 
-export default function Testimonials({ authorized = true, saved = '' }) {
+export default function Testimonials({ authorized = true, saved = '', openPdfRecord = null }) {
   const [view, setView] = useState('card');
   const [filters, setFilters] = useState({ category: null, dosage: '' });
   const [offset, setOffset] = useState(0);
@@ -48,6 +65,14 @@ export default function Testimonials({ authorized = true, saved = '' }) {
   const [attempt, setAttempt] = useState(0);
   const [today, setToday] = useState(kolkataDay);
   const cats = useRemoteChoices(searchCategories);
+  // Bounded, explicit selection of visible records only; cleared on page/filter change.
+  const [selected, setSelected] = useState(() => new Set());
+  const [panel, setPanel] = useState(() => openPdfRecord ? { r: openPdfRecord, tab: 'design' } : null);
+  const [asking, setAsking] = useState(null);
+  const full = selected.size >= CONSENT_LIMIT;
+  const toggle = (id) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < CONSENT_LIMIT) n.add(id); return n; });
+  const open = (r, tab) => setPanel({ r, tab });
+  useEffect(() => { setSelected(new Set()); }, [filters, offset]);
 
   useEffect(() => { const t = setInterval(() => setToday(kolkataDay()), 60000); return () => clearInterval(t); }, []);
   useEffect(() => {
@@ -81,7 +106,12 @@ export default function Testimonials({ authorized = true, saved = '' }) {
         <Link href="/doctor/customer-spotlight/testimonials/new" className="admin-button" data-testid="button-add-testimonial"><Plus size={18} aria-hidden="true" /> Add Testimonial</Link>
       </div>
     </div>
-    {saved && <div className="spot-notice is-ok" role="status">{saved}</div>}
+    {saved && <div className="spot-notice is-ok" role="status">{saved} Open Design &amp; PDF on the saved entry to download its PDF.</div>}
+    {selected.size > 0 && <div className="spc-selbar" role="region" aria-label="Selection" data-testid="bar-selection">
+      <strong>{selected.size} selected</strong><span>of at most {CONSENT_LIMIT}, on this page only</span>
+      <button type="button" className="admin-button admin-button--secondary" onClick={() => setSelected(new Set())} data-testid="button-clear-selection"><X size={15} aria-hidden="true" /> Clear</button>
+      <button type="button" className="admin-button" onClick={() => setAsking([...selected])} data-testid="button-request-consent"><MailQuestion size={15} aria-hidden="true" /> Request marketing consent</button>
+    </div>}
 
     <section className="spot-toolbar" aria-label="Filters and view">
       <div className="spot-filter">
@@ -116,19 +146,23 @@ export default function Testimonials({ authorized = true, saved = '' }) {
         : <section className="spot-empty" data-testid="empty-testimonials"><span className="spot-empty__mark" aria-hidden="true"><MessageSquareQuote size={28} /></span><h2>No testimonials yet</h2><p>When a patient shares their experience, record it here. Only you can see it.</p>
           <Link href="/doctor/customer-spotlight/testimonials/new" className="admin-button" data-testid="button-add-first-testimonial"><Plus size={16} aria-hidden="true" /> Add the first testimonial</Link></section>)
       : view === 'table' ? <div className="spot-table-wrap" tabIndex={0} role="region" aria-label="Testimonials table">
-        <table className="spot-table"><thead><tr><th scope="col">Patient</th><th scope="col">Dosage</th><th scope="col">Allergen Category</th><th scope="col">Time since patient registration</th><th scope="col">Date</th><th scope="col">Outcome</th><th scope="col">Rating</th><th scope="col">Testimonial</th><th scope="col">Comments</th><th scope="col">Images</th></tr></thead>
+        <table className="spot-table"><thead><tr><th scope="col"><span className="spc-sr">Select</span></th><th scope="col">Patient</th><th scope="col">Dosage</th><th scope="col">Allergen Category</th><th scope="col">Time since patient registration</th><th scope="col">Date</th><th scope="col">Outcome</th><th scope="col">Rating</th><th scope="col">Testimonial</th><th scope="col">Comments</th><th scope="col">Images</th><th scope="col">Marketing consent</th><th scope="col">Actions</th></tr></thead>
           <tbody>{items.map((r) => { const d = registrationDuration(r.patient?.registeredAt, today); return <tr key={r.id} data-testid={`row-testimonial-${r.id}`}>
+            <td><Pick r={r} selected={selected} onToggle={toggle} full={full} /></td>
             <td><strong>{r.patient?.name}</strong><br /><span className="spot-code">{r.patient?.code}</span></td><td>{r.dosage}</td><td>{r.category?.name}</td>
             <td>{d ? d.text : 'Unavailable'}</td><td>{displayDate(r.date)}</td><td><Outcome o={r.outcome} /></td><td><Stars n={r.rating} /></td>
             <td className="spot-table__text">{r.text}</td><td className="spot-table__text">{r.comments || '—'}</td>
             <td>{r.beforeImageId || r.afterImageId ? <div className="spot-pair spot-pair--mini"><SavedImage testimonialId={r.id} imageId={r.beforeImageId} label="Before" /><SavedImage testimonialId={r.id} imageId={r.afterImageId} label="After" /></div> : '—'}</td>
+            <td><ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} /></td><td><Actions r={r} onOpen={open} /></td>
           </tr>; })}</tbody></table></div>
-      : <div className={view === 'card' ? 'spot-cards' : 'spot-list'} aria-busy={loading}>{items.map((r) => <Entry key={r.id} r={r} view={view} today={today} />)}</div>}
+      : <div className={view === 'card' ? 'spot-cards' : 'spot-list'} aria-busy={loading}>{items.map((r) => <Entry key={r.id} r={r} view={view} today={today} selected={selected} onToggle={toggle} full={full} onOpen={open} />)}</div>}
 
     {!error && total > PAGE_SIZE && <nav className="spot-pager" aria-label="Pages">
       <button type="button" className="admin-button admin-button--secondary" disabled={offset === 0 || loading} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} data-testid="button-prev">Previous</button>
       <span>Page {page} of {pages}</span>
       <button type="button" className="admin-button admin-button--secondary" disabled={offset + PAGE_SIZE >= total || offset + PAGE_SIZE > 1000000 || loading} onClick={() => setOffset(offset + PAGE_SIZE)} data-testid="button-next">Next</button>
     </nav>}
+    {panel && <RecordPanel record={panel.r} initialTab={panel.tab} onClose={() => setPanel(null)} onChanged={() => setAttempt((n) => n + 1)} />}
+    {asking && <ConsentRequest ids={asking} onClose={() => { setAsking(null); setSelected(new Set()); }} onDone={() => setAttempt((n) => n + 1)} />}
   </div>;
 }

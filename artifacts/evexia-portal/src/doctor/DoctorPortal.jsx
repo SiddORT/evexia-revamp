@@ -188,12 +188,14 @@ export default function DoctorPortal() {
         : clean === '/doctor/patients'
         ? <Patients key={`${listKey}/${patientsRevision}`} saved={savedFor === listKey} />
         : clean === SPOT_NEW
-        ? <TestimonialForm key={spotKey} onClose={() => navigate(SPOT_T)} onSaved={(record) => {
-          setTestimonialSaved({ owner: spotKey, message: `Testimonial for ${record?.patient?.name || 'the patient'} saved.` });
+        ? <TestimonialForm key={spotKey} onClose={() => navigate(SPOT_T)} onSaved={(record, action) => {
+          setTestimonialSaved({ owner: spotKey, message: `Testimonial for ${record?.patient?.name || 'the patient'} saved.`,
+            pdfRecord: action?.openPdf ? record : null });
           navigate(SPOT_T);
         }} />
         : clean === SPOT_T
-        ? <Testimonials key={spotKey} authorized={authorized} saved={testimonialSaved?.owner === spotKey ? testimonialSaved.message : ''} />
+        ? <Testimonials key={spotKey} authorized={authorized} saved={testimonialSaved?.owner === spotKey ? testimonialSaved.message : ''}
+            openPdfRecord={testimonialSaved?.owner === spotKey ? testimonialSaved.pdfRecord : null} />
         : clean === SPOT_S
         ? <SuccessStories key={spotKey} />
         : clean === '/doctor/settings'

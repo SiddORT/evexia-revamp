@@ -1,20 +1,26 @@
 ---
 name: Doctor Customer Spotlight scope
-description: Approved private testimonials, empty Success Stories and non-clinical dosage meaning
+description: Creating-Doctor-only testimonials, explicit marketing consent and non-clinical dosage meaning
 ---
 
 Doctor Customer Spotlight explicitly permits private patient-linked testimonials.
 Access requires the creating Doctor and current assignment to the non-deleted
-Patient; mapping never transfers a testimonial to another Doctor. Success Stories
-is only a menu and honest empty page. Neither surface is connected to Settings
-template previews or public publishing.
+Patient; mapping never transfers a testimonial to another Doctor.
+The user subsequently approved connecting Settings templates to private PDFs and
+explicit per-testimonial Patient marketing consent. Approved Success Stories are
+visible to the **creating Doctor only**, not all Doctors or the public. The
+email-link page is narrowly token-authorized review/decision, not a Patient
+account or public gallery. This supersedes the earlier placeholder-only template
+and empty Success Stories scope.
 
-**Why:** The user approved testimonial submission and browsing while expressly
-excluding Success Story authoring, other Doctors' patients and publication of
-medical information.
+**Why:** The user expressly confirmed the creating-Doctor-only audience when
+expanding testimonial consent and PDF scope; broader publication remains
+unapproved.
 
-**How to apply:** Keep Settings sample templates separate from live patient data.
-Any future story authoring, publishing or other-role access requires fresh scope.
+**How to apply:** Private template/PDF and consent work may use authorized saved
+facts. Never infer historical consent or grant another Doctor access through an
+approval, reassignment, email link or Success Stories filter. Broader publishing
+or other-role access still requires fresh scope.
 
 “Add test” means testimonial text, not a clinical test. “Therapy type dosage”
 means the existing Immunotherapy order choices PD, DD and B1–B8; the Type filter

@@ -72,7 +72,7 @@ export default function DoctorSettings({ authorized }) {
         <div className="dst-sample" aria-live="polite"><span>Current time</span><strong data-testid="text-sample-time">{formatAdminTimestamp(now, prefs)}</strong></div>
         <SaveNote state={clockState} />
       </Card>
-      <Card id="stories" icon={LayoutTemplate} title="Success Stories Templates" wide help="Three layout designs with placeholder fields. Previews only — no patient data, uploads or publishing.">
+      <Card id="stories" icon={LayoutTemplate} title="Success Stories Templates" wide help="Six designs: three with Before/After frames and three text-only. These are sample previews with placeholder fields only. Real testimonials use them through the explicit Design &amp; PDF action on a saved entry; choosing a design never publishes or grants marketing permission.">
         <StoryTemplates authorized={authorized} />
       </Card>
     </div>

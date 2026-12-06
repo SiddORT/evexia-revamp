@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     allow_public_registration: bool = False
     # Optional until recovery is enabled. Never infer the link origin from Host.
     password_recovery_url: str | None = None
+    # Operator-pinned HTTPS page, never inferred from an incoming Host header.
+    testimonial_consent_url: str | None = None
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_username: str | None = None

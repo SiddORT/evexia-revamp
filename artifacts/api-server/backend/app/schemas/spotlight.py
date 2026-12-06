@@ -22,6 +22,7 @@ class SpotlightCreate(Strict):
     rating: int = Field(strict=True, ge=1, le=5)
     beforeImageId: uuid.UUID | None = None
     afterImageId: uuid.UUID | None = None
+    templateId: Literal["clinical", "editorial", "feature", "letter", "quote", "minimal"] | None = None
 
     @field_validator("text", "comments")
     @classmethod
@@ -63,6 +64,9 @@ class SpotlightRecord(Strict):
     rating: int
     beforeImageId: uuid.UUID | None
     afterImageId: uuid.UUID | None
+    templateId: Literal["clinical", "editorial", "feature", "letter", "quote", "minimal"] | None = None
+    consentStatus: Literal["Not requested", "Pending", "Approved", "Declined"] = "Not requested"
+    consentInfo: str = ""
 
 
 class SpotlightPage(Strict):

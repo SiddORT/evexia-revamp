@@ -6,10 +6,14 @@ export const OUTCOMES = Object.freeze(['Successful', 'Ongoing', 'Paused']);
 export const PAGE_SIZE = 12;
 export const REF_LIMIT = 25;
 
-export const listTestimonials = ({ categoryId, dosage, offset = 0, limit = PAGE_SIZE }, signal) => {
+export const CONSENT_LIMIT = 25;
+export const listTestimonials = ({ categoryId, dosage, dateFrom, dateTo, successOnly = false, offset = 0, limit = PAGE_SIZE }, signal) => {
   const params = { limit, offset };
   if (categoryId) params.categoryId = categoryId;
   if (dosage) params.dosage = dosage;
+  if (dateFrom) params.dateFrom = dateFrom;
+  if (dateTo) params.dateTo = dateTo;
+  if (successOnly) params.successOnly = 'true';
   return doctorSpotlightRequest('', { params, signal });
 };
 export const searchPatients = (query, cursor, signal) =>
@@ -22,6 +26,17 @@ export const uploadImage = (patientId, file) =>
   doctorSpotlightRequest(`/patients/${encodeURIComponent(patientId)}/images`, { file });
 export const savedImage = (testimonialId, imageId, signal) =>
   doctorSpotlightRequest(`/${encodeURIComponent(testimonialId)}/images/${encodeURIComponent(imageId)}`, { image: true, signal });
+
+const seg = (v) => encodeURIComponent(v);
+/** Fresh, authorized disclosure for one record. 409 means no template chosen yet. */
+export const getPresentation = (id, signal) => doctorSpotlightRequest(`/${seg(id)}/presentation`, { signal });
+/** Explicit presentation choice; changed disclosure invalidates earlier approval server-side. */
+export const choosePresentation = (id, templateId) => doctorSpotlightRequest(`/${seg(id)}/presentation`, { body: { templateId } });
+export const consentHistory = (id, signal) => doctorSpotlightRequest(`/${seg(id)}/consent-history`, { signal });
+/** Review only. Never sends. */
+export const reviewConsent = (testimonialIds) => doctorSpotlightRequest('/consent-review', { body: { testimonialIds } });
+/** Frozen retry-safe send. Callers must reuse the same requestId after an uncertain outcome. */
+export const sendConsentRequests = (frozen) => doctorSpotlightRequest('/consent-requests', { body: frozen });
 
 export function newRequestId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -65,6 +80,7 @@ export function matchesBody(item, body) {
     && (item.comments || '') === body.comments && item.date === body.date && item.rating === body.rating
     && (item.beforeImageId || null) === body.beforeImageId && (item.afterImageId || null) === body.afterImageId
     && (item.requestId === undefined || item.requestId === body.requestId);
+  // templateId intentionally not compared: it is mutable presentation metadata.
 }
 
 export function errorText(error, fallback) {

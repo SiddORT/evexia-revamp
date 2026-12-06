@@ -77,3 +77,57 @@
   .sty-modal__panel { max-height: 94dvh; border-radius: 16px 16px 0 0; }
   .sty-modal__body { padding: 14px; border-radius: 0; }
 }
+
+/* Shared catalogue additions: populated photos, watermark and text-only designs. */
+.sty { position: relative; }
+.sty-badge { display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--admin-border); font-size: 11px; font-weight: 700; color: var(--admin-text-soft); }
+.sty-pair--one { grid-template-columns: minmax(0, 1fr); }
+.sty-photo { margin: 0; display: grid; gap: 6px; }
+.sty-photo img { display: block; width: 100%; height: auto; max-height: 340px; object-fit: contain; border-radius: 12px; background: #eef1f3; }
+.sty-photo__wait { aspect-ratio: 4 / 3; border-radius: 12px; background: #eceff2; }
+.sty-photo figcaption { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--sty-soft); }
+.sty-clinical__body.is-text { grid-template-columns: 1fr; }
+.sty-clinical__body.is-text .sty-clinical__side { padding-left: 20px; }
+.sty-feedback, .sty-quote p, .sty-letter__text, .sty-pull__text, .sty-min__text { white-space: pre-wrap; }
+.sty-watermark { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; gap: 4px; pointer-events: none; transform: rotate(-24deg); text-align: center; color: rgba(160, 40, 40, .2); font-weight: 900; text-transform: uppercase; letter-spacing: .16em; }
+.sty-watermark span:first-child { font-size: 42px; line-height: 1; }
+.sty-watermark span:last-child { font-size: 16px; }
+
+/* 4. Letterhead note */
+.sty--letter { --sty-ink: #2b2a26; --sty-soft: #7a6f5c; background: #fdfbf6; border: 1px solid #e7dfcf; padding: 34px 40px 28px; display: grid; gap: 22px; }
+.sty-letter__head { display: flex; align-items: end; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 2px solid #8a5a2b; }
+.sty-letter__head span { font-size: 10.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #8a5a2b; }
+.sty-letter__body { display: grid; gap: 14px; }
+.sty-letter__lede { margin: 0; font-family: Georgia, serif; font-style: italic; font-size: 19px; color: #8a5a2b; }
+.sty-letter__text { margin: 0; font-family: Georgia, serif; font-size: 16px; line-height: 1.75; }
+.sty-letter__sign { margin: 6px 0 0; font-weight: 700; }
+.sty-letter__foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid #d9cdb8; font-size: 12px; color: var(--sty-soft); }
+
+/* 5. Pull quote */
+.sty--pull { --sty-ink: #18222c; --sty-soft: #56606b; background: #f4f1ea; padding: 30px 40px 32px; display: grid; gap: 18px; }
+.sty-pull__mark { font: 900 110px/0.7 Georgia, serif; color: #c2502e; height: 52px; }
+.sty-pull__text { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
+.sty-pull__by { display: flex; align-items: center; gap: 14px; }
+.sty-pull__rule { flex: none; width: 54px; height: 4px; background: #c2502e; }
+.sty-pull__by p { margin: 0; display: grid; }
+.sty-pull__by small { color: var(--sty-soft); font-size: 13px; }
+.sty--pull .sty-logo { justify-self: end; width: 92px; }
+
+/* 6. Hairline minimal */
+.sty--minimal { --sty-ink: #20262b; --sty-soft: #6a7279; background: #f7f8f6; padding: 40px 48px; display: grid; gap: 28px; }
+.sty-min__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #c9cfcc; }
+.sty-min__head .sty-logo { width: 84px; }
+.sty-min__head span { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #3d6b5a; font-weight: 700; }
+.sty-min__text { margin: 0; font-size: 17px; line-height: 1.7; max-width: 52ch; }
+.sty-min__meta { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #c9cfcc; }
+.sty-min__meta div { padding-top: 12px; }
+.sty-min__meta div + div { padding-left: 16px; border-left: 1px solid #c9cfcc; }
+.sty-min__meta dt { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--sty-soft); }
+.sty-min__meta dd { margin: 2px 0 0; font-weight: 600; }
+@media (max-width: 640px) {
+  .sty--letter, .sty--pull, .sty--minimal { padding: 24px 18px; }
+  .sty-pull__text { font-size: 21px; }
+  .sty-min__meta { grid-template-columns: 1fr; }
+  .sty-min__meta div + div { padding-left: 0; border-left: 0; }
+  .sty-watermark span:first-child { font-size: 28px; }
+}

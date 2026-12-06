@@ -4,7 +4,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.master_validation import BusinessWriteFields
 
-Purpose = Literal["password_recovery", "account_invitation", "template_test", "allergy_schedule"]
+Purpose = Literal["password_recovery", "account_invitation", "template_test", "allergy_schedule", "testimonial_marketing_consent"]
 MailStatus = Literal["pending", "sending", "smtp_accepted", "failed", "unknown"]
 
 

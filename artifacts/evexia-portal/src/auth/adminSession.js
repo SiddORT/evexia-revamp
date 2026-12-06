@@ -42,10 +42,16 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
   const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
   const upload = new RegExp(`^/patients/${uuid}/images$`, 'i').test(path);
   const imagePath = new RegExp(`^/${uuid}/images/${uuid}$`, 'i').test(path);
+  const record = new RegExp(`^/${uuid}/(?:presentation|consent-history)$`, 'i').test(path);
   const readPath = path === '' || ['/patients', '/categories'].includes(path)
-    || new RegExp(`^/(?:requests/)?${uuid}$`, 'i').test(path);
+    || new RegExp(`^/(?:requests/)?${uuid}$`, 'i').test(path) || record;
+  // Bodies only for create, explicit presentation choice, consent review and consent sends.
+  const bodyPath = path === '' || ['/consent-review', '/consent-requests'].includes(path)
+    || new RegExp(`^/${uuid}/presentation$`, 'i').test(path);
   const writing = body !== undefined || file !== undefined;
-  if ((body !== undefined && (path !== '' || file !== undefined))
+  // Consent review is a read-shaped POST; it never sends or changes state.
+  const mutating = body !== undefined && path !== '/consent-review';
+  if ((body !== undefined && (!bodyPath || file !== undefined || !body || typeof body !== 'object'))
       || (file !== undefined && !upload) || (!writing && !(image ? imagePath : readPath))
       || (writing && image)) throw new SessionError('Unsupported Customer Spotlight request.');
   const epoch = generation, owner = state.user?.id, doctor = state.user?.doctor_id;
@@ -57,8 +63,9 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
       throw new SessionError('Your Doctor session changed. Verify your session before retrying.', 401);
     }
   };
-  const uncertain = () => Object.assign(new SessionError(
-    'The submission could not be confirmed. Your draft is kept. Check submission status or retry only this unchanged request.'),
+  const uncertain = () => Object.assign(new SessionError(path === '/consent-requests'
+    ? 'The consent request outcome could not be confirmed. Nothing was resent. Retry only this exact frozen request, or review consent history first.'
+    : 'The submission could not be confirmed. Your draft is kept. Check submission status or retry only this unchanged request.'),
   { ambiguous: true });
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
@@ -74,16 +81,16 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
     });
     data = response.ok && image ? await response.blob() : await response.json();
   } catch (cause) {
-    if (body !== undefined) throw uncertain();
+    if (mutating) throw uncertain();
     if (signal?.aborted) throw cause;
     throw new SessionError(file
       ? 'Image upload could not be confirmed. It has not been attached; reselect it explicitly.'
       : 'Customer Spotlight could not be loaded. Retry explicitly; no empty result has been assumed.');
   }
   if (pending) await pending;
-  try { check(); } catch (cause) { if (body !== undefined) throw uncertain(); throw cause; }
+  try { check(); } catch (cause) { if (mutating) throw uncertain(); throw cause; }
   if (!response.ok) {
-    if (body !== undefined && (response.status >= 500 || response.status === 408)) throw uncertain();
+    if (mutating && (response.status >= 500 || response.status === 408)) throw uncertain();
     if (response.status === 401) await verifySession(true, 'doctor');
     const messages = {
       spotlight_category: 'Select an available saved Allergen Category.',
@@ -94,8 +101,13 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
       spotlight_scanner: 'Image was not attached. A clean scan is required; scanning is unavailable or rejected the image.',
       spotlight_request_conflict: 'This request identity already belongs to different content. Do not create a replacement submission.',
       spotlight_storage: 'Private storage or schema is unavailable. Your draft is kept; operator review may be required.',
+      spotlight_template: 'Choose one of the available Settings templates.',
+      spotlight_consent_limit: 'Select between 1 and 25 testimonials for one consent review.',
     };
-    throw Object.assign(new SessionError(messages[data?.error?.code]
+    // Server-authored safe messages for presentation/consent conflicts only (bounded, plain text).
+    const safe = typeof data?.error?.message === 'string' && response.status === 409
+      && (record || path.startsWith('/consent-')) ? data.error.message.slice(0, 240) : '';
+    throw Object.assign(new SessionError(messages[data?.error?.code] || safe
       || (file && response.status === 413 ? 'The image exceeds the permitted upload size (at most 5 MiB). Choose a smaller image.'
         : response.status === 422 ? 'Review patient, dosage, category, outcome, text, date and rating.'
         : response.status === 401 ? 'Session checked. Retry explicitly with the original account.'
@@ -106,7 +118,7 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
   if (image) {
     if (!data.size || data.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(data.type)) throw new SessionError('Private image response was invalid.');
   } else if (!validSpotlightReply(path, data, { body, file, params })) {
-    if (body !== undefined) throw uncertain();
+    if (mutating) throw uncertain();
     throw new SessionError('Customer Spotlight returned an unreadable reply. Retry explicitly; your draft is kept.');
   }
   return data;

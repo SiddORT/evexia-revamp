@@ -43,6 +43,23 @@ function exactDevelopmentHosts() {
   };
 }
 
+function privateConsentPage() {
+  const install = (server) => server.middlewares.use((request, response, next) => {
+    if (request.url?.split('?')[0] === `${basePath.replace(/\/$/, '')}/testimonial-consent`) {
+      response.setHeader('Cache-Control', 'no-store, private');
+      response.setHeader('Referrer-Policy', 'no-referrer');
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+      response.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+    next();
+  });
+  return {
+    name: 'evexia-private-consent-page',
+    configureServer: install,
+    configurePreviewServer: install,
+  };
+}
+
 export default defineConfig(({ command, isPreview }) => {
   // Covers direct Vite, normal dev and packaging entrypoints without invoking
   // any release/test wrapper. Vite serves/copies these ordinary public assets.
@@ -58,7 +75,7 @@ export default defineConfig(({ command, isPreview }) => {
     'import.meta.env.EVEXIA_PREVIEW_HOSTNAME': JSON.stringify(
       command === 'serve' && !isPreview ? process.env.REPLIT_DEV_DOMAIN || '' : ''),
   },
-   plugins: [exactDevelopmentHosts(), frontendRuntimePlugin(basePath), developmentCompatibilityPlugin(developmentTools, basePath), react(), tailwindcss(), runtimeErrorOverlay()],
+   plugins: [exactDevelopmentHosts(), privateConsentPage(), frontendRuntimePlugin(basePath), developmentCompatibilityPlugin(developmentTools, basePath), react(), tailwindcss(), runtimeErrorOverlay()],
   resolve: {
     alias: { '@': path.resolve(dirname, 'src') },
     dedupe: ['react', 'react-dom'],

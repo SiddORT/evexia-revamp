@@ -1,5 +1,6 @@
 """Authenticated Doctor Customer Spotlight; never public publishing."""
 import uuid
+from datetime import date
 from tempfile import SpooledTemporaryFile
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
@@ -13,6 +14,11 @@ from app.schemas.spotlight import (
     SpotlightCategoryPage, SpotlightRecovery, SpotlightUpload,
 )
 from app.services import spotlight as service, spotlight_images as images
+from app.services import spotlight_presentations as presentations, spotlight_consent as consent
+from app.schemas.spotlight_consent import (
+    PresentationInput, ConsentReview, ConsentRequest, SpotlightDisclosure,
+    SpotlightConsentReviewResult, SpotlightConsentRequestResult, SpotlightConsentHistory,
+)
 
 
 def private_response(response: Response):
@@ -29,8 +35,39 @@ doctor = require_roles("doctor")
 @router.get("", response_model=SpotlightPage, operation_id="listDoctorTestimonials")
 def listing(limit: int = Query(12, ge=1, le=25), offset: int = Query(0, ge=0, le=1000000),
             categoryId: uuid.UUID | None = None, dosage: Dosage | None = None,
+            successOnly: bool = False, dateFrom: date | None = None, dateTo: date | None = None,
             actor=Depends(doctor), db: Session = Depends(get_db)):
-    return service.transaction(db, lambda: service.listing(db, actor, limit, offset, categoryId, dosage))
+    return service.transaction(db, lambda: service.listing(db, actor, limit, offset, categoryId, dosage,
+                                                          successOnly, dateFrom, dateTo))
+
+
+@router.post("/consent-review", response_model=SpotlightConsentReviewResult, operation_id="reviewDoctorTestimonialConsent")
+def consent_review(body: ConsentReview, actor=Depends(doctor), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: consent.review(db, actor, body.testimonialIds, get_settings()))
+
+
+@router.post("/consent-requests", response_model=SpotlightConsentRequestResult, operation_id="requestDoctorTestimonialConsent")
+def consent_request(body: ConsentRequest, actor=Depends(doctor), db: Session = Depends(get_db)):
+    from app.services.password_recovery import rate_limit
+    if not rate_limit(db, get_settings(), "testimonial-doctor-send", [str(actor.user.id)], 20):
+        service.fail("Too many consent requests. Please try again later.", 429, "spotlight_rate")
+    return service.transaction(db, lambda: consent.request(db, actor, body, get_settings()))
+
+
+@router.get("/{testimonial_id}/presentation", response_model=SpotlightDisclosure, operation_id="getDoctorTestimonialPresentation")
+def presentation(testimonial_id: uuid.UUID, actor=Depends(doctor), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: presentations.presentation(db, actor, testimonial_id))
+
+
+@router.post("/{testimonial_id}/presentation", response_model=SpotlightDisclosure, operation_id="selectDoctorTestimonialPresentation")
+def select_presentation(testimonial_id: uuid.UUID, body: PresentationInput,
+                        actor=Depends(doctor), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: presentations.presentation(db, actor, testimonial_id, body.templateId))
+
+
+@router.get("/{testimonial_id}/consent-history", response_model=SpotlightConsentHistory, operation_id="getDoctorTestimonialConsentHistory")
+def consent_history(testimonial_id: uuid.UUID, actor=Depends(doctor), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: consent.history(db, actor, testimonial_id))
 
 
 @router.post("", response_model=SpotlightRecord, status_code=201, operation_id="createDoctorTestimonial")

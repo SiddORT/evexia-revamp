@@ -10,6 +10,11 @@ class RequestTooLarge(HTTPException):
 
 def body_limit(method, path, max_upload_bytes):
     if method == "POST":
+        if path in ("/api/v1/spotlight-consent/review", "/api/v1/spotlight-consent/image",
+                    "/api/v1/spotlight-consent/decisions",
+                    "/api/v1/doctor/testimonials/consent-review",
+                    "/api/v1/doctor/testimonials/consent-requests"):
+            return 16 * 1024
         if re.fullmatch(r"/api/v1/doctor/testimonials/patients/[0-9a-fA-F-]{36}/images", path):
             return min(max_upload_bytes, 5 * 1024 * 1024)
         if (re.fullmatch(r"/api/v1/admin/stellergo/allergens/[0-9a-f-]{36}/photos", path)

@@ -1,4 +1,6 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Route, Switch, useLocation } from 'wouter';
+import { CONSENT_PATH, takeConsentToken } from './auth/consentLinkCapture.js';
 import AdminBoundary from './auth/AdminBoundary.jsx';
 import PortalHostBoundary from './components/PortalHostBoundary.jsx';
 import RouteLoadingBoundary, { lazyRoute } from './components/RouteLoadingBoundary.jsx';
@@ -90,10 +92,28 @@ const DownloadLogs = lazyRoute(() => import('./pages/admin/DownloadLogs.jsx'));
 const EmailLogs = lazyRoute(() => import('./pages/admin/EmailLogs.jsx'));
 const StellergoTemplates = lazyRoute(() => import('./pages/admin/StellergoTemplates.jsx'));
 
+// Anonymous patient consent page: plain lazy import (no route activity
+// tracking), outside portal host/session wrappers.
+const ConsentPage = lazy(() => import('./pages/ConsentPage.jsx'));
+function ConsentEntry() {
+  // Consume the captured token once for this mount only. Navigating away
+  // releases it; another portal identity cannot reopen a module-global token.
+  const [consentToken] = useState(takeConsentToken);
+  return <Suspense fallback={<main className="cns-boot" role="status">Loading your review…</main>}><ConsentPage token={consentToken} /></Suspense>;
+}
+
 function App() {
   const [path] = useLocation();
+  useEffect(() => {
+    // The consent surface must make no third-party font/content requests.
+    // Ordinary portal typography keeps its existing CSS font fallbacks.
+    if (path !== CONSENT_PATH) void import('./portalFonts.css').catch(() => {});
+  }, [path]);
   // Recovery never grants access; it must not depend on a signed-in session or
   // portal-host lookup. The backend authenticates the purpose-bound token.
+  if (path === CONSENT_PATH) {
+    return <ConsentEntry />;
+  }
   if (path === '/forgot-password' || path === '/reset-password') {
     return <RouteLoadingBoundary><PasswordRecoveryPage key={path} reset={path === '/reset-password'} /></RouteLoadingBoundary>;
   }

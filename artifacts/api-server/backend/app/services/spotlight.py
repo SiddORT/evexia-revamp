@@ -68,11 +68,12 @@ def predicate(current):
 
 
 def record(db, row, patient, keys):
+    from app.services.spotlight_presentations import projection
     payload = unseal(keys, row.id, row.payload_ciphertext)
     images = list(db.scalars(select(Image).where(Image.testimonial_id == row.id,
         Image.creator_id == row.creator_id, Image.doctor_id == row.doctor_id,
         Image.patient_id == row.patient_id, Image.state == "verified", Image.scanner_status == "clean")))
-    return dict(id=row.id, patient=patient_view(patient),
+    return dict(id=row.id, patient=patient_view(patient), **projection(db, row),
                 category=dict(id=row.category_id, name=payload["categoryName"]),
                 dosage=row.dosage, outcome=row.outcome, date=row.date, rating=row.rating,
                 text=payload["request"]["text"], comments=payload["request"]["comments"],
@@ -90,9 +91,13 @@ def scoped_row(db, current, *, record_id=None, request_id=None):
     return db.execute(query).first()
 
 
-def listing(db, actor, limit, offset, category_id=None, dosage=None):
+def listing(db, actor, limit, offset, category_id=None, dosage=None, success_only=False, date_from=None, date_to=None):
     current = actor_scope(db, actor)
-    clauses = predicate(current)
+    clauses = list(predicate(current))
+    if success_only:
+        from app.db.spotlight_consent_models import Presentation
+        clauses.append(select(Presentation.testimonial_id).where(
+            Presentation.testimonial_id == Testimonial.id, Presentation.status == "Approved").exists())
     base = select(func.count()).select_from(Testimonial).join(Patient, Patient.id == Testimonial.patient_id)
     unfiltered = db.scalar(base.where(*clauses)) or 0
     filters = [*clauses]
@@ -100,6 +105,12 @@ def listing(db, actor, limit, offset, category_id=None, dosage=None):
         filters.append(Testimonial.category_id == category_id)
     if dosage:
         filters.append(Testimonial.dosage == dosage)
+    if date_from:
+        filters.append(Testimonial.date >= date_from)
+    if date_to:
+        filters.append(Testimonial.date <= date_to)
+    if date_from and date_to and date_from > date_to:
+        fail("Start date must not follow end date.", 422, "spotlight_date")
     total = db.scalar(base.where(*filters)) or 0
     rows = db.execute(select(Testimonial, Patient).join(Patient, Patient.id == Testimonial.patient_id)
         .where(*filters).order_by(Testimonial.created_at.desc(), Testimonial.id.desc()).limit(limit).offset(offset)).all()
@@ -149,7 +160,10 @@ def create(db, actor, body):
             patient = patient_scope(db, current, existing.patient_id)
             if existing.doctor_id != current.doctor.id:
                 fail()
-            if unseal(keys, existing.id, existing.payload_ciphertext)["request"] != supplied:
+            historical = unseal(keys, existing.id, existing.payload_ciphertext)["request"]
+            # The additive optional field never changes historical retry identity.
+            historical.setdefault("templateId", None)
+            if historical != supplied:
                 fail("This submission identity already belongs to a different unchanged request.", 409, "spotlight_request_conflict")
             result = record(db, existing, patient, keys)
             db.commit()
@@ -180,6 +194,9 @@ def create(db, actor, body):
             image.testimonial_id = row.id
             image.slot = "before" if image.id == body.beforeImageId else "after"
         db.flush()
+        if body.templateId:
+            from app.services.spotlight_presentations import choose
+            choose(db, row, patient, current.doctor, body.templateId, keys)
         result = record(db, row, patient, keys)
         db.commit()
         return result

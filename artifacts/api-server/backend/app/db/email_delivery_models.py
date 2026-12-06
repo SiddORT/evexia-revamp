@@ -24,7 +24,7 @@ class EmailAttempt(Base):
     status: Mapped[str] = mapped_column(String(16), default="pending")
     failure_category: Mapped[str | None] = mapped_column(String(32))
     __table_args__ = (
-        CheckConstraint("purpose IN ('password_recovery','account_invitation','template_test','allergy_schedule')", name="ck_email_attempt_purpose"),
+        CheckConstraint("purpose IN ('password_recovery','account_invitation','template_test','allergy_schedule','testimonial_marketing_consent')", name="ck_email_attempt_purpose"),
         CheckConstraint("status IN ('pending','sending','smtp_accepted','failed','unknown')", name="ck_email_attempt_status"),
         CheckConstraint("portal IN ('admin','mr','doctor')", name="ck_email_attempt_portal"),
         CheckConstraint("(recipient_ciphertext IS NULL) = (recipient_index IS NULL) "

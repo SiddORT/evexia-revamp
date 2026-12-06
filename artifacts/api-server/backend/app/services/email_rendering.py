@@ -27,7 +27,7 @@ def tokens(source, allowed):
 class DeliveryHTML(HTMLParser):
     def __init__(self, source, *, link_token="reset_url"):
         super().__init__(convert_charrefs=True)
-        if link_token not in ("reset_url", "order_details_url"):
+        if link_token not in ("reset_url", "order_details_url", "review_url"):
             raise ValueError("Unsupported server link.")
         self.link_token = "{{" + link_token + "}}"
         self.output = []
@@ -109,6 +109,9 @@ class DeliveryHTML(HTMLParser):
 
 
 def validate_template(subject, html, text, event_key):
+    if event_key == "testimonial_marketing_consent":
+        from app.services.spotlight_consent_mail import validate
+        return validate(subject, html, text)
     from app.services.allergy_schedule_contract import EVENTS as SCHEDULE_EVENTS, VARIABLES as SCHEDULE_VARIABLES
     if event_key in SCHEDULE_EVENTS:
         for source in (subject, html, text):
@@ -193,6 +196,12 @@ def render_recovery(template, *, recipient_name, reset_url, expiry_minutes, port
 
 def render_test(template):
     """Narrow test renderer: no caller-provided values, URL, token or live render bypass."""
+    if template.event_key == "testimonial_marketing_consent":
+        from app.services.spotlight_consent_mail import render
+        result = render(template, "https://email-sample.invalid/not-a-consent-action", hours="24 (fictional)")
+        return RenderedEmail("[TEST — EVEXIA] " + result.subject,
+                             "TEST EMAIL — no patient request or decision created.\n\n" + result.text,
+                             "<p>TEST EMAIL — no patient request or decision created.</p>" + result.html)
     from app.services.allergy_schedule_contract import EVENTS as SCHEDULE_EVENTS, render as render_schedule
     if template.event_key in SCHEDULE_EVENTS:
         result = render_schedule(template, dict(

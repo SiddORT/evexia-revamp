@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImageIcon, Maximize2, X } from 'lucide-react';
 import { enterModal, isTopModal } from '../components/modalLayers.js';
+import { STORY_TEMPLATES, STORY_TAGLINE } from './storyCatalogue.js';
 import './storyTemplates.css';
 
 const LOGO = `${import.meta.env.BASE_URL}images/evexia-logo.png`;
@@ -9,61 +10,111 @@ const PH = {
   email: '[Doctor email]',
   website: '[Doctor website]',
   patient: '[Patient name]',
-  feedback: '[Patient feedback text — added by the Doctor with the patient\u2019s consent]',
-  tagline: 'Every journey deserves to be heard.',
+  feedback: '[Patient feedback text \u2014 added by the Doctor with the patient\u2019s consent]',
 };
 
-export const STORY_TEMPLATES = [
-  { id: 'clinical', name: 'Clinical split', note: 'Side-by-side frames with a structured detail column.' },
-  { id: 'editorial', name: 'Soft editorial', note: 'Quote-led testimonial with gentle, airy framing.' },
-  { id: 'feature', name: 'Bold branded feature', note: 'High-contrast EVEXIA banner for a headline story.' },
-];
+export { STORY_TEMPLATES };
 
 function Frame({ label }) {
   return <div className="sty-frame" role="img" aria-label={`${label} image placeholder`}>
     <ImageIcon size={22} aria-hidden="true" /><span>{label}</span><small>Image placeholder</small>
   </div>;
 }
+function Photo({ photo }) {
+  const label = photo.slot === 'before' ? 'Before' : 'After';
+  return <figure className="sty-photo">
+    {photo.url ? <img src={photo.url} alt={`${label} photo included in this testimonial`} />
+      : <div className="sty-photo__wait" role="status" aria-label={`Loading ${label.toLowerCase()} photo`} />}
+    <figcaption>{label}</figcaption>
+  </figure>;
+}
+// Placeholder mode shows both frames; populated mode shows only disclosed photos
+// and omits the pair entirely when there are none.
+function Pair({ data }) {
+  if (!data) return <div className="sty-pair"><Frame label="Before" /><Frame label="After" /></div>;
+  const photos = ['before', 'after'].flatMap((slot) => (data.photos || []).filter((p) => p.slot === slot));
+  if (!photos.length) return null;
+  return <div className={`sty-pair${photos.length === 1 ? ' sty-pair--one' : ''}`}>{photos.map((p) => <Photo key={p.id || p.slot} photo={p} />)}</div>;
+}
 function Logo() { return <img className="sty-logo" src={LOGO} alt="EVEXIA Life Sciences logo" width="631" height="328" />; }
-function Contact() {
+// Populated mode only discloses the Doctor name; missing contact data is omitted, never invented.
+function Contact({ data }) {
+  if (data && !data.doctorName) return null;
+  if (data) return <dl className="sty-contact"><div><dt>Doctor</dt><dd>{data.doctorName}</dd></div></dl>;
   return <dl className="sty-contact">
     <div><dt>Doctor</dt><dd>{PH.doctor}</dd></div>
     <div><dt>Email</dt><dd>{PH.email}</dd></div>
     <div><dt>Website</dt><dd>{PH.website}</dd></div>
   </dl>;
 }
+function Watermark() {
+  return <div className="sty-watermark" aria-hidden="true"><span>Private preview</span><span>Not approved for marketing</span></div>;
+}
 
-export function StoryTemplate({ id }) {
-  if (id === 'clinical') return <article className="sty sty--clinical" aria-label="Clinical split template">
+/** data: null for placeholders, or { doctorName, patientName, text, photos:[{id,slot,url}] }. */
+export function StoryTemplate({ id, data = null, watermark = false }) {
+  const doctor = data ? data.doctorName : PH.doctor;
+  const patient = data ? data.patientName : PH.patient;
+  const feedback = data ? data.text : PH.feedback;
+  const mark = watermark ? <Watermark /> : null;
+  const label = (name) => `${name} template${!data ? '' : data.approved === true ? ', patient approved' : watermark ? ', private preview not approved for marketing' : ', testimonial review'}`;
+  if (id === 'clinical') return <article className="sty sty--clinical" aria-label={label('Clinical split')}>
+    {mark}
     <header className="sty-bar"><Logo /><span className="sty-kicker">Patient story</span></header>
-    <div className="sty-clinical__body">
-      <div className="sty-pair"><Frame label="Before" /><Frame label="After" /></div>
+    <div className={`sty-clinical__body${data && !data.photos?.length ? ' is-text' : ''}`}>
+      <Pair data={data} />
       <div className="sty-clinical__side">
-        <p className="sty-patient"><span>Patient</span>{PH.patient}</p>
-        <p className="sty-feedback">{PH.feedback}</p>
-        <Contact />
+        <p className="sty-patient"><span>Patient</span>{patient}</p>
+        <p className="sty-feedback">{feedback}</p>
+        <Contact data={data} />
       </div>
     </div>
-    <footer className="sty-tag">{PH.tagline}</footer>
+    <footer className="sty-tag">{STORY_TAGLINE}</footer>
   </article>;
-  if (id === 'editorial') return <article className="sty sty--editorial" aria-label="Soft editorial testimonial template">
+  if (id === 'editorial') return <article className="sty sty--editorial" aria-label={label('Soft editorial testimonial')}>
+    {mark}
     <Logo />
-    <p className="sty-tagline">{PH.tagline}</p>
-    <blockquote className="sty-quote"><p>{PH.feedback}</p><cite>{PH.patient}</cite></blockquote>
-    <div className="sty-pair"><Frame label="Before" /><Frame label="After" /></div>
-    <Contact />
+    <p className="sty-tagline">{STORY_TAGLINE}</p>
+    <blockquote className="sty-quote"><p>{feedback}</p><cite>{patient}</cite></blockquote>
+    <Pair data={data} />
+    <Contact data={data} />
   </article>;
-  return <article className="sty sty--feature" aria-label="Bold branded feature template">
+  if (id === 'feature') return <article className="sty sty--feature" aria-label={label('Bold branded feature')}>
+    {mark}
     <div className="sty-feature__band">
       <div className="sty-feature__logo"><Logo /></div>
-      <p className="sty-feature__headline">{PH.tagline}</p>
-      <p className="sty-patient sty-patient--light"><span>Featuring</span>{PH.patient}</p>
+      <p className="sty-feature__headline">{STORY_TAGLINE}</p>
+      <p className="sty-patient sty-patient--light"><span>Featuring</span>{patient}</p>
     </div>
     <div className="sty-feature__body">
-      <div className="sty-pair"><Frame label="Before" /><Frame label="After" /></div>
-      <p className="sty-feedback">{PH.feedback}</p>
-      <Contact />
+      <Pair data={data} />
+      <p className="sty-feedback">{feedback}</p>
+      <Contact data={data} />
     </div>
+  </article>;
+  if (id === 'letter') return <article className="sty sty--letter" aria-label={label('Letterhead note')}>
+    {mark}
+    <header className="sty-letter__head"><Logo /><span>Patient correspondence</span></header>
+    <div className="sty-letter__body">
+      <p className="sty-letter__lede">In {patient}{'\u2019'}s own words</p>
+      <p className="sty-letter__text">{feedback}</p>
+      <p className="sty-letter__sign"><span aria-hidden="true">{'\u2014'}</span> {patient}</p>
+    </div>
+    <footer className="sty-letter__foot">{doctor && <span>Shared with {doctor}</span>}<span>{STORY_TAGLINE}</span></footer>
+  </article>;
+  if (id === 'quote') return <article className="sty sty--pull" aria-label={label('Pull quote')}>
+    {mark}
+    <span className="sty-pull__mark" aria-hidden="true">{'\u201C'}</span>
+    <p className="sty-pull__text">{feedback}</p>
+    <div className="sty-pull__by"><span className="sty-pull__rule" aria-hidden="true" />
+      <p><strong>{patient}</strong>{doctor && <small>Patient of {doctor}</small>}</p></div>
+    <Logo />
+  </article>;
+  return <article className="sty sty--minimal" aria-label={label('Hairline minimal')}>
+    {mark}
+    <header className="sty-min__head"><Logo /><span>Testimonial</span></header>
+    <p className="sty-min__text">{feedback}</p>
+    <dl className="sty-min__meta"><div><dt>Patient</dt><dd>{patient}</dd></div>{doctor && <div><dt>Doctor</dt><dd>{doctor}</dd></div>}</dl>
   </article>;
 }
 
@@ -113,7 +164,7 @@ export default function StoryTemplates({ authorized }) {
       {STORY_TEMPLATES.map((t) => <li key={t.id} className="sty-card" data-testid={`card-story-${t.id}`}>
         <div className="sty-thumb" aria-hidden="true" inert><div className="sty-thumb__scale"><StoryTemplate id={t.id} /></div></div>
         <div className="sty-card__meta">
-          <div><h3>{t.name}</h3><p>{t.note}</p></div>
+          <div><h3>{t.name}</h3><p>{t.note}</p>{!t.photos && <span className="sty-badge">Text only</span>}</div>
           <button type="button" className="admin-button admin-button--secondary" onClick={(e) => { returnTo.current = e.currentTarget; setOpen(t); }}
             aria-label={`Preview ${t.name} template`} data-testid={`button-preview-story-${t.id}`}>
             <Maximize2 size={15} aria-hidden="true" /> Preview</button>

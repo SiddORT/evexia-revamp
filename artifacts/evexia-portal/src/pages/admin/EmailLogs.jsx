@@ -15,7 +15,7 @@ const PAGE = 25;
 const MAX_OFFSET = 10000;
 const DAY = 86400000;
 const EMPTY = { start: '', end: '', purpose: '', portal: '', status: '', recipient: '' };
-const PURPOSE = { password_recovery: 'Password recovery', account_invitation: 'Account invitation', template_test: 'Template test email', allergy_schedule: 'Allergy test appointment' };
+const PURPOSE = { password_recovery: 'Password recovery', account_invitation: 'Account invitation', template_test: 'Template test email', allergy_schedule: 'Allergy test appointment', testimonial_marketing_consent: 'Testimonial marketing consent' };
 const STATUS = { pending: 'Pending', sending: 'Sending', smtp_accepted: 'SMTP accepted', failed: 'Failed', unknown: 'Unknown / interrupted' };
 // Fixed, public guidance only; never render SMTP exceptions or saved field values.
 const SMTP_GUIDANCE = {

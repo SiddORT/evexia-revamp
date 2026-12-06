@@ -25,7 +25,8 @@
           "date":{"type":"string","format":"date","description":"Explicit testimonial date, not in the future in Asia/Kolkata."},
           "rating":{"type":"integer","minimum":1,"maximum":5},
           "beforeImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}],"default":null},
-          "afterImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}],"default":null}
+          "afterImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}],"default":null},
+          "templateId":{"anyOf":[{"$ref":"#/components/schemas/SpotlightTemplateId"},{"type":"null"}],"default":null}
         }
       },
       "SpotlightRecord": {
@@ -37,9 +38,71 @@
           "outcome":{"type":"string","enum":["Successful","Ongoing","Paused"]},"text":{"type":"string"},
           "comments":{"type":"string"},"date":{"type":"string","format":"date"},"rating":{"type":"integer","minimum":1,"maximum":5},
           "beforeImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]},
-          "afterImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+          "afterImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]},
+          "templateId":{"anyOf":[{"$ref":"#/components/schemas/SpotlightTemplateId"},{"type":"null"}]},
+          "consentStatus":{"type":"string","enum":["Not requested","Pending","Approved","Declined"]},
+          "consentInfo":{"type":"string"}
         }
       },
+      "SpotlightTemplateId":{"type":"string","enum":["clinical","editorial","feature","letter","quote","minimal"]},
+      "SpotlightPresentationInput":{"type":"object","additionalProperties":false,"required":["templateId"],
+        "properties":{"templateId":{"$ref":"#/components/schemas/SpotlightTemplateId"}}},
+      "SpotlightDisclosurePhoto":{"type":"object","additionalProperties":false,"required":["id","slot","checksum"],
+        "properties":{"id":{"type":"string","format":"uuid"},"slot":{"type":"string","enum":["before","after"]},
+          "checksum":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},
+      "SpotlightDisclosure":{"type":"object","additionalProperties":false,
+        "required":["testimonialId","disclosureHash","templateId","doctorName","patientName","text","photos","wording","wordingVersion","layoutVersion","approved"],
+        "properties":{"testimonialId":{"type":"string","format":"uuid"},"disclosureHash":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+          "templateId":{"$ref":"#/components/schemas/SpotlightTemplateId"},"doctorName":{"type":"string"},"patientName":{"type":"string"},
+          "text":{"type":"string"},"photos":{"type":"array","maxItems":2,"items":{"$ref":"#/components/schemas/SpotlightDisclosurePhoto"}},
+          "wording":{"type":"string"},"wordingVersion":{"type":"string"},"layoutVersion":{"type":"string"},"approved":{"type":"boolean"}},
+        "description":"Immutable encrypted disclosure snapshot. No internal comments, contacts or unrelated clinical fields. PDF stays on device; approved output must retain this exact disclosure and layout identity."},
+      "SpotlightConsentReviewInput":{"type":"object","additionalProperties":false,"required":["testimonialIds"],
+        "properties":{"testimonialIds":{"type":"array","minItems":1,"maxItems":25,"uniqueItems":true,"items":{"type":"string","format":"uuid"}}}},
+      "SpotlightConsentReviewItem":{"type":"object","additionalProperties":false,
+        "required":["testimonialId","patientId","patientName","recipientHint","eligible","reason","disclosureHash","testimonialDate","textPreview"],
+        "properties":{"testimonialId":{"type":"string","format":"uuid"},"patientId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]},
+          "patientName":{"type":"string"},"recipientHint":{"type":"string"},"eligible":{"type":"boolean"},"reason":{"type":"string"},
+          "disclosureHash":{"anyOf":[{"type":"string","pattern":"^[0-9a-f]{64}$"},{"type":"null"}]},
+          "testimonialDate":{"anyOf":[{"type":"string","format":"date"},{"type":"null"}]},"textPreview":{"type":"string","maxLength":240}}},
+      "SpotlightConsentReviewResult":{"type":"object","required":["items"],"properties":{"items":{"type":"array","maxItems":25,"items":{"$ref":"#/components/schemas/SpotlightConsentReviewItem"}}}},
+      "SpotlightConsentSelection":{"type":"object","additionalProperties":false,"required":["testimonialId","disclosureHash"],
+        "properties":{"testimonialId":{"type":"string","format":"uuid"},"disclosureHash":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},
+      "SpotlightConsentRequest":{"type":"object","additionalProperties":false,"required":["requestId","items"],
+        "properties":{"requestId":{"type":"string","format":"uuid"},"items":{"type":"array","minItems":1,"maxItems":25,"items":{"$ref":"#/components/schemas/SpotlightConsentSelection"}}},
+        "description":"Bounded explicit selection; no server select-all. Original request identity and ordered contents must be retained on retry. Requests are grouped by the saved Patient. Unknown handoffs never resend."},
+      "SpotlightConsentRequestResult":{"type":"object","required":["items"],"properties":{"items":{"type":"array","maxItems":25,
+        "items":{"type":"object","required":["testimonialId","status","message"],"properties":{"testimonialId":{"type":"string","format":"uuid"},
+          "status":{"type":"string","enum":["pending","sending","smtp_accepted","failed","unknown","blocked"]},"message":{"type":"string"}}}}}},
+      "SpotlightConsentHistory":{"type":"object","required":["items"],"properties":{"items":{"type":"array","items":{"type":"object",
+        "required":["kind","at","detail","requestId","deliveryStatus"],"properties":{"kind":{"type":"string"},"at":{"type":"string","format":"date-time"},
+          "detail":{"type":"string"},"requestId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]},
+          "deliveryStatus":{"anyOf":[{"type":"string"},{"type":"null"}]}}}}}},
+      "SpotlightConsentLink":{"type":"object","additionalProperties":false,"required":["token"],
+        "properties":{"token":{"type":"string","pattern":"^[A-Za-z0-9_-]{43}$","writeOnly":true}},
+        "description":"High-entropy purpose-bound secret from email fragment, sent in a POST body only. Hash only is stored. No session, referrer, logging or browser storage."},
+      "SpotlightConsentMedia":{"type":"object","additionalProperties":false,"required":["token","testimonialId","imageId"],
+        "properties":{"token":{"type":"string","pattern":"^[A-Za-z0-9_-]{43}$","writeOnly":true},
+          "testimonialId":{"type":"string","format":"uuid"},"imageId":{"type":"string","format":"uuid"}}},
+      "SpotlightConsentLinkItem":{"type":"object","additionalProperties":false,
+        "required":["testimonialId","disclosureHash","templateId","doctorName","patientName","text","photos","wording","wordingVersion","layoutVersion","approved","decision"],
+        "properties":{"testimonialId":{"type":"string","format":"uuid"},"disclosureHash":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+          "templateId":{"$ref":"#/components/schemas/SpotlightTemplateId"},"doctorName":{"type":"string"},"patientName":{"type":"string"},
+          "text":{"type":"string"},"photos":{"type":"array","maxItems":2,"items":{"$ref":"#/components/schemas/SpotlightDisclosurePhoto"}},
+          "wording":{"type":"string"},"wordingVersion":{"type":"string"},"layoutVersion":{"type":"string"},"approved":{"type":"boolean"},
+          "decision":{"anyOf":[{"type":"string","enum":["Approved","Declined"]},{"type":"null"}]}}},
+      "SpotlightConsentLinkReview":{"type":"object","required":["requestId","expiresAt","items"],
+        "properties":{"requestId":{"type":"string","format":"uuid"},"expiresAt":{"type":"string","format":"date-time"},
+          "items":{"type":"array","maxItems":25,"items":{"$ref":"#/components/schemas/SpotlightConsentLinkItem"}}}},
+      "SpotlightConsentDecisionInput":{"type":"object","additionalProperties":false,"required":["token","requestId","choices"],
+        "properties":{"token":{"type":"string","pattern":"^[A-Za-z0-9_-]{43}$","writeOnly":true},"requestId":{"type":"string","format":"uuid"},
+          "choices":{"type":"array","minItems":1,"maxItems":25,"items":{"type":"object","additionalProperties":false,
+            "required":["testimonialId","decision"],"properties":{"testimonialId":{"type":"string","format":"uuid"},
+              "decision":{"type":"string","enum":["Approved","Declined"]}}}}},
+        "description":"Explicit POST only. Each item answered once, subset transaction atomic, identical request replay returns original evidence; a different replay cannot overwrite it. Respondent provenance is emailed-link response, not verified legal identity."},
+      "SpotlightConsentDecisionResult":{"type":"object","required":["items"],"properties":{"items":{"type":"array","maxItems":25,
+        "items":{"type":"object","required":["testimonialId","decision","at"],"properties":{"testimonialId":{"type":"string","format":"uuid"},
+          "decision":{"type":"string","enum":["Approved","Declined"]},"at":{"type":"string","format":"date-time"}}}}}},
       "SpotlightPage": {
         "type":"object","additionalProperties":false,"required":["items","total","unfilteredTotal","limit","offset"],
         "properties":{"items":{"type":"array","maxItems":25,"items":{"$ref":"#/components/schemas/SpotlightRecord"}},
@@ -6345,7 +6408,8 @@
                 "enum": [
                   "password_recovery",
                   "account_invitation",
-                  "template_test"
+                  "template_test",
+                  "testimonial_marketing_consent"
                 ],
                 "type": "string"
               },
@@ -6486,7 +6550,8 @@
             "enum": [
               "password_recovery",
               "account_invitation",
-              "template_test"
+              "template_test",
+              "testimonial_marketing_consent"
             ],
             "title": "Purpose",
             "type": "string"
@@ -6594,7 +6659,8 @@
                   "account_invitation",
                   "mr_invitation",
                   "mr_immunotherapy_placed",
-                  "doctor_invitation"
+                  "doctor_invitation",
+                  "testimonial_marketing_consent"
                 ],
                 "type": "string"
               },
@@ -6656,7 +6722,8 @@
                   "account_invitation",
                   "mr_invitation",
                   "mr_immunotherapy_placed",
-                  "doctor_invitation"
+                  "doctor_invitation",
+                  "testimonial_marketing_consent"
                 ],
                 "type": "string"
               },
@@ -6715,7 +6782,8 @@
               "account_invitation",
               "mr_invitation",
               "mr_immunotherapy_placed",
-              "doctor_invitation"
+              "doctor_invitation",
+              "testimonial_marketing_consent"
             ],
             "title": "Key",
             "type": "string"
@@ -6758,7 +6826,7 @@
             "items": {
               "$ref": "#/components/schemas/EmailTemplateRecord"
             },
-            "maxItems": 104,
+            "maxItems": 107,
             "title": "Items",
             "type": "array"
           }
@@ -6787,7 +6855,8 @@
                   "account_invitation",
                   "mr_invitation",
                   "mr_immunotherapy_placed",
-                  "doctor_invitation"
+                  "doctor_invitation",
+                  "testimonial_marketing_consent"
                 ],
                 "type": "string"
               },
@@ -43789,6 +43858,49 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/doctor/testimonials/{testimonial_id}/presentation": {
+      "parameters":[{"name":"testimonial_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "get":{"operationId":"getDoctorTestimonialPresentation","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "responses":{"200":{"description":"Private immutable disclosure for explicit preview/PDF; no server publishing.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightDisclosure"}}}},"409":{"description":"Choose a saved template first."}}},
+      "post":{"operationId":"selectDoctorTestimonialPresentation","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightPresentationInput"}}}},
+        "responses":{"200":{"description":"Explicit presentation metadata only; changed disclosure resets permission.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightDisclosure"}}}}}}
+    },
+    "/v1/doctor/testimonials/consent-review": {
+      "post":{"operationId":"reviewDoctorTestimonialConsent","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightConsentReviewInput"}}}},
+        "responses":{"200":{"description":"Per-record saved Patient eligibility and grouping review; no sends.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightConsentReviewResult"}}}}}}
+    },
+    "/v1/doctor/testimonials/consent-requests": {
+      "post":{"operationId":"requestDoctorTestimonialConsent","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightConsentRequest"}}}},
+        "responses":{"200":{"description":"Per-record results, not an all-succeeded assertion. Only authoritative saved adult Patient email; secure selected SMTP only.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightConsentRequestResult"}}}},
+          "409":{"description":"Selection changed for this retry identity."},"429":{"description":"Explicit-send quota exceeded."}}}
+    },
+    "/v1/doctor/testimonials/{testimonial_id}/consent-history": {
+      "get":{"operationId":"getDoctorTestimonialConsentHistory","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "parameters":[{"name":"testimonial_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+        "responses":{"200":{"description":"Append-only request/send/decision history with UTC server timestamps; display with explicit preference timezone.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightConsentHistory"}}}}}}
+    },
+    "/v1/spotlight-consent/review": {
+      "post":{"operationId":"reviewTestimonialConsentLink","tags":["Private testimonial consent"],"security":[],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightConsentLink"}}}},
+        "responses":{"200":{"description":"No-store same-Patient immutable review. Opening/scanning never decides or sends.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightConsentLinkReview"}}}},
+          "410":{"description":"Expired, superseded or unavailable link."},"429":{"description":"Rate limited."}}}
+    },
+    "/v1/spotlight-consent/image": {
+      "post":{"operationId":"readTestimonialConsentMedia","tags":["Private testimonial consent"],"security":[],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightConsentMedia"}}}},
+        "responses":{"200":{"description":"Only included, checksum-bound private media; no-store/no-referrer.",
+          "content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/png":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}}}},
+          "410":{"description":"Expired or superseded link."}}}
+    },
+    "/v1/spotlight-consent/decisions": {
+      "post":{"operationId":"decideTestimonialConsentLink","tags":["Private testimonial consent"],"security":[],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightConsentDecisionInput"}}}},
+        "responses":{"200":{"description":"Durable per-testimonial explicit choices, or identical retry.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightConsentDecisionResult"}}}},
+          "409":{"description":"Consumed or conflicting choice; no overwrite."},"410":{"description":"Expired or superseded link."}}}
+    },
     "/v1/doctor/testimonials": {
       "get": {
         "operationId":"listDoctorTestimonials","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
@@ -43797,7 +43909,10 @@
           {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":25,"default":12}},
           {"name":"offset","in":"query","schema":{"type":"integer","minimum":0,"maximum":1000000,"default":0}},
           {"name":"categoryId","in":"query","schema":{"type":"string","format":"uuid"}},
-          {"name":"dosage","in":"query","schema":{"$ref":"#/components/schemas/SpotlightDosage"}}],
+          {"name":"dosage","in":"query","schema":{"$ref":"#/components/schemas/SpotlightDosage"}},
+          {"name":"successOnly","in":"query","schema":{"type":"boolean","default":false},"description":"Only currently approved creating-Doctor/current-Patient records; applies to counts too."},
+          {"name":"dateFrom","in":"query","schema":{"type":"string","format":"date"}},
+          {"name":"dateTo","in":"query","schema":{"type":"string","format":"date"}}],
         "responses":{"200":{"description":"No-store private page.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightPage"}}}},
           "503":{"description":"Schema or storage unavailable; not an empty page."}}
       },

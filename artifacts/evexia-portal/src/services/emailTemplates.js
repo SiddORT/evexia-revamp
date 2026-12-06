@@ -7,7 +7,9 @@ export const IMMUNOTHERAPY_EVENT = 'mr_immunotherapy_placed';
 export const PLACEMENT_VARIABLES = Object.freeze(['mr_name', 'patient_name', 'placement_date', 'allergen_list', 'order_details_url']);
 export const SCHEDULE_EVENTS = Object.freeze(['allergy_test_scheduled', 'allergy_test_confirmed']);
 export const SCHEDULE_VARIABLES = Object.freeze(['recipient_name', 'company_name', 'patient_name', 'doctor_name', 'mr_name', 'appointment_date', 'appointment_time', 'venue', 'appointment_status']);
-export const emailVariables = (key) => SCHEDULE_EVENTS.includes(key) ? SCHEDULE_VARIABLES : key === IMMUNOTHERAPY_EVENT ? PLACEMENT_VARIABLES : isInvitationEvent(key) ? INVITATION_VARIABLES : EMAIL_VARIABLES;
+export const CONSENT_EVENT = 'testimonial_marketing_consent';
+export const CONSENT_VARIABLES = Object.freeze(['review_url', 'expiry_hours']);
+export const emailVariables = (key) => key === CONSENT_EVENT ? CONSENT_VARIABLES : SCHEDULE_EVENTS.includes(key) ? SCHEDULE_VARIABLES : key === IMMUNOTHERAPY_EVENT ? PLACEMENT_VARIABLES : isInvitationEvent(key) ? INVITATION_VARIABLES : EMAIL_VARIABLES;
 export const EMAIL_EVENT_LABELS = Object.freeze({
   password_recovery: 'Password recovery',
   account_invitation: 'Staff invitation · Admin workspace',
@@ -16,6 +18,7 @@ export const EMAIL_EVENT_LABELS = Object.freeze({
   mr_immunotherapy_placed: 'MR Immunotherapy order placement · Super Admin',
   allergy_test_scheduled: 'Allergy test scheduled · MR',
   allergy_test_confirmed: 'Allergy test confirmed · Doctor',
+  testimonial_marketing_consent: 'Testimonial marketing consent · Patient',
 });
 function invalid() {
   const error = new Error('Email templates returned an invalid response. Load latest before retrying; your draft is kept.');
@@ -24,15 +27,15 @@ function invalid() {
 }
 function template(row) {
   if (!row || !/^[0-9a-f-]{36}$/i.test(row.id) || !Number.isInteger(row.version) || row.version < 1 ||
-      typeof row.protected !== 'boolean' || ![null, 'password_recovery', 'account_invitation', 'mr_invitation', 'doctor_invitation', IMMUNOTHERAPY_EVENT, ...SCHEDULE_EVENTS].includes(row.event_key) ||
+      typeof row.protected !== 'boolean' || ![null, 'password_recovery', 'account_invitation', 'mr_invitation', 'doctor_invitation', IMMUNOTHERAPY_EVENT, ...SCHEDULE_EVENTS, CONSENT_EVENT].includes(row.event_key) ||
       !['name', 'description', 'subject', 'html', 'text'].every((k) => typeof row[k] === 'string')) throw invalid();
   return { id: row.id, channel: 'email', source: row.protected ? 'system' : 'user',
     protected: row.protected, version: row.version, eventKey: row.event_key,
     name: row.name, description: row.description, content: { subject: row.subject, html: row.html, text: row.text } };
 }
 export function emailSnapshot(data) {
-  if (!Array.isArray(data?.items) || data.items.length > 106 || !Array.isArray(data.events) ||
-      data.events.length !== 7 || new Set(data.events.map((e) => e.key)).size !== 7 ||
+  if (!Array.isArray(data?.items) || data.items.length > 107 || !Array.isArray(data.events) ||
+      data.events.length !== 8 || new Set(data.events.map((e) => e.key)).size !== 8 ||
       data.events.some((event) => !Object.hasOwn(EMAIL_EVENT_LABELS, event.key) || event.required !== true
         || JSON.stringify(event.variables) !== JSON.stringify(emailVariables(event.key)))) throw invalid();
   return { record: { templates: data.items.map(template), events: data.events } };

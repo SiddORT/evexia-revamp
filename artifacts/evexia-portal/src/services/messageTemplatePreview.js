@@ -14,7 +14,7 @@ export const SUPPORTED_TOKENS = Object.freeze([
   'patient_name',
   'placement_date',
 ]);
-export const EMAIL_ONLY_TOKENS = Object.freeze(['allergen_list', 'order_details_url', 'doctor_name', 'appointment_date', 'appointment_time', 'venue', 'appointment_status']);
+export const EMAIL_ONLY_TOKENS = Object.freeze(['allergen_list', 'order_details_url', 'doctor_name', 'appointment_date', 'appointment_time', 'venue', 'appointment_status', 'review_url', 'expiry_hours']);
 
 export const SAMPLE_VALUES = Object.freeze({
   recipient_name: 'Aarav Mehta',
@@ -35,6 +35,8 @@ export const SAMPLE_VALUES = Object.freeze({
   appointment_status: 'Pending confirmation',
   allergen_list: 'Fictional group A\n• Fictional Allergen Alpha\n• Fictional Allergen Beta\n\nFictional group B\n• Fictional Allergen Alpha',
   order_details_url: 'https://email-sample.invalid/admin/orders/immunotherapy/00000000-0000-4000-8000-000000000000',
+  review_url: 'https://preview.example.invalid/testimonial-consent#fictional-not-a-token',
+  expiry_hours: '24 (fictional)',
 });
 
 const EMAIL_PREVIEW_TOKENS = [...SUPPORTED_TOKENS, ...EMAIL_ONLY_TOKENS,

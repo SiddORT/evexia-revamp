@@ -1,3 +1,4 @@
+import './auth/consentLinkCapture.js';
 import { createRoot } from 'react-dom/client';
 import './auth/navigationGuard.js';
 import App from './App.jsx';
