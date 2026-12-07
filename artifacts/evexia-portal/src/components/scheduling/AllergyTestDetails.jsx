@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ArrowLeft, CheckCircle2, Download, FileText, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Download, FileText, RefreshCw, Upload } from 'lucide-react';
 import { allergyScheduleRequest, getSession, subscribeSession } from '../../auth/adminSession.js';
 import { releaseDoctorDownload } from '../../services/doctorDownloads.js';
 import { setNavigationGuard, continueNavigation } from '../../auth/navigationGuard.js';
@@ -16,6 +16,7 @@ import AllergySourceViewer from './AllergySourceViewer.jsx';
 import AllergyTemplateSelector, { TemplateLabels, validEntryTemplate } from './AllergyTemplateSelector.jsx';
 import AllergyEvidenceAssociation from './AllergyEvidenceAssociation.jsx';
 import AllergyFindings from './AllergyFindings.jsx';
+import AllergyMeasurementTable from './AllergyMeasurementTable.jsx';
 import { isAppointmentNavigation } from './allergyRoutes.js';
 
 const fmt = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST' : '—'; };
@@ -34,7 +35,7 @@ function EntryProvenance({ proof }) {
 
 function Measure({ id, label, context, value, error, onChange, disabled }) {
   return <label className="sch-field atr-measure">{label}
-    <input inputMode="decimal" value={value} disabled={disabled} aria-label={context ? `${label} · ${context}` : undefined} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `atr-error-${id}` : undefined} placeholder="Missing"
+    <input id={`atr-input-${id}`} inputMode="decimal" value={value} disabled={disabled} aria-label={context ? `${label} · ${context}` : undefined} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `atr-error-${id}` : undefined} placeholder="Missing"
       onChange={(e) => onChange(e.target.value)} data-testid={`input-${id}`} />
     {error && <small id={`atr-error-${id}`}>{error}</small>}
   </label>;
@@ -639,34 +640,14 @@ function ParticipantDetails({ role, id, view }) {
               <select value={draft.template.language_id} onChange={(e) => chooseLanguage(e.target.value)}>
                 {draft.template.languages.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select></label></details></>}
-          {draft.rows.length === 0 ? <div className="sch-empty"><p><strong>No allergen rows.</strong></p><p>Add rows manually or import suggestions from a report.</p></div>
-            : <ol className="atr-rows">{draft.rows.map((r, i) => <li key={r.key} className="atr-row" data-testid={`row-entry-${i}`}>
-              <div className="atr-row__name">
-              {draft.template && <TemplateLabels template={draft.template} itemId={r.template_item_id} />}
-              {draft.template && <EntryDetails attention={!!errors[`${r.key}.name`]} summary="Correct name / associate control">
-                <label className="sch-field">Item {i + 1} represents
-                  <select value={r.control || ''} aria-invalid={errors[`${r.key}.name`] ? 'true' : undefined} aria-describedby={errors[`${r.key}.name`] ? `atr-error-name-${r.key}` : undefined}
-                    onChange={(e) => associateControl(r.key, e.target.value, e.currentTarget.closest('details')?.querySelector('summary'))}>
-                    <option value="">Allergen</option><option value="histamine">Shared Histamine control</option><option value="saline">Shared Saline control</option>
-                  </select></label>
-                {!r.control && <label className="sch-field">Allergen name
-                  <input value={r.name} aria-invalid={errors[`${r.key}.name`] ? 'true' : undefined} aria-describedby={errors[`${r.key}.name`] ? `atr-error-name-${r.key}` : undefined} onChange={(e) => setRow(r.key, 'name', e.target.value)} data-testid={`input-row-name-${i}`} /></label>}
-              </EntryDetails>}
-              {!draft.template && <label className="sch-field">Allergen
-                <input value={r.name} aria-invalid={errors[`${r.key}.name`] ? 'true' : undefined} aria-describedby={errors[`${r.key}.name`] ? `atr-error-name-${r.key}` : undefined} onChange={(e) => setRow(r.key, 'name', e.target.value)} data-testid={`input-row-name-${i}`} />
-              </label>}
-              {draft.template && !r.control && r.name && <strong className="atr-reviewed-name">{r.name}</strong>}
-              {errors[`${r.key}.name`] && <small className="sch-error" id={`atr-error-name-${r.key}`}>{errors[`${r.key}.name`]}</small>}
-              </div>
-              {r.control ? <p className="sch-meta atr-row__shared">Uses {r.control === 'histamine' ? 'Histamine' : 'Saline'} controls above.</p> : <>
-              <Measure id={`row-wheal-${i}`} label="Wheal" context={r.name || `item ${i + 1}`} value={r.wheal} error={errors[`${r.key}.wheal`]} onChange={(v) => setRow(r.key, 'wheal', v)} />
-              <Measure id={`row-erythema-${i}`} label="Erythema" context={r.name || `item ${i + 1}`} value={r.erythema} error={errors[`${r.key}.erythema`]} onChange={(v) => setRow(r.key, 'erythema', v)} />
-              </>}
-              {!draft.template && <button type="button" className="sch-icon" aria-label={`Remove ${r.name || `row ${i + 1}`}`} onClick={() => { setDraft((d) => ({ ...d, rows: d.rows.filter((x) => x.key !== r.key) })); setReviewed(false); }} data-testid={`button-remove-row-${i}`}><Trash2 size={15} aria-hidden="true" /></button>}
-              {r.source_page != null && <small className="atr-src atr-row__src">From report page {r.source_page}, row {r.source_row ?? '?'}</small>}
-            </li>)}</ol>}
-          {errors.rows && <p className="sch-error">{errors.rows}</p>}
-          {!draft.template && <button type="button" className="admin-button admin-button--secondary sch-small" disabled={draft.rows.length >= MAX_ROWS} onClick={() => { setDraft((d) => ({ ...d, rows: [...d.rows, blankRow()] })); setReviewed(false); }} data-testid="button-add-row"><Plus size={14} aria-hidden="true" /> Add allergen row</button>}
+          <AllergyMeasurementTable draft={draft} errors={errors} disabled={!editable}
+            onRowChange={setRow} onAssociateControl={associateControl}
+            onAdd={() => {
+              const row = blankRow();
+              setDraft((d) => ({ ...d, rows: [...d.rows, row] })); setReviewed(false);
+              return row.key;
+            }}
+            onRemove={(key) => { setDraft((d) => ({ ...d, rows: d.rows.filter((r) => r.key !== key) })); setReviewed(false); }} />
           <label hidden={!reviewing} className="atr-check"><input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} data-testid="checkbox-reviewed" />
             I have reviewed every entered value and checked any extracted suggestions against their source report.</label>
         </fieldset>

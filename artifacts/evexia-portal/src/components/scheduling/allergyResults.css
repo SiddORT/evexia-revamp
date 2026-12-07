@@ -107,6 +107,38 @@
 .atr-row__shared { grid-column: 2 / -1; }
 .atr-template-labels { gap: 2px; font-size: 12px; line-height: 1.4; }
 .atr-reviewed-name { font-size: 13px; overflow-wrap: anywhere; }
+.atr-measurements { display: grid; gap: 12px; min-width: 0; max-width: 100%; }
+.atr-measurement-scroll { min-width: 0; }
+.atr-measurement-scroll .atr-measurement-table { min-width: 820px; }
+.atr-measurement-number { width: 44px; }
+.atr-measurement-value { width: 120px; }
+.atr-measurement-actions { width: 210px; }
+.atr-measurement-table :is(th, td) { padding: 8px 10px; vertical-align: top; }
+.atr-measurement-table tbody th { font-size: 12px; letter-spacing: normal; }
+.atr-measurement-table .atr-template-labels { margin-top: 4px; }
+.atr-measurement-table .atr-reviewed-name { white-space: pre-wrap; }
+.atr-measurement-table .atr-evidence { margin: 0; font-size: 12px; }
+.atr-measurement-table .atr-evidence summary { min-height: 32px; padding-block: 6px; }
+.atr-measurement-table .sch-field input { min-height: 38px; padding-inline: 8px; font-size: 13px; }
+.atr-measurement-details { display: grid; gap: 8px; min-width: 0; padding-block: 6px; }
+.atr-measurement-details p { margin: 0; overflow-wrap: anywhere; }
+.atr-measurement-remove { margin-top: 4px; width: 36px; min-height: 36px; height: auto; }
+.atr-measurement-error { display: block; margin-top: 6px; color: var(--admin-text); font-size: 12px; }
+/* Pagination is shared markup, but these role routes load their own styles.
+   Do not depend on a previous visit to an administrator listing. */
+.atr-measurements .admin-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 10px 0; color: var(--admin-text-soft); font-size: 12px; }
+.atr-measurements .admin-pagination > span { min-width: 0; overflow-wrap: anywhere; }
+.atr-measurements :is(.admin-pagination__controls, .admin-pagination__pages, .admin-pagination__size) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.atr-measurements .admin-pagination__size select { width: auto; min-height: 36px; padding: 4px 8px; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-surface); color: var(--admin-text); font: inherit; }
+.atr-measurements .admin-pagination__pages button { min-width: 32px; min-height: 36px; padding: 4px 8px; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-surface); color: var(--admin-text); font: inherit; cursor: pointer; }
+.atr-measurements .admin-pagination__pages button:hover:not(:disabled) { background: var(--admin-state-hover); }
+.atr-measurements .admin-pagination__pages .admin-pagination__current { border-color: var(--admin-primary); background: var(--admin-state-hover); color: var(--admin-text); font-weight: 700; box-shadow: inset 0 -2px 0 var(--admin-primary); }
+.atr-measurements .admin-pagination__pages button:disabled { opacity: .5; cursor: not-allowed; }
+.atr-measurements .admin-pagination__total { white-space: normal; overflow-wrap: anywhere; }
+@container scheduling (max-width: 600px) {
+  .atr-measurements .admin-pagination__controls { width: 100%; justify-content: flex-start; }
+  .atr-measurements .admin-pagination__pages { width: 100%; }
+}
 .atr-findings { display: grid; gap: 8px; padding: 12px 0; min-width: 0; }
 .atr-findings :is(h3, p) { margin: 0; }
 .atr-findings .atr-evidence { margin-top: 0; }
