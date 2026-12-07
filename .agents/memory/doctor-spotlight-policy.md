@@ -102,3 +102,15 @@ be reported as actual consent enablement.
 
 **Why:** The user requested the finished source be merged into the original
 workspace first so its agent can activate the complete coordinated feature there.
+
+Consent sending is review-only for the saved disclosure. Template selection and
+saving belong to testimonial creation or the separate saved-record Design action,
+never inside single-record or bulk consent dialogs. Missing presentations must
+block that entry without inferring a design.
+
+**Why:** The user explicitly separated design authoring from reviewing and sending
+the already saved Patient disclosure.
+
+**How to apply:** Keep consent read retries free of presentation writes, distinguish
+missing designs from failed reads, and retain photo review and disclosure-bound
+send safeguards.

@@ -20,12 +20,8 @@ export default function ConsentRequest({ ids, onClose, onDone }) {
   const frozen = useRef(null);
   const busy = useRef(false);
   const [ready, setReady] = useState({});
-  const [designSaves, setDesignSaves] = useState({});
-  const designBusy = Object.values(designSaves).some(Boolean);
-  const savingDesign = useCallback((id, value) => setDesignSaves((previous) => ({ ...previous, [id]: value })), []);
   const disclosureReady = useCallback((id, hash) => setReady((previous) =>
     previous[id] === hash ? previous : { ...previous, [id]: hash }), []);
-  const presentationSaved = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     let live = true;
@@ -44,7 +40,7 @@ export default function ConsentRequest({ ids, onClose, onDone }) {
   const allReviewed = eligible.length > 0 && eligible.every((v) => ready[v.testimonialId] === v.disclosureHash);
 
   async function send() {
-    if (busy.current || designBusy) return;
+    if (busy.current) return;
     if (!frozen.current) {
       if (!allReviewed) return;
       frozen.current = Object.freeze({ requestId: newRequestId(),
@@ -66,11 +62,11 @@ export default function ConsentRequest({ ids, onClose, onDone }) {
     : phase === 'uncertain'
       ? <><button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Close and review history</button>
         <button type="button" className="admin-button" onClick={send} data-testid="button-consent-retry"><RotateCcw size={15} aria-hidden="true" /> Retry this exact request</button></>
-      : <><button type="button" className="admin-button admin-button--secondary" onClick={onClose} disabled={phase === 'sending' || designBusy}>Cancel</button>
-        <button type="button" className="admin-button" onClick={send} disabled={phase === 'sending' || designBusy || !allReviewed || !review} data-testid="button-consent-send">
+      : <><button type="button" className="admin-button admin-button--secondary" onClick={onClose} disabled={phase === 'sending'}>Cancel</button>
+        <button type="button" className="admin-button" onClick={send} disabled={phase === 'sending' || !allReviewed || !review} data-testid="button-consent-send">
           <Send size={15} aria-hidden="true" /> {phase === 'sending' ? 'Sending…' : 'Send consent email'}</button></>;
 
-  return <SpotDialog wide title={ids.length === 1 ? 'Get consent' : 'Request marketing consent'} busy={phase === 'sending' || designBusy} onClose={onClose} testId="dialog-consent" footer={footer}
+  return <SpotDialog wide title={ids.length === 1 ? 'Get consent' : 'Request marketing consent'} busy={phase === 'sending'} onClose={onClose} testId="dialog-consent" footer={footer}
     description={`${ids.length} testimonial${ids.length === 1 ? '' : 's'}. Review the saved recipient and disclosure before sending. Opening or closing never sends email.`}>
     {error ? <div className="spot-empty is-error" role="alert"><h2>Review unavailable</h2><p>{error}</p>
       <button type="button" className="admin-button" onClick={() => setAttempt((n) => n + 1)}><RotateCcw size={15} aria-hidden="true" /> Retry review</button></div>
@@ -87,8 +83,8 @@ export default function ConsentRequest({ ids, onClose, onDone }) {
             {r ? <span className={`spc-result spc-result--${r.status}`}><b>{DELIVERY_TEXT[r.status] || r.status}</b> {r.message}</span>
               : v.eligible ? <span>Eligible. Review the disclosure below before sending.</span>
               : <span className="spc-reason"><ShieldAlert size={14} aria-hidden="true" /> {v.reason || 'Not eligible.'}</span>}
-            {v.patientId && <ConsentDisclosure id={v.testimonialId} locked={phase !== 'review' || designBusy} refresh={phase === 'done' || phase === 'uncertain'}
-              onReady={disclosureReady} onSaved={presentationSaved} onBusy={savingDesign} />}
+            {v.patientId && <ConsentDisclosure id={v.testimonialId} locked={phase !== 'review'} refresh={phase === 'done' || phase === 'uncertain'}
+              onReady={disclosureReady} />}
           </li>; })}</ul>
         </section>)}
         <p className="spot-help">{eligible.length} eligible testimonial{eligible.length === 1 ? '' : 's'} will be included; blocked entries are excluded. Each Patient receives a separate email only at the saved address. Review every eligible disclosure before sending. You cannot record approval yourself; only the patient&apos;s explicit answer through the emailed link counts.</p>
