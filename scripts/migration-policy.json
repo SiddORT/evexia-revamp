@@ -2,6 +2,7 @@
   "version": 2,
   "default": "automatic",
   "revisions": {
+    "0139_website_source_merge": "automatic",
     "0138_reporting_spotlight_merge": "automatic",
     "0131_it_abroad_letter": "operator_only",
     "0130_it_shipping_address": "operator_only",

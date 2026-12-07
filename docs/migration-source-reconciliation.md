@@ -1,5 +1,24 @@
 # Reporting and Spotlight source reconciliation
 
+## Doctor Website source branch reconciliation
+
+The Doctor Website source introduced a second head, `0137_doctor_website`,
+beside `0138_reporting_spotlight_merge`. This caused source review during merge
+setup to stop before database synchronization.
+
+The empty `0139_website_source_merge` joins only those exact source heads.
+Its explicit automatic classification applies to the empty join, not permission
+to execute either ancestry. Existing migration bytes, development target,
+readiness boundaries and generated review metadata remain unchanged.
+The setup script still fails closed on malformed graphs; it was not weakened.
+
+Only source inspection and literal graph inspection were performed. No setup
+retry, migration, schema review refresh, regression/release check, build,
+typecheck, workflow restart or record mutation was run. A future setup run
+remains unverified. In particular, the Doctor Website handoff forbids reloading
+its ORM/runtime into an unmigrated service; this source join neither resolves
+nor authorizes that separate activation.
+
 ## Prepared source only — 2026-12-07
 
 The MR Reporting merge introduced `0136_mr_reporting_admin`, independently
