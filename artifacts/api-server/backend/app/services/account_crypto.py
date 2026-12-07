@@ -94,6 +94,17 @@ def ready(db):
             or logging.getLogger("sqlalchemy.engine.Engine").isEnabledFor(logging.INFO)):
         raise AccountCryptoError()
     revisions = db.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+    # Exact reviewed successors only; the merge must prove BOTH independent
+    # branches before inheriting consent, Allergy Results and all account probes.
+    # Runtime compatibility never advances a migration/feature activation target.
+    if revisions == ["0138_reporting_spotlight_merge"]:
+        from app.services.mr_admin_references import ready as reporting_ready
+        reporting_ready(db)
+        revisions = ["0137_spotlight_revisions_downloads"]
+    if revisions == ["0137_spotlight_revisions_downloads"]:
+        from app.services.spotlight_capability import require_revisions
+        require_revisions(db)
+        revisions = ["0136_allergy_consent_merge"]
     if revisions == ["0136_allergy_consent_merge"]:
         from app.services.spotlight_capability import require as consent_required
         consent_required(db)

@@ -32,6 +32,13 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
+        if SCHEMA_REVISION == "0136_allergy_consent_merge":
+            # Compatibility with these reviewed installed successors is not
+            # authorization to migrate or advance the coordinated source target.
+            accepted.extend([
+                ["0137_spotlight_revisions_downloads"],
+                ["0138_reporting_spotlight_merge"],
+            ])
         if SCHEMA_REVISION == "0135_allergy_results":
             accepted.append(["0136_mr_reporting_admin"])
         if SCHEMA_REVISION == "0130_it_shipping_address":
@@ -90,6 +97,14 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0138_reporting_spotlight_merge"]:
+            from app.services.mr_admin_references import ready as reporting_ready
+            reporting_ready(db)
+            revisions = ["0137_spotlight_revisions_downloads"]
+        if revisions == ["0137_spotlight_revisions_downloads"]:
+            from app.services.spotlight_capability import require_revisions
+            require_revisions(db)
+            revisions = ["0136_allergy_consent_merge"]
         if revisions == ["0136_allergy_consent_merge"]:
             from app.services.spotlight_capability import require as consent_required
             from app.services.email_templates import resolve_event
