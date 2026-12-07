@@ -1,7 +1,7 @@
 {
   "version": 1,
   "target": "0135_allergy_results",
-  "policy_sha256": "d4ae1a9807828439b00c8ad5f9e38f9332efcb1b4ea1a23aabd3343e0d492068",
+  "policy_sha256": "050a2fe61ed83846b626e9e2cfdf0339d588f60e8e4d7f8e754611245c2c6fc4",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -159,7 +159,9 @@
     "0135_allergy_results": "814a628005a4532557922ff03e0c6d5285111d4cafdcf05e5c687964346caca4",
     "0135_testimonial_consent": "909930f2b5cbcf8ce7226afa37709dd1e229327c135c5e4ea19f19b6cebd119c",
     "0136_allergy_consent_merge": "b3948cc76b051a1b9c6be4ea2242d88f59cd2c304745c5613b43460cf1592b3a",
-    "0137_spotlight_revisions_downloads": "52aa1f90e279af7c8908a0499576ffe6d5769745134e9d960d12f39cfd83bbd7"
+    "0136_mr_reporting_admin": "8662f759e972afdddb7c100b675b3c4b5e63a7a4740b9988745c927048d89d2b",
+    "0137_spotlight_revisions_downloads": "52aa1f90e279af7c8908a0499576ffe6d5769745134e9d960d12f39cfd83bbd7",
+    "0138_reporting_spotlight_merge": "25fa95a825356154e134974a7d02002dee73d18302d777d716c35123bed93f97"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",
