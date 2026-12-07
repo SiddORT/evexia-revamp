@@ -68,3 +68,16 @@ credential revision before acting on denial, and require verified owner equality
 before publishing renewed access. Known invalid/replaced bearers are terminal;
 do not recover them through a newer shared cookie. An unproven UAT report needs
 sanitized operation/status/request-ID evidence, not credentials or raw HAR files.
+
+Keep authentication identity queries independent of optional, staged profile
+content that is not authentication evidence. Omit that content explicitly with
+fail-on-access loading, not a fabricated default or weakened identity checks.
+
+**Why:** A newly mapped optional Doctor website field made refresh query a
+column absent on the otherwise supported consent/results schema, producing a
+server error before credential rotation.
+
+**How to apply:** Establish the actual database exception with bounded read-only
+identity loading before changing behavior. Preserve all ownership, active-state,
+email correspondence, origin, expiry, reuse and revocation checks. Successful
+identity loading is not proof of end-to-end browser refresh.

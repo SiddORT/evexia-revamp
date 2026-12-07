@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 
 import jwt
 from sqlalchemy import delete, func, or_, select, text
-from sqlalchemy.orm import Session, object_session
+from sqlalchemy.orm import Session, defer, object_session
 
 from app.core.config import Settings
 from app.core.security import (
@@ -209,7 +209,12 @@ def _load_identity(db: Session, user: User, lock: bool = False, allow_password_s
         directory_ready(db)
         query = select(DoctorDirectory).join(
             DoctorAccount, DoctorAccount.doctor_id == DoctorDirectory.id
-        ).where(DoctorAccount.user_id == user.id).execution_options(populate_existing=True)
+        ).where(DoctorAccount.user_id == user.id).options(
+            # Authentication does not consume optional Doctor website content.
+            # Do not couple identity/refresh to its independently staged schema,
+            # and fail explicitly if future auth code accidentally reads it.
+            defer(DoctorDirectory.website_ciphertext, raiseload=True)
+        ).execution_options(populate_existing=True)
         # Do not invert directory-row -> linked-User invalidation locks. Sensitive
         # callers already hold User; the directory trigger must acquire that same
         # lock before any eligibility change can commit. Link ownership is immutable.
