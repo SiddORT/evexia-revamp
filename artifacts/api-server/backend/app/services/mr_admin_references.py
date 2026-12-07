@@ -5,7 +5,7 @@ from app.db.models import User
 REVISION = "0136_mr_reporting_admin"
 
 
-def ready(db):
+def ready(db, *, allow_predecessor=False):
     """Successor-only probe; never require this column on predecessor readiness."""
     from app.services.mrs import MRError
     column = db.scalar(text("""
@@ -31,10 +31,30 @@ def ready(db):
                 ("ck_mr_manager_kind", "ck_mr_manager_snapshot", "fk_mr_reporting_admin"))
         and "REFERENCES users(id)" in constraints.get("fk_mr_reporting_admin", "")
     )
+    if allow_predecessor and not column and not guard and "fk_mr_reporting_admin" not in constraints:
+        # Only the reviewed predecessor may omit Admin reporting. A wrong-type
+        # or partially installed column must not be mistaken for absence.
+        absent = db.scalar(text("""
+            SELECT NOT EXISTS(SELECT 1 FROM pg_attribute
+              WHERE attrelid=to_regclass('mr_directory') AND attname='reportingAdminId'
+                AND NOT attisdropped)
+        """))
+        revisions = set(db.scalars(text("SELECT version_num FROM alembic_version")))
+        normalized = {
+            name: "".join(char for char in definition.lower() if not char.isspace() and char not in '()"')
+            for name, definition in constraints.items()
+        }
+        old_constraints = normalized == {
+            "ck_mr_manager_kind": "checkreportingmanageridisnullorreportingstaffidisnull",
+            "ck_mr_manager_snapshot": "checkreportingmanageridisnull=reporting_manager_name_ciphertextisnull",
+        }
+        if absent and revisions == {"0135_allergy_results"} and old_constraints:
+            return False
     if not column or not valid_shape or not guard:
         raise MRError("MR reporting schema is not active. Preserve your draft; an approved schema application is required.",
                       503, "mr_reporting_schema")
     db.execute(text('SELECT "reportingAdminId" FROM mr_directory LIMIT 0'))
+    return True
 
 
 def target(db, account_id, *, lock=False):

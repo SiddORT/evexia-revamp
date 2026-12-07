@@ -51,13 +51,13 @@ def transaction(db, work):
         raise
 
 
-def authorize(db, actor, provision=False, lock=True, action=None, protected=False):
+def authorize(db, actor, provision=False, lock=True, action=None, protected=False, read_only=False):
     from app.services.master_policy import authorize_master
     current = authorize_master(db, actor, "mr", action or ("add" if provision else None),
                                protected=protected, lock=True, error=MRError)
     encrypted.ready(db)
     from app.services.mr_admin_references import ready as reporting_ready
-    reporting_ready(db)
+    reporting_ready(db, allow_predecessor=read_only)
     return current
 
 
@@ -189,8 +189,11 @@ def projection_context(db, rows, manager_accounts=False):
         StaffProfile.id, StaffProfile.status, StaffProfile.deleted_at).where(StaffProfile.id.in_(ids)))
     authors = _bulk(db, (key for row in rows for key in (row.created_by, row.updated_by)),
                     lambda ids: select(User.id, User.is_protected_system_admin).where(User.id.in_(ids)))
-    admin_parents = _bulk(db, (row.id for row in rows), lambda ids: select(
+    from app.services.mr_admin_references import ready as reporting_ready
+    admin_parents = (_bulk(db, (row.id for row in rows), lambda ids: select(
         MRDirectory.id, MRDirectory.reportingAdminId).where(MRDirectory.id.in_(ids)))
+        if reporting_ready(db, allow_predecessor=True) else
+        {row.id: SimpleNamespace(reportingAdminId=None) for row in rows})
     return dict(accounts=accounts, headquarters=headquarters, zones=zones, assignments=assignments, managers=managers, staff_managers=staff_managers, designations=designations,
                 admin_parents=admin_parents,
                 labels={key: "Super Admin" if user.is_protected_system_admin else "Backend user"
@@ -256,7 +259,7 @@ def search_matcher(db, query, rows, context=None):
 
 def listing(db, actor, query="", status="all", zone_id=None, hq_id=None, limit=10, offset=0, cursor=None):
     def work():
-        authorize(db, actor, lock=False)
+        authorize(db, actor, lock=False, read_only=True)
         total = db.scalar(select(func.count()).select_from(MRDirectory).where(MRDirectory.deleted_at.is_(None)))
         clauses = predicates("", status, zone_id, hq_id)
         meta = {}
@@ -304,7 +307,7 @@ def find(db, record_id, lock=False):
 
 def detail(db, actor, record_id):
     def work():
-        authorize(db, actor, lock=False)
+        authorize(db, actor, lock=False, read_only=True)
         result = projection(db, find(db, record_id))
         db.commit()
         return result

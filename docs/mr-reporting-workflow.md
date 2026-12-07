@@ -1,5 +1,34 @@
 # MR reporting workflow
 
+## Original-preview read compatibility repair
+
+Read-only inspection confirmed the original development database remains exactly
+at `0135_allergy_results`, with one nondeleted MR and no Admin reporting column,
+foreign key or target guard. The merged feature's unconditional readiness gate
+therefore blocked even ordinary listing/detail reads.
+
+Listing and detail authorization now admit this exact predecessor only when the
+Admin reporting inventory is wholly absent and the two original validated
+reporting constraints remain. Their shared projection (including bounded search)
+does not select the absent column. No historical Admin links are invented: the
+predecessor cannot store that field. Existing saved MR/Staff parent projections
+remain intact.
+
+All mutation/import/reference-choice entry points retain the full reporting
+readiness requirement. Unknown revisions, partial installs and wrong-type
+columns still fail explicitly. This restores reading, not schema activation or
+new Admin relationships. No migration is authorized by this compatibility fix.
+
+The existing saved MR was projected and validated against `MRDirectoryResponse`
+inside a read-only database transaction without exposing its contents. The API
+was reloaded using its existing preview-only command; the original routed
+version endpoint now serves the corrected source and unauthenticated MR listing
+still returns 401. No database mutation, migration, test suite, regression/release
+check, build or typecheck was run. The signed-in MR Master screen was not
+independently exercised. Add/edit/import and Admin-parent choices remain blocked
+pending separately approved activation; only the displayed read failure is
+addressed here.
+
 ## Delivery boundary
 
 This delivery prepares source and an additive migration only. No workflows or
