@@ -68,6 +68,8 @@ def selectable(db, current, testimonial_id, keys):
     if not found:
         return None, "This testimonial is unavailable to the creating Doctor and current Patient assignment."
     row, patient = found
+    from app.services.spotlight_revisions import current as current_revision
+    row = current_revision(db, row)
     pointer = db.get(Presentation, row.id, with_for_update=True)
     if not pointer:
         return (row, patient, None, None), "Choose and save a Settings template first."
@@ -105,7 +107,7 @@ def review(db, actor, ids, settings):
         for identity in ids:
             found, reason = selectable(db, current, identity, keys)
             if not found:
-                results.append(dict(testimonialId=str(identity), patientId=None, patientName="Unavailable",
+                results.append(dict(testimonialId=str(identity), version=None, patientId=None, patientName="Unavailable",
                     recipientHint="", eligible=False, reason=reason, disclosureHash=None,
                     testimonialDate=None, textPreview=""))
                 continue
@@ -113,8 +115,9 @@ def review(db, actor, ids, settings):
             if disclosure:
                 excerpt = designs.view(db, disclosure, keys)["text"][:240]
             else:
-                excerpt = unseal(keys, row.id, row.payload_ciphertext)["request"]["text"][:240]
-            results.append(dict(testimonialId=str(identity), patientId=str(patient.id), patientName=patient.name,
+                from app.services.spotlight_revisions import payload
+                excerpt = payload(keys, row)["request"]["text"][:240]
+            results.append(dict(testimonialId=str(identity), version=row.version, patientId=str(patient.id), patientName=patient.name,
                 recipientHint=("Saved Patient email available" if address else "Saved Patient email unavailable"),
                 eligible=not (reason or configuration), reason=reason or configuration,
                 disclosureHash=disclosure.digest if disclosure else None,
@@ -183,7 +186,7 @@ def request(db, actor, body, settings):
             found, reason = selectable(db, current, selected.testimonialId, keys)
             if found:
                 row, patient, disclosure, address = found
-                if disclosure and disclosure.digest != selected.disclosureHash:
+                if row.version != selected.version or (disclosure and disclosure.digest != selected.disclosureHash):
                     reason = "Presentation changed after review. Review the selected records again."
                 reason = reason or config_reason
                 if not reason:
@@ -358,6 +361,16 @@ def history(db, actor, testimonial_id):
                            .order_by(ConsentEvent.at.desc(), ConsentEvent.id.desc())))
     results = [dict(kind=r.kind, at=r.at, detail=r.detail,
                     requestId=str(r.group_id) if r.group_id else None, deliveryStatus=None) for r in rows]
+    pointer = db.get(Presentation, testimonial_id)
+    # Historical decisions are not rewritten as authorization for today's edit.
+    disclosures = dict(db.execute(select(ConsentItem.group_id, Disclosure.id).join(
+        Disclosure, Disclosure.id == ConsentItem.disclosure_id).where(
+            ConsentItem.testimonial_id == testimonial_id)).all())
+    for result, event_row in zip(results, rows):
+        identity = disclosures.get(event_row.group_id)
+        if identity:
+            result["detail"] += (f" Applies to disclosure {str(identity)[:8]} "
+                + ("(current)." if pointer and pointer.disclosure_id == identity else "(historical; not current marketing permission)."))
     for group in db.scalars(select(ConsentGroup).join(ConsentItem, ConsentItem.group_id == ConsentGroup.id)
                            .where(ConsentItem.testimonial_id == testimonial_id)):
         attempt = db.get(EmailAttempt, group.email_attempt_id)
@@ -381,7 +394,11 @@ def media(db, settings, body):
         data = designs.view(db, db.get(Disclosure, item.disclosure_id), keys)
     photo = next((p for p in data["photos"] if p["id"] == str(body.imageId)), None)
     image = db.get(SpotlightImage, body.imageId)
-    if (not photo or not image or image.testimonial_id != item.testimonial_id
+    from app.db.spotlight_revision_models import TestimonialRevision
+    revision_media = db.scalar(select(TestimonialRevision.id).where(
+        TestimonialRevision.testimonial_id == item.testimonial_id,
+        (TestimonialRevision.before_image_id == body.imageId) | (TestimonialRevision.after_image_id == body.imageId)).limit(1))
+    if (not photo or not image or (image.testimonial_id != item.testimonial_id and not revision_media)
             or image.patient_id != group.patient_id or image.doctor_id != group.doctor_id
             or image.creator_id != group.creator_id or image.state != "verified"
             or image.scanner_status != "clean" or image.checksum != photo["checksum"]):

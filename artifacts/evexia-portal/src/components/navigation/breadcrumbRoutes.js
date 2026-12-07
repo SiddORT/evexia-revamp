@@ -80,12 +80,16 @@ export function breadcrumbTrail(path, data = {}) {
   const dashboard = segment('Dashboard', home);
   if (path === home) return [dashboard];
   if (role === 'doctor') {
+    if (/^\/doctor\/customer-spotlight\/testimonials\/[0-9a-f-]{36}\/edit$/i.test(path)) {
+      return [dashboard, segment('Customer Spotlight'), segment('Testimonials', '/doctor/customer-spotlight/testimonials'), segment('Edit Testimonial')];
+    }
     const routes = {
       '/doctor/patients': [segment('Patient Master', '/doctor/patients')],
       '/doctor/patients/new': [segment('Patient Master', '/doctor/patients'), segment('Add Patient')],
       '/doctor/allergy-tests': [segment('Schedule Allergy Test')],
       '/doctor/settings': [segment('Settings')],
       '/doctor/profile': [segment('Profile')],
+      '/doctor/download-logs': [segment('Download Logs')],
       '/doctor/customer-spotlight/testimonials': [segment('Customer Spotlight'), segment('Testimonials')],
       '/doctor/customer-spotlight/testimonials/new': [segment('Customer Spotlight'), segment('Testimonials', '/doctor/customer-spotlight/testimonials'), segment('Add Testimonial')],
       '/doctor/customer-spotlight/success-stories': [segment('Customer Spotlight'), segment('Success Stories')],

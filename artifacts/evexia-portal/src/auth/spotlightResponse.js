@@ -22,6 +22,7 @@ const unique = (items, key) => new Set(items.map(key)).size === items.length;
 // Legacy records may omit the new presentation/consent fields only if the
 // server has not been migrated; absent consent is never read as Approved.
 const record = (value) => value && id(value.id) && patient(value.patient) && category(value.category)
+  && count(value.version) && count(value.downloads) && (value.disclosureHash === null || HEX64.test(value.disclosureHash))
   && dosage(value.dosage) && ['Successful', 'Ongoing', 'Paused'].includes(value.outcome)
   && text(value.text) && value.text.trim() && text(value.comments)
   && text(value.date) && /^\d{4}-\d{2}-\d{2}$/.test(value.date)
@@ -42,6 +43,7 @@ export const presentation = (value) => value && id(value.testimonialId) && text(
   && ['clinical', 'contact', 'comments', 'email', 'phone', 'outcome', 'dosage'].every((k) => !(k in value));
 
 const reviewItem = (v) => v && id(v.testimonialId)
+  && (v.version === null ? !v.eligible : count(v.version))
   && (v.testimonialDate === null || (text(v.testimonialDate) && /^\d{4}-\d{2}-\d{2}$/.test(v.testimonialDate)))
   && text(v.textPreview) && v.textPreview.length <= 240 && nullableId(v.patientId) && (v.patientId !== null || !v.eligible) && text(v.patientName) && v.patientName.trim()
   && (v.recipientHint === null || text(v.recipientHint)) && typeof v.eligible === 'boolean' && (v.reason === null || text(v.reason))
@@ -50,9 +52,22 @@ const historyItem = (v) => v && text(v.kind) && v.kind.length <= 60 && instant(v
   && nullableId(v.requestId) && (v.deliveryStatus === null || DELIVERY.includes(v.deliveryStatus));
 
 export function validSpotlightReply(path, data, { body, file, params }) {
+  if (path === '/report-downloads' || /\/downloads$/.test(path)) {
+    return data && id(data.id) && data.provenance === 'browser_reported';
+  }
+  if (path === '/download-logs') {
+    return data && Array.isArray(data.items) && data.limit === Number(params.limit ?? 25)
+      && data.offset === Number(params.offset ?? 0) && count(data.total) && instant(data.historyStartedAt)
+      && data.items.length <= data.limit && typeof data.has_more === 'boolean'
+      && data.items.every((v) => id(v.id) && instant(v.created_at) && text(v.label) && text(v.module)
+        && ['PDF', 'CSV', 'XLSX'].includes(v.format) && ['browser_reported', 'server_prepared'].includes(v.provenance));
+  }
+  if (/\/edits\/[^/]+$/.test(path)) {
+    return data && ((data.state === 'saved' && record(data.item)) || (data.state === 'absent' && data.item === null));
+  }
   if (file !== undefined) return data && id(data.id) && data.state === 'verified' && data.scannerStatus === 'clean';
   if (/\/presentation$/.test(path)) {
-    return presentation(data) && path.slice(1, 37).toLowerCase() === data.testimonialId.toLowerCase()
+    return presentation(data) && count(data.version) && path.slice(1, 37).toLowerCase() === data.testimonialId.toLowerCase()
       && (body === undefined || data.templateId === body.templateId);
   }
   if (path === '/consent-review') {

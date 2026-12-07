@@ -1,6 +1,50 @@
 {
   "components": {
     "schemas": {
+      "SpotlightEdit": {
+        "type":"object","additionalProperties":false,
+        "required":["requestId","patientId","categoryId","dosage","outcome","text","date","rating","expectedVersion","expectedDisclosureHash"],
+        "properties":{
+          "requestId":{"type":"string","format":"uuid"},
+          "expectedVersion":{"type":"integer","minimum":0},
+          "expectedDisclosureHash":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"},
+          "patientId":{"type":"string","format":"uuid","description":"Must match the unchanged original Patient; not a reassignment command."},
+          "categoryId":{"type":"string","format":"uuid"},
+          "dosage":{"$ref":"#/components/schemas/SpotlightDosage"},
+          "outcome":{"type":"string","enum":["Successful","Ongoing","Paused"]},
+          "text":{"type":"string","minLength":1,"maxLength":8000},
+          "comments":{"type":"string","maxLength":4000,"default":""},
+          "date":{"type":"string","format":"date"},
+          "rating":{"type":"integer","minimum":1,"maximum":5},
+          "beforeImageId":{"type":["string","null"],"format":"uuid","default":null},
+          "afterImageId":{"type":["string","null"],"format":"uuid","default":null},
+          "templateId":{"anyOf":[{"$ref":"#/components/schemas/SpotlightTemplateId"},{"type":"null"}],"default":null}
+        }
+      },
+      "SpotlightDownload":{
+        "type":"object","additionalProperties":false,"required":["operationId","expectedVersion","disclosureHash","approved"],
+        "properties":{"operationId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":0},
+          "disclosureHash":{"type":"string","pattern":"^[0-9a-f]{64}$"},"approved":{"type":"boolean"}},
+        "description":"Authorization assertion, not caller-granted approval. Server checks saved current disclosure, version and consent before durable initiation."
+      },
+      "DoctorReportDownload":{
+        "type":"object","additionalProperties":false,"required":["operationId","appointmentId","reportId"],
+        "properties":{"operationId":{"type":"string","format":"uuid"},"appointmentId":{"type":"string","format":"uuid"},
+          "reportId":{"type":"string","format":"uuid"}}
+      },
+      "DoctorDownloadItem":{
+        "type":"object","additionalProperties":false,"required":["id","created_at","label","module","format","provenance"],
+        "properties":{"id":{"type":"string","format":"uuid"},"created_at":{"type":"string","format":"date-time"},
+          "label":{"type":"string"},"module":{"type":"string"},"format":{"type":"string","enum":["PDF","CSV","XLSX"]},
+          "provenance":{"type":"string","enum":["browser_reported","server_prepared"]}}
+      },
+      "DoctorDownloadPage":{
+        "type":"object","additionalProperties":false,"required":["historyStartedAt","items","total","limit","offset","has_more"],
+        "properties":{"historyStartedAt":{"type":"string","format":"date-time"},
+          "items":{"type":"array","items":{"$ref":"#/components/schemas/DoctorDownloadItem"}},
+          "total":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":50},
+          "offset":{"type":"integer","minimum":0,"maximum":1000000},"has_more":{"type":"boolean"}}
+      },
       "SpotlightDosage": {"type":"string","enum":["PD","DD","B1","B2","B3","B4","B5","B6","B7","B8"]},
       "SpotlightPatient": {
         "type":"object","additionalProperties":false,"required":["id","code","name","registeredAt"],
@@ -31,8 +75,11 @@
       },
       "SpotlightRecord": {
         "type":"object","additionalProperties":false,
-        "required":["id","patient","category","dosage","outcome","text","comments","date","rating","beforeImageId","afterImageId"],
+        "required":["id","version","disclosureHash","downloads","patient","category","dosage","outcome","text","comments","date","rating","beforeImageId","afterImageId"],
         "properties":{
+          "version":{"type":"integer","minimum":0},
+          "downloads":{"type":"integer","minimum":0,"description":"Lifetime recorded initiations, shared across templates and edits; not confirmed filesystem saves. No historical backfill."},
+          "disclosureHash":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"},
           "id":{"type":"string","format":"uuid"},"patient":{"$ref":"#/components/schemas/SpotlightPatient"},
           "category":{"$ref":"#/components/schemas/SpotlightCategory"},"dosage":{"$ref":"#/components/schemas/SpotlightDosage"},
           "outcome":{"type":"string","enum":["Successful","Ongoing","Paused"]},"text":{"type":"string"},
@@ -45,14 +92,17 @@
         }
       },
       "SpotlightTemplateId":{"type":"string","enum":["clinical","editorial","feature","letter","quote","minimal"]},
-      "SpotlightPresentationInput":{"type":"object","additionalProperties":false,"required":["templateId"],
-        "properties":{"templateId":{"$ref":"#/components/schemas/SpotlightTemplateId"}}},
+      "SpotlightPresentationInput":{"type":"object","additionalProperties":false,"required":["templateId","expectedVersion","expectedDisclosureHash"],
+        "properties":{"templateId":{"$ref":"#/components/schemas/SpotlightTemplateId"},
+          "expectedVersion":{"type":"integer","minimum":0},
+          "expectedDisclosureHash":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"}}},
       "SpotlightDisclosurePhoto":{"type":"object","additionalProperties":false,"required":["id","slot","checksum"],
         "properties":{"id":{"type":"string","format":"uuid"},"slot":{"type":"string","enum":["before","after"]},
           "checksum":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},
       "SpotlightDisclosure":{"type":"object","additionalProperties":false,
         "required":["testimonialId","disclosureHash","templateId","doctorName","patientName","text","photos","wording","wordingVersion","layoutVersion","approved"],
         "properties":{"testimonialId":{"type":"string","format":"uuid"},"disclosureHash":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+          "version":{"type":["integer","null"],"minimum":0,"description":"Current authored version on authenticated presentation reads; absent/null on token-bound historical disclosures."},
           "templateId":{"$ref":"#/components/schemas/SpotlightTemplateId"},"doctorName":{"type":"string"},"patientName":{"type":"string"},
           "text":{"type":"string"},"photos":{"type":"array","maxItems":2,"items":{"$ref":"#/components/schemas/SpotlightDisclosurePhoto"}},
           "wording":{"type":"string"},"wordingVersion":{"type":"string"},"layoutVersion":{"type":"string"},"approved":{"type":"boolean"}},
@@ -60,14 +110,15 @@
       "SpotlightConsentReviewInput":{"type":"object","additionalProperties":false,"required":["testimonialIds"],
         "properties":{"testimonialIds":{"type":"array","minItems":1,"maxItems":25,"uniqueItems":true,"items":{"type":"string","format":"uuid"}}}},
       "SpotlightConsentReviewItem":{"type":"object","additionalProperties":false,
-        "required":["testimonialId","patientId","patientName","recipientHint","eligible","reason","disclosureHash","testimonialDate","textPreview"],
+        "required":["testimonialId","version","patientId","patientName","recipientHint","eligible","reason","disclosureHash","testimonialDate","textPreview"],
         "properties":{"testimonialId":{"type":"string","format":"uuid"},"patientId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]},
+          "version":{"type":["integer","null"],"minimum":0},
           "patientName":{"type":"string"},"recipientHint":{"type":"string"},"eligible":{"type":"boolean"},"reason":{"type":"string"},
           "disclosureHash":{"anyOf":[{"type":"string","pattern":"^[0-9a-f]{64}$"},{"type":"null"}]},
           "testimonialDate":{"anyOf":[{"type":"string","format":"date"},{"type":"null"}]},"textPreview":{"type":"string","maxLength":240}}},
       "SpotlightConsentReviewResult":{"type":"object","required":["items"],"properties":{"items":{"type":"array","maxItems":25,"items":{"$ref":"#/components/schemas/SpotlightConsentReviewItem"}}}},
-      "SpotlightConsentSelection":{"type":"object","additionalProperties":false,"required":["testimonialId","disclosureHash"],
-        "properties":{"testimonialId":{"type":"string","format":"uuid"},"disclosureHash":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},
+      "SpotlightConsentSelection":{"type":"object","additionalProperties":false,"required":["testimonialId","disclosureHash","version"],
+        "properties":{"testimonialId":{"type":"string","format":"uuid"},"disclosureHash":{"type":"string","pattern":"^[0-9a-f]{64}$"},"version":{"type":"integer","minimum":0}}},
       "SpotlightConsentRequest":{"type":"object","additionalProperties":false,"required":["requestId","items"],
         "properties":{"requestId":{"type":"string","format":"uuid"},"items":{"type":"array","minItems":1,"maxItems":25,"items":{"$ref":"#/components/schemas/SpotlightConsentSelection"}}},
         "description":"Bounded explicit selection; no server select-all. Original request identity and ordered contents must be retained on retry. Requests are grouped by the saved Patient. Unknown handoffs never resend."},
@@ -87,6 +138,7 @@
       "SpotlightConsentLinkItem":{"type":"object","additionalProperties":false,
         "required":["testimonialId","disclosureHash","templateId","doctorName","patientName","text","photos","wording","wordingVersion","layoutVersion","approved","decision"],
         "properties":{"testimonialId":{"type":"string","format":"uuid"},"disclosureHash":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+          "version":{"type":["integer","null"],"minimum":0,"default":null},
           "templateId":{"$ref":"#/components/schemas/SpotlightTemplateId"},"doctorName":{"type":"string"},"patientName":{"type":"string"},
           "text":{"type":"string"},"photos":{"type":"array","maxItems":2,"items":{"$ref":"#/components/schemas/SpotlightDisclosurePhoto"}},
           "wording":{"type":"string"},"wordingVersion":{"type":"string"},"layoutVersion":{"type":"string"},"approved":{"type":"boolean"},
@@ -44311,6 +44363,45 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/doctor/testimonials/download-logs":{
+      "get":{"operationId":"listDoctorDownloadLogs","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "description":"Doctor-self only. Server derives account; no actor selector, filenames, narratives, session IDs or object references. Date filters are inclusive start and exclusive end.",
+        "parameters":[{"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":50,"default":25}},
+          {"name":"offset","in":"query","schema":{"type":"integer","minimum":0,"maximum":1000000,"default":0}},
+          {"name":"start","in":"query","schema":{"type":"string","format":"date-time"}},
+          {"name":"end","in":"query","schema":{"type":"string","format":"date-time"}},
+          {"name":"format","in":"query","schema":{"type":"string","enum":["PDF","CSV","XLSX"]}}],
+        "responses":{"200":{"description":"Bounded private history; UTC timestamps, no historical reconstruction.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DoctorDownloadPage"}}}}}}
+    },
+    "/v1/doctor/testimonials/report-downloads":{
+      "post":{"operationId":"initiateDoctorReportDownload","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DoctorReportDownload"}}}},
+        "description":"Explicit initiation after browser preparation. Rechecks original Doctor participant and private report integrity, then commits actor-bound retry evidence before handoff. No source bytes returned.",
+        "responses":{"200":{"description":"Durable initiation or identical replay.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadEvidence"}}}},
+          "409":{"description":"Operation belongs to a different source."}}}
+    },
+    "/v1/doctor/testimonials/{testimonial_id}/downloads":{
+      "post":{"operationId":"initiateDoctorTestimonialDownload","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "parameters":[{"name":"testimonial_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightDownload"}}}},
+        "description":"Creating Doctor and current Patient assignment only. Version, disclosure and approval must still match the prepared PDF. No arbitrary document logging grant.",
+        "responses":{"200":{"description":"Durable initiation or identical replay.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadEvidence"}}}},
+          "409":{"description":"Stale content, presentation, consent or conflicting retry; no release."}}}
+    },
+    "/v1/doctor/testimonials/{testimonial_id}/edits":{
+      "post":{"operationId":"editDoctorTestimonial","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "parameters":[{"name":"testimonial_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightEdit"}}}},
+        "description":"Append-only encrypted edits at every consent stage; expected version/disclosure checked. Original identity and creation receipt preserved. Changed disclosures reset marketing consent without sending mail; no-op writes append no content version.",
+        "responses":{"200":{"description":"Saved current revision or immutable identical edit receipt.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightRecord"}}}},
+          "409":{"description":"Stale edit, retry conflict or unavailable new choice."}}}
+    },
+    "/v1/doctor/testimonials/{testimonial_id}/edits/{request_id}":{
+      "get":{"operationId":"recoverDoctorTestimonialEdit","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],
+        "parameters":[{"name":"testimonial_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
+          {"name":"request_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+        "responses":{"200":{"description":"Immutable edit result, or nonterminal absence. Never discard frozen retry identity on absence.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/SpotlightRecovery"}}}}}}
+    },
     "/v1/doctor/testimonials/{testimonial_id}/presentation": {
       "parameters":[{"name":"testimonial_id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
       "get":{"operationId":"getDoctorTestimonialPresentation","tags":["Doctor Customer Spotlight"],"security":[{"HTTPBearer":[]}],

@@ -1,5 +1,127 @@
 # Testimonial consent and private PDFs — source handoff
 
+## Doctor downloads and editing extension
+
+This extension is also **source-only, unapplied and runtime-unverified**.
+No tests, regressions, release checks, builds, typechecks, code generation,
+verification/completion/release shell wrappers, migrations, deployments,
+workflow starts/restarts, previews or real email sends were performed.
+No live business data was used for verification.
+
+### Prepared activation prerequisites
+
+- The additive migration `0137_spotlight_revisions_downloads` follows the
+  DDL-free `0136_allergy_consent_merge` join. Its staged Spotlight, consent and
+  allergy-results ancestors need separately reviewed activation. Do not run an
+  unrestricted upgrade or widen any existing operator/startup revision allowlist.
+- New tables retain encrypted authored revisions and edit retry receipts, plus
+  private source/revision/disclosure bindings to the existing download ledger.
+  Original testimonial rows, original creation requests, disclosures, consent
+  requests/decisions, historical photos and old ledger entries are not rewritten.
+  An immutable epoch records when Doctor download recording was installed;
+  there is no download/consent/content backfill.
+- Existing directory keys must remain available for original content,
+  disclosures, appended revisions and edit receipts. Include all additive tables
+  and existing private image/report objects in coordinated backups; preserve
+  every previously used decryption key. No new secret is required by this change.
+- Private report storage, verified-image storage and the real clean malware
+  scanner remain prerequisites. New media is attached through immutable revision
+  references; it never overwrites original image bindings or bytes.
+- The checked-in OpenAPI source and narrow handwritten Doctor transport are
+  updated together. Generated clients/validators were **not regenerated**:
+  the normal generation command chains a prohibited typecheck. Review scoped
+  generation and all validation separately when execution is explicitly
+  authorized. Deploy backend and frontend contracts together, after reviewed
+  schema activation, not independently.
+- Existing trusted consent URL, secure saved SMTP selection and dedicated
+  consent-email configuration remain unchanged. Editing and downloading do not
+  send, replay, enqueue or automatically request consent. Configuration was
+  not inspected or changed here.
+
+### Ownership, initiation and count policy
+
+- The Doctor profile menu links to `/doctor/download-logs`. Its bounded API
+  is `GET /api/v1/doctor/testimonials/download-logs`, with limit/offset,
+  timezone-aware inclusive start/exclusive end, and format filters.
+  Account ownership is derived server-side; there is no actor selector.
+  Responses contain only event ID, time, generic document/module labels,
+  format, provenance, pagination and recording epoch. They contain no
+  Patient narratives, filenames, tokens, raw sessions or document bytes.
+- Only explicit Spotlight PDF actions (both views and their design panels)
+  and the Doctor's explicit allergy-report Download action add evidence.
+  Opening cards, choosing designs, loading images, reading the inline report
+  and previewing a PDF layout are not downloads. Browser-native actions outside
+  the app's explicit controls are not asserted as recorded file saves.
+  The MR report flow and protected global reporting admission are unchanged.
+- Preparation finishes before initiation. Spotlight acceptance revalidates
+  creator/current non-deleted Patient assignment, exact authored version,
+  current immutable disclosure and approval state. Allergy acceptance rechecks
+  original-participant access, safe report state and stored PDF integrity.
+  Authorization and durable ledger/source binding commit before browser release.
+- Provenance is `browser_reported`: this records an authorized browser-reported
+  initiation, not server PDF rendering or proof of an operating-system save.
+  Browser cancellation after acceptance still counts. Preparation failures,
+  stale authorization and denied sources add no new initiation.
+- Unacknowledged attempts keep their operation identity in memory and reconcile
+  by actor plus operation, including after same-account session renewal.
+  Identical retries count once; acknowledged actions clear that identity so a
+  later intentional action counts again. Logout loses in-memory retry custody;
+  inspect history before repeating an uncertain pre-logout action. No browser
+  storage or fabricated historical totals are used.
+- One grouped source-binding query supplies lifetime counts for each list page;
+  detail responses use the same ledger. Counts are shared across Testimonials,
+  Success Stories, designs and edits. Acknowledged initiations refresh mounted
+  lists without replacing every card with a loading skeleton.
+
+### Editing and consent rules
+
+- Edit is available from every saved testimonial and approved Success Story.
+  It loads a fresh scoped record into the existing authoring/validation flow,
+  keeps the Patient fixed, and supports removing/replacing either photo.
+  Historical category labels remain readable; changed categories must still be
+  eligible. New photos must be owned, verified clean, same-Patient unused uploads.
+- Legacy content is implicit version zero. Changes append a full encrypted
+  version; original-row immutability is never relaxed. Expected version and
+  disclosure checks explicitly reject stale edits. Separate immutable encrypted
+  receipts bind the exact edit request and result; identical retries recover the
+  same authored result even after later edits. Creation retries still compare
+  and return original content, not the latest authored revision.
+- No-op saves append no content revision, consent event, decision or download.
+  They may retain an edit retry receipt. Comments and other undisclosed metadata
+  may append authored history, but retain the existing disclosure and decision.
+  Saved identity wording and historical photo ordering are preserved on edits
+  so unrelated directory or serialization changes do not invalidate consent.
+- Changed patient-reviewed text, included photos or design creates a new
+  immutable disclosure and resets current consent to Not requested. Removing a
+  selected design removes only the mutable projection. Neither operation deletes
+  any historical disclosure, decision, image or request. Approved-only Success
+  Stories membership disappears until a new explicit Patient approval.
+- Previously issued links require the same current disclosure ID, latest request,
+  eligibility and assignment; an old link cannot approve changed content.
+  Consent review/send selection also binds the current authored version.
+  Decision history identifies whether its original disclosure is current or
+  historical, without rewriting the original decisions.
+- Private previews reload the current saved authored content. PDFs use the
+  current disclosure and watermark anything not currently approved. Design
+  mutations, edit commands, consent sends and final PDF authorization reject
+  stale versions/disclosures rather than silently applying them to newer text.
+- Frozen drafts and retry identities remain mounted during session renewal.
+  Ambiguous save/reconciliation absence never proves failure or unlocks a
+  replacement automatically. Cancel, identical retry and explicit status checks
+  remain user-controlled.
+
+### Source-review limits and deferred execution
+
+Source/diff inspection covered exact Doctor route admission, ownership-derived
+queries, aggregate counts, retention triggers, legacy read/creation retry
+compatibility, current-version list filters, revision image custody, stale link
+checks, persist-before-handoff ordering, editor renewal/retry paths and
+keyboard-native themed history controls. No executed evidence establishes
+Python/SQL import validity, migration compatibility, generated-contract
+consistency, browser layout/accessibility, concurrent behavior, private storage
+availability, PDF handoff or SMTP connectivity. All runtime checks and activation
+remain explicit prerequisites, not completed work.
+
 ## Activation status
 
 This is prepared source, **not a verified or activated environment**. No regression

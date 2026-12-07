@@ -34,7 +34,8 @@ def _doctor_spotlight_request_allowed(method: str, path: str) -> bool:
     )
     if method == "GET":
         return (
-            path in {prefix, f"{prefix}/patients", f"{prefix}/categories"}
+            path in {prefix, f"{prefix}/patients", f"{prefix}/categories", f"{prefix}/download-logs"}
+            or re.fullmatch(rf"{prefix}/{identity}/edits/{identity}", path) is not None
             or re.fullmatch(rf"{prefix}/(?:requests/)?{identity}", path) is not None
             or re.fullmatch(rf"{prefix}/{identity}/images/{identity}", path) is not None
             or re.fullmatch(rf"{prefix}/{identity}/(?:presentation|consent-history)", path) is not None
@@ -42,8 +43,8 @@ def _doctor_spotlight_request_allowed(method: str, path: str) -> bool:
     if method == "POST":
         return (
             path == prefix
-            or path in {f"{prefix}/consent-review", f"{prefix}/consent-requests"}
-            or re.fullmatch(rf"{prefix}/{identity}/presentation", path) is not None
+            or path in {f"{prefix}/consent-review", f"{prefix}/consent-requests", f"{prefix}/report-downloads"}
+            or re.fullmatch(rf"{prefix}/{identity}/(?:presentation|edits|downloads)", path) is not None
             or re.fullmatch(rf"{prefix}/patients/{identity}/images", path) is not None
         )
     return False

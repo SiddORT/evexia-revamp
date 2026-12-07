@@ -8,7 +8,7 @@ import SpotDialog from './SpotDialog.jsx';
 import TemplatePicker from './TemplatePicker.jsx';
 import { ConsentBadge, DELIVERY_TEXT, KIND_TEXT, when, zoneLabel } from './consentUi.jsx';
 import { downloadStoryPdf } from './storyPdf.js';
-import { choosePresentation, consentHistory, errorText, getPresentation, savedImage } from './spotlightApi.js';
+import { choosePresentation, consentHistory, errorText, getPresentation, getTestimonial, savedImage } from './spotlightApi.js';
 
 /** Authorized photo object URLs for a preview; revoked on change/unmount. */
 export function usePhotoUrls(testimonialId, photos) {
@@ -41,8 +41,8 @@ export function PdfButton({ id, label = 'Download PDF', className = 'admin-butto
     setState({ busy: true, msg: 'Preparing PDF from the saved disclosure…', error: false });
     try {
       const r = await downloadStoryPdf(id, ctrl.current.signal);
-      setState({ busy: false, error: false, msg: r.approved ? `Patient-approved PDF ready (${r.pages} page${r.pages === 1 ? '' : 's'}).`
-        : `Private preview PDF ready (${r.pages} page${r.pages === 1 ? '' : 's'}). Watermarked: not approved for marketing.` });
+      setState({ busy: false, error: false, msg: r.approved ? `Patient-approved PDF handed to browser (${r.pages} page${r.pages === 1 ? '' : 's'}). Initiation recorded, file save not confirmed.`
+        : `Private preview PDF handed to browser (${r.pages} page${r.pages === 1 ? '' : 's'}). Not approved for marketing. Initiation recorded, file save not confirmed.` });
       onDone?.();
     } catch (e) {
       if (ctrl.current?.signal.aborted) return;
@@ -85,7 +85,8 @@ function HistoryList({ id }) {
 }
 
 /** Saved testimonial: choose presentation, preview, PDF and consent history. */
-export default function RecordPanel({ record, initialTab = 'design', onClose, onChanged }) {
+export default function RecordPanel({ record: suppliedRecord, initialTab = 'design', onClose, onChanged }) {
+  const [record, setRecord] = useState(suppliedRecord);
   const [tab, setTab] = useState(initialTab);
   const [pres, setPres] = useState(undefined); // undefined loading, null none chosen
   const [presError, setPresError] = useState('');
@@ -97,14 +98,25 @@ export default function RecordPanel({ record, initialTab = 'design', onClose, on
   useEffect(() => {
     const ctrl = new AbortController();
     setPres(undefined); setPresError('');
-    getPresentation(record.id, ctrl.signal).then((d) => { if (!ctrl.signal.aborted) { setPres(d); setChoice((c) => c || d.templateId); } })
-      .catch((e) => {
+    (async () => {
+      try {
+        const latest = await getTestimonial(suppliedRecord.id, ctrl.signal);
         if (ctrl.signal.aborted) return;
-        if (e?.status === 409 && !record.templateId) setPres(null);
-        else { setPres(null); setPresError(errorText(e, 'The saved presentation could not be loaded.')); }
-      });
+        setRecord(latest);
+        try {
+          const d = await getPresentation(latest.id, ctrl.signal);
+          if (!ctrl.signal.aborted) { setPres(d); setChoice(d.templateId); }
+        } catch (e) {
+          if (ctrl.signal.aborted) return;
+          if (e?.status === 409 && !latest.templateId) { setPres(null); setChoice(null); }
+          else throw e;
+        }
+      } catch (e) {
+        if (!ctrl.signal.aborted) { setPres(null); setPresError(errorText(e, 'The current saved record could not be loaded.')); }
+      }
+    })();
     return () => ctrl.abort();
-  }, [record.id, record.templateId, attempt]);
+  }, [suppliedRecord.id, attempt]);
 
   const tpl = storyTemplate(choice);
   const savedSame = pres && pres.templateId === choice;
@@ -128,8 +140,11 @@ export default function RecordPanel({ record, initialTab = 'design', onClose, on
     if (!choice || saving) return;
     setSaving(true); setNotice('');
     try {
-      const d = await choosePresentation(record.id, choice);
+      const d = await choosePresentation(record.id, choice, pres?.version ?? record.version, pres?.disclosureHash ?? record.disclosureHash);
       setPres(d); setNotice(d.approved ? 'Presentation unchanged. Existing approval still matches.' : 'Presentation saved. This disclosure has no marketing permission until the patient approves it.');
+      setRecord((r) => ({ ...r, templateId: d.templateId, disclosureHash: d.disclosureHash,
+        version: d.version, consentStatus: d.approved ? 'Approved' : 'Not requested',
+        consentInfo: 'Review the saved consent history before marketing use.' }));
       onChanged?.();
     } catch (e) { setNotice(errorText(e, 'The presentation could not be saved.')); }
     finally { setSaving(false); }
@@ -148,17 +163,18 @@ export default function RecordPanel({ record, initialTab = 'design', onClose, on
       {tab === 'history' ? <HistoryList id={record.id} /> : <>
         {presError && <div className="spot-notice is-warn" role="alert">{presError} <button type="button" className="spot-inline-link spc-link" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>}
         {!record.templateId && pres === null && !presError && <p className="spot-notice" role="status">No template has been chosen for this testimonial. Choose one below; nothing is inferred for older entries.</p>}
-        <TemplatePicker value={choice} onChange={setChoice} disabled={saving || pres === undefined}
+        <TemplatePicker value={choice} onChange={setChoice} disabled={saving || pres === undefined || Boolean(presError)}
           data={{ doctorName: preview.doctorName, patientName: preview.patientName, text: preview.text, photos: [] }} name={`spt-${record.id}`} />
         {risky && <p className="spot-notice is-warn" role="alert">Saving a different design creates a new disclosure. The current {record.consentStatus.toLowerCase()} permission will not carry over; a new explicit request is required.</p>}
         <div className="spc-stage" aria-live="polite">
-          {pres === undefined ? <div className="spc-stage__skel spot-shimmer" /> : tpl
+          {presError ? <p className="spot-help">The current saved design could not be verified. Reload it before previewing or downloading.</p> : pres === undefined ? <div className="spc-stage__skel spot-shimmer" /> : tpl
             ? <StoryTemplate id={choice} data={preview} watermark={!approvedNow} />
             : <p className="spot-help">Choose a template to see the populated preview.</p>}
         </div>
         {notice && <p className="spot-notice" role="status" data-testid="status-presentation">{notice}</p>}
         <div className="spc-actions">
-          <button type="button" className="admin-button" disabled={!choice || saving || savedSame || pres === undefined} onClick={save} data-testid="button-save-presentation">
+          <button type="button" className="admin-button admin-button--secondary" disabled={saving || pres === undefined} onClick={() => setAttempt((n) => n + 1)}>Reload saved design</button>
+          <button type="button" className="admin-button" disabled={!choice || saving || savedSame || pres === undefined || Boolean(presError)} onClick={save} data-testid="button-save-presentation">
             <Save size={15} aria-hidden="true" /> {saving ? 'Saving…' : savedSame ? 'Design saved' : 'Save design'}</button>
           {savedSame ? <PdfButton id={record.id} label={approvedNow ? 'Download approved PDF' : 'Download private preview PDF'} />
             : <small className="spot-help">Save the design first. PDFs are generated only from the saved disclosure.</small>}

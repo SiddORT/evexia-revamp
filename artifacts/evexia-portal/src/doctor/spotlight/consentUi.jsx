@@ -28,6 +28,7 @@ export const DELIVERY_TEXT = {
 };
 
 export const KIND_TEXT = {
+  content_edited: 'Testimonial edited',
   presentation_selected: 'Presentation saved',
   request_created: 'Consent requested',
   request_blocked: 'Request blocked',

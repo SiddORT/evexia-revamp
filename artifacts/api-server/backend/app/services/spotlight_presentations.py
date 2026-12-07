@@ -26,17 +26,20 @@ def wording(doctor_name, photos):
 
 
 def snapshot(db, row, patient, doctor, template_id, keys):
+    from app.services import spotlight_revisions as revisions
     if template_id not in TEMPLATES:
         service.fail("Choose a Settings testimonial template.", 422, "spotlight_template")
-    payload = unseal(keys, row.id, row.payload_ciphertext)
+    payload = revisions.payload(keys, row)
+    before, after = revisions.image_ids(db, row)
     # Text-only layouts intentionally exclude saved photos, rather than obtaining
     # permission for media that is absent from the patient's review/PDF.
     images = list(db.scalars(select(SpotlightImage).where(
-        SpotlightImage.testimonial_id == row.id, SpotlightImage.creator_id == row.creator_id,
+        SpotlightImage.id.in_([i for i in (before, after) if i]), SpotlightImage.creator_id == row.creator_id,
         SpotlightImage.doctor_id == row.doctor_id, SpotlightImage.patient_id == row.patient_id,
         SpotlightImage.state == "verified", SpotlightImage.scanner_status == "clean"
-    ).order_by(SpotlightImage.slot))) if template_id in ("clinical", "editorial", "feature") else []
-    photos = [dict(id=str(i.id), slot=i.slot, checksum=i.checksum) for i in images]
+    ))) if template_id in ("clinical", "editorial", "feature") else []
+    photos = [dict(id=str(i.id), slot="before" if i.id == before else "after", checksum=i.checksum)
+              for i in sorted(images, key=lambda i: "before" if i.id == before else "after")]
     # These are explicit saved presentation snapshots, not editable testimonial
     # facts. Later directory-name changes do not silently change a disclosure.
     return dict(testimonialId=str(row.id), templateId=template_id, doctorName=doctor.name,
@@ -45,12 +48,17 @@ def snapshot(db, row, patient, doctor, template_id, keys):
                 layoutVersion=LAYOUT_VERSION)
 
 
-def choose(db, row, patient, doctor, template_id, keys):
+def choose(db, row, patient, doctor, template_id, keys, *, preserve_names=False):
     data = snapshot(db, row, patient, doctor, template_id, keys)
     fingerprint = digest(data)
     pointer = db.get(Presentation, row.id, with_for_update=True)
     if pointer:
         old = db.get(Disclosure, pointer.disclosure_id)
+        if preserve_names:
+            saved = unseal(keys, old.id, old.payload_ciphertext, purpose="disclosure")
+            data.update(doctorName=saved["doctorName"], patientName=saved["patientName"],
+                        wording=wording(saved["doctorName"], data["photos"]))
+            fingerprint = digest(data)
         if old.digest == fingerprint:
             return pointer
     disclosure_id = uuid.uuid4()
@@ -102,18 +110,23 @@ def view(db, disclosure, keys, *, approved=False):
     return dict(**data, disclosureHash=disclosure.digest, approved=approved)
 
 
-def presentation(db, actor, testimonial_id, template_id=None):
+def presentation(db, actor, testimonial_id, template_id=None, expected_version=None, expected_disclosure=None):
+    from app.services import spotlight_revisions as revisions
     current = service.actor_scope(db, actor)
     found = service.scoped_row(db, current, record_id=testimonial_id)
     if not found:
         service.fail()
     row, patient = found
+    row = revisions.current(db, row)
+    if template_id:
+        revisions.stale(db, row, expected_version, expected_disclosure)
     with encrypted.crypto_scope(db) as keys:
         pointer = (choose(db, row, patient, current.doctor, template_id, keys) if template_id
                    else db.get(Presentation, row.id))
         if not pointer:
             service.fail("Choose and save a Settings template before generating a PDF or requesting consent.",
                          409, "spotlight_template")
-        data = view(db, db.get(Disclosure, pointer.disclosure_id), keys, approved=pointer.status == "Approved")
+        data = dict(**view(db, db.get(Disclosure, pointer.disclosure_id), keys, approved=pointer.status == "Approved"),
+                    version=row.version)
     db.commit()
     return data

@@ -1,6 +1,7 @@
 """Authenticated Doctor Customer Spotlight; never public publishing."""
 import uuid
-from datetime import date
+from datetime import date, datetime
+from typing import Literal
 from tempfile import SpooledTemporaryFile
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
@@ -11,8 +12,11 @@ from app.db.session import get_db
 from app.schemas.immunotherapy import Dosage
 from app.schemas.spotlight import (
     SpotlightCreate, SpotlightRecord, SpotlightPage, SpotlightPatientPage,
-    SpotlightCategoryPage, SpotlightRecovery, SpotlightUpload,
+    SpotlightCategoryPage, SpotlightRecovery, SpotlightUpload, SpotlightEdit,
+    SpotlightDownload, DoctorReportDownload, DoctorDownloadPage,
 )
+from app.schemas.downloads import DownloadEvidence
+from app.services import doctor_downloads, spotlight_revisions
 from app.services import spotlight as service, spotlight_images as images
 from app.services import spotlight_presentations as presentations, spotlight_consent as consent
 from app.schemas.spotlight_consent import (
@@ -30,6 +34,36 @@ def private_response(response: Response):
 router = APIRouter(prefix="/doctor/testimonials", tags=["Doctor Customer Spotlight"],
                    dependencies=[Depends(private_response)])
 doctor = require_roles("doctor")
+
+
+@router.get("/download-logs", response_model=DoctorDownloadPage, operation_id="listDoctorDownloadLogs")
+def download_history(limit: int = Query(25, ge=1, le=50), offset: int = Query(0, ge=0, le=1000000),
+                     start: datetime | None = None, end: datetime | None = None,
+                     format: Literal["PDF", "CSV", "XLSX"] | None = None,
+                     actor=Depends(doctor), db: Session = Depends(get_db)):
+    if any(value and value.tzinfo is None for value in (start, end)):
+        service.fail("Date filters require a timezone.", 422, "spotlight_date")
+    return service.transaction(db, lambda: doctor_downloads.history(db, actor, limit, offset, start, end, format))
+
+
+@router.post("/report-downloads", response_model=DownloadEvidence, operation_id="initiateDoctorReportDownload")
+def report_download(body: DoctorReportDownload, actor=Depends(doctor), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: doctor_downloads.allergy(db, actor, body, get_settings()))
+
+
+@router.post("/{testimonial_id}/downloads", response_model=DownloadEvidence, operation_id="initiateDoctorTestimonialDownload")
+def testimonial_download(testimonial_id: uuid.UUID, body: SpotlightDownload, actor=Depends(doctor), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: doctor_downloads.testimonial(db, actor, testimonial_id, body))
+
+
+@router.post("/{testimonial_id}/edits", response_model=SpotlightRecord, operation_id="editDoctorTestimonial")
+def edit_testimonial(testimonial_id: uuid.UUID, body: SpotlightEdit, actor=Depends(doctor), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: spotlight_revisions.edit(db, actor, testimonial_id, body))
+
+
+@router.get("/{testimonial_id}/edits/{request_id}", response_model=SpotlightRecovery, operation_id="recoverDoctorTestimonialEdit")
+def recover_edit(testimonial_id: uuid.UUID, request_id: uuid.UUID, actor=Depends(doctor), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: spotlight_revisions.recover(db, actor, testimonial_id, request_id))
 
 
 @router.get("", response_model=SpotlightPage, operation_id="listDoctorTestimonials")
@@ -62,7 +96,8 @@ def presentation(testimonial_id: uuid.UUID, actor=Depends(doctor), db: Session =
 @router.post("/{testimonial_id}/presentation", response_model=SpotlightDisclosure, operation_id="selectDoctorTestimonialPresentation")
 def select_presentation(testimonial_id: uuid.UUID, body: PresentationInput,
                         actor=Depends(doctor), db: Session = Depends(get_db)):
-    return service.transaction(db, lambda: presentations.presentation(db, actor, testimonial_id, body.templateId))
+    return service.transaction(db, lambda: presentations.presentation(db, actor, testimonial_id, body.templateId,
+                                                                      body.expectedVersion, body.expectedDisclosureHash))
 
 
 @router.get("/{testimonial_id}/consent-history", response_model=SpotlightConsentHistory, operation_id="getDoctorTestimonialConsentHistory")

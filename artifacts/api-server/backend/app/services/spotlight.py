@@ -67,18 +67,21 @@ def predicate(current):
             Patient.doctorId == current.doctor.id, Patient.deleted_at.is_(None))
 
 
-def record(db, row, patient, keys):
+def record(db, row, patient, keys, *, original=False, downloads=None):
     from app.services.spotlight_presentations import projection
-    payload = unseal(keys, row.id, row.payload_ciphertext)
-    images = list(db.scalars(select(Image).where(Image.testimonial_id == row.id,
-        Image.creator_id == row.creator_id, Image.doctor_id == row.doctor_id,
-        Image.patient_id == row.patient_id, Image.state == "verified", Image.scanner_status == "clean")))
+    from app.services import spotlight_revisions as revisions
+    from app.services.doctor_downloads import counts
+    # Creation retries describe the original receipt, never a later edit.
+    row = revisions.current(db, row, original_only=original)
+    payload = revisions.payload(keys, row)
+    before, after = revisions.image_ids(db, row)
     return dict(id=row.id, patient=patient_view(patient), **projection(db, row),
+                version=row.version, disclosureHash=revisions.disclosure_hash(db, row.id),
+                downloads=(downloads if downloads is not None else counts(db, [row.id]).get(row.id, 0)),
                 category=dict(id=row.category_id, name=payload["categoryName"]),
                 dosage=row.dosage, outcome=row.outcome, date=row.date, rating=row.rating,
                 text=payload["request"]["text"], comments=payload["request"]["comments"],
-                beforeImageId=next((i.id for i in images if i.slot == "before"), None),
-                afterImageId=next((i.id for i in images if i.slot == "after"), None))
+                beforeImageId=before, afterImageId=after)
 
 
 def scoped_row(db, current, *, record_id=None, request_id=None):
@@ -92,30 +95,36 @@ def scoped_row(db, current, *, record_id=None, request_id=None):
 
 
 def listing(db, actor, limit, offset, category_id=None, dosage=None, success_only=False, date_from=None, date_to=None):
+    from app.db.spotlight_revision_models import TestimonialRevision as Revision
+    from app.services.doctor_downloads import counts
     current = actor_scope(db, actor)
+    latest = select(func.max(Revision.version)).where(Revision.testimonial_id == Testimonial.id).correlate(Testimonial).scalar_subquery()
+    join_revision = (Revision.testimonial_id == Testimonial.id) & (Revision.version == latest)
     clauses = list(predicate(current))
     if success_only:
         from app.db.spotlight_consent_models import Presentation
         clauses.append(select(Presentation.testimonial_id).where(
             Presentation.testimonial_id == Testimonial.id, Presentation.status == "Approved").exists())
-    base = select(func.count()).select_from(Testimonial).join(Patient, Patient.id == Testimonial.patient_id)
+    base = select(func.count()).select_from(Testimonial).join(Patient, Patient.id == Testimonial.patient_id).outerjoin(Revision, join_revision)
     unfiltered = db.scalar(base.where(*clauses)) or 0
     filters = [*clauses]
     if category_id:
-        filters.append(Testimonial.category_id == category_id)
+        filters.append(func.coalesce(Revision.category_id, Testimonial.category_id) == category_id)
     if dosage:
-        filters.append(Testimonial.dosage == dosage)
+        filters.append(func.coalesce(Revision.dosage, Testimonial.dosage) == dosage)
     if date_from:
-        filters.append(Testimonial.date >= date_from)
+        filters.append(func.coalesce(Revision.date, Testimonial.date) >= date_from)
     if date_to:
-        filters.append(Testimonial.date <= date_to)
+        filters.append(func.coalesce(Revision.date, Testimonial.date) <= date_to)
     if date_from and date_to and date_from > date_to:
         fail("Start date must not follow end date.", 422, "spotlight_date")
     total = db.scalar(base.where(*filters)) or 0
     rows = db.execute(select(Testimonial, Patient).join(Patient, Patient.id == Testimonial.patient_id)
+        .outerjoin(Revision, join_revision)
         .where(*filters).order_by(Testimonial.created_at.desc(), Testimonial.id.desc()).limit(limit).offset(offset)).all()
     with encrypted.crypto_scope(db) as keys:
-        result = dict(items=[record(db, t, p, keys) for t, p in rows],
+        download_counts = counts(db, [t.id for t, _ in rows])
+        result = dict(items=[record(db, t, p, keys, downloads=download_counts.get(t.id, 0)) for t, p in rows],
                       total=total, unfilteredTotal=unfiltered, limit=limit, offset=offset)
     db.commit()
     return result
@@ -144,7 +153,7 @@ def recover(db, actor, request_id):
     found = scoped_row(db, current, request_id=request_id)
     # Absence is intentionally nonterminal: a delayed original may still arrive.
     with encrypted.crypto_scope(db) as keys:
-        result = dict(state="saved" if found else "absent", item=record(db, *found, keys) if found else None)
+        result = dict(state="saved" if found else "absent", item=record(db, *found, keys, original=True) if found else None)
     db.commit()
     return result
 
@@ -165,7 +174,7 @@ def create(db, actor, body):
             historical.setdefault("templateId", None)
             if historical != supplied:
                 fail("This submission identity already belongs to a different unchanged request.", 409, "spotlight_request_conflict")
-            result = record(db, existing, patient, keys)
+            result = record(db, existing, patient, keys, original=True)
             db.commit()
             return result
         patient = patient_scope(db, current, body.patientId)
@@ -179,9 +188,12 @@ def create(db, actor, body):
         if len(set(ids)) != len(ids):
             fail("Before and After must use separately uploaded images.", 422, "spotlight_image")
         images = list(db.scalars(select(Image).where(Image.id.in_(ids)).order_by(Image.id).with_for_update())) if ids else []
+        from app.db.spotlight_revision_models import TestimonialRevision as Revision
+        revision_media = db.scalar(select(Revision.id).where(
+            Revision.before_image_id.in_(ids) | Revision.after_image_id.in_(ids)).limit(1)) if ids else None
         if len(images) != len(ids) or any(i.creator_id != current.user.id or i.doctor_id != current.doctor.id
                 or i.patient_id != patient.id or i.testimonial_id is not None or i.state != "verified"
-                or i.scanner_status != "clean" or not i.checksum or i.size <= 0 for i in images):
+                or i.scanner_status != "clean" or not i.checksum or i.size <= 0 for i in images) or revision_media:
             fail("Images must be your verified, clean, unattached uploads for this patient.", 409, "spotlight_image")
         identity = uuid.uuid4()
         row = Testimonial(id=identity, request_id=body.requestId, creator_id=current.user.id,
@@ -196,7 +208,8 @@ def create(db, actor, body):
         db.flush()
         if body.templateId:
             from app.services.spotlight_presentations import choose
-            choose(db, row, patient, current.doctor, body.templateId, keys)
+            from app.services.spotlight_revisions import current as versioned
+            choose(db, versioned(db, row), patient, current.doctor, body.templateId, keys)
         result = record(db, row, patient, keys)
         db.commit()
         return result

@@ -7,8 +7,10 @@ from app.services.downloads import MODULES, BROWSER, SERVER, label
 
 
 def download_labels():
-    return {f"{s}/{k}": label(s, k) for catalog in (BROWSER, SERVER)
-            for s, kinds in catalog.items() for k in kinds}
+    return {**{f"{s}/{k}": label(s, k) for catalog in (BROWSER, SERVER)
+               for s, kinds in catalog.items() for k in kinds},
+            "doctor_testimonial/document": "Testimonial PDF",
+            "doctor_allergy_report/document": "Private allergy report"}
 
 
 def display_labels(source, kind):

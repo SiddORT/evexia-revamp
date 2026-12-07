@@ -7,10 +7,11 @@ import { setNavigationGuard, continueNavigation } from '../../auth/navigationGua
 import { DOSES } from '../../services/serverImmunotherapy.js';
 import useRemoteChoices from './useRemoteChoices.js';
 import TemplatePicker from './TemplatePicker.jsx';
+import SavedImage from './SavedImage.jsx';
 import { StoryTemplate } from '../StoryTemplates.jsx';
 import { storyTemplate } from '../storyCatalogue.js';
 import {
-  OUTCOMES, searchPatients, searchCategories, submitTestimonial, reconcileTestimonial, uploadImage,
+  OUTCOMES, searchPatients, searchCategories, submitTestimonial, reconcileTestimonial, uploadImage, editTestimonial, reconcileEdit,
   newRequestId, kolkataDay, matchesBody, registrationDuration, errorText,
 } from './spotlightApi.js';
 
@@ -34,13 +35,14 @@ function RatingInput({ value, onChange, disabled, invalid }) {
   </div>;
 }
 
-function ImageSlot({ label, slot, disabled, needsPatient, onPick, onRemove, onRetry }) {
+function ImageSlot({ label, slot, disabled, needsPatient, onPick, onRemove, onRetry, testimonialId }) {
   const input = useRef(null);
   const id = `spot-img-${label.toLowerCase()}`;
   return <div className="spot-slot">
     <span className="spot-label" id={`${id}-label`}>{label} image <em>optional</em></span>
-    <div className={`spot-slot__box${slot?.url ? ' has-img' : ''}`}>
-      {slot?.url ? <img src={slot.url} alt={`${label} preview (unsaved draft)`} />
+    <div className={`spot-slot__box${slot?.url || slot?.saved ? ' has-img' : ''}`}>
+      {slot?.saved ? <SavedImage testimonialId={testimonialId} imageId={slot.id} label={`${label} saved image`} />
+        : slot?.url ? <img src={slot.url} alt={`${label} preview (unsaved draft)`} />
         : <button type="button" className="spot-slot__pick" disabled={disabled || needsPatient} onClick={() => input.current?.click()} data-testid={`button-pick-${label.toLowerCase()}`}>
           <ImagePlus size={22} aria-hidden="true" /><span>{needsPatient ? 'Choose a patient first' : `Add ${label.toLowerCase()} image`}</span></button>}
       <input ref={input} id={id} type="file" accept={IMAGE_TYPES.join(',')} hidden aria-labelledby={`${id}-label`}
@@ -54,11 +56,12 @@ function ImageSlot({ label, slot, disabled, needsPatient, onPick, onRemove, onRe
   </div>;
 }
 
-export default function TestimonialForm({ onSaved, onClose }) {
+export default function TestimonialForm({ onSaved, onClose, initialRecord = null }) {
   const [, navigate] = useLocation();
   const confirm = usePlatformConfirm();
-  const [draft, setDraft] = useState(EMPTY);
-  const [images, setImages] = useState({ before: null, after: null });
+  const [draft, setDraft] = useState(() => initialRecord ? Object.fromEntries(Object.keys(EMPTY).map((key) => [key, initialRecord[key] ?? EMPTY[key]])) : EMPTY);
+  const [images, setImages] = useState(() => Object.fromEntries(['before', 'after'].map((slot) => [slot,
+    initialRecord?.[`${slot}ImageId`] ? { id: initialRecord[`${slot}ImageId`], status: 'ready', saved: true } : null])));
   const [errors, setErrors] = useState({});
   const [today, setToday] = useState(kolkataDay);
   // phase: editing | submitting | uncertain | checking
@@ -74,7 +77,11 @@ export default function TestimonialForm({ onSaved, onClose }) {
   const categories = useRemoteChoices(searchCategories);
   const urls = useRef(new Set());
   const locked = phase !== 'editing';
-  const dirty = Boolean(Object.entries(draft).some(([k, v]) => v !== EMPTY[k]) || images.before || images.after || frozen.current);
+  const dirty = initialRecord
+    ? Boolean(Object.entries(draft).some(([k, v]) => v !== (initialRecord[k] ?? EMPTY[k]))
+      || ['before', 'after'].some((slot) => (images[slot]?.id || null) !== initialRecord[`${slot}ImageId`] || images[slot]?.file)
+      || frozen.current)
+    : Boolean(Object.entries(draft).some(([k, v]) => v !== EMPTY[k]) || images.before || images.after || frozen.current);
 
   useEffect(() => {
     const tick = () => setToday(kolkataDay());
@@ -152,7 +159,7 @@ export default function TestimonialForm({ onSaved, onClose }) {
     busy.current = true;
     setPhase('submitting'); setNotice('');
     try {
-      const record = await submitTestimonial(body);
+      const record = initialRecord ? await editTestimonial(initialRecord.id, body) : await submitTestimonial(body);
       if (!matchesBody(record, body)) throw Object.assign(new Error('Saved reply does not match this unchanged submission.'), { ambiguous: true });
       if (!alive.current) return;
       frozen.current = null; release.current?.(); onSaved(record, { openPdf: openPdfAfterSave.current });
@@ -179,6 +186,7 @@ export default function TestimonialForm({ onSaved, onClose }) {
       outcome: draft.outcome, text: draft.text.trim(), comments: draft.comments.trim(), date: draft.date, rating: draft.rating,
       beforeImageId: images.before?.id || null, afterImageId: images.after?.id || null,
       templateId: draft.templateId || null,
+      ...(initialRecord ? { expectedVersion: initialRecord.version, expectedDisclosureHash: initialRecord.disclosureHash } : {}),
     });
     void send();
   }
@@ -187,7 +195,7 @@ export default function TestimonialForm({ onSaved, onClose }) {
     busy.current = true;
     setPhase('checking'); setNotice('');
     try {
-      const res = await reconcileTestimonial(frozen.current.requestId);
+      const res = initialRecord ? await reconcileEdit(initialRecord.id, frozen.current.requestId) : await reconcileTestimonial(frozen.current.requestId);
       if (!alive.current) return;
       if (res?.state === 'saved' && res.item && !matchesBody(res.item, frozen.current)) {
         setPhase('uncertain'); setNotice('A record exists for this submission ID but does not match this draft. Nothing will be retried automatically; contact support before resubmitting.'); return;
@@ -211,9 +219,10 @@ export default function TestimonialForm({ onSaved, onClose }) {
 
   return <div className="spot">
     <div className="admin-page-head spot-head">
-      <div><p className="spot-eyebrow">Customer Spotlight</p><h1 id="spot-form-title" tabIndex={-1} ref={title}>Add Testimonial</h1></div>
+      <div><p className="spot-eyebrow">Customer Spotlight</p><h1 id="spot-form-title" tabIndex={-1} ref={title}>{initialRecord ? 'Edit Testimonial' : 'Add Testimonial'}</h1></div>
       <button type="button" className="admin-button admin-button--secondary" disabled={phase === 'submitting' || phase === 'checking'} onClick={cancel} data-testid="button-back-testimonials"><ArrowLeft size={16} aria-hidden="true" /> Back to Testimonials</button>
     </div>
+    {initialRecord && <p className="spot-notice is-warn">Editing saved revision {initialRecord.version}. The Patient and creating Doctor cannot change. Changes to patient-reviewed text, photos or design require a fresh consent request and remove prior marketing approval for the changed content. Comments and other undisclosed metadata do not create a new patient decision. Nothing is emailed automatically.</p>}
     <form className="spot-form" onSubmit={submit} noValidate aria-labelledby="spot-form-title" data-testid="form-testimonial">
     <fieldset disabled={locked} className="spot-grid">
       <div className="spot-field spot-span-2">
@@ -221,11 +230,11 @@ export default function TestimonialForm({ onSaved, onClose }) {
         <SearchableControl id="spot-patient" name="patient" label="Patient" value={draft.patient?.id ?? ''} required invalid={Boolean(errors.patient)}
           selectedLabel={draft.patient ? pLabel(draft.patient) : ''} placeholder="Search your saved patients"
           choices={patients.items.map((p) => ({ value: p.id, label: pLabel(p) }))} onChange={choosePatient} onSearch={patients.search}
-          loading={patients.loading} describedBy={errors.patient ? 'spot-err-patient' : 'spot-patient-help'} disabled={locked}
+          loading={patients.loading} describedBy={errors.patient ? 'spot-err-patient' : 'spot-patient-help'} disabled={locked || Boolean(initialRecord)}
           feedback={patients.error || (patients.loading ? 'Searching…' : patients.capped ? 'Showing the first 100 matches. Refine your search.' : patients.partial ? 'Showing a partial page. Refine your search or load more.' : '')}
           action={patients.error ? { label: 'Retry', run: patients.retry } : patients.cursor ? { label: 'Load more patients', run: patients.more, pending: patients.loading } : undefined}
           testId="select-patient" />
-        <p className="spot-help" id="spot-patient-help">Only patients currently assigned to you. <Link href="/doctor/patients/new" className="spot-inline-link" data-testid="link-add-patient"><UserPlus size={14} aria-hidden="true" /> Add Patient</Link></p>
+        <p className="spot-help" id="spot-patient-help">{initialRecord ? 'Original saved Patient, retained for this testimonial. Current assignment is checked again when saving.' : <>Only patients currently assigned to you. <Link href="/doctor/patients/new" className="spot-inline-link" data-testid="link-add-patient"><UserPlus size={14} aria-hidden="true" /> Add Patient</Link></>}</p>
         {err('patient')}
       </div>
       <div className="spot-field spot-span-2 spot-duration" aria-live="polite">
@@ -278,13 +287,13 @@ export default function TestimonialForm({ onSaved, onClose }) {
         <textarea id="spot-comments" className="spot-input" rows={2} maxLength={4000} value={draft.comments} onChange={(e) => set('comments', e.target.value)} aria-invalid={Boolean(errors.comments)} aria-describedby={errors.comments ? 'spot-err-comments' : undefined} data-testid="input-comments" />{err('comments')}
       </div>
       <div className="spot-span-2 spot-slots">
-        {['before', 'after'].map((w) => <ImageSlot key={w} label={w === 'before' ? 'Before' : 'After'} slot={images[w]} disabled={locked} needsPatient={!draft.patient}
+        {['before', 'after'].map((w) => <ImageSlot key={w} label={w === 'before' ? 'Before' : 'After'} slot={images[w]} testimonialId={initialRecord?.id} disabled={locked} needsPatient={!draft.patient}
           onPick={(f) => { dropImage(w); void upload(w, f); }} onRemove={() => dropImage(w)} onRetry={() => upload(w, images[w].file, images[w])} />)}
         {errors.images && <p className="spot-err spot-span-2">{errors.images}</p>}
       </div>
       <fieldset className="spot-field spot-span-2 spt-form">
         <legend className="spot-label">Presentation design <em>optional</em></legend>
-        <p className="spot-help">Choose one of your Settings templates now, or later from the saved entry. A design is presentation only; it is not marketing permission. After saving, use Design &amp; PDF on the saved testimonial to download its PDF.</p>
+        <p className="spot-help">Choose one of your Settings templates now, or later from the saved entry. A design is presentation only; it is not marketing permission. After saving, use Design &amp; PDF on the saved testimonial to download its PDF. {initialRecord && 'Saved photos are shown above; this draft illustration shows only newly selected local photos. Remove a saved photo to replace it.'}</p>
         <TemplatePicker allowNone value={draft.templateId} disabled={locked} onChange={(v) => set('templateId', v)} name="spot-new-template"
           data={{ doctorName: 'Your saved Doctor name', patientName: draft.patient?.name || 'Patient name', text: draft.text.trim() || 'Testimonial text appears here.', photos: [] }} />
         {draft.templateId && <div className="spc-stage" aria-live="polite" data-testid="preview-new-template">
@@ -305,7 +314,7 @@ export default function TestimonialForm({ onSaved, onClose }) {
         <button type="submit" value="open-pdf" className="admin-button admin-button--secondary"
           disabled={!draft.templateId || phase === 'submitting' || Object.values(images).some((s) => s && s.status !== 'ready')}
           data-testid="button-save-open-pdf">Save and open PDF</button>
-        <button type="submit" className="admin-button" disabled={phase === 'submitting' || Object.values(images).some((s) => s && s.status !== 'ready')} data-testid="button-submit">{phase === 'submitting' ? 'Submitting…' : 'Submit testimonial'}</button>
+        <button type="submit" className="admin-button" disabled={phase === 'submitting' || Object.values(images).some((s) => s && s.status !== 'ready')} data-testid="button-submit">{phase === 'submitting' ? 'Saving…' : initialRecord ? 'Save changes' : 'Submit testimonial'}</button>
       </>}
     </div>
     </form>

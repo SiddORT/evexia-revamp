@@ -21,6 +21,9 @@ export const searchPatients = (query, cursor, signal) =>
 export const searchCategories = (query, cursor, signal) =>
   doctorSpotlightRequest('/categories', { params: { query, limit: REF_LIMIT, ...(cursor ? { cursor } : {}) }, signal });
 export const submitTestimonial = (body) => doctorSpotlightRequest('', { body });
+export const getTestimonial = (id, signal) => doctorSpotlightRequest(`/${encodeURIComponent(id)}`, { signal });
+export const editTestimonial = (id, body) => doctorSpotlightRequest(`/${encodeURIComponent(id)}/edits`, { body });
+export const reconcileEdit = (id, requestId) => doctorSpotlightRequest(`/${encodeURIComponent(id)}/edits/${encodeURIComponent(requestId)}`);
 export const reconcileTestimonial = (requestId) => doctorSpotlightRequest(`/requests/${encodeURIComponent(requestId)}`);
 export const uploadImage = (patientId, file) =>
   doctorSpotlightRequest(`/patients/${encodeURIComponent(patientId)}/images`, { file });
@@ -31,7 +34,8 @@ const seg = (v) => encodeURIComponent(v);
 /** Fresh, authorized disclosure for one record. 409 means no template chosen yet. */
 export const getPresentation = (id, signal) => doctorSpotlightRequest(`/${seg(id)}/presentation`, { signal });
 /** Explicit presentation choice; changed disclosure invalidates earlier approval server-side. */
-export const choosePresentation = (id, templateId) => doctorSpotlightRequest(`/${seg(id)}/presentation`, { body: { templateId } });
+export const choosePresentation = (id, templateId, expectedVersion, expectedDisclosureHash) =>
+  doctorSpotlightRequest(`/${seg(id)}/presentation`, { body: { templateId, expectedVersion, expectedDisclosureHash } });
 export const consentHistory = (id, signal) => doctorSpotlightRequest(`/${seg(id)}/consent-history`, { signal });
 /** Review only. Never sends. */
 export const reviewConsent = (testimonialIds) => doctorSpotlightRequest('/consent-review', { body: { testimonialIds } });

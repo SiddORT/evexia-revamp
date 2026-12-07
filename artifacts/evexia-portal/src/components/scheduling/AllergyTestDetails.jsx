@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { Link, useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileText, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { allergyScheduleRequest, getSession, subscribeSession } from '../../auth/adminSession.js';
+import { releaseDoctorDownload } from '../../services/doctorDownloads.js';
 import { setNavigationGuard, continueNavigation } from '../../auth/navigationGuard.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import SavedScheduleDetails from './SavedScheduleDetails.jsx';
@@ -214,6 +215,14 @@ export default function AllergyTestDetails({ role, id }) {
       if (g !== gen.current || getSession().user?.id !== owner.current) return;
       if (!(blob instanceof Blob)) throw new Error('Report file could not be read.');
       const pdf = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+      if (download && role === 'doctor') {
+        await releaseDoctorDownload(pdf, `allergy-report-${reportId.slice(0, 8)}.pdf`, {
+          key: `allergy/${id}/${reportId}`, path: '/report-downloads', body: { appointmentId: id, reportId },
+        });
+        if (g !== gen.current || getSession().user?.id !== owner.current) return;
+        setSource((s) => ({ ...s, busy: false, error: '' }));
+        return;
+      }
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
       const url = URL.createObjectURL(pdf); urlRef.current = url;
       if (download) {

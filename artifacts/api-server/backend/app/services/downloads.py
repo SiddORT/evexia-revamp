@@ -10,6 +10,8 @@ from app.services.zone_policy import lock_policy
 from app.services.master_policy import MASTERS, master_allowed
 
 MODULES = {
+    "doctor_testimonial": "Customer Spotlight",
+    "doctor_allergy_report": "Allergy Test Scheduling",
     "stellergo": "Stellergo Kit Test",
     "pricing_rules": "Pricing Rules",
     "shipments": "Shipments",
@@ -78,6 +80,8 @@ SERVER["pricing_rules"] = {"export": {"CSV"}, "template": {"CSV", "XLSX"}}
 
 
 def label(source, kind):
+    if source in ("doctor_testimonial", "doctor_allergy_report"):
+        return "Testimonial PDF" if source == "doctor_testimonial" else "Private allergy report"
     if source == "documents":
         return "Dashboard Calculations guide"
     if source == "po_invoice":

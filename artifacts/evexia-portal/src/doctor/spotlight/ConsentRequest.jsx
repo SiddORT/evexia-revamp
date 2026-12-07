@@ -39,7 +39,7 @@ export default function ConsentRequest({ ids, onClose, onDone }) {
     if (!frozen.current) {
       if (!eligible.length) return;
       frozen.current = Object.freeze({ requestId: newRequestId(),
-        items: eligible.map((v) => Object.freeze({ testimonialId: v.testimonialId, disclosureHash: v.disclosureHash })) });
+        items: eligible.map((v) => Object.freeze({ testimonialId: v.testimonialId, disclosureHash: v.disclosureHash, version: v.version })) });
     }
     busy.current = true; setPhase('sending'); setNotice('');
     try {

@@ -42,3 +42,17 @@ generic assignment warning before the feature's ownership checks ran.
 **How to apply:** Identify the actual rejection layer before considering any
 mapping changes. Repairing feature access must preserve the existing creating
 Doctor and current Patient-assignment boundary.
+
+Doctors see **only their own downloads**, and saved **testimonials remain editable
+at any consent stage**, including approved Success Stories. Changes to the
+patient-reviewed disclosure require fresh consent; prior approval must not
+silently transfer. Undisclosed comments are not a new Patient decision.
+
+**Why:** The user explicitly confirmed these ownership and editing rules when
+extending the Doctor portal. Original evidence remains historical evidence, not
+permission for subsequently changed marketing content.
+
+**How to apply:** Keep histories account-owned and count honest recorded
+initiations, not inferred historical saves. Preserve immutable original content
+and consent evidence through appended versions; do not broaden Doctor access to
+global reporting, another creator's stories or reassigned Patients.

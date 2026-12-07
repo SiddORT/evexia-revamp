@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { History, LayoutGrid, LayoutTemplate, List, MailQuestion, MessageSquareQuote, Plus, RotateCcw, Star, Table2, X } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
@@ -7,6 +7,7 @@ import SavedImage from './SavedImage.jsx';
 import useRemoteChoices from './useRemoteChoices.js';
 import RecordPanel from './RecordPanel.jsx';
 import ConsentRequest from './ConsentRequest.jsx';
+import DownloadCount from './DownloadCount.jsx';
 import { ConsentBadge } from './consentUi.jsx';
 import { CONSENT_LIMIT, PAGE_SIZE, listTestimonials, searchCategories, registrationDuration, kolkataDay, displayDate, errorText } from './spotlightApi.js';
 import './spotlight.css';
@@ -24,6 +25,7 @@ function Pick({ r, selected, onToggle, full }) {
 }
 function Actions({ r, onOpen }) {
   return <div className="spc-row-actions">
+    <Link href={`/doctor/customer-spotlight/testimonials/${r.id}/edit`} className="admin-button admin-button--secondary" data-testid={`button-edit-${r.id}`}>Edit</Link>
     <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'design')} data-testid={`button-design-${r.id}`}><LayoutTemplate size={15} aria-hidden="true" /> Design &amp; PDF</button>
     <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'history')} data-testid={`button-history-${r.id}`}><History size={15} aria-hidden="true" /> History</button>
   </div>;
@@ -51,6 +53,7 @@ function Entry({ r, view, today, selected, onToggle, full, onOpen }) {
     </dl>
     {r.comments && <p className="spot-comments"><span>Comments</span>{r.comments}</p>}
     <ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} />
+    <DownloadCount count={r.downloads} />
     <footer><Stars n={r.rating} /><Actions r={r} onOpen={onOpen} /></footer>
   </article>;
 }
@@ -63,6 +66,7 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const quietRefresh = useRef(false);
   const [today, setToday] = useState(kolkataDay);
   const cats = useRemoteChoices(searchCategories);
   // Bounded, explicit selection of visible records only; cleared on page/filter change.
@@ -72,13 +76,19 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
   const full = selected.size >= CONSENT_LIMIT;
   const toggle = (id) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < CONSENT_LIMIT) n.add(id); return n; });
   const open = (r, tab) => setPanel({ r, tab });
+  useEffect(() => {
+    const refresh = () => { quietRefresh.current = true; setAttempt((n) => n + 1); };
+    window.addEventListener('doctor-download-recorded', refresh);
+    return () => window.removeEventListener('doctor-download-recorded', refresh);
+  }, []);
   useEffect(() => { setSelected(new Set()); }, [filters, offset]);
 
   useEffect(() => { const t = setInterval(() => setToday(kolkataDay()), 60000); return () => clearInterval(t); }, []);
   useEffect(() => {
     if (!authorized) return undefined;
     const ctrl = new AbortController();
-    setLoading(true); setError('');
+    if (!quietRefresh.current) setLoading(true);
+    quietRefresh.current = false; setError('');
     listTestimonials({ categoryId: filters.category?.id, dosage: filters.dosage, offset }, ctrl.signal)
       .then((d) => {
         if (ctrl.signal.aborted) return;
@@ -137,6 +147,7 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
     <p className="spot-count" role="status" data-testid="text-count">{loading ? 'Loading testimonials…' : error ? '' :
       filtered ? `${total} of ${data?.unfilteredTotal ?? total} testimonials match` : `${total} testimonial${total === 1 ? '' : 's'}`}</p>
     <p className="spot-help">Duration counts calendar days from the saved patient registration timestamp through today in Asia/Kolkata. It is not treatment duration.</p>
+    <p className="spot-help">Downloads counts recorded initiations across designs and edits, not confirmed file saves. Earlier unrecorded downloads are not included.</p>
 
     {loading ? <div className="spot-cards" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="spot-entry spot-skel spot-shimmer" />)}</div>
       : error ? <section className="spot-empty is-error" role="alert"><h2>Couldn’t load testimonials</h2><p>{error}</p>
@@ -153,7 +164,7 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
             <td>{d ? d.text : 'Unavailable'}</td><td>{displayDate(r.date)}</td><td><Outcome o={r.outcome} /></td><td><Stars n={r.rating} /></td>
             <td className="spot-table__text">{r.text}</td><td className="spot-table__text">{r.comments || '—'}</td>
             <td>{r.beforeImageId || r.afterImageId ? <div className="spot-pair spot-pair--mini"><SavedImage testimonialId={r.id} imageId={r.beforeImageId} label="Before" /><SavedImage testimonialId={r.id} imageId={r.afterImageId} label="After" /></div> : '—'}</td>
-            <td><ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} /></td><td><Actions r={r} onOpen={open} /></td>
+            <td><ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} /><br /><DownloadCount count={r.downloads} /></td><td><Actions r={r} onOpen={open} /></td>
           </tr>; })}</tbody></table></div>
       : <div className={view === 'card' ? 'spot-cards' : 'spot-list'} aria-busy={loading}>{items.map((r) => <Entry key={r.id} r={r} view={view} today={today} selected={selected} onToggle={toggle} full={full} onOpen={open} />)}</div>}
 

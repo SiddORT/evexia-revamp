@@ -10,6 +10,8 @@ TemplateId = Literal["clinical", "editorial", "feature", "letter", "quote", "min
 
 class PresentationInput(Strict):
     templateId: TemplateId
+    expectedVersion: int = Field(ge=0)
+    expectedDisclosureHash: str | None = Field(pattern=r"^[0-9a-f]{64}$")
 
 
 class ConsentReview(Strict):
@@ -25,6 +27,7 @@ class ConsentReview(Strict):
 class ConsentSelection(Strict):
     testimonialId: uuid.UUID
     disclosureHash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    version: int = Field(ge=0)
 
 
 class ConsentRequest(Strict):
@@ -81,10 +84,12 @@ class SpotlightDisclosure(Strict):
     wordingVersion: str
     layoutVersion: str
     approved: bool
+    version: int | None = None
 
 
 class SpotlightConsentReviewItem(Strict):
     testimonialId: uuid.UUID
+    version: int | None
     patientId: uuid.UUID | None
     patientName: str
     recipientHint: str

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, Link } from 'wouter';
-import { CalendarClock, ChevronDown, LayoutDashboard, Sparkles, LogOut, Settings, User, Users } from 'lucide-react';
+import { CalendarClock, ChevronDown, Download, LayoutDashboard, Sparkles, LogOut, Settings, User, Users } from 'lucide-react';
 import BrandMark from '../components/BrandMark.jsx';
 import { getSession, subscribeSession, verifySession, logoutAdmin, sessionEpoch } from '../auth/adminSession.js';
 import { flushActivityBeforeExit, recordPageVisit } from '../activity/activityTracker.js';
@@ -18,6 +18,8 @@ import PortalBreadcrumbs from '../components/navigation/PortalBreadcrumbs.jsx';
 import Testimonials from './spotlight/Testimonials.jsx';
 import TestimonialForm from './spotlight/TestimonialForm.jsx';
 import SuccessStories from './spotlight/SuccessStories.jsx';
+import DownloadLogs from './DownloadLogs.jsx';
+import TestimonialEditor from './spotlight/TestimonialEditor.jsx';
 import './spotlight/spotlight.css';
 import '../admin.css';
 import '../mr/mrWorkspace.css';
@@ -29,7 +31,8 @@ const DETAIL = /^\/doctor\/allergy-tests\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[
 const SPOT_T = '/doctor/customer-spotlight/testimonials';
 const SPOT_NEW = `${SPOT_T}/new`;
 const SPOT_S = '/doctor/customer-spotlight/success-stories';
-const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', SPOT_T, SPOT_NEW, SPOT_S]);
+const SPOT_EDIT = /^\/doctor\/customer-spotlight\/testimonials\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/edit$/i;
+const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', '/doctor/download-logs', SPOT_T, SPOT_NEW, SPOT_S]);
 
 function SpotlightNav({ clean }) {
   const [open, setOpen] = useState(false);
@@ -95,6 +98,8 @@ function Profile({ user, onLogout, busy, error }) {
         <User size={16} aria-hidden="true" /> Profile</Link>
       <Link href="/doctor/settings" role="menuitem" onClick={() => { setOpen(false); btn.current?.focus(); }} data-testid="link-doctor-settings">
         <Settings size={16} aria-hidden="true" /> Settings</Link>
+      <Link href="/doctor/download-logs" role="menuitem" onClick={() => { setOpen(false); btn.current?.focus(); }} data-testid="link-doctor-download-logs">
+        <Download size={16} aria-hidden="true" /> Download Logs</Link>
       <button type="button" role="menuitem" disabled={busy} onClick={() => { setOpen(false); btn.current?.focus(); onLogout(); }} data-testid="button-doctor-signout">
         <LogOut size={16} aria-hidden="true" /> {busy ? 'Logging out…' : 'Logout'}</button>
     </div>}
@@ -129,7 +134,7 @@ export default function DoctorPortal() {
   useEffect(() => {
     if (authorized) {
       // Root and any unknown/legacy Doctor URL resolve to the Dashboard; no sample pages exist.
-      if (!KNOWN.has(clean) && !DETAIL.test(clean)) { navigate('/doctor/home', { replace: true }); return; }
+      if (!KNOWN.has(clean) && !DETAIL.test(clean) && !SPOT_EDIT.test(clean)) { navigate('/doctor/home', { replace: true }); return; }
       recordPageVisit(path);
     } else if (session.status === 'anonymous' && path !== '/doctor') navigate('/doctor', { replace: true });
   }, [authorized, clean, path, session.status, navigate]);
@@ -191,6 +196,12 @@ export default function DoctorPortal() {
         ? <AllergySchedule key={listKey} role="doctor" />
         : clean === '/doctor/patients'
         ? <Patients key={`${listKey}/${patientsRevision}`} saved={savedFor === listKey} />
+        : clean === '/doctor/download-logs'
+        ? <DownloadLogs key={listKey} authorized={authorized} />
+        : SPOT_EDIT.test(clean)
+        ? <TestimonialEditor key={`${spotKey}/${clean}`} id={clean.match(SPOT_EDIT)[1].toLowerCase()} onClose={() => navigate(SPOT_T)}
+            onSaved={(record, action) => { setTestimonialSaved({ owner: spotKey, message: `Testimonial for ${record?.patient?.name || 'the patient'} saved. Review current marketing consent before use.`,
+              pdfRecord: action?.openPdf ? record : null }); navigate(SPOT_T); }} />
         : clean === SPOT_NEW
         ? <TestimonialForm key={spotKey} onClose={() => navigate(SPOT_T)} onSaved={(record, action) => {
           setTestimonialSaved({ owner: spotKey, message: `Testimonial for ${record?.patient?.name || 'the patient'} saved.`,

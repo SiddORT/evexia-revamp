@@ -4,7 +4,7 @@
 // image pages. Nothing is cached, stored, emailed or published.
 import { withStellergoFonts } from '../../services/stellergoFonts.js';
 import { buildInvoicePdf } from '../../services/poInvoicePdf.js';
-import { releaseBlob } from '../../services/downloadRelease.js';
+import { releaseDoctorDownload } from '../../services/doctorDownloads.js';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
 import { STORY_PDF_STYLE, STORY_TAGLINE, storyTemplate } from '../storyCatalogue.js';
 import { getPresentation, savedImage } from './spotlightApi.js';
@@ -259,11 +259,14 @@ export async function downloadStoryPdf(testimonialId, signal) {
     // must never be released under the earlier disclosure's permission.
     const latest = await getPresentation(testimonialId, signal);
     guard();
-    if (latest.disclosureHash !== data.disclosureHash || latest.approved !== data.approved || latest.templateId !== data.templateId) {
+    if (latest.version !== data.version || latest.disclosureHash !== data.disclosureHash || latest.approved !== data.approved || latest.templateId !== data.templateId) {
       throw new Error('The saved design or its consent changed while the PDF was prepared. Nothing was downloaded; try again.');
     }
     const stem = data.approved ? 'approved' : 'private-preview';
-    releaseBlob(blob, `testimonial-${data.templateId}-${stem}-${testimonialId.slice(0, 8)}.pdf`, guard);
+    await releaseDoctorDownload(blob, `testimonial-${data.templateId}-${stem}-${testimonialId.slice(0, 8)}.pdf`, {
+      key: `testimonial/${testimonialId}`, path: `/${testimonialId}/downloads`,
+      body: { expectedVersion: data.version, disclosureHash: data.disclosureHash, approved: data.approved },
+    }, { guard, signal });
     return { approved: data.approved, pages: pages.length };
   } finally {
     images.forEach((i) => { i.src = ''; });

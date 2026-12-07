@@ -8,7 +8,7 @@ from app.services.directory_inventory import DirectoryCryptoError
 
 
 def aad(identity, purpose="testimonial"):
-    if purpose not in ("testimonial", "disclosure", "consent-batch"):
+    if purpose not in ("testimonial", "disclosure", "consent-batch", "revision", "edit-receipt"):
         raise ValueError("Unsupported Spotlight envelope purpose")
     return f"evexia:doctor-spotlight:v1:{purpose}:{uuid.UUID(str(identity))}:payload".encode()
 

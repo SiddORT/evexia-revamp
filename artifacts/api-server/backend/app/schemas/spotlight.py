@@ -47,6 +47,11 @@ class SpotlightPatient(Strict):
     registeredAt: datetime | None
 
 
+class SpotlightEdit(SpotlightCreate):
+    expectedVersion: int = Field(ge=0)
+    expectedDisclosureHash: str | None = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class SpotlightCategory(Strict):
     id: uuid.UUID
     name: str
@@ -54,6 +59,9 @@ class SpotlightCategory(Strict):
 
 class SpotlightRecord(Strict):
     id: uuid.UUID
+    version: int = Field(ge=0)
+    disclosureHash: str | None
+    downloads: int = Field(ge=0)
     patient: SpotlightPatient
     category: SpotlightCategory
     dosage: Dosage
@@ -98,3 +106,34 @@ class SpotlightUpload(Strict):
     id: uuid.UUID
     state: Literal["verified"]
     scannerStatus: Literal["clean"]
+
+
+class SpotlightDownload(Strict):
+    operationId: uuid.UUID
+    expectedVersion: int = Field(ge=0)
+    disclosureHash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    approved: bool
+
+
+class DoctorReportDownload(Strict):
+    operationId: uuid.UUID
+    appointmentId: uuid.UUID
+    reportId: uuid.UUID
+
+
+class DoctorDownloadItem(Strict):
+    id: uuid.UUID
+    created_at: datetime
+    label: str
+    module: str
+    format: Literal["PDF", "CSV", "XLSX"]
+    provenance: Literal["browser_reported", "server_prepared"]
+
+
+class DoctorDownloadPage(Strict):
+    historyStartedAt: datetime
+    items: list[DoctorDownloadItem]
+    total: int
+    limit: int
+    offset: int
+    has_more: bool

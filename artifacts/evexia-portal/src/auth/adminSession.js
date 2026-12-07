@@ -43,11 +43,12 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
   const upload = new RegExp(`^/patients/${uuid}/images$`, 'i').test(path);
   const imagePath = new RegExp(`^/${uuid}/images/${uuid}$`, 'i').test(path);
   const record = new RegExp(`^/${uuid}/(?:presentation|consent-history)$`, 'i').test(path);
-  const readPath = path === '' || ['/patients', '/categories'].includes(path)
+  const readPath = path === '' || ['/patients', '/categories', '/download-logs'].includes(path)
+    || new RegExp(`^/${uuid}/edits/${uuid}$`, 'i').test(path)
     || new RegExp(`^/(?:requests/)?${uuid}$`, 'i').test(path) || record;
   // Bodies only for create, explicit presentation choice, consent review and consent sends.
-  const bodyPath = path === '' || ['/consent-review', '/consent-requests'].includes(path)
-    || new RegExp(`^/${uuid}/presentation$`, 'i').test(path);
+  const bodyPath = path === '' || ['/consent-review', '/consent-requests', '/report-downloads'].includes(path)
+    || new RegExp(`^/${uuid}/(?:presentation|edits|downloads)$`, 'i').test(path);
   const writing = body !== undefined || file !== undefined;
   // Consent review is a read-shaped POST; it never sends or changes state.
   const mutating = body !== undefined && path !== '/consent-review';
@@ -100,6 +101,7 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
       spotlight_size: 'Choose an image up to 5 MiB.',
       spotlight_scanner: 'Image was not attached. A clean scan is required; scanning is unavailable or rejected the image.',
       spotlight_request_conflict: 'This request identity already belongs to different content. Do not create a replacement submission.',
+      spotlight_stale: 'The saved content, design or consent changed. Your draft is kept. Cancel and reopen the latest entry before trying again.',
       spotlight_storage: 'Private storage or schema is unavailable. Your draft is kept; operator review may be required.',
       spotlight_template: 'Choose one of the available Settings templates.',
       spotlight_consent_limit: 'Select between 1 and 25 testimonials for one consent review.',
