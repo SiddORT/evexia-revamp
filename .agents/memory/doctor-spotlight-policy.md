@@ -69,3 +69,16 @@ failure. Disabling optional persistence must not fabricate historical permission
 before extending predecessor admission. Preserve the same capability semantics
 across shared serialization, private drafts, uncertain-save recovery and future
 revision-aware edits; never activate staged consent as a loading repair.
+
+Independently activated sibling features can advance the actual schema without
+installing Spotlight persistence; review both consent and editing/download
+admission together, using the actual database revision rather than the public
+release contract alone.
+
+**Why:** Loading the merged compatibility repair did not restore Testimonials
+because both exact predecessor inventories omitted the independent Allergy
+Results branch. A service reload cannot correct that source-level omission.
+
+**How to apply:** Establish wholly absent optional inventories with read-only
+catalog evidence, review the sibling ancestry, and admit only that exact boundary.
+Do not replace revision admission with a blanket missing-table fallback.

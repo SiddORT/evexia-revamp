@@ -10,6 +10,11 @@ from app.services.file_policy import FileError
 
 TABLES = (Disclosure, Presentation, ConsentBatch, ConsentGroup, ConsentItem, ConsentDecision, ConsentEvent)
 REVISION_TABLES = (TestimonialRevision, TestimonialEditReceipt, DoctorDownloadBinding, DoctorDownloadHistoryEpoch)
+# Reviewed independent Allergy Results ancestry adds no Spotlight persistence.
+# Keep exact revision sets: unknown successors must not inherit absence admission.
+CONSENT_ABSENT_REVISIONS = (
+    {"0134_spotlight_category_merge"}, {"0135_allergy_results"},
+)
 # Migration-owned structural minima: primary, foreign, unique and CHECK guards.
 # Do not mistake a collection of empty lookalike tables for activated persistence.
 CONSTRAINTS = (
@@ -43,7 +48,7 @@ def available(db):
     # handler turns missing columns, permission errors or damaged data into absence.
     present = presence(db, TABLES)
     if not any(present):
-        if schema_revisions(db) == {"0134_spotlight_category_merge"} and not any(presence(db, REVISION_TABLES)):
+        if schema_revisions(db) in CONSENT_ABSENT_REVISIONS and not any(presence(db, REVISION_TABLES)):
             return False
         broken()
     if not all(present):
@@ -89,7 +94,7 @@ def revisions_available(db):
     if not any(present):
         # Source-known predecessors of the separately staged 0137 branch.
         revisions = schema_revisions(db)
-        if revisions in ({"0134_spotlight_category_merge"}, {"0135_testimonial_consent"},
+        if revisions in (*CONSENT_ABSENT_REVISIONS, {"0135_testimonial_consent"},
                          {"0136_allergy_consent_merge"}, {"0135_allergy_results", "0135_testimonial_consent"}):
             return False
         broken()

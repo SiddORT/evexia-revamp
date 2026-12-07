@@ -181,7 +181,35 @@ staged ancestor graph**, schema compatibility and trusted-origin/static-page
 serving before applying anything. This work does not expand approval to activate
 other staged features, send historical requests, or run a blanket upgrade.
 
-## Testimonial loading repair — source-only handoff
+## Original-preview compatibility correction — 2026-12-07
+
+After the source-only repair below was loaded, the original preview returned
+`spotlight_consent_schema`. Read-only metadata on the development database
+confirmed exactly `0135_allergy_results`, with all seven consent relations and
+all four editing/download relations absent. This independent Allergy Results
+successor does not install Spotlight persistence. The prior exact predecessor
+allowlists omitted it in both consent and editing/download admission.
+
+With explicit user approval, both admission paths now recognize this exact
+reviewed revision when their optional inventory is wholly absent. Consent
+absence additionally still requires the entire editing/download inventory
+absent. Partial installations, unknown revisions and active-installation
+column/constraint/trigger checks remain fail-closed. No consent approval,
+editing/download availability or historical download count is inferred.
+This is not authorization to apply the consent or editing migrations.
+
+Both corrected capability functions were invoked against the actual development
+database inside a read-only transaction: each returned `False` without the prior
+schema exception. The managed API was then reloaded once using its existing
+`EVEXIA_PREVIEW_ONLY=1` command. It is running on port 8080 with lifespan off;
+the original routed version endpoint serves the new source identity. No
+migrations, business-record writes, document/delivery workers, tests, builds,
+typechecks or regression/release/completion wrappers were run. The existing
+upload scanner remains supervised by the launcher. The signed-in Doctor
+listing was not independently exercised; its current Retry action remains the
+rendered-page confirmation boundary.
+
+## Testimonial loading repair — historical source-only handoff
 
 Source tracing found that listing serialization unconditionally queried
 `spotlight_presentations` for each saved testimonial. The listing itself does not
