@@ -11,6 +11,7 @@ from app.schemas.stellergo import StellergoAllergenSave, StellergoAllergen, Stel
 from app.schemas.stellergo import StellergoNameSuggestionRequest, StellergoNameSuggestions
 from app.schemas.stellergo import StellergoAllergenStatus
 from app.schemas.stellergo import StellergoSeedStep, StellergoSeedStatus
+from app.schemas.stellergo import StellergoZonePage, StellergoTransferReview, StellergoTransferResult
 from app.services.auth import Identity
 from app.services import stellergo as service
 from app.services import stellergo_library as library, stellergo_pdf as pdf_service
@@ -52,9 +53,100 @@ def save(body: StellergoSave, actor: Identity = Depends(protected), db: Session 
 def allergens(query: str = Query("", max_length=200), limit: int = Query(25, ge=1, le=100),
               offset: int = Query(0, ge=0, le=1000000), actor: Identity = Depends(protected),
               db: Session = Depends(get_db), language_id: uuid.UUID | None = Query(None),
-              status: Literal["all", "active", "inactive"] = Query("all")):
+              status: Literal["all", "active", "inactive"] = Query("all"),
+              zone_id: uuid.UUID | None = Query(None)):
     return service.transaction(db, lambda: library.listing(
-        db, actor, query, limit, offset, language_id, status), action="library")
+        db, actor, query, limit, offset, language_id, status, zone_id), action="library")
+
+
+@router.get("/zones", response_model=StellergoZonePage, operation_id="stellergoZoneChoices")
+def zone_choices(query: str = Query("", max_length=200), limit: int = Query(25, ge=1, le=100),
+                 offset: int = Query(0, ge=0, le=1000000),
+                 actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: library.zone_choices(db, actor, query, limit, offset), action="library")
+
+
+@router.get("/allergens/zones", response_model=StellergoZonePage, operation_id="stellergoLibraryZones")
+def library_zones(query: str = Query("", max_length=200), limit: int = Query(25, ge=1, le=100),
+                  offset: int = Query(0, ge=0, le=1000000),
+                  actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: library.zone_choices(db, actor, query, limit, offset, saved=True), action="library")
+
+
+@router.get("/allergens/export", response_class=Response, operation_id="exportStellergoLibrary",
+            responses={200: {"content": {mime: {"schema": {"type": "string", "format": "binary"}}
+                                         for mime in ("text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}}})
+def library_export(query: str = Query("", max_length=200), language_id: uuid.UUID | None = Query(None),
+                   status: Literal["all", "active", "inactive"] = Query("all"),
+                   zone_id: uuid.UUID | None = Query(None), format: Literal["csv", "xlsx"] = Query("csv"),
+                   actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    from app.services import stellergo_transfer as transfer
+    data = service.transaction(db, lambda: transfer.export(
+        db, actor, query, language_id, status, zone_id, format), action="library")
+    response = private_response(data, transfer.MEDIA[format])
+    response.headers["Content-Disposition"] = f'attachment; filename="evexia-stellergo-library.{format}"'
+    return response
+
+
+@router.get("/allergens/import/sample", response_class=Response, operation_id="stellergoLibrarySample",
+            responses={200: {"content": {mime: {"schema": {"type": "string", "format": "binary"}}
+                                         for mime in ("text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}}})
+def library_sample(format: Literal["csv", "xlsx"] = Query("csv"),
+                   actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    from app.services import stellergo_transfer as transfer
+    data = service.transaction(db, lambda: transfer.sample(db, actor, format), action="library")
+    response = private_response(data, transfer.MEDIA[format])
+    response.headers["Content-Disposition"] = f'attachment; filename="evexia-stellergo-library-sample.{format}"'
+    return response
+
+
+TRANSFER_UPLOAD = {"requestBody": {"required": True, "content": {
+    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}}
+
+
+async def read_transfer(request, db, actor):
+    from app.services import stellergo_transfer as transfer
+    # Authorize before reading, and again within the final transaction.
+    service.transaction(db, lambda: service.authorize(db, actor), action="authorize")
+    db.commit()
+    size, chunks = 0, []
+    try:
+        async with asyncio.timeout(30):
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > transfer.MAX_BYTES:
+                    service.fail("Transfer exceeds 2 MiB.", 413)
+                chunks.append(chunk)
+    except TimeoutError:
+        service.fail("Transfer upload timed out. Retry explicitly.", 408)
+    return b"".join(chunks)
+
+
+@router.post("/allergens/import/review", response_model=StellergoTransferReview,
+             operation_id="reviewStellergoLibraryImport", openapi_extra=TRANSFER_UPLOAD)
+async def library_import_review(request: Request, response: Response,
+                                filename: str = Query(min_length=1, max_length=200),
+                                request_id: uuid.UUID = Query(),
+                                actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    from app.services import stellergo_transfer as transfer
+    data = await read_transfer(request, db, actor)
+    response.headers["Cache-Control"] = "no-store"
+    return service.transaction(db, lambda: transfer.transfer(db, actor, data, filename, request_id), action="library")
+
+
+@router.post("/allergens/import/commit", response_model=StellergoTransferResult,
+             operation_id="commitStellergoLibraryImport", openapi_extra=TRANSFER_UPLOAD)
+async def library_import_commit(request: Request, response: Response,
+                                filename: str = Query(min_length=1, max_length=200),
+                                request_id: uuid.UUID = Query(), digest: str = Query(pattern=r"^[0-9a-f]{64}$"),
+                                confirm: bool = Query(),
+                                actor: Identity = Depends(protected), db: Session = Depends(get_db)):
+    from app.services import stellergo_transfer as transfer
+    if not confirm:
+        service.fail("Explicit confirmation is required.")
+    data = await read_transfer(request, db, actor)
+    response.headers["Cache-Control"] = "no-store"
+    return service.transaction(db, lambda: transfer.transfer(db, actor, data, filename, request_id, digest), action="library")
 
 
 @router.get("/allergens/languages", response_model=StellergoLanguagePage, operation_id="stellergoLibraryLanguages")
@@ -127,8 +219,8 @@ async def upload(allergen_id: uuid.UUID, request: Request, expected_revision: in
     if media not in ("image/jpeg", "image/png", "image/webp"):
         raise HTTPException(415, "Choose a raw JPEG, PNG or WebP photograph.")
     data = await bounded_body(request, settings, "Photograph")
-    return service.transaction(db, lambda: service.upload(
-        db, actor, allergen_id, expected_revision, data, filename, media, settings), action="upload")
+    return service.transaction(db, lambda: library.presented(db, [service.upload(
+        db, actor, allergen_id, expected_revision, data, filename, media, settings)])[0], action="upload")
 
 
 async def bounded_body(request, settings, label):

@@ -3,12 +3,14 @@ from sqlalchemy import select, func, text, cast, Text
 from app.core.security import utcnow
 from app.db.language_models import Language
 from app.db.stellergo_models import StellergoAllergen
+from app.db.zone_models import Zone
 from app.services.stellergo import authorize, fail
 
 
-def listing(db, actor, query, limit, offset, language_id=None, status="all"):
-    authorize(db, actor)
+def filters(query="", language_id=None, status="all", zone_id=None):
     criteria = []
+    if zone_id is not None:
+        criteria.append(StellergoAllergen.snapshot["zone_ids"].contains([str(zone_id)]))
     if language_id is not None:
         # Match only a nonblank authored value for this exact saved identity.
         criteria.append(func.length(func.btrim(
@@ -24,10 +26,27 @@ def listing(db, actor, query, limit, offset, language_id=None, status="all"):
         # inference or joins to the clinical/inventory allergen catalogue.
         criteria.append(StellergoAllergen.name.ilike(term, escape="\\") |
                         StellergoAllergen.snapshot["texts"].astext.ilike(term, escape="\\"))
+    return criteria
+
+
+def presented(db, snapshots):
+    """Label saved identities without dropping references retired from the master."""
+    ids = {value for snap in snapshots for value in snap.get("zone_ids", [])}
+    labels = {str(r.id): r for r in db.scalars(select(Zone).where(Zone.id.in_(ids)))} if ids else {}
+    return [dict({key: value for key, value in snap.items() if key != "_transfer_receipt"},
+        zone_ids=snap.get("zone_ids", []), zones=[
+        dict(id=value, name=labels[value].name if value in labels else f"Unavailable zone ({value})",
+             eligible=value in labels and labels[value].status == "active" and labels[value].deleted_at is None)
+        for value in snap.get("zone_ids", [])]) for snap in snapshots]
+
+
+def listing(db, actor, query, limit, offset, language_id=None, status="all", zone_id=None):
+    authorize(db, actor)
+    criteria = filters(query, language_id, status, zone_id)
     total = db.scalar(select(func.count()).select_from(StellergoAllergen).where(*criteria))
     rows = db.scalars(select(StellergoAllergen).where(*criteria).order_by(
         StellergoAllergen.name, StellergoAllergen.id).limit(limit).offset(offset))
-    return dict(items=[r.snapshot for r in rows], total=total, limit=limit, offset=offset)
+    return dict(items=presented(db, [r.snapshot for r in rows]), total=total, limit=limit, offset=offset)
 
 
 def detail(db, actor, allergen_id):
@@ -35,7 +54,34 @@ def detail(db, actor, allergen_id):
     row = db.get(StellergoAllergen, allergen_id)
     if not row:
         fail("Library allergen not found.", 404)
-    return row.snapshot
+    return presented(db, [row.snapshot])[0]
+
+
+def zone_choices(db, actor, query, limit, offset, saved=False):
+    authorize(db, actor)
+    used = select(StellergoAllergen.id).where(
+        StellergoAllergen.snapshot["zone_ids"].has_key(cast(Zone.id, Text))).exists()
+    criteria = [used] if saved else [Zone.status == "active", Zone.deleted_at.is_(None)]
+    if query:
+        term = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        criteria.append(Zone.name.ilike(term, escape="\\"))
+    total = db.scalar(select(func.count()).select_from(Zone).where(*criteria))
+    rows = db.scalars(select(Zone).where(*criteria).order_by(Zone.name, Zone.id).limit(limit).offset(offset))
+    return dict(items=[dict(id=r.id, name=r.name, eligible=r.status == "active" and r.deleted_at is None)
+                       for r in rows], total=total, limit=limit, offset=offset)
+
+
+def validate_zones(db, values, old=()):
+    values = sorted({str(value) for value in values})
+    choices = {str(r.id): r for r in db.scalars(select(Zone).where(Zone.id.in_(values))
+               .order_by(Zone.id).execution_options(populate_existing=True).with_for_update())} if values else {}
+    for value in values:
+        if value in old:
+            continue
+        zone = choices.get(value)
+        if not zone or zone.status != "active" or zone.deleted_at is not None:
+            fail(f"Zone {value} is unavailable for a new assignment.")
+    return values
 
 
 def language_choices(db, actor, query, limit, offset):
@@ -69,7 +115,7 @@ def set_status(db, actor, allergen_id, body):
                         updated_at=utcnow().isoformat())
     row.revision += 1
     db.commit()
-    return row.snapshot
+    return presented(db, [row.snapshot])[0]
 
 
 def save(db, actor, body, *, commit=True):
@@ -83,6 +129,7 @@ def save(db, actor, body, *, commit=True):
     if (row.revision if row else 0) != body.expected_revision:
         fail("This library entry changed. Your draft is preserved. Explicitly review the saved entry before editing again.", 409)
     old_texts = row.snapshot["texts"] if row else {}
+    old_zones = row.snapshot.get("zone_ids", []) if row else []
     choices = {r.id: r for r in db.scalars(select(Language).where(
         Language.id.in_(body.texts)).order_by(Language.id).with_for_update())}
     for language_id, value in body.texts.items():
@@ -92,13 +139,18 @@ def save(db, actor, body, *, commit=True):
             continue
         if not language or language.status != "active" or language.deleted_at is not None:
             fail(f"Language {language_id} is unavailable for a changed translation.")
+    zone_ids = validate_zones(db, body.zone_ids if body.zone_ids is not None else old_zones, old_zones)
     now = utcnow().isoformat()
     snapshot = dict(id=str(body.id), revision=body.expected_revision + 1, name=body.name,
         status=row.snapshot.get("status", "active") if row else "active",
         texts={str(k): v for k, v in body.texts.items()},
+        zone_ids=zone_ids,
         photo=row.snapshot["photo"] if row else None,
         photos=row.snapshot["photos"] if row else [],
         created_at=row.snapshot["created_at"] if row else now, updated_at=now)
+    # Durable import receipts must survive later name/translation revisions.
+    if row and "_transfer_receipt" in row.snapshot:
+        snapshot["_transfer_receipt"] = row.snapshot["_transfer_receipt"]
     if row:
         row.revision, row.name, row.snapshot = snapshot["revision"], body.name, snapshot
     else:
@@ -108,7 +160,7 @@ def save(db, actor, body, *, commit=True):
         db.commit()
     else:
         db.flush()
-    return row.snapshot
+    return presented(db, [row.snapshot])[0]
 
 
 def seed_admission_lock(db):

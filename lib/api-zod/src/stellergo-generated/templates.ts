@@ -54,6 +54,7 @@ export const saveStellergoAllergenBodyNameMax = 160;
 export const saveStellergoAllergenBodyNameRegExp = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
 export const saveStellergoAllergenBodyTextsMaxOne = 240;
 export const saveStellergoAllergenBodyTextsRegExpOne = new RegExp('^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$');
+export const saveStellergoAllergenBodyZoneIdsOneMax = 100;
 export const saveStellergoAllergenResponseStatusDefault = `active`;
 export const getStellergoAllergenResponseStatusDefault = `active`;
 export const uploadStellergoAllergenPhotoQueryExpectedRevisionMax = 2147483647;
@@ -89,6 +90,43 @@ export const setStellergoAllergenStatusBodyExpectedRevisionMax = 2147483646;
 export const setStellergoAllergenStatusResponseStatusDefault = `active`;
 export const stellergoSeedStepBodyFingerprintRegExp = new RegExp('^[0-9a-f]{64}$');
 export const stellergoSeedStepBodyNumberMax = 200;
+export const exportStellergoLibraryQueryQueryDefault = ``;
+export const exportStellergoLibraryQueryQueryMax = 200;
+export const exportStellergoLibraryQueryStatusDefault = `all`;
+export const exportStellergoLibraryQueryFormatDefault = `csv`;
+export const commitStellergoLibraryImportQueryFilenameMax = 200;
+export const commitStellergoLibraryImportQueryDigestRegExp = new RegExp('^[0-9a-f]{64}$');
+export const commitStellergoLibraryImportResponseEntryIdsMax = 1000;
+export const commitStellergoLibraryImportResponseImportedMax = 1000;
+export const commitStellergoLibraryImportResponseRowsItemRowMin = 2;
+export const commitStellergoLibraryImportResponseRowsItemRowMax = 1001;
+export const commitStellergoLibraryImportResponseRowsItemZonesMax = 100;
+export const commitStellergoLibraryImportResponseRowsMax = 1000;
+export const commitStellergoLibraryImportResponseSkippedMin = 0;
+export const commitStellergoLibraryImportResponseSkippedMax = 999;
+export const reviewStellergoLibraryImportQueryFilenameMax = 200;
+export const reviewStellergoLibraryImportResponseDigestRegExp = new RegExp('^[0-9a-f]{64}$');
+export const reviewStellergoLibraryImportResponseRowsItemRowMin = 2;
+export const reviewStellergoLibraryImportResponseRowsItemRowMax = 1001;
+export const reviewStellergoLibraryImportResponseRowsItemZonesMax = 100;
+export const reviewStellergoLibraryImportResponseRowsMax = 1000;
+export const reviewStellergoLibraryImportResponseValidMin = 0;
+export const reviewStellergoLibraryImportResponseValidMax = 1000;
+export const stellergoLibrarySampleQueryFormatDefault = `csv`;
+export const stellergoLibraryZonesQueryQueryDefault = ``;
+export const stellergoLibraryZonesQueryQueryMax = 200;
+export const stellergoLibraryZonesQueryLimitDefault = 25;
+export const stellergoLibraryZonesQueryLimitMax = 100;
+export const stellergoLibraryZonesQueryOffsetDefault = 0;
+export const stellergoLibraryZonesQueryOffsetMin = 0;
+export const stellergoLibraryZonesQueryOffsetMax = 1000000;
+export const stellergoZoneChoicesQueryQueryDefault = ``;
+export const stellergoZoneChoicesQueryQueryMax = 200;
+export const stellergoZoneChoicesQueryLimitDefault = 25;
+export const stellergoZoneChoicesQueryLimitMax = 100;
+export const stellergoZoneChoicesQueryOffsetDefault = 0;
+export const stellergoZoneChoicesQueryOffsetMin = 0;
+export const stellergoZoneChoicesQueryOffsetMax = 1000000;
 
 
 /**
@@ -388,7 +426,8 @@ export const ListStellergoAllergensQueryParams = zod.object({
   "limit": zod.number().int().min(1).max(listStellergoAllergensQueryLimitMax).default(listStellergoAllergensQueryLimitDefault),
   "offset": zod.number().int().min(listStellergoAllergensQueryOffsetMin).max(listStellergoAllergensQueryOffsetMax).default(listStellergoAllergensQueryOffsetDefault),
   "language_id": zod.union([zod.string().uuid(),zod.null()]).optional(),
-  "status": zod.enum(['all', 'active', 'inactive']).default(listStellergoAllergensQueryStatusDefault)
+  "status": zod.enum(['all', 'active', 'inactive']).default(listStellergoAllergensQueryStatusDefault),
+  "zone_id": zod.union([zod.string().uuid(),zod.null()]).optional()
 })
 
 
@@ -417,7 +456,13 @@ export const ListStellergoAllergensResponse = zod.object({
   "revision": zod.number().int(),
   "status": zod.enum(['active', 'inactive']).default(listStellergoAllergensResponseItemsItemStatusDefault),
   "texts": zod.record(zod.string().uuid(), zod.string()),
-  "updated_at": zod.string()
+  "updated_at": zod.string(),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
 })),
   "limit": zod.number().int(),
   "offset": zod.number().int(),
@@ -441,11 +486,14 @@ export const ListStellergoAllergensResponse = zod.object({
 
 
 
+
+
 export const SaveStellergoAllergenBody = zod.object({
   "expected_revision": zod.number().int().min(saveStellergoAllergenBodyExpectedRevisionMin).max(saveStellergoAllergenBodyExpectedRevisionMax),
   "id": zod.string().uuid(),
   "name": zod.string().min(1).max(saveStellergoAllergenBodyNameMax).regex(saveStellergoAllergenBodyNameRegExp),
-  "texts": zod.record(zod.string().uuid(), zod.string().min(1).max(saveStellergoAllergenBodyTextsMaxOne).regex(saveStellergoAllergenBodyTextsRegExpOne)).refine((texts) => Object.keys(texts).length >= 1 && Object.keys(texts).length <= 100, "Author one to 100 language names.")
+  "texts": zod.record(zod.string().uuid(), zod.string().min(1).max(saveStellergoAllergenBodyTextsMaxOne).regex(saveStellergoAllergenBodyTextsRegExpOne)).refine((texts) => Object.keys(texts).length >= 1 && Object.keys(texts).length <= 100, "Author one to 100 language names."),
+  "zone_ids": zod.union([zod.array(zod.string().uuid()).max(saveStellergoAllergenBodyZoneIdsOneMax),zod.null()]).optional()
 })
 
 
@@ -473,7 +521,13 @@ export const SaveStellergoAllergenResponse = zod.object({
   "revision": zod.number().int(),
   "status": zod.enum(['active', 'inactive']).default(saveStellergoAllergenResponseStatusDefault),
   "texts": zod.record(zod.string().uuid(), zod.string()),
-  "updated_at": zod.string()
+  "updated_at": zod.string(),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
 })
 
 
@@ -509,7 +563,13 @@ export const GetStellergoAllergenResponse = zod.object({
   "revision": zod.number().int(),
   "status": zod.enum(['active', 'inactive']).default(getStellergoAllergenResponseStatusDefault),
   "texts": zod.record(zod.string().uuid(), zod.string()),
-  "updated_at": zod.string()
+  "updated_at": zod.string(),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
 })
 
 
@@ -556,7 +616,13 @@ export const UploadStellergoAllergenPhotoResponse = zod.object({
   "revision": zod.number().int(),
   "status": zod.enum(['active', 'inactive']).default(uploadStellergoAllergenPhotoResponseStatusDefault),
   "texts": zod.record(zod.string().uuid(), zod.string()),
-  "updated_at": zod.string()
+  "updated_at": zod.string(),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
 })
 
 
@@ -855,7 +921,13 @@ export const SetStellergoAllergenStatusResponse = zod.object({
   "revision": zod.number().int(),
   "status": zod.enum(['active', 'inactive']).default(setStellergoAllergenStatusResponseStatusDefault),
   "texts": zod.record(zod.string().uuid(), zod.string()),
-  "updated_at": zod.string()
+  "updated_at": zod.string(),
+  "zone_ids": zod.array(zod.string().uuid()).optional(),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).optional()
 })
 
 
@@ -921,4 +993,201 @@ export const StellergoSeedStepResponse = zod.object({
   "source_photos": zod.literal(198),
   "source_rows": zod.literal(200),
   "state": zod.enum(['not_started', 'partial', 'already_seeded', 'conflicting', 'blocked'])
+})
+
+
+/**
+ * @summary Library Export
+ */
+
+
+
+
+
+
+export const ExportStellergoLibraryQueryParams = zod.object({
+  "query": zod.string().max(exportStellergoLibraryQueryQueryMax).default(exportStellergoLibraryQueryQueryDefault),
+  "language_id": zod.union([zod.string().uuid(),zod.null()]).optional(),
+  "status": zod.enum(['all', 'active', 'inactive']).default(exportStellergoLibraryQueryStatusDefault),
+  "zone_id": zod.union([zod.string().uuid(),zod.null()]).optional(),
+  "format": zod.enum(['csv', 'xlsx']).default(exportStellergoLibraryQueryFormatDefault)
+})
+
+export const ExportStellergoLibraryResponse = zod.unknown()
+
+
+/**
+ * @summary Library Import Commit
+ */
+
+
+
+
+
+export const CommitStellergoLibraryImportQueryParams = zod.object({
+  "filename": zod.string().min(1).max(commitStellergoLibraryImportQueryFilenameMax),
+  "request_id": zod.string().uuid(),
+  "digest": zod.string().regex(commitStellergoLibraryImportQueryDigestRegExp),
+  "confirm": zod.boolean()
+})
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export const CommitStellergoLibraryImportResponse = zod.object({
+  "entry_ids": zod.array(zod.string().uuid()).min(1).max(commitStellergoLibraryImportResponseEntryIdsMax),
+  "imported": zod.number().int().min(1).max(commitStellergoLibraryImportResponseImportedMax),
+  "request_id": zod.string().uuid(),
+  "rows": zod.array(zod.object({
+  "errors": zod.array(zod.string()),
+  "language_names": zod.record(zod.string().uuid(), zod.string()),
+  "name": zod.string(),
+  "reference": zod.string(),
+  "row": zod.number().int().min(commitStellergoLibraryImportResponseRowsItemRowMin).max(commitStellergoLibraryImportResponseRowsItemRowMax),
+  "status": zod.string(),
+  "texts": zod.record(zod.string().uuid(), zod.string()),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).max(commitStellergoLibraryImportResponseRowsItemZonesMax)
+})).min(1).max(commitStellergoLibraryImportResponseRowsMax),
+  "skipped": zod.number().int().min(commitStellergoLibraryImportResponseSkippedMin).max(commitStellergoLibraryImportResponseSkippedMax)
+})
+
+
+/**
+ * @summary Library Import Review
+ */
+
+
+
+
+export const ReviewStellergoLibraryImportQueryParams = zod.object({
+  "filename": zod.string().min(1).max(reviewStellergoLibraryImportQueryFilenameMax),
+  "request_id": zod.string().uuid()
+})
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export const ReviewStellergoLibraryImportResponse = zod.object({
+  "digest": zod.string().regex(reviewStellergoLibraryImportResponseDigestRegExp),
+  "request_id": zod.string().uuid(),
+  "rows": zod.array(zod.object({
+  "errors": zod.array(zod.string()),
+  "language_names": zod.record(zod.string().uuid(), zod.string()),
+  "name": zod.string(),
+  "reference": zod.string(),
+  "row": zod.number().int().min(reviewStellergoLibraryImportResponseRowsItemRowMin).max(reviewStellergoLibraryImportResponseRowsItemRowMax),
+  "status": zod.string(),
+  "texts": zod.record(zod.string().uuid(), zod.string()),
+  "zones": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).max(reviewStellergoLibraryImportResponseRowsItemZonesMax)
+})).min(1).max(reviewStellergoLibraryImportResponseRowsMax),
+  "valid": zod.number().int().min(reviewStellergoLibraryImportResponseValidMin).max(reviewStellergoLibraryImportResponseValidMax)
+})
+
+
+/**
+ * @summary Library Sample
+ */
+
+
+export const StellergoLibrarySampleQueryParams = zod.object({
+  "format": zod.enum(['csv', 'xlsx']).default(stellergoLibrarySampleQueryFormatDefault)
+})
+
+export const StellergoLibrarySampleResponse = zod.unknown()
+
+
+/**
+ * @summary Library Zones
+ */
+
+
+
+
+
+
+
+
+
+
+
+
+export const StellergoLibraryZonesQueryParams = zod.object({
+  "query": zod.string().max(stellergoLibraryZonesQueryQueryMax).default(stellergoLibraryZonesQueryQueryDefault),
+  "limit": zod.number().int().min(1).max(stellergoLibraryZonesQueryLimitMax).default(stellergoLibraryZonesQueryLimitDefault),
+  "offset": zod.number().int().min(stellergoLibraryZonesQueryOffsetMin).max(stellergoLibraryZonesQueryOffsetMax).default(stellergoLibraryZonesQueryOffsetDefault)
+})
+
+export const StellergoLibraryZonesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})),
+  "limit": zod.number().int(),
+  "offset": zod.number().int(),
+  "total": zod.number().int()
+})
+
+
+/**
+ * @summary Zone Choices
+ */
+
+
+
+
+
+
+
+
+
+
+
+
+export const StellergoZoneChoicesQueryParams = zod.object({
+  "query": zod.string().max(stellergoZoneChoicesQueryQueryMax).default(stellergoZoneChoicesQueryQueryDefault),
+  "limit": zod.number().int().min(1).max(stellergoZoneChoicesQueryLimitMax).default(stellergoZoneChoicesQueryLimitDefault),
+  "offset": zod.number().int().min(stellergoZoneChoicesQueryOffsetMin).max(stellergoZoneChoicesQueryOffsetMax).default(stellergoZoneChoicesQueryOffsetDefault)
+})
+
+export const StellergoZoneChoicesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "eligible": zod.boolean(),
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})),
+  "limit": zod.number().int(),
+  "offset": zod.number().int(),
+  "total": zod.number().int()
 })

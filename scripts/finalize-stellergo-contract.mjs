@@ -19,7 +19,7 @@ const result = hoistLiteralConstants(source)
     const texts = line.match(/^(\s*"texts": zod\.record\(.*\))(,?)$/);
     if (!texts || line.includes('.refine(')) return line;
     const refine = (rule) => texts[1] + rule + texts[2];
-    if (/Allergen/.test(declaration)) {
+    if (/Allergen|LibraryImport/.test(declaration)) {
       return declaration === 'SaveStellergoAllergenBody'
         ? refine('.refine((texts) => Object.keys(texts).length >= 1 && Object.keys(texts).length <= 100, "Author one to 100 language names.")')
         : line;

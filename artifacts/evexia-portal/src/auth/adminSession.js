@@ -477,8 +477,8 @@ export async function adminDashboardRequest(path, { params = {}, signal } = {}) 
 }
 
 // Private template assets intentionally do not use order/patient file transports.
-export async function stellergoRequest(path = '', { body, file, params = {}, signal, image = false, pdf = false } = {}) {
-  if (!/^(?:|\/name-suggestions|\/languages(?:\/labels)?|\/allergens(?:\/seed(?:\/step)?|\/languages|\/[0-9a-f-]{36}(?:\/status|\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {
+export async function stellergoRequest(path = '', { body, file, params = {}, signal, image = false, pdf = false, transfer = false } = {}) {
+  if (!/^(?:|\/name-suggestions|\/zones|\/languages(?:\/labels)?|\/allergens(?:\/seed(?:\/step)?|\/languages|\/zones|\/export|\/import\/(?:sample|review|commit)|\/[0-9a-f-]{36}(?:\/status|\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {
     throw new SessionError('Unsupported template operation.');
   }
   const epoch = generation;
@@ -494,16 +494,16 @@ export async function stellergoRequest(path = '', { body, file, params = {}, sig
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
   check();
   const posting = body !== undefined || file !== undefined;
-  const writing = posting && path !== '/name-suggestions';
+  const writing = posting && path !== '/name-suggestions' && path !== '/allergens/import/review';
   let response, data;
   try {
     response = await fetch(`/api/v1/admin/stellergo${path}?${new URLSearchParams(params)}`, {
       method: posting ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
-      headers: { Authorization: `Bearer ${token}`, ...(file ? { 'Content-Type': file.type } : body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { Authorization: `Bearer ${token}`, ...(file ? { 'Content-Type': path.startsWith('/allergens/import/') ? 'application/octet-stream' : file.type } : body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: file || (body !== undefined ? JSON.stringify(body) : undefined),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000),
     });
-    data = response.ok && (image || pdf) ? await response.blob() : await response.json();
+    data = response.ok && (image || pdf || transfer) ? await response.blob() : await response.json();
   } catch (cause) {
     check();
     const error = new SessionError(writing
@@ -530,6 +530,11 @@ export async function stellergoRequest(path = '', { body, file, params = {}, sig
   }
   if (pdf && data.type !== 'application/pdf') {
     throw new SessionError('Stored PDF response was not a PDF document.');
+  }
+  if (transfer && (!data.size || data.size > 2 * 1024 * 1024 ||
+      !(params.format === 'csv' ? /^text\/csv(?:;|$)/.test(data.type)
+        : data.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))) {
+    throw new SessionError('Library transfer response was not a bounded CSV or XLSX file. No file was released.');
   }
   return data;
 }

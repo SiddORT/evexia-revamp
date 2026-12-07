@@ -1,5 +1,179 @@
 # Reusable Stellergo library — source-only handoff
 
+## Multi-zone assignments and image-free library transfers
+
+### Scope and activation
+
+This source extends only the reusable **Stellergo** library, not inventory
+Allergen Master. Protected Super Admin authorization is unchanged. Zones do not
+grant access, change template eligibility, alter Add from library/Select all, or
+rewrite saved templates or PDFs. No tables, migrations or backfills are added.
+The existing two-table library must already have its retained-content guards.
+
+No runtime verification was performed for this change. No tests, browser
+automation, screenshots, builds, typechecks, regression/release checks or
+completion-validation commands were run. No services/workflows were started or
+restarted, and no migrations, seeds, live imports or deployments were performed.
+The running preview may therefore still expose an older implementation.
+Activation and runtime verification require separate authorization.
+
+### Zone authoring and filtering
+
+Each snapshot may store `zone_ids`, a deduplicated, sorted list of at most 100
+Zone Master UUIDs. Historical missing assignments read as empty. Omission or
+`null` from older save callers preserves existing assignments; `[]` explicitly
+clears them. New assignments require active, non-deleted Zone Master records,
+locked while validating. Unchanged retired references remain retainable and are
+labelled retired; an unexpectedly missing master label falls back to its UUID.
+Photo/status writes preserve the snapshot and name/translation saves explicitly
+preserve assignments and internal import receipts.
+
+The editor's searchable multi-zone control edits only the draft. Explicit Save
+advances the ordinary revision. Zone IDs participate in dirty detection and
+unknown-save reconciliation; photo attachment retains unsaved zone edits.
+The library shows saved labels and a single optional Zone filter. That filter
+resets paging and composes with name, language and status **before** count and
+page selection. All zones includes unassigned entries; empty assignments never
+mean membership in every zone. Listing and export share the same predicates.
+
+Choice endpoints are bounded, paged and searchable under Stellergo's existing
+authorization: `/zones` supplies eligible new assignments;
+`/allergens/zones` supplies saved assigned master identities, including retired
+ones. Saved-reference label resolution is returned with library responses.
+
+### One deterministic CSV/XLSX layout
+
+Both formats use these exact five columns in this order, one complete aggregate
+per row (never a translation-per-row or zone-per-row expansion):
+
+| Column | Meaning |
+| --- | --- |
+| `Entry Reference` | Exported saved library UUID; for a new local entry, an ASCII letter/number/hyphen/underscore key of at most 80 characters, e.g. `new-1`. This is never adopted as a new database identity. |
+| `Library Name` | Internal library name, at most 160 characters. |
+| `Status` | `active` or `inactive`; import accepts case/outer-space equivalents and reviews the normalized value. |
+| `Languages JSON` | JSON array of exactly shaped `{"id":"<Language UUID>","name":"<saved label>","text":"<authored name>"}` objects. One to 100 distinct languages; each authored name is at most 240 characters. |
+| `Zones JSON` | JSON array of exactly shaped `{"id":"<Zone UUID>","name":"<saved label>"}` objects. Zero to 100 distinct zones. `[]` means unassigned. |
+
+IDs—not labels—identify languages and zones. New imports also require exact
+current labels and eligible catalogue identities, with no automatic catalogue
+creation or guessed translation. Repeated JSON fields/identities and extra
+properties are invalid. Review shows normalized saved names/text, language
+labels plus UUIDs, zones, operational status and per-entry skip reasons.
+
+Export is ordered by saved library name and UUID. Language/zone arrays are
+sorted by UUID. It projects only the explicit transfer fields: no photographs,
+photo metadata, storage keys, internal receipts, public links or file paths.
+Recognizable URL/path values cause explicit transfer refusal rather than
+rewriting authored text. Existing source data is never changed by refusal.
+
+CSV is UTF-8 with a BOM, normal quoted cells and CRLF records. The shared
+spreadsheet protection prefixes formula-like leading characters and existing
+apostrophes with one apostrophe on output; import removes only that documented
+escape. XLSX contains literal values on one worksheet and no image content.
+Do not remove an export escape by hand or add formula cells.
+
+### Finite limits and refusal, not truncation
+
+- File input and output: non-empty and at most **2 MiB**.
+- At most **1,000 entry rows**, exactly five columns and at most **10,000
+  characters per cell**, including the full JSON array in a cell.
+- At most 100 authored languages and 100 zones per entry; a file/matching export
+  set may contain at most **10,000 distinct language UUIDs** and **10,000 distinct
+  zone UUIDs**.
+- Import admission inspects at most **10,000 existing library identities/names**;
+  a larger library is explicitly refused for administrator review.
+- XLSX: one worksheet, at most 100 archive members, 8 MiB expanded, 4 MiB per
+  archive member; shared inert parsing also bounds row/cell coordinates.
+- Macros, formulas, images/drawings/thumbnails, embedded objects, unsupported
+  archive members and external/internal worksheet hyperlinks are rejected.
+  No links or remote images are fetched.
+
+Export selects the entire matching set with a single ordered, limited statement
+using a 1,001st-row sentinel. It never exports only the visible page or silently
+returns the first 1,000. If any output/cell/reference/archive limit or missing
+reference label prevents a complete portable file, the whole download fails
+with guidance to narrow filters or review the affected entry. XLSX output is
+also checked against the same expanded/archive limits needed for re-import.
+Incomplete historical entries may be exported as saved; they are not silently
+completed and cannot become valid new entries without all required text.
+
+### Review, create-only confirmation and uncertain outcomes
+
+Static `/allergens/import/sample`, `/review`, `/commit`, `/allergens/export` and
+zone routes are reserved before entry-ID routes. Uploads are raw binary with
+`filename` and `request_id` query parameters; the API authorizes before consuming
+bounded upload bytes and reauthorizes for review/commit. The ASGI boundary gives
+these two raw-upload routes exactly 2 MiB without widening unrelated JSON limits.
+
+Review parses and validates but saves **nothing**. It returns a keyed digest
+bound to the actor, original file bytes, request UUID, normalized aggregate
+content and the complete eligible/skipped review. Duplicate local references,
+case-folded/trimmed library names and existing saved UUIDs or equivalent names
+are skips, never updates. The name admission comparison follows the seed's
+existing case-folded/trimmed comparison; it does not introduce fuzzy matching.
+An exported existing entry remains a skip even when its source status, zones,
+names or photographs differ. Existing data is never overwritten.
+
+Confirmation explicitly posts the same file, UUID and digest with
+`confirm=true`. It freshly locks/validates reference eligibility and serializes
+with ordinary library saves and first-time setup through the same admission
+lock. A changed eligible selection/content requires a new review; it never
+silently imports a smaller selection. Valid new entries receive fresh
+server-generated UUIDs, complete authored text, reviewed operational status
+and validated zone assignments. Invalid entries are skipped atomically as
+whole aggregates with their reasons. The valid subset commits in one transaction.
+
+Every imported entry starts with `photo=null` and `photos=[]`. “Text-only” does
+not mean template-complete: the existing library gaps and verified-photo upload
+workflow remain authoritative before template use. Nothing is translated,
+invented, downloaded, scanned or attached during text import.
+
+The first new snapshot retains an internal `_transfer_receipt` containing the
+actor/file/digest binding and the committed aggregate result. It commits
+atomically with the whole valid subset and survives subsequent name, zone,
+translation, photo and status edits. It is excluded from API library
+presentation, template selection snapshots and transfer output. This preserves
+the two-table design without introducing a journal table or schema change.
+The same confirmed operation returns its durable result before checking current
+eligibility, even after later edits or retirement. A retry waits for any earlier
+admission transaction; it does not misreport a busy lock as proof of no import.
+
+The page keeps the original file/review locked after an unknown confirmation
+outcome, displays its request reference and permits only safe original retry.
+Navigation is blocked while confirming/unknown; reload retains the browser's
+native warning rather than claiming an HTML dialog can prevent tab closure.
+A definitive stale review requires a fresh request UUID and explicit review.
+Saved/skipped counts and row outcomes remain visible after success.
+
+### Downloads, contracts and source inspection
+
+Sample downloads use one actual active Language Master identity; sample text is
+clearly example input, not an imported/fetched translation. CSV/XLSX exports and
+samples pass through authenticated Stellergo transport, bounded MIME checking,
+captured identity guards and existing browser-reported download acceptance
+logging **before** browser file release. The download log allowlist adds only
+Stellergo `sample`/`export` CSV/XLSX combinations; retained PDF logging remains.
+
+Only narrow offline contract generation was executed:
+
+```text
+python3 -B scripts/export-api-contract.py --scope stellergo
+cd lib/api-spec && pnpm exec orval --config stellergo.orval.config.ts
+```
+
+The direct generator's existing Stellergo-only postprocessor was extended so
+import review/results retain arbitrary authored language counts instead of
+inheriting the blank-template exactly-three-translations validator. No package
+codegen wrapper or chained check was invoked. Source/diff inspection found
+semantic OpenAPI changes only to the library listing's optional zone filter,
+library zone response/save properties and the new Stellergo transfer/zone
+contracts. Unrelated path values remain byte-for-byte unchanged; use a histogram
+diff for this large repetitive JSON contract to avoid misleading alignment.
+
+Source inspection is **not** evidence that rendering, persistence, request
+limits, reference locking, download logging, retries, authorization or retained
+PDF behavior worked at runtime. Those remain explicitly unverified.
+
 ## Setup and library-filter repair — 2026-12-07
 
 **Confirmed source defect, unconfirmed VPS runtime cause.** The old seed service

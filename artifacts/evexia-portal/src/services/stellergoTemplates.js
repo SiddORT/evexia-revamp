@@ -1,4 +1,5 @@
-import { stellergoRequest, SessionError } from '../auth/adminSession.js';
+import { stellergoRequest, SessionError, reportingIdentityGuard } from '../auth/adminSession.js';
+import { downloadBlob } from './downloads.js';
 
 const uuid = (value) => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value);
 const revisionOK = (v) => Number.isSafeInteger(v) && v > 0;
@@ -118,7 +119,12 @@ export async function seedLibraryStep(status) {
 const allergenOK = (a) => a && uuid(a.id) && Number.isSafeInteger(a.revision) && a.revision > 0 && typeof a.name === 'string'
   && ['active', 'inactive'].includes(a.status)
   && a.texts && typeof a.texts === 'object' && Object.entries(a.texts).every(([k, v]) => uuid(k) && typeof v === 'string')
+  && Array.isArray(a.zone_ids) && a.zone_ids.length <= 100 && a.zone_ids.every(uuid)
+  && new Set(a.zone_ids).size === a.zone_ids.length
+  && Array.isArray(a.zones) && a.zones.length === a.zone_ids.length
+  && a.zones.every((v) => zoneOK(v) && a.zone_ids.includes(v.id)) && new Set(a.zones.map((v) => v.id)).size === a.zones.length
   && (a.photo === null || photoMetaOK(a.photo)) && Array.isArray(a.photos);
+const zoneOK = (v) => v && uuid(v.id) && typeof v.name === 'string' && typeof v.eligible === 'boolean';
 function confirmedAllergen(data, writing = false) {
   if (allergenOK(data)) return data;
   const error = new SessionError('Library entry response could not be confirmed. Your form is kept; reload the entry to review.');
@@ -130,8 +136,11 @@ export const allergenComplete = (a) => !!a?.photo && Object.values(a.texts || {}
 export const allergenEligible = (a) => a?.status === 'active' && allergenComplete(a);
 /** Reasons an entry cannot be used yet (missing names and/or photograph). */
 export const allergenGaps = (a) => [...(Object.values(a?.texts || {}).some((t) => t.trim()) ? [] : ['no names']), ...(a?.photo ? [] : ['no photo'])];
-export async function listAllergens({ query = '', limit = 25, offset = 0, languageId, status = 'all' } = {}, signal) {
-  const data = await stellergoRequest('/allergens', { params: { query, limit, offset, status, ...(languageId ? { language_id: languageId } : {}) }, signal });
+const libraryFilters = ({ query = '', languageId, zoneId, status = 'all' } = {}) => ({
+  query, status, ...(languageId ? { language_id: languageId } : {}), ...(zoneId ? { zone_id: zoneId } : {}),
+});
+export async function listAllergens({ query = '', limit = 25, offset = 0, languageId, zoneId, status = 'all' } = {}, signal) {
+  const data = await stellergoRequest('/allergens', { params: { ...libraryFilters({ query, languageId, zoneId, status }), limit, offset }, signal });
   if (!Array.isArray(data?.items) || !data.items.every(allergenOK) || !Number.isSafeInteger(data.total)) throw new SessionError('Allergen library could not be confirmed.');
   return data;
 }
@@ -194,6 +203,70 @@ export async function uploadAllergenPhoto(id, expectedRevision, file) {
   return data;
 }
 export const getAllergenPhoto = (id, photoId, signal) => stellergoRequest(`/allergens/${id}/photos/${photoId}`, { signal, image: true });
+
+/* ---------- Image-free library transfers and Zone Master choices ---------- */
+async function zoneChoices(path, { query = '', limit = 25, offset = 0 } = {}, signal) {
+  const data = await stellergoRequest(path, { params: { query, limit, offset }, signal });
+  if (!Array.isArray(data?.items) || !data.items.every(zoneOK) || !Number.isSafeInteger(data.total)
+      || data.total < 0 || data.items.length > limit) throw new SessionError('Zone choices could not be confirmed. Retry.');
+  return data;
+}
+export const listZoneChoices = (params, signal) => zoneChoices('/zones', params, signal);
+export const listLibraryZones = (params, signal) => zoneChoices('/allergens/zones', params, signal);
+
+async function libraryDownload(path, params, format, kind, signal) {
+  if (!['csv', 'xlsx'].includes(format)) throw new Error('Choose CSV or XLSX.');
+  const guard = reportingIdentityGuard();
+  const blob = await stellergoRequest(path, { params: { ...params, format }, transfer: true, signal });
+  await downloadBlob(blob, `evexia-stellergo-library${kind === 'sample' ? '-sample' : ''}.${format}`,
+    { source: 'stellergo', kind, format: format.toUpperCase() }, { signal, guard });
+}
+export const exportLibrary = (filters, format, signal) => libraryDownload('/allergens/export', libraryFilters(filters), format, 'export', signal);
+export const downloadLibrarySample = (format, signal) => libraryDownload('/allergens/import/sample', {}, format, 'sample', signal);
+
+function importFile(file) {
+  if (!file?.size || file.size > 2 * 1024 * 1024 || !/\.(csv|xlsx)$/i.test(file.name)) {
+    throw new Error('Choose a non-empty CSV or XLSX file up to 2 MiB.');
+  }
+}
+const transferRowsOK = (rows) => Array.isArray(rows) && rows.length > 0 && rows.length <= 1000
+  && rows.every((r, index) => r.row === index + 2 && typeof r.reference === 'string' && typeof r.name === 'string'
+    && typeof r.status === 'string' && r.texts && typeof r.texts === 'object' && !Array.isArray(r.texts)
+    && Object.entries(r.texts).every(([id, text]) => uuid(id) && typeof text === 'string')
+    && r.language_names && typeof r.language_names === 'object' && !Array.isArray(r.language_names)
+    && Object.entries(r.language_names).every(([id, name]) => uuid(id) && typeof name === 'string')
+    && Array.isArray(r.zones) && r.zones.length <= 100 && r.zones.every(zoneOK)
+    && Array.isArray(r.errors) && r.errors.every((e) => typeof e === 'string'));
+export async function reviewLibraryImport(file, requestId, signal) {
+  importFile(file);
+  if (!uuid(requestId)) throw new Error('Start a fresh review.');
+  const data = await stellergoRequest('/allergens/import/review', {
+    file, params: { filename: file.name, request_id: requestId }, signal,
+  });
+  if (!data || data.request_id !== requestId || !/^[0-9a-f]{64}$/.test(data.digest)
+      || !transferRowsOK(data.rows) || data.valid !== data.rows.filter((r) => !r.errors.length).length) {
+    throw new SessionError('Import review could not be confirmed. Nothing was saved. Review again.');
+  }
+  return data;
+}
+export async function commitLibraryImport(file, review, signal) {
+  importFile(file);
+  if (!uuid(review?.request_id) || !/^[0-9a-f]{64}$/.test(review?.digest)) throw new Error('Review the file before confirming.');
+  const data = await stellergoRequest('/allergens/import/commit', {
+    file, params: { filename: file.name, request_id: review.request_id, digest: review.digest, confirm: true }, signal,
+  });
+  if (!data || data.request_id !== review.request_id || !transferRowsOK(data.rows)
+      || !Number.isSafeInteger(data.imported) || data.imported < 1
+      || data.imported !== data.rows.filter((r) => !r.errors.length).length
+      || data.skipped !== data.rows.length - data.imported || !Array.isArray(data.entry_ids)
+      || data.entry_ids.length !== data.imported || !data.entry_ids.every(uuid)
+      || new Set(data.entry_ids).size !== data.imported) {
+    const error = new SessionError('Import outcome could not be confirmed. Keep this review and retry the original confirmation safely.');
+    error.ambiguous = true;
+    throw error;
+  }
+  return data;
+}
 
 /* ---------- Retained PDF for a saved version ---------- */
 const pdfPath = (id, version) => `/${id}/versions/${version}/pdf`;

@@ -8,22 +8,26 @@ import { getAllergen, getLanguageLabels, saveAllergen, uploadAllergenPhoto } fro
 import { businessTextError } from '../../../services/masterValidation.js';
 import LanguageSlotPicker from './LanguageSlotPicker.jsx';
 import NameSuggestions from './NameSuggestions.jsx';
+import ZonePicker from './ZonePicker.jsx';
 import { PhotoFrame, useLibraryPhoto } from './PhotoCell.jsx';
 import { BASE, LIMITS, codepoints } from './shared.jsx';
 
 const LIB = `${BASE}/allergens`;
 const MAX_LANGUAGES = 100;
-const blank = () => ({ id: crypto.randomUUID(), revision: 0, name: '', rows: [], photo: null, photos: [] });
-const fromAllergen = (a, names) => ({ id: a.id, revision: a.revision, name: a.name, status: a.status, photo: a.photo, photos: a.photos,
+const MAX_ZONES = 100;
+const zoneKey = (ids) => [...ids].sort().join(',');
+const blank = () => ({ id: crypto.randomUUID(), revision: 0, name: '', rows: [], zones: [], photo: null, photos: [] });
+const fromAllergen = (a, names) => ({ id: a.id, revision: a.revision, name: a.name, status: a.status, photo: a.photo, photos: a.photos, zones: (a.zones || []).map((z) => ({ id: z.id, name: z.name, eligible: z.eligible })),
   rows: Object.entries(a.texts).map(([id, text]) => ({ id, name: names[id] || '', text })) });
-// Only saved fields count; order of language rows does not.
-const canonical = (d) => JSON.stringify({ n: d.name, t: d.rows.map((r) => [r.id, r.text]).sort((x, y) => (x[0] < y[0] ? -1 : 1)) });
+// Only saved fields count; order of language rows and zones does not.
+const canonical = (d) => JSON.stringify({ n: d.name, z: zoneKey(d.zones.map((z) => z.id)), t: d.rows.map((r) => [r.id, r.text]).sort((x, y) => (x[0] < y[0] ? -1 : 1)) });
 
 function errorsOf(d) {
   const e = {};
   if (!d.name.trim()) e.name = 'Enter the library name.';
   else if (businessTextError(d.name)) e.name = businessTextError(d.name);
   else if (codepoints(d.name) > LIMITS.name) e.name = `Use at most ${LIMITS.name} characters.`;
+  if (d.zones.length > MAX_ZONES) e.zones = `Use at most ${MAX_ZONES} zones.`;
   if (!d.rows.length) e.rows = 'Add at least one language name.';
   d.rows.forEach((r) => {
     const label = r.name || 'this language';
@@ -130,7 +134,7 @@ export default function AllergenEditor({ id }) {
     if (Object.keys(errs).length) { setNotice('Complete every highlighted field before saving.'); requestAnimationFrame(() => document.querySelector('[aria-invalid="true"]')?.focus()); return; }
     setOutcome(null);
     captured.current = Object.freeze({ id: draft.id, expected_revision: draft.revision, name: draft.name,
-      texts: Object.fromEntries(draft.rows.map((r) => [r.id, r.text])) });
+      texts: Object.fromEntries(draft.rows.map((r) => [r.id, r.text])), zone_ids: draft.zones.map((z) => z.id) });
     submit(captured.current);
   }
   function retryOriginal() { if (!busy.current && captured.current && outcome?.kind === 'unknown') submit(captured.current); }
@@ -149,7 +153,8 @@ export default function AllergenEditor({ id }) {
   }
   // Unknown outcome: the reviewed revision is exactly the captured body, so the save did apply.
   const sameAsCaptured = (a) => !!captured.current && a.revision === captured.current.expected_revision + 1 && a.name === captured.current.name
-    && JSON.stringify(Object.entries(a.texts).sort()) === JSON.stringify(Object.entries(captured.current.texts).sort());
+    && JSON.stringify(Object.entries(a.texts).sort()) === JSON.stringify(Object.entries(captured.current.texts).sort())
+    && zoneKey(a.zone_ids || []) === zoneKey(captured.current.zone_ids);
   function acceptSaved() {
     const r = review.data; if (!r || busy.current || !sameAsCaptured(r.allergen)) return;
     const names = Object.fromEntries(draft.rows.map((x) => [x.id, x.name]));
@@ -255,6 +260,7 @@ export default function AllergenEditor({ id }) {
                 <dt>Name</dt><dd>{review.data.allergen.name}</dd>
                  <dt>Status</dt><dd>{review.data.allergen.status === 'active' ? 'Active' : 'Inactive'}</dd>
                 {review.data.labelError && <><dt>Labels</dt><dd className="stg-err">{review.data.labelError} Reload to retry.</dd></>}
+                <dt>Zones</dt><dd data-testid="text-review-zones">{(review.data.allergen.zones || []).length ? review.data.allergen.zones.map((z) => `${z.name}${z.eligible === false ? ' (retired)' : ''}`).join(', ') : 'None'}</dd>
                 {Object.entries(review.data.allergen.texts).map(([lid, text]) => <Fragment key={lid}><dt>{review.data.names[lid] || 'Language'}</dt><dd>{text}</dd></Fragment>)}
                 <dt>Photograph</dt><dd>{review.data.allergen.photo ? 'Verified' : 'None'}</dd>
               </dl>
@@ -301,6 +307,16 @@ export default function AllergenEditor({ id }) {
           </div>
         </section>
         </div>
+
+        <section className="stg-section">
+          <header><h2>Zones</h2><span className="stg-meta">{draft.zones.length} of up to {MAX_ZONES} · optional · saved with the revision</span></header>
+          <div className="stg-section__body">
+            <ZonePicker index="entry" value={draft.zones} label="Assigned zones" max={MAX_ZONES} disabled={frozen} invalid={!!shown('zones')}
+              onChange={(zones) => patch((d) => ({ ...d, zones: zones.slice(0, MAX_ZONES) }))} />
+            {shown('zones') && <span className="stg-err" role="alert">{shown('zones')}</span>}
+            <span className="stg-meta">Choose from Zone Master. Retired zones already saved on this entry stay until you remove them; only active zones can be added.</span>
+          </div>
+        </section>
 
         <section className="stg-section">
           <header><h2>Printed names</h2><span className="stg-meta">{draft.rows.length} of up to {MAX_LANGUAGES} languages · review before saving</span></header>

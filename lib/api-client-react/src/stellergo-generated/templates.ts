@@ -6,11 +6,14 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
+  CommitStellergoLibraryImportParams,
+  ExportStellergoLibraryParams,
   GetStellergoPhotoParams,
   GetStellergoTemplateParams,
   ListStellergoAllergensParams,
   ListStellergoTemplatesParams,
   PersistStellergoPdfParams,
+  ReviewStellergoLibraryImportParams,
   StellergoAllergen,
   StellergoAllergenPage,
   StellergoAllergenSave,
@@ -19,6 +22,8 @@ import type {
   StellergoLanguagePage,
   StellergoLanguagesParams,
   StellergoLibraryLanguagesParams,
+  StellergoLibrarySampleParams,
+  StellergoLibraryZonesParams,
   StellergoNameSuggestionRequest,
   StellergoNameSuggestions,
   StellergoPage,
@@ -27,6 +32,10 @@ import type {
   StellergoSeedStatus,
   StellergoSeedStep,
   StellergoTemplate,
+  StellergoTransferResult,
+  StellergoTransferReview,
+  StellergoZoneChoicesParams,
+  StellergoZonePage,
   UploadStellergoAllergenPhotoParams
 } from './types';
 
@@ -679,5 +688,221 @@ return customFetch<StellergoSeedStatus>(getStellergoSeedStepUrl(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(stellergoSeedStepBody)
+  }
+);}
+
+
+
+export const getExportStellergoLibraryUrl = (params?: ExportStellergoLibraryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/allergens/export?${stringifiedParams}` : `/api/v1/admin/stellergo/allergens/export`
+}
+
+/**
+ * @summary Library Export
+ */
+export const exportStellergoLibrary = async (params?: ExportStellergoLibraryParams, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getExportStellergoLibraryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getCommitStellergoLibraryImportUrl = (params: CommitStellergoLibraryImportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/allergens/import/commit?${stringifiedParams}` : `/api/v1/admin/stellergo/allergens/import/commit`
+}
+
+/**
+ * @summary Library Import Commit
+ */
+export const commitStellergoLibraryImport = async (commitStellergoLibraryImportBody: Blob,
+    params: CommitStellergoLibraryImportParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoTransferResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoTransferResult>(getCommitStellergoLibraryImportUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', ...getHeaders(options?.headers) },
+    body: commitStellergoLibraryImportBody
+  }
+);}
+
+
+
+export const getReviewStellergoLibraryImportUrl = (params: ReviewStellergoLibraryImportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/allergens/import/review?${stringifiedParams}` : `/api/v1/admin/stellergo/allergens/import/review`
+}
+
+/**
+ * @summary Library Import Review
+ */
+export const reviewStellergoLibraryImport = async (reviewStellergoLibraryImportBody: Blob,
+    params: ReviewStellergoLibraryImportParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoTransferReview> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StellergoTransferReview>(getReviewStellergoLibraryImportUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', ...getHeaders(options?.headers) },
+    body: reviewStellergoLibraryImportBody
+  }
+);}
+
+
+
+export const getStellergoLibrarySampleUrl = (params?: StellergoLibrarySampleParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/allergens/import/sample?${stringifiedParams}` : `/api/v1/admin/stellergo/allergens/import/sample`
+}
+
+/**
+ * @summary Library Sample
+ */
+export const stellergoLibrarySample = async (params?: StellergoLibrarySampleParams, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getStellergoLibrarySampleUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getStellergoLibraryZonesUrl = (params?: StellergoLibraryZonesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/allergens/zones?${stringifiedParams}` : `/api/v1/admin/stellergo/allergens/zones`
+}
+
+/**
+ * @summary Library Zones
+ */
+export const stellergoLibraryZones = async (params?: StellergoLibraryZonesParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoZonePage> => {
+
+  return customFetch<StellergoZonePage>(getStellergoLibraryZonesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getStellergoZoneChoicesUrl = (params?: StellergoZoneChoicesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/stellergo/zones?${stringifiedParams}` : `/api/v1/admin/stellergo/zones`
+}
+
+/**
+ * @summary Zone Choices
+ */
+export const stellergoZoneChoices = async (params?: StellergoZoneChoicesParams, options?: Parameters<typeof customFetch>[1]): Promise<StellergoZonePage> => {
+
+  return customFetch<StellergoZonePage>(getStellergoZoneChoicesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}

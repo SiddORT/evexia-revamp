@@ -21,4 +21,5 @@ export interface StellergoAllergenSave {
      */
   name: string;
   texts: StellergoAllergenSaveTexts;
+  zone_ids?: string[] | null;
 }

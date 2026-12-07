@@ -12,7 +12,7 @@
 .stg-skel { height: 14px; border-radius: 4px; background: linear-gradient(90deg, var(--line), var(--canvas), var(--line)); background-size: 200% 100%; animation: stg-shimmer 1.2s linear infinite; }
 @keyframes stg-shimmer { to { background-position: -200% 0; } }
 .stg-pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); font-size: 12px; }
-.stg-library-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+.stg-library-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
 .stg-library-filters > * { min-width: 0; }
 .stg-library-filters .stg-field { align-content: start; line-height: 1.5; }
 .stg-library-filters select, .stg-library-filters .stg-language-filter__trigger { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; box-sizing: border-box; }
@@ -188,3 +188,19 @@
 @media (max-width: 420px) {
   .stg-allergen-editor .stg-entry-photo { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Zones (library entry editor) and library import page. */
+.stg-zone-picker { position: relative; display: grid; gap: 8px; justify-items: start; }
+.stg-zone-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.stg-zone-chips .stg-chip { white-space: normal; overflow-wrap: anywhere; }
+.stg-zone-remove { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+.stg-zone-remove:hover:not(:disabled), .stg-zone-remove:focus-visible { background: var(--canvas); outline: 2px solid var(--ink); outline-offset: 1px; }
+.stg-zone-picker .stg-picker { width: min(100%, 420px); }
+.stg-import-file { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.stg-import-cols { margin: 0; padding-left: 18px; font-size: 12px; display: grid; gap: 4px; }
+.stg-import-cols code, .stg-import pre { font-size: 11px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.stg-import-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.stg-import .stg-grid { min-width: 760px; }
+.stg-import .stg-grid tr[data-invalid="true"] td.stg-serial { box-shadow: inset 3px 0 0 var(--admin-danger); }
+.stg-import ul.stg-import-errs { margin: 0; padding-left: 16px; }
+@media (max-width: 800px) { .stg-library-filters { grid-template-columns: minmax(0, 1fr); } }

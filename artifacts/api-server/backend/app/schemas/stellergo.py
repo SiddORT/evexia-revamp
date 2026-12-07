@@ -32,6 +32,12 @@ class StellergoPhotoMetadata(BaseModel):
     state: Literal["verified"]
 
 
+class StellergoZone(BaseModel):
+    id: UUID
+    name: str
+    eligible: bool
+
+
 class StellergoSnapshotItem(StellergoItem):
     # Blank selected-language cells are valid output, not authored library text
     # or a relaxation of the historical StellergoItem replay contract.
@@ -48,6 +54,8 @@ class StellergoAllergenSave(BusinessWriteFields):
     expected_revision: int = Field(ge=0, le=2147483646)
     name: Title
     texts: dict[UUID, Text] = Field(min_length=1, max_length=100)
+    # None/omitted preserves assignments for older callers; [] explicitly clears.
+    zone_ids: list[UUID] | None = Field(default=None, max_length=100)
 
     @model_validator(mode="after")
     def authored(self):
@@ -102,6 +110,8 @@ class StellergoAllergen(BaseModel):
     name: str
     status: Literal["active", "inactive"] = "active"
     texts: dict[UUID, str]
+    zone_ids: list[UUID] = Field(default_factory=list)
+    zones: list[StellergoZone] = Field(default_factory=list)
     photo: StellergoPhotoMetadata | None
     photos: list[StellergoPhotoMetadata]
     created_at: str
@@ -221,6 +231,39 @@ class StellergoLanguagePage(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class StellergoZonePage(BaseModel):
+    items: list[StellergoZone]
+    total: int
+    limit: int
+    offset: int
+
+
+class StellergoTransferRow(BaseModel):
+    row: int = Field(ge=2, le=1001)
+    reference: str
+    name: str
+    status: str
+    texts: dict[UUID, str] = Field(max_length=100)
+    language_names: dict[UUID, str] = Field(max_length=100)
+    zones: list[StellergoZone] = Field(max_length=100)
+    errors: list[str]
+
+
+class StellergoTransferReview(BaseModel):
+    request_id: UUID
+    digest: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    valid: int = Field(ge=0, le=1000)
+    rows: list[StellergoTransferRow] = Field(min_length=1, max_length=1000)
+
+
+class StellergoTransferResult(BaseModel):
+    request_id: UUID
+    imported: int = Field(ge=1, le=1000)
+    skipped: int = Field(ge=0, le=999)
+    rows: list[StellergoTransferRow] = Field(min_length=1, max_length=1000)
+    entry_ids: list[UUID] = Field(min_length=1, max_length=1000)
 
 
 class StellergoPhoto(BaseModel):

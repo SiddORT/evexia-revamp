@@ -136,3 +136,17 @@ the current contract before changing validation or importing data. If a runtime
 reload is needed and authorized, inspect its command first; it must not
 implicitly authorize migrations or background processing. Keep Retry within
 the mounted editor so recovery need not discard an unsaved draft.
+
+Reusable library entries may belong to multiple Zone Master zones. Empty
+assignments mean unassigned, not all-zone membership. Zones are organization
+metadata only, not template selection rules or access grants. Text-only
+CSV/XLSX transfers are create-only, reviewed and explicitly confirmed; they
+must never overwrite saved entries or transfer photographs/locations.
+
+**Why:** The user explicitly approved multi-zone reusable-library assignments
+and image-free transfers, while excluding inventory Allergen Master, template
+picker changes, historical rewrites and shared activation.
+
+**How to apply:** Retain retired saved references without permitting new retired
+assignments. Keep missing-photo completeness honest and preserve durable
+confirmation evidence across later edits.

@@ -8,6 +8,7 @@
 import type { StellergoAllergenStatusProperty } from './stellergoAllergenStatusProperty';
 import type { StellergoAllergenTexts } from './stellergoAllergenTexts';
 import type { StellergoPhotoMetadata } from './stellergoPhotoMetadata';
+import type { StellergoZone } from './stellergoZone';
 
 export interface StellergoAllergen {
   created_at: string;
@@ -19,4 +20,6 @@ export interface StellergoAllergen {
   status?: StellergoAllergenStatusProperty;
   texts: StellergoAllergenTexts;
   updated_at: string;
+  zone_ids?: string[];
+  zones?: StellergoZone[];
 }

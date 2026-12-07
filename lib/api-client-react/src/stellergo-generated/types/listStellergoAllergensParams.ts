@@ -24,4 +24,5 @@ limit?: number;
 offset?: number;
 language_id?: string | null;
 status?: ListStellergoAllergensStatus;
+zone_id?: string | null;
 };

@@ -40,7 +40,9 @@ def body_limit(method, path, max_upload_bytes):
                     "/api/v1/admin/opening-stock/import/review",
                     "/api/v1/admin/mrs/import/review", "/api/v1/admin/mrs/import/commit"):
             return 2 * 1024 * 1024 + 64 * 1024
-        if path in ("/api/v1/admin/zones/import/review", "/api/v1/admin/zones/import/commit"):
+        if path in ("/api/v1/admin/zones/import/review", "/api/v1/admin/zones/import/commit",
+                    "/api/v1/admin/stellergo/allergens/import/review",
+                    "/api/v1/admin/stellergo/allergens/import/commit"):
             return 2 * 1024 * 1024
         if path == "/api/v1/files" or (path.startswith("/api/v1/files/") and path.endswith("/replacement")):
             return max_upload_bytes

@@ -37,7 +37,7 @@ MODULES = {
 }
 # Metadata combinations represent actual supported actions, not arbitrary extensions.
 BROWSER = {
-    "stellergo": {"template": {"PDF"}},
+    "stellergo": {"template": {"PDF"}, "export": {"CSV", "XLSX"}, "sample": {"CSV", "XLSX"}},
     "shipments": {"export": {"CSV", "XLSX"}},
     "in_house_stock": {"export": {"CSV", "XLSX"}},
     "kits_orders": {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}},

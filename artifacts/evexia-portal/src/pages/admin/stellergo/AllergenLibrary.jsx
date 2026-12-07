@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { ArrowLeft, Pencil, Plus, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Download, Pencil, Plus, RefreshCw, Upload } from 'lucide-react';
 import AdminLayout from '../../../components/admin/AdminLayout.jsx';
 import { useAdminDateFormatters } from '../../../components/admin/adminPreferences.js';
-import { allergenGaps, listAllergens, listLibraryLanguages } from '../../../services/stellergoTemplates.js';
+import { allergenGaps, exportLibrary, listAllergens, listLibraryLanguages, listLibraryZones } from '../../../services/stellergoTemplates.js';
 import LanguageSlotPicker from './LanguageSlotPicker.jsx';
+import ZonePicker from './ZonePicker.jsx';
 import useLibraryStatus from './useLibraryStatus.jsx';
 import useLibrarySeed from './useLibrarySeed.jsx';
 import { BASE } from './shared.jsx';
@@ -15,6 +16,10 @@ export default function AllergenLibrary() {
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState(null);
   const [status, setStatus] = useState('all');
+  const [zone, setZone] = useState(null);
+  const [exporting, setExporting] = useState({ format: '', message: '', error: '' });
+  const exportRequest = useRef(null);
+  useEffect(() => () => exportRequest.current?.abort(), []);
   const [offset, setOffset] = useState(0);
   const [nonce, setNonce] = useState(0);
   const [state, setState] = useState({ loading: true, error: '', items: [], total: 0 });
@@ -32,7 +37,7 @@ export default function AllergenLibrary() {
     const c = new AbortController();
     setState((s) => ({ ...s, loading: true, error: '' }));
     const timer = setTimeout(() => {
-      listAllergens({ query: query.trim(), languageId: language?.id, status, limit: LIMIT, offset }, c.signal)
+      listAllergens({ query: query.trim(), languageId: language?.id, status, zoneId: zone?.id, limit: LIMIT, offset }, c.signal)
         .then((d) => {
           if (c.signal.aborted) return;
           if (offset && offset >= d.total) { setOffset(Math.max(0, Math.ceil(d.total / LIMIT) - 1) * LIMIT); return; }
@@ -41,10 +46,24 @@ export default function AllergenLibrary() {
         .catch((e) => { if (!c.signal.aborted) setState({ loading: false, error: e.message || 'Library could not be loaded.', items: [], total: 0 }); });
     }, 220);
     return () => { clearTimeout(timer); c.abort(); };
-  }, [query, language?.id, status, offset, nonce]);
+  }, [query, language?.id, status, zone?.id, offset, nonce]);
+
+  async function runExport(format) {
+    if (exportRequest.current) return;
+    const controller = new AbortController();
+    exportRequest.current = controller;
+    const label = format === 'xlsx' ? 'XLSX' : 'CSV';
+    setExporting({ format, message: '', error: '' });
+    try {
+      await exportLibrary({ query: query.trim(), languageId: language?.id, status, zoneId: zone?.id }, format, controller.signal);
+      if (!controller.signal.aborted) setExporting({ format: '', message: `${label} download started with every entry matching the filters captured when Export was clicked, not only this page.`, error: '' });
+    } catch (e) {
+      if (!controller.signal.aborted) setExporting({ format: '', message: '', error: `${label} export failed: ${e?.message || 'The download could not be prepared.'}` });
+    } finally { if (exportRequest.current === controller) exportRequest.current = null; }
+  }
 
   const { loading, error, items, total } = state;
-  const filtered = !!query.trim() || !!language || status !== 'all';
+  const filtered = !!query.trim() || !!language || !!zone || status !== 'all';
   return (
     <AdminLayout title="Stellergo Kit Test" breadcrumb={{ label: 'Allergen library' }}>
       <div className="stg">
@@ -57,17 +76,25 @@ export default function AllergenLibrary() {
             <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-back-templates"><ArrowLeft size={15} aria-hidden="true" /> Templates</Link>
             {seed.control}
               <button type="button" className="admin-button admin-button--secondary" disabled={loading || activation.locked} onClick={() => setNonce((n) => n + 1)} data-testid="button-refresh-library"><RefreshCw size={15} aria-hidden="true" /> {loading ? 'Refreshing…' : 'Refresh'}</button>
+            <Link href={`${BASE}/allergens/import`} className="admin-button admin-button--secondary" data-testid="link-import-library"><Upload size={15} aria-hidden="true" /> Import</Link>
+            <button type="button" className="admin-button admin-button--secondary" disabled={!!exporting.format} onClick={() => runExport('csv')} data-testid="button-export-library-csv"><Download size={15} aria-hidden="true" /> {exporting.format === 'csv' ? 'Preparing CSV…' : 'Export CSV'}</button>
+            <button type="button" className="admin-button admin-button--secondary" disabled={!!exporting.format} onClick={() => runExport('xlsx')} data-testid="button-export-library-xlsx"><Download size={15} aria-hidden="true" /> {exporting.format === 'xlsx' ? 'Preparing XLSX…' : 'Export XLSX'}</button>
             <Link href={`${BASE}/allergens/new`} className="admin-button" data-testid="link-add-allergen"><Plus size={15} aria-hidden="true" /> New entry</Link>
           </div>
         </div>
         {activation.recovery}
         {seed.feedback}
+        {exporting.message && <div className="admin-feedback" role="status" data-testid="status-library-export">{exporting.message}</div>}
+        {exporting.error && <div className="stg-banner stg-banner--error" role="alert" data-testid="status-library-export-error"><strong>Export failed</strong><span>{exporting.error}</span></div>}
+        <p className="stg-meta">Exports include all matches, up to 1,000 entries and 2 MiB; larger results are refused, never truncated. Photos are excluded.</p>
         <section className="admin-panel stg-section">
           <div className="stg-section__body stg-library-filters">
             <label className="stg-field">Name search<input className="stg-search" type="search" placeholder="Search entries by name" value={query} maxLength={200}
               onChange={(e) => { setQuery(e.target.value); setOffset(0); }} data-testid="input-search-library" /></label>
             <LanguageSlotPicker index="library-filter" value={language} takenIds={[]} label="Language"
               loadChoices={listLibraryLanguages} filter onChoose={(l) => { setLanguage(l); setOffset(0); }} />
+            <ZonePicker index="library-filter" filter value={zone} label="Zone" loadChoices={listLibraryZones}
+              onChange={(z) => { setZone(z); setOffset(0); }} />
             <label className="stg-field">Status<select value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0); }} data-testid="select-library-status">
               <option value="all">All</option><option value="active">Active</option><option value="inactive">Inactive</option>
             </select></label>
@@ -80,16 +107,16 @@ export default function AllergenLibrary() {
           ) : !loading && !items.length ? (
             <div className="admin-empty" role="status">
               <strong>{filtered ? 'No entries match these filters' : 'The library is empty'}</strong>
-              <p>{filtered ? 'Try another name, language or status.' : 'Create an entry, name it in at least one language, then attach its photograph.'}</p>
+              <p>{filtered ? 'Try another name, language, zone or status.' : 'Create an entry, name it in at least one language, then attach its photograph.'}</p>
               {!filtered && <Link href={`${BASE}/allergens/new`} className="admin-button">New entry</Link>}
             </div>
           ) : (
             <>
               <div className="admin-table-scroll" tabIndex={0} aria-label="Allergen library entries">
                 <table className="admin-table" aria-busy={loading || undefined}>
-                  <thead><tr><th scope="col">#</th><th scope="col">Entry</th><th scope="col">Languages</th><th scope="col">Status</th><th scope="col">Completeness</th><th scope="col">Revision</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+                  <thead><tr><th scope="col">#</th><th scope="col">Entry</th><th scope="col">Languages</th><th scope="col">Zones</th><th scope="col">Status</th><th scope="col">Completeness</th><th scope="col">Revision</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
                   <tbody>
-                    {loading ? Array.from({ length: 4 }, (_, n) => <tr key={n}>{Array.from({ length: 7 }, (__, m) => <td key={m}><div className="stg-skel" /></td>)}</tr>)
+                    {loading ? Array.from({ length: 4 }, (_, n) => <tr key={n}>{Array.from({ length: 8 }, (__, m) => <td key={m}><div className="stg-skel" /></td>)}</tr>)
                       : items.map((a, n) => {
                         const gaps = allergenGaps(a);
                         const count = Object.values(a.texts).filter((t) => t.trim()).length;
@@ -98,6 +125,7 @@ export default function AllergenLibrary() {
                             <td className="admin-table__serial">{offset + n + 1}</td>
                             <td><div className="admin-table__name">{a.name}</div>{a.updated_at && <div className="stg-meta">Updated {timestamp(a.updated_at)}</div>}</td>
                             <td>{count} {count === 1 ? 'language' : 'languages'}</td>
+                            <td data-testid={`text-zones-${a.id}`}>{(a.zones || []).length ? <div className="stg-langs">{a.zones.map((z) => <span key={z.id} className={`stg-chip${z.eligible === false ? ' stg-chip--warn' : ''}`}>{z.name}{z.eligible === false ? ' (retired)' : ''}</span>)}</div> : <span className="stg-meta">Unassigned</span>}</td>
                              <td><span className={`stg-chip${a.status === 'inactive' ? ' stg-chip--warn' : ''}`}>{a.status === 'active' ? 'Active' : 'Inactive'}</span></td>
                             <td>{!gaps.length ? <span className="stg-chip">Complete</span> : <span className="stg-chip stg-chip--warn" data-testid={`status-incomplete-${a.id}`}>Incomplete: {gaps.join(', ')}</span>}</td>
                             <td><span className="stg-chip stg-chip--ver">r{a.revision}</span></td>
