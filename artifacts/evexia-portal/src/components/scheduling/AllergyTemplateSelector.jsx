@@ -35,13 +35,13 @@ export default function AllergyTemplateSelector({ appointmentId, live, disabled,
   }, [appointmentId, live, offset, nonce]);
   const pages = state.total > 25;
   return <div className="atr-template-picker">
-    <label className="sch-field">Saved Stellergo Kit Test template (optional)
+    <label className="sch-field">Stellergo template
       <select value="" disabled={disabled || state.loading} onChange={(e) => {
         const choice = state.items.find((i) => `${i.id}:${i.version}` === e.target.value);
         if (e.target.value === 'manual') onChoose(null);
         else if (choice) onChoose(choice);
       }} data-testid="select-allergy-template">
-        <option value="">{selected ? `${selected.name} · version ${selected.version}` : 'Choose a template, or keep template-less entry'}</option>
+        <option value="">{selected ? `${selected.name} · version ${selected.version}` : 'Choose a saved template'}</option>
         <option value="manual">Template-less manual entry</option>
         {!state.error && state.items.map((i) => <option key={`${i.id}:${i.version}`} value={`${i.id}:${i.version}`}>{i.name} · version {i.version}</option>)}
       </select>
@@ -49,7 +49,7 @@ export default function AllergyTemplateSelector({ appointmentId, live, disabled,
     {state.loading ? <p role="status" className="sch-meta">Loading saved templates…</p>
       : state.error ? <p className="sch-error" role="alert">{state.error} Continue with template-less entry{selected ? ' or the retained template' : ''}, or retry.</p>
         : !state.total ? <p className="sch-note">No saved templates. Continue with template-less entry.</p>
-          : <p className="sch-meta">{pages ? `Showing ${Math.min(offset + 1, state.total)}–${Math.min(offset + 25, state.total)} of ${state.total}. ` : ''}Choosing changes only your unsaved draft.</p>}
+          : pages && <p className="sch-meta">Showing {Math.min(offset + 1, state.total)}–{Math.min(offset + 25, state.total)} of {state.total}.</p>}
     <div className="sch-actions atr-template-actions">
       {state.error && <button type="button" className="admin-button admin-button--secondary sch-small" disabled={disabled || state.loading} onClick={() => setNonce((n) => n + 1)} data-testid="button-retry-templates">Retry templates</button>}
       {pages && !state.error && <>
@@ -67,6 +67,5 @@ export function TemplateLabels({ template, itemId }) {
   return <div className="atr-template-labels">
     {template.languages.map((l) => <div key={l.id}><strong>{l.name}: </strong>
       <span>{item.texts[l.id]}</span>{!item.texts[l.id] && <small>Blank saved label</small>}</div>)}
-    <small>Saved item {item.id}. Labels are retained separately from the clinical name below.</small>
   </div>;
 }

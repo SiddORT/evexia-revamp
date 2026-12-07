@@ -22,6 +22,7 @@ export * from './allergyTemplateItemTexts';
 export * from './allergyTemplateLanguage';
 export * from './allergyTemplatePage';
 export * from './allergyTemplateSelection';
+export * from './allergyTemplateSelectionControls';
 export * from './appointment';
 export * from './appointmentStatus';
 export * from './errorDetail';

@@ -5,8 +5,10 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
+import type { AllergyTemplateSelectionControls } from './allergyTemplateSelectionControls';
 
 export interface AllergyTemplateSelection {
+  controls?: AllergyTemplateSelectionControls;
   id: string;
   language_id: string;
   /**

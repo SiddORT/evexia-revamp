@@ -1,5 +1,67 @@
 # Allergy Test Results workflow
 
+## Clean results entry — source delivery only
+
+The entry choices are now **Enter manually** and **Parse PDF**, with a visible
+saved-template selector (no automatic template selection). Choosing a saved
+version renders its complete ordered form. The main row has one **Histamine
+Wheal** and one **Saline Wheal** field. Independent control Erythema values remain
+mounted in optional details, including retained values after reopening. Saved
+multilingual labels remain visible beside compact measurements; name corrections
+and explicit control association are available without displaying item UUIDs.
+
+### Complete control associations
+
+The optional result-input template selection now accepts `controls`, an object
+mapping saved item UUIDs to `histamine` or `saline`. The draft keeps every source
+item in saved order. Associated items render their exact labels and a reference
+to the shared controls, not duplicate measurement inputs or allergen rows.
+An all-nonblank-label exact English control match can initialize an association;
+mixed/unrecognized labels are not translated or fuzzy-matched. Known conflicting
+or unresolved control labels require explicit association. Blank allergen names
+still require correction. Reassociation uses participant confirmation; existing
+row measurements/source evidence are transferred only through that confirmation,
+and switching back to allergen entry retains the independent shared controls.
+
+At save, `rows` contains only allergens in source order. The server reads the
+immutable source version and requires every identity exactly once across these
+rows and `template.controls`, rejects foreign identities and known opposite-control
+associations, and retains the links with the encrypted template evidence. Shared
+control provenance remains validated against this appointment's ready report.
+Reopening reconstructs the ordered form from the retained projection and links,
+not the current template library. Missing/empty `controls` preserves old canonical
+retry bodies; old template and template-less result reads are not converted.
+No table, migration, historical rewrite or template-library change is included.
+
+### Match-first findings
+
+Readable parsed proposals show an immediately visible **unreviewed, not saved**
+summary. Duplicate/invalid names or invalid measurements are excluded from this
+summary and remain in mapping/source details for explicit correction. Only one
+unambiguous readable Histamine proposal can enable calculation. Matching compares
+integer millionths (six-place decimal strings), without rounding or binary-float
+subtraction. For Histamine `10`, only `9`, `8`, `7` match, not `6`, `9.5`, `10`,
+`11` or `7.000001`. Blank, zero and invalid Histamine have an unable-to-calculate
+state, separate from a valid calculation with no matches.
+
+Saved insights prioritize only exact matches from the server's authoritative
+saved rankings and name the saved revision. Other measured and missing allergens
+remain in **All results**, with controls separate. Erythema is displayed
+independently and never classifies Wheal. A short adjacent rule note makes clear
+that these are not diagnoses, clinical severity or treatment advice.
+Source evidence, explicit mapped imports, participant review/save, original
+participant authorization, frozen retries, stale revision guards and separate
+revision-bound Doctor clinical review retain their prior boundaries.
+
+**Verification boundary for this cleanup:** source inspection only. The narrow
+offline OpenAPI exporter and direct client/validator generator produced the
+changed source contract without a check/build wrapper or server startup. No
+tests, regression/release checks, builds, typechecks, lifecycle wrappers, service
+starts/restarts, preview restoration, screenshots, migrations, real uploads or
+result writes were performed. Signed-in rendering, responsive/focus behavior,
+actual parsing, control round trips and save/retry behavior remain unverified.
+Older verification notes below are historical, not evidence for this cleanup.
+
 ## Dedicated recording journey — source delivery only
 
 Appointment details now keep the saved appointment, MR confirmation and explicit
@@ -26,7 +88,7 @@ existing platform confirmation; tab close/reload keeps the native unload guard.
 Only recognized child paths are admitted; a guessed appointment still requires
 the unchanged server participant authorization.
 
-Templates are optional behind a disclosure. An unavailable catalogue offers
+Templates are optional and their selector is directly visible. An unavailable catalogue offers
 retry and template-less entry without blocking manual entry or PDF parsing.
 Template selection/replacement and naming-language confirmation retain their
 existing rules. Pagination is shown only for multiple pages.

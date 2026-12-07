@@ -100,3 +100,18 @@
 .atr-table--prop td:nth-child(2) { min-width: 180px; }
 .atr-table--prop td:last-child { min-width: 150px; }
 .atr-control .sch-field { min-width: 0; }
+.atr-entry .sch-fields { min-width: 0; }
+.atr-row { align-items: start; grid-template-columns: minmax(0, 2fr) minmax(88px, 1fr) minmax(88px, 1fr) auto; }
+.atr-row__name { min-width: 0; display: grid; gap: 4px; }
+.atr-row__name .atr-evidence { margin: 0; font-size: 12px; }
+.atr-row__shared { grid-column: 2 / -1; }
+.atr-template-labels { gap: 2px; font-size: 12px; line-height: 1.4; }
+.atr-reviewed-name { font-size: 13px; overflow-wrap: anywhere; }
+.atr-findings { display: grid; gap: 8px; padding: 12px 0; min-width: 0; }
+.atr-findings :is(h3, p) { margin: 0; }
+.atr-findings .atr-evidence { margin-top: 0; }
+.atr-template-picker { margin-top: 14px; }
+@container scheduling (max-width: 600px) {
+  .atr-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .atr-row__name, .atr-row__shared { grid-column: 1 / -1; }
+}

@@ -27,25 +27,34 @@ export const emptyDraft = () => ({ template: null, histamine: { wheal: '', eryth
 // invent a missing translation or truncate a saved label to make it valid.
 export function draftFromTemplate(template, languageId = template.languages[0].id) {
   return { ...emptyDraft(), template: { ...template, language_id: languageId },
-    rows: template.items.map((item) => ({ ...blankRow(), template_item_id: item.id, name: item.texts[languageId] })) };
+    rows: template.items.map((item) => {
+      const labels = Object.values(item.texts).map((s) => s.trim()).filter(Boolean);
+      const control = labels.length > 0 && labels.every((s) => controlOf(s) === controlOf(labels[0])) ? controlOf(labels[0]) : null;
+      return { ...blankRow(), template_item_id: item.id, name: item.texts[languageId], control };
+    }) };
 }
 
 export function draftFromResults(results) {
   if (!results) return emptyDraft();
   const pair = (c) => ({ wheal: c?.wheal ?? '', erythema: c?.erythema ?? '',
     source_report_id: c?.source_report_id ?? null, source_page: c?.source_page ?? null, source_row: c?.source_row ?? null });
+  const rows = (results.rows || []).map((r) => ({ key: rowKey(), name: r.name ?? '', wheal: r.wheal ?? '', erythema: r.erythema ?? '',
+    template_item_id: r.template_item_id ?? null,
+    source_report_id: r.source_report_id ?? null, source_page: r.source_page ?? null, source_row: r.source_row ?? null }));
   return {
     template: results.template ?? null,
     histamine: { ...pair(results.histamine), wheal: results.histamine?.raw_wheal ?? results.histamine?.wheal ?? '' }, saline: pair(results.saline),
-    rows: (results.rows || []).map((r) => ({ key: rowKey(), name: r.name ?? '', wheal: r.wheal ?? '', erythema: r.erythema ?? '',
-      template_item_id: r.template_item_id ?? null,
-      source_report_id: r.source_report_id ?? null, source_page: r.source_page ?? null, source_row: r.source_row ?? null })),
+    rows: results.template ? results.template.items.map((item) => {
+      const control = results.template.controls?.[item.id];
+      return control ? { ...blankRow(), template_item_id: item.id, name: item.texts[results.template.language_id], control }
+        : rows.find((r) => r.template_item_id === item.id);
+    }) : rows,
   };
 }
 
 const strip = (d) => JSON.stringify({ t: d.template ? [d.template.id, d.template.version, d.template.language_id] : null,
   h: [normMeasure(d.histamine.wheal), normMeasure(d.histamine.erythema), d.histamine.source_report_id ?? null, d.histamine.source_page ?? null, d.histamine.source_row ?? null], s: [normMeasure(d.saline.wheal), normMeasure(d.saline.erythema), d.saline.source_report_id ?? null, d.saline.source_page ?? null, d.saline.source_row ?? null],
-  r: d.rows.map((r) => [r.template_item_id ?? null, r.name.trim(), normMeasure(r.wheal), normMeasure(r.erythema), r.source_report_id ?? null, r.source_page ?? null, r.source_row ?? null]) });
+  r: d.rows.map((r) => [r.template_item_id ?? null, r.control ?? null, r.name.trim(), normMeasure(r.wheal), normMeasure(r.erythema), r.source_report_id ?? null, r.source_page ?? null, r.source_row ?? null]) });
 export const sameDraft = (a, b) => strip(a) === strip(b);
 
 // Metadata responses must never silently rebase a dirty result draft.
@@ -71,6 +80,15 @@ export function validateDraft(d) {
   }
   const names = new Set();
   d.rows.forEach((r) => {
+    const item = d.template?.items.find((i) => i.id === r.template_item_id);
+    const known = new Set(Object.values(item?.texts || {}).map(controlOf).filter(Boolean));
+    if (known.size && (!r.control || (known.size === 1 && !known.has(r.control)))) {
+      errors[`${r.key}.name`] = 'Associate this saved control label with its matching shared control.';
+    }
+    if (r.control) {
+      if (!d.template || !['histamine', 'saline'].includes(r.control)) errors.rows = 'Resolve the control association.';
+      return;
+    }
     const n = r.name.trim();
     if (!n) errors[`${r.key}.name`] = 'Name is required.';
     else if (controlOf(n)) errors[`${r.key}.name`] = 'Use the separate control fields for Histamine and Saline.';
@@ -88,11 +106,12 @@ export function buildPayload(d, { expectedRevision, requestId }) {
     ...(c.source_report_id ? { source_report_id: c.source_report_id, source_page: c.source_page, source_row: c.source_row } : {}) });
   return {
     expected_revision: expectedRevision, request_id: requestId, reviewed: true,
-    ...(d.template ? { template: { id: d.template.id, version: d.template.version, language_id: d.template.language_id } } : {}),
+    ...(d.template ? { template: { id: d.template.id, version: d.template.version, language_id: d.template.language_id,
+      controls: Object.fromEntries(d.rows.filter((r) => r.control).map((r) => [r.template_item_id, r.control])) } } : {}),
     histamine: measureError(d.histamine.wheal)
       ? { ...pair(d.histamine), wheal: null, raw_wheal: normMeasure(d.histamine.wheal) }
       : { ...pair(d.histamine), raw_wheal: null }, saline: pair(d.saline),
-    rows: d.rows.map((r) => ({ name: r.name.trim(), wheal: normMeasure(r.wheal), erythema: normMeasure(r.erythema),
+    rows: d.rows.filter((r) => !r.control).map((r) => ({ name: r.name.trim(), wheal: normMeasure(r.wheal), erythema: normMeasure(r.erythema),
       ...(r.template_item_id ? { template_item_id: r.template_item_id } : {}),
       source_report_id: UUID.test(r.source_report_id || '') ? r.source_report_id : null,
       source_page: Number.isSafeInteger(r.source_page) ? r.source_page : null,
@@ -100,8 +119,10 @@ export function buildPayload(d, { expectedRevision, requestId }) {
   };
 }
 
-const CONTROL = { histamine: 'histamine', saline: 'saline' };
-export const controlOf = (name) => CONTROL[String(name || '').trim().toLowerCase()] || null;
+export const controlOf = (name) => {
+  const s = String(name || '').trim().toLowerCase();
+  return s === 'histamine' || s === 'saline' ? s : null;
+};
 
 // Applies explicitly selected proposals. Returns the new draft plus names that
 // would replace existing values, so the caller can confirm before calling with overwrite.
@@ -115,8 +136,9 @@ export function applyProposals(d, proposals, reportId, targets) {
     const vals = { wheal: p.wheal ?? '', erythema: p.erythema ?? '' };
     const target = targets?.[index];
     if (d.template && !target) throw new Error('Choose a destination for every selected suggestion. Unmatched and ambiguous labels require manual association.');
-    const c = target ? (target.startsWith('control:') ? target.slice(8) : null) : controlOf(p.name);
-    const destination = target || c || String(p.name).trim().toLowerCase();
+    const linked = target && next.rows.find((r) => r.key === target)?.control;
+    const c = linked || (target ? (target.startsWith('control:') ? target.slice(8) : null) : controlOf(p.name));
+    const destination = c ? `control:${c}` : target || String(p.name).trim().toLowerCase();
     if (used.has(destination)) throw new Error('Two selected suggestions have the same destination. Resolve duplicates and import one source row at a time.');
     used.add(destination);
     if (c) {
@@ -137,6 +159,8 @@ export function applyProposals(d, proposals, reportId, targets) {
 // never copies a guessed name or measurement into the selected destination.
 export function associateEvidence(d, target, reportId, evidence) {
   const src = { source_report_id: reportId, source_page: evidence.page, source_row: evidence.row };
+  const linked = d.rows.find((r) => r.key === target)?.control;
+  if (linked) return { ...d, [linked]: { ...d[linked], ...src } };
   if (target === 'control:histamine' || target === 'control:saline') {
     const c = target.slice(8);
     return { ...d, [c]: { ...d[c], ...src } };
@@ -156,3 +180,42 @@ export function uploadError(file) {
 
 // Network/5xx outcomes are uncertain: the server may have saved.
 export const isAmbiguous = (e) => !e?.status || e.status >= 500;
+
+// Integer millionths preserve the accepted six-place decimal rule without rounding.
+const units = (v) => {
+  const s = normMeasure(v);
+  if (s === null || measureError(s)) return null;
+  const [whole, fraction = ''] = s.split('.');
+  return BigInt(whole) * 1000000n + BigInt(fraction.padEnd(6, '0'));
+};
+export function draftRankings(histamine, rows) {
+  const h = units(histamine);
+  const calculable = h !== null && h > 0n;
+  return { calculable, rows: rows.map((r, index) => {
+    const w = units(r.wheal);
+    return { ...r, index, value: w, rule_match: calculable && w !== null ? [1000000n, 2000000n, 3000000n].includes(h - w) : null };
+  }).sort((a, b) => a.value === b.value ? a.index - b.index : a.value === null ? 1 : b.value === null ? -1 : a.value > b.value ? -1 : 1) };
+}
+
+export function parsedFindings(proposals = []) {
+  const named = (p) => typeof p.name === 'string' && p.name.trim().length <= MAX_NAME
+    && /[\p{L}\p{N}]/u.test(p.name) && !/[\u0000-\u001f]/.test(p.name);
+  const counts = new Map();
+  proposals.forEach((p) => { const name = String(p.name || '').trim().toLowerCase(); counts.set(name, (counts.get(name) || 0) + 1); });
+  const readable = proposals.filter((p) => named(p) && counts.get(p.name.trim().toLowerCase()) === 1
+    && !measureError(p.wheal) && !measureError(p.erythema));
+  const histamine = readable.find((p) => controlOf(p.name) === 'histamine')?.wheal;
+  return { ...draftRankings(histamine, readable.filter((p) => !controlOf(p.name))),
+    controls: readable.filter((p) => controlOf(p.name)), unresolved: proposals.length - readable.length };
+}
+
+// Retained source order is complete across allergen rows and shared-control links.
+export function completeResultTemplate(results) {
+  const t = results.template;
+  if (!t) return true;
+  const controls = t.controls || {};
+  const ids = new Set(t.items.map((i) => i.id));
+  return Object.entries(controls).every(([id, c]) => ids.has(id) && ['histamine', 'saline'].includes(c))
+    && results.rows.length + Object.keys(controls).length === t.items.length
+    && results.rows.every((r, i) => r.template_item_id === t.items.filter((item) => !controls[item.id])[i]?.id);
+}

@@ -44547,6 +44547,21 @@
       "AllergyTemplateSelection": {
         "additionalProperties": false,
         "properties": {
+          "controls": {
+            "additionalProperties": {
+              "enum": [
+                "histamine",
+                "saline"
+              ],
+              "type": "string"
+            },
+            "maxProperties": 200,
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Controls",
+            "type": "object"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",

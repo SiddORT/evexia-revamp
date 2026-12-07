@@ -183,6 +183,7 @@ export const SaveAllergyTestResultsBody = zod.object({
   "wheal": zod.union([zod.string().regex(saveAllergyTestResultsBodySalineWhealOneRegExp),zod.null()]).optional()
 }),
   "template": zod.union([zod.object({
+  "controls": zod.record(zod.string(), zod.enum(['histamine', 'saline'])).optional(),
   "id": zod.string().uuid(),
   "language_id": zod.string().uuid(),
   "version": zod.number().int().min(1).max(saveAllergyTestResultsBodyTemplateOneVersionMax)

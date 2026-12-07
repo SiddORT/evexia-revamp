@@ -7,7 +7,7 @@ export default function AllergyEvidenceAssociation({ report, rows, disabled, onA
   const [target, setTarget] = useState('');
   const evidence = report.extraction?.evidence || [];
   return <div className="atr-evidence-association">
-    <p className="sch-meta">Unreadable or unmatched source row? Attach its provenance to a form item, then enter/correct measurements manually. No values or clinical names are inferred.</p>
+    <p className="sch-meta">Attach a source reference without copying values.</p>
     <label className="sch-field">Actual extracted source line
       <select value={line} disabled={disabled} onChange={(e) => setLine(e.target.value)}>
         <option value="">Choose a source page / row</option>
@@ -20,7 +20,7 @@ export default function AllergyEvidenceAssociation({ report, rows, disabled, onA
         <option value="">Choose item or control manually</option>
         <option value="control:histamine">Histamine control</option>
         <option value="control:saline">Saline control</option>
-        {rows.map((r, i) => <option key={r.key} value={r.key}>Item {i + 1}: {r.name || 'clinical name unresolved'}{r.template_item_id ? ` · ${r.template_item_id}` : ''}</option>)}
+        {rows.filter((r) => !r.control).map((r, i) => <option key={r.key} value={r.key}>{i + 1}. {r.name || 'Name unresolved'}</option>)}
       </select>
     </label>
     <button type="button" className="admin-button admin-button--secondary sch-small" disabled={disabled || line === '' || !target}

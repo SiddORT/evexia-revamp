@@ -64,6 +64,16 @@ def evidence(db, selection, rows):
         storage_error(db)
     if str(selection.language_id) not in {l["id"] for l in source["languages"]}:
         schedules.fail("Choose one of this saved template's languages for clinical naming.", 422)
-    if [r.get("template_item_id") for r in rows] != [i["id"] for i in source["items"]]:
-        schedules.fail("Retain every template item once in saved order. Resolve its clinical name explicitly, or choose template-less entry.", 422)
-    return dict(source, language_id=str(selection.language_id))
+    controls = {str(key): value for key, value in selection.controls.items()}
+    if not set(controls).issubset({i["id"] for i in source["items"]}):
+        schedules.fail("Control associations must belong to the selected saved template.", 422)
+    if [r.get("template_item_id") for r in rows] != [i["id"] for i in source["items"] if i["id"] not in controls]:
+        schedules.fail("Retain every template item once, as an ordered allergen or an explicitly associated shared control.", 422)
+    # Labels are evidence, not translations. A caller may explicitly resolve an
+    # unfamiliar control label, but cannot relabel a known control as its opposite.
+    for item in source["items"]:
+        known = {s.strip().casefold() for s in item["texts"].values()} & {"histamine", "saline"}
+        chosen = controls.get(item["id"])
+        if known and (not chosen or (len(known) == 1 and chosen not in known)):
+            schedules.fail("Associate this saved control label explicitly with its matching shared control.", 422)
+    return dict(source, language_id=str(selection.language_id), **({"controls": controls} if controls else {}))

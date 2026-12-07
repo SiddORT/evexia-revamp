@@ -160,6 +160,9 @@ def save(db, actor, appointment_id, body):
     # Preserve the pre-template canonical body for already-successful retries.
     if payload["template"] is None:
         del payload["template"]
+    elif not payload["template"]["controls"]:
+        # Preserve identical successful retries created before control links.
+        del payload["template"]["controls"]
     for item in payload["rows"]:
         if item["template_item_id"] is None:
             del item["template_item_id"]

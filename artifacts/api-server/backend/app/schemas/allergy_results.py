@@ -61,6 +61,7 @@ class AllergyTemplateSelection(BaseModel):
     id: UUID
     version: int = Field(ge=1, le=2147483647)
     language_id: UUID
+    controls: dict[UUID, Literal["histamine", "saline"]] = Field(default_factory=dict, max_length=200)
 
 
 class AllergyTemplateLanguage(BaseModel):
