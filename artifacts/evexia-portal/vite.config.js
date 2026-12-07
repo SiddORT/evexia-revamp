@@ -55,8 +55,8 @@ function privateConsentPage() {
   });
   return {
     name: 'evexia-private-consent-page',
-    configureServer: install,
-    configurePreviewServer: install,
+    configureServer(server) { install(server); },
+    configurePreviewServer(server) { install(server); },
   };
 }
 
