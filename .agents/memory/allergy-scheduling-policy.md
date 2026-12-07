@@ -85,6 +85,18 @@ template-less history, and require confirmation before replacing draft content.
 Keep source delivery separate from actual preview/runtime availability; do not
 start restoration or checks when that work is expressly excluded.
 
+Result recording is a dedicated participant page, not scroll buttons on a page
+that exposes appointment setup, PDF extraction, the editor and saved rankings at
+once. Keep the journey Record results → manual or PDF → review/save → saved
+insights, with one retained appointment draft across its internal views.
+
+**Why:** The user explicitly requested this separation while preserving private
+result persistence and deterministic, non-diagnostic insights.
+
+**How to apply:** Future navigation changes must preserve work within the same
+appointment and distinguish saved evidence from a draft; leaving the appointment
+still requires the platform's existing unsaved-work protection.
+
 The requested reaction rule is exact: for positive Histamine Wheal x, only Wheal
 values equal to x−1, x−2 or x−3 match. Histamine 10 matches 9, 8 and 7, not 6,
 9.5, 10 or 11. Rank all measured allergens numerically by Wheal descending;

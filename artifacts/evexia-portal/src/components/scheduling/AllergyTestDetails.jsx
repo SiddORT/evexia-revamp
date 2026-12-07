@@ -15,6 +15,7 @@ import './allergyResults.css';
 import AllergySourceViewer from './AllergySourceViewer.jsx';
 import AllergyTemplateSelector, { TemplateLabels, validEntryTemplate } from './AllergyTemplateSelector.jsx';
 import AllergyEvidenceAssociation from './AllergyEvidenceAssociation.jsx';
+import { isAppointmentNavigation } from './allergyRoutes.js';
 
 const fmt = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST' : '—'; };
 const ROLE = { doctor: 'Doctor', mr: 'MR' };
@@ -33,17 +34,17 @@ function EntryProvenance({ proof }) {
 
 function Measure({ id, label, value, error, onChange, disabled }) {
   return <label className="sch-field atr-measure">{label}
-    <input inputMode="decimal" value={value} disabled={disabled} aria-invalid={error ? 'true' : undefined} placeholder="Missing"
+    <input inputMode="decimal" value={value} disabled={disabled} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `atr-error-${id}` : undefined} placeholder="Missing"
       onChange={(e) => onChange(e.target.value)} data-testid={`input-${id}`} />
-    {error && <small>{error}</small>}
+    {error && <small id={`atr-error-${id}`}>{error}</small>}
   </label>;
 }
 
-export default function AllergyTestDetails({ role, id }) {
-  return <ParticipantDetails key={`${role}:${id}`} role={role} id={id} />;
+export default function AllergyTestDetails({ role, id, view = 'appointment' }) {
+  return <ParticipantDetails key={`${role}:${id}`} role={role} id={id} view={view} />;
 }
 
-function ParticipantDetails({ role, id }) {
+function ParticipantDetails({ role, id, view }) {
   const session = useSyncExternalStore(subscribeSession, getSession, getSession);
   const [, navigate] = useLocation();
   const confirm = usePlatformConfirm();
@@ -53,6 +54,13 @@ function ParticipantDetails({ role, id }) {
     && (role === 'doctor' ? session.user?.doctor_id : session.user?.mr_id) === participantIdentity.current;
   const live = sameActor && session.status === 'authenticated';
   const base = `/${role}/allergy-tests`;
+  const appointmentPath = `${base}/${id}`;
+  const entering = view === 'results';
+  const reviewing = view === 'results/review';
+  const entryView = entering || reviewing;
+  const heading = useRef(null);
+  const workHeading = useRef(null);
+  const savedNotice = useRef(null);
 
   const [state, setState] = useState({ loading: true, error: '', data: null });
   const [draft, setDraft] = useState(emptyDraft);
@@ -64,7 +72,7 @@ function ParticipantDetails({ role, id }) {
   const [picked, setPicked] = useState({});
   const [targets, setTargets] = useState({});
   const [mappingBusy, setMappingBusy] = useState(false);
-  const [entryPath, setEntryPath] = useState('manual');
+  const [entryPath, setEntryPath] = useState(null);
   const [templateLoad, setTemplateLoad] = useState({ busy: false, error: '', choice: null });
   const [source, setSource] = useState({ reportId: null, url: '', busy: false, error: '' });
   const gen = useRef(0);
@@ -83,6 +91,9 @@ function ParticipantDetails({ role, id }) {
 
   const dirty = !sameDraft(draft, baseline);
   const data = state.data;
+  useEffect(() => { heading.current?.focus(); }, [view]);
+  useEffect(() => { if (entryPath) workHeading.current?.focus(); }, [entryPath]);
+  useEffect(() => { if (save.ok && !dirty) savedNotice.current?.focus(); }, [save.ok, dirty]);
 
   const accept = useCallback((d, { resetDraft } = {}) => {
     setState({ loading: false, error: '', data: d });
@@ -121,7 +132,7 @@ function ParticipantDetails({ role, id }) {
       }
       accept(d, { resetDraft });
       if (reconcile) {
-        setSave({ busy: false, error: '', ambiguous: null, ok: '' });
+        setSave({ busy: false, error: '', ambiguous: null, ok: frozen ? `Revision ${d.revision} saved; the pending save is now confirmed.` : '' });
         setPicked({}); setTargets({});
         setUpload((u) => d.reports.some((r) => r.request_id === u.requestId)
           ? { file: null, requestId: null, busy: false, error: '', ambiguous: false } : u);
@@ -143,17 +154,20 @@ function ParticipantDetails({ role, id }) {
 
   // Unsaved draft guard: in-app navigation and tab close.
   const guarded = dirty || !!upload.file || upload.busy || save.busy || !!save.ambiguous
-    || templateLoad.busy || mappingBusy || Object.values(picked).some(Boolean);
+    || templateLoad.busy || mappingBusy || Object.values(picked).some(Boolean) || Object.values(targets).some(Boolean);
   useEffect(() => {
     if (!guarded) return undefined;
     const before = (e) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', before);
     const off = setNavigationGuard((request) => {
+      // All recognized views of this appointment keep this exact state owner.
+      // This also covers browser Back/Forward, whose request carries its target.
+      if (isAppointmentNavigation(request.href, role, id)) return false;
       void confirm('Leave this Allergy Test? Unsaved result entries will be discarded.').then((ok) => { if (ok) { off(); continueNavigation(request, navigate); } });
       return true;
     });
     return () => { window.removeEventListener('beforeunload', before); off(); };
-  }, [guarded, confirm, navigate]);
+  }, [guarded, confirm, navigate, role, id]);
 
   async function run(kind, path, body, okText) {
     if (!live || inflight.current || saveRef.current.ambiguous) return;
@@ -189,6 +203,7 @@ function ParticipantDetails({ role, id }) {
       accept(res, { resetDraft: true });
       setReviewed(false);
       setSave({ busy: false, error: '', ambiguous: null, ok: `Revision ${res.revision} saved.` });
+      setPicked({}); setTargets({});
     } catch (e) {
       if (g !== gen.current) return;
       const amb = isAmbiguous(e);
@@ -367,8 +382,8 @@ function ParticipantDetails({ role, id }) {
     } finally { inflight.current = false; setMappingBusy(false); }
   }
 
-  const setCtl = (c, f, v) => { setDraft((d) => ({ ...d, [c]: { ...d[c], [f]: v } })); setReviewed(false); };
-  const setRow = (key, f, v) => { setDraft((d) => ({ ...d, rows: d.rows.map((r) => (r.key === key ? { ...r, [f]: v } : r)) })); setReviewed(false); };
+  const setCtl = (c, f, v) => { setDraft((d) => ({ ...d, [c]: { ...d[c], [f]: v } })); setReviewed(false); setSave((s) => ({ ...s, ok: '' })); };
+  const setRow = (key, f, v) => { setDraft((d) => ({ ...d, rows: d.rows.map((r) => (r.key === key ? { ...r, [f]: v } : r)) })); setReviewed(false); setSave((s) => ({ ...s, ok: '' })); };
 
   if (!sameActor) return <div className="sch" data-testid="page-allergy-detail"><p className="sch-note" role="status">This page belongs to a different session. Return to schedules.</p>
     <Link href={base} className="admin-button" data-testid="link-back-schedules">Back to schedules</Link></div>;
@@ -384,9 +399,9 @@ function ParticipantDetails({ role, id }) {
   return <div className="sch atr" data-testid="page-allergy-detail">
     <div className="mrw-head sch-head">
       <div>
-        <Link href={base} className="atr-back" data-testid="link-back-schedules"><ArrowLeft size={15} aria-hidden="true" /> {role === 'doctor' ? 'Schedule Allergy Test' : 'Allergy Tests Schedules'}</Link>
-        <h1 tabIndex={-1}>Allergy Test details</h1>
-        <p>Saved appointment, Conducted status, original reports and results. All times IST.</p>
+        <Link href={view === 'appointment' ? base : appointmentPath} className="atr-back" data-testid="link-back-schedules"><ArrowLeft size={15} aria-hidden="true" /> {view !== 'appointment' ? 'Back to appointment' : role === 'doctor' ? 'Schedule Allergy Test' : 'Allergy Tests Schedules'}</Link>
+        <h1 ref={heading} tabIndex={-1}>{view === 'appointment' ? 'Allergy Test details' : view === 'insights' ? 'Saved result insights' : reviewing ? 'Review and save results' : 'Record results'}</h1>
+        <p>{view === 'appointment' ? 'Saved appointment and result status. All times IST.' : 'Private to the original appointment Doctor and MR. Participant review is not Doctor clinical review.'}</p>
       </div>
       <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!live || state.loading || save.busy || upload.busy || !!action.busy || templateLoad.busy || mappingBusy} onClick={reloadSaved} data-testid="button-reload-detail">
         <RefreshCw size={15} aria-hidden="true" /> {state.loading ? 'Loading…' : 'Reload'}</button>
@@ -396,8 +411,8 @@ function ParticipantDetails({ role, id }) {
       <button type="button" className="admin-button admin-button--secondary" disabled={!live || state.loading || templateLoad.busy || mappingBusy || save.busy || upload.busy || !!action.busy} onClick={data ? reloadSaved : load} data-testid="button-retry-detail">Retry</button></div>}
     {!data && state.loading && <ul className="sch-skel" aria-hidden="true"><li /><li /><li /></ul>}
 
-    {data && <div className="atr-layout" inert={!live ? true : undefined}>
-      <section className="mrw-card atr-appt" aria-labelledby="atr-appt-h">
+    {data && <div className="atr-layout" data-view={view} inert={!live ? true : undefined}>
+      <section hidden={view !== 'appointment'} className="mrw-card atr-appt" aria-labelledby="atr-appt-h">
         <p className="sch-eyebrow">Saved appointment</p>
         <h2 id="atr-appt-h">{appt.patient_name}</h2>
         <SavedScheduleDetails record={appt} />
@@ -418,29 +433,59 @@ function ParticipantDetails({ role, id }) {
         </div>
         {action.ok && <p className="sch-ok" role="status">{action.ok}</p>}
         {action.error && <div className="sch-error" role="alert"><p>{action.error}</p></div>}
+        {data.results_available !== false && <div className="atr-summary">
+          <h3>{results ? `Saved results · revision ${data.revision}` : 'Record this appointment’s results'}</h3>
+          <p className="sch-meta">{results
+            ? `Participant-reviewed entry saved ${fmt(results.recorded_at)}. ${reviewCurrent ? `Doctor clinically reviewed revision ${data.revision}.` : 'Current revision is not clinically reviewed by the Doctor.'}`
+            : 'Enter measurements manually or parse a completed PDF, then review and save.'}</p>
+          {dirty && <p className="sch-note">An unsaved draft is kept in this appointment workspace. {results ? `Insights still reflect saved revision ${data.revision} only.` : 'Insights remain unavailable until results are saved.'}</p>}
+          <div className="sch-actions">
+            <Link href={`${appointmentPath}/results`} className="admin-button" data-testid="button-record-results">{results ? 'Edit results' : 'Record results'}</Link>
+            {results ? <Link href={`${appointmentPath}/insights`} className="admin-button admin-button--secondary" data-testid="button-get-insights">Get insights</Link>
+              : <p className="sch-meta">Insights become available after results are saved.</p>}
+          </div>
+          {guarded && <p className="sch-meta">Work is retained while moving between this appointment’s views. Leaving the appointment or reloading may discard unsaved work.</p>}
+        </div>}
       </section>
 
       {data.results_available === false ? <section className="mrw-card sch-note" role="status" data-testid="results-capability-unavailable">
         Reports, Conducted recording and result entry have not been activated on this database. Saved appointment details and MR confirmation remain available. No empty result history is being inferred.
        </section> : <>
-       <section className="mrw-card atr-template" aria-labelledby="atr-template-h">
-         <p className="sch-eyebrow">Result entry setup · unsaved until reviewed</p>
-         <h2 id="atr-template-h">Choose a saved template and entry path</h2>
-         <AllergyTemplateSelector appointmentId={id} live={live} disabled={!editable} selected={draft.template} onChoose={chooseTemplate} />
+       {entryView && <nav aria-label="Result recording progress"><ol className="atr-journey">
+         <li><Link href={`${appointmentPath}/results`} aria-current={entering ? 'step' : undefined}>Enter results</Link></li>
+         <li><Link href={`${appointmentPath}/results/review`} aria-current={reviewing ? 'step' : undefined}>Review and save</Link></li>
+         <li>{results ? <Link href={`${appointmentPath}/insights`}>Get insights · saved revision {data.revision}</Link> : <span>Get insights · save first</span>}</li>
+       </ol></nav>}
+       {save.ok && !dirty && <div ref={savedNotice} tabIndex={-1} className="atr-save-confirmation" role="status"><p>{save.ok} Participant review recorded. Doctor clinical review remains separate.</p>
+         {view !== 'insights' && <Link href={`${appointmentPath}/insights`} className="admin-button" data-testid="button-saved-get-insights">Get insights</Link>}</div>}
+       {save.error && <div className="sch-error" role="alert"><p>{save.error}</p>
+         {save.ambiguous && <><p>The save may have completed. Retry sends the identical frozen request, or reload to check. Editing stays paused until the outcome is established.</p>
+           <button type="button" className="admin-button admin-button--secondary" disabled={!live || save.busy} onClick={() => saveResults(true)} data-testid="button-retry-save">Retry identical save</button></>}</div>}
+       <section hidden={!entering} className="mrw-card atr-template" aria-labelledby="atr-template-h">
+         <p className="sch-eyebrow">Step 1 · unsaved result draft</p>
+         <h2 id="atr-template-h">How would you like to enter results?</h2>
+         <div className="atr-choices" role="group" aria-label="Result entry choices">
+           <button type="button" className="admin-button admin-button--secondary" aria-pressed={entryPath === 'manual'} disabled={!editable} onClick={() => setEntryPath('manual')} data-testid="button-entry-manual">Enter manually<small>Type names and measurements, with or without a template.</small></button>
+           <button type="button" className="admin-button admin-button--secondary" aria-pressed={entryPath === 'upload'} disabled={!editable} onClick={() => setEntryPath('upload')} data-testid="button-entry-upload">Parse PDF<small>Upload a completed report and review its suggestions.</small></button>
+         </div>
+         <p className="sch-meta">Switching choices keeps values, selected files, suggestions and mapping choices. Nothing is accepted or saved automatically.</p>
+         {entryPath && <p className={dirty ? 'sch-note' : 'sch-meta'} role="status">Current draft: {draft.rows.length} allergen {draft.rows.length === 1 ? 'row' : 'rows'} · {dirty ? 'unsaved changes' : results ? `matches saved revision ${data.revision}` : 'not saved'}. Review and save is a separate step.</p>}
+         <h3 ref={workHeading} tabIndex={-1}>{entryPath === 'upload' ? 'Parse a completed PDF' : entryPath === 'manual' ? 'Manual entry' : 'Choose an entry method above'}</h3>
+         <details hidden={!entryPath} className="atr-evidence"><summary>{draft.template ? `Optional template: ${draft.template.name} · version ${draft.template.version}` : 'Optional saved Stellergo template'}</summary>
+         <p className="sch-meta">No template is required. Without one, add allergen rows manually or import reviewed PDF suggestions.</p>
+         <AllergyTemplateSelector appointmentId={id} live={live && entering && !!entryPath} disabled={!editable} selected={draft.template} onChoose={chooseTemplate} />
          {templateLoad.busy && <p role="status">Preparing selected saved version… Your current form is kept until it is ready.</p>}
          {templateLoad.error && <div className="sch-error" role="alert"><p>{templateLoad.error}</p>
            <button type="button" className="admin-button admin-button--secondary" disabled={!editable} onClick={() => chooseTemplate(templateLoad.choice)}>Retry selected template</button></div>}
          {draft.template && <p className="sch-note">Using retained version {draft.template.version} of {draft.template.name}. Later library/template edits do not change these labels.</p>}
-         <div className="sch-actions" aria-label="Result entry paths">
-           <button type="button" className="admin-button admin-button--secondary" aria-pressed={entryPath === 'manual'} disabled={!editable} onClick={() => { setEntryPath('manual'); document.getElementById('atr-entry-form')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }} data-testid="button-entry-manual">Enter measurements in form</button>
-           <button type="button" className="admin-button admin-button--secondary" aria-pressed={entryPath === 'upload'} disabled={!editable} onClick={() => { setEntryPath('upload'); document.getElementById('atr-report-entry')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }} data-testid="button-entry-upload">Upload completed PDF to scan</button>
-         </div>
-         <p className="sch-meta">Both paths remain available. Switching focus keeps all entered values, PDF selections and mapping choices. A blank template contains no measured results.</p>
+         </details>
        </section>
-       <section id="atr-report-entry" className="mrw-card atr-reports" aria-labelledby="atr-rep-h">
-        <p className="sch-eyebrow">Original reports</p>
-        <h2 id="atr-rep-h">PDF report</h2>
-        <p className="sch-meta">PDF only, up to 10 MiB and 12 pages. Processed privately on the server. Uploading is optional; you can enter results manually below.</p>
+       <section hidden={!(entering && entryPath === 'upload') && !reviewing && view !== 'insights'} id="atr-report-entry" className="mrw-card atr-reports" aria-labelledby="atr-rep-h">
+        <details open={entering} className="atr-evidence">
+        <summary id="atr-rep-h">{entering ? 'Upload, inspect and import suggestions' : `Original PDFs and source evidence (${data.reports.length})`}</summary>
+        {entering && <><p className="sch-meta">PDF only, up to 10 MiB and 12 pages. Extracted privately on this server; no external AI service. If scanning is unavailable, use Enter manually.</p>
+        <p className="sch-note">Uploading saves the original document, not verified measurements. Parsed suggestions must be explicitly imported, corrected and saved as reviewed results.</p>
+        {appt.status !== 'confirmed' && <p className="sch-note">MR confirmation is required before upload or result saving. Return to the appointment to check its status.</p>}
         <div className="atr-upload">
            <input ref={fileInput} type="file" aria-label="Select completed template or report PDF" accept="application/pdf,.pdf" disabled={!editable || appt.status !== 'confirmed'} onChange={(e) => { if (e.target.files?.[0]) void chooseFile(e.target.files[0]); }} data-testid="input-report-file" />
            <button type="button" className="admin-button" disabled={!editable || appt.status !== 'confirmed' || !upload.file || !!uploadError(upload.file)} onClick={sendUpload} data-testid="button-upload-report">
@@ -449,10 +494,11 @@ function ParticipantDetails({ role, id }) {
          {upload.file && <p className="sch-meta">Selected PDF: {upload.file.name}. Changing entry path does not clear this file.</p>}
         {upload.error && <div className="sch-error" role="alert"><p>{upload.error}</p>
           {upload.ambiguous && <p>The upload may have been saved. Retry sends the same file with the same request, or reload to check.</p>}</div>}
-        {data.reports.length === 0 ? <div className="sch-empty"><p><strong>No reports uploaded.</strong></p><p>Manual entry is available.</p></div>
+        </>}
+        {data.reports.length === 0 ? <div className="sch-empty"><p><strong>No original PDFs saved.</strong></p><p>Manual entry is available.</p></div>
           : <ol className="atr-report-list">{data.reports.map((rep) => <li key={rep.id} className={`atr-report atr-report--${rep.state}`} data-testid={`card-report-${rep.id}`}>
             <div className="atr-report__head"><FileText size={16} aria-hidden="true" />
-              <span><strong>Report {rep.id.slice(0, 8)}</strong> <span className={`atr-state atr-state--${rep.state}`}>{rep.state}</span></span>
+              <span><strong>Original PDF {rep.id.slice(0, 8)}</strong> <span className={`atr-state atr-state--${rep.state}`}>{rep.state === 'ready' ? 'Original saved' : rep.state}</span></span>
               <span className="atr-report__btns">
                 <button type="button" className="admin-button admin-button--secondary sch-small" disabled={!live || source.busy || rep.state !== 'ready'} onClick={() => openSource(rep.id, false)} data-testid={`button-view-report-${rep.id}`}>View</button>
                 <button type="button" className="admin-button admin-button--secondary sch-small" disabled={!live || source.busy || rep.state !== 'ready'} onClick={() => openSource(rep.id, true)} data-testid={`button-download-report-${rep.id}`}><Download size={13} aria-hidden="true" /> Download</button>
@@ -464,14 +510,14 @@ function ParticipantDetails({ role, id }) {
                 onClick={() => run('reconcile-report', `/${id}/reports/${rep.id}/reconcile`, {}, 'Report status checked.')}
                 data-testid={`button-reconcile-report-${rep.id}`}>Check processing outcome</button>
             </>}
-            {rep.extraction && <div className="atr-extract">
+            {rep.extraction && <div hidden={!entering} className="atr-extract">
               <p className="sch-meta">{rep.extraction.message} {rep.extraction.pages ? `(${rep.extraction.pages} pages)` : ''}</p>
               {rep.extraction.state === 'manual_required' || !rep.extraction.proposals?.length
                 ? <p className="sch-note">Values could not be read confidently. Enter them manually from the original report.</p>
                 : <>
                   <p className="sch-note">Suggestions only — may be wrong, especially for handwriting. Select entries to import into your draft, then verify each against the source.</p>
                    {draft.template && <p className="sch-note">Every suggestion starts unmatched. Choose its exact saved item or control explicitly after checking the source. Row position, similar text and translations never assign a destination. Resolve duplicate destinations before importing.</p>}
-                   <table className="atr-table atr-table--prop"><thead><tr><th scope="col"><span className="atr-sr">Select</span></th><th scope="col">Name / destination</th><th scope="col">Wheal</th><th scope="col">Erythema</th><th scope="col">Source</th></tr></thead>
+                   <div className="atr-table-scroll" role="region" aria-label="Parsed suggestions and explicit destinations" tabIndex={0}><table className="atr-table atr-table--prop"><thead><tr><th scope="col"><span className="atr-sr">Select</span></th><th scope="col">Name / destination</th><th scope="col">Wheal</th><th scope="col">Erythema</th><th scope="col">Source</th></tr></thead>
                     <tbody>{rep.extraction.proposals.map((p, i) => { const k = `${rep.id}:${i}`; return <tr key={k}>
                       <td><input type="checkbox" checked={!!picked[k]} disabled={!editable} onChange={(e) => setPicked((s) => ({ ...s, [k]: e.target.checked }))} aria-label={`Select suggestion ${p.name}`} data-testid={`checkbox-proposal-${i}`} /></td>
                        <td>{p.name}{p.uncertain && <small className="atr-unc">uncertain — check source</small>}
@@ -488,7 +534,7 @@ function ParticipantDetails({ role, id }) {
                        </td>
                       <td>{show(p.wheal)}</td><td>{show(p.erythema)}</td>
                       <td><small>Page {p.source_page ?? '?'}, row {p.source_row ?? '?'} · {p.method}</small><code className="atr-raw">{p.raw_text}</code></td>
-                    </tr>; })}</tbody></table>
+                    </tr>; })}</tbody></table></div>
                   <button type="button" className="admin-button admin-button--secondary" disabled={!editable || !rep.extraction.proposals.some((_, i) => picked[`${rep.id}:${i}`])} onClick={() => applySelected(rep)} data-testid={`button-apply-proposals-${rep.id}`}>Import selected into draft</button>
                 </>}
               {rep.extraction.evidence?.length > 0 && <details className="atr-evidence"><summary>Source lines and manual association ({rep.extraction.evidence.length})</summary>
@@ -497,19 +543,28 @@ function ParticipantDetails({ role, id }) {
             </div>}
           </li>)}</ol>}
         {source.error && <div className="sch-error" role="alert"><p>{source.error}</p></div>}
+        {action.error && <p className="sch-error" role="alert">{action.error}</p>}
+        {action.ok && <p className="sch-ok" role="status">{action.ok}</p>}
         {source.url && <div className="atr-viewer">
           <div className="atr-viewer__bar"><span>Report {source.reportId?.slice(0, 8)}</span><button type="button" className="admin-button admin-button--secondary sch-small" onClick={closeSource} data-testid="button-close-viewer">Close viewer</button></div>
           <AllergySourceViewer blob={source.blob} />
         </div>}
+        {entering && <div className="sch-actions"><Link href={`${appointmentPath}/results/review`} className="admin-button" data-testid="button-review-pdf-draft">Review and correct draft</Link>
+          <button type="button" className="admin-button admin-button--secondary" onClick={() => setEntryPath('manual')} data-testid="button-pdf-manual-fallback">Enter manually instead</button></div>}
+        </details>
       </section>
 
-      <section className="mrw-card atr-results" aria-labelledby="atr-res-h">
-        <p className="sch-eyebrow">Saved results · revision {data.revision}</p>
-        <h2 id="atr-res-h">Results</h2>
+      <section hidden={view !== 'insights'} className="mrw-card atr-results" aria-labelledby="atr-res-h">
+        <p className="sch-eyebrow">{results ? `Saved results · revision ${data.revision}` : 'No saved results'}</p>
+        <h2 id="atr-res-h">Insights from saved measurements</h2>
+        {results && <p className="sch-meta">Showing loaded saved revision {data.revision} for this appointment only. Reload to check for newer saved results; this never saves your draft.</p>}
+        {dirty && results && <p className="sch-note" role="status">Unsaved edits are not included. These insights reflect only saved revision {data.revision}, not your current draft.</p>}
         <div className="atr-disclosure" data-testid="text-rule-disclosure">
-          <strong>Requested rule, not a diagnosis.</strong> For Histamine Wheal x, rows whose Wheal is exactly x−1, x−2 or x−3 are marked as matches. Measured rows are ranked by Wheal, highest first; missing values are listed last. Erythema is shown separately and not used. This does not establish allergy, severity or treatment.
+          <strong>Requested rule, not a diagnosis.</strong> For a positive numeric Histamine Wheal x, rows whose Wheal is exactly x−1, x−2 or x−3 are marked as matches. Measured rows are ranked by Wheal, highest first; missing values are listed last. Erythema is shown separately and not used. Missing, zero or unresolved Histamine disables rule matches. This does not establish allergy, severity or treatment.
         </div>
-        {!results ? <div className="sch-empty"><p><strong>No results saved yet.</strong></p></div> : <>
+        {!results ? <div className="sch-empty"><p><strong>Insights are unavailable until results are saved.</strong></p>
+          <Link href={`${appointmentPath}/results`} className="admin-button">Record results</Link></div> : <>
+          <Link href={`${appointmentPath}/results`} className="admin-button admin-button--secondary">Edit results</Link>
           <p className="sch-meta" data-testid="text-provenance">Entered and reviewed by {ROLE[results.reviewed_by_role] || 'participant'} on {fmt(results.recorded_at)}{results.provenance ? ` · ${typeof results.provenance === 'string' ? results.provenance : 'source recorded'}` : ''}.</p>
           {results.template && <details className="atr-evidence"><summary>Saved template: {results.template.name} · version {results.template.version}</summary>
             <p>Retained labels and item associations from this result revision, not today’s library. Clinical names below were explicitly participant-reviewed.</p>
@@ -522,25 +577,31 @@ function ParticipantDetails({ role, id }) {
             onClick={async () => { if (await confirm(`Record your clinical review of saved revision ${data.revision}?`, { title: 'Doctor clinical review', actionLabel: 'Record review', destructive: false })) void run('review', `/${id}/review`, { expected_revision: data.revision }, 'Clinical review recorded.'); }} data-testid="button-doctor-review">
             {action.busy === 'review' ? 'Saving…' : `Mark revision ${data.revision} clinically reviewed`}</button>}
           {role === 'doctor' && !reviewCurrent && dirty && <p className="sch-meta">Save or discard your draft before reviewing.</p>}
+          {action.ok && <p className="sch-ok" role="status">{action.ok}</p>}
+          {action.error && <p className="sch-error" role="alert">{action.error}</p>}
           <div className="atr-controls">{['histamine', 'saline'].map((c) => <div key={c} className="atr-control" data-testid={`text-control-${c}`}>
             <span className="sch-eyebrow">{c === 'histamine' ? 'Histamine (positive control)' : 'Saline (negative control)'}</span>
             <span>Wheal {results[c]?.raw_wheal ? <>Unresolved: {results[c].raw_wheal} (not used for flags)</> : show(results[c]?.wheal)}</span><span>Erythema {show(results[c]?.erythema)}</span>
             <EntryProvenance proof={results.provenance?.controls?.[c]} /></div>)}</div>
-          <table className="atr-table" data-testid="table-ranked"><thead><tr><th scope="col">#</th><th scope="col">Allergen</th><th scope="col">Wheal</th><th scope="col">Erythema</th><th scope="col">Rule</th></tr></thead>
+          <div className="atr-table-scroll" role="region" aria-label={`Saved revision ${data.revision} Wheal rankings`} tabIndex={0}><table className="atr-table" data-testid="table-ranked"><thead><tr><th scope="col">#</th><th scope="col">Allergen</th><th scope="col">Wheal</th><th scope="col">Erythema</th><th scope="col">Rule</th></tr></thead>
             <tbody>{(results.ranked_rows || []).map((r, i) => <tr key={`${r.name}-${i}`} className={r.rule_match ? 'is-match' : ''} data-testid={`row-ranked-${i}`}>
               <td>{r.wheal == null ? '—' : i + 1}</td><td>{r.name}<EntryProvenance proof={results.provenance?.entries?.[results.rows.findIndex(saved => saved.name === r.name)]} /></td>
               <td>{show(r.wheal)}</td><td>{show(r.erythema)}</td>
               <td>{r.rule_match === true ? <span className="atr-match">Matches rule</span> : r.rule_match === false ? <span className="sch-meta">No</span> : <span className="sch-meta">Not calculated</span>}</td>
-            </tr>)}</tbody></table>
+            </tr>)}</tbody></table></div>
           {(results.ranked_rows || []).every((r) => r.rule_match == null) && results.ranked_rows?.length > 0 && <p className="sch-meta">Rule matches are not calculated without a valid Histamine Wheal.</p>}
+          {!results.ranked_rows?.length && <p className="sch-note">No allergen measurements were included in this saved revision. Controls are shown separately; no allergen ranking or interpretation is inferred.</p>}
           {data.history.length > 0 && <details className="atr-evidence"><summary>Revision history ({data.history.length})</summary>
             <ol>{data.history.map((h) => <li key={h.revision}>Revision {h.revision} — {ROLE[h.actor_role] || h.actor_role}, {fmt(h.recorded_at)}</li>)}</ol></details>}
         </>}
       </section>
 
-       <section id="atr-entry-form" className="mrw-card atr-entry" aria-labelledby="atr-ent-h">
-        <p className="sch-eyebrow">{dirty ? 'Unsaved draft' : 'Draft matches saved results'}</p>
-        <h2 id="atr-ent-h">Enter results</h2>
+       <section hidden={!reviewing && !(entering && entryPath === 'manual')} id="atr-entry-form" className="mrw-card atr-entry" aria-labelledby="atr-ent-h">
+        <p className="sch-eyebrow">{dirty ? 'Unsaved draft' : results ? `Draft matches saved revision ${data.revision}` : 'Unsaved result form'}</p>
+        <h2 id="atr-ent-h">{reviewing ? 'Step 2 · Review measurements and save' : 'Enter measurements'}</h2>
+        {reviewing && <p className="sch-note">Check and correct every name, control and measurement below. Saving records participant review only, not Doctor clinical review.</p>}
+        {reviewing && upload.file && <p className="sch-note">A selected PDF is still {upload.ambiguous ? 'awaiting an established upload outcome' : 'not acknowledged as uploaded'}. Saving measurements does not upload it. Return to Parse PDF to resolve it; the selected file and retry reference are kept.</p>}
+        {reviewing && Object.values(picked).some(Boolean) && <p className="sch-note">Selected PDF suggestions have not been imported. They are not included in this draft. Return to Parse PDF to import them explicitly if needed.</p>}
          {draft.template && <>
            <label className="sch-field">Saved language for clinical naming
              <select value={draft.template.language_id} disabled={!editable} onChange={(e) => chooseLanguage(e.target.value)}>
@@ -553,6 +614,7 @@ function ParticipantDetails({ role, id }) {
         <p className="sch-meta">Leave a value blank if it was not measured — blank is saved as missing, not zero. Up to {MAX_ROWS} entries, names up to {MAX_NAME} characters.</p>
         <p className="sch-meta">An unreadable or invalid Histamine Wheal may be saved as unresolved control text. No rule flags are calculated until a positive numeric Histamine is reviewed and saved.</p>
         <fieldset className="sch-fields" disabled={!editable}>
+          <legend className="atr-sr">Result measurements and participant review</legend>
           <div className="atr-controls">{['histamine', 'saline'].map((c) => <div key={c} className="atr-control">
             <span className="sch-eyebrow">{c === 'histamine' ? 'Histamine' : 'Saline'}</span>
             <div className="sch-row">
@@ -563,8 +625,8 @@ function ParticipantDetails({ role, id }) {
             : <ol className="atr-rows">{draft.rows.map((r, i) => <li key={r.key} className="atr-row" data-testid={`row-entry-${i}`}>
               {draft.template && <div className="atr-row__src"><strong>Template item {i + 1}</strong><TemplateLabels template={draft.template} itemId={r.template_item_id} /></div>}
               <label className="sch-field">{draft.template ? 'Reviewed clinical allergen name' : 'Allergen'}
-                <input value={r.name} aria-invalid={errors[`${r.key}.name`] ? 'true' : undefined} onChange={(e) => setRow(r.key, 'name', e.target.value)} data-testid={`input-row-name-${i}`} />
-                {errors[`${r.key}.name`] && <small>{errors[`${r.key}.name`]}</small>}</label>
+                <input value={r.name} aria-invalid={errors[`${r.key}.name`] ? 'true' : undefined} aria-describedby={errors[`${r.key}.name`] ? `atr-error-name-${r.key}` : undefined} onChange={(e) => setRow(r.key, 'name', e.target.value)} data-testid={`input-row-name-${i}`} />
+                {errors[`${r.key}.name`] && <small id={`atr-error-name-${r.key}`}>{errors[`${r.key}.name`]}</small>}</label>
               <Measure id={`row-wheal-${i}`} label="Wheal" value={r.wheal} error={errors[`${r.key}.wheal`]} onChange={(v) => setRow(r.key, 'wheal', v)} />
               <Measure id={`row-erythema-${i}`} label="Erythema" value={r.erythema} error={errors[`${r.key}.erythema`]} onChange={(v) => setRow(r.key, 'erythema', v)} />
               {!draft.template && <button type="button" className="sch-icon" aria-label={`Remove ${r.name || `row ${i + 1}`}`} onClick={() => { setDraft((d) => ({ ...d, rows: d.rows.filter((x) => x.key !== r.key) })); setReviewed(false); }} data-testid={`button-remove-row-${i}`}><Trash2 size={15} aria-hidden="true" /></button>}
@@ -572,19 +634,18 @@ function ParticipantDetails({ role, id }) {
             </li>)}</ol>}
           {errors.rows && <p className="sch-error">{errors.rows}</p>}
           {!draft.template && <button type="button" className="admin-button admin-button--secondary sch-small" disabled={draft.rows.length >= MAX_ROWS} onClick={() => { setDraft((d) => ({ ...d, rows: [...d.rows, blankRow()] })); setReviewed(false); }} data-testid="button-add-row"><Plus size={14} aria-hidden="true" /> Add allergen row</button>}
-          <label className="atr-check"><input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} data-testid="checkbox-reviewed" />
+          <label hidden={!reviewing} className="atr-check"><input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} data-testid="checkbox-reviewed" />
             I have reviewed every entered value and checked any extracted suggestions against their source report.</label>
         </fieldset>
-        {save.ok && <p className="sch-ok" role="status">{save.ok}</p>}
-        {save.error && <div className="sch-error" role="alert"><p>{save.error}</p>
-          {save.ambiguous && <p>The save may have completed. Retry sends the identical request, or reload to check.</p>}</div>}
-        <div className="sch-actions">
+        {!reviewing && <div className="sch-actions"><Link href={`${appointmentPath}/results/review`} className="admin-button" data-testid="button-review-manual-draft">Review and save</Link></div>}
+        <div hidden={!reviewing} className="sch-actions">
           <button type="button" className="admin-button" disabled={!editable || appt.status !== 'confirmed' || invalid || !reviewed || (!dirty && !!results)} onClick={() => saveResults(false)} data-testid="button-save-results">
             {save.busy ? 'Saving…' : 'Save reviewed results'}</button>
-          {save.ambiguous && <button type="button" className="admin-button admin-button--secondary" disabled={!live || save.busy} onClick={() => saveResults(true)} data-testid="button-retry-save">Retry identical save</button>}
           {dirty && <button type="button" className="admin-button admin-button--secondary" disabled={!editable} onClick={discardDraft} data-testid="button-discard-draft">Discard draft</button>}
         </div>
-        {!reviewed && dirty && <p className="sch-meta">Tick the review checkbox to enable saving.</p>}
+        {reviewing && invalid && <p className="sch-error" role="alert">Correct the labelled field errors before saving.</p>}
+        {reviewing && !reviewed && <p className="sch-meta">Tick the participant review checkbox to enable saving.</p>}
+        {reviewing && <Link href={`${appointmentPath}/results`} className="atr-back">Back to entry choices · draft kept</Link>}
       </section></>}
     </div>}
   </div>;

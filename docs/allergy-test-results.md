@@ -1,5 +1,67 @@
 # Allergy Test Results workflow
 
+## Dedicated recording journey — source delivery only
+
+Appointment details now keep the saved appointment, MR confirmation and explicit
+Conducted action together. **Record results** (or **Edit results** for a saved
+revision) opens a dedicated page instead of scrolling through a combined page.
+The original MR and Doctor use the same four exact participant-scoped views:
+
+- `/{mr|doctor}/allergy-tests/:id` — appointment and saved-result/review summary.
+- `/{mr|doctor}/allergy-tests/:id/results` — choose **Enter manually** or **Parse
+  PDF**; only the selected work area is shown.
+- `/{mr|doctor}/allergy-tests/:id/results/review` — review/correct the draft,
+  explicitly acknowledge participant review and **Save reviewed results**.
+- `/{mr|doctor}/allergy-tests/:id/insights` — current loaded saved revision only,
+  with saved controls, original-source access, provenance, revision history and
+  the independent revision-bound Doctor clinical-review action.
+
+Both shells key the result workspace by participant identity and appointment,
+not child URL or session-renewal epoch. All work areas remain mounted (hidden
+when not selected), retaining draft values, selected File objects, imported
+suggestions and explicit mapping choices. Recognized navigation within this
+appointment, including browser Back/Forward and breadcrumbs, retains that owner
+without a discard prompt. Truly leaving a guarded appointment still uses the
+existing platform confirmation; tab close/reload keeps the native unload guard.
+Only recognized child paths are admitted; a guessed appointment still requires
+the unchanged server participant authorization.
+
+Templates are optional behind a disclosure. An unavailable catalogue offers
+retry and template-less entry without blocking manual entry or PDF parsing.
+Template selection/replacement and naming-language confirmation retain their
+existing rules. Pagination is shown only for multiple pages.
+
+The PDF path distinguishes a selected file, processing outcome, retained original
+PDF, unaccepted parsed suggestions, explicit import into an unsaved draft, and an
+acknowledged saved measurement revision. Upload alone never claims verified
+results. The private local extraction, PDF-only 10 MiB/12-page limits, explicit
+source/destination selection and unresolved upload/processing controls are
+unchanged. Review warns about an unacknowledged selected PDF or suggestions not
+yet imported. Source documents remain available in a collapsed disclosure during
+review and on saved insights.
+
+Successful acknowledged saves (including an established pending-save outcome)
+name their saved revision and offer **Get insights**. With an older saved
+revision and an unsaved draft, insights explicitly exclude the draft. With no
+saved measurements, insights show an explanatory unavailable state. Rankings and
+exact Histamine x−1/x−2/x−3 matches still come from the unchanged saved-result
+response, with independent Erythema, missing/unresolved controls and prominent
+non-diagnostic wording. Viewing insights does not save or clinically review.
+
+The appointment-only capability fallback still offers saved appointment details
+and MR confirmation, without enabled result actions or inferred empty history.
+No API policy, persistence, clinical formula, migration, activation or deployment
+was changed for this journey.
+
+**Verification boundary:** the changes were inspected as source only. No tests,
+regression/release checks, builds, typechecks, startup/lifecycle wrappers,
+service starts/restarts, preview restoration, migrations, real uploads or result
+writes were run. A read-only screenshot of the already-running Doctor entry URL
+reached the sign-in page only; no sign-in or preview restoration was performed.
+Signed-in rendering, keyboard/browser history behavior, responsive layout,
+upload/extraction and actual saves remain unverified at runtime. The historical
+check outcomes below do not verify this delivery.
+
 ## Template-based entry extension — source delivery only
 
 The original appointment Doctor and MR can read a **minimal saved-template
@@ -32,9 +94,9 @@ truncated or translated. Template item IDs are independent of clinical names.
 Template rows cannot be removed or supplemented within template mode;
 template-less entry remains available after explicit form replacement.
 
-The two entry-path buttons focus the form or private PDF upload area without
-unmounting either. Both paths retain values, report/file selections and mapping
-choices. Replacing a nonempty form/template, changing its clinical naming
+The entry choices now switch the visible manual or private PDF work area on the
+dedicated recording page without unmounting either. Both paths retain values,
+report/file selections and mapping choices. Replacing a nonempty form/template, changing its clinical naming
 language, replacing a selected file, importing suggestions, attaching source
 evidence, reloading over draft edits and discarding edits use the existing
 platform confirmation. Pending operations freeze draft controls; failed/stale

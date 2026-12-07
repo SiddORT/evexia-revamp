@@ -1,6 +1,3 @@
-.atr-layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
-.atr-layout > * { min-width: 0; }
-@container scheduling (min-width: 960px) { .atr-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); } .atr-results, .atr-entry { grid-column: 1 / -1; } }
 .atr h2 { margin: 0 0 12px; font-size: 18px; overflow-wrap: anywhere; }
 .atr-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--admin-text-soft); margin-bottom: 8px; text-decoration: none; }
 .atr-back:hover { color: var(--accent, #c94a36); }
@@ -63,3 +60,43 @@
 .atr-template-labels span { white-space: pre-wrap; }
 .atr-extract .sch-field { margin-top: 8px; }
 .atr [aria-pressed=true] { outline: 2px solid var(--admin-primary); outline-offset: 2px; }
+
+.atr { display: grid; gap: 16px; min-width: 0; }
+.atr > * { min-width: 0; }
+.atr-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.atr-layout > * { min-width: 0; }
+.atr-layout:is([data-view="insights"], [data-view="results/review"]) > .atr-reports { order: 2; }
+.atr [hidden] { display: none !important; }
+.atr :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid var(--admin-primary); outline-offset: 2px; }
+.atr-table-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--admin-border); border-radius: 10px; }
+.atr-table-scroll .atr-table { min-width: 520px; }
+.atr-table-scroll:focus-visible { outline: 3px solid var(--admin-primary); outline-offset: 2px; }
+.atr-template-actions:empty { display: none; }
+.atr-journey { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; counter-reset: atr-step; }
+.atr-journey li { counter-increment: atr-step; min-width: 0; }
+.atr-journey :is(a, span) { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--admin-border); font-size: 13px; color: var(--admin-text-soft); text-decoration: none; background: var(--admin-surface); }
+.atr-journey :is(a, span)::before { content: counter(atr-step); display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 50%; font-size: 11px; font-weight: 700; background: var(--admin-state-hover); }
+.atr-journey a:hover { color: var(--admin-text); }
+.atr-journey a[aria-current=step] { color: var(--admin-text); border-color: var(--admin-primary); font-weight: 600; }
+.atr-journey .is-done a::before { background: #e1efe9; color: #24574c; }
+.atr-choices { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.atr-choices button { display: grid; gap: 2px; text-align: left; font: inherit; font-weight: 600; padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface); color: var(--admin-text); cursor: pointer; }
+.atr-choices button small { font-weight: 400; font-size: 12px; color: var(--admin-text-soft); line-height: 1.4; }
+.atr-choices button:hover:not(:disabled) { background: var(--admin-state-hover); }
+.atr-choices button[aria-pressed=true] { border-color: var(--admin-primary); outline: none; box-shadow: inset 3px 0 0 var(--admin-primary); }
+.atr-choices button:disabled { opacity: .55; cursor: not-allowed; }
+.atr-summary { display: grid; gap: 8px; margin: 16px 0 0; padding: 12px; border-radius: 10px; background: var(--admin-state-hover); font-size: 13px; }
+.atr-summary :is(h3, p) { margin: 0; }
+.atr-summary dt { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--admin-text-soft); }
+.atr-summary dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.atr-save-confirmation { padding: 10px 12px; border-radius: 10px; border-left: 3px solid #2f6f62; background: #e1efe9; color: #24574c; font-size: 13px; }
+.atr-save-confirmation:focus-visible { outline: 3px solid var(--admin-primary); outline-offset: 2px; }
+.atr-report__btns { flex-wrap: wrap; }
+.atr :is(h1, h2, h3, p, small) { overflow-wrap: anywhere; }
+.atr h3:focus { outline: 3px solid var(--admin-primary); outline-offset: 3px; }
+.atr-choices button[aria-pressed=true]:focus-visible { outline: 3px solid var(--admin-primary); outline-offset: 3px; }
+.atr-table--prop { table-layout: auto; }
+.atr-table--prop th:first-child { width: 48px; }
+.atr-table--prop td:nth-child(2) { min-width: 180px; }
+.atr-table--prop td:last-child { min-width: 150px; }
+.atr-control .sch-field { min-width: 0; }

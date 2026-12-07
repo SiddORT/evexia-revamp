@@ -13,6 +13,7 @@ import DoctorSettings from './DoctorSettings.jsx';
 import DoctorProfile from './DoctorProfile.jsx';
 import PatientFormPage from './PatientFormPage.jsx';
 import AllergyTestDetails from '../components/scheduling/AllergyTestDetails.jsx';
+import { allergyDetailRoute } from '../components/scheduling/allergyRoutes.js';
 import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import PortalBreadcrumbs from '../components/navigation/PortalBreadcrumbs.jsx';
 import Testimonials from './spotlight/Testimonials.jsx';
@@ -27,7 +28,7 @@ import './doctor.css';
 import './doctorWorkspace.css';
 
 const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock]];
-const DETAIL = /^\/doctor\/allergy-tests\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const DETAIL = /^\/doctor\/allergy-tests\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(?:results(?:\/review)?|insights))?$/i;
 const SPOT_T = '/doctor/customer-spotlight/testimonials';
 const SPOT_NEW = `${SPOT_T}/new`;
 const SPOT_S = '/doctor/customer-spotlight/success-stories';
@@ -124,6 +125,7 @@ export default function DoctorPortal() {
   // Retain mounted drafts during transient verification, but authorize nothing.
   const retainedDoctor = session.user?.identity_kind === 'doctor' && ['renewing', 'renewal-error'].includes(session.status);
   const clean = path.replace(/\/+$/, '') || '/doctor';
+  const allergy = allergyDetailRoute(clean);
   useEffect(() => { void verifySession(false, 'doctor'); }, [path]);
   useEffect(() => { setLogoutError(''); }, [session.user?.id, epoch]);
   // The save notice belongs only to this Doctor's immediate return to the list.
@@ -191,7 +193,7 @@ export default function DoctorPortal() {
       {clean === '/doctor/patients/new'
         ? <PatientFormPage key={listKey} onCreated={() => { setSavedFor(listKey); setPatientsRevision((n) => n + 1); }} />
         : DETAIL.test(clean)
-        ? <AllergyTestDetails key={`${spotKey}/${clean}`} role="doctor" id={clean.match(DETAIL)[1].toLowerCase()} />
+        ? <AllergyTestDetails key={`${spotKey}/${allergy.id}`} role="doctor" id={allergy.id} view={allergy.view} />
         : clean === '/doctor/allergy-tests'
         ? <AllergySchedule key={listKey} role="doctor" />
         : clean === '/doctor/patients'

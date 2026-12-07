@@ -18,6 +18,7 @@ import LiveOrders from './LiveOrders.jsx';
 import OrdersNavigation from './OrdersNavigation.jsx';
 import AccountsNavigation from './AccountsNavigation.jsx';
 import AllergyTestDetails from '../components/scheduling/AllergyTestDetails.jsx';
+import { allergyDetailRoute } from '../components/scheduling/allergyRoutes.js';
 import { UUID } from '../components/scheduling/schedulingUtils.js';
 import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import MRAccountsSettlements from './AccountsSettlements.jsx';
@@ -50,23 +51,24 @@ function AllergyRoute() {
   return <AllergySchedule key={`${user.id}/mr/${user.mr_id}/${sessionEpoch()}`} role="mr" />;
 }
 
-function AllergyDetailRoute({ id }) {
+function AllergyDetailRoute({ id, view }) {
   const { user } = useAdminSession();
   if (user?.identity_kind !== 'mr' || !user?.mr_id || !UUID.test(id)) return <div className="mrw-card"><Empty title="Not available" text="This Allergy Test could not be opened." to="/mr/allergy-tests" action="Back to schedules" /></div>;
   // Keyed on identity only so session renewal keeps a mounted draft.
-  return <AllergyTestDetails key={`${user.id}/mr/${user.mr_id}/${id}`} role="mr" id={id} />;
+  return <AllergyTestDetails key={`${user.id}/mr/${user.mr_id}/${id}`} role="mr" id={id} view={view} />;
 }
 
 function Routes() {
   const [path] = useLocation();
   const seg = path.replace(/\/+$/, '').split('/').slice(2).map(dec);
   const [a, b, c] = seg;
+  const allergy = allergyDetailRoute(path.replace(/\/+$/, ''));
   if (seg.length === 0 || (a === 'home' && !b)) return <Dashboard />;
   if (a === 'doctors') { if (!b) return <DoctorList />; if (b === 'new' && !c) return <DoctorForm />; if (b === 'import' && !c) return <DoctorImport />; if (!c) return <DoctorDetail key={b} id={b} />; }
   if (a === 'orders') return <LiveOrders />;
   if (a === 'targets' && !b) return <Targets />;
-  if (a === 'allergy-tests' && !b) return <AllergyRoute />;
-  if (a === 'allergy-tests' && b && !c) return <AllergyDetailRoute id={b} />;
+  if (path.replace(/\/+$/, '') === '/mr/allergy-tests') return <AllergyRoute />;
+  if (allergy?.role === 'mr') return <AllergyDetailRoute id={allergy.id} view={allergy.view} />;
   // Legacy demo Payments URLs (list, new, detail ids) never resolve to fictional receipts.
   if (a === 'payments') return <Redirect to="/mr/accounts" replace />;
   if (a === 'accounts') return b ? <Redirect to="/mr/accounts" replace /> : <MRAccountsSettlements />;

@@ -74,7 +74,7 @@ export function installHistoryGuard(browser) {
     const target = hrefOf(browser);
     const restore = guardedHref;
     const delta = Number.isInteger(targetPosition) ? targetPosition - position : 0;
-    const request = delta ? { kind: 'run', run: () => {
+    const request = delta ? { kind: 'run', href: target, run: () => {
       const resume = () => { accepted = targetPosition; history.go(delta); };
       if (restoring !== null) afterRestore = resume; else resume();
     } } : { kind: 'raw', href: target };

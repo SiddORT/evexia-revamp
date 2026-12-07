@@ -1,3 +1,5 @@
+import { allergyDetailRoute } from '../scheduling/allergyRoutes.js';
+
 // Only mounted destinations belong here. URL identifiers are used for matching,
 // never as display labels. Optional sidebar category headings are omitted.
 const masters = [
@@ -79,13 +81,18 @@ export function breadcrumbTrail(path, data = {}) {
   const home = role === 'admin' ? '/admin' : `/${role}/home`;
   const dashboard = segment('Dashboard', home);
   if (path === home) return [dashboard];
+  const allergy = allergyDetailRoute(path);
+  if (allergy) {
+    const appointment = `/${allergy.role}/allergy-tests/${allergy.id}`;
+    return [dashboard, segment(allergy.role === 'doctor' ? 'Schedule Allergy Test' : 'Allergy Tests Schedules', `/${allergy.role}/allergy-tests`),
+      segment('Allergy Test', allergy.view !== 'appointment' ? appointment : undefined),
+      ...(allergy.view === 'appointment' ? [] : allergy.view === 'insights' ? [segment('Saved insights')]
+        : [segment('Record results', allergy.view === 'results/review' ? `${appointment}/results` : undefined),
+          ...(allergy.view === 'results/review' ? [segment('Review and save')] : [])])];
+  }
   if (role === 'doctor') {
     if (/^\/doctor\/customer-spotlight\/testimonials\/[0-9a-f-]{36}\/edit$/i.test(path)) {
       return [dashboard, segment('Customer Spotlight'), segment('Testimonials', '/doctor/customer-spotlight/testimonials'), segment('Edit Testimonial')];
-    }
-    // Match the existing details route, not arbitrary children of scheduling.
-    if (/^\/doctor\/allergy-tests\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path)) {
-      return [dashboard, segment('Schedule Allergy Test', '/doctor/allergy-tests'), segment('Allergy Test')];
     }
     const routes = {
       '/doctor/patients': [segment('Patient Master', '/doctor/patients')],
