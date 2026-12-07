@@ -115,10 +115,9 @@
 .atr-measurement-toolbar .sch-field :is(input, select) { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 36px; padding: 6px 8px; font-size: 13px; }
 .atr-measurement-toolbar > button { max-width: 100%; white-space: normal; }
 .atr-measurement-scroll { min-width: 0; }
-.atr-measurement-scroll .atr-measurement-table { min-width: 820px; }
+.atr-measurement-scroll .atr-measurement-table { min-width: 610px; }
 .atr-measurement-number { width: 44px; }
 .atr-measurement-value { width: 120px; }
-.atr-measurement-actions { width: 210px; }
 .atr-measurement-table :is(th, td) { padding: 8px 10px; vertical-align: top; }
 .atr-measurement-table tbody th { font-size: 12px; letter-spacing: normal; }
 .atr-measurement-table .atr-template-labels { margin-top: 4px; }
@@ -130,6 +129,7 @@
 .atr-measurement-details p { margin: 0; overflow-wrap: anywhere; }
 .atr-measurement-remove { margin-top: 4px; width: 36px; min-height: 36px; height: auto; }
 .atr-measurement-error { display: block; margin-top: 6px; color: var(--admin-text); font-size: 12px; }
+.atr-layout--parsed[data-view="results"] > .atr-reports { order: 1; }
 /* Pagination is shared markup, but these role routes load their own styles.
    Do not depend on a previous visit to an administrator listing. */
 .atr-measurements .admin-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 10px 0; color: var(--admin-text-soft); font-size: 12px; }

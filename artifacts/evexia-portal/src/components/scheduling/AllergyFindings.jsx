@@ -19,7 +19,7 @@ export default function AllergyFindings({ results, revision, proposals }) {
   return <section className="atr-findings" aria-label={parsed ? 'Unreviewed parsed findings' : `Saved revision ${revision} findings`}>
     <h3>{parsed ? 'Parsed findings · unreviewed, not saved' : `Rule matches · saved revision ${revision}`}</h3>
     <RuleNote />
-    {parsed && <p className="sch-meta">Suggestions only. Check the source, explicitly map/import, then review and save.</p>}
+    {parsed && <p className="sch-meta">Suggestions only. Unique supported matches populate blank draft inputs after parsing. Check the source, resolve remaining mappings, then review and save.</p>}
     {!finding.calculable ? <p className="sch-note" role="status">Unable to calculate — Histamine Wheal is missing, zero or unresolved.</p>
       : matches.length ? table(matches, parsed ? 'Unreviewed exact rule matches, highest Wheal first' : `Saved revision ${revision} exact rule matches, highest Wheal first`)
         : <p className="sch-meta">No exact rule matches.</p>}

@@ -119,8 +119,8 @@ export default function AllergyMeasurementTable({ draft, errors, disabled, onRow
       : <div className="atr-table-scroll atr-measurement-scroll" role="region" aria-label="Allergy measurement entry and review" tabIndex={0}>
         <table className="atr-table atr-measurement-table">
           <caption className="atr-sr">Appointment draft measurements, matches {start + 1} to {Math.min(start + pageSize, matchingRows.length)} of {matchingRows.length}, {rows.length} total rows. Original row numbers are retained. Shared controls are entered separately above.</caption>
-          <colgroup><col className="atr-measurement-number" /><col /><col className="atr-measurement-value" /><col className="atr-measurement-value" /><col className="atr-measurement-actions" /></colgroup>
-          <thead><tr><th scope="col">#</th><th scope="col">Allergen / saved language labels</th><th scope="col">Wheal</th><th scope="col">Erythema</th><th scope="col">Details / actions</th></tr></thead>
+          <colgroup><col className="atr-measurement-number" /><col /><col className="atr-measurement-value" /><col className="atr-measurement-value" /></colgroup>
+          <thead><tr><th scope="col">#</th><th scope="col">Allergen / saved language labels</th><th scope="col">Wheal</th><th scope="col">Erythema</th></tr></thead>
           <tbody>{visibleEntries.map(({ row: r, index: i }) => {
             const context = `row ${i + 1}${r.name ? ` · ${r.name}` : ''}`;
             const nameError = errors[`${r.key}.name`];
@@ -135,20 +135,7 @@ export default function AllergyMeasurementTable({ draft, errors, disabled, onRow
                 {template ? <><strong className="atr-reviewed-name">{r.control ? `Shared ${r.control === 'histamine' ? 'Histamine' : 'Saline'} control` : r.name || 'Clinical name unresolved'}</strong>
                   <TemplateLabels template={template} itemId={r.template_item_id} /></> : nameInput}
                 {nameError && <small className="atr-measurement-error" id={`atr-error-name-${r.key}`}>{nameError}</small>}
-              </td>
-              {r.control ? <td colSpan={2}><p className="sch-meta">Uses {r.control === 'histamine' ? 'Histamine' : 'Saline'} controls above. No duplicate measurements.</p></td>
-                : ['wheal', 'erythema'].map((field) => {
-                  const error = errors[`${r.key}.${field}`];
-                  const label = field === 'wheal' ? 'Wheal' : 'Erythema';
-                  return <td key={field}><label className="sch-field">
-                    <span className="atr-sr">{label} · {context}</span>
-                    <input inputMode="decimal" value={r[field]} placeholder="Missing" aria-label={`${label} · ${context}`}
-                      aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `atr-error-${r.key}-${field}` : undefined}
-                      onChange={(e) => onRowChange(r.key, field, e.target.value)} data-testid={`input-row-${field}-${i}`} />
-                    {error && <small id={`atr-error-${r.key}-${field}`}>{error}</small>}
-                  </label></td>;
-                })}
-              <td>
+                {source.suggested && <small className="atr-unc">Parsed suggestion · unreviewed, not saved</small>}
                 <RowDetails attention={!!nameError} context={context}>
                   {template && <><label className="sch-field">Item {i + 1} represents
                     <select value={r.control || ''} aria-label={`Item represents · ${context}`} aria-invalid={nameError ? 'true' : undefined}
@@ -162,6 +149,18 @@ export default function AllergyMeasurementTable({ draft, errors, disabled, onRow
                 </RowDetails>
                 {!template && <button type="button" className="sch-icon atr-measurement-remove" aria-label={`Remove ${context}`} onClick={() => removeRow(r)} data-testid={`button-remove-row-${i}`}><Trash2 size={15} aria-hidden="true" /></button>}
               </td>
+              {r.control ? <td colSpan={2}><p className="sch-meta">Uses {r.control === 'histamine' ? 'Histamine' : 'Saline'} controls above. No duplicate measurements.</p></td>
+                : ['wheal', 'erythema'].map((field) => {
+                  const error = errors[`${r.key}.${field}`];
+                  const label = field === 'wheal' ? 'Wheal' : 'Erythema';
+                  return <td key={field}><label className="sch-field">
+                    <span className="atr-sr">{label} · {context}</span>
+                    <input inputMode="decimal" value={r[field]} placeholder="Missing" aria-label={`${label} · ${context}`}
+                      aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `atr-error-${r.key}-${field}` : undefined}
+                      onChange={(e) => onRowChange(r.key, field, e.target.value)} data-testid={`input-row-${field}-${i}`} />
+                    {error && <small id={`atr-error-${r.key}-${field}`}>{error}</small>}
+                  </label></td>;
+                })}
             </tr>;
           })}</tbody>
         </table>

@@ -124,6 +124,55 @@ export const controlOf = (name) => {
   return s === 'histamine' || s === 'saline' ? s : null;
 };
 
+// Exact saved labels/current names only. Candidate collisions include unreadable
+// proposals, so a readable duplicate cannot silently win over another source.
+export function resolveParsedDestinations(d, proposals) {
+  const label = (v) => String(v ?? '').trim().toLowerCase();
+  const names = new Map();
+  const destinations = new Map();
+  const candidates = proposals.map((p) => {
+    const name = label(p.name);
+    names.set(name, (names.get(name) || 0) + 1);
+    const matches = new Set();
+    const control = controlOf(name);
+    if (control) matches.add(`control:${control}`);
+    for (const row of d.rows) {
+      const item = d.template?.items.find((i) => i.id === row.template_item_id);
+      if ([row.name, ...Object.values(item?.texts || {})].some((s) => name && label(s) === name)) {
+        const unassociatedControl = !row.control && Object.values(item?.texts || {}).some(controlOf);
+        matches.add(row.control ? `control:${row.control}` : unassociatedControl ? `unassociated:${row.key}` : row.key);
+      }
+    }
+    for (const target of matches) destinations.set(target, (destinations.get(target) || 0) + 1);
+    return matches;
+  });
+  return proposals.map((p, i) => {
+    const matches = candidates[i];
+    const target = matches.size === 1 ? [...matches][0] : null;
+    const readable = (normMeasure(p.wheal) !== null || normMeasure(p.erythema) !== null)
+      && !measureError(p.wheal) && !measureError(p.erythema);
+    return readable && names.get(label(p.name)) === 1 && target && !target.startsWith('unassociated:')
+      && destinations.get(target) === 1 ? target : null;
+  });
+}
+
+// Automatic population is deliberately narrower than explicit import: never
+// create an unmatched row or replace any existing value/source in a destination.
+export function populateParsedDraft(d, proposals, reportId) {
+  const targets = resolveParsedDestinations(d, proposals);
+  const selected = [];
+  const safeTargets = [];
+  targets.forEach((target, i) => {
+    if (!target) return;
+    const destination = target.startsWith('control:') ? d[target.slice(8)] : d.rows.find((r) => r.key === target);
+    if (!destination || normMeasure(destination.wheal) !== null || normMeasure(destination.erythema) !== null
+        || destination.source_report_id) return;
+    selected.push(proposals[i]); safeTargets.push(target);
+  });
+  return { ...applyProposals(d, selected, reportId, safeTargets), populated: selected.length,
+    unresolved: proposals.length - selected.length };
+}
+
 // Applies explicitly selected proposals. Returns the new draft plus names that
 // would replace existing values, so the caller can confirm before calling with overwrite.
 export function applyProposals(d, proposals, reportId, targets) {
@@ -133,12 +182,14 @@ export function applyProposals(d, proposals, reportId, targets) {
   for (const [index, p] of proposals.entries()) {
     if (p.wheal == null && p.erythema == null) throw new Error('This suggestion has no readable measurements. Review the source and enter missing values manually; a blank template is not a completed result.');
     const src = { source_report_id: reportId, source_page: p.source_page ?? null, source_row: p.source_row ?? null };
-    const vals = { wheal: p.wheal ?? '', erythema: p.erythema ?? '' };
+    const vals = { wheal: p.wheal ?? '', erythema: p.erythema ?? '', suggested: true };
     const target = targets?.[index];
+    const addNew = target === 'new' && !d.template;
+    if (addNew && controlOf(p.name)) throw new Error('Associate Histamine and Saline with their shared controls, not a new allergen row.');
     if (d.template && !target) throw new Error('Choose a destination for every selected suggestion. Unmatched and ambiguous labels require manual association.');
     const linked = target && next.rows.find((r) => r.key === target)?.control;
     const c = linked || (target ? (target.startsWith('control:') ? target.slice(8) : null) : controlOf(p.name));
-    const destination = c ? `control:${c}` : target || String(p.name).trim().toLowerCase();
+    const destination = c ? `control:${c}` : addNew ? `new:${String(p.name).trim().toLowerCase()}` : target || String(p.name).trim().toLowerCase();
     if (used.has(destination)) throw new Error('Two selected suggestions have the same destination. Resolve duplicates and import one source row at a time.');
     used.add(destination);
     if (c) {
@@ -146,9 +197,9 @@ export function applyProposals(d, proposals, reportId, targets) {
       if (normMeasure(next[c].wheal) !== null || normMeasure(next[c].erythema) !== null || next[c].source_report_id) replaced.push(c === 'histamine' ? 'Histamine control' : 'Saline control');
       next[c] = { ...vals, ...src }; continue;
     }
-    const i = target ? next.rows.findIndex((r) => r.key === target)
+    const i = addNew ? -1 : target ? next.rows.findIndex((r) => r.key === target)
       : next.rows.findIndex((r) => r.name.trim().toLowerCase() === String(p.name).trim().toLowerCase());
-    if (target && i < 0) throw new Error('The selected template row changed. Choose its destination again.');
+    if (target && !addNew && i < 0) throw new Error('The selected form row changed. Choose its destination again.');
     if (i >= 0) { replaced.push(`item ${i + 1}: ${next.rows[i].name || 'clinical name unresolved'}`); next.rows[i] = { ...next.rows[i], ...vals, ...src }; }
     else next.rows.push({ key: rowKey(), name: String(p.name || ''), ...vals, ...src });
   }

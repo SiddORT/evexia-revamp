@@ -138,3 +138,18 @@ not the requirement to preserve predecessor behavior.
 **How to apply:** Offer explicitly labelled appointment-only details on the exact
 unactivated predecessor, without implying that inaccessible result history is
 empty. Partial or broken successor schemas must still fail closed.
+
+The result-entry table must omit the Details / actions column. Acknowledged PDF
+parses may populate uniquely supported blank destinations as visibly unreviewed
+suggestions; explicit participant review/save and separate Doctor review remain
+required. Ambiguous, duplicate, unmatched or unreadable entries need explicit
+association, and existing values require platform confirmation before replacement.
+Do not replay a report over later draft edits on retries or metadata refreshes.
+
+**Why:** The user explicitly approved direct parsed-input population and removal
+of the action column, not inferred clinical matching or automatic result saving.
+
+**How to apply:** Preserve exact saved multilingual identities, source evidence,
+zero/missing distinctions, shared controls and reachable inline corrections.
+This source-only handoff expressly prohibits regression/release checks and
+runtime/schema activation; later verification needs separate authorization.
