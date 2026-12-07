@@ -3,6 +3,21 @@ name: Allergy scheduling policy
 description: Explicit shared scheduling approval and original participant/recipient boundaries
 ---
 
+Saved insights must omit the entire lower evidence/review/history section, not
+only Doctor clinical-review controls. Result-facing revision numbers and separate
+clinical-review instructions are no longer wanted. This supersedes the visible
+Doctor-review requirements in the earlier approvals below, not retained backend
+review records or internal concurrency and retry protections.
+
+**Why:** The user confirmed full-section removal and said measurements may be
+manual, parsed then overridden, or replaced after repeated tests. This is a
+presentation/workflow simplification, not permission to erase historical data.
+
+**How to apply:** Keep saved findings, All results, editable entry and original
+PDF access. Require explicit participant checking before saving; saving is not
+clinical approval. Do not introduce repeat-test entities. This source-only work
+prohibits regression/release checks, builds, preview restoration and activation.
+
 Doctors may schedule an eligible currently assigned Patient only with their one
 currently linked eligible MR, at their saved Doctor address. There is no global
 MR chooser, many-MR mapping, alternative venue, availability/duration inference,

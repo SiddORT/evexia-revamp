@@ -20,8 +20,6 @@
 .atr-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .atr-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--admin-text-soft); padding: 6px 8px; border-bottom: 1px solid var(--admin-border); }
 .atr-table td { padding: 8px; border-bottom: 1px solid var(--admin-border); vertical-align: top; overflow-wrap: anywhere; }
-.atr-table tr.is-match td { background: var(--orange-soft, #fbede4); }
-.atr-match { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--orange, #e67d38); color: #2a1a10; }
 .atr-missing { font-style: italic; color: var(--admin-text-soft); }
 .atr-unc, .atr-src { display: block; font-size: 11px; color: var(--admin-text-soft); }
 .atr-unc { color: #8a4413; }
