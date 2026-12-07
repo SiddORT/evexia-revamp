@@ -94,6 +94,10 @@ def ready(db):
             or logging.getLogger("sqlalchemy.engine.Engine").isEnabledFor(logging.INFO)):
         raise AccountCryptoError()
     revisions = db.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+    if revisions == ["0136_allergy_consent_merge"]:
+        from app.services.spotlight_capability import require as consent_required
+        consent_required(db)
+        revisions = ["0135_allergy_results"]
     if revisions == ["0136_mr_reporting_admin"]:
         from app.services.mr_admin_references import ready as reporting_ready
         reporting_ready(db)

@@ -7,12 +7,12 @@ import { storyTemplate } from '../storyCatalogue.js';
 import SpotDialog from './SpotDialog.jsx';
 import TemplatePicker from './TemplatePicker.jsx';
 import SavedImage from './SavedImage.jsx';
-import { ConsentBadge, DELIVERY_TEXT, KIND_TEXT, when, zoneLabel } from './consentUi.jsx';
+import { ConsentBadge, DELIVERY_TEXT, KIND_TEXT, consentLabel, when, zoneLabel } from './consentUi.jsx';
 import { downloadStoryPdf } from './storyPdf.js';
 import { choosePresentation, consentHistory, errorText, getPresentation, getTestimonial, savedImage } from './spotlightApi.js';
 
 /** Authorized photo object URLs for a preview; revoked on change/unmount. */
-export function usePhotoUrls(testimonialId, photos) {
+export function usePhotoUrls(testimonialId, photos, retryKey = 0) {
   const key = (photos || []).map((p) => `${p.slot}:${p.id}`).join('|');
   const [urls, setUrls] = useState({});
   useEffect(() => {
@@ -21,15 +21,18 @@ export function usePhotoUrls(testimonialId, photos) {
     const made = [];
     setUrls({});
     (photos || []).forEach((p) => {
-      savedImage(testimonialId, p.id, ctrl.signal).then((blob) => {
+      savedImage(testimonialId, p.id, ctrl.signal).then(async (blob) => {
         if (ctrl.signal.aborted) return;
         const url = URL.createObjectURL(blob); made.push(url);
-        setUrls((u) => ({ ...u, [p.id]: url }));
+        const image = new Image();
+        try { image.src = url; await image.decode(); }
+        finally { image.src = ''; }
+        if (!ctrl.signal.aborted) setUrls((u) => ({ ...u, [p.id]: url }));
       }).catch(() => {});
     });
     return () => { ctrl.abort(); made.forEach((u) => URL.revokeObjectURL(u)); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [testimonialId, key]);
+  }, [testimonialId, key, retryKey]);
   return useMemo(() => (photos || []).map((p) => ({ ...p, url: urls[p.id] || '' })), [photos, urls]);
 }
 
@@ -175,7 +178,7 @@ function AvailableRecordPanel({ record: suppliedRecord, initialTab, onClose, onC
       <div className="spc-panel__top">
         <ConsentBadge id={record.id} status={record.consentStatus} info={record.consentInfo} />
         <div className="admin-tabs" role="tablist" aria-label="Record sections">
-          <button type="button" role="tab" aria-selected={tab === 'design'} className={tab === 'design' ? 'is-on' : ''} onClick={() => setTab('design')} data-testid="tab-design"><LayoutTemplate size={15} aria-hidden="true" /> Design &amp; PDF</button>
+          <button type="button" role="tab" aria-selected={tab === 'design'} className={tab === 'design' ? 'is-on' : ''} onClick={() => setTab('design')} data-testid="tab-design"><LayoutTemplate size={15} aria-hidden="true" /> {record.editingAvailable ? 'Design & PDF' : 'Design'}</button>
           <button type="button" role="tab" aria-selected={tab === 'history'} className={tab === 'history' ? 'is-on' : ''} onClick={() => setTab('history')} data-testid="tab-history"><History size={15} aria-hidden="true" /> Consent history</button>
         </div>
       </div>
@@ -185,7 +188,7 @@ function AvailableRecordPanel({ record: suppliedRecord, initialTab, onClose, onC
         {!record.templateId && pres === null && !presError && <p className="spot-notice" role="status">No template has been chosen for this testimonial. Choose one below; nothing is inferred for older entries.</p>}
         <TemplatePicker value={choice} onChange={setChoice} disabled={saving || pres === undefined || Boolean(presError)}
           data={{ doctorName: preview.doctorName, patientName: preview.patientName, text: preview.text, photos: [] }} name={`spt-${record.id}`} />
-        {risky && <p className="spot-notice is-warn" role="alert">Saving a different design creates a new disclosure. The current {record.consentStatus.toLowerCase()} permission will not carry over; a new explicit request is required.</p>}
+        {risky && <p className="spot-notice is-warn" role="alert">Saving a different design creates a new disclosure. The current {consentLabel(record.consentStatus).toLowerCase()} state will not carry over; a new explicit request is required.</p>}
         <div className="spc-stage" aria-live="polite">
           {presError ? <p className="spot-help">The current saved design could not be verified. Reload it before previewing or downloading.</p> : pres === undefined ? <div className="spc-stage__skel spot-shimmer" /> : tpl
             ? <StoryTemplate id={choice} data={preview} watermark={!approvedNow} />
@@ -196,7 +199,9 @@ function AvailableRecordPanel({ record: suppliedRecord, initialTab, onClose, onC
           <button type="button" className="admin-button admin-button--secondary" disabled={saving || pres === undefined} onClick={() => setAttempt((n) => n + 1)}>Reload saved design</button>
           <button type="button" className="admin-button" disabled={!choice || saving || savedSame || pres === undefined || Boolean(presError)} onClick={save} data-testid="button-save-presentation">
             <Save size={15} aria-hidden="true" /> {saving ? 'Saving…' : savedSame ? 'Design saved' : 'Save design'}</button>
-          {savedSame ? <PdfButton id={record.id} available={record.editingAvailable} label={approvedNow ? 'Download approved PDF' : 'Download private preview PDF'} />
+          {savedSame ? record.editingAvailable
+            ? <PdfButton id={record.id} label={approvedNow ? 'Download approved PDF' : 'Download private preview PDF'} />
+            : <small className="spot-help">PDF downloads, editing and download recording are not active. Consent review does not require a PDF.</small>
             : <small className="spot-help">Save the design first. PDFs are generated only from the saved disclosure.</small>}
         </div>
       </>}

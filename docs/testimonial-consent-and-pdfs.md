@@ -1,5 +1,126 @@
 # Testimonial consent and private PDFs — source handoff
 
+## Consent enablement — source handoff for merge, activation pending
+
+The user requested this source delivery be made ready for Review/Merge so the
+original workspace can perform activation after the finished changes arrive.
+Completion of this source handoff does **not** mean it has been merged or that
+consent is enabled. Original-preview schema activation, development review-link
+configuration and the necessary original API-only reload remain post-merge
+operational work under the existing narrow approval below. No editing/download
+successor, production/UAT work, check execution, emails or testimonial mutations
+are included in that handoff.
+
+The current source prepares the coordinated development target
+`0136_allergy_consent_merge`. The generated application declaration and
+development integrity manifest target were changed together, without running
+their review/refresh command. Existing migration files, their stored hashes,
+execution-source hashes and policy classifications are unchanged. The exact
+pending path from the observed database is `0135_testimonial_consent`, then the
+DDL-free `0136_allergy_consent_merge`. `0137_spotlight_revisions_downloads` and
+other independent successors remain outside this target and approval.
+
+System readiness now requires the complete consent inventory and protected
+consent email event at this exact join, then retains Allergy Results and all
+predecessor readiness paths. Account readiness similarly retains the consent
+structural guards before inheriting the existing Allergy Results/account path.
+These are prepared runtime guards, not checks executed during this task.
+
+### Prepared interface
+
+- Cards, List and Table share the same compact **Get consent** email icon,
+  accessible name and tooltip. It opens the existing request dialog for exactly
+  that record; checkbox selection and the existing bulk request remain separate.
+- The request dialog shows the saved Patient identity and masked saved email
+  destination as inert text. The existing authenticated review service supplies
+  the hint; it never accepts another address.
+- Every included disclosure must be reviewed before **Send consent email**.
+  The existing Settings templates/presentation endpoint and immutable saved
+  snapshot renderer are reused. Legacy entries have no default selection.
+  They require explicit selection, review, save and review of the resulting
+  saved disclosure. Saving a design never sends an email or generates a PDF.
+- Included photos must successfully load/decode. Text-only exclusion of saved
+  photos is disclosed explicitly; unavailable images block confirmation and
+  have an explicit reload path. In-flight design saves block dialog dismissal
+  and sending.
+- The existing frozen send body, request identity, dispatch and explicit
+  same-request reconciliation remain in use. Nothing automatically resends.
+  Request completion/ambiguity and dialog close refresh the server-backed
+  listing without replacing its buttons, preserving the existing focus-return
+  mechanism. The modal rereads the saved status after a terminal/uncertain send.
+- `Pending` remains the API/database state; its display label is **Approval
+  awaited**. Badges retain separate handoff/failure/uncertainty/expiry guidance,
+  including compact views. SMTP acceptance is not described as delivery or
+  approval. Approved and Declined remain patient decisions.
+- Editing/download capability remains independent. Inactive PDF actions are
+  not activated or presented as usable by enabling consent. Patient token
+  review, no-store/no-referrer protections, ownership/current assignment,
+  adult eligibility and approved-only private Success Stories are unchanged.
+
+### Bounded operational observations
+
+- The workspace connection was classified as current Replit-managed development.
+  Its database, cluster and OID match the checked-in original-development
+  binding. The actual revision was exactly `0135_allergy_results`.
+- The seven consent relations, the protected consent template and the four
+  independent editing/download relations were absent. The four Allergy Results
+  relations were present. No business record content was read for verification.
+- A read-only, five-second-bounded configuration observation used the existing
+  saved-default SMTP resolver. It reported readable, valid secure saved SMTP.
+  No credential or sender/recipient value was printed, no SMTP network
+  connection was opened and no email was sent.
+- The checked-in original HTTPS preview origin's `/api/v1/version` returned
+  HTTP 307 to Replit's access screen. That is not application-version evidence.
+  No original signed-in Doctor page or original service-control channel was
+  available from this task session.
+- Process inspection on entry found pre-existing `release*` check wrappers and
+  a task-workspace API using `EVEXIA_PREVIEW_ONLY=1`, lifespan off, with supervised
+  ClamAV children. The pre-existing check wrappers were sent TERM immediately;
+  a later process observation found no remaining release wrapper. Their prior
+  execution/results were not examined and cannot be claimed not to have run.
+  When the session resumed to prepare the source handoff, release wrappers were
+  again already running and were sent TERM; none was launched by this task.
+
+### Still required in the original development service context
+
+**Activation is not complete.** Database identity alone does not establish
+control of the original API or prove its source has changed. Advancing the shared
+database before coordinating the original service could make the still-loaded
+predecessor fail its exact schema requirement. No migration, environment write,
+service reload, original activation or production/UAT operation was performed.
+
+Continue only with access to the original source/service context, retaining the
+user's existing approval for the narrow operation:
+
+1. Coordinate this source and the exact join target with that service. Keep all
+   checks, normal startup/lifespan workers and unrelated staged migrations
+   disabled. Reobserve its target binding/current revision before mutation;
+   stop if it is not the reviewed original-development predecessor.
+2. Use one fixed-target, transactional migration operation for only
+   `0135_testimonial_consent` and `0136_allergy_consent_merge`, preserving
+   migration bytes, integrity/target binding and structural/evidence guards.
+   Do not run `upgrade head`, blanket lifecycle/synchronization, a release or
+   compatibility wrapper, or install the independent editing successor.
+3. Through the original workspace's development environment configuration flow,
+   set `TESTIMONIAL_CONSENT_URL` to
+   `https://9bd1d1ea-b7fe-4e8b-8aa6-02e5591a96a0-00-4nbv234okadk.sisko.replit.dev/testimonial-consent`.
+   This is the existing checked-in original origin, not the task-fork hostname
+   or a request-header-derived URL. Do not substitute the second allowlisted
+   origin, change SMTP selection, or configure production.
+4. Reload only the original preview API through the inspected preview-only
+   path, with scanner supervision retained and lifespan workers off. Do not use
+   tools that restore managed workflows. Confirm with bounded read-only
+   capability/version observations and an existing signed-in Doctor page read
+   if accessible. Do not mutate testimonials, make requests or email patients.
+
+Verification of this source was limited to source/diff inspection. No tests,
+builds, typechecks, code generation, regression/release checks, compatibility,
+completion or verification wrappers, screenshots, browser automation or preview
+restoration tools were invoked. No email send, inbox delivery, patient approval,
+rendered interaction, live consent capability or continued signed-in Allergy
+Results access was verified. Existing Allergy Results tables were observed,
+not changed.
+
 ## Doctor downloads and editing extension
 
 This extension is also **source-only, unapplied and runtime-unverified**.

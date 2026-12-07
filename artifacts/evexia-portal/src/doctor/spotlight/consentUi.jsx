@@ -1,13 +1,14 @@
 import { formatAdminTimestamp } from '../../components/admin/adminPreferences.js';
 
 const TONE = { 'Not requested': 'none', Pending: 'pending', Approved: 'approved', Declined: 'declined' };
+export const consentLabel = (status) => status === 'Pending' ? 'Approval awaited' : status;
 
 /** Marketing consent only. Independent of clinical outcome and email delivery. */
 export function ConsentBadge({ status, info, id, compact = false }) {
   const s = TONE[status] ? status : 'Unavailable';
   return <span className="spc-consent" data-testid={`status-consent-${id}`}>
-    <span className={`spc-badge spc-badge--${TONE[s] || 'none'}`}><span className="spc-badge__label">Marketing consent</span>{s}</span>
-    {info && s !== 'Approved' && !compact && <small className="spc-info">{info}</small>}
+    <span className={`spc-badge spc-badge--${TONE[s] || 'none'}`}><span className="spc-badge__label">Marketing consent</span>{consentLabel(s)}</span>
+    {info && s !== 'Approved' && (!compact || s === 'Pending') && <small className="spc-info">{info}</small>}
   </span>;
 }
 

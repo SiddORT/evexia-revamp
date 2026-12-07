@@ -114,13 +114,20 @@ def review(db, actor, ids, settings):
                     testimonialDate=None, textPreview=""))
                 continue
             row, patient, disclosure, address = found
+            # Display only a masked saved destination, never an alternate address.
+            # Eligibility still blocks minors/missing DOB and invalid contacts.
+            destination, _ = eligibility(patient)
+            hint = "Saved Patient email unavailable"
+            if destination:
+                local, domain = destination.rsplit("@", 1)
+                hint = local[:1] + "***@" + domain
             if disclosure:
                 excerpt = designs.view(db, disclosure, keys)["text"][:240]
             else:
                 from app.services.spotlight_revisions import payload
                 excerpt = payload(keys, row)["request"]["text"][:240]
             results.append(dict(testimonialId=str(identity), version=row.version, patientId=str(patient.id), patientName=patient.name,
-                recipientHint=("Saved Patient email available" if address else "Saved Patient email unavailable"),
+                recipientHint=hint,
                 eligible=not (reason or configuration), reason=reason or configuration,
                 disclosureHash=disclosure.digest if disclosure else None,
                 testimonialDate=row.date.isoformat(), textPreview=excerpt))

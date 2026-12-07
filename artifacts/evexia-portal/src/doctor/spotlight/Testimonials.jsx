@@ -29,7 +29,9 @@ function Actions({ r, onOpen }) {
     {r.editingAvailable && <Link href={`/doctor/customer-spotlight/testimonials/${r.id}/edit`} className="admin-button admin-button--secondary" data-testid={`button-edit-${r.id}`}>Edit</Link>}
     {r.consentAvailable !== true && <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'content')}>View testimonial</button>}
     {r.consentAvailable === true && <>
-      <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'design')} data-testid={`button-design-${r.id}`}><LayoutTemplate size={15} aria-hidden="true" /> Design &amp; PDF</button>
+      <button type="button" className="admin-button admin-button--secondary spot-icon-btn" aria-label="Get consent" title="Get consent"
+        onClick={() => onOpen(r, 'consent')} data-testid={`button-get-consent-${r.id}`}><MailQuestion size={16} aria-hidden="true" /></button>
+      <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'design')} data-testid={`button-design-${r.id}`}><LayoutTemplate size={15} aria-hidden="true" /> {r.editingAvailable ? 'Design & PDF' : 'Design'}</button>
       <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'history')} data-testid={`button-history-${r.id}`}><History size={15} aria-hidden="true" /> History</button>
     </>}
   </div>;
@@ -79,7 +81,8 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
   const [asking, setAsking] = useState(null);
   const full = selected.size >= CONSENT_LIMIT;
   const toggle = (id) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < CONSENT_LIMIT) n.add(id); return n; });
-  const open = (r, tab) => setPanel({ r, tab });
+  const open = (r, tab) => tab === 'consent' ? setAsking([r.id]) : setPanel({ r, tab });
+  const refreshConsent = () => { quietRefresh.current = true; setAttempt((n) => n + 1); };
   useEffect(() => {
     const refresh = () => { quietRefresh.current = true; setAttempt((n) => n + 1); };
     window.addEventListener('doctor-download-recorded', refresh);
@@ -120,8 +123,9 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
         <Link href="/doctor/customer-spotlight/testimonials/new" className="admin-button" data-testid="button-add-testimonial"><Plus size={18} aria-hidden="true" /> Add Testimonial</Link>
       </div>
     </div>
-    {saved && <div className="spot-notice is-ok" role="status">{saved} {data?.consentAvailable === true && 'Open Design & PDF on the saved entry to download its PDF.'}</div>}
-    {!loading && !error && data?.consentAvailable === false && <p className="spot-notice" role="status">Testimonials are private. Consent, PDFs, editing and download recording are not enabled.</p>}
+    {saved && <div className="spot-notice is-ok" role="status">{saved} {data?.consentAvailable === true && 'Use Get consent on the saved entry to review a consent request.'}</div>}
+    {!loading && !error && data?.consentAvailable === false && <p className="spot-notice" role="status">Testimonials are private. Consent and saved designs are not enabled.</p>}
+    {!loading && !error && data && items.every((r) => !r.editingAvailable) && <p className="spot-help">Testimonial editing, PDF downloads and download recording are not enabled independently of consent.</p>}
     {data?.consentAvailable === true && selected.size > 0 && <div className="spc-selbar" role="region" aria-label="Selection" data-testid="bar-selection">
       <strong>{selected.size} selected</strong><span>of at most {CONSENT_LIMIT}, on this page only</span>
       <button type="button" className="admin-button admin-button--secondary" onClick={() => setSelected(new Set())} data-testid="button-clear-selection"><X size={15} aria-hidden="true" /> Clear</button>
@@ -177,6 +181,6 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
       <button type="button" className="admin-button admin-button--secondary" disabled={offset + PAGE_SIZE >= total || offset + PAGE_SIZE > 1000000 || loading} onClick={() => setOffset(offset + PAGE_SIZE)} data-testid="button-next">Next</button>
     </nav>}
     {panel && <RecordPanel record={panel.r} initialTab={panel.tab} onClose={() => setPanel(null)} onChanged={() => setAttempt((n) => n + 1)} />}
-    {asking && <ConsentRequest ids={asking} onClose={() => { setAsking(null); setSelected(new Set()); }} onDone={() => setAttempt((n) => n + 1)} />}
+    {asking && <ConsentRequest ids={asking} onClose={() => { setAsking(null); setSelected(new Set()); refreshConsent(); }} onDone={refreshConsent} />}
   </div>;
 }

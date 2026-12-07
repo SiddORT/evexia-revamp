@@ -82,3 +82,23 @@ Results branch. A service reload cannot correct that source-level omission.
 **How to apply:** Establish wholly absent optional inventories with read-only
 catalog evidence, review the sibling ancestry, and admit only that exact boundary.
 Do not replace revision admission with a blanket missing-table fallback.
+
+Consent activation approval is separate from editing/download activation and
+does not authorize test emails, patient/testimonial verification mutations,
+production/UAT work or unrelated startup workers.
+
+**Why:** The user explicitly approved “Enable consent and add button” in the
+original development preview only, including its database setup, saved secure
+SMTP review and trusted review-link configuration.
+
+**How to apply:** Coordinate the original service and its database together.
+Matching the shared database identity from a task fork does not establish
+control of the original service; do not advance its schema while leaving an
+uncoordinated predecessor running. Preserve the staged editing/download boundary
+and use only source/diff and bounded read-only evidence when checks are forbidden.
+When the complete source exists only in a separate task workspace, merge the
+source before original-preview activation. Source readiness for merge must not
+be reported as actual consent enablement.
+
+**Why:** The user requested the finished source be merged into the original
+workspace first so its agent can activate the complete coordinated feature there.

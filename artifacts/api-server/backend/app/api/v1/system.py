@@ -90,6 +90,12 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0136_allergy_consent_merge"]:
+            from app.services.spotlight_capability import require as consent_required
+            from app.services.email_templates import resolve_event
+            consent_required(db)
+            resolve_event(db, "testimonial_marketing_consent")
+            revisions = ["0135_allergy_results"]
         if revisions == ["0136_mr_reporting_admin"]:
             from app.services.mr_admin_references import ready as reporting_ready
             reporting_ready(db)

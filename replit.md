@@ -1,6 +1,40 @@
-# Allergy Results preview restoration — prepared source only
+# Testimonial consent enablement — source handoff, activation after merge
 
-The coordinated development target is now `0135_allergy_results`, not the source
+The user requested making the prepared source ready for Review/Merge first,
+then continuing the narrow activation from the original workspace. This handoff
+does not assert a merge or live enablement. Database activation, the approved
+development review URL and original API-only reload remain to be performed
+there after merge; no source-only task completion substitutes for those steps.
+
+The prepared development source now targets `0136_allergy_consent_merge`,
+joining existing Allergy Results with only testimonial consent. Generated schema
+and development integrity target were coordinated manually; migration bytes,
+hashes and policy classifications were not changed. Independent editing/download
+successors remain staged. Readiness preserves consent structural guards plus
+Allergy Results and predecessor probes. Get consent entry points, explicit saved
+disclosure review and Approval awaited display wording are prepared in source.
+
+The connected database matches the original-development binding and was observed
+at `0135_allergy_results` with no consent inventory/template. Saved default SMTP
+was readable and secure through an offline read-only configuration observation.
+Original-preview HTTP access redirected to Replit's access screen; this task
+session could not establish control of that original service. No activation,
+environment change or service reload was attempted. Coordinate the original
+service before advancing its database, not merely the task-fork listener.
+
+Pre-existing release wrappers were found running on entry and again on session
+resumption and stopped; prior
+execution is unknown. No tests/builds/typechecks/regression/release or
+compatibility/completion/verification wrappers were invoked by this task, and
+no screenshots/preview restoration, emails, testimonial mutations, production
+or UAT actions were performed. Source/diff and bounded read-only operational
+observations only; rendered interaction and actual consent activation remain
+unverified. Exact original-only prerequisites and the approved review URL are
+in `docs/testimonial-consent-and-pdfs.md`.
+
+# Allergy Results preview restoration — historical source-only handoff
+
+The coordinated development target for that earlier work was `0135_allergy_results`, not the source
 merge with testimonial consent. The original preview was not activated from the
 task fork. Keep the exact predecessor appointment-only fallback and all original
 participant, confirmation, encryption, retention and Doctor-review guards.
