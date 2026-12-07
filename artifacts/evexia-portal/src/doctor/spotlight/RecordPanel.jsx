@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileDown, History, LayoutTemplate, RotateCcw, Save } from 'lucide-react';
-import { getSession } from '../../auth/adminSession.js';
+import useDoctorContacts from './useDoctorContacts.js';
 import { useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import { StoryTemplate } from '../StoryTemplates.jsx';
 import { storyTemplate } from '../storyCatalogue.js';
@@ -107,6 +107,8 @@ export default function RecordPanel({ record, initialTab = 'design', onClose, on
 }
 
 function AvailableRecordPanel({ record: suppliedRecord, initialTab, onClose, onChanged }) {
+  const contacts = useDoctorContacts();
+  const [adoptContacts, setAdoptContacts] = useState(false);
   const [record, setRecord] = useState(suppliedRecord);
   const [tab, setTab] = useState(initialTab);
   const [pres, setPres] = useState(undefined); // undefined loading, null none chosen
@@ -118,7 +120,7 @@ function AvailableRecordPanel({ record: suppliedRecord, initialTab, onClose, onC
 
   useEffect(() => {
     const ctrl = new AbortController();
-    setPres(undefined); setPresError('');
+    setPres(undefined); setPresError(''); setAdoptContacts(false);
     (async () => {
       try {
         const latest = await getTestimonial(suppliedRecord.id, ctrl.signal);
@@ -130,7 +132,7 @@ function AvailableRecordPanel({ record: suppliedRecord, initialTab, onClose, onC
           if (!ctrl.signal.aborted) { setPres(d); setChoice(d.templateId); }
         } catch (e) {
           if (ctrl.signal.aborted) return;
-          if (e?.status === 409 && !latest.templateId) { setPres(null); setChoice(null); }
+          if (e?.status === 409 && e?.code === 'spotlight_template' && !latest.templateId) { setPres(null); setChoice(null); }
           else throw e;
         }
       } catch (e) {
@@ -141,29 +143,31 @@ function AvailableRecordPanel({ record: suppliedRecord, initialTab, onClose, onC
   }, [suppliedRecord.id, attempt]);
 
   const tpl = storyTemplate(choice);
-  const savedSame = pres && pres.templateId === choice;
+  const savedSame = pres && pres.templateId === choice && !adoptContacts;
   // Before saving, photos come from the saved testimonial images; after saving, from the disclosure.
   const candidatePhotos = useMemo(() => {
-    if (!tpl?.photos) return [];
     if (savedSame) return pres.photos;
     return [['before', record.beforeImageId], ['after', record.afterImageId]].filter(([, v]) => v).map(([slot, id]) => ({ id, slot }));
   }, [tpl, savedSame, pres, record.beforeImageId, record.afterImageId]);
   const photos = usePhotoUrls(record.id, candidatePhotos);
+  const galleryPhotos = usePhotoUrls(record.id, [['before', record.beforeImageId], ['after', record.afterImageId]]
+    .filter(([, id]) => id).map(([slot, id]) => ({ slot, id })));
   const preview = {
-    doctorName: pres?.doctorName || getSession().user?.display_name || '',
+    ...(savedSame ? pres : contacts.data),
+    ...(!savedSame ? { layoutVersion: 'spotlight-layout-v2' } : {}),
     patientName: savedSame ? pres.patientName : record.patient?.name || 'Patient',
-    text: savedSame ? pres.text : record.text, photos,
+    text: savedSame ? pres.text : record.text, photos: tpl?.photos ? photos : [],
     approved: Boolean(savedSame && pres.approved),
   };
   const approvedNow = savedSame && pres.approved;
-  const risky = ['Approved', 'Pending'].includes(record.consentStatus) && pres && choice !== pres.templateId;
+  const risky = ['Approved', 'Pending'].includes(record.consentStatus) && pres && !savedSame;
 
   async function save() {
-    if (!choice || saving) return;
+    if (!choice || saving || !contacts.data) return;
     setSaving(true); setNotice('');
     try {
       const d = await choosePresentation(record.id, choice, pres?.version ?? record.version, pres?.disclosureHash ?? record.disclosureHash);
-      setPres(d); setNotice(d.approved ? 'Presentation unchanged. Existing approval still matches.' : 'Presentation saved. This disclosure has no marketing permission until the patient approves it.');
+      setPres(d); setAdoptContacts(false); setNotice(d.approved ? 'Presentation unchanged. Existing approval still matches.' : 'Presentation saved. This disclosure has no marketing permission until the patient approves it.');
       setRecord((r) => ({ ...r, templateId: d.templateId, disclosureHash: d.disclosureHash,
         version: d.version, consentStatus: d.approved ? 'Approved' : 'Not requested',
         consentInfo: 'Review the saved consent history before marketing use.' }));
@@ -186,9 +190,17 @@ function AvailableRecordPanel({ record: suppliedRecord, initialTab, onClose, onC
         : tab === 'history' ? <HistoryList id={record.id} /> : <>
         {presError && <div className="spot-notice is-warn" role="alert">{presError} <button type="button" className="spot-inline-link spc-link" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>}
         {!record.templateId && pres === null && !presError && <p className="spot-notice" role="status">No template has been chosen for this testimonial. Choose one below; nothing is inferred for older entries.</p>}
-        <TemplatePicker value={choice} onChange={setChoice} disabled={saving || pres === undefined || Boolean(presError)}
-          data={{ doctorName: preview.doctorName, patientName: preview.patientName, text: preview.text, photos: [] }} name={`spt-${record.id}`} />
-        {risky && <p className="spot-notice is-warn" role="alert">Saving a different design creates a new disclosure. The current {consentLabel(record.consentStatus).toLowerCase()} state will not carry over; a new explicit request is required.</p>}
+        {contacts.error && <p className="spot-notice is-warn" role="alert">{contacts.error} <button type="button" onClick={contacts.retry}>Retry Doctor contacts</button></p>}
+        {!contacts.data && !contacts.error && <p className="spot-help" role="status">Loading current Doctor Master contacts for new designs… Saved disclosures remain unchanged.</p>}
+        <TemplatePicker value={choice} onChange={setChoice} disabled={saving || !contacts.data || pres === undefined || Boolean(presError)}
+          data={preview} dataForTemplate={(id) => id === choice ? preview : {
+            ...contacts.data, layoutVersion: 'spotlight-layout-v2', patientName: record.patient?.name || '',
+            text: record.text, photos: galleryPhotos,
+          }} name={`spt-${record.id}`} />
+        {savedSame && <button type="button" className="admin-button admin-button--secondary"
+          disabled={saving || !contacts.data || Boolean(presError)} onClick={() => setAdoptContacts(true)}>Preview updated layout and current Doctor contacts</button>}
+        {adoptContacts && <p className="spot-notice">This is an unsaved updated design. Saving adopts current Doctor Master contacts. Any changed disclosure needs fresh Patient consent; historical approvals are retained only for their original output.</p>}
+        {risky && <p className="spot-notice is-warn" role="alert">Saving a changed design or updated Doctor contacts creates a new disclosure. The current {consentLabel(record.consentStatus).toLowerCase()} state will not carry over; a new explicit request is required.</p>}
         <div className="spc-stage" aria-live="polite">
           {presError ? <p className="spot-help">The current saved design could not be verified. Reload it before previewing or downloading.</p> : pres === undefined ? <div className="spc-stage__skel spot-shimmer" /> : tpl
             ? <StoryTemplate id={choice} data={preview} watermark={!approvedNow} />
@@ -197,7 +209,7 @@ function AvailableRecordPanel({ record: suppliedRecord, initialTab, onClose, onC
         {notice && <p className="spot-notice" role="status" data-testid="status-presentation">{notice}</p>}
         <div className="spc-actions">
           <button type="button" className="admin-button admin-button--secondary" disabled={saving || pres === undefined} onClick={() => setAttempt((n) => n + 1)}>Reload saved design</button>
-          <button type="button" className="admin-button" disabled={!choice || saving || savedSame || pres === undefined || Boolean(presError)} onClick={save} data-testid="button-save-presentation">
+          <button type="button" className="admin-button" disabled={!choice || saving || savedSame || !contacts.data || pres === undefined || Boolean(presError)} onClick={save} data-testid="button-save-presentation">
             <Save size={15} aria-hidden="true" /> {saving ? 'Saving…' : savedSame ? 'Design saved' : 'Save design'}</button>
           {savedSame ? record.editingAvailable
             ? <PdfButton id={record.id} label={approvedNow ? 'Download approved PDF' : 'Download private preview PDF'} />

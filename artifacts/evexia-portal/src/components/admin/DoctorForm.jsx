@@ -19,7 +19,7 @@ import './territory.css';
 import '../../doctor-mr-mapping.css';
 
 const FIELDS = [
-  'name', 'phone', 'dialCountry', 'alternatePhone', 'email', 'dateOfJoining',
+  'name', 'phone', 'dialCountry', 'alternatePhone', 'email', 'website', 'dateOfJoining',
   'registrationNumber', 'qualification', 'clinicName', 'zoneId', 'hqId', 'areaId', 'mrId', 'invoiceType',
   'gstNumber', 'drugLicenceNumber', 'orderDiscount', 'daysLimit', 'paymentLimit',
   'status', 'addressLine1', 'addressLine2', 'landmark', 'pincode', 'country', 'state', 'city', 'contactRequirement',
@@ -30,7 +30,7 @@ const REQUIRED = new Set([
   'status', 'addressLine1', 'landmark', 'pincode', 'city', 'state', 'country',
 ]);
 const TABS = [
-  { id: 'identity', label: 'Identity & contact', fields: ['name', 'phone', 'dialCountry', 'alternatePhone', 'email', 'dateOfJoining', 'registrationNumber', 'qualification'] },
+  { id: 'identity', label: 'Identity & contact', fields: ['name', 'phone', 'dialCountry', 'alternatePhone', 'email', 'website', 'dateOfJoining', 'registrationNumber', 'qualification'] },
   { id: 'clinic', label: 'Clinic & assignment', fields: ['clinicName', 'zoneId', 'hqId', 'areaId', 'mrId', 'status'] },
   { id: 'commercial', label: 'Commercial details', fields: ['invoiceType', 'gstNumber', 'drugLicenceNumber', 'orderDiscount', 'daysLimit', 'paymentLimit'] },
   { id: 'address', label: 'Address', fields: ['pincode', 'addressLine1', 'addressLine2', 'landmark', 'country', 'state', 'city'] },
@@ -66,7 +66,7 @@ function validDate(value) {
 
 function validate(values) {
   const errors = masterLengthErrors(values, {
-    phone: 20, alternatePhone: 20, email: 320, registrationNumber: 100,
+    phone: 20, alternatePhone: 20, email: 320, website: 2048, registrationNumber: 100,
     qualification: 200, clinicName: 200, gstNumber: 20, drugLicenceNumber: 100,
     pincode: 12, addressLine1: 300, addressLine2: 300, landmark: 200,
     country: 100, state: 100, city: 100,
@@ -87,6 +87,13 @@ function validate(values) {
     errors.alternatePhone = `Enter a valid alternate phone number for ${dial.name}.`;
   }
   if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = 'Enter a valid email address.';
+  if (values.website) {
+    try {
+      const url = new URL(values.website);
+      if (!/^https?:\/\//i.test(values.website) || !['http:', 'https:'].includes(url.protocol)
+          || !url.hostname || url.username || url.password || /[\s\\]/u.test(values.website)) throw new Error();
+    } catch { errors.website = 'Use a complete http:// or https:// website without credentials.'; }
+  }
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   if (values.dateOfJoining && (!validDate(values.dateOfJoining) || values.dateOfJoining > today)) {
     errors.dateOfJoining = 'Enter a valid joining date that is not in the future.';
@@ -300,7 +307,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     address.pause();
     setSaving(true);
     try {
-      const result = await onSave({
+      const payload = {
         ...cleaned,
         zoneId: cleaned.zoneId || null, hqId: cleaned.hqId || null, areaId: cleaned.areaId || null,
         phone: cleaned.phone ? normalizePhone(cleaned.phone, cleaned.dialCountry) : '',
@@ -310,7 +317,11 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
         daysLimit: 0,
         paymentLimit: cleaned.paymentLimit === '' ? '0.00' : roundRate(cleaned.paymentLimit),
         ...(doctor ? { expected_area_version: doctor.areaVersion } : {}),
-      });
+      };
+      // Restricted MR reads intentionally omit Website. Do not replace an
+      // unseen saved value with this shared form's blank initial default.
+      if (fixedMR) delete payload.website;
+      const result = await onSave(payload);
       if (result?.success) setMrReview(null);
       if (!result?.success && (result?.reconcile || result?.ambiguous)) { setReconcileBlocked(true); setMrReview(null); }
       if (!result?.success) presentMasterFailure(result, { fields: ERROR_FIELDS, tabs: TABS, setErrors, setActiveTab, pendingFocus, setMessage: setSaveError, fallback: 'This doctor could not be saved. Your draft is preserved.' });
@@ -352,6 +363,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
           {renderField('phone', 'Phone No.', { placeholder: 'Phone number' })}
           {renderField('alternatePhone', 'Alternate Phone No.', { placeholder: 'Alternate phone number' })}
           {renderField('email', 'Email ID', { type: 'email', placeholder: 'name@example.com', autoComplete: 'email' })}
+          {!fixedMR && renderField('website', 'Website', { type: 'url', placeholder: 'https://example.com', autoComplete: 'url' })}
           {renderField('dateOfJoining', 'Date of joining', { type: 'date' })}
           {renderField('registrationNumber', 'Registration Number', { placeholder: 'Registration number' })}
           {renderField('qualification', 'Qualification', { placeholder: 'Qualification' })}

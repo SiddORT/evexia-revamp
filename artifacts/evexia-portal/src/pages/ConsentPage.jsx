@@ -54,7 +54,7 @@ function Item({ token, item, index, count, choice, onChoose, picked, onPick, loc
       <h2 id={`cns-h-${item.testimonialId}`}>Testimonial {index + 1}{count > 1 ? ` of ${count}` : ''}</h2>
       {decided && <span className={`cns-tag cns-tag--${decided.toLowerCase()}`}>{decided === 'Approved' ? <CheckCircle2 size={14} aria-hidden="true" /> : <CircleSlash size={14} aria-hidden="true" />} {decided} — recorded</span>}
     </header>
-    <div className="cns-doc"><StoryTemplate id={item.templateId} data={{ doctorName: item.doctorName, patientName: item.patientName, text: item.text, photos, approved: item.approved === true }} watermark={!item.approved} /></div>
+    <div className="cns-doc"><StoryTemplate id={item.templateId} data={{ ...item, photos, approved: item.approved === true }} watermark={!item.approved} /></div>
     {shown.failed && <p className="cns-state is-error" role="alert">A photo in this testimonial could not be shown. You cannot approve until every photo is visible.
       <button type="button" className="cns-btn cns-btn--ghost" onClick={shown.retry}><RotateCcw size={15} aria-hidden="true" /> Show photos again</button></p>}
     {!shown.ready && !shown.failed && <p className="cns-meta" role="status">Loading photos. Approve becomes available once they are shown.</p>}

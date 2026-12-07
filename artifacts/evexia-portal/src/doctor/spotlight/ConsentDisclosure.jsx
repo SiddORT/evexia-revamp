@@ -58,7 +58,7 @@ export default function ConsentDisclosure({ id, locked, refresh, onReady }) {
         <p className="spot-help"><strong>{template.name}</strong> · {photos.length} photo{photos.length === 1 ? '' : 's'} included.
           {!template.photos && (record.beforeImageId || record.afterImageId) ? ' This text-only design excludes the saved photos; review that exclusion before sending.' : ''}</p>
         <div className="spc-stage"><StoryTemplate id={presentation.templateId} data={{
-          doctorName: presentation.doctorName, patientName: presentation.patientName,
+          ...presentation,
           text: presentation.text, photos, approved: presentation.approved === true,
         }} watermark={!presentation.approved} /></div>
         <p className="spot-help">{presentation.wording}</p>

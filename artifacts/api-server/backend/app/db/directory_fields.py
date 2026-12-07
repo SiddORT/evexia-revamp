@@ -16,6 +16,8 @@ def install(model):
             values.setdefault("dialCountry", "IN")
             values.setdefault("reporting_manager_name", None)
             values.setdefault("reporting_staff_name", None)
+        if model.__tablename__ == "doctor_directory":
+            values.setdefault("website", "")
         original_init(self, id=record_id, **values)
     model.__init__ = initialize
     table = model.__tablename__
@@ -23,7 +25,8 @@ def install(model):
         setattr(model, field + "_ciphertext", mapped_column(
             Text, nullable=(table, field) in NULLABLE_FIELDS))
         def get(row, f=field, t=table):
-            return crypto().decrypt(t, row.id, f, getattr(row, f + "_ciphertext"))
+            value = crypto().decrypt(t, row.id, f, getattr(row, f + "_ciphertext"))
+            return (value or "") if (t, f) == ("doctor_directory", "website") else value
         def put(row, value, f=field, t=table):
             if row.id is None:
                 row.id = uuid.uuid4()

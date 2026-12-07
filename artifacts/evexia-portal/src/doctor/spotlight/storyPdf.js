@@ -188,10 +188,15 @@ function layout(family, data, logo, photos) {
     room(24); s.font(16, 700);
     s.text(l, bodyX, y, { align: center ? 'center' : 'left' }); y += 24;
   }
-  s.font(12.5, 500);
-  for (const l of wrap(s.ctx, `Doctor: ${data.doctorName}`, bodyW)) {
-    room(20); s.font(12.5, 500);
-    s.text(l, bodyX, y, { color: st.soft, align: center ? 'center' : 'left' }); y += 20;
+  const contacts = data.layoutVersion === 'spotlight-layout-v2'
+    ? [['Doctor', data.doctorName], ['Email', data.doctorEmail], ['Contact number', data.doctorPhone], ['Website', data.doctorWebsite]]
+    : [['Doctor', data.doctorName]];
+  for (const [label, value] of contacts) {
+    s.font(12.5, 500);
+    for (const l of wrap(s.ctx, `${label}: ${data.layoutVersion === 'spotlight-layout-v2' ? value || 'Not provided' : value}`, bodyW)) {
+      room(20); s.font(12.5, 500);
+      s.text(l, bodyX, y, { color: st.soft, align: center ? 'center' : 'left' }); y += 20;
+    }
   }
 
   pages.forEach((p, i) => {
@@ -224,6 +229,7 @@ export async function downloadStoryPdf(testimonialId, signal) {
   try {
     const data = await getPresentation(testimonialId, signal);
     guard();
+    if (!['spotlight-layout-v1', 'spotlight-layout-v2'].includes(data.layoutVersion)) throw fault('This saved layout is not supported.');
     if (!STORY_PDF_STYLE[data.templateId]) throw fault('This template has no supported PDF renderer.');
     const tpl = storyTemplate(data.templateId);
     // Text-only designs (letter/quote/minimal) never draw photos.
@@ -248,7 +254,9 @@ export async function downloadStoryPdf(testimonialId, signal) {
     }
     guard();
     const text = ['\u2026 Page of PATIENT BEFORE AFTER TESTIMONIAL FEATURING Doctor continued In own words \u2014 \u201C \u2019 \u00B7',
-      STORY_TAGLINE, 'Private preview not approved for marketing Patient-approved disclosure', data.patientName, data.doctorName, data.text].join('\n');
+      STORY_TAGLINE, 'Private preview not approved for marketing Patient-approved disclosure',
+      data.layoutVersion === 'spotlight-layout-v2' ? 'Email Contact number Website Not provided' : '',
+      data.patientName, data.doctorName, data.doctorEmail || '', data.doctorPhone || '', data.doctorWebsite || '', data.text].join('\n');
     const pages = await withStellergoFonts(text, signal, async (family) => layout(family, data, logo, photos));
     guard();
     const bytes = buildInvoicePdf(pages.map((uri) => ({ width: W * SCALE, height: H * SCALE,

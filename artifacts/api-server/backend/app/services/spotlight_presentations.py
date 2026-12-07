@@ -11,7 +11,8 @@ from app.core.security import utcnow
 
 TEMPLATES = frozenset(("clinical", "editorial", "feature", "letter", "quote", "minimal"))
 WORDING_VERSION = "testimonial-marketing-v1"
-LAYOUT_VERSION = "spotlight-layout-v1"
+LEGACY_LAYOUT_VERSION = "spotlight-layout-v1"
+LAYOUT_VERSION = "spotlight-layout-v2"
 
 
 def digest(payload):
@@ -43,6 +44,7 @@ def snapshot(db, row, patient, doctor, template_id, keys):
     # These are explicit saved presentation snapshots, not editable testimonial
     # facts. Later directory-name changes do not silently change a disclosure.
     return dict(testimonialId=str(row.id), templateId=template_id, doctorName=doctor.name,
+                doctorEmail=doctor.email, doctorPhone=doctor.phone, doctorWebsite=doctor.website,
                 patientName=patient.name, text=payload["request"]["text"], photos=photos,
                 wording=wording(doctor.name, photos), wordingVersion=WORDING_VERSION,
                 layoutVersion=LAYOUT_VERSION)
@@ -58,8 +60,16 @@ def choose(db, row, patient, doctor, template_id, keys, *, preserve_names=False)
         old = db.get(Disclosure, pointer.disclosure_id)
         if preserve_names:
             saved = unseal(keys, old.id, old.payload_ciphertext, purpose="disclosure")
+            # Content edits do not implicitly adopt current directory contacts or
+            # upgrade an old disclosure. Only explicit Design saves do that.
             data.update(doctorName=saved["doctorName"], patientName=saved["patientName"],
-                        wording=wording(saved["doctorName"], data["photos"]))
+                        wording=wording(saved["doctorName"], data["photos"]),
+                        layoutVersion=saved["layoutVersion"])
+            for field in ("doctorEmail", "doctorPhone", "doctorWebsite"):
+                if field in saved:
+                    data[field] = saved[field]
+                else:
+                    data.pop(field, None)
             fingerprint = digest(data)
         if old.digest == fingerprint:
             return pointer
@@ -109,7 +119,11 @@ def view(db, disclosure, keys, *, approved=False):
     data = unseal(keys, disclosure.id, disclosure.payload_ciphertext, purpose="disclosure")
     # Fail closed on unsupported rendering revisions; never label a redesigned
     # document as the content the patient previously approved.
-    if data.get("layoutVersion") != LAYOUT_VERSION or digest(data) != disclosure.digest:
+    if (data.get("layoutVersion") not in (LEGACY_LAYOUT_VERSION, LAYOUT_VERSION)
+            or digest(data) != disclosure.digest
+            or (data["layoutVersion"] == LAYOUT_VERSION and not all(
+                isinstance(data.get(field), str) for field in
+                ("doctorName", "doctorEmail", "doctorPhone", "doctorWebsite")))):
         service.fail("This saved design needs a supported renderer. Choose a template and request new consent.",
                      409, "spotlight_disclosure")
     return dict(**data, disclosureHash=disclosure.digest, approved=approved)

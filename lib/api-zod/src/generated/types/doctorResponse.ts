@@ -12,6 +12,8 @@ import type { DoctorResponseStatus } from "./doctorResponseStatus";
 import type { DoctorResponseVerification } from "./doctorResponseVerification";
 
 export interface DoctorResponse {
+  /** Saved Doctor Master website; empty when not provided. */
+  website?: string;
   /**
    * @minLength 1
    * @maxLength 300

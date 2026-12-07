@@ -23,6 +23,7 @@ def profile(db, actor):
             row = db.execute(select(
                 DoctorDirectory.id, DoctorDirectory.name_ciphertext,
                 DoctorDirectory.email_ciphertext, DoctorDirectory.phone_ciphertext,
+                DoctorDirectory.website_ciphertext,
                 MRDirectory.id.label("mr_id"), MRDirectory.name_ciphertext.label("mr_name"),
                 count.label("patient_count"),
             ).outerjoin(MRDirectory, (
@@ -44,7 +45,8 @@ def profile(db, actor):
                 name=crypto.decrypt("doctor_directory", row.id, "name", row.name_ciphertext) or None,
                 email=crypto.decrypt("doctor_directory", row.id, "email", row.email_ciphertext) or None,
                 phone=crypto.decrypt("doctor_directory", row.id, "phone", row.phone_ciphertext) or None,
-                website=None, associatedMr=mr, patientCount=row.patient_count,
+                website=crypto.decrypt("doctor_directory", row.id, "website", row.website_ciphertext) or None,
+                associatedMr=mr, patientCount=row.patient_count,
             )
         db.commit()
         return result

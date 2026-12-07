@@ -138,15 +138,14 @@ textarea.spot-input { display: block; resize: vertical; }
 .spc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* Template picker with live mini thumbnails. */
-.spt-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.spt-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: start; }
 .spt-opt { position: relative; display: grid; gap: 8px; padding: 8px; border: 1.5px solid var(--admin-border); border-radius: 12px; background: var(--admin-surface); cursor: pointer; transition: transform 140ms ease, border-color 140ms ease; }
 .spt-opt:hover { transform: translateY(-2px); }
 .spt-opt.is-on { border-color: var(--admin-primary); box-shadow: 0 0 0 3px var(--admin-focus-shadow); }
 .spt-opt input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
 .spt-opt:has(input:focus-visible) { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .spt-opt:has(input:disabled) { opacity: .6; cursor: not-allowed; }
-.spt-opt__thumb { display: block; height: 150px; overflow: hidden; border-radius: 8px; background: var(--admin-canvas); pointer-events: none; }
-.spt-opt__scale { display: block; width: 600px; transform: scale(.23); transform-origin: top left; }
+.spt-opt__thumb { display: block; min-width: 0; overflow: hidden; border-radius: 8px; background: var(--admin-canvas); pointer-events: none; }
 .spt-opt__none { display: grid; place-items: center; height: 150px; border-radius: 8px; border: 1.5px dashed var(--admin-border); color: var(--admin-text-soft); font-size: 12px; font-weight: 700; }
 .spt-opt__name { font-size: 12px; font-weight: 700; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .spt-opt__name small { font-weight: 600; color: var(--admin-text-soft); }

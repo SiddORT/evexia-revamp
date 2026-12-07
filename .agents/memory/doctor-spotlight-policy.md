@@ -114,3 +114,15 @@ the already saved Patient disclosure.
 **How to apply:** Keep consent read retries free of presentation writes, distinguish
 missing designs from failed reads, and retain photo review and disclosure-bound
 send safeguards.
+
+Website belongs in Doctor Master, not separately on each testimonial. New
+presentations disclose the owning Doctor's saved name, email, contact number and
+website; missing values must be explicit, not inferred. Existing approved output
+must not silently adopt updated contacts or a redesigned layout.
+
+**Why:** The user confirmed Doctor Master as website authority and required
+historical immutable disclosures to remain unchanged.
+
+**How to apply:** Use current authorized Master contacts for explicit new design
+saves, snapshot them with the disclosure, and require fresh consent when that
+disclosed identity changes. Opening previews or consent review is never adoption.

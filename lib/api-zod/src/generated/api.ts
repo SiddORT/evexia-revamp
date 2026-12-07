@@ -6013,6 +6013,7 @@ export const ListDoctorDirectoryResponse = zod.union([
     filtered: zod.union([zod.number().int(), zod.null()]),
     items: zod.array(
       zod.object({
+        website: zod.string().max(2048).optional(),
         addressLine1: zod
           .string()
           .min(1)
@@ -6788,6 +6789,7 @@ export const createDoctorDirectoryBodyPhoneDefault = ``;
 export const createDoctorDirectoryBodyStatusDefault = `active`;
 
 export const CreateDoctorDirectoryBody = zod.object({
+  website: zod.string().max(2048).optional(),
   addressLine1: zod
     .string()
     .min(1)
@@ -7149,6 +7151,7 @@ export const createDoctorDirectoryResponseTwoHqNameDefault = ``;
 
 export const CreateDoctorDirectoryResponse = zod.union([
   zod.object({
+    website: zod.string().max(2048).optional(),
     addressLine1: zod
       .string()
       .min(1)
@@ -7889,6 +7892,7 @@ export const bulkDoctorDirectoryResponsePhoneDefault = ``;
 export const bulkDoctorDirectoryResponseStatusDefault = `active`;
 
 export const BulkDoctorDirectoryResponseItem = zod.object({
+  website: zod.string().max(2048).optional(),
   addressLine1: zod
     .string()
     .min(1)
@@ -8487,6 +8491,7 @@ export const getDoctorDirectoryResponseTwoHqNameDefault = ``;
 
 export const GetDoctorDirectoryResponse = zod.union([
   zod.object({
+    website: zod.string().max(2048).optional(),
     addressLine1: zod
       .string()
       .min(1)
@@ -9210,6 +9215,7 @@ export const setDoctorContactRequirementResponsePhoneDefault = ``;
 export const setDoctorContactRequirementResponseStatusDefault = `active`;
 
 export const SetDoctorContactRequirementResponse = zod.object({
+  website: zod.string().max(2048).optional(),
   addressLine1: zod
     .string()
     .min(1)
@@ -9602,6 +9608,7 @@ export const deleteDoctorDirectoryResponsePhoneDefault = ``;
 export const deleteDoctorDirectoryResponseStatusDefault = `active`;
 
 export const DeleteDoctorDirectoryResponse = zod.object({
+  website: zod.string().max(2048).optional(),
   addressLine1: zod
     .string()
     .min(1)
@@ -9973,6 +9980,7 @@ export const editDoctorDirectoryBodyPhoneDefault = ``;
 export const editDoctorDirectoryBodyStatusDefault = `active`;
 
 export const EditDoctorDirectoryBody = zod.object({
+  website: zod.string().max(2048).optional(),
   addressLine1: zod.string().min(1).max(editDoctorDirectoryBodyAddressLine1Max),
   addressLine2: zod
     .string()
@@ -10329,6 +10337,7 @@ export const editDoctorDirectoryResponsePhoneDefault = ``;
 export const editDoctorDirectoryResponseStatusDefault = `active`;
 
 export const EditDoctorDirectoryResponse = zod.object({
+  website: zod.string().max(2048).optional(),
   addressLine1: zod
     .string()
     .min(1)
@@ -10757,6 +10766,7 @@ export const setDoctorDirectoryStatusResponsePhoneDefault = ``;
 export const setDoctorDirectoryStatusResponseStatusDefault = `active`;
 
 export const SetDoctorDirectoryStatusResponse = zod.object({
+  website: zod.string().max(2048).optional(),
   addressLine1: zod
     .string()
     .min(1)
@@ -54779,6 +54789,7 @@ export const correctDoctorAreaResponsePhoneDefault = ``;
 export const correctDoctorAreaResponseStatusDefault = `active`;
 
 export const CorrectDoctorAreaResponse = zod.object({
+  website: zod.string().max(2048).optional(),
   addressLine1: zod
     .string()
     .min(1)

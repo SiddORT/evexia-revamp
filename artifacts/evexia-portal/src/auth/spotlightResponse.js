@@ -42,7 +42,11 @@ export const presentation = (value) => value && id(value.testimonialId) && text(
   && text(value.text) && value.text.trim() && Array.isArray(value.photos) && value.photos.length <= 2
   && value.photos.every((p) => p && id(p.id) && ['before', 'after'].includes(p.slot) && text(p.checksum) && HEX64.test(p.checksum))
   && unique(value.photos, (p) => p.slot) && text(value.wording) && value.wording.trim()
-  && value.wordingVersion === 'testimonial-marketing-v1' && value.layoutVersion === 'spotlight-layout-v1' && typeof value.approved === 'boolean'
+  && value.wordingVersion === 'testimonial-marketing-v1'
+  && (value.layoutVersion === 'spotlight-layout-v1'
+    || value.layoutVersion === 'spotlight-layout-v2'
+      && ['doctorEmail', 'doctorPhone', 'doctorWebsite'].every((key) => text(value[key])))
+  && typeof value.approved === 'boolean'
   && ['clinical', 'contact', 'comments', 'email', 'phone', 'outcome', 'dosage'].every((k) => !(k in value));
 
 const reviewItem = (v) => v && id(v.testimonialId)

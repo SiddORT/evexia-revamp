@@ -54,6 +54,13 @@ CURRENT_COLUMNS = COLUMNS + [("mrName", "MR Name"), ("doctorNumber", "Doctor Num
 CURRENT_HEADERS = [title for _, title in CURRENT_COLUMNS]
 AUDIT = ["Created By", "Created At", "Updated By", "Updated At"]
 LEGACY = [title for title in HEADERS if title != "Contact Requirement"]
+# Keep every previously exported complete header set, with an explicit blank
+# website on import. Never require historical backups to acquire a new column.
+PRE_WEBSITE_HEADERS = (list(HEADERS), list(CURRENT_HEADERS), list(LEGACY))
+COLUMNS += [("website", "Website")]
+HEADERS = [title for _, title in COLUMNS]
+CURRENT_COLUMNS = COLUMNS + [("mrName", "MR Name"), ("doctorNumber", "Doctor Number")]
+CURRENT_HEADERS = [title for _, title in CURRENT_COLUMNS]
 from app.schemas.phone import DIAL
 
 
@@ -114,7 +121,7 @@ def parse(data, filename):
     else:
         invalid("Only UTF-8 CSV and genuine XLSX are supported.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    supported = (HEADERS, CURRENT_HEADERS, PRE_TERRITORY_CURRENT_HEADERS, PRE_TERRITORY_HEADERS,
+    supported = (HEADERS, CURRENT_HEADERS, *PRE_WEBSITE_HEADERS, PRE_TERRITORY_CURRENT_HEADERS, PRE_TERRITORY_HEADERS,
                  PRE_TERRITORY_OLD_CURRENT_HEADERS, PRE_TERRITORY_LEGACY)
     if not rows or rows[0] not in tuple(h + suffix for h in supported for suffix in ([], AUDIT)):
         invalid("Use the full Doctor sample/export columns in their original order. Older full CSVs without Contact Requirement default to optional. Reduced mock templates, credentials, local IDs and unknown columns are not supported.")
@@ -293,6 +300,8 @@ def export(db, actor, query="", status="all", zone_id="", mr_id="", state="", fo
             if current.role == "mr":
                 from app.services.person_contacts import person
                 values = person(values)
+                # New Doctor-self/presentation contacts do not expand MR exports.
+                values["website"] = ""
             mr = db.get(MRDirectory, row.mrId)
             profile = db.get(MRProfile, row.mrId)
             # Explicit durable server reference, not a potentially ambiguous display label.

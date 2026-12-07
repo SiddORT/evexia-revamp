@@ -13,6 +13,7 @@ from email_validator import validate_email, EmailNotValidError
 from app.schemas.phone import DialCountry, normalize_phone
 from app.schemas.rates import rate
 from app.schemas.master_validation import MasterWriteFields
+from urllib.parse import urlsplit
 
 
 class DoctorFields(MasterWriteFields):
@@ -24,6 +25,7 @@ class DoctorFields(MasterWriteFields):
     dialCountry: DialCountry = "IN"
     alternatePhone: str = Field(default="", max_length=20)
     email: str = Field(default="", max_length=320)
+    website: str = Field(default="", max_length=2048)
     contactRequirement: Literal["required", "optional"] = "optional"
     dateOfJoining: date | None = None
     registrationNumber: str = Field(min_length=1, max_length=100)
@@ -97,6 +99,23 @@ class DoctorFields(MasterWriteFields):
         if not re.fullmatch(r"\d{1,13}(?:\.\d{1,2})?", value):
             raise ValueError("Use a nonnegative exact decimal with at most two places")
         return Decimal(value).quantize(Decimal("0.01"))
+
+    @field_validator("website")
+    @classmethod
+    def website_url(cls, value):
+        if not value:
+            return ""
+        try:
+            url = urlsplit(value)
+            if (url.scheme not in ("https", "http") or not url.hostname
+                    or url.username is not None or url.password is not None
+                    or "\\" in value or any(c.isspace() for c in value)):
+                raise ValueError()
+            # Accessing port also rejects malformed/out-of-range ports.
+            url.port
+        except ValueError:
+            raise ValueError("Use a complete http:// or https:// website without credentials.") from None
+        return value
 
     @field_validator("email")
     @classmethod

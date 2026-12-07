@@ -1701,6 +1701,8 @@ export const DoctorEditStatus = {
 } as const;
 
 export interface DoctorEdit {
+  /** Optional saved HTTP(S) Doctor Master website. */
+  website?: string;
   /**
    * @minLength 1
    * @maxLength 300
@@ -2057,6 +2059,8 @@ export const DoctorFieldsStatus = {
 } as const;
 
 export interface DoctorFields {
+  /** Optional saved HTTP(S) Doctor Master website. */
+  website?: string;
   /**
    * @minLength 1
    * @maxLength 300
@@ -2446,6 +2450,8 @@ export const DoctorResponseVerification = {
 } as const;
 
 export interface DoctorResponse {
+  /** Saved Doctor Master website; empty when not provided. */
+  website?: string;
   recordUpdate?: RecordUpdate | null;
   /**
    * @minLength 1

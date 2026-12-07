@@ -182,6 +182,7 @@ def create(db, actor, body):
     current = actor_scope(db, actor)
     from app.services import spotlight_capability as capability
     consent_available = capability.available(db)
+    revision_available = capability.revisions_available(db)
     if body.templateId and not consent_available:
         capability.require(db)
     request_lock(db, current, body.requestId)
@@ -198,7 +199,8 @@ def create(db, actor, body):
             historical.setdefault("templateId", None)
             if historical != supplied:
                 fail("This submission identity already belongs to a different unchanged request.", 409, "spotlight_request_conflict")
-            result = record(db, existing, patient, keys, original=True, consent_available=consent_available)
+            result = record(db, existing, patient, keys, original=True, consent_available=consent_available,
+                            revision_available=revision_available)
             db.commit()
             return result
         patient = patient_scope(db, current, body.patientId)
@@ -214,7 +216,7 @@ def create(db, actor, body):
         images = list(db.scalars(select(Image).where(Image.id.in_(ids)).order_by(Image.id).with_for_update())) if ids else []
         from app.db.spotlight_revision_models import TestimonialRevision as Revision
         revision_media = db.scalar(select(Revision.id).where(
-            Revision.before_image_id.in_(ids) | Revision.after_image_id.in_(ids)).limit(1)) if ids else None
+            Revision.before_image_id.in_(ids) | Revision.after_image_id.in_(ids)).limit(1)) if ids and revision_available else None
         if len(images) != len(ids) or any(i.creator_id != current.user.id or i.doctor_id != current.doctor.id
                 or i.patient_id != patient.id or i.testimonial_id is not None or i.state != "verified"
                 or i.scanner_status != "clean" or not i.checksum or i.size <= 0 for i in images) or revision_media:
@@ -233,8 +235,9 @@ def create(db, actor, body):
         if body.templateId:
             from app.services.spotlight_presentations import choose
             from app.services.spotlight_revisions import current as versioned
-            choose(db, versioned(db, row), patient, current.doctor, body.templateId, keys)
-        result = record(db, row, patient, keys, consent_available=consent_available)
+            choose(db, versioned(db, row, revision_available=revision_available), patient, current.doctor, body.templateId, keys)
+        result = record(db, row, patient, keys, consent_available=consent_available,
+                        revision_available=revision_available)
         db.commit()
         return result
 

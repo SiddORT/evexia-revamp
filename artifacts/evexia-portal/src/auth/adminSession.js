@@ -64,10 +64,10 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
       throw new SessionError('Your Doctor session changed. Verify your session before retrying.', 401);
     }
   };
-  const uncertain = () => Object.assign(new SessionError(path === '/consent-requests'
+   const uncertain = (code) => Object.assign(new SessionError(path === '/consent-requests'
     ? 'The consent request outcome could not be confirmed. Nothing was resent. Retry only this exact frozen request, or review consent history first.'
     : 'The submission could not be confirmed. Your draft is kept. Check submission status or retry only this unchanged request.'),
-  { ambiguous: true });
+  { ambiguous: true, code });
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
   check();
@@ -91,7 +91,13 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
   if (pending) await pending;
   try { check(); } catch (cause) { if (mutating) throw uncertain(); throw cause; }
   if (!response.ok) {
-    if (mutating && (response.status >= 500 || response.status === 408)) throw uncertain();
+    if (mutating && (response.status >= 500 || response.status === 408)) {
+      const failure = uncertain(data?.error?.code);
+      if (['spotlight_storage', 'spotlight_consent_schema'].includes(failure.code)) {
+        failure.message += ' Private storage is unavailable or incomplete; ask an administrator to review availability before retrying. Keep this draft open.';
+      }
+      throw failure;
+    }
     if (response.status === 401) await verifySession(true, 'doctor');
     const messages = {
       spotlight_category: 'Select an available saved Allergen Category.',
@@ -320,7 +326,7 @@ export async function doctorProfileRequest({ signal } = {}) {
   }
   const nullableText = (value) => value === null || typeof value === 'string';
   if (!data || !['name', 'email', 'phone'].every((key) => nullableText(data[key]))
-      || data.website !== null || !Number.isSafeInteger(data.patientCount) || data.patientCount < 0
+      || !nullableText(data.website) || !Number.isSafeInteger(data.patientCount) || data.patientCount < 0
       || !(data.associatedMr === null || (data.associatedMr && nullableText(data.associatedMr.name)
         && typeof data.associatedMr.number === 'string'))) {
     throw new SessionError('Doctor Profile returned an unreadable response. Retry; if it continues, contact your administrator. Your details and patient count have not been verified.');

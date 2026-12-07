@@ -11,6 +11,8 @@ import type { DoctorEditInvoiceType } from "./doctorEditInvoiceType";
 import type { DoctorEditStatus } from "./doctorEditStatus";
 
 export interface DoctorEdit {
+  /** Optional saved HTTP(S) Doctor Master website. */
+  website?: string;
   /**
    * @minLength 1
    * @maxLength 300

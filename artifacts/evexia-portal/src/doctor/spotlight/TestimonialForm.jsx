@@ -8,6 +8,8 @@ import { DOSES } from '../../services/serverImmunotherapy.js';
 import useRemoteChoices from './useRemoteChoices.js';
 import TemplatePicker from './TemplatePicker.jsx';
 import SavedImage from './SavedImage.jsx';
+import useDoctorContacts from './useDoctorContacts.js';
+import { usePhotoUrls } from './RecordPanel.jsx';
 import { StoryTemplate } from '../StoryTemplates.jsx';
 import { storyTemplate } from '../storyCatalogue.js';
 import {
@@ -64,14 +66,30 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
     initialRecord?.[`${slot}ImageId`] ? { id: initialRecord[`${slot}ImageId`], status: 'ready', saved: true } : null])));
   const [errors, setErrors] = useState({});
   const [today, setToday] = useState(kolkataDay);
-  // phase: editing | submitting | uncertain | checking
+  // phase: editing | submitting | uncertain | checking | saved
   const [phase, setPhase] = useState('editing');
   const [notice, setNotice] = useState('');
   const [consent, setConsent] = useState({ available: null, error: '' });
   const [capabilityAttempt, setCapabilityAttempt] = useState(0);
+  const contacts = useDoctorContacts();
+  const savedPhotos = usePhotoUrls(initialRecord?.id, ['before', 'after']
+    .filter((slot) => images[slot]?.id && !images[slot]?.file)
+    .map((slot) => ({ id: images[slot].id, slot })));
+  const preview = {
+    ...contacts.data, layoutVersion: 'spotlight-layout-v2',
+    patientName: draft.patient?.name || '[Patient name]',
+    text: draft.text.trim() || '[Testimonial text]',
+    photos: ['before', 'after'].flatMap((slot) => {
+      const selected = images[slot];
+      if (selected?.status !== 'ready') return [];
+      const url = selected.url || savedPhotos.find((p) => p.slot === slot)?.url;
+      return selected.id ? [{ id: selected.id, slot, url: url || '' }] : [];
+    }),
+  };
   const frozen = useRef(null);
   const openPdfAfterSave = useRef(false);
   const busy = useRef(false);
+  const completed = useRef(false);
   const everUncertain = useRef(false);
   const alive = useRef(true);
   const title = useRef(null);
@@ -79,11 +97,11 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
   const categories = useRemoteChoices(searchCategories);
   const urls = useRef(new Set());
   const locked = phase !== 'editing';
-  const dirty = initialRecord
+  const dirty = phase !== 'saved' && (initialRecord
     ? Boolean(Object.entries(draft).some(([k, v]) => v !== (initialRecord[k] ?? EMPTY[k]))
       || ['before', 'after'].some((slot) => (images[slot]?.id || null) !== initialRecord[`${slot}ImageId`] || images[slot]?.file)
       || frozen.current)
-    : Boolean(Object.entries(draft).some(([k, v]) => v !== EMPTY[k]) || images.before || images.after || frozen.current);
+    : Boolean(Object.entries(draft).some(([k, v]) => v !== EMPTY[k]) || images.before || images.after || frozen.current));
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -167,7 +185,7 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
     return e;
   }
   async function send() {
-    if (busy.current || !frozen.current) return;
+    if (busy.current || completed.current || !frozen.current) return;
     const body = frozen.current;
     busy.current = true;
     setPhase('submitting'); setNotice('');
@@ -175,9 +193,11 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
       const record = initialRecord ? await editTestimonial(initialRecord.id, body) : await submitTestimonial(body);
       if (!matchesBody(record, body)) throw Object.assign(new Error('Saved reply does not match this unchanged submission.'), { ambiguous: true });
       if (!alive.current) return;
+      completed.current = true; setPhase('saved');
       frozen.current = null; release.current?.(); onSaved(record, { openPdf: openPdfAfterSave.current });
     } catch (e) {
       if (!alive.current) return;
+      if (completed.current) { setNotice('Testimonial saved. Return to Testimonials to view the saved entry; do not submit a replacement.'); return; }
       if (e?.ambiguous || everUncertain.current || e?.code === 'spotlight_request_conflict') {
         everUncertain.current = true;
         setPhase('uncertain'); setNotice(`${e?.message || 'The submission outcome remains unconfirmed.'} Check saved status, or retry only the identical submission. Editing stays paused; session or assignment errors do not prove a previous save failed.`); return;
@@ -197,6 +217,10 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
       setNotice('Saved designs are unavailable until consent persistence is confirmed. Keep this draft, retry availability, or explicitly continue without a design.');
       return;
     }
+    if (draft.templateId && !contacts.data) {
+      setNotice('Load the saved Doctor Master contacts before saving this design, or choose later.');
+      return;
+    }
     openPdfAfterSave.current = ev.nativeEvent?.submitter?.value === 'open-pdf';
     const e = validate(); setErrors(e);
     if (Object.keys(e).length) { setNotice('Please fix the highlighted fields.'); requestAnimationFrame(() => document.querySelector('.spot-form [aria-invalid="true"]')?.focus()); return; }
@@ -210,7 +234,7 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
     void send();
   }
   async function reconcile() {
-    if (busy.current || !frozen.current) return;
+    if (busy.current || completed.current || !frozen.current) return;
     busy.current = true;
     setPhase('checking'); setNotice('');
     try {
@@ -219,10 +243,14 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
       if (res?.state === 'saved' && res.item && !matchesBody(res.item, frozen.current)) {
         setPhase('uncertain'); setNotice('A record exists for this submission ID but does not match this draft. Nothing will be retried automatically; contact support before resubmitting.'); return;
       }
-      if (res?.state === 'saved' && res.item) { frozen.current = null; release.current?.(); onSaved(res.item, { openPdf: openPdfAfterSave.current }); return; }
+      if (res?.state === 'saved' && res.item) {
+        completed.current = true; setPhase('saved');
+        frozen.current = null; release.current?.(); onSaved(res.item, { openPdf: openPdfAfterSave.current }); return;
+      }
       setPhase('uncertain'); setNotice('No saved record found yet. That does not prove it failed; you may retry the identical submission or check again shortly.');
     } catch (e) {
       if (!alive.current) return;
+      if (completed.current) { setNotice('Testimonial saved. Return to Testimonials to view the saved entry; do not submit a replacement.'); return; }
       setPhase('uncertain'); setNotice(errorText(e, 'Status check failed. The draft remains frozen; try again.'));
     } finally { busy.current = false; }
   }
@@ -317,22 +345,26 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
           : consent.available === false
             ? 'Consent persistence is not active. Save the testimonial without a design; saved designs, PDFs, requests and history are unavailable.'
             : consent.error || 'Confirming consent availability. Optional saved designs and PDFs are unavailable until confirmed.'}
-          {initialRecord && ' Saved photos are shown above; this draft illustration shows only newly selected local photos. Remove a saved photo to replace it.'}</p>
+          {initialRecord && ' Verified saved and newly selected photos are shown where the design supports images.'}</p>
+        {!contacts.data && <p className="spot-help" role="status">{contacts.error || 'Loading saved Doctor Master contacts…'}</p>}
+        {contacts.error && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={contacts.retry}>Retry Doctor contacts</button>}
         {consent.error && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => setCapabilityAttempt((n) => n + 1)}>Retry availability</button>}
         {consent.available !== true && draft.templateId && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => set('templateId', null)}>Continue without a design</button>}
         <TemplatePicker allowNone value={draft.templateId} disabled={locked || consent.available !== true} onChange={(v) => set('templateId', v)} name="spot-new-template"
-          data={{ doctorName: 'Your saved Doctor name', patientName: draft.patient?.name || 'Patient name', text: draft.text.trim() || 'Testimonial text appears here.', photos: [] }} />
+          data={preview} />
         {draft.templateId && <div className="spc-stage" aria-live="polite" data-testid="preview-new-template">
-          <StoryTemplate id={draft.templateId} watermark data={{ doctorName: 'Your saved Doctor name', patientName: draft.patient?.name || 'Patient name',
-            text: draft.text.trim() || 'Testimonial text appears here.',
-            photos: storyTemplate(draft.templateId)?.photos ? ['before', 'after'].filter((w) => images[w]?.url).map((w) => ({ id: w, slot: w, url: images[w].url })) : [] }} />
+          <StoryTemplate id={draft.templateId} watermark data={{ ...preview,
+            photos: storyTemplate(draft.templateId)?.photos ? preview.photos : [] }} />
         </div>}
       </fieldset>
       <p className="spot-help spot-span-2">Optional Before and After images: verified JPEG, PNG or WebP, up to 5 MiB each. Private storage and a clean malware scan are required.</p>
     </fieldset>
     {notice && <div className={`spot-notice${phase === 'uncertain' ? ' is-warn' : ''}`} role="alert" data-testid="status-form">{notice}</div>}
     <div className="spot-form__actions">
-      {phase === 'uncertain' || phase === 'checking' ? <>
+      {phase === 'saved' ? <>
+        <p role="status">Testimonial saved.</p>
+        <button type="button" className="admin-button" onClick={onClose}>Return to Testimonials</button>
+      </> : phase === 'uncertain' || phase === 'checking' ? <>
         <button type="button" className="admin-button admin-button--secondary" disabled={phase === 'checking'} onClick={reconcile} data-testid="button-check-status">{phase === 'checking' ? 'Checking…' : 'Check saved status'}</button>
         <button type="button" className="admin-button" disabled={phase === 'checking'} onClick={() => void send()} data-testid="button-retry-same">Retry identical submission</button>
       </> : <>

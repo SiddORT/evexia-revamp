@@ -13,7 +13,6 @@ class DoctorSelfProfile(BaseModel):
     name: str | None
     email: str | None
     phone: str | None
-    # No website is stored by DoctorDirectory. Do not infer one.
-    website: None = None
+    website: str | None
     associatedMr: DoctorProfileMR | None
     patientCount: int = Field(ge=0)

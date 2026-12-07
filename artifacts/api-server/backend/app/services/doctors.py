@@ -115,7 +115,7 @@ def read_projection(db, actor, row, context=None):
     result = projection(db, row, context)
     if actor.role != "mr":
         return result
-    for key in ("areaVersion", "areaHeadquarterName", "mrStatus", "headquarterName", "zoneNames"):
+    for key in ("areaVersion", "areaHeadquarterName", "mrStatus", "headquarterName", "zoneNames", "website"):
         result.pop(key, None)
     from app.services.person_contacts import person
     result = person(result)
@@ -346,7 +346,7 @@ def mutate(db, actor, record_id, body, operation):
             from app.services import doctor_mapping
             from app.services.territories import validate_doctor
             # Older clients omit additive location fields: never erase them.
-            body_values = {k: getattr(row, k) for k in ("zoneId", "hqId", "areaId") if k not in body.model_fields_set}
+            body_values = {k: getattr(row, k) for k in ("zoneId", "hqId", "areaId", "website") if k not in body.model_fields_set}
             edited = body.model_copy(update=body_values)
             validate_doctor(db, edited, row)
             assignment(db, edited.mrId, row)

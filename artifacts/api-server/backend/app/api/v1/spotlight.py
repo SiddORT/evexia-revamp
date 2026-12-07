@@ -90,12 +90,12 @@ def consent_request(body: ConsentRequest, actor=Depends(doctor), db: Session = D
     return service.transaction(db, lambda: consent.request(db, actor, body, get_settings()))
 
 
-@router.get("/{testimonial_id}/presentation", response_model=SpotlightDisclosure, operation_id="getDoctorTestimonialPresentation")
+@router.get("/{testimonial_id}/presentation", response_model=SpotlightDisclosure, response_model_exclude_unset=True, operation_id="getDoctorTestimonialPresentation")
 def presentation(testimonial_id: uuid.UUID, actor=Depends(doctor), db: Session = Depends(get_db)):
     return service.transaction(db, lambda: presentations.presentation(db, actor, testimonial_id))
 
 
-@router.post("/{testimonial_id}/presentation", response_model=SpotlightDisclosure, operation_id="selectDoctorTestimonialPresentation")
+@router.post("/{testimonial_id}/presentation", response_model=SpotlightDisclosure, response_model_exclude_unset=True, operation_id="selectDoctorTestimonialPresentation")
 def select_presentation(testimonial_id: uuid.UUID, body: PresentationInput,
                         actor=Depends(doctor), db: Session = Depends(get_db)):
     return service.transaction(db, lambda: presentations.presentation(db, actor, testimonial_id, body.templateId,

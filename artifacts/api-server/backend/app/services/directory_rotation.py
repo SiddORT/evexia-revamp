@@ -15,7 +15,10 @@ from sqlalchemy import MetaData, String, Table, Uuid, column, func, or_, select,
 from app.core.config import Settings
 from app.db.session import session_factory
 from app.services.directory_crypto import DirectoryCrypto, canonical
-from app.services.directory_inventory import FIELDS as PHONE_FIELDS, RUNTIME_FIELDS as FIELDS, LEGACY_FIELDS, INDEX_COLUMNS, PRIVACY_REVISION, REFERENCE_FIELDS, STAFF_MANAGER_REVISION
+from app.services.directory_inventory import (
+    FIELDS as PHONE_FIELDS, PRE_WEBSITE_RUNTIME_FIELDS as FIELDS, RUNTIME_FIELDS as WEBSITE_FIELDS,
+    WEBSITE_REVISION, LEGACY_FIELDS, INDEX_COLUMNS, PRIVACY_REVISION, REFERENCE_FIELDS, STAFF_MANAGER_REVISION,
+)
 from app.services import directory_staging as staging
 
 REVISION = "0030_directory_crypto_retirement"
@@ -73,6 +76,11 @@ class RotationError(Exception):
 
 
 def _fields(db):
+    # The new field participates in authentication, inventory and batch rekeying.
+    # This does NOT relax _lock's independently reviewed schema admission. The
+    # consent-era operator boundary remains fail-closed pending its own review.
+    if set(db.scalars(text("SELECT version_num FROM alembic_version"))) == {WEBSITE_REVISION}:
+        return WEBSITE_FIELDS
     # Reviewed predecessors retain their exact old inventory so paused
     # maintenance can finish before the separately approved phone migration.
     revision = _maintenance_revision(db)

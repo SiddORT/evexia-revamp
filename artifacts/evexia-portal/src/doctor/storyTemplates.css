@@ -1,8 +1,7 @@
 /* Success story templates — scoped to Doctor Settings. */
 .sty-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
 .sty-card { display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--admin-border); border-radius: 14px; overflow: hidden; background: var(--admin-surface); }
-.sty-thumb { position: relative; height: 210px; overflow: hidden; background: var(--admin-canvas); border-bottom: 1px solid var(--admin-border); }
-.sty-thumb__scale { position: absolute; top: 14px; left: 50%; width: 640px; transform: translateX(-50%) scale(.4); transform-origin: top center; pointer-events: none; }
+.sty-thumb { position: relative; padding: 12px; overflow: hidden; background: var(--admin-canvas); border-bottom: 1px solid var(--admin-border); }
 .sty-card__meta { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 16px 18px 18px; }
 .sty-card__meta h3 { margin: 0 0 4px; font-size: 15px; color: var(--admin-text); }
 .sty-card__meta p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--admin-text-soft); }
@@ -18,6 +17,9 @@
 .sty-contact div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; }
 .sty-contact dt { font-weight: 700; color: var(--sty-soft); text-transform: uppercase; font-size: 10.5px; letter-spacing: .08em; padding-top: 2px; }
 .sty-contact dd { margin: 0; }
+.sty-contact--complete dd, .sty-contact--complete div { min-width: 0; overflow-wrap: anywhere; }
+.sty-miniature { position: relative; width: 100%; min-width: 0; overflow: hidden; pointer-events: none; }
+.sty-miniature__document { position: absolute; width: 640px; left: 50%; top: 0; transform-origin: top center; }
 .sty-patient { margin: 0; font-size: 20px; font-weight: 700; }
 .sty-patient span { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sty-soft); }
 .sty-feedback { margin: 0; color: var(--sty-soft); }

@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { ImageIcon, Maximize2, X } from 'lucide-react';
 import { enterModal, isTopModal } from '../components/modalLayers.js';
 import { STORY_TEMPLATES, STORY_TAGLINE } from './storyCatalogue.js';
+import StoryMiniature from './StoryMiniature.jsx';
 import './storyTemplates.css';
 
 const LOGO = `${import.meta.env.BASE_URL}images/evexia-logo.png`;
 const PH = {
   doctor: '[Doctor name]',
   email: '[Doctor email]',
+  phone: '[Doctor contact number]',
   website: '[Doctor website]',
   patient: '[Patient name]',
   feedback: '[Patient feedback text \u2014 added by the Doctor with the patient\u2019s consent]',
@@ -37,15 +39,16 @@ function Pair({ data }) {
   return <div className={`sty-pair${photos.length === 1 ? ' sty-pair--one' : ''}`}>{photos.map((p) => <Photo key={p.id || p.slot} photo={p} />)}</div>;
 }
 function Logo() { return <img className="sty-logo" src={LOGO} alt="EVEXIA Life Sciences logo" width="631" height="328" />; }
-// Populated mode only discloses the Doctor name; missing contact data is omitted, never invented.
 function Contact({ data }) {
-  if (data && !data.doctorName) return null;
-  if (data) return <dl className="sty-contact"><div><dt>Doctor</dt><dd>{data.doctorName}</dd></div></dl>;
-  return <dl className="sty-contact">
-    <div><dt>Doctor</dt><dd>{PH.doctor}</dd></div>
-    <div><dt>Email</dt><dd>{PH.email}</dd></div>
-    <div><dt>Website</dt><dd>{PH.website}</dd></div>
+  // Preserve the exact old contact block for historical approved output and
+  // summary illustrations. Only new disclosures carry all four fields.
+  if (!data || data.layoutVersion === 'spotlight-layout-v2') return <dl className="sty-contact sty-contact--complete">
+    {[['Doctor', 'doctorName', PH.doctor], ['Email', 'doctorEmail', PH.email],
+      ['Contact', 'doctorPhone', PH.phone], ['Website', 'doctorWebsite', PH.website]].map(([label, key, sample]) =>
+      <div key={key}><dt>{label}</dt><dd>{data ? data[key] || 'Not provided' : sample}</dd></div>)}
   </dl>;
+  if (!data.doctorName) return null;
+  return <dl className="sty-contact"><div><dt>Doctor</dt><dd>{data.doctorName}</dd></div></dl>;
 }
 function Watermark() {
   return <div className="sty-watermark" aria-hidden="true"><span>Private preview</span><span>Not approved for marketing</span></div>;
@@ -53,6 +56,7 @@ function Watermark() {
 
 /** data: null for placeholders, or { doctorName, patientName, text, photos:[{id,slot,url}] }. */
 export function StoryTemplate({ id, data = null, watermark = false }) {
+  const contacts = !data || data.layoutVersion === 'spotlight-layout-v2';
   const doctor = data ? data.doctorName : PH.doctor;
   const patient = data ? data.patientName : PH.patient;
   const feedback = data ? data.text : PH.feedback;
@@ -100,6 +104,7 @@ export function StoryTemplate({ id, data = null, watermark = false }) {
       <p className="sty-letter__text">{feedback}</p>
       <p className="sty-letter__sign"><span aria-hidden="true">{'\u2014'}</span> {patient}</p>
     </div>
+    {contacts && <Contact data={data} />}
     <footer className="sty-letter__foot">{doctor && <span>Shared with {doctor}</span>}<span>{STORY_TAGLINE}</span></footer>
   </article>;
   if (id === 'quote') return <article className="sty sty--pull" aria-label={label('Pull quote')}>
@@ -108,6 +113,7 @@ export function StoryTemplate({ id, data = null, watermark = false }) {
     <p className="sty-pull__text">{feedback}</p>
     <div className="sty-pull__by"><span className="sty-pull__rule" aria-hidden="true" />
       <p><strong>{patient}</strong>{doctor && <small>Patient of {doctor}</small>}</p></div>
+    {contacts && <Contact data={data} />}
     <Logo />
   </article>;
   return <article className="sty sty--minimal" aria-label={label('Hairline minimal')}>
@@ -115,6 +121,7 @@ export function StoryTemplate({ id, data = null, watermark = false }) {
     <header className="sty-min__head"><Logo /><span>Testimonial</span></header>
     <p className="sty-min__text">{feedback}</p>
     <dl className="sty-min__meta"><div><dt>Patient</dt><dd>{patient}</dd></div>{doctor && <div><dt>Doctor</dt><dd>{doctor}</dd></div>}</dl>
+    {contacts && <Contact data={data} />}
   </article>;
 }
 
@@ -162,7 +169,7 @@ export default function StoryTemplates({ authorized }) {
   return <div className="sty-gallery">
     <ul className="sty-grid" aria-label="Success story templates">
       {STORY_TEMPLATES.map((t) => <li key={t.id} className="sty-card" data-testid={`card-story-${t.id}`}>
-        <div className="sty-thumb" aria-hidden="true" inert><div className="sty-thumb__scale"><StoryTemplate id={t.id} /></div></div>
+        <div className="sty-thumb"><StoryMiniature><StoryTemplate id={t.id} /></StoryMiniature></div>
         <div className="sty-card__meta">
           <div><h3>{t.name}</h3><p>{t.note}</p>{!t.photos && <span className="sty-badge">Text only</span>}</div>
           <button type="button" className="admin-button admin-button--secondary" onClick={(e) => { returnTo.current = e.currentTarget; setOpen(t); }}

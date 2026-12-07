@@ -77,6 +77,10 @@ class SpotlightDisclosure(Strict):
     disclosureHash: str = Field(pattern=r"^[0-9a-f]{64}$")
     templateId: TemplateId
     doctorName: str
+    # Missing only in the immutable v1 payload. Never filled from today's master.
+    doctorEmail: str | None = None
+    doctorPhone: str | None = None
+    doctorWebsite: str | None = None
     patientName: str
     text: str
     photos: list[SpotlightDisclosurePhoto] = Field(max_length=2)

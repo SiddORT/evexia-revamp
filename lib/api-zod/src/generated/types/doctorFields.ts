@@ -11,6 +11,8 @@ import type { DoctorFieldsInvoiceType } from "./doctorFieldsInvoiceType";
 import type { DoctorFieldsStatus } from "./doctorFieldsStatus";
 
 export interface DoctorFields {
+  /** Optional saved HTTP(S) Doctor Master website. */
+  website?: string;
   /**
    * @minLength 1
    * @maxLength 300

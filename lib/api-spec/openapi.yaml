@@ -106,9 +106,12 @@
         "properties":{"testimonialId":{"type":"string","format":"uuid"},"disclosureHash":{"type":"string","pattern":"^[0-9a-f]{64}$"},
           "version":{"type":["integer","null"],"minimum":0,"description":"Current authored version on authenticated presentation reads; absent/null on token-bound historical disclosures."},
           "templateId":{"$ref":"#/components/schemas/SpotlightTemplateId"},"doctorName":{"type":"string"},"patientName":{"type":"string"},
+          "doctorEmail":{"type":["string","null"],"description":"Immutable owning Doctor Master email in layout v2; absent in v1."},
+          "doctorPhone":{"type":["string","null"],"description":"Immutable owning Doctor Master phone in layout v2; absent in v1."},
+          "doctorWebsite":{"type":["string","null"],"description":"Immutable owning Doctor Master website in layout v2; absent in v1."},
           "text":{"type":"string"},"photos":{"type":"array","maxItems":2,"items":{"$ref":"#/components/schemas/SpotlightDisclosurePhoto"}},
           "wording":{"type":"string"},"wordingVersion":{"type":"string"},"layoutVersion":{"type":"string"},"approved":{"type":"boolean"}},
-        "description":"Immutable encrypted disclosure snapshot. No internal comments, contacts or unrelated clinical fields. PDF stays on device; approved output must retain this exact disclosure and layout identity."},
+        "description":"Immutable encrypted disclosure snapshot. Layout v2 includes saved Doctor name, email, phone and website; v1 retains its original rendering and digest. No Patient contacts, internal comments or unrelated clinical fields. PDF stays on device."},
       "SpotlightConsentReviewInput":{"type":"object","additionalProperties":false,"required":["testimonialIds"],
         "properties":{"testimonialIds":{"type":"array","minItems":1,"maxItems":25,"uniqueItems":true,"items":{"type":"string","format":"uuid"}}}},
       "SpotlightConsentReviewItem":{"type":"object","additionalProperties":false,
@@ -3782,6 +3785,7 @@
       "DoctorEdit": {
         "additionalProperties": false,
         "properties": {
+          "website": {"type":"string","maxLength":2048,"description":"Optional saved HTTP(S) website without credentials. Omission retains the saved value when editing."},
           "addressLine1": {
             "maxLength": 300,
             "minLength": 1,
@@ -4273,6 +4277,7 @@
       "DoctorFields": {
         "additionalProperties": false,
         "properties": {
+          "website": {"type":"string","maxLength":2048,"default":"","description":"Optional saved HTTP(S) website without credentials."},
           "addressLine1": {
             "maxLength": 300,
             "minLength": 1,
@@ -4927,6 +4932,7 @@
       "DoctorResponse": {
         "additionalProperties": false,
         "properties": {
+          "website": {"type":"string","maxLength":2048,"default":"","description":"Saved Doctor Master website; empty when not provided."},
           "recordUpdate": {"anyOf": [{"$ref": "#/components/schemas/RecordUpdate"}, {"type": "null"}], "default": null},
           "addressLine1": {
             "maxLength": 300,
@@ -42887,11 +42893,11 @@
           "name": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
           "email": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
           "phone": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
-          "website": { "type": "null", "default": null },
+          "website": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
           "associatedMr": { "anyOf": [{ "$ref": "#/components/schemas/DoctorProfileMR" }, { "type": "null" }] },
           "patientCount": { "type": "integer", "minimum": 0 }
         },
-        "required": ["name", "email", "phone", "associatedMr", "patientCount"]
+        "required": ["name", "email", "phone", "website", "associatedMr", "patientCount"]
       },
       "DoctorPatientPage": {
         "additionalProperties": false,

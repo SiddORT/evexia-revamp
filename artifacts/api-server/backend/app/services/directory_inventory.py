@@ -25,14 +25,20 @@ REFERENCE_FIELDS = {
     "vendors": VENDOR_FIELDS,
 }
 STAFF_MANAGER_REVISION = "0055_mr_staff_managers"
-RUNTIME_FIELDS = {
+PRE_WEBSITE_RUNTIME_FIELDS = {
     **REFERENCE_FIELDS,
     "mr_directory": (*REFERENCE_FIELDS["mr_directory"], "reporting_staff_name"),
+}
+WEBSITE_REVISION = "0137_doctor_website"
+RUNTIME_FIELDS = {
+    **PRE_WEBSITE_RUNTIME_FIELDS,
+    "doctor_directory": (*PRE_WEBSITE_RUNTIME_FIELDS["doctor_directory"], "website"),
 }
 DATE_FIELDS = {("doctor_directory", "dateOfJoining"), ("mr_directory", "dateOfJoining"),
                ("patient_directory", "dateOfBirth")}
 NULLABLE_FIELDS = {("doctor_directory", "dateOfJoining")}
 RUNTIME_NULLABLE_FIELDS = NULLABLE_FIELDS | {
+    ("doctor_directory", "website"),
     ("mr_directory", "reporting_manager_name"), ("mr_directory", "reporting_staff_name")}
 INDEX_COLUMNS = {
     "doctor_directory": ("state_index",),
