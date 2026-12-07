@@ -2,7 +2,17 @@
 
 ## Original-preview read compatibility repair
 
-Read-only inspection confirmed the original development database remains exactly
+After the consent merge, bounded read-only inspection found actual revision
+`0136_allergy_consent_merge` with Admin reporting still absent. The original
+single-revision compatibility rule therefore rejected MR reads again.
+Read compatibility now also admits this exact reviewed consent-only join and
+the two-head Allergy Results/consent state immediately preceding it. Those
+migrations do not change MR reporting storage. All existing absence and exact
+validated-constraint checks remain mandatory; partial installs and unknown
+future revisions remain blocked. This does not enable Admin reporting writes
+or apply any migration.
+
+The earlier read-only inspection confirmed the original development database was
 at `0135_allergy_results`, with one nondeleted MR and no Admin reporting column,
 foreign key or target guard. The merged feature's unconditional readiness gate
 therefore blocked even ordinary listing/detail reads.
@@ -28,6 +38,13 @@ check, build or typecheck was run. The signed-in MR Master screen was not
 independently exercised. Add/edit/import and Admin-parent choices remain blocked
 pending separately approved activation; only the displayed read failure is
 addressed here.
+
+The later consent-join repair was likewise confirmed by projecting the one saved
+MR against `MRDirectoryResponse` inside an explicitly read-only transaction.
+Only the preview-only API service was reloaded, retaining scanner supervision
+and disabled background workers. No migration, record change, regression/release
+check, build, typecheck or email was initiated for this repair. The signed-in
+screen remains independently unverified.
 
 ## Delivery boundary
 
