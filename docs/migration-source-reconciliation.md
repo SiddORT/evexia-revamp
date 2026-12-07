@@ -1,5 +1,23 @@
 # Reporting and Spotlight source reconciliation
 
+## Doctor Episodes source branch reconciliation
+
+The independent prepared `0140_doctor_episodes` branch introduced another
+source head beside `0139_website_source_merge`, causing merge setup's source
+review to stop before database synchronization.
+
+The empty `0141_episodes_source_merge` joins those exact heads. It preserves
+existing migration bytes, development/operator targets, readiness boundaries,
+single-head enforcement and generated review metadata. Its classification
+describes only the empty join, not activation permission for Episodes, Website,
+Admin reporting or editing/downloads.
+
+Literal source-graph inspection found one resulting head. Setup was not retried:
+the wrapper performs database synchronization and service reconciliation.
+No migration, record mutation, service action, regression/release check,
+build or typecheck was run. Future setup success and runtime feature activation
+remain unverified and separate.
+
 ## Doctor Website source branch reconciliation
 
 The Doctor Website source introduced a second head, `0137_doctor_website`,
