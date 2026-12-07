@@ -1,7 +1,8 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import create_engine, pool
+from alembic.ddl.postgresql import PostgresqlImpl
+from sqlalchemy import String, create_engine, pool
 
 from app.core.config import get_settings
 from app.db.base import Base
@@ -23,15 +24,66 @@ if not url.startswith("postgresql+psycopg://"):
     raise ValueError("Alembic requires PostgreSQL")
 
 
+class RevisionCapacityPostgresqlImpl(PostgresqlImpl):
+    # Alembic's dialect implementation hook (available since 1.14). Register
+    # before context.configure constructs its version-table metadata, including
+    # offline CREATE TABLE output. Keep the inherited PK/name/schema behavior.
+    __dialect__ = "postgresql"
+
+    def version_table_impl(self, **kw):
+        table = super().version_table_impl(**kw)
+        table.c.version_num.type = String(128)
+        return table
+
+
+def widen_existing_version_table() -> None:
+    # Runs/emits inside Alembic's transaction BEFORE run_migrations can write
+    # revision rows. An absent table is left for Alembic's normal creation hook.
+    # Resolve the same search-path table as the default Alembic configuration.
+    context.execute("""
+        DO $revision_capacity$
+        DECLARE
+            version_table regclass := to_regclass('alembic_version');
+        BEGIN
+            IF EXISTS (
+                SELECT 1 FROM pg_catalog.pg_attribute
+                WHERE attrelid = version_table AND attname = 'version_num'
+                  AND NOT attisdropped
+                  AND atttypid = 'pg_catalog.varchar'::regtype
+                  AND atttypmod > 4 AND atttypmod < 132
+            ) THEN
+                EXECUTE format('LOCK TABLE %s IN ACCESS EXCLUSIVE MODE', version_table);
+                -- Recheck after the lock: another operator may have widened it
+                -- while we waited. Never narrow wider or unbounded columns.
+                IF EXISTS (
+                    SELECT 1 FROM pg_catalog.pg_attribute
+                    WHERE attrelid = version_table AND attname = 'version_num'
+                      AND NOT attisdropped
+                      AND atttypid = 'pg_catalog.varchar'::regtype
+                      AND atttypmod > 4 AND atttypmod < 132
+                ) THEN
+                    EXECUTE format(
+                        'ALTER TABLE %s ALTER COLUMN version_num TYPE varchar(128)',
+                        version_table
+                    );
+                END IF;
+            END IF;
+        END;
+        $revision_capacity$;
+    """)
+
+
 def run_migrations_offline() -> None:
     context.configure(url=url, target_metadata=target_metadata, literal_binds=True, dialect_opts={"paramstyle": "named"})
     with context.begin_transaction():
+        widen_existing_version_table()
         context.run_migrations()
 
 
 def migrate_connection(connection) -> None:
     context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
     with context.begin_transaction():
+        widen_existing_version_table()
         context.run_migrations()
 
 
