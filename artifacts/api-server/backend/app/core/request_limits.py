@@ -19,6 +19,10 @@ def body_limit(method, path, max_upload_bytes):
             return min(max_upload_bytes, 10 * 1024 * 1024)
         if re.fullmatch(r"/api/v1/doctor/testimonials/patients/[0-9a-fA-F-]{36}/images", path):
             return min(max_upload_bytes, 5 * 1024 * 1024)
+        if re.fullmatch(r"/api/v1/doctor/episodes/patients/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/images", path):
+            return min(max_upload_bytes, 5 * 1024 * 1024)
+        if path == "/api/v1/doctor/episodes":
+            return 32 * 1024
         if (re.fullmatch(r"/api/v1/admin/stellergo/allergens/[0-9a-f-]{36}/photos", path)
                 or re.fullmatch(r"/api/v1/admin/stellergo/[0-9a-f-]{36}/versions/[1-9][0-9]{0,9}/pdf", path)):
             return min(max_upload_bytes, 10 * 1024 * 1024)

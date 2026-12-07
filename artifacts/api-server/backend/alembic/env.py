@@ -9,6 +9,7 @@ from app.db.base import Base
 from app.db import models  # noqa: F401 - register all tables
 from app.db import patient_models  # noqa: F401
 from app.db import spotlight_models  # noqa: F401 - additive, operator-only schema
+from app.db import episode_models  # noqa: F401 - additive, staged only
 from app.db import spotlight_consent_models  # noqa: F401 - prepared additive evidence
 from app.db import allergy_result_models, spotlight_revision_models  # noqa: F401 - prepared only
 

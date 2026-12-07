@@ -1,3 +1,26 @@
+# Doctor Episodes — source only, activation not performed
+
+Doctor `/doctor/episodes` and Admin `/admin/masters/symptoms` are prepared in
+source. Episodes remain creating-Doctor/current-Patient-assignment private;
+`symptom.view/add/edit` maintain only the master, never clinical access.
+Saved symptom wording and exact optional Delivered IT SUB references are
+encrypted snapshots. Independent episode photos use existing verified private
+storage/scanner custody; no public URLs or testimonial consent/file grants.
+
+Additive `0140_doctor_episodes` is an independent branch from the coordinated
+`0136_allergy_consent_merge` predecessor. The active schema/development targets,
+approval manifests and startup hooks are unchanged. Do not upgrade heads or
+activate parallel staged branches to enable Episodes. Source readiness for the
+exact successor retains all predecessor probes. See `docs/doctor-episodes.md`
+for contracts, storage/key custody, retry semantics and activation prerequisites.
+
+No tests, builds, typechecks, regression/release/completion-validation wrappers,
+browser/API probes, screenshots, workflows/service starts/restarts, migrations,
+activation, clinical writes/uploads, production/UAT actions or deployment were
+run. Narrow offline contract/client generation and source/diff inspection only;
+signed-in rendering, persistence, permissions, concurrency and photos remain
+unverified at runtime.
+
 # Testimonial consent enablement — source handoff, activation after merge
 
 The user requested making the prepared source ready for Review/Merge first,

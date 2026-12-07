@@ -36,6 +36,7 @@ def readiness(db: Session = Depends(get_db)):
             # Compatibility with these reviewed installed successors is not
             # authorization to migrate or advance the coordinated source target.
             accepted.extend([
+                ["0140_doctor_episodes"],
                 ["0137_spotlight_revisions_downloads"],
                 ["0138_reporting_spotlight_merge"],
             ])
@@ -97,6 +98,10 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0140_doctor_episodes"]:
+            from app.services.episodes import ready as episodes_ready
+            episodes_ready(db)
+            revisions = ["0136_allergy_consent_merge"]
         if revisions == ["0138_reporting_spotlight_merge"]:
             from app.services.mr_admin_references import ready as reporting_ready
             reporting_ready(db)

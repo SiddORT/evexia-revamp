@@ -164,6 +164,7 @@
 - [Order cancellation policy](order-cancellation-policy.md) — never-shipped staff-only cancellation, financial clearance and explicit IT disposition; no Settings reversal or refunds.
 - [Saved-record deletion presentation](saved-record-deletion-presentation.md) — hide saved Delete/removal launch controls for every role; keep endpoints, grants, history and draft/operational actions.
 - [Doctor workspace scope](doctor-workspace-scope.md) — Dashboard, own Patient Master/creation and explicitly approved scheduling; no fictional clinical modules or mapping management.
+- [Doctor episode policy](doctor-episode-policy.md) — Doctor-only current-assignment episodes; Admin maintains Symptoms only; optional IT references require actual Delivered SUBs.
 - [Doctor Spotlight policy](doctor-spotlight-policy.md) — own stories/downloads only; testimonials editable at every consent stage, with fresh consent for changed disclosures.
 - [Allergy scheduling policy](allergy-scheduling-policy.md) — private participant results, exact Histamine offsets; simplified insights hide review/history without removing safeguards.
 - [Staff concurrent login](staff-concurrent-login-policy.md) — Admin/staff may use independent devices; MR/Doctor remain single-session and shared-cookie tabs stay coupled.

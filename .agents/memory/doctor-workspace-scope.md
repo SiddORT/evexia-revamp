@@ -4,7 +4,8 @@ description: Approved live Doctor destinations and current-assignment privacy bo
 ---
 
 The Doctor workspace is approved for Dashboard, Patient Master, Allergy Test
-Scheduling and Doctor-only Settings. Scheduling explicitly extends the former two-destination limit:
+Scheduling, Episodes and Doctor-only Settings. Episodes follow the separate
+[Doctor episode policy](doctor-episode-policy.md). Scheduling explicitly extends the former two-destination limit:
 the Doctor books a currently assigned eligible Patient with the Doctor's one
 linked eligible MR, at the saved Doctor address; only that requested MR confirms.
 Fresh shared-directory Patient creation is explicitly approved, superseding the

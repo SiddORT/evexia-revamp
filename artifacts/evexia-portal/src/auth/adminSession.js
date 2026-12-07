@@ -1380,11 +1380,11 @@ function attachMasterValidation(error, data, label) {
 async function masterRequest(resource, path = '', { body, file, params = {}, download = false, signal } = {}) {
   const exportDisplay = download && path === '/export' ? exportPreferenceHeader(captureExportPreferences()) : null;
   const zone = resource === 'zones';
-  if (!['hsn', 'languages', 'allergens', 'vendors', 'opening-balances', 'zones', 'courier-partners', 'storage-locations', 'designations', 'headquarters', 'mrs', 'doctors', 'patients', 'product-categories', 'sales-targets'].includes(resource)) throw new SessionError('Unsupported master resource.');
-  const label = resource === 'hsn' ? 'HSN' : resource === 'languages' ? 'Language' : resource === 'opening-balances' ? 'Opening balance' : resource === 'sales-targets' ? 'Sales target' : resource === 'allergens' ? 'Allergen' : resource === 'vendors' ? 'Vendor' : resource === 'patients' ? 'Patient' : resource === 'doctors' ? 'Doctor' : resource === 'mrs' ? 'MR' : resource === 'product-categories' ? 'Allergen category' : zone ? 'Zone' : resource === 'headquarters' ? 'Headquarter' : resource === 'designations' ? 'Designation' : resource === 'storage-locations' ? 'Storage location' : 'Courier partner';
-  const unavailable = resource === 'hsn' ? 'hsn_unavailable' : resource === 'languages' ? 'language_unavailable' : resource === 'opening-balances' ? 'opening_balance_unavailable' : resource === 'sales-targets' ? 'sales_target_unavailable' : resource === 'allergens' ? 'allergen_unavailable' : resource === 'vendors' ? 'vendor_unavailable' : resource === 'patients' ? 'patient_unavailable' : resource === 'doctors' ? 'doctor_unavailable' : resource === 'mrs' ? 'mr_unavailable' : resource === 'product-categories' ? 'product_category_unavailable' : zone ? 'zone_unavailable' : resource === 'headquarters' ? 'headquarter_unavailable' : resource === 'designations' ? 'designation_unavailable' : resource === 'storage-locations' ? 'location_unavailable' : 'courier_unavailable';
+  if (!['hsn', 'languages', 'allergens', 'vendors', 'opening-balances', 'zones', 'courier-partners', 'storage-locations', 'designations', 'headquarters', 'mrs', 'doctors', 'patients', 'product-categories', 'sales-targets', 'symptoms'].includes(resource)) throw new SessionError('Unsupported master resource.');
+  const label = resource === 'symptoms' ? 'Symptom' : resource === 'hsn' ? 'HSN' : resource === 'languages' ? 'Language' : resource === 'opening-balances' ? 'Opening balance' : resource === 'sales-targets' ? 'Sales target' : resource === 'allergens' ? 'Allergen' : resource === 'vendors' ? 'Vendor' : resource === 'patients' ? 'Patient' : resource === 'doctors' ? 'Doctor' : resource === 'mrs' ? 'MR' : resource === 'product-categories' ? 'Allergen category' : zone ? 'Zone' : resource === 'headquarters' ? 'Headquarter' : resource === 'designations' ? 'Designation' : resource === 'storage-locations' ? 'Storage location' : 'Courier partner';
+  const unavailable = resource === 'symptoms' ? 'symptom_unavailable' : resource === 'hsn' ? 'hsn_unavailable' : resource === 'languages' ? 'language_unavailable' : resource === 'opening-balances' ? 'opening_balance_unavailable' : resource === 'sales-targets' ? 'sales_target_unavailable' : resource === 'allergens' ? 'allergen_unavailable' : resource === 'vendors' ? 'vendor_unavailable' : resource === 'patients' ? 'patient_unavailable' : resource === 'doctors' ? 'doctor_unavailable' : resource === 'mrs' ? 'mr_unavailable' : resource === 'product-categories' ? 'product_category_unavailable' : zone ? 'zone_unavailable' : resource === 'headquarters' ? 'headquarter_unavailable' : resource === 'designations' ? 'designation_unavailable' : resource === 'storage-locations' ? 'location_unavailable' : 'courier_unavailable';
   const mrRoute = /^(?:|\/references|\/territory-choices|\/username|\/account\/[a-z][a-z0-9._-]{2,31}|\/postal\/[1-9][0-9]{5}|\/sample|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|contact|delete|reset|doctors))?)$/;
-  const route = resource === 'languages' ? /^(?:|\/sample|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|delete|history))?)$/ : resource === 'sales-targets' ? /^(?:|\/choices|\/sample|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|delete))?)$/ : resource === 'allergens' ? /^(?:|\/references\/(?:categories|locations)|\/sample|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|delete))?)$/ : resource === 'patients' ? /^(?:|\/references|\/filters|\/postal\/[1-9][0-9]{5}|\/sample|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|delete))?)$/ : resource === 'doctors' ? /^(?:|\/references|\/territory-choices|\/filters|\/bulk|\/postal\/[1-9][0-9]{5}|\/sample|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|contact|delete))?)$/ : resource === 'mrs' ? mrRoute : zone
+  const route = resource === 'symptoms' ? /^(?:|\/[0-9a-f-]{36}(?:\/edit)?)$/ : resource === 'languages' ? /^(?:|\/sample|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|delete|history))?)$/ : resource === 'sales-targets' ? /^(?:|\/choices|\/sample|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|delete))?)$/ : resource === 'allergens' ? /^(?:|\/references\/(?:categories|locations)|\/sample|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|delete))?)$/ : resource === 'patients' ? /^(?:|\/references|\/filters|\/postal\/[1-9][0-9]{5}|\/sample|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|delete))?)$/ : resource === 'doctors' ? /^(?:|\/references|\/territory-choices|\/filters|\/bulk|\/postal\/[1-9][0-9]{5}|\/sample|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|contact|delete))?)$/ : resource === 'mrs' ? mrRoute : zone
     ? /^(?:|\/trash|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|delete|restore))?)$/
     : /^(?:|\/export|\/import\/(?:review|commit)|\/[0-9a-f-]{36}(?:\/(?:edit|status|delete))?)$/;
   const dilutionSetup = resource === 'allergens' && path === '/setup-dilution'
@@ -1458,7 +1458,7 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
   }, check, !writing && !download && !['/sample', '/export'].includes(path));
   let response;
   try {
-    languageWriteDispatched = (['languages', 'hsn', 'doctors'].includes(resource) || salesTargetHistory) && writing && path !== '/import/review';
+    languageWriteDispatched = (['languages', 'hsn', 'doctors', 'symptoms'].includes(resource) || salesTargetHistory) && writing && path !== '/import/review';
     response = await load();
     languageWriteRejected = response.status >= 400 && response.status < 500;
     if (response.status === 401 && writing) throw new SessionError('Session checked. Your draft is preserved; retry explicitly.', 401);
@@ -1515,13 +1515,13 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
     if (response.status === 422 && data?.error?.fields?.length && [
       'hsn', 'zones', 'languages', 'courier-partners', 'designations', 'mrs', 'doctors', 'patients',
       'vendors', 'product-categories', 'storage-locations', 'headquarters', 'products',
-      'allergens', 'sales-targets', 'opening-balances', 'opening-stock',
+      'allergens', 'sales-targets', 'opening-balances', 'opening-stock', 'symptoms',
     ].includes(resource)) {
       attachMasterValidation(error, data, label);
     }
     // A Language commit can have an uncertain outcome even when its safe
     // database error was mapped to "unavailable". Never encourage create replay.
-    error.ambiguous = writing && path !== '/import/review' && response.status >= 500 && (['hsn', 'languages', 'headquarters'].includes(resource) || error.code !== unavailable);
+    error.ambiguous = writing && path !== '/import/review' && response.status >= 500 && (['hsn', 'languages', 'headquarters', 'symptoms'].includes(resource) || error.code !== unavailable);
     // The server may have revoked one action without ending the staff session.
     // Refresh the authoritative matrix; never replay the denied operation.
     if (response.status === 403 && zone && state.user?.identity_kind === 'staff') await verifySession();
@@ -1545,6 +1545,8 @@ export function serverDownloadGuard(blob) {
 }
 export const languageRequest = (path, options) => masterRequest('languages', path, options);
 export const hsnRequest = (path, options) => masterRequest('hsn', path, options);
+// Symptom master: list, create and POST /{id}/edit (name, status, expectedVersion). No import, export or delete.
+export const symptomRequest = (path, options) => masterRequest('symptoms', path, options);
 export const zoneRequest = (path, options) => masterRequest('zones', path, options);
 export const courierRequest = (path, options) => masterRequest('courier-partners', path, options);
 export const locationRequest = (path, options) => masterRequest('storage-locations', path, options);
@@ -2479,3 +2481,103 @@ export async function orderNotificationRequest(path = '', body, { signal } = {})
 // Local session epoch (no server session ID is exposed). Changes on every
 // sign-in/out/identity change so account-scoped UI can reset ephemeral state.
 export const sessionEpoch = () => generation;
+
+// Doctor Episodes: exact Doctor-only transport. Never replays writes, never caches
+// clinical content, never exposes the bearer. Shapes are validated here, not via Spotlight.
+const EP_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const epIsUuid = (v) => typeof v === 'string' && new RegExp(`^${EP_UUID}$`, 'i').test(v);
+const epText = (v) => typeof v === 'string' && v.length > 0;
+function validEpisode(e) {
+  return Boolean(e && epIsUuid(e.id) && epIsUuid(e.requestId) && epIsUuid(e.patientId)
+    && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date)
+    && typeof e.createdAt === 'string' && !Number.isNaN(Date.parse(e.createdAt))
+    && Array.isArray(e.symptoms) && e.symptoms.length > 0
+    && e.symptoms.every((s) => s && (s.masterId === null || epIsUuid(s.masterId)) && epText(s.name))
+    && ['Mild', 'Moderate', 'Severe'].includes(e.severity) && typeof e.notes === 'string'
+    && (e.itSuborder === null || (e.itSuborder && epIsUuid(e.itSuborder.orderId) && epText(e.itSuborder.orderNumber) && epText(e.itSuborder.suborderId)))
+    && Array.isArray(e.imageIds) && e.imageIds.length <= 6 && e.imageIds.every(epIsUuid));
+}
+const validCursorPage = (d, item) => Boolean(d && Array.isArray(d.items) && d.items.length <= 25
+  && (d.nextCursor === null || epIsUuid(d.nextCursor)) && d.items.every(item));
+const validOffsetPage = (d, params, item) => Boolean(d && Array.isArray(d.items) && Number.isSafeInteger(d.total) && d.total >= 0
+  && d.limit === Number(params.limit) && d.offset === Number(params.offset) && d.items.length <= d.limit && d.items.every(item));
+export async function doctorEpisodesRequest(path = '', { body, file, params = {}, signal, image = false } = {}) {
+  const re = (x) => new RegExp(`^${x}$`, 'i').test(path);
+  const kind = path === '/patients' ? 'patients' : path === '/symptoms' ? 'symptoms'
+    : re(`/patients/${EP_UUID}/it-suborders`) ? 'it' : re(`/patients/${EP_UUID}/images`) ? 'upload'
+    : re(`/patients/${EP_UUID}`) ? 'history' : re(`/requests/${EP_UUID}`) ? 'request'
+    : re(`/${EP_UUID}/images/${EP_UUID}`) ? 'image' : path === '' ? 'create' : null;
+  const paramKeys = { patients: ['query', 'limit', 'cursor'], symptoms: ['query', 'limit', 'cursor'], it: ['query', 'limit', 'offset'], history: ['limit', 'offset'] };
+  const ok = kind && (
+    kind === 'create' ? (body && typeof body === 'object' && file === undefined && !image && !Object.keys(params).length)
+      : kind === 'upload' ? (file instanceof Blob && body === undefined && !image && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size > 0 && file.size <= 5 * 1024 * 1024)
+        : kind === 'image' ? (image && body === undefined && file === undefined)
+          : (body === undefined && file === undefined && !image && Object.keys(params).every((k) => (paramKeys[kind] || []).includes(k))));
+  if (!ok) throw new SessionError('Unsupported Episodes request.');
+  const mutating = kind === 'create';
+  const epoch = generation, owner = state.user?.id, doctor = state.user?.doctor_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || !doctor || state.user?.id !== owner
+        || state.user?.doctor_id !== doctor || state.user?.identity_kind !== 'doctor'
+        || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your Doctor session changed. Verify your session before retrying.', 401);
+    }
+  };
+  const uncertain = (code) => Object.assign(new SessionError('Save not confirmed. Draft kept. Check saved status or retry the identical request.'), { ambiguous: true, code });
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  check();
+  let response, data;
+  try {
+    const qs = new URLSearchParams(params).toString();
+    response = await fetch(`/api/v1/doctor/episodes${path}${qs ? `?${qs}` : ''}`, {
+      method: mutating || kind === 'upload' ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(file ? { 'Content-Type': file.type } : mutating ? { 'Content-Type': 'application/json' } : {}) },
+      ...(mutating ? { body: JSON.stringify(body) } : file ? { body: file } : {}),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(file ? 90000 : 30000)]) : AbortSignal.timeout(file ? 90000 : 30000),
+    });
+    data = response.ok && image ? await response.blob() : await response.json().catch(() => null);
+  } catch (cause) {
+    if (mutating) throw uncertain();
+    if (signal?.aborted) throw cause;
+    throw new SessionError(file ? 'Upload not confirmed. Photo not attached; retry explicitly.' : 'Episodes could not be loaded. Retry explicitly.');
+  }
+  if (pending) await pending;
+  try { check(); } catch (cause) { if (mutating) throw uncertain(); throw cause; }
+  if (!response.ok) {
+    if (mutating && (response.status >= 500 || response.status === 408)) throw uncertain(data?.error?.code);
+    if (response.status === 401) await verifySession(true, 'doctor');
+    throw Object.assign(new SessionError(
+      response.status === 401 ? 'Session checked. Retry explicitly.'
+        : response.status === 403 || response.status === 404 ? 'Unavailable for your current patient assignment.'
+          : response.status === 409 ? ({
+            episode_request_conflict: 'This request ID already belongs to different episode content. Do not submit a replacement.',
+            episode_symptom: 'A selected symptom is no longer active. Remove it and choose an active symptom or enter a custom symptom.',
+            episode_it: 'The selected IT suborder is no longer eligible. Choose a Delivered suborder for this patient or save without an IT link.',
+            episode_image: 'A photo is unavailable or already attached. Remove it and upload a verified photo for this patient.',
+          }[data?.error?.code] || 'Episode choices changed. Review your selection before saving.')
+            : response.status === 413 ? 'Photo exceeds 5 MiB.'
+              : response.status === 415 ? (data?.error?.code === 'episode_scanner'
+                ? 'Photo did not pass its malware scan and cannot be attached.'
+                : 'Photo content could not be verified. Use a valid JPEG, PNG or WebP image.')
+                : response.status === 422 ? 'Review patient, date, symptoms, severity, IT sub-order and photos.'
+                  : response.status === 503 ? (data?.error?.code === 'episode_scanner'
+                    ? 'Photo scanning is unavailable. The photo was not attached. Retry explicitly.'
+                    : 'Service unavailable. Retry explicitly.')
+                    : 'Request failed. Retry explicitly.', response.status), { code: data?.error?.code });
+  }
+  const valid = kind === 'image' ? (data instanceof Blob && data.size > 0 && data.size <= 5 * 1024 * 1024 && ['image/jpeg', 'image/png', 'image/webp'].includes(data.type))
+    : kind === 'patients' ? validCursorPage(data, (p) => p && epIsUuid(p.id) && epText(p.code) && epText(p.name))
+      : kind === 'symptoms' ? validCursorPage(data, (p) => p && epIsUuid(p.id) && epText(p.name))
+        : kind === 'it' ? validOffsetPage(data, params, (p) => p && epIsUuid(p.orderId) && epText(p.orderNumber) && epText(p.suborderId))
+          : kind === 'history' ? validOffsetPage(data, params, validEpisode)
+            : kind === 'upload' ? Boolean(data && epIsUuid(data.id) && data.state === 'verified' && data.scannerStatus === 'clean')
+              : kind === 'request' ? Boolean(data && ((data.state === 'absent' && data.item === null) || (data.state === 'saved' && validEpisode(data.item))))
+                : validEpisode(data);
+  if (!valid) {
+    if (mutating) throw uncertain();
+    throw new SessionError(image ? 'Private photo response was invalid.' : 'Unreadable reply. Retry explicitly.');
+  }
+  return data;
+}

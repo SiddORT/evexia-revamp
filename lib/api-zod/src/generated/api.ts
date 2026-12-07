@@ -2628,27 +2628,27 @@ export const listCustomRolesQueryLimitDefault = 50;
 export const listCustomRolesQueryLimitMax = 100;
 export const listCustomRolesResponseItemsItemDescriptionMax = 1000;
 export const listCustomRolesResponseItemsItemNameMax = 100;
-export const listCustomRolesResponseItemsItemPermissionsMax = 233;
+export const listCustomRolesResponseItemsItemPermissionsMax = 236;
 export const createCustomRoleBodyDescriptionMax = 1000;
 export const createCustomRoleBodyNameMax = 100;
 export const createCustomRoleResponseDescriptionMax = 1000;
 export const createCustomRoleResponseNameMax = 100;
-export const createCustomRoleResponsePermissionsMax = 233;
+export const createCustomRoleResponsePermissionsMax = 236;
 export const getCustomRoleResponseDescriptionMax = 1000;
 export const getCustomRoleResponseNameMax = 100;
-export const getCustomRoleResponsePermissionsMax = 233;
+export const getCustomRoleResponsePermissionsMax = 236;
 export const deleteCustomRoleResponseDescriptionMax = 1000;
 export const deleteCustomRoleResponseNameMax = 100;
-export const deleteCustomRoleResponsePermissionsMax = 233;
+export const deleteCustomRoleResponsePermissionsMax = 236;
 export const editCustomRoleBodyDescriptionMax = 1000;
 export const editCustomRoleBodyNameMax = 100;
 export const editCustomRoleResponseDescriptionMax = 1000;
 export const editCustomRoleResponseNameMax = 100;
-export const editCustomRoleResponsePermissionsMax = 233;
-export const saveCustomRolePermissionsBodyPermissionsMax = 233;
+export const editCustomRoleResponsePermissionsMax = 236;
+export const saveCustomRolePermissionsBodyPermissionsMax = 236;
 export const saveCustomRolePermissionsResponseDescriptionMax = 1000;
 export const saveCustomRolePermissionsResponseNameMax = 100;
-export const saveCustomRolePermissionsResponsePermissionsMax = 233;
+export const saveCustomRolePermissionsResponsePermissionsMax = 236;
 export const listSalesTargetsQueryLimitDefault = 10;
 export const listSalesTargetsQueryLimitMax = 100;
 export const listSalesTargetsQueryOffsetDefault = 0;
@@ -41902,6 +41902,9 @@ export const ListCustomRolesResponse = zod.object({
             "zone.export",
             "zone.import",
             "zone.view",
+            "symptom.add",
+            "symptom.edit",
+            "symptom.view",
           ]),
         )
         .max(listCustomRolesResponseItemsItemPermissionsMax)
@@ -42178,6 +42181,9 @@ export const CreateCustomRoleResponse = zod.object({
         "zone.export",
         "zone.import",
         "zone.view",
+        "symptom.add",
+        "symptom.edit",
+        "symptom.view",
       ]),
     )
     .max(createCustomRoleResponsePermissionsMax)
@@ -42444,6 +42450,9 @@ export const GetCustomRoleResponse = zod.object({
         "zone.export",
         "zone.import",
         "zone.view",
+        "symptom.add",
+        "symptom.edit",
+        "symptom.view",
       ]),
     )
     .max(getCustomRoleResponsePermissionsMax)
@@ -42715,6 +42724,9 @@ export const DeleteCustomRoleResponse = zod.object({
         "zone.export",
         "zone.import",
         "zone.view",
+        "symptom.add",
+        "symptom.edit",
+        "symptom.view",
       ]),
     )
     .max(deleteCustomRoleResponsePermissionsMax)
@@ -42992,6 +43004,9 @@ export const EditCustomRoleResponse = zod.object({
         "zone.export",
         "zone.import",
         "zone.view",
+        "symptom.add",
+        "symptom.edit",
+        "symptom.view",
       ]),
     )
     .max(editCustomRoleResponsePermissionsMax)
@@ -43247,6 +43262,9 @@ export const SaveCustomRolePermissionsBody = zod.object({
         "zone.export",
         "zone.import",
         "zone.view",
+        "symptom.add",
+        "symptom.edit",
+        "symptom.view",
       ]),
     )
     .max(saveCustomRolePermissionsBodyPermissionsMax),
@@ -43501,6 +43519,9 @@ export const SaveCustomRolePermissionsResponse = zod.object({
         "zone.export",
         "zone.import",
         "zone.view",
+        "symptom.add",
+        "symptom.edit",
+        "symptom.view",
       ]),
     )
     .max(saveCustomRolePermissionsResponsePermissionsMax)

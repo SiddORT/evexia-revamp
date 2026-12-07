@@ -1,0 +1,92 @@
+"""Admin master maintenance never grants any clinical episode access."""
+import json
+import uuid
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from app.core.security import utcnow
+from app.db.episode_models import Symptom
+from app.db.models import AuditEvent
+from app.schemas.episodes import SymptomRecord
+from app.services.master_policy import authorize_master
+from app.services.file_policy import FileError
+
+
+class SymptomError(FileError):
+    def __init__(self, message="Symptoms are unavailable. Keep your draft and retry explicitly.",
+                 status=503, code="symptom_unavailable"):
+        super().__init__(status, code, message)
+
+
+def transaction(db, work):
+    try:
+        db.execute(text("SET LOCAL lock_timeout='5s'"))
+        db.execute(text("SET LOCAL statement_timeout='10s'"))
+        return work()
+    except IntegrityError as exc:
+        db.rollback()
+        if getattr(getattr(exc.orig, "diag", None), "constraint_name", "") == "uq_symptoms_name":
+            raise SymptomError("A symptom with this name already exists, including inactive entries.", 409, "symptom_duplicate") from None
+        raise SymptomError() from None
+    except SQLAlchemyError:
+        db.rollback()
+        raise SymptomError() from None
+    except Exception:
+        db.rollback()
+        raise
+
+
+def projection(row):
+    return SymptomRecord(id=row.id, name=row.name, status=row.status, version=row.version,
+        createdAt=row.created_at, updatedAt=row.updated_at).model_dump(mode="json")
+
+
+def listing(db, actor, query, status, limit, offset):
+    authorize_master(db, actor, "symptom", error=SymptomError)
+    conditions = []
+    if query.strip():
+        term = query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        conditions.append(Symptom.name.ilike(f"%{term}%", escape="\\"))
+    if status != "All":
+        conditions.append(Symptom.status == status)
+    total = db.scalar(select(func.count()).select_from(Symptom).where(*conditions))
+    rows = db.scalars(select(Symptom).where(*conditions).order_by(Symptom.normalized_name, Symptom.id)
+                      .limit(limit).offset(offset)).all()
+    result = dict(items=[projection(row) for row in rows], total=total, limit=limit, offset=offset)
+    db.commit()
+    return result
+
+
+def save(db, actor, body, identity=None):
+    current = authorize_master(db, actor, "symptom", "edit" if identity else "add", error=SymptomError)
+    now = utcnow()
+    if identity:
+        row = db.scalar(select(Symptom).where(Symptom.id == identity).with_for_update()
+                        .execution_options(populate_existing=True))
+        if not row:
+            raise SymptomError("Symptom not found.", 404, "not_found")
+        if row.version != body.expectedVersion:
+            raise SymptomError("This symptom changed. Refresh before editing.", 409, "symptom_stale")
+        row.name, row.status, row.version = body.name, body.status, row.version + 1
+        row.updated_by, row.updated_at = current.user.id, now
+    else:
+        db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope,0))"),
+            dict(scope=f"symptom-create:{current.user.id}:{body.requestId}"))
+        supplied = json.dumps(body.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        row = db.scalar(select(Symptom).where(Symptom.created_by == current.user.id, Symptom.request_id == body.requestId))
+        if row:
+            if row.creation_payload != supplied:
+                raise SymptomError("This request belongs to different content.", 409, "symptom_request_conflict")
+            result = projection(row)
+            db.commit()
+            return result
+        row = Symptom(id=uuid.uuid4(), request_id=body.requestId, name=body.name, status=body.status, version=1,
+            creation_payload=supplied, created_by=current.user.id, updated_by=current.user.id,
+            created_at=now, updated_at=now)
+        db.add(row)
+    db.flush()
+    # Catalogue audit contains no clinical values or patient references.
+    db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id, action="symptom_edit" if identity else "symptom_create",
+        resource_type="symptom", resource_id=row.id, outcome="success", request_id=db.info.get("request_id"), created_at=now))
+    result = projection(row)
+    db.commit()
+    return result

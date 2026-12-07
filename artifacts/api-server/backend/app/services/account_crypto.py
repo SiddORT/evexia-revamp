@@ -94,6 +94,10 @@ def ready(db):
             or logging.getLogger("sqlalchemy.engine.Engine").isEnabledFor(logging.INFO)):
         raise AccountCryptoError()
     revisions = db.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+    if revisions == ["0140_doctor_episodes"]:
+        from app.services.episodes import ready as episodes_ready
+        episodes_ready(db)
+        revisions = ["0136_allergy_consent_merge"]
     # Exact reviewed successors only; the merge must prove BOTH independent
     # branches before inheriting consent, Allergy Results and all account probes.
     # Runtime compatibility never advances a migration/feature activation target.

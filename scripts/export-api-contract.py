@@ -158,6 +158,7 @@ def main() -> None:
     parser._option_string_actions["--scope"].choices.append("doctor-patients")
     parser._option_string_actions["--scope"].choices.append("stellergo")
     parser._option_string_actions["--scope"].choices.append("allergy-results")
+    parser._option_string_actions["--scope"].choices.append("doctor-episodes")
     args = parser.parse_args()
 
     contract = normalize_spec(app.openapi())
@@ -183,7 +184,10 @@ def main() -> None:
             args.output.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return
         selected = {path: item for path, item in contract["paths"].items()
-                     if (args.scope == "allergy-results" and path.startswith("/v1/allergy-tests/{appointment_id}"))
+                     if (args.scope == "doctor-episodes" and (
+                         path == "/v1/doctor/episodes" or path.startswith("/v1/doctor/episodes/")
+                         or path == "/v1/admin/symptoms" or path.startswith("/v1/admin/symptoms/")))
+                     or (args.scope == "allergy-results" and path.startswith("/v1/allergy-tests/{appointment_id}"))
                      or (args.scope == "stellergo" and (path == "/v1/admin/stellergo" or path.startswith("/v1/admin/stellergo/")))
                      or (args.scope == "order-cancellation" and path.startswith("/v1/admin/order-cancellations/"))
                      or (args.scope == "doctor-patients" and path == "/v1/doctor/patients")
@@ -392,6 +396,8 @@ def main() -> None:
             "RolePermissions": ("permissions",),
             "RoleResponse": ("permissions",),
         } if args.scope == "role-corrections" else {}
+        if args.scope == "doctor-episodes":
+            deferred_fields.update({name: ("permissions",) for name in ("RolePermissions", "RoleResponse")})
         needed.update(deferred_fields)
         if args.scope == "finished-inventory":
             collect(contract["components"]["schemas"]["ImmInput"]["properties"]["finishedSelections"])
@@ -412,7 +418,18 @@ def main() -> None:
                 source = contract["components"]["schemas"][name]
                 required = saved.get("required", [])
                 for field in deferred_fields[name]:
-                    saved["properties"][field] = source["properties"][field]
+                    if args.scope == "doctor-episodes" and field == "permissions":
+                        # Append only the new master grants. Other staged role
+                        # catalogue synchronization remains independently owned.
+                        original_permissions = existing["components"]["schemas"][name]["properties"][field]
+                        value = json.loads(json.dumps(original_permissions))
+                        old_values = original_permissions["items"]["enum"]
+                        value["items"]["enum"] = sorted(set(old_values) | {
+                            "symptom.view", "symptom.add", "symptom.edit"})
+                        value["maxItems"] = len(value["items"]["enum"])
+                        saved["properties"][field] = value
+                    else:
+                        saved["properties"][field] = source["properties"][field]
                     required = [key for key in required if key != field]
                     if field in source.get("required", []):
                         required.append(field)
@@ -433,6 +450,8 @@ def main() -> None:
                 prefixes = ("Stellergo",)
             if args.scope == "allergy-results":
                 prefixes = ("AllergyResult", "AllergyReview", "AllergyConduct", "AllergyTemplate", "AllergyEntryTemplate", "ResultAllergen", "ResultMeasurements", "ResultHistamineControl")
+            if args.scope == "doctor-episodes":
+                prefixes = ("Episode", "Symptom")
             if name.startswith(prefixes) or name not in existing["components"]["schemas"]:
                 schema_updates[name] = contract["components"]["schemas"][name]
         if args.scope == "territories":

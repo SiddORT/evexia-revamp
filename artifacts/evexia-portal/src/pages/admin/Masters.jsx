@@ -19,6 +19,11 @@ export default function Masters() {
         {hasMasterPermission(user, 'zone', 'import') && <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/zone')} data-testid="button-import-masters"><Upload size={16} aria-hidden="true" /> Import data</button>}
       </div>
       <div className="admin-panel">
+        <Link href="/admin/masters/symptoms" className="admin-master-link" data-testid="link-master-symptoms">
+          <span className="admin-master-link__icon"><HeartPulse size={20} aria-hidden="true" /></span>
+          <span className="admin-master-link__text"><strong>Symptom Master</strong></span>
+          <ArrowUpRight className="admin-master-link__arrow" size={19} aria-hidden="true" />
+        </Link>
         <Link href="/admin/masters/zones" className="admin-master-link" data-testid="link-master-zones">
           <span className="admin-master-link__icon"><MapPinned size={20} aria-hidden="true" /></span>
           <span className="admin-master-link__text"><strong>Zone Master</strong><small>Manage the zones used within EVEXIA.</small></span>

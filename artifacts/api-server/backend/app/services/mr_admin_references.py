@@ -10,6 +10,7 @@ READ_ONLY_PREDECESSOR_REVISIONS = (
     {"0135_allergy_results"},
     {"0135_allergy_results", "0135_testimonial_consent"},
     {"0136_allergy_consent_merge"},
+    {"0140_doctor_episodes"},
 )
 
 

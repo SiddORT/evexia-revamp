@@ -49,6 +49,8 @@ from app.api.v1.doctors import router as doctors_router
 from app.api.v1.patients import router as patients_router
 from app.api.v1.doctor_patients import router as doctor_patients_router
 from app.api.v1.spotlight import router as spotlight_router
+from app.api.v1.episodes import router as episodes_router
+from app.api.v1.symptoms import router as symptoms_router
 from app.api.v1.spotlight_consent import router as spotlight_consent_router
 from app.api.v1.doctor_profile import router as doctor_profile_router
 from app.api.v1.allergy_schedules import router as allergy_schedules_router
@@ -502,6 +504,8 @@ def create_app() -> FastAPI:
     app.include_router(patients_router, prefix="/api/v1")
     app.include_router(doctor_patients_router, prefix="/api/v1")
     app.include_router(spotlight_router, prefix="/api/v1")
+    app.include_router(episodes_router, prefix="/api/v1")
+    app.include_router(symptoms_router, prefix="/api/v1")
     app.include_router(spotlight_consent_router, prefix="/api/v1")
     app.include_router(doctor_profile_router, prefix="/api/v1")
     app.include_router(allergy_schedules_router, prefix="/api/v1")

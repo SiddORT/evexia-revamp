@@ -5,6 +5,7 @@ Assembly, stock adjustments and identity administration are not assignable.
 """
 CRUD_TRANSFER = ("view", "add", "edit", "delete", "import", "export")
 MASTER_RESOURCES = {
+    "symptom": ("view", "add", "edit"),
     "headquarter": CRUD_TRANSFER,
     "zone": CRUD_TRANSFER,
     "mr": CRUD_TRANSFER,

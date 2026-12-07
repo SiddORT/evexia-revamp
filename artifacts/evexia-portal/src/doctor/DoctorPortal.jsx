@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, Link } from 'wouter';
-import { CalendarClock, ChevronDown, Download, LayoutDashboard, Sparkles, LogOut, Settings, User, Users } from 'lucide-react';
+import { Activity, CalendarClock, ChevronDown, Download, LayoutDashboard, Sparkles, LogOut, Settings, User, Users } from 'lucide-react';
 import BrandMark from '../components/BrandMark.jsx';
 import { getSession, subscribeSession, verifySession, logoutAdmin, sessionEpoch } from '../auth/adminSession.js';
 import { flushActivityBeforeExit, recordPageVisit } from '../activity/activityTracker.js';
@@ -20,6 +20,7 @@ import Testimonials from './spotlight/Testimonials.jsx';
 import TestimonialForm from './spotlight/TestimonialForm.jsx';
 import SuccessStories from './spotlight/SuccessStories.jsx';
 import DownloadLogs from './DownloadLogs.jsx';
+import Episodes from './episodes/Episodes.jsx';
 import TestimonialEditor from './spotlight/TestimonialEditor.jsx';
 import './spotlight/spotlight.css';
 import '../admin.css';
@@ -27,13 +28,13 @@ import '../mr/mrWorkspace.css';
 import './doctor.css';
 import './doctorWorkspace.css';
 
-const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock]];
+const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock], ['Episodes', '/doctor/episodes', Activity]];
 const DETAIL = /^\/doctor\/allergy-tests\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(?:results(?:\/review)?|insights))?$/i;
 const SPOT_T = '/doctor/customer-spotlight/testimonials';
 const SPOT_NEW = `${SPOT_T}/new`;
 const SPOT_S = '/doctor/customer-spotlight/success-stories';
 const SPOT_EDIT = /^\/doctor\/customer-spotlight\/testimonials\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/edit$/i;
-const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', '/doctor/download-logs', SPOT_T, SPOT_NEW, SPOT_S]);
+const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', '/doctor/download-logs', '/doctor/episodes', SPOT_T, SPOT_NEW, SPOT_S]);
 
 function SpotlightNav({ clean }) {
   const [open, setOpen] = useState(false);
@@ -183,7 +184,7 @@ export default function DoctorPortal() {
     <header className="mrw-top"><div className="mrw-top__bar">
       <Link href="/doctor/home" className="mrw-brand" aria-label="EVEXIA Doctor dashboard"><BrandMark /></Link>
       <nav className="mrw-nav" aria-label="Doctor navigation">{NAV.map(([l, h, Icon]) =>
-        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/patients' && clean === '/doctor/patients/new') || (h === '/doctor/allergy-tests' && DETAIL.test(clean)) ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : h === '/doctor/allergy-tests' ? 'allergy-tests' : l.toLowerCase()}`}>
+        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/patients' && clean === '/doctor/patients/new') || (h === '/doctor/allergy-tests' && DETAIL.test(clean)) ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : h === '/doctor/allergy-tests' ? 'allergy-tests' : h === '/doctor/episodes' ? 'episodes' : l.toLowerCase()}`}>
           <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}
         <SpotlightNav clean={clean} /></nav>
       <Profile user={user} onLogout={logout} busy={busy} error={logoutError} />
@@ -198,6 +199,8 @@ export default function DoctorPortal() {
         ? <AllergySchedule key={listKey} role="doctor" />
         : clean === '/doctor/patients'
         ? <Patients key={`${listKey}/${patientsRevision}`} saved={savedFor === listKey} />
+        : clean === '/doctor/episodes'
+        ? <Episodes key={spotKey} />
         : clean === '/doctor/download-logs'
         ? <DownloadLogs key={listKey} authorized={authorized} />
         : SPOT_EDIT.test(clean)

@@ -11294,6 +11294,9 @@ export const RoleResponsePermissionsItem = {
   zoneexport: "zone.export",
   zoneimport: "zone.import",
   zoneview: "zone.view",
+  symptomadd: "symptom.add",
+  symptomedit: "symptom.edit",
+  symptomview: "symptom.view",
 } as const;
 
 export interface RoleResponse {
@@ -11310,7 +11313,7 @@ export interface RoleResponse {
    * @maxLength 100
    */
   name: string;
-  /** @maxItems 233 */
+  /** @maxItems 236 */
   readonly permissions?: readonly RoleResponsePermissionsItem[];
   readonly permissions_visible: boolean;
   updated_at: string;
@@ -11562,12 +11565,15 @@ export const RolePermissionsPermissionsItem = {
   zoneexport: "zone.export",
   zoneimport: "zone.import",
   zoneview: "zone.view",
+  symptomadd: "symptom.add",
+  symptomedit: "symptom.edit",
+  symptomview: "symptom.view",
 } as const;
 
 export interface RolePermissions {
   /** @minimum 1 */
   expected_version: number;
-  /** @maxItems 233 */
+  /** @maxItems 236 */
   permissions: RolePermissionsPermissionsItem[];
 }
 
