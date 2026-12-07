@@ -1347,6 +1347,7 @@ function masterAllowed(user, resource, path, writing, params = {}, body) {
     : path === '/export' ? 'export'
     : path === '/sample' || /^\/import\//.test(path) ? 'import'
     : path === '/username' || (resource === 'mrs' && path === '/email-availability') ? 'add'
+    : resource === 'mrs' && path === '/manager-choices' && !writing ? (params.edited_id ? 'edit' : 'add')
     : /^\/account\//.test(path) ? 'add'
     : /^\/[0-9a-f-]{36}\/doctors$/.test(path) && resource === 'mrs' ? null
     : /^\/postal\//.test(path) ? (params.action || 'add')
@@ -1393,9 +1394,14 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
     && body !== null && typeof body === 'object' && !Array.isArray(body)
     && Object.keys(body).length === 1 && typeof body.email === 'string'
     && file === undefined && !download && Object.keys(params).length === 0;
+  // Reporting choices are GET-only; keep them outside the general MR route
+  // allowlist so bodies, uploads and downloads cannot admit another operation.
+  const mrReportingChoices = resource === 'mrs' && path === '/manager-choices'
+    && body === undefined && file === undefined && !download
+    && Object.keys(params).every((key) => ['query', 'limit', 'cursor', 'selected_id', 'zone_id', 'hq_id', 'edited_id'].includes(key));
   const salesTargetHistory = resource === 'sales-targets' && /^\/[0-9a-f-]{36}\/history$/.test(path)
     && file === undefined && !download && Object.keys(params).length === 0;
-  if (!route.test(path) && !mrEmailAvailability && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !patientMappingRoute
+  if (!route.test(path) && !mrEmailAvailability && !mrReportingChoices && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !patientMappingRoute
       && !(resource === 'product-categories' && path === '/tag-suggestions' && body === undefined && file === undefined && !download)
       && !(resource === 'patients' && path === '/language-choices' && body === undefined && file === undefined)
       && !(resource === 'doctors' && /^\/[0-9a-f-]{36}\/orders$/.test(path) && body === undefined && file === undefined && !download)
