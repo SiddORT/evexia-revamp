@@ -8,6 +8,7 @@ import useRemoteChoices from './useRemoteChoices.js';
 import RecordPanel from './RecordPanel.jsx';
 import ConsentRequest from './ConsentRequest.jsx';
 import DownloadCount from './DownloadCount.jsx';
+import EditAction from './EditAction.jsx';
 import { ConsentBadge } from './consentUi.jsx';
 import { CONSENT_LIMIT, PAGE_SIZE, listTestimonials, searchCategories, registrationDuration, kolkataDay, displayDate, errorText } from './spotlightApi.js';
 import './spotlight.css';
@@ -26,7 +27,7 @@ function Pick({ r, selected, onToggle, full }) {
 }
 function Actions({ r, onOpen }) {
   return <div className="spc-row-actions">
-    {r.editingAvailable && <Link href={`/doctor/customer-spotlight/testimonials/${r.id}/edit`} className="admin-button admin-button--secondary" data-testid={`button-edit-${r.id}`}>Edit</Link>}
+    <EditAction record={r} />
     {r.consentAvailable !== true && <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'content')}>View testimonial</button>}
     {r.consentAvailable === true && <>
       <button type="button" className="admin-button admin-button--secondary spot-icon-btn" aria-label="Get consent" title="Get consent"

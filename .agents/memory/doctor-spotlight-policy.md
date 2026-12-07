@@ -126,3 +126,16 @@ historical immutable disclosures to remain unchanged.
 **How to apply:** Use current authorized Master contacts for explicit new design
 saves, snapshot them with the disclosure, and require fresh consent when that
 disclosed identity changes. Opening previews or consent review is never adoption.
+
+Doctor authentication may deliberately prohibit lazy website reads independently
+of website storage readiness. Design authors must explicitly read authorized
+Master contacts; existing-disclosure edits must reuse saved identity before
+considering any current contacts.
+
+**Why:** Optional website storage and revision persistence are separately staged.
+An identity usable for login does not establish authoring readiness, and reading
+current contacts first can block comments-only edits for unrelated prerequisites.
+
+**How to apply:** Keep login independent, report missing authoring prerequisites
+honestly, and never load current contacts merely to reconstruct a historical
+disclosure. An edit preview must use the same saved identity the backend retains.

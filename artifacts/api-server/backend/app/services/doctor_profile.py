@@ -8,11 +8,13 @@ from app.schemas.doctor_profile import DoctorSelfProfile
 from app.services import directory_runtime as encrypted, mrs
 from app.services.doctor_patients import authorize
 from app.services.patients import PatientError, transaction
+from app.services.doctor_contact_storage import require_website
 
 
 def profile(db, actor):
     def work():
         current = authorize(db, actor, lock=True)
+        require_website(db)
         # One statement snapshot for contacts, MR relationship and total.
         # Patient Master has precisely this scope, without a status filter.
         count = select(func.count()).select_from(PatientDirectory).where(

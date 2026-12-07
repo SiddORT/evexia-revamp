@@ -12,8 +12,8 @@ export default function useDoctorContacts() {
         layoutVersion: 'spotlight-layout-v2', doctorName: profile.name || '',
         doctorEmail: profile.email || '', doctorPhone: profile.phone || '', doctorWebsite: profile.website || '',
       } }));
-    }).catch(() => {
-      if (!controller.signal.aborted) setState((s) => ({ ...s, error: 'Doctor Master contacts could not be loaded. Retry before saving a design.' }));
+    }).catch((error) => {
+      if (!controller.signal.aborted) setState((s) => ({ ...s, error: error?.message || 'Doctor Master contacts could not be loaded. Retry before saving a design.' }));
     });
     return () => controller.abort();
   }, [state.attempt]);

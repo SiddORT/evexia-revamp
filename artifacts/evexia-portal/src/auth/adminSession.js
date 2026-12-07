@@ -321,6 +321,8 @@ export async function doctorProfileRequest({ signal } = {}) {
     throw new SessionError(response.status === 401 ? 'Session checked. Retry loading Doctor Profile.'
       : response.status === 403 ? 'Doctor Profile requires your active saved Doctor identity.'
         : response.status === 404 ? 'Your saved Doctor Profile is unavailable. Ask an administrator to review your Doctor record, then retry.'
+          : response.status === 503 && data?.error?.code === 'doctor_contacts_unavailable'
+            ? 'Doctor Master contact storage is not active. Ask an administrator to review the staged Doctor website migration, then retry. No missing contacts have been assumed.'
           : response.status === 503 ? 'Doctor Profile is temporarily unavailable. Ask an administrator to review service availability, then retry. Your details and patient count have not been verified.'
             : response.status >= 500 ? 'Doctor Profile encountered a service error. Retry; if it continues, contact your administrator. No profile or patient count has been assumed.'
               : 'Doctor Profile could not be loaded. Please retry.', response.status);

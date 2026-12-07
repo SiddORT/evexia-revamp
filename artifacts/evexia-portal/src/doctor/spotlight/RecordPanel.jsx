@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileDown, History, LayoutTemplate, RotateCcw, Save } from 'lucide-react';
 import useDoctorContacts from './useDoctorContacts.js';
+import DoctorContactsStatus from './DoctorContactsStatus.jsx';
 import { useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import { StoryTemplate } from '../StoryTemplates.jsx';
 import { storyTemplate } from '../storyCatalogue.js';
@@ -190,19 +191,19 @@ function AvailableRecordPanel({ record: suppliedRecord, initialTab, onClose, onC
         : tab === 'history' ? <HistoryList id={record.id} /> : <>
         {presError && <div className="spot-notice is-warn" role="alert">{presError} <button type="button" className="spot-inline-link spc-link" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>}
         {!record.templateId && pres === null && !presError && <p className="spot-notice" role="status">No template has been chosen for this testimonial. Choose one below; nothing is inferred for older entries.</p>}
-        {contacts.error && <p className="spot-notice is-warn" role="alert">{contacts.error} <button type="button" onClick={contacts.retry}>Retry Doctor contacts</button></p>}
-        {!contacts.data && !contacts.error && <p className="spot-help" role="status">Loading current Doctor Master contacts for new designs… Saved disclosures remain unchanged.</p>}
-        <TemplatePicker value={choice} onChange={setChoice} disabled={saving || !contacts.data || pres === undefined || Boolean(presError)}
+        <DoctorContactsStatus contacts={contacts} disabled={saving} />
+        {contacts.data && <TemplatePicker value={choice} onChange={setChoice} disabled={saving || pres === undefined || Boolean(presError)}
           data={preview} dataForTemplate={(id) => id === choice ? preview : {
             ...contacts.data, layoutVersion: 'spotlight-layout-v2', patientName: record.patient?.name || '',
             text: record.text, photos: galleryPhotos,
-          }} name={`spt-${record.id}`} />
+          }} name={`spt-${record.id}`} />}
         {savedSame && <button type="button" className="admin-button admin-button--secondary"
           disabled={saving || !contacts.data || Boolean(presError)} onClick={() => setAdoptContacts(true)}>Preview updated layout and current Doctor contacts</button>}
         {adoptContacts && <p className="spot-notice">This is an unsaved updated design. Saving adopts current Doctor Master contacts. Any changed disclosure needs fresh Patient consent; historical approvals are retained only for their original output.</p>}
         {risky && <p className="spot-notice is-warn" role="alert">Saving a changed design or updated Doctor contacts creates a new disclosure. The current {consentLabel(record.consentStatus).toLowerCase()} state will not carry over; a new explicit request is required.</p>}
         <div className="spc-stage" aria-live="polite">
-          {presError ? <p className="spot-help">The current saved design could not be verified. Reload it before previewing or downloading.</p> : pres === undefined ? <div className="spc-stage__skel spot-shimmer" /> : tpl
+          {presError ? <p className="spot-help">The current saved design could not be verified. Reload it before previewing or downloading.</p> : pres === undefined ? <div className="spc-stage__skel spot-shimmer" /> : !savedSame && !contacts.data
+            ? <p className="spot-help">Current Doctor contacts have not been verified. Your design choice is kept; retry contacts before previewing a new design.</p> : tpl
             ? <StoryTemplate id={choice} data={preview} watermark={!approvedNow} />
             : <p className="spot-help">Choose a template to see the populated preview.</p>}
         </div>

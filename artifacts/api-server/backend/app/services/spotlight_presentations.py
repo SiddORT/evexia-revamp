@@ -4,6 +4,7 @@ import json
 import uuid
 from sqlalchemy import select
 from app.db.spotlight_models import SpotlightImage
+from app.db.doctor_models import DoctorDirectory
 from app.db.spotlight_consent_models import Disclosure, Presentation, ConsentEvent, ConsentGroup, ConsentItem
 from app.services import spotlight as service, directory_runtime as encrypted
 from app.services.spotlight_crypto import seal, unseal
@@ -26,7 +27,7 @@ def wording(doctor_name, photos):
             "for marketing and promotional purposes. My choice does not affect my care.")
 
 
-def snapshot(db, row, patient, doctor, template_id, keys):
+def snapshot(db, row, patient, doctor, template_id, keys, *, saved_identity=None):
     from app.services import spotlight_revisions as revisions
     if template_id not in TEMPLATES:
         service.fail("Choose a Settings testimonial template.", 422, "spotlight_template")
@@ -41,36 +42,44 @@ def snapshot(db, row, patient, doctor, template_id, keys):
     ))) if template_id in ("clinical", "editorial", "feature") else []
     photos = [dict(id=str(i.id), slot="before" if i.id == before else "after", checksum=i.checksum)
               for i in sorted(images, key=lambda i: "before" if i.id == before else "after")]
-    # These are explicit saved presentation snapshots, not editable testimonial
-    # facts. Later directory-name changes do not silently change a disclosure.
-    return dict(testimonialId=str(row.id), templateId=template_id, doctorName=doctor.name,
-                doctorEmail=doctor.email, doctorPhone=doctor.phone, doctorWebsite=doctor.website,
-                patientName=patient.name, text=payload["request"]["text"], photos=photos,
-                wording=wording(doctor.name, photos), wordingVersion=WORDING_VERSION,
-                layoutVersion=LAYOUT_VERSION)
+    if saved_identity is not None:
+        # Editing text/comments must not load or adopt today's Master contacts.
+        # Legacy disclosures intentionally have no v2 contact fields.
+        identity = {field: saved_identity[field] for field in (
+            "doctorName", "patientName", "layoutVersion",
+            "doctorEmail", "doctorPhone", "doctorWebsite",
+        ) if field in saved_identity}
+    else:
+        from app.services.doctor_contact_storage import require_website
+        require_website(db)
+        # Auth deliberately defers this optional column with raiseload. Read it
+        # explicitly under the already-authorized Doctor identity, not via the
+        # authentication ORM instance or an account fallback.
+        website = db.execute(select(DoctorDirectory.website_ciphertext).where(
+            DoctorDirectory.id == doctor.id, DoctorDirectory.deleted_at.is_(None),
+        )).scalar_one()
+        identity = dict(
+            doctorName=doctor.name, doctorEmail=doctor.email, doctorPhone=doctor.phone,
+            doctorWebsite=keys.decrypt("doctor_directory", doctor.id, "website", website) or "",
+            patientName=patient.name, layoutVersion=LAYOUT_VERSION,
+        )
+    return dict(testimonialId=str(row.id), templateId=template_id, **identity,
+                text=payload["request"]["text"], photos=photos,
+                wording=wording(identity["doctorName"], photos), wordingVersion=WORDING_VERSION)
 
 
 def choose(db, row, patient, doctor, template_id, keys, *, preserve_names=False):
     from app.services.spotlight_capability import require
     require(db)
-    data = snapshot(db, row, patient, doctor, template_id, keys)
-    fingerprint = digest(data)
     pointer = db.get(Presentation, row.id, with_for_update=True)
+    old = db.get(Disclosure, pointer.disclosure_id) if pointer else None
+    if pointer and (old is None or old.testimonial_id != row.id):
+        from app.services.spotlight_capability import broken
+        broken()
+    saved = view(db, old, keys) if old and preserve_names else None
+    data = snapshot(db, row, patient, doctor, template_id, keys, saved_identity=saved)
+    fingerprint = digest(data)
     if pointer:
-        old = db.get(Disclosure, pointer.disclosure_id)
-        if preserve_names:
-            saved = unseal(keys, old.id, old.payload_ciphertext, purpose="disclosure")
-            # Content edits do not implicitly adopt current directory contacts or
-            # upgrade an old disclosure. Only explicit Design saves do that.
-            data.update(doctorName=saved["doctorName"], patientName=saved["patientName"],
-                        wording=wording(saved["doctorName"], data["photos"]),
-                        layoutVersion=saved["layoutVersion"])
-            for field in ("doctorEmail", "doctorPhone", "doctorWebsite"):
-                if field in saved:
-                    data[field] = saved[field]
-                else:
-                    data.pop(field, None)
-            fingerprint = digest(data)
         if old.digest == fingerprint:
             return pointer
     disclosure_id = uuid.uuid4()

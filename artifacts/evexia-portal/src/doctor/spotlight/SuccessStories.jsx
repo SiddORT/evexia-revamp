@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'wouter';
+import EditAction from './EditAction.jsx';
 import DownloadCount from './DownloadCount.jsx';
 import { BookOpenText, Eye, LayoutGrid, RotateCcw, Table2 } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
@@ -16,9 +16,7 @@ const VIEWS = [['card', 'Cards', LayoutGrid], ['table', 'Table', Table2]];
 
 const ViewBtn = ({ r, onOpen }) => <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r)} data-testid={`button-view-design-${r.id}`}>
   <Eye size={15} aria-hidden="true" /> View saved design</button>;
-const EditBtn = ({ r }) => r.editingAvailable
-  ? <Link href={`/doctor/customer-spotlight/testimonials/${r.id}/edit`} className="admin-button admin-button--secondary">Edit</Link>
-  : <button type="button" className="admin-button admin-button--secondary" disabled title="Testimonial editing persistence is not active.">Edit unavailable</button>;
+const EditBtn = ({ r }) => <EditAction record={r} />;
 
 function StoryCard({ r, onOpen }) {
   const tpl = storyTemplate(r.templateId);

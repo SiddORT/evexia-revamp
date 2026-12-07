@@ -9,11 +9,12 @@ import useRemoteChoices from './useRemoteChoices.js';
 import TemplatePicker from './TemplatePicker.jsx';
 import SavedImage from './SavedImage.jsx';
 import useDoctorContacts from './useDoctorContacts.js';
+import DoctorContactsStatus from './DoctorContactsStatus.jsx';
 import { usePhotoUrls } from './RecordPanel.jsx';
 import { StoryTemplate } from '../StoryTemplates.jsx';
 import { storyTemplate } from '../storyCatalogue.js';
 import {
-  OUTCOMES, searchPatients, searchCategories, submitTestimonial, reconcileTestimonial, uploadImage, editTestimonial, reconcileEdit,
+  OUTCOMES, searchPatients, searchCategories, submitTestimonial, reconcileTestimonial, uploadImage, editTestimonial, reconcileEdit, getPresentation,
   newRequestId, kolkataDay, matchesBody, registrationDuration, errorText, listTestimonials,
 } from './spotlightApi.js';
 
@@ -72,12 +73,31 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
   const [consent, setConsent] = useState({ available: null, error: '' });
   const [capabilityAttempt, setCapabilityAttempt] = useState(0);
   const contacts = useDoctorContacts();
+  const [savedDesign, setSavedDesign] = useState({ data: null, error: '', attempt: 0 });
+  const retainsIdentity = Boolean(initialRecord?.templateId);
+  useEffect(() => {
+    if (!retainsIdentity) return undefined;
+    const ctrl = new AbortController();
+    setSavedDesign((s) => ({ ...s, data: null, error: '' }));
+    getPresentation(initialRecord.id, ctrl.signal).then((data) => {
+      if (ctrl.signal.aborted) return;
+      if (data.version !== initialRecord.version || data.disclosureHash !== initialRecord.disclosureHash) {
+        throw new Error('The saved design changed. Your draft is kept; reopen the latest testimonial before saving.');
+      }
+      setSavedDesign((s) => ({ ...s, data }));
+    }).catch((e) => {
+      if (!ctrl.signal.aborted) setSavedDesign((s) => ({ ...s, error: errorText(e, 'The saved disclosure identity could not be loaded. Retry before previewing or saving a design.') }));
+    });
+    return () => ctrl.abort();
+  }, [retainsIdentity, initialRecord?.id, initialRecord?.version, initialRecord?.disclosureHash, savedDesign.attempt]);
   const savedPhotos = usePhotoUrls(initialRecord?.id, ['before', 'after']
     .filter((slot) => images[slot]?.id && !images[slot]?.file)
     .map((slot) => ({ id: images[slot].id, slot })));
   const preview = {
-    ...contacts.data, layoutVersion: 'spotlight-layout-v2',
-    patientName: draft.patient?.name || '[Patient name]',
+    ...(retainsIdentity ? savedDesign.data : contacts.data),
+    approved: false, // An editor preview is never the previously approved output.
+    layoutVersion: retainsIdentity ? savedDesign.data?.layoutVersion : 'spotlight-layout-v2',
+    patientName: retainsIdentity ? savedDesign.data?.patientName : draft.patient?.name || '[Patient name]',
     text: draft.text.trim() || '[Testimonial text]',
     photos: ['before', 'after'].flatMap((slot) => {
       const selected = images[slot];
@@ -97,6 +117,7 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
   const categories = useRemoteChoices(searchCategories);
   const urls = useRef(new Set());
   const locked = phase !== 'editing';
+  const designIdentityAvailable = Boolean(retainsIdentity ? savedDesign.data : contacts.data);
   const dirty = phase !== 'saved' && (initialRecord
     ? Boolean(Object.entries(draft).some(([k, v]) => v !== (initialRecord[k] ?? EMPTY[k]))
       || ['before', 'after'].some((slot) => (images[slot]?.id || null) !== initialRecord[`${slot}ImageId`] || images[slot]?.file)
@@ -217,7 +238,11 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
       setNotice('Saved designs are unavailable until consent persistence is confirmed. Keep this draft, retry availability, or explicitly continue without a design.');
       return;
     }
-    if (draft.templateId && !contacts.data) {
+    if (draft.templateId && retainsIdentity && !savedDesign.data) {
+      setNotice('Load the existing saved disclosure before saving changes with a design. Your draft is kept.');
+      return;
+    }
+    if (draft.templateId && !retainsIdentity && !contacts.data) {
       setNotice('Load the saved Doctor Master contacts before saving this design, or choose later.');
       return;
     }
@@ -346,13 +371,18 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
             ? 'Consent persistence is not active. Save the testimonial without a design; saved designs, PDFs, requests and history are unavailable.'
             : consent.error || 'Confirming consent availability. Optional saved designs and PDFs are unavailable until confirmed.'}
           {initialRecord && ' Verified saved and newly selected photos are shown where the design supports images.'}</p>
-        {!contacts.data && <p className="spot-help" role="status">{contacts.error || 'Loading saved Doctor Master contacts…'}</p>}
-        {contacts.error && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={contacts.retry}>Retry Doctor contacts</button>}
+        <DoctorContactsStatus contacts={contacts} disabled={locked} />
+        {retainsIdentity && <p className="spot-help">This editor retains the existing disclosure’s Doctor contacts, Patient name and layout, even if Master contacts changed. Use the separate saved-record Design action to explicitly adopt current contacts.</p>}
+        {retainsIdentity && !savedDesign.data && <div className="spot-notice" role={savedDesign.error ? 'alert' : 'status'}>
+          {savedDesign.error || 'Loading the existing saved disclosure for this edit…'}
+          {savedDesign.error && <button type="button" className="admin-button admin-button--secondary" disabled={locked}
+            onClick={() => setSavedDesign((s) => ({ ...s, attempt: s.attempt + 1 }))}>Retry saved disclosure</button>}
+        </div>}
         {consent.error && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => setCapabilityAttempt((n) => n + 1)}>Retry availability</button>}
-        {consent.available !== true && draft.templateId && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => set('templateId', null)}>Continue without a design</button>}
-        <TemplatePicker allowNone value={draft.templateId} disabled={locked || consent.available !== true} onChange={(v) => set('templateId', v)} name="spot-new-template"
-          data={preview} />
-        {draft.templateId && <div className="spc-stage" aria-live="polite" data-testid="preview-new-template">
+        {(consent.available !== true || !designIdentityAvailable) && draft.templateId && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => set('templateId', null)}>Continue without a design</button>}
+        {designIdentityAvailable ? <TemplatePicker allowNone value={draft.templateId} disabled={locked || consent.available !== true} onChange={(v) => set('templateId', v)} name="spot-new-template"
+          data={preview} /> : <p className="spot-help">Design previews are unavailable until the authoritative contact snapshot loads. Your template choice is kept.</p>}
+        {draft.templateId && designIdentityAvailable && <div className="spc-stage" aria-live="polite" data-testid="preview-new-template">
           <StoryTemplate id={draft.templateId} watermark data={{ ...preview,
             photos: storyTemplate(draft.templateId)?.photos ? preview.photos : [] }} />
         </div>}
