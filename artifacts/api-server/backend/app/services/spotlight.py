@@ -67,17 +67,26 @@ def predicate(current):
             Patient.doctorId == current.doctor.id, Patient.deleted_at.is_(None))
 
 
-def record(db, row, patient, keys, *, original=False, downloads=None):
+def record(db, row, patient, keys, *, original=False, downloads=None, consent_available=None, revision_available=None):
     from app.services.spotlight_presentations import projection
     from app.services import spotlight_revisions as revisions
     from app.services.doctor_downloads import counts
+    from app.services import spotlight_capability as capability
+    if consent_available is None:
+        consent_available = capability.available(db)
+    if revision_available is None:
+        revision_available = capability.revisions_available(db)
     # Creation retries describe the original receipt, never a later edit.
-    row = revisions.current(db, row, original_only=original)
+    row = revisions.current(db, row, original_only=original, revision_available=revision_available)
     payload = revisions.payload(keys, row)
     before, after = revisions.image_ids(db, row)
-    return dict(id=row.id, patient=patient_view(patient), **projection(db, row),
-                version=row.version, disclosureHash=revisions.disclosure_hash(db, row.id),
-                downloads=(downloads if downloads is not None else counts(db, [row.id]).get(row.id, 0)),
+    consent = (projection(db, row) if consent_available else
+               dict(templateId=None, consentStatus=None, consentInfo=capability.UNAVAILABLE))
+    return dict(id=row.id, patient=patient_view(patient), consentAvailable=consent_available, **consent,
+                editingAvailable=revision_available,
+                version=row.version, disclosureHash=revisions.disclosure_hash(db, row.id, consent_available=consent_available),
+                downloads=((downloads if downloads is not None else counts(db, [row.id]).get(row.id, 0))
+                           if revision_available else None),
                 category=dict(id=row.category_id, name=payload["categoryName"]),
                 dosage=row.dosage, outcome=row.outcome, date=row.date, rating=row.rating,
                 text=payload["request"]["text"], comments=payload["request"]["comments"],
@@ -98,6 +107,11 @@ def listing(db, actor, limit, offset, category_id=None, dosage=None, success_onl
     from app.db.spotlight_revision_models import TestimonialRevision as Revision
     from app.services.doctor_downloads import counts
     current = actor_scope(db, actor)
+    from app.services import spotlight_capability as capability
+    consent_available = capability.available(db)
+    revision_available = capability.revisions_available(db)
+    if success_only and not consent_available:
+        fail(capability.UNAVAILABLE, 409, "spotlight_consent_unavailable")
     latest = select(func.max(Revision.version)).where(Revision.testimonial_id == Testimonial.id).correlate(Testimonial).scalar_subquery()
     join_revision = (Revision.testimonial_id == Testimonial.id) & (Revision.version == latest)
     clauses = list(predicate(current))
@@ -105,26 +119,32 @@ def listing(db, actor, limit, offset, category_id=None, dosage=None, success_onl
         from app.db.spotlight_consent_models import Presentation
         clauses.append(select(Presentation.testimonial_id).where(
             Presentation.testimonial_id == Testimonial.id, Presentation.status == "Approved").exists())
-    base = select(func.count()).select_from(Testimonial).join(Patient, Patient.id == Testimonial.patient_id).outerjoin(Revision, join_revision)
+    base = select(func.count()).select_from(Testimonial).join(Patient, Patient.id == Testimonial.patient_id)
+    if revision_available:
+        base = base.outerjoin(Revision, join_revision)
     unfiltered = db.scalar(base.where(*clauses)) or 0
     filters = [*clauses]
     if category_id:
-        filters.append(func.coalesce(Revision.category_id, Testimonial.category_id) == category_id)
+        filters.append((func.coalesce(Revision.category_id, Testimonial.category_id) if revision_available else Testimonial.category_id) == category_id)
     if dosage:
-        filters.append(func.coalesce(Revision.dosage, Testimonial.dosage) == dosage)
+        filters.append((func.coalesce(Revision.dosage, Testimonial.dosage) if revision_available else Testimonial.dosage) == dosage)
     if date_from:
-        filters.append(func.coalesce(Revision.date, Testimonial.date) >= date_from)
+        filters.append((func.coalesce(Revision.date, Testimonial.date) if revision_available else Testimonial.date) >= date_from)
     if date_to:
-        filters.append(func.coalesce(Revision.date, Testimonial.date) <= date_to)
+        filters.append((func.coalesce(Revision.date, Testimonial.date) if revision_available else Testimonial.date) <= date_to)
     if date_from and date_to and date_from > date_to:
         fail("Start date must not follow end date.", 422, "spotlight_date")
     total = db.scalar(base.where(*filters)) or 0
-    rows = db.execute(select(Testimonial, Patient).join(Patient, Patient.id == Testimonial.patient_id)
-        .outerjoin(Revision, join_revision)
+    query = select(Testimonial, Patient).join(Patient, Patient.id == Testimonial.patient_id)
+    if revision_available:
+        query = query.outerjoin(Revision, join_revision)
+    rows = db.execute(query
         .where(*filters).order_by(Testimonial.created_at.desc(), Testimonial.id.desc()).limit(limit).offset(offset)).all()
     with encrypted.crypto_scope(db) as keys:
-        download_counts = counts(db, [t.id for t, _ in rows])
-        result = dict(items=[record(db, t, p, keys, downloads=download_counts.get(t.id, 0)) for t, p in rows],
+        download_counts = counts(db, [t.id for t, _ in rows]) if revision_available else {}
+        result = dict(items=[record(db, t, p, keys, downloads=download_counts.get(t.id, 0),
+                                   consent_available=consent_available, revision_available=revision_available) for t, p in rows],
+                      consentAvailable=consent_available,
                       total=total, unfilteredTotal=unfiltered, limit=limit, offset=offset)
     db.commit()
     return result
@@ -160,6 +180,10 @@ def recover(db, actor, request_id):
 
 def create(db, actor, body):
     current = actor_scope(db, actor)
+    from app.services import spotlight_capability as capability
+    consent_available = capability.available(db)
+    if body.templateId and not consent_available:
+        capability.require(db)
     request_lock(db, current, body.requestId)
     supplied = body.model_dump(mode="json")
     existing = db.scalar(select(Testimonial).where(
@@ -174,7 +198,7 @@ def create(db, actor, body):
             historical.setdefault("templateId", None)
             if historical != supplied:
                 fail("This submission identity already belongs to a different unchanged request.", 409, "spotlight_request_conflict")
-            result = record(db, existing, patient, keys, original=True)
+            result = record(db, existing, patient, keys, original=True, consent_available=consent_available)
             db.commit()
             return result
         patient = patient_scope(db, current, body.patientId)
@@ -210,7 +234,7 @@ def create(db, actor, body):
             from app.services.spotlight_presentations import choose
             from app.services.spotlight_revisions import current as versioned
             choose(db, versioned(db, row), patient, current.doctor, body.templateId, keys)
-        result = record(db, row, patient, keys)
+        result = record(db, row, patient, keys, consent_available=consent_available)
         db.commit()
         return result
 

@@ -92,6 +92,8 @@ def selectable(db, current, testimonial_id, keys):
 
 def review(db, actor, ids, settings):
     current = service.actor_scope(db, actor)
+    from app.services.spotlight_capability import require
+    require(db)
     configuration = ""
     try:
         mail.trusted_url(settings)
@@ -158,6 +160,8 @@ def batch_result(db, batch, current, keys):
 def request(db, actor, body, settings):
     """All reservations persist atomically before the first external handoff."""
     current = service.actor_scope(db, actor)
+    from app.services.spotlight_capability import require
+    require(db)
     service.request_lock(db, current, body.requestId)
     signature = designs.digest([i.model_dump(mode="json") for i in body.items])
     batch = db.scalar(select(ConsentBatch).where(
@@ -265,6 +269,8 @@ def request(db, actor, body, settings):
 
 def link_scope(db, settings, token):
     """Token grants included disclosures only, not a Doctor or Patient session."""
+    from app.services.spotlight_capability import require
+    require(db)
     group = db.scalar(select(ConsentGroup).where(ConsentGroup.token_hash == token_hash(token)))
     if not group or group.expires_at <= utcnow():
         service.fail("This consent link is invalid or expired. Ask the Doctor for a new request.", 410, "spotlight_link")
@@ -355,6 +361,8 @@ def decide(db, settings, body):
 
 def history(db, actor, testimonial_id):
     current = service.actor_scope(db, actor)
+    from app.services.spotlight_capability import require
+    require(db)
     if not service.scoped_row(db, current, record_id=testimonial_id):
         service.fail()
     rows = list(db.scalars(select(ConsentEvent).where(ConsentEvent.testimonial_id == testimonial_id)

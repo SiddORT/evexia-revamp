@@ -12,7 +12,7 @@ import { StoryTemplate } from '../StoryTemplates.jsx';
 import { storyTemplate } from '../storyCatalogue.js';
 import {
   OUTCOMES, searchPatients, searchCategories, submitTestimonial, reconcileTestimonial, uploadImage, editTestimonial, reconcileEdit,
-  newRequestId, kolkataDay, matchesBody, registrationDuration, errorText,
+  newRequestId, kolkataDay, matchesBody, registrationDuration, errorText, listTestimonials,
 } from './spotlightApi.js';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -67,6 +67,8 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
   // phase: editing | submitting | uncertain | checking
   const [phase, setPhase] = useState('editing');
   const [notice, setNotice] = useState('');
+  const [consent, setConsent] = useState({ available: null, error: '' });
+  const [capabilityAttempt, setCapabilityAttempt] = useState(0);
   const frozen = useRef(null);
   const openPdfAfterSave = useRef(false);
   const busy = useRef(false);
@@ -82,6 +84,17 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
       || ['before', 'after'].some((slot) => (images[slot]?.id || null) !== initialRecord[`${slot}ImageId`] || images[slot]?.file)
       || frozen.current)
     : Boolean(Object.entries(draft).some(([k, v]) => v !== EMPTY[k]) || images.before || images.after || frozen.current);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setConsent({ available: null, error: '' });
+    // Reuse the bounded, scoped listing contract, including its empty-page
+    // capability. Do not attempt presentation/history requests to discover it.
+    listTestimonials({ limit: 1 }, ctrl.signal)
+      .then((data) => { if (!ctrl.signal.aborted) setConsent({ available: data.consentAvailable, error: '' }); })
+      .catch((e) => { if (!ctrl.signal.aborted) setConsent({ available: null, error: errorText(e, 'Consent availability could not be confirmed.') }); });
+    return () => ctrl.abort();
+  }, [capabilityAttempt]);
 
   useEffect(() => {
     const tick = () => setToday(kolkataDay());
@@ -170,7 +183,9 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
         setPhase('uncertain'); setNotice(`${e?.message || 'The submission outcome remains unconfirmed.'} Check saved status, or retry only the identical submission. Editing stays paused; session or assignment errors do not prove a previous save failed.`); return;
       }
       frozen.current = null; setPhase('editing');
-      setNotice(e?.status === 409 ? 'This submission conflicts with a saved record and was not saved. Review the draft and submit again.'
+      if (e?.code === 'spotlight_consent_unavailable') setConsent({ available: false, error: '' });
+      setNotice(e?.code === 'spotlight_consent_unavailable' ? errorText(e, 'Saved designs are unavailable. Your draft is kept.')
+        : e?.status === 409 ? 'This submission conflicts with a saved record and was not saved. Review the draft and submit again.'
         : e?.status === 403 || e?.status === 404 ? 'This patient is no longer assigned to you or the category is unavailable. Nothing was saved.'
         : errorText(e, 'The testimonial was not saved. Your draft is kept.'));
     } finally { busy.current = false; }
@@ -178,6 +193,10 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
   function submit(ev) {
     ev.preventDefault();
     if (locked || busy.current || frozen.current) return;
+    if (draft.templateId && consent.available !== true) {
+      setNotice('Saved designs are unavailable until consent persistence is confirmed. Keep this draft, retry availability, or explicitly continue without a design.');
+      return;
+    }
     openPdfAfterSave.current = ev.nativeEvent?.submitter?.value === 'open-pdf';
     const e = validate(); setErrors(e);
     if (Object.keys(e).length) { setNotice('Please fix the highlighted fields.'); requestAnimationFrame(() => document.querySelector('.spot-form [aria-invalid="true"]')?.focus()); return; }
@@ -293,8 +312,15 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
       </div>
       <fieldset className="spot-field spot-span-2 spt-form">
         <legend className="spot-label">Presentation design <em>optional</em></legend>
-        <p className="spot-help">Choose one of your Settings templates now, or later from the saved entry. A design is presentation only; it is not marketing permission. After saving, use Design &amp; PDF on the saved testimonial to download its PDF. {initialRecord && 'Saved photos are shown above; this draft illustration shows only newly selected local photos. Remove a saved photo to replace it.'}</p>
-        <TemplatePicker allowNone value={draft.templateId} disabled={locked} onChange={(v) => set('templateId', v)} name="spot-new-template"
+        <p className="spot-help">{consent.available === true
+          ? 'Choose one of your Settings templates now, or later from the saved entry. A design is presentation only; it is not marketing permission. After saving, use Design & PDF on the saved testimonial to download its PDF.'
+          : consent.available === false
+            ? 'Consent persistence is not active. Save the testimonial without a design; saved designs, PDFs, requests and history are unavailable.'
+            : consent.error || 'Confirming consent availability. Optional saved designs and PDFs are unavailable until confirmed.'}
+          {initialRecord && ' Saved photos are shown above; this draft illustration shows only newly selected local photos. Remove a saved photo to replace it.'}</p>
+        {consent.error && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => setCapabilityAttempt((n) => n + 1)}>Retry availability</button>}
+        {consent.available !== true && draft.templateId && <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => set('templateId', null)}>Continue without a design</button>}
+        <TemplatePicker allowNone value={draft.templateId} disabled={locked || consent.available !== true} onChange={(v) => set('templateId', v)} name="spot-new-template"
           data={{ doctorName: 'Your saved Doctor name', patientName: draft.patient?.name || 'Patient name', text: draft.text.trim() || 'Testimonial text appears here.', photos: [] }} />
         {draft.templateId && <div className="spc-stage" aria-live="polite" data-testid="preview-new-template">
           <StoryTemplate id={draft.templateId} watermark data={{ doctorName: 'Your saved Doctor name', patientName: draft.patient?.name || 'Patient name',
@@ -312,7 +338,7 @@ export default function TestimonialForm({ onSaved, onClose, initialRecord = null
       </> : <>
         <button type="button" className="admin-button admin-button--secondary" onClick={cancel} disabled={phase === 'submitting'} data-testid="button-cancel">Cancel</button>
         <button type="submit" value="open-pdf" className="admin-button admin-button--secondary"
-          disabled={!draft.templateId || phase === 'submitting' || Object.values(images).some((s) => s && s.status !== 'ready')}
+          disabled={consent.available !== true || !draft.templateId || phase === 'submitting' || Object.values(images).some((s) => s && s.status !== 'ready')}
           data-testid="button-save-open-pdf">Save and open PDF</button>
         <button type="submit" className="admin-button" disabled={phase === 'submitting' || Object.values(images).some((s) => s && s.status !== 'ready')} data-testid="button-submit">{phase === 'submitting' ? 'Saving…' : initialRecord ? 'Save changes' : 'Submit testimonial'}</button>
       </>}

@@ -49,6 +49,8 @@ def snapshot(db, row, patient, doctor, template_id, keys):
 
 
 def choose(db, row, patient, doctor, template_id, keys, *, preserve_names=False):
+    from app.services.spotlight_capability import require
+    require(db)
     data = snapshot(db, row, patient, doctor, template_id, keys)
     fingerprint = digest(data)
     pointer = db.get(Presentation, row.id, with_for_update=True)
@@ -82,6 +84,9 @@ def projection(db, row):
     if not pointer:
         return dict(templateId=None, consentStatus="Not requested", consentInfo="No request has been made.")
     disclosure = db.get(Disclosure, pointer.disclosure_id)
+    if disclosure is None or disclosure.testimonial_id != row.id:
+        from app.services.spotlight_capability import broken
+        broken()
     info = "Marketing consent is independent of clinical outcome and email delivery."
     if pointer.status == "Pending":
         group = db.scalar(select(ConsentGroup).join(ConsentItem, ConsentItem.group_id == ConsentGroup.id)
@@ -113,6 +118,8 @@ def view(db, disclosure, keys, *, approved=False):
 def presentation(db, actor, testimonial_id, template_id=None, expected_version=None, expected_disclosure=None):
     from app.services import spotlight_revisions as revisions
     current = service.actor_scope(db, actor)
+    from app.services.spotlight_capability import require
+    require(db)
     found = service.scoped_row(db, current, record_id=testimonial_id)
     if not found:
         service.fail()

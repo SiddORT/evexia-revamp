@@ -20,14 +20,16 @@ const Outcome = ({ o }) => <span className={`spot-chip spot-chip--${String(o).to
 
 function Pick({ r, selected, onToggle, full }) {
   const on = selected.has(r.id);
-  return <label className="spc-check"><input type="checkbox" checked={on} disabled={!on && full} onChange={() => onToggle(r.id)}
+  return <label className="spc-check"><input type="checkbox" checked={on} disabled={r.consentAvailable !== true || (!on && full)} onChange={() => onToggle(r.id)}
     aria-label={`Select testimonial from ${r.patient?.name || 'patient'} for a consent request`} data-testid={`check-select-${r.id}`} /></label>;
 }
 function Actions({ r, onOpen }) {
   return <div className="spc-row-actions">
-    <Link href={`/doctor/customer-spotlight/testimonials/${r.id}/edit`} className="admin-button admin-button--secondary" data-testid={`button-edit-${r.id}`}>Edit</Link>
-    <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'design')} data-testid={`button-design-${r.id}`}><LayoutTemplate size={15} aria-hidden="true" /> Design &amp; PDF</button>
-    <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'history')} data-testid={`button-history-${r.id}`}><History size={15} aria-hidden="true" /> History</button>
+    {r.editingAvailable ? <Link href={`/doctor/customer-spotlight/testimonials/${r.id}/edit`} className="admin-button admin-button--secondary" data-testid={`button-edit-${r.id}`}>Edit</Link>
+      : <button type="button" className="admin-button admin-button--secondary" disabled title="Testimonial editing persistence is not active.">Edit unavailable</button>}
+    {r.consentAvailable !== true && <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'content')}>View testimonial</button>}
+    <button type="button" className="admin-button admin-button--secondary" disabled={r.consentAvailable !== true} title={r.consentAvailable !== true ? r.consentInfo : undefined} onClick={() => onOpen(r, 'design')} data-testid={`button-design-${r.id}`}><LayoutTemplate size={15} aria-hidden="true" /> Design &amp; PDF</button>
+    <button type="button" className="admin-button admin-button--secondary" disabled={r.consentAvailable !== true} title={r.consentAvailable !== true ? r.consentInfo : undefined} onClick={() => onOpen(r, 'history')} data-testid={`button-history-${r.id}`}><History size={15} aria-hidden="true" /> History</button>
   </div>;
 }
 
@@ -116,8 +118,9 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
         <Link href="/doctor/customer-spotlight/testimonials/new" className="admin-button" data-testid="button-add-testimonial"><Plus size={18} aria-hidden="true" /> Add Testimonial</Link>
       </div>
     </div>
-    {saved && <div className="spot-notice is-ok" role="status">{saved} Open Design &amp; PDF on the saved entry to download its PDF.</div>}
-    {selected.size > 0 && <div className="spc-selbar" role="region" aria-label="Selection" data-testid="bar-selection">
+    {saved && <div className="spot-notice is-ok" role="status">{saved} {data?.consentAvailable === true && 'Open Design & PDF on the saved entry to download its PDF.'}</div>}
+    {!loading && !error && data?.consentAvailable === false && <p className="spot-notice" role="status">Consent persistence is not active. Saved testimonials remain private and readable. Saved designs, PDFs, consent selection, requests and history are unavailable; no consent state has been assumed.</p>}
+    {data?.consentAvailable === true && selected.size > 0 && <div className="spc-selbar" role="region" aria-label="Selection" data-testid="bar-selection">
       <strong>{selected.size} selected</strong><span>of at most {CONSENT_LIMIT}, on this page only</span>
       <button type="button" className="admin-button admin-button--secondary" onClick={() => setSelected(new Set())} data-testid="button-clear-selection"><X size={15} aria-hidden="true" /> Clear</button>
       <button type="button" className="admin-button" onClick={() => setAsking([...selected])} data-testid="button-request-consent"><MailQuestion size={15} aria-hidden="true" /> Request marketing consent</button>

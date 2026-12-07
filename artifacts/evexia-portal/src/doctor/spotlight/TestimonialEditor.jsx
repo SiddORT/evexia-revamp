@@ -17,5 +17,8 @@ export default function TestimonialEditor({ id, onSaved, onClose }) {
     <button type="button" className="admin-button" onClick={() => setAttempt((n) => n + 1)}>Retry</button>
     <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Back to Testimonials</button></section>;
   if (!record) return <p role="status">Loading saved testimonial…</p>;
+  if (!record.editingAvailable) return <section className="spot"><h1 tabIndex={-1}>Edit Testimonial</h1>
+    <p className="spot-notice" role="status">Testimonial editing persistence is not active. Saved content remains readable; nothing has been changed.</p>
+    <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Back to Testimonials</button></section>;
   return <TestimonialForm key={record.id} initialRecord={record} onSaved={onSaved} onClose={onClose} />;
 }

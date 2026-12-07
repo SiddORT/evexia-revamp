@@ -51,6 +51,8 @@ def accept(db, current, operation, source, signature, *, testimonial=None, revis
 
 def testimonial(db, actor, identity, body):
     current = service.actor_scope(db, actor)
+    from app.services.spotlight_capability import require_revisions
+    require_revisions(db)
     found = service.scoped_row(db, current, record_id=identity)
     if not found:
         service.fail()

@@ -103,6 +103,9 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
       spotlight_request_conflict: 'This request identity already belongs to different content. Do not create a replacement submission.',
       spotlight_stale: 'The saved content, design or consent changed. Your draft is kept. Cancel and reopen the latest entry before trying again.',
       spotlight_storage: 'Private storage or schema is unavailable. Your draft is kept; operator review may be required.',
+      spotlight_consent_unavailable: 'Consent persistence is not active. Saved testimonials remain private and readable; saved designs, PDFs, consent requests and consent history are unavailable.',
+      spotlight_consent_schema: 'Consent persistence is incomplete or damaged. Operator review is required; no consent state was assumed.',
+      spotlight_revision_unavailable: 'Testimonial editing and download recording are not active. Saved testimonials remain readable.',
       spotlight_template: 'Choose one of the available Settings templates.',
       spotlight_consent_limit: 'Select between 1 and 25 testimonials for one consent review.',
     };

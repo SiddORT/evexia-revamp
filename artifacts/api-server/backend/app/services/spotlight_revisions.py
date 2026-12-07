@@ -9,8 +9,11 @@ from app.services import spotlight as service, directory_runtime as encrypted
 from app.services.spotlight_crypto import seal, unseal
 
 
-def current(db, original, revision=None, *, original_only=False):
-    revision = None if original_only else revision or db.scalar(
+def current(db, original, revision=None, *, original_only=False, revision_available=None):
+    from app.services import spotlight_capability as capability
+    if revision_available is None:
+        revision_available = capability.revisions_available(db)
+    revision = None if original_only or not revision_available else revision or db.scalar(
         select(Revision).where(Revision.testimonial_id == original.id).order_by(Revision.version.desc()).limit(1))
     values = {column.name: getattr(original, column.name) for column in original.__table__.columns}
     values.update(version=0, revision_id=None, original=original)
@@ -24,6 +27,11 @@ def current(db, original, revision=None, *, original_only=False):
 def receipt_result(db, keys, receipt):
     from app.services.doctor_downloads import counts
     saved = unseal(keys, receipt.id, receipt.payload_ciphertext, purpose="edit-receipt")
+    from app.services.spotlight_capability import require_revisions
+    require_revisions(db)
+    # These describe today's persistence, not an inferred historical decision.
+    saved["result"]["consentAvailable"] = True
+    saved["result"]["editingAvailable"] = True
     # Authored receipt stays frozen; the public counter is always lifetime evidence.
     saved["result"]["downloads"] = counts(db, [receipt.testimonial_id]).get(receipt.testimonial_id, 0)
     return saved
@@ -35,13 +43,23 @@ def payload(keys, row):
 
 
 def image_ids(db, row):
-    if row.revision_id:
-        return row.revision.before_image_id, row.revision.after_image_id
-    images = list(db.scalars(select(Image).where(Image.testimonial_id == row.id)))
+    ids = (row.revision.before_image_id, row.revision.after_image_id) if row.revision_id else None
+    images = list(db.scalars(select(Image).where(
+        Image.id.in_([i for i in ids if i]) if ids is not None else Image.testimonial_id == row.id,
+        Image.creator_id == row.creator_id, Image.doctor_id == row.doctor_id,
+        Image.patient_id == row.patient_id, Image.state == "verified", Image.scanner_status == "clean")))
+    if ids is not None:
+        verified = {i.id for i in images}
+        return tuple(i if i in verified else None for i in ids)
     return tuple(next((i.id for i in images if i.slot == slot), None) for slot in ("before", "after"))
 
 
-def disclosure_hash(db, testimonial_id):
+def disclosure_hash(db, testimonial_id, *, consent_available=None):
+    from app.services.spotlight_capability import available
+    if consent_available is None:
+        consent_available = available(db)
+    if not consent_available:
+        return None
     pointer = db.get(Presentation, testimonial_id)
     return db.get(Disclosure, pointer.disclosure_id).digest if pointer else None
 
@@ -54,6 +72,8 @@ def stale(db, row, version, disclosure):
 
 def recover(db, actor, testimonial_id, request_id):
     current_actor = service.actor_scope(db, actor)
+    from app.services.spotlight_capability import require_revisions
+    require_revisions(db)
     service.request_lock(db, current_actor, request_id)
     found = service.scoped_row(db, current_actor, record_id=testimonial_id)
     if not found:
@@ -71,6 +91,8 @@ def edit(db, actor, testimonial_id, body):
     from app.services.spotlight_presentations import choose
     from app.core.security import utcnow
     current_actor = service.actor_scope(db, actor)
+    from app.services.spotlight_capability import require_revisions
+    require_revisions(db)
     service.request_lock(db, current_actor, body.requestId)
     found = service.scoped_row(db, current_actor, record_id=testimonial_id)
     if not found:

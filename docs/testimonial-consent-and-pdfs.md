@@ -141,7 +141,9 @@ SMTP connectivity.
   request-batch envelopes, presentation pointers, one-Patient email-link groups,
   immutable included items, immutable per-item decisions and append-only events.
 - It retains historical testimonial immutability and performs **no historical
-  template or consent backfill**. Historical records start Not requested.
+  template or consent backfill**. On active consent persistence only, a record
+  without a presentation is Not requested. Unactivated persistence is unavailable,
+  never a recorded Not requested state.
 - Evidence tables reject update/delete/truncate. Foreign keys and binding
   triggers retain the creating Doctor/Patient/disclosure relationship. Deferred
   projection guards require decision evidence for Approved/Declined status.
@@ -178,6 +180,69 @@ Activation requires a separately authorized operator review of the **whole
 staged ancestor graph**, schema compatibility and trusted-origin/static-page
 serving before applying anything. This work does not expand approval to activate
 other staged features, send historical requests, or run a blanket upgrade.
+
+## Testimonial loading repair — source-only handoff
+
+Source tracing found that listing serialization unconditionally queried
+`spotlight_presentations` for each saved testimonial. The listing itself does not
+read object storage; `spotlight_storage` wraps SQLAlchemy failures and is not
+evidence of an image-storage outage. **The live schema and the original preview
+failure have not been observed or confirmed during this repair.**
+
+The source now distinguishes three cases before optional consent queries:
+
+- Exactly `0134_spotlight_category_merge`, with **all seven** consent relations
+  absent: normal testimonial listing/detail/create-response/recovery serialization
+  retains the encrypted saved text, Patient facts and verified-image references.
+  Responses explicitly carry `consentAvailable: false`, `consentStatus: null`,
+  `templateId: null` and an availability explanation. These nulls describe an
+  unavailable capability, not a historical template choice or Patient decision.
+- Complete persistence: readable mapped columns, validated structural constraints
+  and enabled evidence/binding triggers are required before existing presentation
+  projections run. Actual saved templates and consent states retain their meaning.
+- Partial tables, missing columns/guards/constraints, or absent consent tables at
+  another revision: explicit failure. SQL/decryption errors are not caught and
+  reinterpreted as unactivated persistence or empty records.
+
+Cards/List/Table, existing filters, count queries, pagination and image access
+predicates are retained. Unavailable controls explain the limitation; saved-content
+viewing does not mount presentation/history effects. Success Stories returns an
+explicit capability error and notice instead of reporting zero approved stories.
+The optional design picker uses a bounded existing listing read to learn capability
+even when there are no testimonials, never a deliberately failing consent request.
+Core submission without a design remains possible. Unavailable selected designs
+require an explicit user choice, not silent removal. Existing frozen request bodies,
+uncertain-outcome handling and request matching are retained.
+
+Presentation selection, consent review/request/history and token-bound operations
+require persistence before their business mutations. Template-bearing core saves
+are rejected before testimonial/image attachment changes on the compatible
+predecessor. No activation, backfill or email replay was added.
+
+Concurrent-work boundary: synchronization brought in the delivered Doctor
+Downloads/Editing source. The repair preserves its revision-aware filters, fresh
+detail reads, original creation receipts, edit retry receipts and grouped lifetime
+counts. Its separately staged revision/download tables are now capability-checked
+before base reads too: completely absent tables on source-known predecessors
+yield original version zero, `editingAvailable: false` and **null**, not zero,
+download counts. Partial/damaged persistence fails explicitly. Editing and
+download actions are unavailable until their own persistence is active; active
+branch behavior, immutable history and stale-version guards are retained.
+Original and revision image references retain creator/Doctor/Patient, verified
+and clean-image checks. The delivered Allergy Results source in this checkout
+still declares `0134_spotlight_category_merge`; this repair does not change it,
+duplicate either concurrent feature or activate any staged branch. A newly
+advanced consent-absent schema boundary still requires explicit review rather
+than a blanket revision fallback.
+
+No regression/release checks, tests, builds, typechecks, code generation,
+compatibility/completion/verification shell wrappers, preview tooling, workflow
+starts/restarts, migrations, live record changes, uploads, emails or deployment
+were performed. Review was source/diff only. This is a prepared repair, **not an
+observed fix in the original preview**. Generated clients were not regenerated
+because generation chains a prohibited typecheck; current callers use the updated
+narrow handwritten validator. Consent/PDF activation still requires separately
+authorized schema/operator review of the staged branch and its dependencies.
 
 ## Privacy and decision semantics
 

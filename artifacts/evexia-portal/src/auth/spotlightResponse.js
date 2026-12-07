@@ -19,18 +19,21 @@ const templateId = (value) => TEMPLATE_IDS.includes(value);
 const HEX64 = /^[0-9a-f]{64}$/;
 const DELIVERY = Object.freeze(['pending', 'sending', 'smtp_accepted', 'failed', 'unknown', 'blocked']);
 const unique = (items, key) => new Set(items.map(key)).size === items.length;
-// Legacy records may omit the new presentation/consent fields only if the
-// server has not been migrated; absent consent is never read as Approved.
+// Unavailable is an explicit capability, not a recorded consent state.
 const record = (value) => value && id(value.id) && patient(value.patient) && category(value.category)
-  && count(value.version) && count(value.downloads) && (value.disclosureHash === null || HEX64.test(value.disclosureHash))
+  && count(value.version) && typeof value.editingAvailable === 'boolean'
+  && (value.editingAvailable ? count(value.downloads) : value.downloads === null && value.version === 0)
+  && (value.disclosureHash === null || HEX64.test(value.disclosureHash))
   && dosage(value.dosage) && ['Successful', 'Ongoing', 'Paused'].includes(value.outcome)
   && text(value.text) && value.text.trim() && text(value.comments)
   && text(value.date) && /^\d{4}-\d{2}-\d{2}$/.test(value.date)
   && Number.isInteger(value.rating) && value.rating >= 1 && value.rating <= 5
   && nullableId(value.beforeImageId) && nullableId(value.afterImageId)
-  && (value.templateId === undefined || value.templateId === null || templateId(value.templateId))
-  && (value.consentStatus === undefined || CONSENT_STATUSES.includes(value.consentStatus))
-  && (value.consentInfo === undefined || value.consentInfo === null || text(value.consentInfo));
+  && typeof value.consentAvailable === 'boolean'
+  && (value.consentAvailable
+    ? (value.templateId === null || templateId(value.templateId)) && CONSENT_STATUSES.includes(value.consentStatus)
+    : value.templateId === null && value.consentStatus === null)
+  && text(value.consentInfo);
 
 /** Exact disclosure the Doctor sees, the PDF renders and the patient reviews. */
 export const presentation = (value) => value && id(value.testimonialId) && text(value.disclosureHash)
@@ -101,9 +104,12 @@ export function validSpotlightReply(path, data, { body, file, params }) {
     const ok = data && Array.isArray(data.items) && data.limit === limit && data.offset === offset
       && count(data.total) && count(data.unfilteredTotal) && data.unfilteredTotal >= data.total
       && data.items.length <= limit && data.items.length <= Math.max(0, data.total - offset)
-      && data.items.every(record) && unique(data.items, (item) => item.id);
+      && typeof data.consentAvailable === 'boolean'
+      && data.items.every((item) => record(item) && item.consentAvailable === data.consentAvailable)
+      && unique(data.items, (item) => item.id);
     // Success Stories must never show a record the server did not mark Approved.
-    return ok && (String(params.successOnly) !== 'true' || data.items.every((item) => item.consentStatus === 'Approved'));
+    return ok && (String(params.successOnly) !== 'true'
+      || data.consentAvailable && data.items.every((item) => item.consentStatus === 'Approved'));
   }
   return record(data);
 }

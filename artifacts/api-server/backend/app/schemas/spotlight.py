@@ -61,7 +61,8 @@ class SpotlightRecord(Strict):
     id: uuid.UUID
     version: int = Field(ge=0)
     disclosureHash: str | None
-    downloads: int = Field(ge=0)
+    downloads: int | None = Field(ge=0)
+    editingAvailable: bool
     patient: SpotlightPatient
     category: SpotlightCategory
     dosage: Dosage
@@ -73,11 +74,13 @@ class SpotlightRecord(Strict):
     beforeImageId: uuid.UUID | None
     afterImageId: uuid.UUID | None
     templateId: Literal["clinical", "editorial", "feature", "letter", "quote", "minimal"] | None = None
-    consentStatus: Literal["Not requested", "Pending", "Approved", "Declined"] = "Not requested"
+    consentAvailable: bool
+    consentStatus: Literal["Not requested", "Pending", "Approved", "Declined"] | None
     consentInfo: str = ""
 
 
 class SpotlightPage(Strict):
+    consentAvailable: bool
     items: list[SpotlightRecord]
     total: int
     unfilteredTotal: int

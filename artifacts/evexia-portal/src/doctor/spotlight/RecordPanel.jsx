@@ -6,6 +6,7 @@ import { StoryTemplate } from '../StoryTemplates.jsx';
 import { storyTemplate } from '../storyCatalogue.js';
 import SpotDialog from './SpotDialog.jsx';
 import TemplatePicker from './TemplatePicker.jsx';
+import SavedImage from './SavedImage.jsx';
 import { ConsentBadge, DELIVERY_TEXT, KIND_TEXT, when, zoneLabel } from './consentUi.jsx';
 import { downloadStoryPdf } from './storyPdf.js';
 import { choosePresentation, consentHistory, errorText, getPresentation, getTestimonial, savedImage } from './spotlightApi.js';
@@ -32,11 +33,12 @@ export function usePhotoUrls(testimonialId, photos) {
   return useMemo(() => (photos || []).map((p) => ({ ...p, url: urls[p.id] || '' })), [photos, urls]);
 }
 
-export function PdfButton({ id, label = 'Download PDF', className = 'admin-button admin-button--secondary', onDone }) {
+export function PdfButton({ id, label = 'Download PDF', className = 'admin-button admin-button--secondary', onDone, available = true }) {
   const [state, setState] = useState({ busy: false, msg: '', error: false });
   const ctrl = useRef(null);
   useEffect(() => () => ctrl.current?.abort(), []);
   async function run() {
+    if (!available) return;
     ctrl.current?.abort(); ctrl.current = new AbortController();
     setState({ busy: true, msg: 'Preparing PDF from the saved disclosure…', error: false });
     try {
@@ -50,8 +52,9 @@ export function PdfButton({ id, label = 'Download PDF', className = 'admin-butto
     }
   }
   return <span className="spc-pdf">
-    <button type="button" className={className} onClick={run} disabled={state.busy} data-testid={`button-pdf-${id}`}>
+    <button type="button" className={className} onClick={run} disabled={!available || state.busy} data-testid={`button-pdf-${id}`}>
       <FileDown size={15} aria-hidden="true" /> {state.busy ? 'Preparing…' : label}</button>
+    {!available && <small className="spot-help">PDF download recording is not active; no download count has been assumed.</small>}
     {state.msg && <small role={state.error ? 'alert' : 'status'} className={state.error ? 'spot-err' : 'spot-help'}>{state.msg}</small>}
   </span>;
 }
@@ -85,7 +88,22 @@ function HistoryList({ id }) {
 }
 
 /** Saved testimonial: choose presentation, preview, PDF and consent history. */
-export default function RecordPanel({ record: suppliedRecord, initialTab = 'design', onClose, onChanged }) {
+export default function RecordPanel({ record, initialTab = 'design', onClose, onChanged }) {
+  // Do not mount consent effects when that persistence is explicitly unavailable
+  // (or when an older caller has not supplied a confirmed capability).
+  if (record.consentAvailable !== true) return <SpotDialog wide title={record.patient?.name || 'Testimonial'} onClose={onClose}
+    testId="dialog-record" description="Saved testimonial, private to you.">
+    <p className="spot-notice" role="status">{record.consentInfo || 'Consent availability has not been confirmed. Designs, PDFs, requests and history are unavailable.'}</p>
+    <blockquote className="spot-quote">{record.text}</blockquote>
+    <p className="spot-help">{record.patient?.code} · {record.category?.name} · {record.dosage} · {record.date} · {record.outcome} · Rating {record.rating}/5</p>
+    {record.comments && <p className="spot-comments">{record.comments}</p>}
+    <div className="spot-pair"><SavedImage testimonialId={record.id} imageId={record.beforeImageId} label="Before" />
+      <SavedImage testimonialId={record.id} imageId={record.afterImageId} label="After" /></div>
+  </SpotDialog>;
+  return <AvailableRecordPanel record={record} initialTab={initialTab} onClose={onClose} onChanged={onChanged} />;
+}
+
+function AvailableRecordPanel({ record: suppliedRecord, initialTab, onClose, onChanged }) {
   const [record, setRecord] = useState(suppliedRecord);
   const [tab, setTab] = useState(initialTab);
   const [pres, setPres] = useState(undefined); // undefined loading, null none chosen
@@ -103,6 +121,7 @@ export default function RecordPanel({ record: suppliedRecord, initialTab = 'desi
         const latest = await getTestimonial(suppliedRecord.id, ctrl.signal);
         if (ctrl.signal.aborted) return;
         setRecord(latest);
+        if (latest.consentAvailable !== true) { setPres(null); return; }
         try {
           const d = await getPresentation(latest.id, ctrl.signal);
           if (!ctrl.signal.aborted) { setPres(d); setChoice(d.templateId); }
@@ -160,7 +179,8 @@ export default function RecordPanel({ record: suppliedRecord, initialTab = 'desi
           <button type="button" role="tab" aria-selected={tab === 'history'} className={tab === 'history' ? 'is-on' : ''} onClick={() => setTab('history')} data-testid="tab-history"><History size={15} aria-hidden="true" /> Consent history</button>
         </div>
       </div>
-      {tab === 'history' ? <HistoryList id={record.id} /> : <>
+      {record.consentAvailable !== true ? <p className="spot-notice" role="status">{record.consentInfo}</p>
+        : tab === 'history' ? <HistoryList id={record.id} /> : <>
         {presError && <div className="spot-notice is-warn" role="alert">{presError} <button type="button" className="spot-inline-link spc-link" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>}
         {!record.templateId && pres === null && !presError && <p className="spot-notice" role="status">No template has been chosen for this testimonial. Choose one below; nothing is inferred for older entries.</p>}
         <TemplatePicker value={choice} onChange={setChoice} disabled={saving || pres === undefined || Boolean(presError)}
@@ -176,7 +196,7 @@ export default function RecordPanel({ record: suppliedRecord, initialTab = 'desi
           <button type="button" className="admin-button admin-button--secondary" disabled={saving || pres === undefined} onClick={() => setAttempt((n) => n + 1)}>Reload saved design</button>
           <button type="button" className="admin-button" disabled={!choice || saving || savedSame || pres === undefined || Boolean(presError)} onClick={save} data-testid="button-save-presentation">
             <Save size={15} aria-hidden="true" /> {saving ? 'Saving…' : savedSame ? 'Design saved' : 'Save design'}</button>
-          {savedSame ? <PdfButton id={record.id} label={approvedNow ? 'Download approved PDF' : 'Download private preview PDF'} />
+          {savedSame ? <PdfButton id={record.id} available={record.editingAvailable} label={approvedNow ? 'Download approved PDF' : 'Download private preview PDF'} />
             : <small className="spot-help">Save the design first. PDFs are generated only from the saved disclosure.</small>}
         </div>
       </>}

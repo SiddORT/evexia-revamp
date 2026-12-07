@@ -56,3 +56,16 @@ permission for subsequently changed marketing content.
 initiations, not inferred historical saves. Preserve immutable original content
 and consent evidence through appended versions; do not broaden Doctor access to
 global reporting, another creator's stories or reassigned Patients.
+
+Optional consent absence must be distinguished from a real recorded consent state.
+Permit core reads only on an explicitly recognized predecessor with the entire
+consent inventory absent; partial persistence is an error, not “Not requested.”
+
+**Why:** Prepared consent source can coexist with an unactivated development
+schema, and the generic Spotlight storage error does not identify an object-store
+failure. Disabling optional persistence must not fabricate historical permission.
+
+**How to apply:** Review any independently advanced schema boundary explicitly
+before extending predecessor admission. Preserve the same capability semantics
+across shared serialization, private drafts, uncertain-save recovery and future
+revision-aware edits; never activate staged consent as a loading repair.

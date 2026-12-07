@@ -75,10 +75,11 @@
       },
       "SpotlightRecord": {
         "type":"object","additionalProperties":false,
-        "required":["id","version","disclosureHash","downloads","patient","category","dosage","outcome","text","comments","date","rating","beforeImageId","afterImageId"],
+        "required":["id","version","disclosureHash","downloads","editingAvailable","patient","category","dosage","outcome","text","comments","date","rating","beforeImageId","afterImageId","consentAvailable","consentStatus"],
         "properties":{
           "version":{"type":"integer","minimum":0},
-          "downloads":{"type":"integer","minimum":0,"description":"Lifetime recorded initiations, shared across templates and edits; not confirmed filesystem saves. No historical backfill."},
+          "downloads":{"type":["integer","null"],"minimum":0,"description":"Lifetime recorded initiations, or null when download persistence is not active. Never an inferred zero or confirmed filesystem saves."},
+          "editingAvailable":{"type":"boolean","description":"Whether the staged revision/download persistence is available. False does not erase historical content."},
           "disclosureHash":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"},
           "id":{"type":"string","format":"uuid"},"patient":{"$ref":"#/components/schemas/SpotlightPatient"},
           "category":{"$ref":"#/components/schemas/SpotlightCategory"},"dosage":{"$ref":"#/components/schemas/SpotlightDosage"},
@@ -87,7 +88,8 @@
           "beforeImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]},
           "afterImageId":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]},
           "templateId":{"anyOf":[{"$ref":"#/components/schemas/SpotlightTemplateId"},{"type":"null"}]},
-          "consentStatus":{"type":"string","enum":["Not requested","Pending","Approved","Declined"]},
+          "consentAvailable":{"type":"boolean","description":"False only on the explicitly compatible unactivated predecessor. Null consentStatus is unavailable, not Not requested."},
+          "consentStatus":{"anyOf":[{"type":"string","enum":["Not requested","Pending","Approved","Declined"]},{"type":"null"}]},
           "consentInfo":{"type":"string"}
         }
       },
@@ -156,8 +158,9 @@
         "items":{"type":"object","required":["testimonialId","decision","at"],"properties":{"testimonialId":{"type":"string","format":"uuid"},
           "decision":{"type":"string","enum":["Approved","Declined"]},"at":{"type":"string","format":"date-time"}}}}}},
       "SpotlightPage": {
-        "type":"object","additionalProperties":false,"required":["items","total","unfilteredTotal","limit","offset"],
+        "type":"object","additionalProperties":false,"required":["items","total","unfilteredTotal","limit","offset","consentAvailable"],
         "properties":{"items":{"type":"array","maxItems":25,"items":{"$ref":"#/components/schemas/SpotlightRecord"}},
+          "consentAvailable":{"type":"boolean"},
           "total":{"type":"integer","minimum":0},"unfilteredTotal":{"type":"integer","minimum":0},
           "limit":{"type":"integer","minimum":1,"maximum":25},"offset":{"type":"integer","minimum":0,"maximum":1000000}}
       },

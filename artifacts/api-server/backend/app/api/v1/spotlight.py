@@ -83,6 +83,8 @@ def consent_review(body: ConsentReview, actor=Depends(doctor), db: Session = Dep
 @router.post("/consent-requests", response_model=SpotlightConsentRequestResult, operation_id="requestDoctorTestimonialConsent")
 def consent_request(body: ConsentRequest, actor=Depends(doctor), db: Session = Depends(get_db)):
     from app.services.password_recovery import rate_limit
+    from app.services.spotlight_capability import require
+    service.transaction(db, lambda: require(db))
     if not rate_limit(db, get_settings(), "testimonial-doctor-send", [str(actor.user.id)], 20):
         service.fail("Too many consent requests. Please try again later.", 429, "spotlight_rate")
     return service.transaction(db, lambda: consent.request(db, actor, body, get_settings()))

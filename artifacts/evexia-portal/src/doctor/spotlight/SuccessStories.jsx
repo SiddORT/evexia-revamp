@@ -16,7 +16,9 @@ const VIEWS = [['card', 'Cards', LayoutGrid], ['table', 'Table', Table2]];
 
 const ViewBtn = ({ r, onOpen }) => <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r)} data-testid={`button-view-design-${r.id}`}>
   <Eye size={15} aria-hidden="true" /> View saved design</button>;
-const EditBtn = ({ r }) => <Link href={`/doctor/customer-spotlight/testimonials/${r.id}/edit`} className="admin-button admin-button--secondary">Edit</Link>;
+const EditBtn = ({ r }) => r.editingAvailable
+  ? <Link href={`/doctor/customer-spotlight/testimonials/${r.id}/edit`} className="admin-button admin-button--secondary">Edit</Link>
+  : <button type="button" className="admin-button admin-button--secondary" disabled title="Testimonial editing persistence is not active.">Edit unavailable</button>;
 
 function StoryCard({ r, onOpen }) {
   const tpl = storyTemplate(r.templateId);
@@ -32,7 +34,7 @@ function StoryCard({ r, onOpen }) {
       <p className="sss-card__tpl"><span className="spc-badge spc-badge--approved"><span className="spc-badge__label">Marketing consent</span>Approved</span> {tpl?.name || 'Saved design'}</p>
       <p className="spot-help">The thumbnail is a summary illustration. View the saved design for the exact approved content and photos.</p>
       <DownloadCount count={r.downloads} />
-      <div className="spc-row-actions"><ViewBtn r={r} onOpen={onOpen} /><EditBtn r={r} /><PdfButton id={r.id} label="Download approved PDF" /></div>
+      <div className="spc-row-actions"><ViewBtn r={r} onOpen={onOpen} /><EditBtn r={r} /><PdfButton id={r.id} available={r.editingAvailable} label="Download approved PDF" /></div>
     </div>
   </article>;
 }
@@ -44,6 +46,7 @@ export default function SuccessStories() {
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [unavailable, setUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const quietRefresh = useRef(false);
@@ -61,14 +64,14 @@ export default function SuccessStories() {
     if (badRange) { setLoading(false); return undefined; }
     const ctrl = new AbortController();
     if (!quietRefresh.current) setLoading(true);
-    quietRefresh.current = false; setError('');
+    quietRefresh.current = false; setError(''); setUnavailable(false);
     listTestimonials({ categoryId: filters.category?.id, dosage: filters.dosage, dateFrom: filters.dateFrom, dateTo: filters.dateTo, successOnly: true, offset }, ctrl.signal)
       .then((d) => {
         if (ctrl.signal.aborted) return;
         if (!d.items.length && offset > 0 && d.total > 0) { setOffset(Math.max(0, Math.ceil(d.total / PAGE_SIZE) - 1) * PAGE_SIZE); return; }
         setData(d); setLoading(false);
       })
-      .catch((e) => { if (!ctrl.signal.aborted) { setError(errorText(e, 'Success Stories could not be loaded.')); setLoading(false); } });
+      .catch((e) => { if (!ctrl.signal.aborted) { setUnavailable(e?.code === 'spotlight_consent_unavailable'); setError(errorText(e, 'Success Stories could not be loaded.')); setLoading(false); } });
     return () => ctrl.abort();
   }, [filters, offset, attempt, badRange]);
 
@@ -122,7 +125,7 @@ export default function SuccessStories() {
     <p className="spot-help">Downloads counts recorded initiations across designs and edits, not confirmed file saves. Earlier unrecorded downloads are not included.</p>
 
     {badRange ? null : loading ? <div className="sss-grid" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="sss-card spot-skel spot-shimmer" />)}</div>
-      : error ? <section className="spot-empty is-error" role="alert"><h2>Couldn’t load Success Stories</h2><p>{error}</p>
+      : error ? <section className={`spot-empty${unavailable ? '' : ' is-error'}`} role={unavailable ? 'status' : 'alert'}><h2>{unavailable ? 'Success Stories is unavailable until consent persistence is active' : 'Couldn’t load Success Stories'}</h2><p>{error}</p>
         <button type="button" className="admin-button" onClick={() => setAttempt((n) => n + 1)} data-testid="button-retry-stories"><RotateCcw size={16} aria-hidden="true" /> Retry</button></section>
       : !items.length ? (filtered || (data?.unfilteredTotal ?? 0) > 0
         ? <section className="spot-empty" data-testid="empty-story-no-match"><h2>No approved stories match</h2><p>Try a different category, dosage or date range.</p>
@@ -134,7 +137,7 @@ export default function SuccessStories() {
           <tbody>{items.map((r) => <tr key={r.id} data-testid={`row-story-${r.id}`}>
             <td><strong>{r.patient?.name}</strong><br /><span className="spot-code">{r.patient?.code}</span></td><td>{r.dosage}</td><td>{r.category?.name}</td>
             <td>{displayDate(r.date)}</td><td>{storyTemplate(r.templateId)?.name || 'Saved design'}</td><td className="spot-table__text">{r.text}</td>
-            <td><DownloadCount count={r.downloads} /><div className="spc-row-actions"><ViewBtn r={r} onOpen={setPanel} /><EditBtn r={r} /><PdfButton id={r.id} label="PDF" /></div></td></tr>)}</tbody></table></div>
+            <td><DownloadCount count={r.downloads} /><div className="spc-row-actions"><ViewBtn r={r} onOpen={setPanel} /><EditBtn r={r} /><PdfButton id={r.id} available={r.editingAvailable} label="PDF" /></div></td></tr>)}</tbody></table></div>
       : <div className="sss-grid">{items.map((r) => <StoryCard key={r.id} r={r} onOpen={setPanel} />)}</div>}
 
     {!error && !badRange && total > PAGE_SIZE && <nav className="spot-pager" aria-label="Pages">
