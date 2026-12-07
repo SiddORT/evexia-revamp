@@ -19,17 +19,19 @@ const Stars = ({ n }) => <span className="spot-stars" aria-label={`Rated ${n} of
 const Outcome = ({ o }) => <span className={`spot-chip spot-chip--${String(o).toLowerCase()}`}>{o}</span>;
 
 function Pick({ r, selected, onToggle, full }) {
+  if (r.consentAvailable !== true) return null;
   const on = selected.has(r.id);
   return <label className="spc-check"><input type="checkbox" checked={on} disabled={r.consentAvailable !== true || (!on && full)} onChange={() => onToggle(r.id)}
     aria-label={`Select testimonial from ${r.patient?.name || 'patient'} for a consent request`} data-testid={`check-select-${r.id}`} /></label>;
 }
 function Actions({ r, onOpen }) {
   return <div className="spc-row-actions">
-    {r.editingAvailable ? <Link href={`/doctor/customer-spotlight/testimonials/${r.id}/edit`} className="admin-button admin-button--secondary" data-testid={`button-edit-${r.id}`}>Edit</Link>
-      : <button type="button" className="admin-button admin-button--secondary" disabled title="Testimonial editing persistence is not active.">Edit unavailable</button>}
+    {r.editingAvailable && <Link href={`/doctor/customer-spotlight/testimonials/${r.id}/edit`} className="admin-button admin-button--secondary" data-testid={`button-edit-${r.id}`}>Edit</Link>}
     {r.consentAvailable !== true && <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'content')}>View testimonial</button>}
-    <button type="button" className="admin-button admin-button--secondary" disabled={r.consentAvailable !== true} title={r.consentAvailable !== true ? r.consentInfo : undefined} onClick={() => onOpen(r, 'design')} data-testid={`button-design-${r.id}`}><LayoutTemplate size={15} aria-hidden="true" /> Design &amp; PDF</button>
-    <button type="button" className="admin-button admin-button--secondary" disabled={r.consentAvailable !== true} title={r.consentAvailable !== true ? r.consentInfo : undefined} onClick={() => onOpen(r, 'history')} data-testid={`button-history-${r.id}`}><History size={15} aria-hidden="true" /> History</button>
+    {r.consentAvailable === true && <>
+      <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'design')} data-testid={`button-design-${r.id}`}><LayoutTemplate size={15} aria-hidden="true" /> Design &amp; PDF</button>
+      <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'history')} data-testid={`button-history-${r.id}`}><History size={15} aria-hidden="true" /> History</button>
+    </>}
   </div>;
 }
 
@@ -50,11 +52,11 @@ function Entry({ r, view, today, selected, onToggle, full, onOpen }) {
     <dl className="spot-facts">
       <div><dt>Dosage</dt><dd>{r.dosage}</dd></div>
       <div><dt>Allergen Category</dt><dd>{r.category?.name || 'Unavailable'}</dd></div>
-      <div><dt>Time since patient registration</dt><dd>{durText}</dd></div>
+      <div><dt title="Calendar days since patient registration in Asia/Kolkata, not treatment duration.">Since registration</dt><dd>{durText}</dd></div>
       <div><dt>Date</dt><dd>{displayDate(r.date)}</dd></div>
     </dl>
     {r.comments && <p className="spot-comments"><span>Comments</span>{r.comments}</p>}
-    <ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} />
+    <ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} compact />
     <DownloadCount count={r.downloads} />
     <footer><Stars n={r.rating} /><Actions r={r} onOpen={onOpen} /></footer>
   </article>;
@@ -119,7 +121,7 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
       </div>
     </div>
     {saved && <div className="spot-notice is-ok" role="status">{saved} {data?.consentAvailable === true && 'Open Design & PDF on the saved entry to download its PDF.'}</div>}
-    {!loading && !error && data?.consentAvailable === false && <p className="spot-notice" role="status">Consent persistence is not active. Saved testimonials remain private and readable. Saved designs, PDFs, consent selection, requests and history are unavailable; no consent state has been assumed.</p>}
+    {!loading && !error && data?.consentAvailable === false && <p className="spot-notice" role="status">Testimonials are private. Consent, PDFs, editing and download recording are not enabled.</p>}
     {data?.consentAvailable === true && selected.size > 0 && <div className="spc-selbar" role="region" aria-label="Selection" data-testid="bar-selection">
       <strong>{selected.size} selected</strong><span>of at most {CONSENT_LIMIT}, on this page only</span>
       <button type="button" className="admin-button admin-button--secondary" onClick={() => setSelected(new Set())} data-testid="button-clear-selection"><X size={15} aria-hidden="true" /> Clear</button>
@@ -149,8 +151,6 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
 
     <p className="spot-count" role="status" data-testid="text-count">{loading ? 'Loading testimonials…' : error ? '' :
       filtered ? `${total} of ${data?.unfilteredTotal ?? total} testimonials match` : `${total} testimonial${total === 1 ? '' : 's'}`}</p>
-    <p className="spot-help">Duration counts calendar days from the saved patient registration timestamp through today in Asia/Kolkata. It is not treatment duration.</p>
-    <p className="spot-help">Downloads counts recorded initiations across designs and edits, not confirmed file saves. Earlier unrecorded downloads are not included.</p>
 
     {loading ? <div className="spot-cards" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="spot-entry spot-skel spot-shimmer" />)}</div>
       : error ? <section className="spot-empty is-error" role="alert"><h2>Couldn’t load testimonials</h2><p>{error}</p>
@@ -167,7 +167,7 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
             <td>{d ? d.text : 'Unavailable'}</td><td>{displayDate(r.date)}</td><td><Outcome o={r.outcome} /></td><td><Stars n={r.rating} /></td>
             <td className="spot-table__text">{r.text}</td><td className="spot-table__text">{r.comments || '—'}</td>
             <td>{r.beforeImageId || r.afterImageId ? <div className="spot-pair spot-pair--mini"><SavedImage testimonialId={r.id} imageId={r.beforeImageId} label="Before" /><SavedImage testimonialId={r.id} imageId={r.afterImageId} label="After" /></div> : '—'}</td>
-            <td><ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} /><br /><DownloadCount count={r.downloads} /></td><td><Actions r={r} onOpen={open} /></td>
+            <td><ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} compact /><br /><DownloadCount count={r.downloads} /></td><td><Actions r={r} onOpen={open} /></td>
           </tr>; })}</tbody></table></div>
       : <div className={view === 'card' ? 'spot-cards' : 'spot-list'} aria-busy={loading}>{items.map((r) => <Entry key={r.id} r={r} view={view} today={today} selected={selected} onToggle={toggle} full={full} onOpen={open} />)}</div>}
 

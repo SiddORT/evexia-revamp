@@ -76,14 +76,18 @@ def finish(db, actor, identity, *, state, scanner, verified=None):
 
 def image_scope(db, actor, testimonial_id, image_id):
     from app.db.spotlight_revision_models import TestimonialRevision as Revision
+    from app.services.spotlight_capability import revisions_available
     current = service.actor_scope(db, actor)
     testimonial = service.scoped_row(db, current, record_id=testimonial_id)
     if not testimonial:
         service.fail()
-    historical = select(Revision.id).where(Revision.testimonial_id == testimonial_id,
-        (Revision.before_image_id == image_id) | (Revision.after_image_id == image_id)).exists()
+    attached = Image.testimonial_id == testimonial_id
+    if revisions_available(db):
+        historical = select(Revision.id).where(Revision.testimonial_id == testimonial_id,
+            (Revision.before_image_id == image_id) | (Revision.after_image_id == image_id)).exists()
+        attached = attached | historical
     image = db.scalar(select(Image).where(Image.id == image_id,
-        (Image.testimonial_id == testimonial_id) | historical,
+        attached,
         Image.patient_id == testimonial[0].patient_id,
         Image.creator_id == current.user.id, Image.doctor_id == current.doctor.id,
         Image.state == "verified", Image.scanner_status == "clean"))
