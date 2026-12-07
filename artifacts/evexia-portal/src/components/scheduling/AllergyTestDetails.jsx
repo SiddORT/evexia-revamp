@@ -433,8 +433,11 @@ function ParticipantDetails({ role, id, view }) {
         <h1 ref={heading} tabIndex={-1}>{view === 'appointment' ? 'Allergy Test details' : view === 'insights' ? 'Saved result insights' : reviewing ? 'Review and save results' : 'Record results'}</h1>
         {view === 'appointment' && <p>Saved appointment and result status. All times IST.</p>}
       </div>
-      <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!live || state.loading || save.busy || upload.busy || !!action.busy || templateLoad.busy || mappingBusy} onClick={reloadSaved} data-testid="button-reload-detail">
-        <RefreshCw size={15} aria-hidden="true" /> {state.loading ? 'Loading…' : 'Reload'}</button>
+      {view === 'appointment' ? (data && data.results_available !== false && <button type="button" className="admin-button sch-refresh" disabled={!editable}
+        onClick={() => { if (editable && !inflight.current) navigate(`${appointmentPath}/results`); }} data-testid="button-record-results">
+        {results ? 'Edit results' : 'Record results'}</button>)
+        : <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!live || state.loading || save.busy || upload.busy || !!action.busy || templateLoad.busy || mappingBusy} onClick={reloadSaved} data-testid="button-reload-detail">
+          <RefreshCw size={15} aria-hidden="true" /> {state.loading ? 'Loading…' : 'Reload'}</button>}
     </div>
     {!live && <p className="sch-note" role="status">Session is being verified. Your draft is kept; actions are paused.</p>}
     {state.error && <div className="sch-error" role="alert"><p>{state.error}</p>
@@ -470,7 +473,6 @@ function ParticipantDetails({ role, id, view }) {
             : 'Enter measurements manually or parse a completed PDF, then review and save.'}</p>
           {dirty && <p className="sch-note">An unsaved draft is kept in this appointment workspace. {results ? `Insights still reflect saved revision ${data.revision} only.` : 'Insights remain unavailable until results are saved.'}</p>}
           <div className="sch-actions">
-            <Link href={`${appointmentPath}/results`} className="admin-button" data-testid="button-record-results">{results ? 'Edit results' : 'Record results'}</Link>
             {results ? <Link href={`${appointmentPath}/insights`} className="admin-button admin-button--secondary" data-testid="button-get-insights">Get insights</Link>
               : <p className="sch-meta">Insights become available after results are saved.</p>}
           </div>
