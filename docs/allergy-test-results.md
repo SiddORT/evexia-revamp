@@ -6,10 +6,15 @@ This extends the existing Doctor/MR appointment workflow. It does not grant staf
 or Admin access to results, change Patient Master permissions, or add booking,
 notification, rescheduling or cancellation operations.
 
-The additive `0135_allergy_results` migration is **staged only**. The coordinated
-development target remains unchanged. Do not run `alembic upgrade head`, the
-normal shared startup synchronizer, or a deployment to activate this feature
-without a separate, current-target operator approval. The new endpoints probe
+The coordinated development target is now the exact results-only successor
+`0135_allergy_results`. This is **prepared source**, not evidence that the original
+development preview has migrated or refreshed its services. The approved original
+development lifecycle may apply only this reviewed path from
+`0134_spotlight_category_merge`; never activate it from a task fork.
+Do not run `alembic upgrade head` or activate the unrelated testimonial-consent
+branch or its `0136_allergy_consent_merge` source join. See
+[the preview restoration handoff](allergy-results-preview-restoration.md).
+The new endpoints probe
 their own columns and retention guards. The exact, completely unactivated
 predecessor provides an explicitly labelled **appointment-only** details page:
 MR confirmation stays available while reports/results/Conducted recording are
@@ -19,6 +24,10 @@ remain on their prior persistence/notification contracts.
 
 The explicitly recognized successor inherits predecessor account and health
 readiness probes. Recognition is not execution or approval of that migration.
+
+The Doctor breadcrumb now recognizes the existing UUID details route as
+Dashboard → Schedule Allergy Test → Allergy Test, without using patient names
+or granting access to any additional route.
 
 ## Participants and retention
 

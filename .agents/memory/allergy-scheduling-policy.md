@@ -82,9 +82,11 @@ broaden it into a threshold range or reuse the sample report's printed advice.
 A staged results capability must not make existing appointment details or MR
 confirmation depend on activation of the new schema.
 
-**Why:** The user requires the schema to remain unactivated while preserving the
-existing booking/confirmation workflow; moving navigation alone can break that
-workflow even when its original endpoint is unchanged.
+**Why:** During the original source-only delivery, results had to stay unactivated
+while existing booking/confirmation kept working. Moving navigation alone can
+break that workflow even when its original endpoint is unchanged. A later request
+to restore results in preview supersedes that temporary activation restriction,
+not the requirement to preserve predecessor behavior.
 
 **How to apply:** Offer explicitly labelled appointment-only details on the exact
 unactivated predecessor, without implying that inaccessible result history is

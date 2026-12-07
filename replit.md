@@ -1,3 +1,15 @@
+# Allergy Results preview restoration — prepared source only
+
+The coordinated development target is now `0135_allergy_results`, not the source
+merge with testimonial consent. The original preview was not activated from the
+task fork. Keep the exact predecessor appointment-only fallback and all original
+participant, confirmation, encryption, retention and Doctor-review guards.
+See `docs/allergy-results-preview-restoration.md` for the precise original-only
+activation handoff and bounded read-only evidence. No regression/release or
+compatibility checks, tests/builds/typechecks, lifecycle hooks, service restarts,
+migrations, clinical writes, uploads, bookings or sends were run for this repair.
+Do not use Project/preview restoration actions that auto-start release workflows.
+
 # Shared batch configuration — UAT restored, both environments confirmed
 
 Continuation on 2026-12-05 confirmed that the task fork still has the valid

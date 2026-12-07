@@ -1,5 +1,17 @@
 # Automatic migration policy
 
+## Scoped Allergy Results preview target
+
+The coordinated development declaration now selects `0135_allergy_results`,
+whose sole parent is `0134_spotlight_category_merge`. The original development
+lifecycle may synchronize this exact results-only path; source preparation in a
+task fork does not establish original-preview activation. Do not target
+`0136_allergy_consent_merge` or activate the independently staged testimonial
+consent branch. Preserve current explicit policy holds and all graph, binding,
+locking and predecessor-readiness guards. No runner or applied migration bytes
+were changed. See [the activation handoff](allergy-results-preview-restoration.md)
+for the no-release-check lifecycle boundary and outstanding original-page read.
+
 Category Count Pricing prepares `0102_category_count_tariffs` after the declared
 `0100_applicable_gst`, with a DDL-free `0103_tariff_staged_merge` source join.
 The declaration remains on the tariff-only path; unrelated staged branches are

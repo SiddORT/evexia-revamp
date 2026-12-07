@@ -83,6 +83,10 @@ export function breadcrumbTrail(path, data = {}) {
     if (/^\/doctor\/customer-spotlight\/testimonials\/[0-9a-f-]{36}\/edit$/i.test(path)) {
       return [dashboard, segment('Customer Spotlight'), segment('Testimonials', '/doctor/customer-spotlight/testimonials'), segment('Edit Testimonial')];
     }
+    // Match the existing details route, not arbitrary children of scheduling.
+    if (/^\/doctor\/allergy-tests\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path)) {
+      return [dashboard, segment('Schedule Allergy Test', '/doctor/allergy-tests'), segment('Allergy Test')];
+    }
     const routes = {
       '/doctor/patients': [segment('Patient Master', '/doctor/patients')],
       '/doctor/patients/new': [segment('Patient Master', '/doctor/patients'), segment('Add Patient')],

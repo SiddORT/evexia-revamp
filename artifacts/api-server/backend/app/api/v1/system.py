@@ -32,8 +32,6 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
-        if SCHEMA_REVISION == "0134_spotlight_category_merge":
-            accepted.append(["0135_allergy_results"])
         if SCHEMA_REVISION == "0130_it_shipping_address":
             accepted.append(["0131_it_abroad_letter"])
         if SCHEMA_REVISION == "0124_it_order_documents":
