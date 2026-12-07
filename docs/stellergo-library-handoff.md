@@ -1,5 +1,71 @@
 # Reusable Stellergo library — source-only handoff
 
+## Setup and library-filter repair — 2026-12-07
+
+**Confirmed source defect, unconfirmed VPS runtime cause.** The old seed service
+evaluated `Path(__file__).resolve().parents[5]` at import time. In the backend
+image it lives at `/app/app/services/stellergo_seed.py`, whose ancestor sequence
+is too short; the setup route's lazy import can therefore raise `IndexError`.
+The image also lacked the repository's reviewed seed inputs. The supplied
+screenshot's working empty listing does not contradict a setup-only import
+failure, but neither does it establish the deployed revision or traceback.
+No new VPS log/revision evidence was available or requested remotely.
+Do not diagnose the entire API as failing, or treat the empty listing as
+authorization to populate production/UAT.
+
+Setup now authorizes the protected actor, then rejects non-development with a
+non-cached **403** and explicit development-only guidance before asset resolution,
+manifest reads or library/language inspection. POST independently denies writes
+before the admission lock. Absent/invalid development inputs give sanitized
+**503** package-restoration guidance. Both use the existing feature-owned error
+envelope consumed by the client, with setup disabled and no fabricated counts,
+fingerprint or “eligible” response. No successful API schema/client generation
+change is needed. Reconcile remains read-only; it never auto-resumes setup.
+Private asset resolution and opt-in **development-seed** Docker packaging are
+documented in `seeds/stellergo/README.md`. Default images do not include the crops;
+environment classification, Compose configuration and source hashes are unchanged.
+
+The library-only filter variant puts the saved selection and chevron in one
+labelled button. Name search, Language and Status share label spacing and 38px
+controls. Searchable/paged language choices, exact saved IDs, All languages reset,
+request cancellation, retry, native keyboard buttons, search autofocus, Escape
+and focus return are retained; tabbing outside the filter closes it. Scoped
+styles stack filters below 800px, constrain the popup to the field and bound its
+height with internal scrolling and wrapping. Template/editor slot presentation
+and saved templates/PDFs are unchanged. These are source observations, not
+browser assertions.
+
+### Operator prerequisites and remaining evidence
+
+- To establish the actual VPS cause, separately authorize read-only collection
+  of deployed source/image revision, effective environment classification,
+  setup endpoint status/error envelope and matching sanitized server traceback.
+  Do not collect credentials, private photographs or database snapshots.
+- Distinguish an import/path failure from a development package 503, an expected
+  non-development 403, and database capability failures (missing relation/column
+  or retained-content guards). Existing historical migration/runtime notes are
+  not evidence of today's VPS schema. Do not run migration/startup wrappers to
+  obtain that evidence or change the environment to bypass denial.
+- Non-development needs no seed package, languages or scanner to report the
+  restriction, but still needs working authentication/database access for the
+  protected actor. It remains intentionally unseeded by this change.
+- Any future approved first-time development run requires the exact private
+  reviewed package, a compatible existing schema/guards, protected Super Admin,
+  three exact active English/Marathi/Hindi choices, configured clean-image
+  scanner and verified private storage. Missing languages require a separate
+  explicit Language Master action. No setup/reset operation was performed here.
+- Image builds, operational rollout/restarts, live diagnosis, disposable testing
+  and browser review require separate approval. The existing post-merge script
+  installs dependencies and synchronizes development schema; do not run it or
+  request automatic post-merge verification as part of this source-only repair.
+
+**Review limits:** changed source/diffs only. No tests, builds, typechecks,
+syntax execution, checksums, generation, regression/release/completion checks,
+screenshots, browser/API probes, workflows, service starts/restarts, database
+operations, migrations, deployments or post-merge automation were invoked.
+Nothing establishes live VPS recovery, development image execution or rendered
+layout/keyboard behavior. Historical evidence below predates this repair.
+
 ## First-time library setup control
 
 See `seeds/stellergo/README.md`, **First-time setup from the library page**, for

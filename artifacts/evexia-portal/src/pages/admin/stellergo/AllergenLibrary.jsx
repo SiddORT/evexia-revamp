@@ -66,7 +66,7 @@ export default function AllergenLibrary() {
           <div className="stg-section__body stg-library-filters">
             <label className="stg-field">Name search<input className="stg-search" type="search" placeholder="Search entries by name" value={query} maxLength={200}
               onChange={(e) => { setQuery(e.target.value); setOffset(0); }} data-testid="input-search-library" /></label>
-            <LanguageSlotPicker index="library-filter" value={language} takenIds={[]} label="Language" chooseLabel="Choose language"
+            <LanguageSlotPicker index="library-filter" value={language} takenIds={[]} label="Language"
               loadChoices={listLibraryLanguages} filter onChoose={(l) => { setLanguage(l); setOffset(0); }} />
             <label className="stg-field">Status<select value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0); }} data-testid="select-library-status">
               <option value="all">All</option><option value="active">Active</option><option value="inactive">Inactive</option>

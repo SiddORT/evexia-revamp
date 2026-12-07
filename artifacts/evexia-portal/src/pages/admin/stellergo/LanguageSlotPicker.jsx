@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { listLanguageChoices } from '../../../services/stellergoTemplates.js';
 
 const LIMIT = 25;
@@ -36,15 +37,18 @@ export default function LanguageSlotPicker({ index, value, takenIds, onChoose, i
 
   const listId = `stg-lang-list-${index}`;
   return (
-    <div className="stg-slot" data-filled={!!value?.id} ref={boxRef} onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); closeToTrigger(); } }}>
-      <span className="stg-slot__n">{label || `Column ${index + 1}`}</span>
-      <span className="stg-slot__name" data-testid={`text-language-slot-${index}`}>{value?.name || <span className="stg-meta">{filter ? 'All languages' : 'Not chosen'}</span>}</span>
-      <button ref={triggerRef} type="button" className="admin-button admin-button--secondary" disabled={disabled} aria-expanded={open} aria-controls={listId} aria-invalid={invalid || undefined}
+    <div className={filter ? 'stg-language-filter stg-field' : 'stg-slot'} data-filled={!!value?.id} ref={boxRef} onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); closeToTrigger(); } }}
+      onBlur={filter ? (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); } : undefined}>
+      <span className={filter ? undefined : 'stg-slot__n'} id={`stg-lang-label-${index}`}>{label || `Column ${index + 1}`}</span>
+      {!filter && <span className="stg-slot__name" data-testid={`text-language-slot-${index}`}>{value?.name || <span className="stg-meta">Not chosen</span>}</span>}
+      <button ref={triggerRef} type="button" className={filter ? 'stg-language-filter__trigger' : 'admin-button admin-button--secondary'} disabled={disabled} aria-expanded={open} aria-controls={open ? listId : undefined} aria-invalid={invalid || undefined}
+        aria-labelledby={filter ? `stg-lang-label-${index} stg-lang-value-${index}` : undefined}
         onClick={() => setOpen((o) => !o)} data-testid={`button-choose-language-${index}`}>
-        {chooseLabel || (value?.id ? 'Change language' : 'Choose language')}
+        {filter ? <><span id={`stg-lang-value-${index}`} data-testid={`text-language-slot-${index}`}>{value?.name || 'All languages'}</span><ChevronDown size={16} aria-hidden="true" /></>
+          : chooseLabel || (value?.id ? 'Change language' : 'Choose language')}
       </button>
       {open && (
-        <div className="stg-picker" role="group" aria-label={label ? `Choose language: ${label}` : `Choose language for column ${index + 1}`}>
+        <div id={listId} className="stg-picker" role="group" aria-label={label ? `Choose language: ${label}` : `Choose language for column ${index + 1}`}>
           {filter && <button type="button" className="admin-button admin-button--secondary" onClick={() => { onChoose(null); closeToTrigger(); }}>All languages</button>}
           <input className="stg-search" type="search" autoFocus placeholder={filter ? 'Search saved languages' : 'Search active languages'} aria-label="Search languages" value={query} maxLength={200}
             onChange={(e) => { setQuery(e.target.value); setOffset(0); }} data-testid={`input-search-language-${index}`} />
@@ -55,7 +59,7 @@ export default function LanguageSlotPicker({ index, value, takenIds, onChoose, i
           ) : !state.items.length ? (
             <p className="stg-meta" role="status">{filter ? 'No saved library languages match.' : 'No active languages match. Add or reactivate them in Language Master.'}</p>
           ) : (
-            <ul id={listId} style={state.loading ? { opacity: .55 } : undefined} aria-busy={state.loading || undefined}>
+            <ul style={state.loading ? { opacity: .55 } : undefined} aria-busy={state.loading || undefined}>
               {state.items.map((l) => {
                 const taken = takenIds.includes(l.id) && l.id !== value?.id;
                 const blocked = taken || state.loading;

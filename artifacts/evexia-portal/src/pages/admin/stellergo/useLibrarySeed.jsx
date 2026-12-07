@@ -89,7 +89,8 @@ export default function useLibrarySeed(onRefresh, nonce, locked) {
         <strong>First-time library setup</strong>
         <p role="status" aria-live="polite">{loading ? 'Checking authoritative source identities, independently of listing filters…'
           : status ? `${status.state === 'already_seeded' ? 'Already seeded. ' : ''}${status.counts.imported} imported source entries · ${status.counts.skipped} existing equivalents skipped · ${status.counts.conflicting} conflicting · ${status.counts.pending} pending · ${status.counts.incomplete} incomplete.`
-            : 'Setup eligibility is unconfirmed. Seeding is disabled.'}</p>
+            : error ? 'Setup unavailable. Seeding is disabled; no eligibility or source counts are claimed.'
+              : 'Setup eligibility is unconfirmed. Seeding is disabled.'}</p>
         {running && <><progress max={200} value={200 - (status?.counts.pending || 0)} aria-label="Source entries accounted for" />
           <p>Saving one source row at a time. Leaving this page stops further requests; the current row may still finish.</p>
           <button type="button" className="admin-button admin-button--secondary" onClick={() => {

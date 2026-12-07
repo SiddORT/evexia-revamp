@@ -20,7 +20,6 @@ from app.services import stellergo as service, stellergo_library as library
 SOURCE = "a7251ada32ae6c5d9718fe5bf3993b93d03b18d97fe8f99d20cabd399e82471d"
 NAMES_SHA = "6b8c445488ff93b3b3312ff09e9f08868445b917f1fd3d1926099c859bd8dd03"
 PHOTOS_SHA = "b8c5ece25e1c9fc2a4e8d7d6035b209d1688afc7b320da52763bc4e244a00471"
-SEED = Path(__file__).resolve().parents[5] / "seeds" / "stellergo"
 LANGUAGES = {"english": "English", "marathi": "Marathi", "hindi": "Hindi"}
 
 
@@ -28,11 +27,50 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def manifest():
+UNAVAILABLE = ("Reviewed seed inputs are unavailable or changed. Restore the approved "
+               "server-side seed package and configure STELLERGO_SEED_DIR for this "
+               "development installation. Setup is disabled; reconcile status before "
+               "resuming. No automatic retry was made.")
+
+
+def require_development(settings):
+    if settings.app_env != "development":
+        service.fail("First-time library setup is unavailable outside development. "
+                     "UAT/production seed execution is not permitted. "
+                     "No seed assets were read and no setup write was made.", 403)
+
+
+def seed_directory(settings):
+    """Explicit private package, or a source checkout; never assume path depth."""
+    configured = settings.stellergo_seed_dir
+    if configured is not None:
+        directory = Path(configured)
+        if not directory.is_absolute():
+            raise ValueError()
+        return directory
+    for parent in Path(__file__).resolve().parents:
+        directory = parent / "seeds" / "stellergo"
+        if (parent / "pyproject.toml").is_file() and directory.is_dir():
+            return directory
+    raise ValueError()
+
+
+def read_photo(settings, number, checksum):
+    try:
+        data = (seed_directory(settings) / "photos" / f"{number:03}.jpg").read_bytes()
+        if sha(data) != checksum:
+            raise ValueError()
+        return data
+    except (OSError, ValueError, RuntimeError):
+        service.fail(UNAVAILABLE, 503)
+
+
+def manifest(settings):
     """Fail closed before any mutation if packaged reviewed inputs are absent."""
     try:
-        names = (SEED / "source-names.tsv").read_bytes()
-        checksums = (SEED / "photo-checksums.json").read_bytes()
+        directory = seed_directory(settings)
+        names = (directory / "source-names.tsv").read_bytes()
+        checksums = (directory / "photo-checksums.json").read_bytes()
         if sha(names) != NAMES_SHA or sha(checksums) != PHOTOS_SHA:
             raise ValueError()
         rows = list(csv.DictReader(io.StringIO(names.decode("utf-8")), delimiter="\t"))
@@ -45,19 +83,18 @@ def manifest():
             n = int(row["number"])
             row["number"] = n
             row["id"] = uuid.uuid5(uuid.NAMESPACE_URL, f"stellergo-source:{SOURCE}:row:{n}")
-            if n < 199 and sha((SEED / "photos" / f"{n:03}.jpg").read_bytes()) != photos[str(n)]:
+            if n < 199 and sha((directory / "photos" / f"{n:03}.jpg").read_bytes()) != photos[str(n)]:
                 raise ValueError()
         return rows, photos
-    except (OSError, ValueError, KeyError, UnicodeError):
-        service.fail("Reviewed seed inputs are unavailable or changed. Restore the approved server-side seed package; no setup write was made.", 503)
+    except (OSError, ValueError, KeyError, UnicodeError, TypeError, RuntimeError, csv.Error):
+        service.fail(UNAVAILABLE, 503)
 
 
 def inspect(db, actor, settings):
     service.authorize(db, actor)
-    rows, photos = manifest()
+    require_development(settings)
+    rows, photos = manifest(settings)
     blockers = []
-    if settings.app_env != "development":
-        blockers.append("Seeding is available only in development. Production execution is not permitted.")
     choices = list(db.scalars(select(Language).order_by(Language.id).limit(10001)
                               .execution_options(populate_existing=True)))
     if len(choices) > 10000:
@@ -161,8 +198,7 @@ def status(db, actor, settings):
 
 def step(db, actor, settings, body):
     service.authorize(db, actor)
-    if settings.app_env != "development":
-        service.fail("Seed execution is development-only. Production execution is not permitted.", 403)
+    require_development(settings)
     library.seed_admission_lock(db)
     current, rows, photos, ids = inspect(db, actor, settings)
     if current["fingerprint"] != body.fingerprint:
@@ -193,9 +229,7 @@ def step(db, actor, settings, body):
           or entry.snapshot["texts"] != {ids[c]: row[c] for c in ids if row[c]}):
         service.fail("The entry changed. No names, status or photograph was overwritten. Reconcile setup.", 409)
     if body.number < 199:
-        data = (SEED / "photos" / f"{body.number:03}.jpg").read_bytes()
-        if sha(data) != photos[str(body.number)]:
-            service.fail("Reviewed photograph changed. Restore the approved source package.", 503)
+        data = read_photo(settings, body.number, photos[str(body.number)])
         saved = service.upload(db, actor, row["id"], 1, data,
                                f"source-row-{body.number:03}.jpg", "image/jpeg", settings, commit=False)
         stored, media = service.photo(db, actor, row["id"], uuid.UUID(saved["photo"]["id"]), settings, library=True)

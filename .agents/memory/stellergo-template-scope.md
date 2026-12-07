@@ -88,6 +88,17 @@ running the seed on their currently populated preview.
 and private photos. Reconcile interrupted setup explicitly; do not silently
 resume writes from page load or use missing filtered results as permission.
 
+UAT/production setup must report the development-only restriction without
+requiring the optional private development seed package. Repairing setup
+availability does not authorize populating an empty non-development library.
+
+**Why:** The user explicitly retained development-only write authorization while
+requesting a deployment-safe setup explanation, not a production data import.
+
+**How to apply:** Keep non-development denial ahead of asset inspection. A source
+packaging defect is not proof of an affected VPS's loaded revision or failure;
+require separately authorized target-specific evidence before claiming recovery.
+
 Reusable library activation is approved independently of completeness and of
 Language Master/inventory status. Entries default Active; deactivation excludes
 new selections and new template saves, not historical snapshot/PDF reads.

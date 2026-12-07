@@ -28,11 +28,29 @@ reseeding the populated shared preview or production execution.
   block setup. **Open Language Master separately** uses the existing protected
   page: explicitly add Marathi there if missing, then return and reconcile.
   Setup never creates, reactivates or duplicates a language.
-- Only `APP_ENV=development` admits a step. The server reads the tracked
-  `seeds/stellergo` inputs relative to the application source root. Package that
-  directory, including all 198 crops, in supported development runtimes; never
-  copy it into frontend/public assets. Missing files, changed source TSV or
-  checksum manifest, or changed crop bytes fail closed before writes.
+- Only `APP_ENV=development` admits setup inspection or a step. Non-development
+  requests return a protected, non-cached 403 with development-only guidance
+  **before** resolving or reading optional seed inputs. No source counts or
+  eligibility are inferred from this response; the normal library listing is
+  independent and may truthfully be empty.
+- Development reads an explicit absolute `STELLERGO_SEED_DIR` when configured.
+  That directory must contain `source-names.tsv`, `photo-checksums.json` and
+  `photos/001.jpg` through `photos/198.jpg`. A configured path is authoritative:
+  missing/changed files never fall back to another package. With no configured
+  path, source checkouts locate `seeds/stellergo` beneath an ancestor containing
+  `pyproject.toml`; no fixed ancestor index or working directory is assumed.
+  Missing files, a relative path, changed source TSV/checksum manifest or
+  changed crop bytes return sanitized 503 guidance, never setup eligibility.
+  No path/provider exception text is returned.
+- The backend Dockerfile's optional **development-seed** target copies only the
+  reviewed TSV, checksum manifest and JPEG crops to `/app/stellergo-seed` and
+  declares that private path. A separately approved development image may select
+  that build target; it does not set `APP_ENV`, create languages or execute setup.
+  The default final **production** target and unchanged `docker-compose.yml`
+  exclude the optional package. Other development installations may supply the
+  same package in a private read-only server directory with an explicit path.
+  Never place these photographs in frontend/public assets. Normal startup and
+  non-development setup status do not require the package.
 - The confirmed run sends sequential **one-row** requests, not a background
   task or subprocess. A row's names and photo are committed atomically through
   ordinary validated library saving, active-language admission, optimistic
@@ -60,7 +78,35 @@ reseeding the populated shared preview or production execution.
   run. Intentional blanks/photos remain incomplete. Source row details identify
   incomplete/conflicting entries. Completion refreshes the normal listing.
 
-### Verification limits for the setup control
+### Setup/filter repair — source-only review, 2026-12-07
+
+The previous import-time sixth-ancestor expression is incompatible with the
+Docker `/app/app/services/stellergo_seed.py` layout: its parent chain has fewer
+than six entries. The route imports this service lazily, so the defect can
+affect setup while leaving the separate empty listing operational. The default
+image also omitted the repository seed directory. These are confirmed source
+and packaging findings, **not** confirmation of the exact deployed VPS failure.
+No VPS revision, traceback or current server log was supplied for this repair.
+
+The fix resolves assets lazily, rejects non-development setup first and retains
+the existing sanitized error transport instead of changing the successful
+200-row response contract. The UI shows **Setup unavailable**, disables setup
+and displays the server's actionable explanation; unavailable input never
+becomes an empty-success/counts response. Reconcile is still explicit and
+read-only. Successful development responses, source checksum constants, stable
+identities, admission/fingerprint/row locks, no-overwrite rules, private
+scanner/storage requirements and historical template/PDF behavior are unchanged.
+
+Only source and diff inspection was performed for this repair. No syntax
+parser, checksum command, generator, test, build, typecheck, regression/release
+suite, completion-validation wrapper, API/browser/runtime check, screenshot,
+workflow restoration, service start/restart, database read/write, migration,
+deployment or startup/post-merge operation was run. The development image,
+runtime path handling, authenticated UI, keyboard behavior, responsive geometry,
+scanner/storage and concurrency have **not** been executed or verified.
+Earlier verification notes below describe earlier work only.
+
+### Verification limits for the original setup control
 
 No seed execution, API mutation, database access, shared migration, service
 start/restart, managed preview restoration, screenshot or browser test was
