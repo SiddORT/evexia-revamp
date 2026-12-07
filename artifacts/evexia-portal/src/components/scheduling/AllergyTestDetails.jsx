@@ -632,18 +632,12 @@ function ParticipantDetails({ role, id, view }) {
           <legend className="atr-sr">Result measurements and participant review</legend>
           <div className="atr-controls">{['histamine', 'saline'].map((c) => <div key={c} className="atr-control">
               <Measure id={`${c}-wheal`} label={`${c === 'histamine' ? 'Histamine' : 'Saline'} Wheal`} value={draft[c].wheal} error={errors[`${c}.wheal`]} onChange={(v) => setCtl(c, 'wheal', v)} />
+              <EntryDetails attention={!!errors[`${c}.erythema`]} summary={`${c === 'histamine' ? 'Histamine' : 'Saline'} details / corrections${draft[c].erythema ? ' · Erythema retained' : ''}`}>
+                <Measure id={`${c}-erythema`} label={`${c === 'histamine' ? 'Histamine' : 'Saline'} Erythema`} value={draft[c].erythema} error={errors[`${c}.erythema`]} onChange={(v) => setCtl(c, 'erythema', v)} />
+              </EntryDetails>
             </div>)}</div>
-          <EntryDetails attention={!!(errors['histamine.erythema'] || errors['saline.erythema'])} summary={`Control Erythema (optional)${(draft.histamine.erythema || draft.saline.erythema) ? ' · values retained' : ''}`}>
-            <div className="atr-controls">{['histamine', 'saline'].map((c) => <Measure key={c} id={`${c}-erythema`} label={`${c === 'histamine' ? 'Histamine' : 'Saline'} Erythema`} value={draft[c].erythema} error={errors[`${c}.erythema`]} onChange={(v) => setCtl(c, 'erythema', v)} />)}</div>
-          </EntryDetails>
-          {draft.template && <><h3>{draft.template.name}</h3>
-            {draft.template.heading && <p className="sch-meta">{draft.template.heading}</p>}
-            <details className="atr-evidence"><summary>Naming language</summary><label className="sch-field">Saved language
-              <select value={draft.template.language_id} onChange={(e) => chooseLanguage(e.target.value)}>
-                {draft.template.languages.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-              </select></label></details></>}
           <AllergyMeasurementTable draft={draft} errors={errors} disabled={!editable}
-            onRowChange={setRow} onAssociateControl={associateControl}
+            onRowChange={setRow} onAssociateControl={associateControl} onLanguageChange={chooseLanguage}
             onAdd={() => {
               const row = blankRow();
               setDraft((d) => ({ ...d, rows: [...d.rows, row] })); setReviewed(false);

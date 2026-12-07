@@ -109,13 +109,16 @@ diagnosis, severity scale or treatment recommendation.
 broaden it into a threshold range or reuse the sample report's printed advice.
 
 The compact results page uses Wheal for the primary Histamine/Saline inputs.
-Independent Erythema remains available in optional details. Template controls
+Independent Erythema remains available in each control's details/corrections,
+not a standalone Control Erythema section. The repeated template title/heading
+above the entry table is intentionally omitted; template selection and saved
+evidence remain. Template controls
 share these fields while retaining every saved source identity; ambiguous labels
 must be associated explicitly, not translated or dropped. Parsed findings remain
 unreviewed suggestions; primary saved findings show exact matches only, with the
 other entries available in All results.
 
-**Why:** The user explicitly requested this presentation without changing the
+**Why:** The user explicitly requested these presentation removals without changing the
 approved exact rule, template evidence, original-participant privacy or clinical
 review boundaries.
 

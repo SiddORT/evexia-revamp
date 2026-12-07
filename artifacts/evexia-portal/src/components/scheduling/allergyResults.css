@@ -108,6 +108,12 @@
 .atr-template-labels { gap: 2px; font-size: 12px; line-height: 1.4; }
 .atr-reviewed-name { font-size: 13px; overflow-wrap: anywhere; }
 .atr-measurements { display: grid; gap: 12px; min-width: 0; max-width: 100%; }
+.atr-measurement-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; min-width: 0; }
+.atr-measurement-toolbar > .sch-field { min-width: 0; max-width: 100%; margin: 0; }
+.atr-measurement-language { flex: 0 1 180px; }
+.atr-measurement-search { flex: 0 1 300px; }
+.atr-measurement-toolbar .sch-field :is(input, select) { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 36px; padding: 6px 8px; font-size: 13px; }
+.atr-measurement-toolbar > button { max-width: 100%; white-space: normal; }
 .atr-measurement-scroll { min-width: 0; }
 .atr-measurement-scroll .atr-measurement-table { min-width: 820px; }
 .atr-measurement-number { width: 44px; }

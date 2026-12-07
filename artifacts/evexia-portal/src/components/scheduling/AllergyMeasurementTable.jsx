@@ -15,23 +15,32 @@ function RowDetails({ attention, context, children }) {
 
 // Only presentation is paginated. The appointment owner retains the complete
 // draft, validation, participant review and save/retry state.
-export default function AllergyMeasurementTable({ draft, errors, disabled, onRowChange, onAssociateControl, onAdd, onRemove }) {
+export default function AllergyMeasurementTable({ draft, errors, disabled, onRowChange, onAssociateControl, onLanguageChange, onAdd, onRemove }) {
   const [requestedPage, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [search, setSearch] = useState('');
   const [focusTarget, setFocusTarget] = useState(null);
   const host = useRef(null);
+  const searchInput = useRef(null);
   const { rows, template } = draft;
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const query = search.trim().toLowerCase();
+  // Keep original indices and row objects: search is a view, never a draft edit.
+  const matchingRows = rows.map((row, index) => ({ row, index })).filter(({ row }) => {
+    const item = template?.items.find((i) => i.id === row.template_item_id);
+    return !query || [row.name, ...Object.values(item?.texts || {})].some((name) => name.toLowerCase().includes(query));
+  });
+  const pageCount = Math.max(1, Math.ceil(matchingRows.length / pageSize));
   const page = Math.max(1, Math.min(requestedPage, pageCount));
   const start = (page - 1) * pageSize;
-  const visibleRows = rows.slice(start, start + pageSize);
+  const visibleEntries = matchingRows.slice(start, start + pageSize);
+  const visibleRows = visibleEntries.map(({ row }) => row);
   const erroneousRows = rows.filter((r) => ['name', 'wheal', 'erythema'].some((f) => errors[`${r.key}.${f}`]));
   const offPageErrors = erroneousRows.filter((r) => !visibleRows.includes(r)).length;
   const controlErrors = ['histamine', 'saline'].flatMap((c) =>
     ['wheal', 'erythema'].filter((f) => errors[`${c}.${f}`]).map((f) => `${c}-${f}`));
 
   useEffect(() => { setPage((current) => Math.max(1, Math.min(current, pageCount))); }, [pageCount]);
-  useEffect(() => { setPage(1); }, [template?.id, template?.version]);
+  useEffect(() => { setPage(1); setSearch(''); }, [template?.id, template?.version]);
   useEffect(() => {
     if (!focusTarget) return;
     const row = host.current?.querySelector(`[data-row-key="${focusTarget}"]`);
@@ -45,9 +54,10 @@ export default function AllergyMeasurementTable({ draft, errors, disabled, onRow
     }
     input.focus();
     setFocusTarget(null);
-  }, [focusTarget, page, rows]);
+  }, [focusTarget, page, rows, search]);
 
   function revealRow(row) {
+    setSearch('');
     setPage(Math.floor(rows.indexOf(row) / pageSize) + 1);
     setFocusTarget(row.key);
   }
@@ -59,6 +69,7 @@ export default function AllergyMeasurementTable({ draft, errors, disabled, onRow
   }
   function addRow() {
     const key = onAdd();
+    setSearch('');
     setPage(Math.ceil((rows.length + 1) / pageSize));
     setFocusTarget(key);
   }
@@ -66,30 +77,51 @@ export default function AllergyMeasurementTable({ draft, errors, disabled, onRow
     const index = rows.indexOf(row);
     const neighbour = rows[index + 1] || rows[index - 1];
     onRemove(row.key);
-    if (neighbour) setFocusTarget(neighbour.key);
+    setSearch('');
+    if (neighbour) {
+      setPage(Math.floor((rows[index + 1] ? index : index - 1) / pageSize) + 1);
+      setFocusTarget(neighbour.key);
+    }
     else host.current?.querySelector('[data-testid="button-add-row"]')?.focus();
+  }
+  function clearSearch() {
+    setSearch(''); setPage(1);
+    searchInput.current?.focus();
   }
 
   return <div className="atr-measurements" ref={host}>
+    <div className="atr-measurement-toolbar">
+      {template && <label className="sch-field atr-measurement-language">Naming language
+        <select value={template.language_id} disabled={disabled} onChange={(e) => onLanguageChange(e.target.value)} data-testid="select-measurement-language">
+          {template.languages.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+      </label>}
+      <label className="sch-field atr-measurement-search">Search allergens
+        <input ref={searchInput} type="search" value={search} disabled={disabled} placeholder={template ? 'Clinical name or saved label' : 'Clinical name'}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); setFocusTarget(null); }} data-testid="input-measurement-search" />
+      </label>
+      {search && <button type="button" className="admin-button admin-button--secondary sch-small" disabled={disabled} onClick={clearSearch}>Clear search</button>}
+    </div>
     {(erroneousRows.length > 0 || controlErrors.length > 0 || errors.rows) && <div className="sch-error" role="status">
       <p>Check the complete draft before saving: {erroneousRows.length} {erroneousRows.length === 1 ? 'row needs' : 'rows need'} correction
-        {offPageErrors > 0 ? ` (${offPageErrors} on other pages)` : ''}{controlErrors.length > 0 ? `; ${controlErrors.length} control fields need correction` : ''}.
+        {offPageErrors > 0 ? ` (${offPageErrors} outside this view)` : ''}{controlErrors.length > 0 ? `; ${controlErrors.length} control fields need correction` : ''}.
         {' '}All pages are validated and saved together.</p>
+      {query && erroneousRows.length > 0 && <p>Error navigation clears search to reveal the original row.</p>}
       {errors.rows && <p>{errors.rows}</p>}
       <div className="sch-actions">
         {controlErrors.length > 0 && <button type="button" className="admin-button admin-button--secondary sch-small" onClick={() => revealControl(controlErrors[0])}>Go to first control error</button>}
         {erroneousRows.length > 0 && <button type="button" className="admin-button admin-button--secondary sch-small" onClick={() => revealRow(erroneousRows[0])}>Go to first row error</button>}
-        {offPageErrors > 0 && <button type="button" className="admin-button admin-button--secondary sch-small" onClick={() => revealRow(erroneousRows.find((r) => !visibleRows.includes(r)))}>Go to next off-page error</button>}
+        {offPageErrors > 0 && <button type="button" className="admin-button admin-button--secondary sch-small" onClick={() => revealRow(erroneousRows.find((r) => !visibleRows.includes(r)))}>Go to next hidden row error</button>}
       </div>
     </div>}
     {rows.length === 0 ? <div className="sch-empty"><p><strong>No allergen rows.</strong></p><p>Add rows manually or import suggestions from a report.</p></div>
+      : matchingRows.length === 0 ? <div className="sch-empty" role="status"><p><strong>No matching allergen rows.</strong></p><p>Clear search to show all {rows.length} draft rows. Your entries are kept.</p></div>
       : <div className="atr-table-scroll atr-measurement-scroll" role="region" aria-label="Allergy measurement entry and review" tabIndex={0}>
         <table className="atr-table atr-measurement-table">
-          <caption className="atr-sr">Appointment draft measurements, rows {start + 1} to {Math.min(start + pageSize, rows.length)} of {rows.length}. Shared controls are entered separately above.</caption>
+          <caption className="atr-sr">Appointment draft measurements, matches {start + 1} to {Math.min(start + pageSize, matchingRows.length)} of {matchingRows.length}, {rows.length} total rows. Original row numbers are retained. Shared controls are entered separately above.</caption>
           <colgroup><col className="atr-measurement-number" /><col /><col className="atr-measurement-value" /><col className="atr-measurement-value" /><col className="atr-measurement-actions" /></colgroup>
           <thead><tr><th scope="col">#</th><th scope="col">Allergen / saved language labels</th><th scope="col">Wheal</th><th scope="col">Erythema</th><th scope="col">Details / actions</th></tr></thead>
-          <tbody>{visibleRows.map((r, offset) => {
-            const i = start + offset;
+          <tbody>{visibleEntries.map(({ row: r, index: i }) => {
             const context = `row ${i + 1}${r.name ? ` · ${r.name}` : ''}`;
             const nameError = errors[`${r.key}.name`];
             const source = r.control ? draft[r.control] : r;
@@ -134,10 +166,11 @@ export default function AllergyMeasurementTable({ draft, errors, disabled, onRow
           })}</tbody>
         </table>
       </div>}
-    <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={rows.length} total={rows.length}
+    <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={matchingRows.length} total={rows.length}
       label="draft rows" pageScope="Allergy measurements" disabled={disabled} testId="text-measurement-range"
       onPageChange={(next) => setPage(Math.max(1, Math.min(next, pageCount)))}
       onPageSizeChange={(size) => { setPageSize(size); setPage(Math.floor(start / size) + 1); }} />
-    {!template && <button type="button" className="admin-button admin-button--secondary sch-small" disabled={disabled || rows.length >= MAX_ROWS} onClick={addRow} data-testid="button-add-row"><Plus size={14} aria-hidden="true" /> Add allergen row</button>}
+    {!template && <><button type="button" className="admin-button admin-button--secondary sch-small" disabled={disabled || rows.length >= MAX_ROWS} onClick={addRow} data-testid="button-add-row"><Plus size={14} aria-hidden="true" /> Add allergen row</button>
+      {query && <p className="sch-meta">Adding or removing a row clears search to show the new row or its neighbour. All draft rows are kept when searching.</p>}</>}
   </div>;
 }
