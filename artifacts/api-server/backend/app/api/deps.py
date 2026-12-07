@@ -105,6 +105,15 @@ def current_identity(
             and (
                 re.fullmatch(r"/api/v1/doctor/patients/postal/[1-9][0-9]{5}", request.url.path)
                 or re.fullmatch(
+                    r"/api/v1/patient-360/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+                    r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/(?:identity|results|episodes|orders|reports)",
+                    request.url.path,
+                )
+                or re.fullmatch(
+                    r"/api/v1/patient-360/[0-9a-fA-F-]{36}/reports/[0-9a-fA-F-]{36}/[0-9a-fA-F-]{36}/source",
+                    request.url.path,
+                )
+                or re.fullmatch(
                     r"/api/v1/allergy-tests/requests/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-"
                     r"[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
                     request.url.path,

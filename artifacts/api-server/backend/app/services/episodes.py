@@ -167,7 +167,7 @@ def saved_suborders(keys, row):
     return list(dict.fromkeys(value for value in values if isinstance(value, str) and value.strip()))
 
 
-def it_choices(db, actor, patient_id, query, limit, offset):
+def it_choices(db, actor, patient_id, query, limit, offset, *, commit=True):
     current = actor_scope(db, actor)
     patient_scope(db, current, patient_id)
     # An encrypted saved SUB has no searchable plaintext index. Bound the complete
@@ -185,7 +185,8 @@ def it_choices(db, actor, patient_id, query, limit, offset):
                 if len(choices) > 10000:
                     fail("Too many saved suborders to list safely.", 422, "episode_choice_limit")
     result = dict(items=choices[offset:offset + limit], total=len(choices), limit=limit, offset=offset)
-    db.commit()
+    if commit:
+        db.commit()
     return result
 
 

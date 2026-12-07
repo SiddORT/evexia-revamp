@@ -57,12 +57,13 @@ export default function Patients({ saved = false }) {
       {state.status === 'ready' && items.length > 0 && <>
         <div className="mrw-scroll">
           <table className="admin-table drw-table">
-            <thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Gender</th><th scope="col">Status</th></tr></thead>
+            <thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Gender</th><th scope="col">Status</th><th scope="col">View</th></tr></thead>
             <tbody>{items.map((p) => <tr key={p.id} data-testid={`row-patient-${p.id}`}>
               <td><span className="drw-label" aria-hidden="true">Code</span><span className="drw-code">{p.code}</span></td>
               <td><span className="drw-label" aria-hidden="true">Name</span><span>{p.name}</span></td>
               <td><span className="drw-label" aria-hidden="true">Gender</span><span>{GENDER[p.gender] ?? p.gender}</span></td>
               <td><span className="drw-label" aria-hidden="true">Status</span><StatusBadge status={p.status} kind="patient" id={p.id} /></td>
+              <td><span className="drw-label" aria-hidden="true">View</span><Link href={`/doctor/patients/${encodeURIComponent(p.id)}/360`} className="admin-button admin-button--secondary" aria-label={`View 360 for ${p.name}`} data-testid={`link-patient-360-${p.id}`}>View 360</Link></td>
             </tr>)}</tbody>
           </table>
         </div>

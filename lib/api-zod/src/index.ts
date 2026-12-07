@@ -146,3 +146,4 @@ export * as orderConsumptionSchemas from "./order-consumption-generated/consumpt
 export * as stellergoSchemas from "./stellergo-generated/templates";
 export * as allergyResultsSchemas from "./allergy-results-generated/results";
 export * as doctorEpisodesSchemas from "./doctor-episodes-generated/episodes";
+export * as patient360Schemas from "./patient360-generated/patient360";

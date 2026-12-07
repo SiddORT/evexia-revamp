@@ -304,6 +304,7 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
 // to /admin before any unrelated screen renders.
 export const STAFF_PATHS = Object.freeze(['/admin', '/admin/masters/zones', '/admin/masters/import/zone']);
 export const staffPathAllowed = (path, user) => {
+  if (/^\/admin\/masters\/patients\/[0-9a-f-]{36}\/360$/i.test(path)) return canViewMaster(user, 'patient');
   if (path === '/admin') return true;
   if (path === '/admin/settings') return true; // Personal/browser preferences require no cross-user grant.
   if (path === '/admin/masters') return MASTER_CATALOGUE.some(master => canViewMaster(user, master.key));

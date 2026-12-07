@@ -50,6 +50,7 @@ const HeadquarterFormPage = lazyRoute(() => import('./pages/admin/HeadquarterFor
 const DesignationMaster = lazyRoute(() => import('./pages/admin/DesignationMaster.jsx'));
 const DesignationFormPage = lazyRoute(() => import('./pages/admin/DesignationFormPage.jsx'));
 const PatientMaster = lazyRoute(() => import('./pages/admin/PatientMaster.jsx'));
+const Patient360Page = lazyRoute(() => import('./pages/admin/Patient360Page.jsx'));
 const PatientFormPage = lazyRoute(() => import('./pages/admin/PatientFormPage.jsx'));
 const OpeningStockMaster = lazyRoute(() => import('./pages/admin/OpeningStockMaster.jsx'));
 const OpeningStockFormPage = lazyRoute(() => import('./pages/admin/OpeningStockFormPage.jsx'));
@@ -235,6 +236,7 @@ function App() {
       <Route path="/admin/masters/patients/import" component={PatientImportPage} />
       <Route path="/admin/masters/patients/new">{() => <PatientFormPage />}</Route>
       <Route path="/admin/masters/patients/:id/dosage-history">{(params) => <PatientDosageHistory id={params.id} />}</Route>
+      <Route path="/admin/masters/patients/:id/360">{(params) => <Patient360Page key={params.id} id={params.id} />}</Route>
       <Route path="/admin/masters/patients/:id">{(params) => <PatientFormPage id={params.id} />}</Route>
       <Route path="/admin/login">{() => <AuthPage role={roleConfig.admin} />}</Route>
       <Route path="/mr/*" component={MRHome} />

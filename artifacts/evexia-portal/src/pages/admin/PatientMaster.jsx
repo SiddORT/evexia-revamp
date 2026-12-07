@@ -57,8 +57,9 @@ export default function PatientMaster() {
     finally { exportBusy.current = false; setExporting(false); }
   }
   function actions(record, compact = false) {
-    if (!can.edit && !can.protected) return null;
+    if (!can.read && !can.edit && !can.protected) return null;
     return <div className={`patient-master__actions ${compact ? 'admin-mr-card__actions' : 'admin-table__actions'}`}>
+      <button type="button" className={compact ? 'admin-mr-card__action' : 'admin-button admin-button--secondary'} onClick={() => navigate(`${base}/${encodeURIComponent(record.id)}/360`)} aria-label={`View 360 for ${record.name}`} data-testid={`button-patient-360-${record.id}`}>View 360</button>
       {can.protected && <button type="button" className={compact ? 'admin-mr-card__action' : 'admin-icon-button patient-history-action'} aria-label={`Dosage History for ${record.name}`} title="Dosage History" onClick={() => navigate(`${base}/${encodeURIComponent(record.id)}/dosage-history`)} data-testid={`button-dosage-history-patient-${record.id}`}><History size={16} aria-hidden="true" />Dosage History</button>}
       {can.edit && <button type="button" className={compact ? 'admin-mr-card__action' : 'admin-icon-button'} aria-label={`Edit ${record.name}`} title="Edit" onClick={() => { clearFeedback(); navigate(`${base}/${encodeURIComponent(record.id)}`); }} data-testid={`button-edit-patient-${record.id}`}><Pencil size={16} />{compact && 'Edit'}</button>}
       {can.edit && <button type="button" className={compact ? 'admin-mr-card__action' : 'admin-icon-button'} aria-label={`${record.status === 'active' ? 'Inactivate' : 'Activate'} ${record.name}`} title={record.status === 'active' ? 'Inactivate' : 'Activate'} onClick={() => { setActionError(''); setConfirming(record); }} data-testid={`button-toggle-patient-${record.id}`}><CirclePower size={16} />{compact && (record.status === 'active' ? 'Inactivate' : 'Activate')}</button>}
@@ -82,7 +83,7 @@ export default function PatientMaster() {
     { key: 'language', label: 'Instructions language', render: (r) => r.instructionsLanguage },
     { key: 'dose', label: 'Last dose', render: lastDose },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} /> },
-    ...(can.edit || can.protected ? [{ key: 'actions', label: 'Actions', render: (r) => actions(r) }] : []),
+    ...(can.read || can.edit || can.protected ? [{ key: 'actions', label: 'Actions', render: (r) => actions(r) }] : []),
   ];
   return <AdminLayout title="Patient Master">
     <div className="admin-page-head patient-master__head"><div className="patient-master__heading"><h1>Patient Master</h1><p className="admin-page-head__description">Protected shared records. Doctor, MR and Zone references come from the server. No dosage history is recorded here.</p></div>

@@ -1565,6 +1565,87 @@ export const allergenRequest = (path, options) => masterRequest('allergens', pat
 export const mrRequest = (path, options) => masterRequest('mrs', path, options);
 export const doctorRequest = (path, options) => masterRequest('doctors', path, options);
 export const patientRequest = (path, options) => masterRequest('patients', path, options);
+// Separate, read-only composition. Patient permission never becomes a file,
+// clinical-record or order grant; the server authorizes each source independently.
+export async function patient360Request(id, section, { params = {}, signal } = {}) {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const binary = /^reports\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/source$/i.test(section);
+  const allowed = {
+    identity: [], results: ['limit', 'offset'], reports: ['limit', 'offset'],
+    episodes: ['start', 'end', 'limit', 'offset'], orders: ['family', 'limit', 'offset'],
+  };
+  if (!uuid.test(id) || (!Object.hasOwn(allowed, section) && !binary)
+      || Object.keys(params).some((key) => !(binary ? [] : allowed[section]).includes(key))) {
+    throw new SessionError('Unsupported Patient 360 request.');
+  }
+  if (pending) await pending;
+  const portal = state.user?.identity_kind === 'doctor' ? 'doctor' : 'admin';
+  if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, portal);
+  const epoch = generation, owner = state.user?.id, doctor = state.user?.doctor_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    const current = state.user;
+    if (!owner || !token || epoch !== generation || state.status !== 'authenticated' || current?.id !== owner
+        || (portal === 'doctor' ? current.identity_kind !== 'doctor' || !doctor || current.doctor_id !== doctor
+          : !canViewMaster(current, 'patient'))) {
+      throw new SessionError('Patient 360 requires a verified account with Patient access.', 403);
+    }
+  };
+  check();
+  const query = new URLSearchParams(params).toString();
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/patient-360/${encodeURIComponent(id)}/${section}${query ? `?${query}` : ''}`, {
+      credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
+    });
+    data = response.ok && binary ? await response.blob() : await response.json().catch(() => null);
+  } catch (cause) {
+    if (signal?.aborted) throw cause;
+    throw new SessionError('This Patient 360 section could not be read. Retry explicitly.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, portal);
+    throw Object.assign(new SessionError(
+      [403, 404].includes(response.status) ? 'This source is not available to your current account.'
+        : response.status === 503 ? 'A saved-source prerequisite is unavailable; activation may be pending.'
+          : data?.error?.message || 'The section could not be loaded. Retry explicitly.',
+      response.status), { code: data?.error?.code });
+  }
+  if (binary) {
+    if (!(data instanceof Blob) || data.type !== 'application/pdf' || !data.size || data.size > 10 * 1024 * 1024) {
+      throw new SessionError('The private report could not be read safely. Retry explicitly.');
+    }
+    return data;
+  }
+  const page = (entry) => data && ['available', 'restricted', 'unavailable'].includes(data.state)
+    && Array.isArray(data.items) && data.items.length <= 25 && Number.isSafeInteger(data.offset) && data.offset >= 0
+    && data.limit === 25 && (data.total === null || (Number.isSafeInteger(data.total) && data.total >= 0))
+    && data.items.every(entry);
+  const text = (value) => typeof value === 'string';
+  const report = (r) => r && uuid.test(r.id) && text(r.type) && text(r.source) && text(r.sourcePath)
+    && (new RegExp(`^/api/v1/patient-360/${id}/reports/[0-9a-f-]{36}/[0-9a-f-]{36}/source$`, 'i').test(r.sourcePath)
+      || /^\/admin\/orders\/immunotherapy\/[0-9a-f-]{36}$/i.test(r.sourcePath));
+  const valid = section === 'identity' ? data && data.id === id && text(data.name) && text(data.code)
+    && text(data.gender) && ['active', 'inactive'].includes(data.status) && Number.isFinite(Date.parse(data.registeredAt))
+    && data.registrationBasis === 'Patient Master creation timestamp' && data.careStartedAt === null
+    : section === 'results' ? page((r) => r && uuid.test(r.appointmentId) && r.histamine && r.saline
+      && Array.isArray(r.rows) && Array.isArray(r.ranked_rows) && Array.isArray(r.reports) && r.reports.every(report))
+      : section === 'episodes' ? page((e) => validEpisode(e) && e.patientId === id)
+        && Array.isArray(data.frequency) && data.frequency.every((r) => text(r.date) && Number.isSafeInteger(r.count) && r.count > 0)
+        && Array.isArray(data.symptoms) && data.symptoms.every((r) => text(r.date) && text(r.name) && Number.isSafeInteger(r.count) && r.count > 0)
+        && text(data.coverage) && text(data.start) && text(data.end)
+        : section === 'reports' ? page(report) && text(data.explanation)
+          : page((o) => o && uuid.test(o.id) && o.family === params.family && text(o.number) && text(o.status)
+            && Array.isArray(o.identifiers) && o.identifiers.every(text) && o.reportAssociation === 'Not linked'
+            && ['available', 'restricted'].includes(o.deliveryState)
+            && (o.detailPath === null || /^\/admin\/orders\/(?:immunotherapy|kits-consumables|spt|lupin)\/[0-9a-f-]{36}$/i.test(o.detailPath)))
+            && text(data.explanation);
+  if (!valid) throw new SessionError('Patient 360 returned an unreadable response. Retry explicitly.');
+  return data;
+}
 export const headquarterRequest = (path, options) => masterRequest('headquarters', path, options);
 export const productCategoryRequest = (path, options) => masterRequest('product-categories', path, options);
 export const openingBalanceRequest = (path, options) => masterRequest('opening-balances', path, options);

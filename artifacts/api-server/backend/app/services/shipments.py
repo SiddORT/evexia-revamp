@@ -53,6 +53,12 @@ def address_text(value):
                      if value.get(k)) or None
 
 
+def delivery_facts(saved):
+    """Saved dates only; also usable without imposing shipment-list statuses."""
+    shipping = saved.get("shipment") or {}
+    return dict(actualDeliveryDate=shipping.get("actualDeliveryDate"), shippedAt=shipping.get("shippedAt"))
+
+
 def projection(kind, row, saved):
     """Never resolve historical fields from current directory records."""
     from app.services.free_kits import is_free
@@ -86,7 +92,7 @@ def projection(kind, row, saved):
         address=address_text(recipient.get("address")),
         courier=shipping.get("courierName"), trackingId=shipping.get("trackingId"),
         expectedDeliveryDate=shipping.get("expectedDeliveryDate"),
-        actualDeliveryDate=shipping.get("actualDeliveryDate"), shippedAt=shipping.get("shippedAt"),
+        **delivery_facts(saved),
         status="In process" if row.status == "Approved" else row.status,
         paymentStatus="Free kit" if free else getattr(row, "payment_status", None))
     return ShipmentRecord.model_validate(result).model_dump(mode="json")

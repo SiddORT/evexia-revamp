@@ -1267,6 +1267,20 @@ runtime/browser probes, service starts/restarts, live writes, migrations or depl
 
 ## Assets
 
+### Connected Patient 360
+
+Dedicated Doctor/Admin Patient 360 pages compose connected, read-only saved
+sources without expanding clinical, original-participant, attachment or order
+permissions. Registration uses the Patient Master creation timestamp, never an
+inferred care-start date. Full-period private episode trends reject incomplete
+coverage; structured triggers and unlinked clinical reports remain explicitly
+unavailable. Exact SPT master memberships are retained without name matching.
+See `docs/patient-360.md` for the role matrix, date meanings, bounded source
+inventory and prerequisites. Source inspection and narrow offline contract
+generation only: no tests, builds/typechecks, release/regression/validation
+commands, browser/runtime checks, service starts/restarts, migrations or
+activation were performed.
+
 ### Source-only Admin permission expansion
 
 Prepared source extends the saved-role catalogue across existing Admin menus,

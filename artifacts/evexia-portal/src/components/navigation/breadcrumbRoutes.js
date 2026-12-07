@@ -81,6 +81,10 @@ export function breadcrumbTrail(path, data = {}) {
   const role = path.startsWith('/mr/') ? 'mr' : path.startsWith('/doctor/') ? 'doctor' : 'admin';
   const home = role === 'admin' ? '/admin' : `/${role}/home`;
   const dashboard = segment('Dashboard', home);
+  if (/^\/(?:doctor\/patients|admin\/masters\/patients)\/[0-9a-f-]{36}\/360$/i.test(path)) {
+    return [dashboard, ...(role === 'admin' ? [segment('Masters', '/admin/masters')] : []),
+      segment('Patient Master', role === 'admin' ? '/admin/masters/patients' : '/doctor/patients'), segment('Patient 360')];
+  }
   if (path === home) return [dashboard];
   const allergy = allergyDetailRoute(path);
   if (allergy) {

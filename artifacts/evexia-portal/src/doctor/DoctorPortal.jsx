@@ -22,6 +22,7 @@ import SuccessStories from './spotlight/SuccessStories.jsx';
 import DownloadLogs from './DownloadLogs.jsx';
 import Episodes from './episodes/Episodes.jsx';
 import EpisodeList from './episodes/EpisodeList.jsx';
+import Patient360 from '../components/patient360/Patient360.jsx';
 import TestimonialEditor from './spotlight/TestimonialEditor.jsx';
 import './spotlight/spotlight.css';
 import '../admin.css';
@@ -31,6 +32,7 @@ import './doctorWorkspace.css';
 
 const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock], ['Episodes', '/doctor/episodes', Activity]];
 const DETAIL = /^\/doctor\/allergy-tests\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(?:results(?:\/review)?|insights))?$/i;
+const PATIENT_360 = /^\/doctor\/patients\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/360$/i;
 const SPOT_T = '/doctor/customer-spotlight/testimonials';
 const SPOT_NEW = `${SPOT_T}/new`;
 const SPOT_S = '/doctor/customer-spotlight/success-stories';
@@ -140,7 +142,7 @@ export default function DoctorPortal() {
   useEffect(() => {
     if (authorized) {
       // Root and any unknown/legacy Doctor URL resolve to the Dashboard; no sample pages exist.
-      if (!KNOWN.has(clean) && !DETAIL.test(clean) && !SPOT_EDIT.test(clean)) { navigate('/doctor/home', { replace: true }); return; }
+      if (!KNOWN.has(clean) && !DETAIL.test(clean) && !SPOT_EDIT.test(clean) && !PATIENT_360.test(clean)) { navigate('/doctor/home', { replace: true }); return; }
       recordPageVisit(path);
     } else if (session.status === 'anonymous' && path !== '/doctor') navigate('/doctor', { replace: true });
   }, [authorized, clean, path, session.status, navigate]);
@@ -187,7 +189,7 @@ export default function DoctorPortal() {
     <header className="mrw-top"><div className="mrw-top__bar">
       <Link href="/doctor/home" className="mrw-brand" aria-label="EVEXIA Doctor dashboard"><BrandMark /></Link>
       <nav className="mrw-nav" aria-label="Doctor navigation">{NAV.map(([l, h, Icon]) =>
-        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/episodes' && clean === '/doctor/episodes/new') || (h === '/doctor/patients' && clean === '/doctor/patients/new') || (h === '/doctor/allergy-tests' && DETAIL.test(clean)) ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : h === '/doctor/allergy-tests' ? 'allergy-tests' : h === '/doctor/episodes' ? 'episodes' : l.toLowerCase()}`}>
+        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/episodes' && clean === '/doctor/episodes/new') || (h === '/doctor/patients' && (clean === '/doctor/patients/new' || PATIENT_360.test(clean))) || (h === '/doctor/allergy-tests' && DETAIL.test(clean)) ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : h === '/doctor/allergy-tests' ? 'allergy-tests' : h === '/doctor/episodes' ? 'episodes' : l.toLowerCase()}`}>
           <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}
         <SpotlightNav clean={clean} /></nav>
       <Profile user={user} onLogout={logout} busy={busy} error={logoutError} />
@@ -196,6 +198,8 @@ export default function DoctorPortal() {
       {clean !== '/doctor/patients/new' && <PortalBreadcrumbs user={user} />}
       {clean === '/doctor/patients/new'
         ? <PatientFormPage key={listKey} onCreated={() => { setSavedFor(listKey); setPatientsRevision((n) => n + 1); }} />
+        : PATIENT_360.test(clean)
+        ? <Patient360 key={`${listKey}/${clean}`} id={clean.match(PATIENT_360)[1].toLowerCase()} role="doctor" />
         : DETAIL.test(clean)
         ? <AllergyTestDetails key={`${spotKey}/${allergy.id}`} role="doctor" id={allergy.id} view={allergy.view} />
         : clean === '/doctor/allergy-tests'

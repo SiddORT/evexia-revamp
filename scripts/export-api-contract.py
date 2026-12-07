@@ -159,6 +159,7 @@ def main() -> None:
     parser._option_string_actions["--scope"].choices.append("stellergo")
     parser._option_string_actions["--scope"].choices.append("allergy-results")
     parser._option_string_actions["--scope"].choices.append("doctor-episodes")
+    parser._option_string_actions["--scope"].choices.append("patient360")
     args = parser.parse_args()
 
     contract = normalize_spec(app.openapi())
@@ -184,7 +185,8 @@ def main() -> None:
             args.output.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return
         selected = {path: item for path, item in contract["paths"].items()
-                     if (args.scope == "doctor-episodes" and (
+                     if (args.scope == "patient360" and path.startswith("/v1/patient-360/"))
+                     or (args.scope == "doctor-episodes" and (
                          path == "/v1/doctor/episodes" or path.startswith("/v1/doctor/episodes/")
                          or path == "/v1/admin/symptoms" or path.startswith("/v1/admin/symptoms/")))
                      or (args.scope == "allergy-results" and path.startswith("/v1/allergy-tests/{appointment_id}"))
@@ -452,6 +454,8 @@ def main() -> None:
                 prefixes = ("AllergyResult", "AllergyReview", "AllergyConduct", "AllergyTemplate", "AllergyEntryTemplate", "ResultAllergen", "ResultMeasurements", "ResultHistamineControl")
             if args.scope == "doctor-episodes":
                 prefixes = ("Episode", "Symptom")
+            if args.scope == "patient360":
+                prefixes = ("P360",)
             if name.startswith(prefixes) or name not in existing["components"]["schemas"]:
                 schema_updates[name] = contract["components"]["schemas"][name]
         if args.scope == "territories":
