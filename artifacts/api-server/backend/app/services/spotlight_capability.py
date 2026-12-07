@@ -13,7 +13,7 @@ REVISION_TABLES = (TestimonialRevision, TestimonialEditReceipt, DoctorDownloadBi
 # Reviewed independent Allergy Results ancestry adds no Spotlight persistence.
 # Keep exact revision sets: unknown successors must not inherit absence admission.
 CONSENT_ABSENT_REVISIONS = (
-    {"0134_spotlight_category_merge"}, {"0135_allergy_results"},
+    {"0134_spotlight_category_merge"}, {"0135_allergy_results"}, {"0136_mr_reporting_admin"},
 )
 # Migration-owned structural minima: primary, foreign, unique and CHECK guards.
 # Do not mistake a collection of empty lookalike tables for activated persistence.

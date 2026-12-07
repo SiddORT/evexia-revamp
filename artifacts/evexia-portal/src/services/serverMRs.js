@@ -10,7 +10,7 @@ const clean = (params = {}) => Object.fromEntries(Object.entries(params)
   .filter(([, value]) => value !== undefined && value !== null && value !== '' && value !== 'all'));
 
 export const MR_FIELDS = ['name', 'phone', 'dialCountry', 'userId', 'email', 'contactRequirement', 'zoneId', 'zoneIds', 'hq', 'employeeCode',
-  'dateOfJoining', 'designation_id', 'reportingManagerId', 'reportingStaffId', 'paymentLimit', 'doctorDaysLimit', 'status', 'pincode',
+  'dateOfJoining', 'designation_id', 'reportingManagerId', 'reportingStaffId', 'reportingAdminId', 'paymentLimit', 'doctorDaysLimit', 'status', 'pincode',
   'addressLine1', 'addressLine2', 'landmark', 'city', 'state', 'country'];
 export const MAX_LENGTH = { name: 200, employeeCode: 64, addressLine1: 300, addressLine2: 300, landmark: 200, city: 100, state: 100, country: 100, phone: 20, email: 320 };
 export const USERNAME_PATTERN = /^(?:MR-[0-9]{3,}|[a-z][a-z0-9._-]{2,31})$/;
@@ -29,9 +29,9 @@ export const resolveMRAccount = (username, signal) => mrRequest(`/account/${user
 export const resolveCreatedMR = (employeeCode, signal) => mrRequest('/created', { params: { employee_code: employeeCode }, signal });
 export const mrReferences = (kind, { query = '', limit = 100, offset = 0, cursor, includeSaved, activeOnly } = {}, signal) =>
    mrRequest('/references', { params: clean({ kind, query, limit, offset, cursor, include_saved: includeSaved, active_only: activeOnly }), signal });
-export const mrReportingChoices = ({ query = '', limit = 100, cursor, includeSaved, zoneId, hqId, editedId } = {}, signal) =>
+export const mrReportingChoices = ({ query = '', limit = 100, cursor, includeSaved, editedId, parentType = 'mr' } = {}, signal) =>
   mrRequest('/manager-choices', { params: clean({ query, limit: Math.min(limit, 100), cursor,
-    selected_id: includeSaved, zone_id: zoneId, hq_id: hqId, edited_id: editedId }), signal });
+    selected_id: includeSaved, edited_id: editedId, parent_type: parentType }), signal });
 // Strictly parent-scoped MR coverage choices: kind zones | headquarters | areas.
 export const mrTerritoryChoices = (kind, { query = '', limit = 100, offset = 0, includeSaved, zoneId, hqIds } = {}, signal) =>
   mrRequest('/territory-choices', { params: clean({ kind, query: query || undefined, limit: Math.min(limit, 100), offset, include_saved: includeSaved, zone_id: zoneId, hq_ids: hqIds?.length ? hqIds.join(',') : undefined }), signal });
@@ -143,7 +143,8 @@ export function validateMRValues(values, { creating, password = '', confirm = ''
   if (values.paymentLimit && (!/^\d{1,9}(\.\d{1,2})?$/.test(values.paymentLimit))) errors.paymentLimit = 'Enter an amount from 0 to 999999999.99 with up to 2 decimals.';
   if (values.doctorDaysLimit && (!/^\d{1,4}$/.test(values.doctorDaysLimit) || Number(values.doctorDaysLimit) > 3650)) errors.doctorDaysLimit = 'Enter a whole number from 0 to 3650.';
   if (!['active', 'inactive'].includes(values.status)) errors.status = 'Choose a valid status.';
-  for (const key of ['hq', 'zoneId', 'designation_id', 'reportingManagerId', 'reportingStaffId']) if (values[key] && !UUID_PATTERN.test(values[key])) errors[key] = 'Select a saved server record.';
+  for (const key of ['hq', 'zoneId', 'designation_id', 'reportingManagerId', 'reportingStaffId', 'reportingAdminId']) if (values[key] && !UUID_PATTERN.test(values[key])) errors[key] = 'Select a saved server record.';
+  if (['reportingManagerId', 'reportingStaffId', 'reportingAdminId'].filter((key) => values[key]).length > 1) errors.reportingManagerId = 'Choose one reporting parent only.';
   if (creating && (password || confirm)) {
     const length = Array.from(password).length;
     if (length < 8 || length > 128) errors.password = 'Use 8 to 128 characters, or leave both fields blank to generate one.';
@@ -161,6 +162,7 @@ export function payloadFromValues(values, unchangedMR = null) {
     email: trimmed.email,
     reportingManagerId: trimmed.reportingManagerId || null,
     reportingStaffId: trimmed.reportingStaffId || null,
+    reportingAdminId: trimmed.reportingAdminId || null,
     paymentLimit: trimmed.paymentLimit === '' ? '0.00' : /^\d{1,9}(?:\.\d{1,2})?$/.test(trimmed.paymentLimit) ? roundRate(trimmed.paymentLimit) : trimmed.paymentLimit,
     doctorDaysLimit: trimmed.doctorDaysLimit === '' ? 0 : Number(trimmed.doctorDaysLimit),
     ...(trimmed.coverageScope === null

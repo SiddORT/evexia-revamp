@@ -94,6 +94,10 @@ def ready(db):
             or logging.getLogger("sqlalchemy.engine.Engine").isEnabledFor(logging.INFO)):
         raise AccountCryptoError()
     revisions = db.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+    if revisions == ["0136_mr_reporting_admin"]:
+        from app.services.mr_admin_references import ready as reporting_ready
+        reporting_ready(db)
+        revisions = ["0135_allergy_results"]
     # These exact additive successors retain the account/encryption contract.
     # Require their own stored fields before inheriting every 0132 probe.
     if revisions == ["0135_allergy_results"]:

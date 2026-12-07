@@ -1401,7 +1401,7 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
   // allowlist so bodies, uploads and downloads cannot admit another operation.
   const mrReportingChoices = resource === 'mrs' && path === '/manager-choices'
     && body === undefined && file === undefined && !download
-    && Object.keys(params).every((key) => ['query', 'limit', 'cursor', 'selected_id', 'zone_id', 'hq_id', 'edited_id'].includes(key));
+    && Object.keys(params).every((key) => ['query', 'limit', 'cursor', 'selected_id', 'edited_id', 'parent_type'].includes(key));
   const salesTargetHistory = resource === 'sales-targets' && /^\/[0-9a-f-]{36}\/history$/.test(path)
     && file === undefined && !download && Object.keys(params).length === 0;
   if (!route.test(path) && !mrEmailAvailability && !mrReportingChoices && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !patientMappingRoute

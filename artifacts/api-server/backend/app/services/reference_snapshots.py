@@ -23,8 +23,12 @@ def capture_mr(db, row, previous=None):
     for field, saved, model in (("hq", "hq_name", Headquarter), ("zoneId", "zone_name", Zone)):
         if previous is None or previous[field] != getattr(row, field):
             setattr(row, saved, referenced(db, model, getattr(row, field)).name if getattr(row, field) else "")
-    if previous is None or previous["reportingManagerId"] != row.reportingManagerId:
-        row.reporting_manager_name = (
+    if (previous is None or previous["reportingManagerId"] != row.reportingManagerId
+            or previous.get("reportingAdminId") != row.reportingAdminId):
+        # Reuse the established encrypted parent-label slot and its AAD rather
+        # than rewriting the frozen historical crypto inventories.
+        from app.services.mr_admin_references import saved_label
+        row.reporting_manager_name = (saved_label(row.reportingAdminId) if row.reportingAdminId else
             referenced(db, MRDirectory, row.reportingManagerId).name if row.reportingManagerId else None)
     if previous is None or previous.get("reportingStaffId") != row.reportingStaffId:
         from app.db.staff_models import StaffProfile

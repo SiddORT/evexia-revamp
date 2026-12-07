@@ -31,7 +31,9 @@ const zoneLabels = (record) => record.assignedZones?.length
   ? record.assignedZones.map((zone) => `${zone.name}${zone.id === record.zoneId ? ' (primary)' : ''}${zone.deleted ? ' (deleted)' : zone.status === 'inactive' ? ' (inactive)' : ''}`).join(', ')
   : record.zoneName;
 const names = (rows = []) => rows.map((row) => `${row.name}${row.deleted ? ' (deleted)' : row.status === 'inactive' ? ' (inactive)' : ''}`).join(', ');
-const managerLabel = (record) => record.reportingManagerId
+const managerLabel = (record) => record.reportingAdminId
+  ? `${record.reportingAdminName || 'Unavailable saved Admin account reference'} (Admin)`
+  : record.reportingManagerId
   ? `${record.reportingManagerName || 'Unavailable saved reference'} (MR)`
   : record.reportingStaffId ? `${record.reportingStaffName || 'Unavailable saved reference'} (saved Staff)` : '—';
 const coverage = (record) => record.coverageScope == null ? `Saved Zones: ${zoneLabels(record) || 'none'} · Saved HQs: ${names(record.assignedHeadquarters) || record.hqName || 'none'} · Saved Areas: ${names(record.assignedAreas) || 'none'} · Scope not reviewed`

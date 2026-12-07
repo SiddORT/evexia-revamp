@@ -56,6 +56,11 @@ PRE_TERRITORY_EXPORT_HEADERS = list(EXPORT_HEADERS)
 COLUMNS += [("coverageScope", "Coverage Scope"), ("hqIds", "Headquarter IDs JSON"), ("areaIds", "Area IDs JSON")]
 HEADERS = [title for _, title in COLUMNS]
 EXPORT_HEADERS = HEADERS + ["Reporting Manager Name", "Reporting Staff Name"]
+PRE_ADMIN_HEADERS = list(HEADERS)
+PRE_ADMIN_EXPORT_HEADERS = list(EXPORT_HEADERS)
+COLUMNS += [("reportingAdminId", "Reporting Admin Account ID")]
+HEADERS = [title for _, title in COLUMNS]
+EXPORT_HEADERS = HEADERS + ["Reporting Manager Name", "Reporting Staff Name", "Reporting Admin Name"]
 AUDIT = ["Created By", "Created At", "Updated By", "Updated At"]
 LEGACY = [title for title in OLD_HEADERS if title != "Contact Requirement"]
 # Exact entry contract, deliberately independent of evolving backup columns.
@@ -69,6 +74,8 @@ ENTRY_COLUMNS = [
     ("landmark", "Landmark"), ("pincode", "Pincode"), ("city", "City"), ("state", "State"),
     ("country", "Country"), ("dialCountry", "Dial Country"),
 ]
+OLD_ENTRY_HEADERS = [title for _, title in ENTRY_COLUMNS]
+ENTRY_COLUMNS += [("reportingAdminId", "Reporting Admin Account ID")]
 ENTRY_HEADERS = [title for _, title in ENTRY_COLUMNS]
 
 
@@ -134,17 +141,19 @@ def parse(data, filename):
     else:
         invalid("Only CSV and genuine XLSX are supported; no XLS/macros.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    if not rows or rows[0] not in (ENTRY_HEADERS, HEADERS, LEGACY, HEADERS + AUDIT, OLD_HEADERS, OLD_HEADERS + AUDIT,
+    if not rows or rows[0] not in (ENTRY_HEADERS, OLD_ENTRY_HEADERS, HEADERS, LEGACY, HEADERS + AUDIT, OLD_HEADERS, OLD_HEADERS + AUDIT,
                                   SINGLE_HEADERS, SINGLE_HEADERS + AUDIT,
                                   SINGLE_HEADERS + ["Reporting Manager Name"], SINGLE_HEADERS + ["Reporting Manager Name"] + AUDIT,
                                   MULTI_HEADERS, MULTI_HEADERS + AUDIT,
                                   MULTI_EXPORT_HEADERS, MULTI_EXPORT_HEADERS + AUDIT,
                                   PRE_TERRITORY_HEADERS, PRE_TERRITORY_HEADERS + AUDIT,
                                   PRE_TERRITORY_EXPORT_HEADERS, PRE_TERRITORY_EXPORT_HEADERS + AUDIT,
+                                  PRE_ADMIN_HEADERS, PRE_ADMIN_HEADERS + AUDIT,
+                                  PRE_ADMIN_EXPORT_HEADERS, PRE_ADMIN_EXPORT_HEADERS + AUDIT,
                                   EXPORT_HEADERS, EXPORT_HEADERS + AUDIT):
         invalid("Use the current MR schema or a previously exported MR backup. Password, identity-link, version, deletion and unknown columns are forbidden. The reduced six-column mock template is not a backup.")
     header = rows[0]
-    entry = header == ENTRY_HEADERS
+    entry = header in (ENTRY_HEADERS, OLD_ENTRY_HEADERS)
     if len(rows) < 2:
         invalid("At least one MR is required.")
     parsed = []
@@ -289,6 +298,9 @@ def review_state(db, parsed):
             values["designation_id"] = resolve_designation(db, values["designation_id"], entry=row["entry"])
             values["reportingManagerId"] = resolve_manager(db, values["reportingManagerId"], batch)
             values["reportingStaffId"] = values.get("reportingStaffId") or None
+            # Older accepted entry/backup shapes have no Admin relationship.
+            # Account UUIDs are never resolved as Staff/MR IDs or display names.
+            values["reportingAdminId"] = values.get("reportingAdminId") or None
             # Blank User ID means allocation on commit, never during review.
             generated = not values["userId"]
             body = MRFields(**{**values, "userId": values["userId"] or "pending.mr"})
@@ -355,6 +367,9 @@ def review_state(db, parsed):
                 manager = db.get(MRDirectory, body.reportingManagerId)
                 label = manager.name + " · employee:" + manager.employeeCode
             labels.append("Reporting Manager: " + label)
+        elif body.reportingAdminId:
+            from app.services.mr_admin_references import saved_label
+            labels.append("Reporting Admin: " + saved_label(body.reportingAdminId))
         else:
             labels.append("Reporting Manager: none")
         reviewed[positions[record_id]]["assignmentSummary"] = labels
@@ -371,6 +386,10 @@ def review_state(db, parsed):
                 refs.append((str(target), entry.version if entry else None,
                              entry.status if entry else None, bool(entry.deleted_at) if entry else None))
         from app.db.headquarter_models import HeadquarterArea
+        if body.reportingAdminId:
+            admin = db.get(User, body.reportingAdminId)
+            refs.append(("admin", str(admin.id), admin.is_active,
+                         admin.is_protected_system_admin, admin.system_role, str(admin.updated_at)))
         for key in body.areaIds or []:
             entry = db.get(HeadquarterArea, key)
             refs.append((str(key), str(entry.headquarter_id), entry.name, entry.code,
@@ -467,7 +486,7 @@ def sample(format):
     values = dict(employeeCode="MR-001", name="Example MR", phone="9876543210", dialCountry="IN", userId="example.mr",
                   email="", contactRequirement="optional", hq="", entryAreas="",
                   zoneId="Replace with active Zone name", dateOfJoining=date.today().isoformat(),
-                  designation_id="Replace with active Designation name", reportingManagerId="", paymentLimit="0.00",
+                  designation_id="Replace with active Designation name", reportingManagerId="", reportingAdminId="", paymentLimit="0.00",
                   doctorDaysLimit="0", status="inactive", addressLine1="Example address", addressLine2="",
                   landmark="Example landmark", pincode="110001", city="Delhi", state="Delhi", country="India")
     return encode([[values[key] for key, _ in ENTRY_COLUMNS]], format, entry=True)
@@ -516,7 +535,8 @@ def export(db, actor, query, status, zone_id, hq_id, format):
             # Saved human label is informational on import, never trusted as
             # an assignment. Existing manager account references remain intact.
             values["reportingStaffId"] = str(record.reportingStaffId) if record.reportingStaffId else ""
-            rows.append([str(values[key]) for key, _ in COLUMNS] + [values["reportingManagerName"], values["reportingStaffName"]] +
+            values["reportingAdminId"] = str(values["reportingAdminId"]) if values["reportingAdminId"] else ""
+            rows.append([str(values[key]) for key, _ in COLUMNS] + [values["reportingManagerName"], values["reportingStaffName"], values["reportingAdminName"]] +
                         ([str(values[key]) for key in ("createdBy", "createdAt")] + export_update(values) if format == "xlsx" else []))
         db.commit()
         return encode(rows, format, audit=format == "xlsx", snapshots=True)

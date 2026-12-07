@@ -12,10 +12,10 @@ import '../../mr.css';
 import { initialCredentials } from '../../services/initialCredentials.js';
 import { presentMasterFailure } from '../../services/masterValidation.js';
 
-const OPTIONAL = new Set(['phone', 'email', 'reportingManagerId', 'reportingStaffId', 'addressLine2', 'paymentLimit', 'doctorDaysLimit']);
+const OPTIONAL = new Set(['phone', 'email', 'reportingManagerId', 'reportingStaffId', 'reportingAdminId', 'addressLine2', 'paymentLimit', 'doctorDaysLimit']);
 const TABS = [
   { id: 'identity', label: 'Identity & contact', fields: ['name', 'phone', 'dialCountry', 'userId', 'email', 'password', 'confirmPassword'] },
-  { id: 'assignment', label: 'Assignment & work', fields: ['zoneId', 'zoneIds', 'hq', 'hqIds', 'areaIds', 'employeeCode', 'dateOfJoining', 'designation_id', 'reportingManagerId', 'reportingStaffId', 'paymentLimit', 'doctorDaysLimit', 'status'] },
+  { id: 'assignment', label: 'Assignment & work', fields: ['zoneId', 'zoneIds', 'hq', 'hqIds', 'areaIds', 'employeeCode', 'dateOfJoining', 'designation_id', 'reportingManagerId', 'reportingStaffId', 'reportingAdminId', 'paymentLimit', 'doctorDaysLimit', 'status'] },
   { id: 'address', label: 'Address', fields: ['pincode', 'addressLine1', 'addressLine2', 'landmark', 'city', 'state', 'country'] },
 ];
 const ORDER = [...FIELDS.slice(0, 6), 'password', 'confirmPassword', ...FIELDS.slice(6, 8), 'hqIds', 'areaIds', ...FIELDS.slice(8)].filter((key) => key !== 'contactRequirement');
@@ -34,15 +34,26 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
   const [coveragePending, setCoveragePending] = useState(false);
   const [managerCheck, setManagerCheck] = useState(null);
   const [managerLabel, setManagerLabel] = useState('');
-  const managerScopeKey = JSON.stringify([mr?.id || '', values.zoneId, [...values.hqIds].sort()]);
-  const managerKey = JSON.stringify([managerScopeKey, values.reportingManagerId]);
-  const retainedManager = Boolean(mr?.reportingManagerId && values.reportingManagerId === mr.reportingManagerId);
-  const managerNeedsCheck = Boolean(values.reportingManagerId && !retainedManager);
-  const managerReady = !managerNeedsCheck || (managerCheck?.key === managerKey && managerCheck.eligible);
+  const savedParentType = mr?.reportingAdminId ? 'admin' : mr?.reportingStaffId ? 'staff' : mr?.reportingManagerId ? 'mr' : '';
+  const [parentType, setParentType] = useState(savedParentType);
+  const currentParentType = values.reportingAdminId ? 'admin' : values.reportingStaffId ? 'staff' : values.reportingManagerId ? 'mr' : '';
+  const parentField = parentType === 'admin' ? 'reportingAdminId' : 'reportingManagerId';
+  const parentValue = parentType === currentParentType ? values[parentField] || '' : '';
+  const managerKey = JSON.stringify([mr?.id || '', parentType, parentValue]);
+  const retainedManager = Boolean(parentValue && parentValue === mr?.[parentField]);
+  const managerNeedsCheck = Boolean(parentValue && !retainedManager);
+  const parentSwitchPending = parentType !== currentParentType;
+  const managerReady = !parentSwitchPending && (!managerNeedsCheck || (managerCheck?.key === managerKey && managerCheck.eligible));
   const managerInvalid = managerNeedsCheck && managerCheck?.key === managerKey && !managerCheck.eligible;
   const requestManagers = (_kind, params, signal) => mrReportingChoices({
-    ...params, zoneId: values.zoneId, hqId: values.hqIds.length === 1 ? values.hqIds[0] : undefined, editedId: mr?.id,
+    ...params, editedId: mr?.id, parentType,
   }, signal);
+  const parentErrors = errors.reportingManagerId || errors.reportingStaffId || errors.reportingAdminId;
+  const retainedLabel = mr?.reportingAdminId ? mr.reportingAdminName : mr?.reportingStaffId ? mr.reportingStaffName : mr?.reportingManagerName;
+  function clearParent() {
+    setParentType(''); setManagerCheck(null); setManagerLabel('');
+    patchAddress({ reportingManagerId: '', reportingStaffId: '', reportingAdminId: '' });
+  }
   const [activeTab, setActiveTab] = useState('identity');
   const [emailCheck, setEmailCheck] = useState({ status: 'idle', candidate: '' });
   const emailWork = useRef({ sequence: 0, timer: null, controller: null });
@@ -115,7 +126,9 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
   }
   useEffect(() => {
     if (pendingFocus.current) {
-      formRef.current?.elements.namedItem(pendingFocus.current)?.focus();
+      const field = ['reportingManagerId', 'reportingStaffId', 'reportingAdminId'].includes(pendingFocus.current)
+        ? 'parentType' : pendingFocus.current;
+      formRef.current?.elements.namedItem(field)?.focus();
       pendingFocus.current = null;
     }
   }, [activeTab, errors]);
@@ -345,41 +358,76 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
 
           <section className="mr-form__section" id="mr-panel-assignment" role="tabpanel" aria-labelledby="mr-tab-assignment" tabIndex={0} hidden={activeTab !== 'assignment'}>
             <div className="mr-form__section-head"><h3 id="mr-assignment-title" className="mr-form__section-title">Assignment & work</h3></div>
-            <div className="mr-form__grid">
+            <div className="mr-form__grid mr-form__grid--assignment">
               <MRCoverageFields mr={mr} values={values} patch={patchCoverage} errors={errors} disabled={saving} onBusyChange={setCoveragePending} />
               {renderField('employeeCode', 'Employee code', { placeholder: 'Employee code' })}
               {renderField('dateOfJoining', 'Date of joining', { type: 'date' })}
               {renderField('designation_id', 'Designation', { info: 'Select an active catalogue designation. A saved inactive assignment can be retained; a deleted assignment must be replaced. Designations grant no permissions.', customControl: <MRReferenceSelect id="mr-designation_id" kind="designations" label="Designation" value={values.designation_id} savedName={mr?.designationName} onChange={(v) => change('designation_id', v)} placeholder="Select a designation" invalid={Boolean(errors.designation_id)} describedBy={errors.designation_id ? 'mr-designation_id-error' : undefined} required emptyGuidance="No designations exist yet. Add one in Designation Master first." /> })}
-               {renderField('reportingManagerId', 'Reporting MR', { customControl: <>
-                 <MRReferenceSelect key={managerScopeKey} refreshKey={values.reportingManagerId} id="mr-reportingManagerId" kind="managers" label="Reporting MR"
-                   value={values.reportingManagerId} savedName={retainedManager ? mr.reportingManagerName || 'Saved MR reference (unavailable)' : managerLabel}
-                   requestChoices={requestManagers} excludeId={mr?.id} disabled={saving}
-                   isDisabled={(item) => item.deleted || item.status !== 'active'}
-                   onResult={(result) => setManagerCheck({ key: managerKey, eligible: result.selectedEligible })}
-                   onChange={(v, item) => {
-                     setManagerLabel(item ? `${item.name}${item.userId ? ` · User ID: ${item.userId}` : ''}` : '');
-                     patchAddress({ reportingManagerId: v, reportingStaffId: '' });
-                   }}
-                   placeholder="No Reporting MR" invalid={Boolean(errors.reportingManagerId) || managerInvalid}
-                   describedBy={`mr-manager-help${errors.reportingManagerId ? ' mr-reportingManagerId-error' : ''}`}
-                   emptyGuidance="No eligible active MRs in this Zone or saved HQ. Search by name or User ID." />
-                 <p id="mr-manager-help" className="mr-form__hint" role="status">{managerInvalid
-                   ? 'This selected MR is no longer eligible. Explicitly choose an eligible Reporting MR or No Reporting MR before saving.'
-                   : managerNeedsCheck && !managerReady ? 'Confirming the selected Reporting MR for this territory. Retry the choices if loading fails.'
-                     : retainedManager ? 'Saved Reporting MR retained, even if outside current eligibility. Choose another MR or No Reporting MR to change it.'
-                       : 'Optional. Choose another active saved MR in the selected Zone or an explicitly shared saved HQ. Areas and designation do not determine eligibility.'}</p>
-                 {values.reportingStaffId && <div className="mr-form__hint">
-                   <p>Saved Staff reporting link: {mr?.reportingStaffName || 'Unavailable saved Staff reference'}. Retained unless you explicitly replace or clear it.</p>
-                   <button type="button" className="mr-form__preview-action" disabled={saving}
-                     onClick={() => patchAddress({ reportingStaffId: '', reportingManagerId: '' })}>Clear saved Staff link</button>
-                 </div>}
-               </> })}
-              {renderField('paymentLimit', 'Payment limit', { type: 'number', min: '0', step: '0.01', placeholder: 'Defaults to 0.00', inputMode: 'decimal' })}
-              {renderField('doctorDaysLimit', 'Doctor days limit', { type: 'number', min: '0', step: '1', placeholder: 'Defaults to 0', inputMode: 'numeric', info: 'This is the single effective days limit for every currently assigned Doctor. A prior positive unpaid balance blocks a new order at or beyond this age, measured from its saved order date. Zero disables only this days restriction. Kits, SPT and Lupin payment-limit warnings are decided by Admin after pricing.' })}
               {renderField('status', 'Status', { customControl: <MRFormCombobox id="mr-status" label="Status"
                 value={values.status} selectedLabel={values.status === 'active' ? 'Active' : values.status === 'inactive' ? 'Inactive' : ''}
                 choices={STATUS_CHOICES} onChange={(v) => change('status', v)} placeholder="Select status" required
                 invalid={Boolean(errors.status)} describedBy={errors.status ? 'mr-status-error' : undefined} /> })}
+              <div className="mr-form__field">
+                <label className="mr-form__label" htmlFor="mr-parentType">Reports to</label>
+                <MRFormCombobox id="mr-parentType" label="Reports to" value={parentType}
+                  selectedLabel={{ mr: 'MR', admin: 'Admin', staff: 'Saved Staff link', '': 'No parent' }[parentType]}
+                  choices={[{ value: '', label: 'No parent — clear relationship' }, { value: 'mr', label: 'MR' }, { value: 'admin', label: 'Admin' },
+                    ...(savedParentType === 'staff' ? [{ value: 'staff', label: 'Saved Staff link', disabled: true }] : [])]}
+                  disabled={saving} describedBy="mr-manager-help" onChange={(next) => {
+                    if (next === parentType) return;
+                    if (!next) clearParent();
+                    else { setParentType(next); setManagerCheck(null); }
+                  }} />
+              </div>
+              <div className="mr-form__field">
+                <label className="mr-form__label" htmlFor={parentType === 'admin' ? 'mr-reportingAdminId' : 'mr-reportingManagerId'}>
+                  {parentType === 'admin' ? 'Reporting Admin' : parentType === 'staff' ? 'Saved Staff parent' : 'Reporting MR'}
+                </label>
+                {['mr', 'admin'].includes(parentType) ? <MRReferenceSelect key={parentType} refreshKey={managerKey}
+                  id={`mr-${parentField}`} kind={parentType === 'admin' ? 'admin' : 'managers'}
+                  label={parentType === 'admin' ? 'Reporting Admin' : 'Reporting MR'} value={parentValue}
+                  savedName={retainedManager ? retainedLabel || 'Unavailable saved reference' : managerLabel}
+                  requestChoices={requestManagers} excludeId={parentType === 'mr' ? mr?.id : undefined} disabled={saving}
+                  required
+                  isDisabled={(item) => item.deleted || item.status !== 'active'}
+                  onResult={(result) => setManagerCheck({ key: managerKey, eligible: result.selectedEligible })}
+                  onChange={(v, item) => {
+                    if (v === parentValue) return;
+                    if (!v) { clearParent(); return; }
+                    setManagerCheck(null);
+                    setManagerLabel(item ? `${item.name}${item.userId ? ` · User ID: ${item.userId}` : ''}` : '');
+                    patchAddress({ reportingManagerId: '', reportingStaffId: '', reportingAdminId: '', [parentField]: v });
+                  }}
+                  placeholder={parentType === 'admin' ? 'Select protected Admin' : 'Search all MRs by name or User ID'}
+                  invalid={Boolean(parentErrors) || managerInvalid}
+                  describedBy={`mr-manager-help${parentErrors ? ' mr-parent-error' : ''}`}
+                  emptyGuidance={parentType === 'admin' ? 'No active protected Admin account is available.' : 'No active saved MRs match. Search by name or User ID, or continue search.'} />
+                  : <input id="mr-reportingManagerId" className="mr-form__control" readOnly disabled
+                    value={parentType === 'staff' ? retainedLabel || 'Unavailable saved Staff reference' : 'No reporting parent'} />}
+              </div>
+              {renderField('paymentLimit', 'Payment limit', { type: 'number', min: '0', step: '0.01', placeholder: 'Defaults to 0.00', inputMode: 'decimal' })}
+              {renderField('doctorDaysLimit', 'Doctor days limit', { type: 'number', min: '0', step: '1', placeholder: 'Defaults to 0', inputMode: 'numeric', info: 'This is the single effective days limit for every currently assigned Doctor. A prior positive unpaid balance blocks a new order at or beyond this age, measured from its saved order date. Zero disables only this days restriction. Kits, SPT and Lupin payment-limit warnings are decided by Admin after pricing.' })}
+            </div>
+            <div className="mr-form__reporting-help">
+              <p id="mr-manager-help" className="mr-form__hint" role="status">{parentSwitchPending
+                ? `Choose a ${parentType === 'admin' ? 'protected Admin account' : 'Reporting MR'} to replace the current relationship, or choose No parent to clear. The current relationship has not changed.`
+                : managerInvalid ? 'This selected parent is no longer eligible. Choose another parent or explicitly clear it.'
+                  : managerNeedsCheck && !managerReady ? 'Confirming the selected parent. Retry choices if loading fails; your selection is preserved.'
+                    : 'Optional. MR choices include all territories. Admin means the actual protected Super Admin account. Only explicit selection or clearing changes the relationship.'}</p>
+              {parentErrors && <p id="mr-parent-error" className="mr-form__error" role="alert">{parentErrors}</p>}
+              {(mr?.reportingManagerId || mr?.reportingStaffId || mr?.reportingAdminId) && <p className="mr-form__hint">
+                Saved parent: {retainedLabel || 'Unavailable saved reference'} ({savedParentType === 'staff' ? 'historical Staff' : savedParentType === 'admin' ? 'Admin' : 'MR'}).
+                {values.reportingStaffId && ' Retained until explicit replacement or clearing.'}
+              </p>}
+              <div className="mr-form__parent-actions">
+                <button type="button" className="mr-form__clear-parent" disabled={saving || (!currentParentType && !parentType)}
+                  onClick={() => { clearParent(); document.getElementById('mr-parentType')?.focus(); }}>Clear reporting parent</button>
+                {savedParentType && <button type="button" className="mr-form__clear-parent" disabled={saving}
+                  onClick={() => {
+                    setParentType(savedParentType); setManagerLabel(''); setManagerCheck(null);
+                    patchAddress({ reportingManagerId: mr.reportingManagerId || '', reportingStaffId: mr.reportingStaffId || '', reportingAdminId: mr.reportingAdminId || '' });
+                  }}>Keep saved parent</button>}
+              </div>
             </div>
           </section>
 

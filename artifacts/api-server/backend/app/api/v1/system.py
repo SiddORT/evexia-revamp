@@ -32,6 +32,8 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
+        if SCHEMA_REVISION == "0135_allergy_results":
+            accepted.append(["0136_mr_reporting_admin"])
         if SCHEMA_REVISION == "0130_it_shipping_address":
             accepted.append(["0131_it_abroad_letter"])
         if SCHEMA_REVISION == "0124_it_order_documents":
@@ -88,6 +90,10 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0136_mr_reporting_admin"]:
+            from app.services.mr_admin_references import ready as reporting_ready
+            reporting_ready(db)
+            revisions = ["0135_allergy_results"]
         if revisions == ["0135_allergy_results"]:
             from app.services.allergy_results import ready as results_ready
             results_ready(db)

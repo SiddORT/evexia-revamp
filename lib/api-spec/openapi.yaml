@@ -16881,6 +16881,10 @@
             "title": "Pincode",
             "type": "string"
           },
+          "reportingAdminId": {
+            "anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}],
+            "title": "Reportingadminid"
+          },
           "reportingManagerId": {
             "anyOf": [
               {
@@ -17454,6 +17458,15 @@
           "pincode": {
             "pattern": "^[1-9][0-9]{5}$",
             "title": "Pincode",
+            "type": "string"
+          },
+          "reportingAdminId": {
+            "anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}],
+            "title": "Reportingadminid"
+          },
+          "reportingAdminName": {
+            "default": "",
+            "title": "Reportingadminname",
             "type": "string"
           },
           "reportingManagerId": {
@@ -18946,6 +18959,10 @@
             "pattern": "^[1-9][0-9]{5}$",
             "title": "Pincode",
             "type": "string"
+          },
+          "reportingAdminId": {
+            "anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}],
+            "title": "Reportingadminid"
           },
           "reportingManagerId": {
             "anyOf": [
@@ -99045,12 +99062,11 @@
       "get": {
         "operationId": "listMRReportingChoices",
         "summary": "Reporting Choices",
-        "description": "MR Add/Edit-authorized bounded active MR choices matching the selected Zone or an explicitly shared saved HQ. Selected-reference hydration is separate from eligible items and never grants reporting access.",
+        "description": "MR Add/Edit-authorized bounded active MR choices across all territories, or the actual active protected Admin account. Selected-reference hydration is separate from eligible items and never grants reporting access.",
         "tags": ["MR Master"],
         "security": [{"HTTPBearer": []}],
         "parameters": [
-          {"in": "query", "name": "zone_id", "required": false, "schema": {"anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}], "title": "Zone Id"}},
-          {"in": "query", "name": "hq_id", "required": false, "schema": {"anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}], "title": "Hq Id"}},
+          {"in": "query", "name": "parent_type", "required": false, "schema": {"enum": ["mr", "admin"], "default": "mr", "type": "string", "title": "Parent Type"}},
           {"in": "query", "name": "edited_id", "required": false, "schema": {"anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}], "title": "Edited Id"}},
           {"in": "query", "name": "selected_id", "required": false, "schema": {"anyOf": [{"format": "uuid", "type": "string"}, {"type": "null"}], "title": "Selected Id"}},
           {"in": "query", "name": "query", "required": false, "schema": {"default": "", "maxLength": 200, "title": "Query", "type": "string"}},

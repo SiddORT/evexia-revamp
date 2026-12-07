@@ -3,6 +3,7 @@ import MRReferenceSelect from './MRReferenceSelect.jsx';
 import TerritoryMultiSelect from './TerritoryMultiSelect.jsx';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { mrTerritoryChoices } from '../../services/serverMRs.js';
+import './territory.css';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const choiceDisabled = (item, saved) => item.deleted || (item.status !== 'active' && item.id !== saved);
@@ -94,7 +95,6 @@ export default function MRCoverageFields({ mr, values, patch, errors, disabled, 
           isDisabled={choiceDisabled} invalid={Boolean(errors.zoneId)} describedBy={errors.zoneId ? 'mr-zoneId-error' : undefined}
           emptyGuidance="No Zones available. Add one in Zone Master first." testId="select-mr-zone" />
         {errors.zoneId && <p id="mr-zoneId-error" className="mr-form__error" role="alert">{errors.zoneId}</p>}
-        {savedZones.length > 1 && !values.zoneId && <p className="mr-form__hint">Saved Zones: {savedZones.map((zone) => zone.name || 'Unavailable Zone').join(', ')}. Choose one Zone before changing territory. Unrelated edits keep all saved assignments.</p>}
       </div>
       <div className="territory-panel__level">
         <label className="mr-form__label" htmlFor="mr-hqIds">HQ <span className="territory-panel__opt">optional</span></label>
@@ -106,21 +106,25 @@ export default function MRCoverageFields({ mr, values, patch, errors, disabled, 
           isDisabled={choiceDisabled} onStateChange={(state) => setHqLoad({ key: hqKey, state })}
           invalid={Boolean(errors.hqIds || errors.hq)} describedBy="mr-hq-help"
           emptyGuidance="No HQs in this Zone." testId="select-mr-hq" />
-        <p id="mr-hq-help" className="mr-form__hint">{multipleHQs
-          ? `Saved HQ assignments: ${values.hqIds.map((id) => savedHQs.find((hq) => hq.id === id)?.name || id).join(', ')}. Unrelated edits keep these assignments. Choose one HQ or deliberately clear them before changing Areas.`
-          : !values.zoneId ? 'Choose a Zone first.' : 'Select at most one HQ, or leave empty for Entire Zone.'}</p>
         {(errors.hqIds || errors.hq) && <p className="mr-form__error" role="alert">{errors.hqIds || errors.hq}</p>}
       </div>
       <div className="territory-panel__level">
         <div className="territory-panel__level-head"><label className="mr-form__label" htmlFor="mr-areaIds">Areas <span className="territory-panel__opt">optional</span></label>
           {values.areaIds.length > 0 && !multipleHQs && <button type="button" className="territory-panel__clear" disabled={locked || !values.zoneId} onClick={clearAreas}>Clear all</button>}</div>
-        {multipleHQs ? <p className="mr-form__hint">Saved Areas: {values.areaIds.map((id) => mr?.assignedAreas?.find((area) => area.id === id)?.name || id).join(', ') || 'None'}. Unchanged until you deliberately change territory.</p>
+        {multipleHQs ? <input id="mr-areaIds" className="mr-form__control" disabled readOnly value="Saved Areas retained" aria-describedby="mr-territory-legacy" />
           : <TerritoryMultiSelect scopeKey={areaKey} id="mr-areaIds" kind="areas" label="Areas" noun="Area" values={values.areaIds}
           savedChoices={mr?.assignedAreas || []} requestChoices={areaReq} disabled={locked || !values.zoneId || !selectedHQ}
           disabledReason={!values.zoneId ? 'Choose a Zone first.' : selectedHQ ? '' : 'Choose one HQ first.'} onAdd={(id) => patch({ areaIds: [...values.areaIds, id] })} onRemove={removeArea} onStateChange={(state) => setAreaLoad({ key: areaKey, state })}
           invalid={Boolean(errors.areaIds)} emptyGuidance="No Areas in the selected HQ." />}
         {errors.areaIds && <p className="mr-form__error" role="alert">{errors.areaIds}</p>}
       </div>
+    </div>
+    <div className="mr-form__territory-help">
+      <p id="mr-hq-help" className="mr-form__hint">{multipleHQs
+        ? `Saved HQ assignments: ${values.hqIds.map((id) => savedHQs.find((hq) => hq.id === id)?.name || id).join(', ')}. Unrelated edits keep these assignments. Choose one HQ or deliberately clear them before changing Areas.`
+        : !values.zoneId ? 'Choose a Zone first.' : 'HQ is optional: select at most one, or leave empty for Entire Zone.'}</p>
+      {savedZones.length > 1 && !values.zoneId && <p className="mr-form__hint">Saved Zones: {savedZones.map((zone) => zone.name || 'Unavailable Zone').join(', ')}. Choose one Zone before changing territory. Unrelated edits keep all saved assignments.</p>}
+      {multipleHQs && <p id="mr-territory-legacy" className="mr-form__hint">Saved Areas: {values.areaIds.map((id) => mr?.assignedAreas?.find((area) => area.id === id)?.name || id).join(', ') || 'None'}. Unchanged until you deliberately change territory.</p>}
     </div>
   </div>;
 }

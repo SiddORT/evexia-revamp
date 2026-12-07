@@ -56,6 +56,8 @@ def authorize(db, actor, provision=False, lock=True, action=None, protected=Fals
     current = authorize_master(db, actor, "mr", action or ("add" if provision else None),
                                protected=protected, lock=True, error=MRError)
     encrypted.ready(db)
+    from app.services.mr_admin_references import ready as reporting_ready
+    reporting_ready(db)
     return current
 
 
@@ -187,7 +189,10 @@ def projection_context(db, rows, manager_accounts=False):
         StaffProfile.id, StaffProfile.status, StaffProfile.deleted_at).where(StaffProfile.id.in_(ids)))
     authors = _bulk(db, (key for row in rows for key in (row.created_by, row.updated_by)),
                     lambda ids: select(User.id, User.is_protected_system_admin).where(User.id.in_(ids)))
+    admin_parents = _bulk(db, (row.id for row in rows), lambda ids: select(
+        MRDirectory.id, MRDirectory.reportingAdminId).where(MRDirectory.id.in_(ids)))
     return dict(accounts=accounts, headquarters=headquarters, zones=zones, assignments=assignments, managers=managers, staff_managers=staff_managers, designations=designations,
+                admin_parents=admin_parents,
                 labels={key: "Super Admin" if user.is_protected_system_admin else "Backend user"
                         for key, user in authors.items()})
 
@@ -200,6 +205,7 @@ def projection(db, row, context=None):
     designation = context["designations"][row.designation_id]
     manager = context["managers"].get(row.reportingManagerId)
     staff_manager = context["staff_managers"].get(row.reportingStaffId)
+    admin_parent = context["admin_parents"][row.id].reportingAdminId
     created_by = context["labels"].get(row.created_by, "Backend user")
     updated_by = context["labels"].get(row.updated_by, "Backend user")
     warnings = []
@@ -222,7 +228,8 @@ def projection(db, row, context=None):
                             else f"{title} was deleted. Explicitly replace it before saving.")
         elif assignment.status == "inactive":
             warnings.append(f"{title} is inactive. You may retain the saved assignment.")
-    values = {key: getattr(row, key) for key in MRFields.model_fields if key not in ("userId", "zoneIds")}
+    values = {key: getattr(row, key) for key in MRFields.model_fields if key not in ("userId", "zoneIds", "reportingAdminId")}
+    values["reportingAdminId"] = admin_parent
     if row.reportingManagerId and manager is None:
         warnings.append("Reporting MR is unavailable. The saved reference is retained.")
     values["zoneIds"] = [member.zone_id for member in members]
@@ -231,8 +238,9 @@ def projection(db, row, context=None):
                 assignedHeadquarters=territories.labels(db, Headquarter, row.hqIds),
                 assignedAreas=territories.labels(db, HeadquarterArea, row.areaIds),
                 hqName=row.hq_name, zoneName=row.zone_name, designationName=designation.name,
-                reportingManagerName=row.reporting_manager_name or "", assignmentWarnings=warnings,
+                reportingManagerName=(row.reporting_manager_name or "") if row.reportingManagerId else "", assignmentWarnings=warnings,
                 reportingStaffName=row.reporting_staff_name or "",
+                reportingAdminName=(row.reporting_manager_name or "") if admin_parent else "",
                 createdBy=created_by, updatedBy=updated_by,
                 createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "mr"))
 
@@ -445,8 +453,8 @@ def graph_lock(db):
 def validate_assignments(db, body, existing=None, batch=None):
     from app.services.territories import mr_scope
     scope, _, _ = mr_scope(db, body, existing)
-    if body.reportingStaffId and body.reportingManagerId:
-        raise MRError("Choose one reporting relationship, not both MR and Staff.",
+    if sum(bool(value) for value in (body.reportingStaffId, body.reportingManagerId, body.reportingAdminId)) > 1:
+        raise MRError("Choose one parent type, or leave all parents empty.",
                       422, "mr_assignment")
     ids, _, saved = selected_zones(db, body, existing)
     retained = {member.zone_id for member in saved}
@@ -473,7 +481,12 @@ def validate_assignments(db, body, existing=None, batch=None):
     if body.reportingStaffId:
         retained_staff = existing is not None and getattr(existing, "reportingStaffId", None) == body.reportingStaffId
         if not retained_staff:
-            raise MRError("New reporting relationships must select an MR. An unchanged saved Staff link may be retained.",
+            raise MRError("New reporting relationships must select an MR or the protected Admin. An unchanged saved Staff link may be retained.",
+                          409, "mr_assignment")
+    if body.reportingAdminId:
+        from app.services.mr_admin_references import target
+        if target(db, body.reportingAdminId, lock=True) is None:
+            raise MRError("Select the active protected Admin account, not a Staff or other account.",
                           409, "mr_assignment")
     if body.reportingManagerId:
         retained_manager = existing is not None and existing.reportingManagerId == body.reportingManagerId
@@ -722,15 +735,18 @@ def mutate(db, actor, record_id, body, operation):
         now = utcnow()
         if operation == "edit":
             # Older full-edit clients do not know the additive Staff field.
-            edit_body = body if "reportingStaffId" in body.model_fields_set else body.model_copy(
-                update={"reportingStaffId": row.reportingStaffId})
+            # Unknown additive fields mean retain, never silently clear. A
+            # conflicting old-client replacement is rejected by validation.
+            edit_body = body.model_copy(update={
+                field: getattr(row, field) for field in ("reportingStaffId", "reportingAdminId")
+                if field not in body.model_fields_set})
             import re
             if re.fullmatch(r"MR-[0-9]{3,}", user.username or "", re.IGNORECASE):
                 if edit_body.userId.lower() != user.username.lower():
                     raise MRError("Generated MR User IDs cannot be changed.", 409, "mr_number_immutable")
                 # Retain exact historical casing as well as the reservation.
                 edit_body = edit_body.model_copy(update={"userId": user.username})
-            previous = {field: getattr(row, field) for field in ("hq", "zoneId", "reportingManagerId", "reportingStaffId")}
+            previous = {field: getattr(row, field) for field in ("hq", "zoneId", "reportingManagerId", "reportingStaffId", "reportingAdminId")}
             from app.services.territories import mr_scope
             scope, hqs, areas = mr_scope(db, edit_body, row)
             if row.coverageScope is None and scope is None:

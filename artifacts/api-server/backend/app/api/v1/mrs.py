@@ -67,13 +67,16 @@ def email_availability(body: MREmailCandidate, response: Response,
 
 
 @router.get("/manager-choices", response_model=MRManagerChoices, operation_id="listMRReportingChoices")
-def reporting_choices(zone_id: uuid.UUID | None = None, hq_id: uuid.UUID | None = None,
-                      edited_id: uuid.UUID | None = None, selected_id: uuid.UUID | None = None,
+def reporting_choices(edited_id: uuid.UUID | None = None, selected_id: uuid.UUID | None = None,
                       query: str = Query("", max_length=200), limit: int = Query(100, ge=1, le=100),
                       cursor: uuid.UUID | None = None,
+                      parent_type: Literal["mr", "admin"] = "mr",
                       actor=Depends(manager), db: Session = Depends(get_db)):
+    if parent_type == "admin":
+        from app.services.mr_admin_references import choices
+        return choices(db, actor, edited_id, selected_id, query, limit)
     from app.services.mr_manager_references import choices
-    return choices(db, actor, zone_id, hq_id, edited_id, selected_id, query, limit, cursor)
+    return choices(db, actor, edited_id, selected_id, query, limit, cursor)
 
 
 @router.get("/username", response_model=MRUsername, operation_id="generateMRUsername")

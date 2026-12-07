@@ -60,6 +60,7 @@ class MRFields(MasterWriteFields):
     designation_id: uuid.UUID
     reportingManagerId: uuid.UUID | None = None
     reportingStaffId: uuid.UUID | None = None
+    reportingAdminId: uuid.UUID | None = None
     paymentLimit: Decimal = Field(default=Decimal("0.00"), ge=0, le=Decimal("999999999.99"), max_digits=11, decimal_places=2)
     doctorDaysLimit: int = Field(default=0, ge=0, le=3650, strict=True)
     status: Literal["active", "inactive"]
@@ -141,8 +142,8 @@ class MRFields(MasterWriteFields):
             self.phone = normalize_phone(self.phone, self.dialCountry, "mr")
         if not self.phone and not self.email:
             raise ValueError("Enter either a phone number or an email address.")
-        if self.reportingManagerId and self.reportingStaffId:
-            raise ValueError("Choose one reporting relationship, not both MR and Staff.")
+        if sum(bool(value) for value in (self.reportingManagerId, self.reportingStaffId, self.reportingAdminId)) > 1:
+            raise ValueError("Choose exactly one parent type, or leave all parents empty.")
         return self
 
 
@@ -188,6 +189,7 @@ class MRDirectoryResponse(MRFields):
     zoneName: str
     reportingManagerName: str
     reportingStaffName: str = ""
+    reportingAdminName: str = ""
     assignmentWarnings: list[str]
     createdBy: str
     updatedBy: str

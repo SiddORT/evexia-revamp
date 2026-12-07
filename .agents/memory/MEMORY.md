@@ -88,7 +88,7 @@
 - [Sales Target performance safety](sales-target-performance-safety.md) — benchmark synthetic disposable data only; index changes need separate review and operator approval.
 - [Orders scope](orders-scope.md) — explicit portal grants supersede older exclusions; historical SPT membership is not reusable registration ownership.
 - [MR Doctor scope](mr-doctor-scope.md) — saved MR reporting is approved, but filters and reporting links never expand Doctor visibility or hierarchy permissions.
-- [Reporting MR policy](reporting-mr-policy.md) — MR-only, Zone-or-explicit-HQ choices; no ranks or Area matching; retain unchanged historical Staff/MR links and saved-only direct reports.
+- [Reporting MR policy](reporting-mr-policy.md) — global MR or actual protected Admin parent; optional single link, historical retention and saved direct-MR summaries only.
 - [Territory responsibility](territory-responsibility-policy.md) — one Doctor location; explicit MR Zone/HQ/Area breadth, with reviewed legacy adoption and no access expansion.
 - [Immunotherapy document approval](immunotherapy-document-approval.md) — each live template needs separate approval; bulk reference layouts do not authorize production output.
 - [Phone legacy compatibility](vendor-phone-compatibility.md) — shared international metadata must retain each master’s distinct historical number acceptance.

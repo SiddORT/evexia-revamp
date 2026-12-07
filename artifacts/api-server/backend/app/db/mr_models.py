@@ -17,11 +17,11 @@ class MRDirectory(Timestamps, Base):
         CheckConstraint('"contactRequirement" IN (\'required\',\'optional\')', name="ck_mr_directory_contact"),
         CheckConstraint('"paymentLimit" >= 0 AND "doctorDaysLimit" BETWEEN 0 AND 3650', name="ck_mr_directory_limits"),
         CheckConstraint('"reportingManagerId" IS NULL OR "reportingManagerId" <> id', name="ck_mr_directory_self_manager"),
-        CheckConstraint('("reportingManagerId" IS NULL) = (reporting_manager_name_ciphertext IS NULL)',
+        CheckConstraint('("reportingManagerId" IS NULL AND "reportingAdminId" IS NULL) = (reporting_manager_name_ciphertext IS NULL)',
                         name="ck_mr_manager_snapshot"),
         CheckConstraint('("reportingStaffId" IS NULL) = (reporting_staff_name_ciphertext IS NULL)',
                         name="ck_mr_staff_snapshot"),
-        CheckConstraint('"reportingManagerId" IS NULL OR "reportingStaffId" IS NULL',
+        CheckConstraint('num_nonnulls("reportingManagerId", "reportingStaffId", "reportingAdminId") <= 1',
                         name="ck_mr_manager_kind"),
         CheckConstraint("(deleted_at IS NULL) = (deleted_by IS NULL)", name="ck_mr_directory_deletion"),
         CheckConstraint("""
@@ -46,6 +46,10 @@ class MRDirectory(Timestamps, Base):
     reportingManagerId: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mr_directory.id"), index=True)
     reportingStaffId: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("staff_profiles.id", ondelete="RESTRICT"), index=True)
+    # Deferred so unrelated predecessor identity/report reads do not query the
+    # prepared column. MR Master checks its capability before accessing it.
+    reportingAdminId: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True, deferred=True)
     paymentLimit: Mapped[Decimal] = mapped_column(Numeric(11, 2))
     doctorDaysLimit: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(8))
