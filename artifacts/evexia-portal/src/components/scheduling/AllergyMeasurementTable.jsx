@@ -114,7 +114,7 @@ export default function AllergyMeasurementTable({ draft, errors, disabled, onRow
         {offPageErrors > 0 && <button type="button" className="admin-button admin-button--secondary sch-small" onClick={() => revealRow(erroneousRows.find((r) => !visibleRows.includes(r)))}>Go to next hidden row error</button>}
       </div>
     </div>}
-    {rows.length === 0 ? <div className="sch-empty"><p><strong>No allergen rows.</strong></p><p>Add rows manually or import suggestions from a report.</p></div>
+    {rows.length === 0 ? <div className="sch-empty"><p><strong>No allergen rows.</strong></p><p>Add rows manually or select a saved template on the entry page.</p></div>
       : matchingRows.length === 0 ? <div className="sch-empty" role="status"><p><strong>No matching allergen rows.</strong></p><p>Clear search to show all {rows.length} draft rows. Your entries are kept.</p></div>
       : <div className="atr-table-scroll atr-measurement-scroll" role="region" aria-label="Allergy measurement entry and review" tabIndex={0}>
         <table className="atr-table atr-measurement-table">

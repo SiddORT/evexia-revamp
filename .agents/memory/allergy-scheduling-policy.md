@@ -3,6 +3,21 @@ name: Allergy scheduling policy
 description: Explicit shared scheduling approval and original participant/recipient boundaries
 ---
 
+Participant result reporting is manual-only for both MR and Doctor. Hide the
+completed-PDF parser, uploads/scanning, suggestion imports and source-mapping
+actions across entry, review and insights, including direct/fragment navigation.
+This supersedes the earlier manual-or-PDF journey and parsed-population approvals
+below, not saved source attribution or historical original-PDF access.
+
+**Why:** The user explicitly requested hiding the parser as a source-only
+presentation change, without deleting reports, extraction evidence or backend
+capability.
+
+**How to apply:** Keep saved template selection, editable measurements, retained
+appointment drafts and explicit review/save/retry safeguards. Do not replay
+extraction on reload or treat this change as permission for checks, builds,
+preview restoration, runtime/schema activation or deployment.
+
 Saved insights must omit the entire lower evidence/review/history section, not
 only Doctor clinical-review controls. Result-facing revision numbers and separate
 clinical-review instructions are no longer wanted. This supersedes the visible

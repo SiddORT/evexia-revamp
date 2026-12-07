@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ArrowLeft, CheckCircle2, Download, FileText, RefreshCw, Upload } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Download, FileText, RefreshCw } from 'lucide-react';
 import { allergyScheduleRequest, getSession, subscribeSession } from '../../auth/adminSession.js';
 import { releaseDoctorDownload } from '../../services/doctorDownloads.js';
 import { setNavigationGuard, continueNavigation } from '../../auth/navigationGuard.js';
@@ -8,20 +8,18 @@ import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import SavedScheduleDetails from './SavedScheduleDetails.jsx';
 import { isElapsed, newRequestId, validRecord } from './schedulingUtils.js';
 import {
-  MAX_ROWS, applyProposals, associateEvidence, blankRow, buildPayload, draftFromResults, draftFromTemplate, emptyDraft, isAmbiguous, sameDraft, uploadError, validateDraft, resultAdoption, completeResultTemplate, populateParsedDraft,
+  blankRow, buildPayload, draftFromResults, draftFromTemplate, emptyDraft, isAmbiguous, sameDraft, validateDraft, resultAdoption, completeResultTemplate,
 } from './allergyResults.js';
 import './scheduling.css';
 import './allergyResults.css';
 import AllergySourceViewer from './AllergySourceViewer.jsx';
 import AllergyTemplateSelector, { validEntryTemplate } from './AllergyTemplateSelector.jsx';
-import AllergyEvidenceAssociation from './AllergyEvidenceAssociation.jsx';
 import AllergyFindings from './AllergyFindings.jsx';
 import AllergyMeasurementTable from './AllergyMeasurementTable.jsx';
 import { isAppointmentNavigation } from './allergyRoutes.js';
 
 const fmt = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST' : '—'; };
 const ROLE = { doctor: 'Doctor', mr: 'MR' };
-const show = (v) => (v == null || v === '' ? <span className="atr-missing">Missing</span> : v);
 const validDetail = (d, id) => !!d && validRecord(d.appointment) && d.appointment.id === id && Number.isSafeInteger(d.revision) && Array.isArray(d.reports) && Array.isArray(d.history)
   && (!d.results?.template || (validEntryTemplate(d.results.template)
     && d.results.template.languages.some((l) => l.id === d.results.template.language_id)
@@ -62,7 +60,6 @@ function ParticipantDetails({ role, id, view }) {
   const entryView = entering || reviewing;
   const heading = useRef(null);
   const workHeading = useRef(null);
-  const reportHeading = useRef(null);
   const savedNotice = useRef(null);
 
   const [state, setState] = useState({ loading: true, error: '', data: null });
@@ -71,21 +68,13 @@ function ParticipantDetails({ role, id, view }) {
   const [reviewed, setReviewed] = useState(false);
   const [save, setSave] = useState({ busy: false, error: '', ambiguous: null, ok: '' });
   const [action, setAction] = useState({ busy: '', error: '', ok: '' });
-  const [upload, setUpload] = useState({ file: null, requestId: null, busy: false, error: '', ambiguous: false });
-  const [picked, setPicked] = useState({});
-  const [targets, setTargets] = useState({});
   const [mappingBusy, setMappingBusy] = useState(false);
-  const [parsedNotice, setParsedNotice] = useState(null);
-  const [entryPath, setEntryPath] = useState(null);
   const [templateLoad, setTemplateLoad] = useState({ busy: false, error: '', choice: null });
   const [source, setSource] = useState({ reportId: null, url: '', busy: false, error: '' });
   const gen = useRef(0);
   const ctrl = useRef(null);
   const inflight = useRef(false);
   const draftInit = useRef(null);
-  const populatedReports = useRef(new Set());
-  const parseUploadRequest = useRef(null);
-  const fileInput = useRef(null);
   const urlRef = useRef('');
   const templateController = useRef(null);
   const saveRef = useRef(save);
@@ -98,23 +87,18 @@ function ParticipantDetails({ role, id, view }) {
   const dirty = !sameDraft(draft, baseline);
   const data = state.data;
   useEffect(() => { heading.current?.focus(); }, [view]);
-  useEffect(() => { if (entryPath) (entryPath === 'upload' ? reportHeading : workHeading).current?.focus(); }, [entryPath]);
-  useEffect(() => { if (parsedNotice) workHeading.current?.focus(); }, [parsedNotice]);
   useEffect(() => { if (save.ok && !dirty) savedNotice.current?.focus(); }, [save.ok, dirty]);
 
-  const accept = useCallback((d, { resetDraft, parseRequestId, parseReportId } = {}) => {
+  const accept = useCallback((d, { resetDraft } = {}) => {
     setState({ loading: false, error: '', data: d });
     const adoption = resultAdoption(draftRef.current, baselineRef.current, draftInit.current, d.revision, resetDraft);
-    let current = draftRef.current;
     if (adoption !== 'unchanged') {
       // Initialise once per saved revision; never clobber a dirty draft on refetch.
       if (adoption === 'replace') {
         const next = draftFromResults(d.results);
-        current = next;
         draftRef.current = next;
         setBaseline(next);
         setDraft(next);
-        setParsedNotice(null);
         setReviewed(false);
         draftInit.current = d.revision;
       } else {
@@ -124,19 +108,7 @@ function ParticipantDetails({ role, id, view }) {
         setReviewed(false);
       }
     }
-    // Only an explicit upload acknowledgement/outcome check can populate once.
-    // Ordinary metadata refreshes, form changes and saved reloads never replay it.
-    const report = d.reports.find((r) => (parseRequestId && r.request_id === parseRequestId)
-      || (parseReportId && r.id === parseReportId));
-    if (adoption !== 'conflict' && report?.state === 'ready' && report.extraction
-        && !populatedReports.current.has(report.id)) {
-      populatedReports.current.add(report.id);
-      const next = populateParsedDraft(current, report.extraction.proposals || [], report.id);
-      draftRef.current = next.draft;
-      setDraft(next.draft); setReviewed(false);
-      setParsedNotice({ reportId: report.id, populated: next.populated, unresolved: next.unresolved });
-      setPicked({}); setTargets({});
-    }
+    // Historical extraction stays in saved data; refreshes never import it.
   }, []);
 
   const load = useCallback(async ({ resetDraft = false, reconcile = false } = {}) => {
@@ -154,12 +126,9 @@ function ParticipantDetails({ role, id, view }) {
         setSave((s) => ({ ...s, error: 'This reload does not establish the outcome of your pending save. Your draft and identical retry request are kept. Retry the identical save to reconcile safely.' }));
         return;
       }
-      accept(d, { resetDraft, parseRequestId: reconcile ? parseUploadRequest.current : null });
+      accept(d, { resetDraft });
       if (reconcile) {
         setSave({ busy: false, error: '', ambiguous: null, ok: frozen ? 'Results saved; the pending save is now confirmed.' : '' });
-        setPicked({}); setTargets({});
-        setUpload((u) => d.reports.some((r) => r.request_id === u.requestId)
-          ? { file: null, requestId: null, busy: false, error: '', ambiguous: false } : u);
       }
     } catch (e) {
       if (ac.signal.aborted || g !== gen.current) return;
@@ -177,8 +146,7 @@ function ParticipantDetails({ role, id, view }) {
   }, [sameActor]);
 
   // Unsaved draft guard: in-app navigation and tab close.
-  const guarded = dirty || !!upload.file || upload.busy || save.busy || !!save.ambiguous
-    || templateLoad.busy || mappingBusy || Object.values(picked).some(Boolean) || Object.values(targets).some(Boolean);
+  const guarded = dirty || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy;
   useEffect(() => {
     if (!guarded) return undefined;
     const before = (e) => { e.preventDefault(); e.returnValue = ''; };
@@ -193,7 +161,7 @@ function ParticipantDetails({ role, id, view }) {
     return () => { window.removeEventListener('beforeunload', before); off(); };
   }, [guarded, confirm, navigate, role, id]);
 
-  async function run(kind, path, body, okText, parseReportId) {
+  async function run(kind, path, body, okText) {
     if (!live || inflight.current || saveRef.current.ambiguous) return;
     inflight.current = true;
     const g = gen.current;
@@ -203,7 +171,7 @@ function ParticipantDetails({ role, id, view }) {
       if (g !== gen.current || getSession().user?.id !== owner.current) return;
       if (kind === 'confirm') { gen.current++; await load(); }
       else if (!validDetail(res, id)) throw Object.assign(new Error('The response could not be verified.'), { status: undefined });
-      else accept(res, { parseReportId });
+      else accept(res);
       setAction({ busy: '', error: '', ok: okText });
     } catch (e) {
       if (g !== gen.current) return;
@@ -227,7 +195,6 @@ function ParticipantDetails({ role, id, view }) {
       accept(res, { resetDraft: true });
       setReviewed(false);
       setSave({ busy: false, error: '', ambiguous: null, ok: 'Results saved.' });
-      setPicked({}); setTargets({});
     } catch (e) {
       if (g !== gen.current) return;
       const amb = isAmbiguous(e);
@@ -242,7 +209,7 @@ function ParticipantDetails({ role, id, view }) {
     inflight.current = true; setMappingBusy(true);
     const g = gen.current;
     try {
-      if ((dirty || Object.values(picked).some(Boolean)) && !await confirm('Reload saved results? Your unsaved result draft and suggestion selections will be replaced only after a successful reload. Selected PDF files and unresolved upload requests are kept.')) return;
+      if (dirty && !await confirm('Reload saved results? Your unsaved result draft will be replaced only after a successful reload. Saved original reports and history are kept.')) return;
       if (g !== gen.current || getSession().status !== 'authenticated' || getSession().user?.id !== owner.current) return;
       await load({ resetDraft: true, reconcile: true });
     } finally { inflight.current = false; setMappingBusy(false); }
@@ -257,8 +224,8 @@ function ParticipantDetails({ role, id, view }) {
     const g = gen.current;
     const currentDraft = draftRef.current;
     try {
-      if ((!sameDraft(currentDraft, emptyDraft()) || Object.values(picked).some(Boolean))
-          && !await confirm('Replace the current result form? All result rows, control values and suggestion selections will be replaced with missing measurements. The selected PDF, uploaded reports and saved history are kept. Nothing is saved until you review and save.', { title: 'Replace result form', actionLabel: 'Replace form' })) return;
+      if (!sameDraft(currentDraft, emptyDraft())
+          && !await confirm('Replace the current result form? All result rows and control values will be replaced with missing measurements. Saved original reports and history are kept. Nothing is saved until you review and save.', { title: 'Replace result form', actionLabel: 'Replace form' })) return;
       if (g !== gen.current || getSession().status !== 'authenticated' || getSession().user?.id !== owner.current) return;
       let next = emptyDraft();
       if (choice) {
@@ -268,7 +235,7 @@ function ParticipantDetails({ role, id, view }) {
         if (!validEntryTemplate(t) || t.id !== choice.id || t.version !== choice.version) throw new Error('The requested saved template could not be confirmed. Your current draft is unchanged.');
         next = draftFromTemplate(t);
       }
-      setDraft(next); setReviewed(false); setPicked({}); setTargets({}); setParsedNotice(null);
+      setDraft(next); setReviewed(false);
     } catch (e) {
       if (g === gen.current) setTemplateLoad({ busy: false, error: e?.message || 'Template unavailable. Retry; your current draft is kept.', choice });
     } finally {
@@ -282,7 +249,7 @@ function ParticipantDetails({ role, id, view }) {
     inflight.current = true; setMappingBusy(true);
     const g = gen.current;
     try {
-      if (!await confirm('Use this saved language for clinical names? This replaces every clinical name, including your corrections, with that language’s exact saved labels. Missing names stay blank. Measurements, source associations and PDF selections are kept.', { title: 'Replace clinical names', actionLabel: 'Use saved labels' })) return;
+      if (!await confirm('Use this saved language for clinical names? This replaces every clinical name, including your corrections, with that language’s exact saved labels. Missing names stay blank. Measurements and source associations are kept.', { title: 'Replace clinical names', actionLabel: 'Use saved labels' })) return;
       if (g !== gen.current || getSession().status !== 'authenticated' || getSession().user?.id !== owner.current) return;
       setDraft((d) => ({ ...d, template: { ...d.template, language_id: languageId },
         rows: d.rows.map((r) => ({ ...r, name: d.template.items.find((i) => i.id === r.template_item_id).texts[languageId] })) }));
@@ -297,8 +264,8 @@ function ParticipantDetails({ role, id, view }) {
     const row = draft.rows.find((r) => r.key === key);
     try {
       if (!row || !await confirm(control
-        ? `Use this template item as the shared ${control === 'histamine' ? 'Histamine' : 'Saline'} control? Its existing measurements and source reference, if any, will replace that shared control. No duplicate allergen measurements will be kept. Suggestion selections and mappings will be cleared.`
-        : 'Treat this item as an allergen instead? Its measurements start missing; the shared control is kept. Suggestion selections and mappings will be cleared.', { title: 'Associate template item', actionLabel: 'Use association', destructive: false })) return;
+        ? `Use this template item as the shared ${control === 'histamine' ? 'Histamine' : 'Saline'} control? Its existing measurements and source reference, if any, will replace that shared control. No duplicate allergen measurements will be kept.`
+        : 'Treat this item as an allergen instead? Its measurements start missing; the shared control is kept.', { title: 'Associate template item', actionLabel: 'Use association', destructive: false })) return;
       if (g !== gen.current || getSession().status !== 'authenticated' || getSession().user?.id !== owner.current) return;
       setDraft((d) => ({
         ...d,
@@ -308,52 +275,8 @@ function ParticipantDetails({ role, id, view }) {
         } } : {}),
         rows: d.rows.map((r) => r.key === key ? { ...r, control: control || null, wheal: '', erythema: '', source_report_id: null, source_page: null, source_row: null } : r),
       }));
-      setReviewed(false); setPicked({}); setTargets({});
+      setReviewed(false);
     } finally { inflight.current = false; setMappingBusy(false); returnFocus?.focus(); }
-  }
-
-  async function sendUpload() {
-    if (!live || inflight.current || save.ambiguous) return;
-    const err = uploadError(upload.file);
-    if (err) { setUpload((u) => ({ ...u, error: err })); return; }
-    const requestId = upload.requestId || newRequestId();
-    if (!requestId) return;
-    inflight.current = true;
-    parseUploadRequest.current = requestId;
-    const g = gen.current;
-    setUpload((u) => ({ ...u, requestId, busy: true, error: '' }));
-    try {
-      const res = await allergyScheduleRequest(`/${id}/reports`, { method: 'POST', params: { request_id: requestId }, file: upload.file });
-      if (g !== gen.current || getSession().status !== 'authenticated' || getSession().user?.id !== owner.current) return;
-      if (!validDetail(res, id)) throw new Error('Upload response could not be verified.');
-      accept(res, { parseRequestId: requestId });
-      setUpload({ file: null, requestId: null, busy: false, error: '', ambiguous: false });
-      if (fileInput.current) fileInput.current.value = '';
-    } catch (e) {
-      if (g !== gen.current) return;
-      // Keep the same file and request ID so a retry cannot attach a duplicate.
-      setUpload((u) => ({ ...u, busy: false, ambiguous: isAmbiguous(e), error: `${e?.message || 'Upload failed.'} Your result draft is kept.` }));
-    } finally { inflight.current = false; }
-  }
-
-  async function chooseFile(file) {
-    if (!live || inflight.current) return;
-    inflight.current = true; setMappingBusy(true);
-    const g = gen.current;
-    try {
-      if (upload.file && !await confirm(upload.ambiguous
-        ? 'The previous upload may have been saved. Replace its selected file and retry reference anyway? Reload first to check.'
-        : 'Replace the selected PDF file? Your result draft, suggestions and previously uploaded reports are kept.')) {
-        if (fileInput.current) fileInput.current.value = ''; return;
-      }
-      if (g !== gen.current || getSession().status !== 'authenticated' || getSession().user?.id !== owner.current) return;
-      parseUploadRequest.current = null;
-      setUpload({ file: file || null, requestId: null, busy: false, error: file ? uploadError(file) : '', ambiguous: false });
-    } finally {
-      // React retains the selected File even if a native picker was cancelled.
-      if (fileInput.current) fileInput.current.value = '';
-      inflight.current = false; setMappingBusy(false);
-    }
   }
 
   async function openSource(reportId, download) {
@@ -388,46 +311,14 @@ function ParticipantDetails({ role, id, view }) {
   }
   function closeSource() { if (urlRef.current) URL.revokeObjectURL(urlRef.current); urlRef.current = ''; setSource({ reportId: null, url: '', busy: false, error: '' }); }
 
-  async function applySelected(report) {
-    if (!live || inflight.current || save.ambiguous) return;
-    const selected = (report.extraction?.proposals || []).map((p, i) => ({ p, key: `${report.id}:${i}` })).filter(({ key }) => picked[key]);
-    if (!selected.length) return;
-    inflight.current = true; setMappingBusy(true);
-    const g = gen.current;
-    try {
-      if (selected.some(({ key }) => !targets[key])) throw new Error('Choose a destination for every selected suggestion.');
-      const { draft: next, replaced } = applyProposals(draft, selected.map(({ p }) => p), report.id,
-        selected.map(({ key }) => targets[key]));
-      const msg = `Import ${selected.length} suggested ${selected.length === 1 ? 'entry' : 'entries'} into your draft for review?${replaced.length ? ` This replaces your current values for: ${replaced.join(', ')}.` : ''} Missing source cells stay missing. Nothing is saved until you review and save.`;
-      if (next.rows.length > MAX_ROWS) throw new Error(`Drafts are limited to ${MAX_ROWS} entries.`);
-      if (!await confirm(msg, { title: 'Import extraction suggestions', actionLabel: 'Import into draft', destructive: false })) return;
-      if (g !== gen.current || getSession().status !== 'authenticated' || getSession().user?.id !== owner.current) return;
-      setDraft(next); setReviewed(false); setPicked({}); setTargets({});
-    } catch (e) { if (g === gen.current) setSave((s) => ({ ...s, error: e.message || 'Suggestions were not imported. Resolve their destinations and retry.' })); }
-    finally { inflight.current = false; setMappingBusy(false); }
-  }
-
-  async function attachEvidence(report, target, evidence) {
-    if (!live || inflight.current || save.ambiguous || !evidence) return;
-    inflight.current = true; setMappingBusy(true);
-    const g = gen.current;
-    try {
-      const next = associateEvidence(draft, target, report.id, evidence);
-      if (!await confirm(`Attach report page ${evidence.page}, row ${evidence.row} to this destination? This replaces its existing source reference only. Names and measurements are kept for manual correction and review.`, { title: 'Associate source evidence', actionLabel: 'Attach source reference', destructive: false })) return;
-      if (g !== gen.current || getSession().status !== 'authenticated' || getSession().user?.id !== owner.current) return;
-      setDraft(next); setReviewed(false);
-    } catch (e) { if (g === gen.current) setSave((s) => ({ ...s, error: e.message || 'Source association was not changed.' })); }
-    finally { inflight.current = false; setMappingBusy(false); }
-  }
-
   async function discardDraft() {
     if (!live || inflight.current || save.ambiguous) return;
     inflight.current = true; setMappingBusy(true);
     const g = gen.current;
     try {
-      if (!await confirm('Discard your unsaved result draft and suggestion selections and use the currently displayed saved results? Your selected PDF and upload retry reference are kept.')) return;
+      if (!await confirm('Discard your unsaved result draft and use the currently displayed saved results? Saved original reports and history are kept.')) return;
       if (g !== gen.current || getSession().status !== 'authenticated' || getSession().user?.id !== owner.current) return;
-      accept(data, { resetDraft: true }); setPicked({}); setTargets({});
+      accept(data, { resetDraft: true });
     } finally { inflight.current = false; setMappingBusy(false); }
   }
 
@@ -441,7 +332,7 @@ function ParticipantDetails({ role, id, view }) {
   const errors = validateDraft(draft);
   const invalid = Object.keys(errors).length > 0;
   const editable = live && !!data && data.results_available !== false && !save.busy && !save.ambiguous && !state.loading
-    && !upload.busy && !action.busy && !templateLoad.busy && !mappingBusy;
+    && !action.busy && !templateLoad.busy && !mappingBusy;
   const results = data?.results;
 
   return <div className="sch atr" data-testid="page-allergy-detail">
@@ -454,15 +345,15 @@ function ParticipantDetails({ role, id, view }) {
       {view === 'appointment' ? (data && data.results_available !== false && <button type="button" className="admin-button sch-refresh" disabled={!editable}
         onClick={() => { if (editable && !inflight.current) navigate(`${appointmentPath}/results`); }} data-testid="button-record-results">
         {results ? 'Edit results' : 'Record results'}</button>)
-        : <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!live || state.loading || save.busy || upload.busy || !!action.busy || templateLoad.busy || mappingBusy} onClick={reloadSaved} data-testid="button-reload-detail">
+        : <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!live || state.loading || save.busy || !!action.busy || templateLoad.busy || mappingBusy} onClick={reloadSaved} data-testid="button-reload-detail">
           <RefreshCw size={15} aria-hidden="true" /> {state.loading ? 'Loading…' : 'Reload'}</button>}
     </div>
     {!live && <p className="sch-note" role="status">Session is being verified. Your draft is kept; actions are paused.</p>}
     {state.error && <div className="sch-error" role="alert"><p>{state.error}</p>
-      <button type="button" className="admin-button admin-button--secondary" disabled={!live || state.loading || templateLoad.busy || mappingBusy || save.busy || upload.busy || !!action.busy} onClick={data ? reloadSaved : load} data-testid="button-retry-detail">Retry</button></div>}
+      <button type="button" className="admin-button admin-button--secondary" disabled={!live || state.loading || templateLoad.busy || mappingBusy || save.busy || !!action.busy} onClick={data ? reloadSaved : load} data-testid="button-retry-detail">Retry</button></div>}
     {!data && state.loading && <ul className="sch-skel" aria-hidden="true"><li /><li /><li /></ul>}
 
-    {data && <div className={`atr-layout${parsedNotice ? ' atr-layout--parsed' : ''}`} data-view={view} inert={!live ? true : undefined}>
+    {data && <div className="atr-layout" data-view={view} inert={!live ? true : undefined}>
       <section hidden={view !== 'appointment'} className="mrw-card atr-appt" aria-labelledby="atr-appt-h">
         <p className="sch-eyebrow">Saved appointment</p>
         <h2 id="atr-appt-h">{appt.patient_name}</h2>
@@ -476,7 +367,7 @@ function ParticipantDetails({ role, id, view }) {
         <div className="sch-actions">
           {role === 'mr' && appt.status === 'pending' && (isElapsed(appt.scheduled_at)
             ? <p className="sch-meta">This scheduled time has passed, so it can no longer be confirmed.</p>
-            : <button type="button" className="admin-button" disabled={!live || !!action.busy || save.busy || !!save.ambiguous || upload.busy || templateLoad.busy || mappingBusy || state.loading} onClick={() => run('confirm', `/${id}/confirm`, { expected_version: appt.version }, 'Confirmation saved. Any notification is sent separately.')} data-testid="button-confirm-appointment">
+            : <button type="button" className="admin-button" disabled={!live || !!action.busy || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading} onClick={() => run('confirm', `/${id}/confirm`, { expected_version: appt.version }, 'Confirmation saved. Any notification is sent separately.')} data-testid="button-confirm-appointment">
               {action.busy === 'confirm' ? 'Confirming…' : 'Confirm schedule'}</button>)}
           {data.results_available !== false && appt.status === 'confirmed' && !data.conducted && <button type="button" className="admin-button" disabled={!editable}
             onClick={async () => { if (await confirm('Mark this Allergy Test as Conducted? This is recorded with your role and time.', { title: 'Mark test Conducted', actionLabel: 'Mark Conducted', destructive: false })) void run('conducted', `/${id}/conducted`, { expected_version: appt.version }, 'Marked Conducted.'); }} data-testid="button-mark-conducted">
@@ -488,7 +379,7 @@ function ParticipantDetails({ role, id, view }) {
           <h3>{results ? 'Saved results' : 'Record this appointment’s results'}</h3>
           <p className="sch-meta">{results
             ? `Participant-checked measurements saved ${fmt(results.recorded_at)}. Saving measurements does not establish clinical approval.`
-            : 'Enter measurements manually or parse a completed PDF, then review and save.'}</p>
+            : 'Enter measurements manually, then review and save.'}</p>
           {dirty && <p className="sch-note">An unsaved draft is kept in this appointment workspace. {results ? 'Insights still reflect saved results only.' : 'Insights remain unavailable until results are saved.'}</p>}
           <div className="sch-actions">
             {results ? <Link href={`${appointmentPath}/insights`} className="admin-button admin-button--secondary" data-testid="button-get-insights">Get insights</Link>
@@ -511,32 +402,16 @@ function ParticipantDetails({ role, id, view }) {
        {save.error && <div className="sch-error" role="alert"><p>{save.error}</p>
          {save.ambiguous && <><p>The save may have completed. Retry sends the identical frozen request, or reload to check. Editing stays paused until the outcome is established.</p>
            <button type="button" className="admin-button admin-button--secondary" disabled={!live || save.busy} onClick={() => saveResults(true)} data-testid="button-retry-save">Retry identical save</button></>}</div>}
-       {upload.error && <div className="sch-error" role="alert"><p>{upload.error}</p>
-         {upload.ambiguous && <p>The upload may have been saved. Retry the same file and request in Parse PDF, or reload to check.</p>}</div>}
-       {entryView && entryPath !== 'upload' && upload.file && <p className="sch-note">A selected PDF has no acknowledged upload outcome. Open Parse PDF to resolve it; the file and retry reference are kept.</p>}
        <section hidden={!entering} className="mrw-card atr-template" aria-labelledby="atr-template-h">
          <h2 id="atr-template-h">Enter results</h2>
-         <div className="atr-choices" role="group" aria-label="Result entry choices">
-           <button type="button" className="admin-button admin-button--secondary" aria-pressed={entryPath === 'manual'} disabled={!editable} onClick={() => setEntryPath('manual')} data-testid="button-entry-manual">Enter manually</button>
-           <button type="button" className="admin-button admin-button--secondary" aria-pressed={entryPath === 'upload'} disabled={!editable} onClick={() => setEntryPath('upload')} data-testid="button-entry-upload">Parse PDF</button>
-         </div>
          <AllergyTemplateSelector appointmentId={id} live={live && entering} disabled={!editable} selected={draft.template} onChoose={chooseTemplate} />
          {templateLoad.busy && <p role="status">Preparing selected saved version… Your current form is kept until it is ready.</p>}
          {templateLoad.error && <div className="sch-error" role="alert"><p>{templateLoad.error}</p>
            <button type="button" className="admin-button admin-button--secondary" disabled={!editable} onClick={() => chooseTemplate(templateLoad.choice)}>Retry selected template</button></div>}
        </section>
-       <section hidden={!(entering && entryPath === 'upload') && !reviewing && view !== 'insights'} id="atr-report-entry" className="mrw-card atr-reports" aria-labelledby="atr-rep-h">
-        <details open={entering} className="atr-evidence">
-        <summary id="atr-rep-h" ref={reportHeading}>{entering ? 'Upload, inspect and resolve suggestions' : `Original PDFs and source evidence (${data.reports.length})`}</summary>
-        {entering && <><p className="sch-meta">Private local parsing · PDF up to 10 MiB / 12 pages · suggestions require review.</p>
-        {appt.status !== 'confirmed' && <p className="sch-note">MR confirmation is required before upload or result saving. Return to the appointment to check its status.</p>}
-        <div className="atr-upload">
-           <input ref={fileInput} type="file" aria-label="Select completed template or report PDF" accept="application/pdf,.pdf" disabled={!editable || appt.status !== 'confirmed'} onChange={(e) => { if (e.target.files?.[0]) void chooseFile(e.target.files[0]); }} data-testid="input-report-file" />
-           <button type="button" className="admin-button" disabled={!editable || appt.status !== 'confirmed' || !upload.file || !!uploadError(upload.file)} onClick={sendUpload} data-testid="button-upload-report">
-             <Upload size={14} aria-hidden="true" /> {upload.busy ? 'Uploading and reading…' : upload.requestId ? 'Retry same upload' : 'Upload completed PDF and scan'}</button>
-        </div>
-         {upload.file && <p className="sch-note">Selected PDF: {upload.file.name} · upload not yet acknowledged.</p>}
-        </>}
+       <section hidden={!entryView && view !== 'insights'} id="atr-report-entry" className="mrw-card atr-reports" aria-labelledby="atr-rep-h">
+        <details className="atr-evidence">
+        <summary id="atr-rep-h">Saved original PDFs ({data.reports.length})</summary>
         {data.reports.length === 0 ? <div className="sch-empty"><p><strong>No original PDFs saved.</strong></p><p>Manual entry is available.</p></div>
           : <ol className="atr-report-list">{data.reports.map((rep, reportIndex) => <li key={rep.id} className={`atr-report atr-report--${rep.state}`} data-testid={`card-report-${rep.id}`}>
             <div className="atr-report__head"><FileText size={16} aria-hidden="true" />
@@ -545,47 +420,6 @@ function ParticipantDetails({ role, id, view }) {
                 <button type="button" className="admin-button admin-button--secondary sch-small" disabled={!live || source.busy || rep.state !== 'ready'} onClick={() => openSource(rep.id, false)} data-testid={`button-view-report-${rep.id}`}>View</button>
                 <button type="button" className="admin-button admin-button--secondary sch-small" disabled={!live || source.busy || rep.state !== 'ready'} onClick={() => openSource(rep.id, true)} data-testid={`button-download-report-${rep.id}`}><Download size={13} aria-hidden="true" /> Download</button>
               </span></div>
-            {rep.message && (rep.state !== 'ready' ? <p className="sch-meta">{rep.message}</p>
-              : <details className="atr-evidence"><summary>Report details</summary><p>{rep.message}</p><p>{rep.extraction?.message}</p></details>)}
-            {rep.state === 'processing' && <>
-              <p className="sch-meta">Processing may still be running. An unfinished attempt can be closed safely after three minutes.</p>
-              <button type="button" className="admin-button admin-button--secondary" disabled={!live || !!action.busy}
-                onClick={() => run('reconcile-report', `/${id}/reports/${rep.id}/reconcile`, {}, 'Report status checked.', rep.id)}
-                data-testid={`button-reconcile-report-${rep.id}`}>Check processing outcome</button>
-            </>}
-            {rep.extraction && <div hidden={!entering} className="atr-extract">
-              {rep.extraction.pages > 0 && <p className="sch-meta">{rep.extraction.pages} pages parsed</p>}
-              {rep.extraction.proposals?.length > 0 && <AllergyFindings proposals={rep.extraction.proposals} />}
-              {!rep.extraction.proposals?.length
-                ? <p className="sch-note">Values could not be read confidently. Enter them manually from the original report.</p>
-                : <>
-                  <details className="atr-evidence" open={parsedNotice?.reportId === rep.id && parsedNotice.unresolved > 0}><summary>Map and import suggestions ({rep.extraction.proposals.length})</summary>
-                   <div className="atr-table-scroll" role="region" aria-label="Parsed suggestions and explicit destinations" tabIndex={0}><table className="atr-table atr-table--prop"><thead><tr><th scope="col"><span className="atr-sr">Select</span></th><th scope="col">Name / destination</th><th scope="col">Wheal</th><th scope="col">Erythema</th><th scope="col">Source</th></tr></thead>
-                    <tbody>{rep.extraction.proposals.map((p, i) => { const k = `${rep.id}:${i}`; return <tr key={k}>
-                      <td><input type="checkbox" checked={!!picked[k]} disabled={!editable} onChange={(e) => setPicked((s) => ({ ...s, [k]: e.target.checked }))} aria-label={`Select suggestion ${p.name}`} data-testid={`checkbox-proposal-${i}`} /></td>
-                       <td>{p.name}{p.uncertain && <small className="atr-unc">uncertain — check source</small>}
-                         {p.wheal == null && p.erythema == null && <small className="atr-unc">No readable measurements. Enter manually from source; do not import an empty template as results.</small>}
-                         <label className="sch-field">Reviewed destination
-                           <select value={targets[k] || ''} disabled={!editable} aria-label={`Destination for suggestion ${i + 1} in report ${rep.id.slice(0, 8)}`} onChange={(e) => setTargets((s) => ({ ...s, [k]: e.target.value }))}>
-                             <option value="">Unmatched — choose manually</option>
-                             <option value="control:histamine">Histamine control</option><option value="control:saline">Saline control</option>
-                             {!draft.template && <option value="new">Add a new allergen row with this source name</option>}
-                             {draft.rows.filter((r) => !r.control).map((r, index) => <option key={r.key} value={r.key}>{index + 1}. {r.name || 'Name unresolved'}</option>)}
-                           </select>
-                         </label>
-                         {targets[k] && targets[k] !== 'new' && rep.extraction.proposals.some((_, j) => j !== i && picked[`${rep.id}:${j}`] && targets[`${rep.id}:${j}`] === targets[k])
-                           && <small className="atr-unc">Duplicate selected destination — resolve before import.</small>}
-                       </td>
-                      <td>{show(p.wheal)}</td><td>{show(p.erythema)}</td>
-                      <td><small>Page {p.source_page ?? '?'}, row {p.source_row ?? '?'} · {p.method}</small><code className="atr-raw">{p.raw_text}</code></td>
-                    </tr>; })}</tbody></table></div>
-                  <button type="button" className="admin-button admin-button--secondary" disabled={!editable || !rep.extraction.proposals.some((_, i) => picked[`${rep.id}:${i}`])} onClick={() => applySelected(rep)} data-testid={`button-apply-proposals-${rep.id}`}>Import selected into draft</button>
-                  </details>
-                </>}
-              {rep.extraction.evidence?.length > 0 && <details className="atr-evidence"><summary>Source lines and manual association ({rep.extraction.evidence.length})</summary>
-                <AllergyEvidenceAssociation report={rep} rows={draft.rows} disabled={!editable} onAssociate={attachEvidence} />
-                <ol>{rep.extraction.evidence.map((ev, i) => <li key={i}><small>Page {ev.page}, row {ev.row} · {ev.method}</small> <code className="atr-raw">{ev.text}</code></li>)}</ol></details>}
-            </div>}
           </li>)}</ol>}
         {source.error && <div className="sch-error" role="alert"><p>{source.error}</p></div>}
         {action.error && <p className="sch-error" role="alert">{action.error}</p>}
@@ -594,8 +428,6 @@ function ParticipantDetails({ role, id, view }) {
           <div className="atr-viewer__bar"><span>Original report</span><button type="button" className="admin-button admin-button--secondary sch-small" onClick={closeSource} data-testid="button-close-viewer">Close viewer</button></div>
           <AllergySourceViewer blob={source.blob} />
         </div>}
-        {entering && <div className="sch-actions"><Link href={`${appointmentPath}/results/review`} className="admin-button" data-testid="button-review-pdf-draft">Review and correct draft</Link>
-          <button type="button" className="admin-button admin-button--secondary" onClick={() => setEntryPath('manual')} data-testid="button-pdf-manual-fallback">Enter manually instead</button></div>}
         </details>
       </section>
 
@@ -611,19 +443,11 @@ function ParticipantDetails({ role, id, view }) {
         </>}
       </section>
 
-       <section hidden={!reviewing && !(entering && (entryPath || draft.template))} id="atr-entry-form" className="mrw-card atr-entry" aria-labelledby="atr-ent-h">
+       <section hidden={!entryView} id="atr-entry-form" className="mrw-card atr-entry" aria-labelledby="atr-ent-h">
         <p className="sch-eyebrow">{dirty ? 'Unsaved draft' : results ? 'Draft matches saved results' : 'Unsaved result form'}</p>
         <h2 id="atr-ent-h" ref={workHeading} tabIndex={-1}>{reviewing ? 'Review measurements' : 'Measurements'}</h2>
-        {parsedNotice && <div className="sch-note" role="status" data-testid="status-parsed-draft">
-          <p>{parsedNotice.populated} uniquely matched {parsedNotice.populated === 1 ? 'suggestion populated' : 'suggestions populated'} in editable inputs.
-            {' '}Parsed values are unchecked draft suggestions, not saved results or clinical approval. Existing values were kept.</p>
-          <p>{parsedNotice.unresolved ? `${parsedNotice.unresolved} suggestions were not populated. Resolve unmatched, ambiguous, duplicate, unreadable or occupied destinations in the report mapping area.` : 'Check every value against the original report before review and save.'}</p>
-          <Link href={`${appointmentPath}/results#atr-report-entry`} className="atr-back" onClick={() => setEntryPath('upload')} data-testid="link-parsed-report-mapping">Inspect report and resolve mappings</Link>
-        </div>}
         {reviewing && <p className="sch-note">Check and correct every name, control and measurement below. Saving records participant checking only, not clinical approval.</p>}
-        {reviewing && upload.file && <p className="sch-note">A selected PDF is still {upload.ambiguous ? 'awaiting an established upload outcome' : 'not acknowledged as uploaded'}. Saving measurements does not upload it. Return to Parse PDF to resolve it; the selected file and retry reference are kept.</p>}
-        {reviewing && Object.values(picked).some(Boolean) && <p className="sch-note">Selected PDF suggestions have not been imported. They are not included in this draft. Return to Parse PDF to import them explicitly if needed.</p>}
-        {appt.status !== 'confirmed' && <p className="sch-note">You can prepare a draft. MR confirmation is required before uploading a report or saving results.</p>}
+        {appt.status !== 'confirmed' && <p className="sch-note">You can prepare a draft. MR confirmation is required before saving results.</p>}
         <fieldset className="sch-fields" disabled={!editable}>
           <legend className="atr-sr">Result measurements and participant review</legend>
           <div className="atr-controls">{['histamine', 'saline'].map((c) => <div key={c} className="atr-control">
@@ -643,7 +467,7 @@ function ParticipantDetails({ role, id, view }) {
             }}
             onRemove={(key) => { setDraft((d) => ({ ...d, rows: d.rows.filter((r) => r.key !== key) })); setReviewed(false); }} />
           <label hidden={!reviewing} className="atr-check"><input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} data-testid="checkbox-reviewed" />
-            I have reviewed every entered value and checked any extracted suggestions against their source report.</label>
+            I have reviewed every entered value and checked any report-sourced measurements against their original report.</label>
         </fieldset>
         {!reviewing && <div className="sch-actions"><Link href={`${appointmentPath}/results/review`} className="admin-button" data-testid="button-review-manual-draft">Review and save</Link></div>}
         <div hidden={!reviewing} className="sch-actions">
@@ -652,7 +476,7 @@ function ParticipantDetails({ role, id, view }) {
           {dirty && <button type="button" className="admin-button admin-button--secondary" disabled={!editable} onClick={discardDraft} data-testid="button-discard-draft">Discard draft</button>}
         </div>
         {reviewing && invalid && <p className="sch-error" role="alert">Correct the labelled field errors before saving.</p>}
-        {reviewing && <Link href={`${appointmentPath}/results`} className="atr-back">Back to entry choices · draft kept</Link>}
+        {reviewing && <Link href={`${appointmentPath}/results`} className="atr-back">Back to result entry · draft kept</Link>}
       </section></>}
     </div>}
   </div>;
