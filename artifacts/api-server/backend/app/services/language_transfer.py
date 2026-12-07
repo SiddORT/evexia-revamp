@@ -86,15 +86,15 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
         fingerprint = review_digest(current, data, filename)
         # Do not send invalid NUL/control text to PostgreSQL. Invalid rows already
         # carry field errors, and never participate in successful insertion.
-        eligible = [row for row in rows if not row["errors"]]
-        names = [row["values"]["name"] for row in eligible]
+        candidate_rows = [row for row in rows if not row["errors"]]
+        names = [row["values"]["name"] for row in candidate_rows]
         keys = list(db.scalars(select(normalized(func.unnest(cast(names, ARRAY(Text)))))))
         existing = set(db.scalars(select(normalized(Language.name)).where(
             Language.deleted_at.is_(None), normalized(Language.name).in_(keys))))
         counts = {}
         for key in keys:
             counts[key] = counts.get(key, 0) + 1
-        for row, key in zip(eligible, keys):
+        for row, key in zip(candidate_rows, keys):
             if counts[key] > 1:
                 row["errors"].append("Duplicate language name within this file.")
             if key in existing:
