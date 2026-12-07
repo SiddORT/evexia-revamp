@@ -1,7 +1,7 @@
 {
   "version": 1,
   "target": "0136_allergy_consent_merge",
-  "policy_sha256": "050a2fe61ed83846b626e9e2cfdf0339d588f60e8e4d7f8e754611245c2c6fc4",
+  "policy_sha256": "9597d63f2e4733cf566b98dabc6b1153f844b31f4c5731d8c95d0dde37f3f004",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
     "0002_username": "c4b52063617232dd5ad196a4f351228a0af080542682742e3096fe5b02dda01f",
@@ -160,14 +160,18 @@
     "0135_testimonial_consent": "909930f2b5cbcf8ce7226afa37709dd1e229327c135c5e4ea19f19b6cebd119c",
     "0136_allergy_consent_merge": "b3948cc76b051a1b9c6be4ea2242d88f59cd2c304745c5613b43460cf1592b3a",
     "0136_mr_reporting_admin": "8662f759e972afdddb7c100b675b3c4b5e63a7a4740b9988745c927048d89d2b",
+    "0137_doctor_website": "9f25de8b74fc798c3d8654fe5b96c9f4807e30a3e7a8cf66d9656e43bbbba295",
     "0137_spotlight_revisions_downloads": "52aa1f90e279af7c8908a0499576ffe6d5769745134e9d960d12f39cfd83bbd7",
-    "0138_reporting_spotlight_merge": "25fa95a825356154e134974a7d02002dee73d18302d777d716c35123bed93f97"
+    "0138_reporting_spotlight_merge": "25fa95a825356154e134974a7d02002dee73d18302d777d716c35123bed93f97",
+    "0139_website_source_merge": "c9ff11b61ecf4104d78ddff84d0324f57a144f88f2a515c007e280e071031a1b",
+    "0140_doctor_episodes": "0a15f16a32870dcb02f0c15789e2ec8fdde0dab66fb6bfd41dbaed1509248243",
+    "0141_episodes_source_merge": "f7bbe0152958e4e51ca61e182d8896099e4ea1a74e07fd57a87e146f7df1cd4f"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",
     "scripts/development-sync.py": "a4a421a58120fd7efba5b738d8848ecfd8b7778d8a8137e559960a757f1d0d7f",
     "scripts/deploy-migrations.py": "720e8bcae3216c92c47ae1ca94fa7f70eb48769d642cd9a11b05179bda6c10b4",
     "scripts/development-database.json": "32817cf58e25993a0abfd65f90f73c86a3304f180a55e2925ab775a229e388c1",
-    "artifacts/api-server/backend/alembic/env.py": "352058228c1af698ff342a440608c149e6f5f5eded83eab42014e32591b06842"
+    "artifacts/api-server/backend/alembic/env.py": "7d76fc171e410a76f54e9d81192aa816bc8d47fa3f9be59e1775e3e5b129c329"
   }
 }
