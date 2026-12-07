@@ -55,6 +55,8 @@ def _doctor_allergy_results_allowed(method: str, path: str) -> bool:
     prefix = rf"/api/v1/allergy-tests/{identity}"
     return bool(
         method == "GET" and (re.fullmatch(prefix, path)
+                            or re.fullmatch(rf"{prefix}/templates", path)
+                            or re.fullmatch(rf"{prefix}/templates/{identity}/versions/[1-9][0-9]{{0,9}}", path)
                             or re.fullmatch(rf"{prefix}/reports/{identity}/source", path))
         or method == "POST" and (re.fullmatch(rf"{prefix}/(?:conducted|results|review|reports)", path)
                                 or re.fullmatch(rf"{prefix}/reports/{identity}/reconcile", path))

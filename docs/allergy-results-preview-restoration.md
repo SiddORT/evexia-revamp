@@ -122,6 +122,21 @@ not in the isolated task executor and not against production/VPS.
 
 ## Remaining dependency limitations
 
+### Doctor saved-template access repair
+
+The original preview logged 403 responses for the appointment-scoped template
+listing even while appointment details returned 200. The central Doctor gate
+omitted both existing template-read endpoints. It now admits only GET for the
+exact appointment UUID `/templates` route and the exact template UUID/version
+route. The endpoint still validates the positive supported version range.
+Participant authorization, fresh identity, original appointment scope and
+results readiness remain in the service; no general Stellergo library access,
+template writes or cross-appointment grant was added.
+
+This repair does not modify appointments, results, templates or schema.
+Regression/release checks, builds and typechecks were not run. Signed-in template
+selection and clinical saving have not been independently exercised.
+
 Schema availability does not prove upload/OCR readiness. Private report handling
 still requires configured local private storage and clean malware scanning.
 Poppler/Tesseract and its English language data must exist for local extraction;
