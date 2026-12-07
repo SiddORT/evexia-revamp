@@ -1,0 +1,33 @@
+# Reporting and Spotlight source reconciliation
+
+## Prepared source only — 2026-12-07
+
+The MR Reporting merge introduced `0136_mr_reporting_admin`, independently
+descending from `0135_allergy_results`. The existing Spotlight branch ends at
+`0137_spotlight_revisions_downloads`, through the Allergy Results/consent join.
+These two source heads caused post-merge source review to stop with
+`MULTIPLE_OR_MISSING_SOURCE_HEADS`, before database synchronization.
+
+With explicit approval for source-only reconciliation,
+`0138_reporting_spotlight_merge` joins those exact two heads. Its upgrade and
+downgrade contain only `pass`; it changes no tables or business records.
+Its explicit `automatic` classification describes only this empty join, not
+approval for its ancestors or activation of either feature.
+
+The development contract remains exactly `0135_allergy_results`. No existing
+migration ancestry, migration bytes, activation boundary or schema target was
+changed. The post-merge script's single-head guard and failure propagation remain
+in place; no exception was suppressed or treated as successful setup.
+
+Do not upgrade to this new source head to repair a running preview. Its ancestry
+includes staged consent, editing/download and Admin reporting capabilities.
+Each operational activation remains subject to its own scope and prerequisites.
+
+Verification is limited to source/diff inspection and parsing revision literals.
+The declared graph now has one source head and the development target's ancestry
+is unchanged. Source-review manifests and generated schema metadata were not
+refreshed. No setup/review/synchronization wrapper, migration, database operation,
+test, build, typecheck, regression/release check, workflow action or service
+restart was performed. A successful future post-merge execution has not been
+observed; this removes the identified graph blocker, not all possible later
+dependency, metadata, target-binding or readiness failures.
