@@ -21,6 +21,7 @@ import TestimonialForm from './spotlight/TestimonialForm.jsx';
 import SuccessStories from './spotlight/SuccessStories.jsx';
 import DownloadLogs from './DownloadLogs.jsx';
 import Episodes from './episodes/Episodes.jsx';
+import EpisodeList from './episodes/EpisodeList.jsx';
 import TestimonialEditor from './spotlight/TestimonialEditor.jsx';
 import './spotlight/spotlight.css';
 import '../admin.css';
@@ -34,7 +35,7 @@ const SPOT_T = '/doctor/customer-spotlight/testimonials';
 const SPOT_NEW = `${SPOT_T}/new`;
 const SPOT_S = '/doctor/customer-spotlight/success-stories';
 const SPOT_EDIT = /^\/doctor\/customer-spotlight\/testimonials\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/edit$/i;
-const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', '/doctor/download-logs', '/doctor/episodes', SPOT_T, SPOT_NEW, SPOT_S]);
+const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', '/doctor/download-logs', '/doctor/episodes', '/doctor/episodes/new', SPOT_T, SPOT_NEW, SPOT_S]);
 
 function SpotlightNav({ clean }) {
   const [open, setOpen] = useState(false);
@@ -118,6 +119,7 @@ export default function DoctorPortal() {
   const [patientsRevision, setPatientsRevision] = useState(0);
   const [savedFor, setSavedFor] = useState(null);
   const [testimonialSaved, setTestimonialSaved] = useState(null);
+  const [episodeSaved, setEpisodeSaved] = useState(null);
   const confirm = usePlatformConfirm();
   const epoch = sessionEpoch();
   const mainRef = useRef(null);
@@ -133,6 +135,7 @@ export default function DoctorPortal() {
   useEffect(() => {
     const owner = `${session.user?.id}/doctor/${session.user?.doctor_id ?? ''}`;
     setTestimonialSaved((current) => clean === SPOT_T && current?.owner === owner ? current : null);
+    setEpisodeSaved((current) => clean === '/doctor/episodes' && current?.owner === owner ? current : null);
   }, [clean, session.user?.id, session.user?.doctor_id]);
   useEffect(() => {
     if (authorized) {
@@ -184,7 +187,7 @@ export default function DoctorPortal() {
     <header className="mrw-top"><div className="mrw-top__bar">
       <Link href="/doctor/home" className="mrw-brand" aria-label="EVEXIA Doctor dashboard"><BrandMark /></Link>
       <nav className="mrw-nav" aria-label="Doctor navigation">{NAV.map(([l, h, Icon]) =>
-        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/patients' && clean === '/doctor/patients/new') || (h === '/doctor/allergy-tests' && DETAIL.test(clean)) ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : h === '/doctor/allergy-tests' ? 'allergy-tests' : h === '/doctor/episodes' ? 'episodes' : l.toLowerCase()}`}>
+        <Link key={h} href={h} aria-current={clean === h || (h === '/doctor/episodes' && clean === '/doctor/episodes/new') || (h === '/doctor/patients' && clean === '/doctor/patients/new') || (h === '/doctor/allergy-tests' && DETAIL.test(clean)) ? 'page' : undefined} data-testid={`link-nav-${h === '/doctor/patients' ? 'patients' : h === '/doctor/allergy-tests' ? 'allergy-tests' : h === '/doctor/episodes' ? 'episodes' : l.toLowerCase()}`}>
           <Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}
         <SpotlightNav clean={clean} /></nav>
       <Profile user={user} onLogout={logout} busy={busy} error={logoutError} />
@@ -199,8 +202,12 @@ export default function DoctorPortal() {
         ? <AllergySchedule key={listKey} role="doctor" />
         : clean === '/doctor/patients'
         ? <Patients key={`${listKey}/${patientsRevision}`} saved={savedFor === listKey} />
+        : clean === '/doctor/episodes/new'
+        ? <Episodes key={spotKey} onSaved={(item) => {
+          setEpisodeSaved({ owner: spotKey, createdAt: item.createdAt }); navigate('/doctor/episodes');
+        }} />
         : clean === '/doctor/episodes'
-        ? <Episodes key={spotKey} />
+        ? <EpisodeList key={listKey} authorized={authorized} saved={episodeSaved?.owner === spotKey ? episodeSaved : null} />
         : clean === '/doctor/download-logs'
         ? <DownloadLogs key={listKey} authorized={authorized} />
         : SPOT_EDIT.test(clean)

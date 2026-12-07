@@ -117,6 +117,21 @@ class EpisodePatient(Strict):
     name: str
 
 
+class EpisodeListingEntry(Strict):
+    id: uuid.UUID
+    patient: EpisodePatient
+    date: CalendarDate
+    severity: Literal["Mild", "Moderate", "Severe"]
+    symptoms: list[EpisodeSymptom]
+
+
+class EpisodeListingPage(Strict):
+    items: list[EpisodeListingEntry]
+    total: int
+    limit: int
+    offset: int
+
+
 class EpisodePatientPage(Strict):
     items: list[EpisodePatient]
     nextCursor: uuid.UUID | None

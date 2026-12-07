@@ -3,7 +3,7 @@ export const MAX_OPTIONS = 100;
 
 // Bounded remote search with explicit "load more" cursor paging. Each open
 // issues a fresh query, so newly saved patients appear without cache bridging.
-export default function useRemoteChoices(fetcher) {
+export default function useRemoteChoices(fetcher, formatError) {
   const [items, setItems] = useState([]);
   const [cursor, setCursor] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -14,8 +14,10 @@ export default function useRemoteChoices(fetcher) {
   const query = useRef('');
   const timer = useRef(null);
   const fetchRef = useRef(fetcher);
+  const errorRef = useRef(formatError);
   const currentItems = useRef([]);
   fetchRef.current = fetcher;
+  errorRef.current = formatError;
   useEffect(() => () => { ctrl.current?.abort(); clearTimeout(timer.current); }, []);
   function run(q, after) {
     ctrl.current?.abort();
@@ -28,7 +30,7 @@ export default function useRemoteChoices(fetcher) {
       currentItems.current = next.slice(0, MAX_OPTIONS);
       setItems(currentItems.current);
       setCursor(full ? null : page.nextCursor || null); setCapped(Boolean(full && page.nextCursor)); setPartial(Boolean(page.partial));
-    }).catch((e) => { if (!c.signal.aborted && e?.name !== 'AbortError') setError('Choices could not be loaded.'); })
+    }).catch((e) => { if (!c.signal.aborted && e?.name !== 'AbortError') setError(errorRef.current?.(e) || 'Choices could not be loaded.'); })
       .finally(() => { if (!c.signal.aborted) setLoading(false); });
   }
   function search(q) {
@@ -38,6 +40,6 @@ export default function useRemoteChoices(fetcher) {
     timer.current = setTimeout(() => run(query.current, null), q ? 250 : 0);
   }
   const more = () => { if (cursor && !loading) run(query.current, cursor); };
-  const retry = () => run(query.current, null);
+  const retry = () => { clearTimeout(timer.current); run(query.current, null); };
   return { items, cursor, loading, error, partial, capped, search, more, retry };
 }

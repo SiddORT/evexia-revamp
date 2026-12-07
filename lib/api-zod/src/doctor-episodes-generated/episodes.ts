@@ -20,6 +20,13 @@ export const createSymptomBodyNameMax = 200;
 export const createSymptomResponseNameMax = 200;
 export const editSymptomBodyNameMax = 200;
 export const editSymptomResponseNameMax = 200;
+export const listSavedDoctorEpisodesQueryLimitDefault = 25;
+export const listSavedDoctorEpisodesQueryLimitMax = 25;
+export const listSavedDoctorEpisodesQueryOffsetDefault = 0;
+export const listSavedDoctorEpisodesQueryOffsetMin = 0;
+export const listSavedDoctorEpisodesQueryOffsetMax = 1000000;
+export const listSavedDoctorEpisodesResponseItemsItemSymptomsItemNameDefault = ``;
+export const listSavedDoctorEpisodesResponseItemsItemSymptomsItemNameMax = 200;
 export const createDoctorEpisodeBodyImageIdsMax = 6;
 export const createDoctorEpisodeBodyItSuborderOneSuborderIdMax = 100;
 export const createDoctorEpisodeBodyNotesDefault = ``;
@@ -139,6 +146,55 @@ export const EditSymptomResponse = zod.object({
   status: zod.enum(["Active", "Inactive"]),
   updatedAt: zod.string().datetime({ offset: true }),
   version: zod.number().int(),
+});
+
+/**
+ * @summary Saved Listing
+ */
+
+export const ListSavedDoctorEpisodesQueryParams = zod.object({
+  patientId: zod.union([zod.string().uuid(), zod.null()]).optional(),
+  limit: zod
+    .number()
+    .int()
+    .min(1)
+    .max(listSavedDoctorEpisodesQueryLimitMax)
+    .default(listSavedDoctorEpisodesQueryLimitDefault),
+  offset: zod
+    .number()
+    .int()
+    .min(listSavedDoctorEpisodesQueryOffsetMin)
+    .max(listSavedDoctorEpisodesQueryOffsetMax)
+    .default(listSavedDoctorEpisodesQueryOffsetDefault),
+});
+
+export const ListSavedDoctorEpisodesResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      date: zod.string().date(),
+      id: zod.string().uuid(),
+      patient: zod.object({
+        code: zod.string(),
+        id: zod.string().uuid(),
+        name: zod.string(),
+      }),
+      severity: zod.enum(["Mild", "Moderate", "Severe"]),
+      symptoms: zod.array(
+        zod.object({
+          masterId: zod.union([zod.string().uuid(), zod.null()]).optional(),
+          name: zod
+            .string()
+            .max(listSavedDoctorEpisodesResponseItemsItemSymptomsItemNameMax)
+            .default(
+              listSavedDoctorEpisodesResponseItemsItemSymptomsItemNameDefault,
+            ),
+        }),
+      ),
+    }),
+  ),
+  limit: zod.number().int(),
+  offset: zod.number().int(),
+  total: zod.number().int(),
 });
 
 /**

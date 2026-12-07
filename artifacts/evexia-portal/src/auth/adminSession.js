@@ -9,6 +9,7 @@ import { inventoryReadFailure } from './inventoryReadErrors.js';
 import { productReferenceMessage } from './productReferenceErrors.js';
 import { EXTRACT_POLICY, expectedExtractSaveRows, validExtractBulkReply } from '../services/extractSettingsContract.js';
 import { validSpotlightReply } from './spotlightResponse.js';
+import { episodeReadError } from '../doctor/episodes/episodeErrors.js';
 const AUTH_URL = '/api/v1/auth';
 const LOCK_NAME = 'evexia-auth-cookie';
 const REPLACED_MESSAGE = 'Your Admin session ended because this account was signed in elsewhere. Please log in again.';
@@ -2500,14 +2501,22 @@ function validEpisode(e) {
 const validCursorPage = (d, item) => Boolean(d && Array.isArray(d.items) && d.items.length <= 25
   && (d.nextCursor === null || epIsUuid(d.nextCursor)) && d.items.every(item));
 const validOffsetPage = (d, params, item) => Boolean(d && Array.isArray(d.items) && Number.isSafeInteger(d.total) && d.total >= 0
-  && d.limit === Number(params.limit) && d.offset === Number(params.offset) && d.items.length <= d.limit && d.items.every(item));
+  && d.limit === Number(params.limit) && d.offset === Number(params.offset) && d.items.length <= d.limit
+  && d.items.length <= Math.max(0, d.total - d.offset)
+  && new Set(d.items.map((entry) => entry?.id ?? `${entry?.orderId}/${entry?.suborderId}`)).size === d.items.length && d.items.every(item));
+const validEpisodeSummary = (e) => Boolean(e && epIsUuid(e.id) && e.patient && epIsUuid(e.patient.id)
+  && epText(e.patient.name) && epText(e.patient.code)
+  && typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date)
+  && ['Mild', 'Moderate', 'Severe'].includes(e.severity)
+  && Array.isArray(e.symptoms) && e.symptoms.length > 0 && e.symptoms.length <= 30
+  && e.symptoms.every((s) => s && (s.masterId === null || epIsUuid(s.masterId)) && epText(s.name)));
 export async function doctorEpisodesRequest(path = '', { body, file, params = {}, signal, image = false } = {}) {
   const re = (x) => new RegExp(`^${x}$`, 'i').test(path);
   const kind = path === '/patients' ? 'patients' : path === '/symptoms' ? 'symptoms'
     : re(`/patients/${EP_UUID}/it-suborders`) ? 'it' : re(`/patients/${EP_UUID}/images`) ? 'upload'
     : re(`/patients/${EP_UUID}`) ? 'history' : re(`/requests/${EP_UUID}`) ? 'request'
-    : re(`/${EP_UUID}/images/${EP_UUID}`) ? 'image' : path === '' ? 'create' : null;
-  const paramKeys = { patients: ['query', 'limit', 'cursor'], symptoms: ['query', 'limit', 'cursor'], it: ['query', 'limit', 'offset'], history: ['limit', 'offset'] };
+    : re(`/${EP_UUID}/images/${EP_UUID}`) ? 'image' : path === '' ? (body === undefined ? 'listing' : 'create') : null;
+  const paramKeys = { listing: ['patientId', 'limit', 'offset'], patients: ['query', 'limit', 'cursor'], symptoms: ['query', 'limit', 'cursor'], it: ['query', 'limit', 'offset'], history: ['limit', 'offset'] };
   const ok = kind && (
     kind === 'create' ? (body && typeof body === 'object' && file === undefined && !image && !Object.keys(params).length)
       : kind === 'upload' ? (file instanceof Blob && body === undefined && !image && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size > 0 && file.size <= 5 * 1024 * 1024)
@@ -2548,6 +2557,10 @@ export async function doctorEpisodesRequest(path = '', { body, file, params = {}
   if (!response.ok) {
     if (mutating && (response.status >= 500 || response.status === 408)) throw uncertain(data?.error?.code);
     if (response.status === 401) await verifySession(true, 'doctor');
+    if (!mutating && kind !== 'upload' && kind !== 'image') {
+      throw Object.assign(new SessionError(episodeReadError({ status: response.status, code: data?.error?.code }), response.status),
+        { code: data?.error?.code });
+    }
     throw Object.assign(new SessionError(
       response.status === 401 ? 'Session checked. Retry explicitly.'
         : response.status === 403 || response.status === 404 ? 'Unavailable for your current patient assignment.'
@@ -2571,6 +2584,7 @@ export async function doctorEpisodesRequest(path = '', { body, file, params = {}
     : kind === 'patients' ? validCursorPage(data, (p) => p && epIsUuid(p.id) && epText(p.code) && epText(p.name))
       : kind === 'symptoms' ? validCursorPage(data, (p) => p && epIsUuid(p.id) && epText(p.name))
         : kind === 'it' ? validOffsetPage(data, params, (p) => p && epIsUuid(p.orderId) && epText(p.orderNumber) && epText(p.suborderId))
+          : kind === 'listing' ? validOffsetPage(data, params, validEpisodeSummary)
           : kind === 'history' ? validOffsetPage(data, params, validEpisode)
             : kind === 'upload' ? Boolean(data && epIsUuid(data.id) && data.state === 'verified' && data.scannerStatus === 'clean')
               : kind === 'request' ? Boolean(data && ((data.state === 'absent' && data.item === null) || (data.state === 'saved' && validEpisode(data.item))))

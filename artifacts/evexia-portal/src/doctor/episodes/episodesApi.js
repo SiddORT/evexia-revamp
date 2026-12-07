@@ -14,6 +14,8 @@ export const listItSuborders = (patientId, { query = '', offset = 0 }, signal) =
   doctorEpisodesRequest(`/patients/${seg(patientId)}/it-suborders`, { params: { query, limit: PAGE, offset }, signal });
 export const listEpisodes = (patientId, offset, signal) =>
   doctorEpisodesRequest(`/patients/${seg(patientId)}`, { params: { limit: PAGE, offset }, signal });
+export const listSavedEpisodes = ({ patientId, offset = 0 }, signal) =>
+  doctorEpisodesRequest('', { params: { limit: PAGE, offset, ...(patientId ? { patientId } : {}) }, signal });
 export const createEpisode = (body) => doctorEpisodesRequest('', { body });
 export const episodeRequestStatus = (requestId) => doctorEpisodesRequest(`/requests/${seg(requestId)}`);
 export const uploadEpisodeImage = (patientId, file) => doctorEpisodesRequest(`/patients/${seg(patientId)}/images`, { file });

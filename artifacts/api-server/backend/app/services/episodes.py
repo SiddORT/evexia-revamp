@@ -36,6 +36,10 @@ def transaction(db, work):
 
 def ready(db):
     """Successor-specific probe; never adds requirements to predecessor readiness."""
+    for table in ("symptoms", "doctor_episodes", "doctor_episode_images"):
+        if not db.scalar(text("SELECT to_regclass(:table)"), dict(table=table)):
+            fail("Episode persistence activation is pending. Ask an administrator to review availability.",
+                 503, "episode_activation_pending")
     for model in (Symptom, Episode, Image):
         db.execute(select(*model.__table__.c).limit(0))
     for table, minima in (
@@ -105,6 +109,35 @@ def listing(db, actor, patient_id, limit, offset):
                       .order_by(Episode.created_at, Episode.id).limit(limit).offset(offset)).all()
     with encrypted.crypto_scope(db) as keys:
         result = dict(items=[record(row, keys) for row in rows], total=total, limit=limit, offset=offset)
+    db.commit()
+    return result
+
+
+def saved_listing(db, actor, patient_id, limit, offset):
+    current = actor_scope(db, actor)
+    # The relationship graph lock held by actor_scope serializes reassignment.
+    # Intersect custody and current, nondeleted assignment BEFORE count/paging.
+    clauses = [
+        Episode.creator_id == current.user.id, Episode.doctor_id == current.doctor.id,
+        Patient.doctorId == current.doctor.id, Patient.deleted_at.is_(None),
+    ]
+    if patient_id is not None:
+        patient_scope(db, current, patient_id)
+        clauses.append(Episode.patient_id == patient_id)
+    source = select(Episode, Patient).join(Patient, Patient.id == Episode.patient_id).where(*clauses)
+    rows = db.execute(source.add_columns(func.count().over().label("scoped_total"))
+                      .order_by(Episode.created_at, Episode.id).limit(limit).offset(offset)).all()
+    total = rows[0].scoped_total if rows else db.scalar(
+        select(func.count()).select_from(Episode).join(Patient, Patient.id == Episode.patient_id).where(*clauses))
+    with encrypted.crypto_scope(db) as keys:
+        items = []
+        for episode, patient, _total in rows:
+            saved = record(episode, keys)
+            items.append(dict(
+                id=episode.id, patient=dict(id=patient.id, code=patient.code, name=patient.name),
+                date=saved["date"], severity=saved["severity"], symptoms=saved["symptoms"],
+            ))
+        result = dict(items=items, total=total, limit=limit, offset=offset)
     db.commit()
     return result
 

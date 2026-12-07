@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { ImagePlus, RotateCcw, Trash2, X } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { setNavigationGuard, continueNavigation } from '../../auth/navigationGuard.js';
 import useRemoteChoices from '../spotlight/useRemoteChoices.js';
+import { episodeReadError } from './episodeErrors.js';
 import { newRequestId, kolkataDay, errorText } from '../spotlight/spotlightApi.js';
 import {
   SEVERITIES, PAGE, MAX_PHOTOS, IMAGE_TYPES, MAX_IMAGE, searchEpisodePatients, searchSymptoms, listItSuborders, listEpisodes,
@@ -42,7 +43,7 @@ function EpisodeImage({ episodeId, imageId, index }) {
   </div>;
 }
 
-function History({ patient, revision, highlight }) {
+export function History({ patient, revision, highlight }) {
   const fmt = useAdminDateFormatters();
   const [offset, setOffset] = useState(null);
   const [data, setData] = useState(null);
@@ -104,7 +105,7 @@ function History({ patient, revision, highlight }) {
 
 const emptyDraft = () => ({ patient: null, date: kolkataDay(), symptoms: [], severity: '', notes: '', it: null });
 
-export default function Episodes() {
+export default function Episodes({ onSaved }) {
   const [, navigate] = useLocation();
   const confirm = usePlatformConfirm();
   const fmt = useAdminDateFormatters();
@@ -119,8 +120,8 @@ export default function Episodes() {
   const [revision, setRevision] = useState(0);
   const [it, setIt] = useState({ items: [], total: 0, offset: 0, loading: false, error: '', query: '' });
   const [itAttempt, setItAttempt] = useState(0);
-  const patients = useRemoteChoices(searchEpisodePatients);
-  const symptoms = useRemoteChoices(searchSymptoms);
+  const patients = useRemoteChoices(searchEpisodePatients, episodeReadError);
+  const symptoms = useRemoteChoices(searchSymptoms, episodeReadError);
   const frozen = useRef(null);
   const busy = useRef(false);
   const everUncertain = useRef(false);
@@ -260,6 +261,9 @@ export default function Episodes() {
     clearPhotos();
     setDraft((d) => ({ ...emptyDraft(), patient: d.patient }));
     setTerm(''); setRevision((n) => n + 1);
+    // Only a matched, confirmed save may release the draft's navigation guard.
+    release.current?.();
+    onSaved?.(item);
   }
   async function send() {
     if (busy.current || !frozen.current) return;
@@ -326,7 +330,8 @@ export default function Episodes() {
   const itChoices = [{ value: '', label: 'None' }, ...it.items.map((s) => ({ value: itKey(s), label: itLabel(s) }))];
 
   return <div className="spot epi">
-    <div className="admin-page-head spot-head"><div><h1 tabIndex={-1} ref={title} id="epi-title">Episodes</h1></div></div>
+    <div className="admin-page-head spot-head"><div><h1 tabIndex={-1} ref={title} id="epi-title">New episode</h1></div>
+      <Link href="/doctor/episodes" className="admin-button admin-button--secondary" data-testid="link-episode-list">Back to Episodes</Link></div>
     {saved && <div className="spot-notice" role="status" data-testid="status-episode-saved">Saved {fmt.timestamp(saved.createdAt)}.</div>}
     <div className="epi-layout">
       <form className="epi-card epi-form" onSubmit={submit} noValidate aria-labelledby="epi-new-title" data-testid="form-episode">
@@ -341,6 +346,7 @@ export default function Episodes() {
               feedback={listFeedback(patients, 'patients')}
               action={patients.error ? { label: 'Retry', run: patients.retry } : patients.cursor ? { label: 'Load more', run: patients.more, pending: patients.loading } : undefined}
               testId="select-episode-patient" />{err('patient')}
+            {patients.error && <p className="spot-err" role="alert">{patients.error} <button type="button" className="spot-inline-link" onClick={patients.retry}>Retry patients</button></p>}
           </div>
           <div className="spot-field">
             <label className="spot-label" htmlFor="epi-date">Date <b aria-hidden="true">*</b></label>
@@ -364,6 +370,7 @@ export default function Episodes() {
               feedback={typedTooLong ? `Custom symptom max ${MAX_SYMPTOM_NAME} characters.` : listFeedback(symptoms, 'symptoms')}
               action={symptoms.error ? { label: 'Retry', run: symptoms.retry } : symptoms.cursor ? { label: 'Load more', run: symptoms.more, pending: symptoms.loading } : undefined}
               testId="select-episode-symptom" />
+            {symptoms.error && <p className="spot-err" role="alert">{symptoms.error} <button type="button" className="spot-inline-link" onClick={symptoms.retry}>Retry symptoms</button></p>}
             <p className="spot-help" id="epi-symptom-help">{draft.symptoms.length}/{MAX_SYMPTOMS}. Custom entries save as typed.</p>
             {draft.symptoms.length > 0 && <ul className="epi-chips" aria-label="Selected symptoms">{draft.symptoms.map((s) => <li key={symptomKey(s)} className="epi-chip">
               {s.name}{!s.masterId && <em>custom</em>}

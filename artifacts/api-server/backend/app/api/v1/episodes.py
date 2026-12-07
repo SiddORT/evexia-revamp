@@ -9,7 +9,7 @@ from app.core.config import get_settings
 from app.db.session import get_db
 from app.schemas.episodes import (
     EpisodeCreate, EpisodeRecord, EpisodePage, EpisodeRecovery, EpisodeUpload,
-    EpisodePatientPage, EpisodeSymptomPage, EpisodeITPage,
+    EpisodePatientPage, EpisodeSymptomPage, EpisodeITPage, EpisodeListingPage,
 )
 from app.services import episodes as service, episode_images as images
 
@@ -22,6 +22,13 @@ def private_response(response: Response):
 
 router = APIRouter(prefix="/doctor/episodes", tags=["Doctor Episodes"], dependencies=[Depends(private_response)])
 doctor = require_roles("doctor")
+
+
+@router.get("", response_model=EpisodeListingPage, operation_id="listSavedDoctorEpisodes")
+def saved_listing(patient_id: uuid.UUID | None = Query(None, alias="patientId"),
+                  limit: int = Query(25, ge=1, le=25), offset: int = Query(0, ge=0, le=1000000),
+                  actor=Depends(doctor), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: service.saved_listing(db, actor, patient_id, limit, offset))
 
 
 @router.get("/patients", response_model=EpisodePatientPage, operation_id="listEpisodePatients")

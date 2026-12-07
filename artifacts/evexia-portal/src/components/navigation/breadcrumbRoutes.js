@@ -100,6 +100,7 @@ export function breadcrumbTrail(path, data = {}) {
       '/doctor/patients/new': [segment('Patient Master', '/doctor/patients'), segment('Add Patient')],
       '/doctor/allergy-tests': [segment('Schedule Allergy Test')],
       '/doctor/episodes': [segment('Episodes')],
+      '/doctor/episodes/new': [segment('Episodes', '/doctor/episodes'), segment('New episode')],
       '/doctor/settings': [segment('Settings')],
       '/doctor/profile': [segment('Profile')],
       '/doctor/download-logs': [segment('Download Logs')],

@@ -1,5 +1,76 @@
 # Doctor Episodes — prepared source, not activated
 
+## Loading repair and saved listing handoff
+
+Bounded read-only catalog observations in the accessible **task development
+database** found revision `0136_allergy_consent_merge` and no `symptoms`,
+`doctor_episodes` or `doctor_episode_images` tables in any schema. This confirms
+a readiness blocker in that environment: Patient and Symptoms lookups both call
+`actor_scope` and therefore the Episode-specific persistence probe. The original
+signed-in preview was not accessible here; its actual request/status/log cause
+is **not independently confirmed**. No service was started to manufacture that
+evidence, and no clinical rows, account credentials or keys were read.
+
+Source also confirmed that the shared choices hook replaced all transport
+errors with generic text. The repair adds an optional, Episode-only error
+formatter; existing Spotlight callers retain their original behavior. Missing
+tables now produce `episode_activation_pending`; missing columns/constraints/
+retention guards and database errors remain fail-closed `episode_storage`.
+The UI distinguishes pending activation, incomplete persistence, temporary
+service/connection failures, assignment/session issues and bounded lookup
+limits from empty results. It provides explicit retries without resetting the
+draft or automatically retrying writes. Neither readiness nor authorization
+was bypassed. No sign-in/renewal logic was reworked.
+
+`/doctor/episodes` now opens a dedicated 25-row saved listing with an optional
+current-Patient selector, count, page controls and explicit loading/empty/retry
+states. Rows show current Patient name/code, episode date, saved severity and
+saved symptom wording using the shared date formatter. **New episode** opens
+`/doctor/episodes/new`. Back/breadcrumb/main-navigation links retain the existing
+unsaved and uncertain-save guards. A matched confirmed save releases the draft
+guard and returns to freshly loaded saved results (the final chronological page
+when within the supported paging range). Unconfirmed responses never navigate.
+Per-Patient history, immutable saved details and authenticated private photos
+remain available both from the listing and alongside entry.
+
+New `GET /api/v1/doctor/episodes` accepts only bounded `limit`/`offset` and an
+optional `patientId`; it has no owner selector. Before window counts, ordering
+or paging, its join intersects the authenticated creating account, saved Doctor
+identity, current Patient assignment and nondeleted Patients. Relationship locks
+retain current-assignment authority. Ordering is deterministic, oldest saved
+timestamp then episode UUID, matching existing history. Only the page's Patient
+identity and episode summary fields are returned; notes, photos, request IDs
+and encrypted envelopes are not part of this cross-Patient response. Clinical
+payloads still use the existing encrypted operation scope. No new migration,
+grant, search index, export, clinical edit/delete or Admin/MR access was added.
+The FastAPI schema, scoped OpenAPI document, fetch client, types, validators and
+handwritten Doctor transport were synchronized without unrelated contract drift.
+
+### Pending runtime prerequisite — separate approval required
+
+The observed predecessor needs the already prepared, exact additive
+`0140_doctor_episodes` branch, **not** `upgrade heads`. Approval is required before
+executing it. First reconfirm the original target's identity/revision and source
+compatibility, preserve recovery of database/private bytes/existing Directory
+keys, and review ancestry and the three tables' guards. A different branch or
+revision needs its own reviewed compatibility/merge plan. Do not activate
+parallel staged branches, modify active startup/schema targets, replace keys,
+or infer production/UAT approval from this source work. Valid existing Directory
+configuration and Doctor/current-Patient identities remain required; attached
+photos additionally require the existing private storage and clean scanner.
+No synthetic choices or symptoms are seeded to conceal unavailable persistence.
+
+For this repair, only source/diff inspection, the bounded read-only development
+catalog/revision observations above, and direct offline scoped contract/client
+generation/formatting were performed. **No tests, suites, builds, typechecks,
+regression/release checks, completion-validation commands, workflow/startup
+commands, restarts, migrations, activation, clinical writes/uploads, original
+preview requests, screenshots or production/UAT/deployment actions ran.**
+The signed-in UI, successful live lookup/search/retry, actual listing/count
+responses, saves/reconciliation/navigation, permission denials and photo reads
+remain runtime-unverified. Earlier sections below describe the original source
+delivery; they are not evidence of additional checks for this repair.
+
 ## Delivery boundary
 
 This implementation is source-only. No regression/release suites, tests, builds,
@@ -37,6 +108,7 @@ Doctor endpoints live under `/api/v1/doctor/episodes`:
 | --- | --- | --- |
 | GET | `/patients` | Current-assignment patient names/codes only |
 | GET | `/symptoms` | Active master choices only |
+| GET | empty path | Creating-account/current-assignment saved summaries across Patients, optional `patientId` filter |
 | GET | `/patients/{patient_id}` | Bounded saved history, oldest server timestamp first |
 | GET | `/patients/{patient_id}/it-suborders` | Exact saved SUB and order identifiers from Delivered orders |
 | POST | empty path | Create one episode, with an actor-bound retry identity |

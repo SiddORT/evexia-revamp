@@ -8,6 +8,7 @@
 import type {
   EpisodeCreate,
   EpisodeITPage,
+  EpisodeListingPage,
   EpisodePage,
   EpisodePatientPage,
   EpisodeRecord,
@@ -18,6 +19,7 @@ import type {
   ListEpisodeDeliveredSubordersParams,
   ListEpisodePatientsParams,
   ListEpisodeSymptomsParams,
+  ListSavedDoctorEpisodesParams,
   ListSymptomsMasterParams,
   SymptomCreate,
   SymptomEdit,
@@ -140,6 +142,40 @@ export const editSymptom = async (
     },
     body: JSON.stringify(symptomEdit),
   });
+};
+
+export const getListSavedDoctorEpisodesUrl = (
+  params?: ListSavedDoctorEpisodesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/doctor/episodes?${stringifiedParams}`
+    : `/api/v1/doctor/episodes`;
+};
+
+/**
+ * @summary Saved Listing
+ */
+export const listSavedDoctorEpisodes = async (
+  params?: ListSavedDoctorEpisodesParams,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<EpisodeListingPage> => {
+  return customFetch<EpisodeListingPage>(
+    getListSavedDoctorEpisodesUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
 };
 
 export const getCreateDoctorEpisodeUrl = () => {

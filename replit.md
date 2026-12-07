@@ -1,5 +1,19 @@
 # Doctor Episodes — source only, activation not performed
 
+Episodes now opens a dedicated saved listing; `/doctor/episodes/new` is the
+separate guarded entry page. Saved summary counts/paging intersect creating
+account, saved Doctor and current nondeleted Patient assignment. Lookup failures
+retain safe Episode-specific retry meaning rather than appearing empty.
+Read-only task-development catalog observations found revision
+`0136_allergy_consent_merge` and all three Episode tables absent; this confirms
+that environment's persistence blocker, not the original preview's actual
+request failure. Missing-table readiness now identifies pending activation.
+Exact `0140_doctor_episodes` activation remains unapproved and unexecuted.
+For this repair, source/diff inspection and narrow offline contract/client
+generation only, plus those read-only observations; no checks, tests, builds,
+typechecks, completion-validation commands, workflows/restarts, migration,
+clinical writes or production/UAT actions. Runtime behavior is unverified.
+
 Doctor `/doctor/episodes` and Admin `/admin/masters/symptoms` are prepared in
 source. Episodes remain creating-Doctor/current-Patient-assignment private;
 `symptom.view/add/edit` maintain only the master, never clinical access.
