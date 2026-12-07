@@ -16,5 +16,6 @@ export interface ResultAllergen {
   source_page?: number | null;
   source_report_id?: string | null;
   source_row?: number | null;
+  template_item_id?: string | null;
   wheal?: string | null;
 }

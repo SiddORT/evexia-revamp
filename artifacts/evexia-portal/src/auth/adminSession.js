@@ -204,6 +204,9 @@ export async function allergyScheduleRequest(path = '', { method = 'GET', body, 
   const confirmPath = /^\/([0-9a-f-]{36})\/confirm$/i.exec(path);
   const lookup = /^\/requests\/([0-9a-f-]{36})$/i.exec(path);
   const detail = /^\/([0-9a-f-]{36})$/i.exec(path);
+  const templates = /^\/([0-9a-f-]{36})\/templates(?:\/([0-9a-f-]{36})\/versions\/([1-9]\d{0,9}))?$/i.exec(path);
+  const validTemplates = templates && ALLERGY_UUID.test(templates[1])
+    && (!templates[2] || (ALLERGY_UUID.test(templates[2]) && Number(templates[3]) <= 2147483647));
   const action = /^\/([0-9a-f-]{36})\/(conducted|results|review|reports)$/i.exec(path);
   const source = /^\/([0-9a-f-]{36})\/reports\/([0-9a-f-]{36})\/source$/i.exec(path);
   const reconcileReport = /^\/([0-9a-f-]{36})\/reports\/([0-9a-f-]{36})\/reconcile$/i.exec(path);
@@ -213,7 +216,7 @@ export async function allergyScheduleRequest(path = '', { method = 'GET', body, 
   const original = (
     (method === 'GET' && body === undefined && (path === '' || (kind === 'doctor' && (path === '/options' || (lookup && ALLERGY_UUID.test(lookup[1]))))))
     || (mutation && body && typeof body === 'object' && ((path === '' && kind === 'doctor') || (confirmPath && kind === 'mr' && ALLERGY_UUID.test(confirmPath[1])))));
-  const resultRequest = method === 'GET' && body === undefined && (binary ? validSource : detail && ALLERGY_UUID.test(detail[1]));
+  const resultRequest = method === 'GET' && body === undefined && (binary ? validSource : validTemplates || (detail && ALLERGY_UUID.test(detail[1])));
   const resultWrite = mutation && validAction && !binary && (action[2] === 'reports'
     ? file instanceof Blob && body === undefined && ALLERGY_UUID.test(params.request_id || '')
     : !file && body && typeof body === 'object' && (action[2] !== 'review' || kind === 'doctor'));

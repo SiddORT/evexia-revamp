@@ -21,21 +21,31 @@ export function measureError(v) {
 let seq = 0;
 export const rowKey = () => `r${++seq}`;
 export const blankRow = () => ({ key: rowKey(), name: '', wheal: '', erythema: '', source_report_id: null, source_page: null, source_row: null });
-export const emptyDraft = () => ({ histamine: { wheal: '', erythema: '' }, saline: { wheal: '', erythema: '' }, rows: [] });
+export const emptyDraft = () => ({ template: null, histamine: { wheal: '', erythema: '' }, saline: { wheal: '', erythema: '' }, rows: [] });
+
+// Display labels and clinical names have separate lifetimes and limits. Never
+// invent a missing translation or truncate a saved label to make it valid.
+export function draftFromTemplate(template, languageId = template.languages[0].id) {
+  return { ...emptyDraft(), template: { ...template, language_id: languageId },
+    rows: template.items.map((item) => ({ ...blankRow(), template_item_id: item.id, name: item.texts[languageId] })) };
+}
 
 export function draftFromResults(results) {
   if (!results) return emptyDraft();
   const pair = (c) => ({ wheal: c?.wheal ?? '', erythema: c?.erythema ?? '',
     source_report_id: c?.source_report_id ?? null, source_page: c?.source_page ?? null, source_row: c?.source_row ?? null });
   return {
+    template: results.template ?? null,
     histamine: { ...pair(results.histamine), wheal: results.histamine?.raw_wheal ?? results.histamine?.wheal ?? '' }, saline: pair(results.saline),
     rows: (results.rows || []).map((r) => ({ key: rowKey(), name: r.name ?? '', wheal: r.wheal ?? '', erythema: r.erythema ?? '',
+      template_item_id: r.template_item_id ?? null,
       source_report_id: r.source_report_id ?? null, source_page: r.source_page ?? null, source_row: r.source_row ?? null })),
   };
 }
 
-const strip = (d) => JSON.stringify({ h: [normMeasure(d.histamine.wheal), normMeasure(d.histamine.erythema), d.histamine.source_report_id ?? null, d.histamine.source_page ?? null, d.histamine.source_row ?? null], s: [normMeasure(d.saline.wheal), normMeasure(d.saline.erythema), d.saline.source_report_id ?? null, d.saline.source_page ?? null, d.saline.source_row ?? null],
-  r: d.rows.map((r) => [r.name.trim(), normMeasure(r.wheal), normMeasure(r.erythema), r.source_report_id, r.source_page, r.source_row]) });
+const strip = (d) => JSON.stringify({ t: d.template ? [d.template.id, d.template.version, d.template.language_id] : null,
+  h: [normMeasure(d.histamine.wheal), normMeasure(d.histamine.erythema), d.histamine.source_report_id ?? null, d.histamine.source_page ?? null, d.histamine.source_row ?? null], s: [normMeasure(d.saline.wheal), normMeasure(d.saline.erythema), d.saline.source_report_id ?? null, d.saline.source_page ?? null, d.saline.source_row ?? null],
+  r: d.rows.map((r) => [r.template_item_id ?? null, r.name.trim(), normMeasure(r.wheal), normMeasure(r.erythema), r.source_report_id ?? null, r.source_page ?? null, r.source_row ?? null]) });
 export const sameDraft = (a, b) => strip(a) === strip(b);
 
 // Metadata responses must never silently rebase a dirty result draft.
@@ -48,6 +58,10 @@ export function resultAdoption(draft, baseline, draftRevision, nextRevision, res
 export function validateDraft(d) {
   const errors = {};
   if (d.rows.length > MAX_ROWS) errors.rows = `At most ${MAX_ROWS} entries.`;
+  if (d.template && (d.rows.length !== d.template.items.length
+      || d.rows.some((r, i) => r.template_item_id !== d.template.items[i]?.id))) {
+    errors.rows = 'Keep every saved template item once in order, or explicitly switch to template-less entry.';
+  }
   for (const c of ['histamine', 'saline']) for (const f of ['wheal', 'erythema']) {
     if (c === 'histamine' && f === 'wheal') {
       if (String(d[c][f] ?? '').length > 100 || /[\u0000-\u001f]/.test(d[c][f] ?? '')) errors[`${c}.${f}`] = 'Use at most 100 characters for an unresolved control.';
@@ -74,10 +88,12 @@ export function buildPayload(d, { expectedRevision, requestId }) {
     ...(c.source_report_id ? { source_report_id: c.source_report_id, source_page: c.source_page, source_row: c.source_row } : {}) });
   return {
     expected_revision: expectedRevision, request_id: requestId, reviewed: true,
+    ...(d.template ? { template: { id: d.template.id, version: d.template.version, language_id: d.template.language_id } } : {}),
     histamine: measureError(d.histamine.wheal)
       ? { ...pair(d.histamine), wheal: null, raw_wheal: normMeasure(d.histamine.wheal) }
       : { ...pair(d.histamine), raw_wheal: null }, saline: pair(d.saline),
     rows: d.rows.map((r) => ({ name: r.name.trim(), wheal: normMeasure(r.wheal), erythema: normMeasure(r.erythema),
+      ...(r.template_item_id ? { template_item_id: r.template_item_id } : {}),
       source_report_id: UUID.test(r.source_report_id || '') ? r.source_report_id : null,
       source_page: Number.isSafeInteger(r.source_page) ? r.source_page : null,
       source_row: Number.isSafeInteger(r.source_row) ? r.source_row : null })),
@@ -89,22 +105,44 @@ export const controlOf = (name) => CONTROL[String(name || '').trim().toLowerCase
 
 // Applies explicitly selected proposals. Returns the new draft plus names that
 // would replace existing values, so the caller can confirm before calling with overwrite.
-export function applyProposals(d, proposals, reportId) {
-  const next = { histamine: { ...d.histamine }, saline: { ...d.saline }, rows: d.rows.map((r) => ({ ...r })) };
+export function applyProposals(d, proposals, reportId, targets) {
+  const next = { ...d, histamine: { ...d.histamine }, saline: { ...d.saline }, rows: d.rows.map((r) => ({ ...r })) };
   const replaced = [];
-  for (const p of proposals) {
+  const used = new Set();
+  for (const [index, p] of proposals.entries()) {
+    if (p.wheal == null && p.erythema == null) throw new Error('This suggestion has no readable measurements. Review the source and enter missing values manually; a blank template is not a completed result.');
     const src = { source_report_id: reportId, source_page: p.source_page ?? null, source_row: p.source_row ?? null };
     const vals = { wheal: p.wheal ?? '', erythema: p.erythema ?? '' };
-    const c = controlOf(p.name);
+    const target = targets?.[index];
+    if (d.template && !target) throw new Error('Choose a destination for every selected suggestion. Unmatched and ambiguous labels require manual association.');
+    const c = target ? (target.startsWith('control:') ? target.slice(8) : null) : controlOf(p.name);
+    const destination = target || c || String(p.name).trim().toLowerCase();
+    if (used.has(destination)) throw new Error('Two selected suggestions have the same destination. Resolve duplicates and import one source row at a time.');
+    used.add(destination);
     if (c) {
-      if (normMeasure(next[c].wheal) !== null || normMeasure(next[c].erythema) !== null) replaced.push(p.name);
+      if (!['histamine', 'saline'].includes(c)) throw new Error('Choose a valid control destination.');
+      if (normMeasure(next[c].wheal) !== null || normMeasure(next[c].erythema) !== null || next[c].source_report_id) replaced.push(c === 'histamine' ? 'Histamine control' : 'Saline control');
       next[c] = { ...vals, ...src }; continue;
     }
-    const i = next.rows.findIndex((r) => r.name.trim().toLowerCase() === String(p.name).trim().toLowerCase());
-    if (i >= 0) { replaced.push(p.name); next.rows[i] = { ...next.rows[i], ...vals, ...src }; }
-    else next.rows.push({ key: rowKey(), name: String(p.name || '').slice(0, MAX_NAME), ...vals, ...src });
+    const i = target ? next.rows.findIndex((r) => r.key === target)
+      : next.rows.findIndex((r) => r.name.trim().toLowerCase() === String(p.name).trim().toLowerCase());
+    if (target && i < 0) throw new Error('The selected template row changed. Choose its destination again.');
+    if (i >= 0) { replaced.push(`item ${i + 1}: ${next.rows[i].name || 'clinical name unresolved'}`); next.rows[i] = { ...next.rows[i], ...vals, ...src }; }
+    else next.rows.push({ key: rowKey(), name: String(p.name || ''), ...vals, ...src });
   }
   return { draft: next, replaced };
+}
+
+// Explicit source attachment for unreadable/unmatched evidence lines. This
+// never copies a guessed name or measurement into the selected destination.
+export function associateEvidence(d, target, reportId, evidence) {
+  const src = { source_report_id: reportId, source_page: evidence.page, source_row: evidence.row };
+  if (target === 'control:histamine' || target === 'control:saline') {
+    const c = target.slice(8);
+    return { ...d, [c]: { ...d[c], ...src } };
+  }
+  if (!d.rows.some((r) => r.key === target)) throw new Error('Choose a current form row or control.');
+  return { ...d, rows: d.rows.map((r) => r.key === target ? { ...r, ...src } : r) };
 }
 
 export function uploadError(file) {

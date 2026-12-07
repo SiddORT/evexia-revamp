@@ -1,5 +1,24 @@
 # Allergy Results development-preview restoration
 
+## Template-entry extension does not restore preview
+
+The template-based Allergy Result entry source adds no schema migration and does
+not authorize running any of the restoration steps below. Its participant
+template selector, version evidence and reviewed PDF mapping are documented in
+[Allergy Test Results](allergy-test-results.md#template-based-entry-extension--source-delivery-only).
+The target must already have the existing results capability and saved Stellergo
+template storage. A missing template store must show unavailable/retry, not seed
+or activate itself.
+
+For this extension no workflow was started/restarted, no preview/screenshot was
+opened, and no shared migration, activation, startup/post-merge operation or
+deployment was performed. Regression/release checks, test suites, builds and
+typechecks were intentionally not run. Source/contract delivery must not be
+reported as actual signed-in preview availability or as a verified OCR import.
+Existing local scanner/storage/Poppler/Tesseract prerequisites still apply.
+Runtime refresh/restoration or patient-result verification is a separate
+approval scope, not an automatic completion action.
+
 ## Current delivery: prepared source, original preview not restored
 
 This work advances the coordinated development declaration, generated application

@@ -97,7 +97,9 @@ def proposals(words, page, method):
         header_group = next((g[1] for g in groups if name in g[1]), [])
         next_x = min((w[0] for w in header_group if w[0] > name[2] + 2), default=wheal[0])
         name_words = [w[4] for w in cells if name[0] - 12 <= w[0] < next_x - 2]
-        named = " ".join(name_words).strip()[:200]
+        # Keep the actual label for explicit resolution; never silently shorten
+        # a template's 240-character labels to the clinical 200-character limit.
+        named = " ".join(name_words).strip()
         if not named or not any(c.isalpha() for c in named):
             continue
         middle = (wheal[2] + erythema[0]) / 2

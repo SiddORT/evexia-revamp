@@ -1,5 +1,25 @@
 # Stellergo Kit Test — prepared source, not activated
 
+## Narrow participant read exception for Allergy Result entry
+
+The original Doctor and MR of a saved Allergy Test appointment may now select a
+saved template through appointment-scoped read-only endpoints. This exception is
+limited to immutable version labels, language/item IDs and saved ordering for
+that appointment's result draft; it does **not** grant either role access to this
+protected authoring workspace, library, photos, stored template PDFs, receipts
+or administrative provenance. All authoring remains Super Admin-only.
+
+The result revision retains its own encrypted minimal label snapshot and item
+associations. Blank translations stay blank, and explicit clinical naming
+resolution is separate from reusable-template content. Later library/template
+edits never rewrite the saved result. See
+[Template-based entry](allergy-test-results.md#template-based-entry-extension--source-delivery-only)
+for exact contracts and reviewed scan mapping.
+
+This is source delivery only. No new migration or seed is needed or authorized;
+no shared activation, preview restoration, workflow restart, regression/release
+check, build, typecheck or deployment was performed for this extension.
+
 > **Current source contract:** see [Reusable library handoff](stellergo-library-handoff.md).
 > The new forward successor consolidates storage into exactly two tables and
 > adds explicit saved-version PDF custody. The four-table/per-template authoring

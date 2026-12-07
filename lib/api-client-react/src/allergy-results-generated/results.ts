@@ -7,9 +7,12 @@
  */
 import type {
   AllergyConductInput,
+  AllergyEntryTemplate,
   AllergyResultDetails,
   AllergyResultInput,
   AllergyReviewInput,
+  AllergyTemplatePage,
+  ListAllergyEntryTemplatesParams,
   UploadAllergyTestReportParams
 } from './types';
 
@@ -249,6 +252,67 @@ export const reconcileAllergyTestReport = async (appointmentId: string,
   {
     ...options,
     method: 'POST'
+
+
+  }
+);}
+
+
+
+export const getListAllergyEntryTemplatesUrl = (appointmentId: string,
+    params?: ListAllergyEntryTemplatesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/allergy-tests/${appointmentId}/templates?${stringifiedParams}` : `/api/v1/allergy-tests/${appointmentId}/templates`
+}
+
+/**
+ * @summary Entry Templates
+ */
+export const listAllergyEntryTemplates = async (appointmentId: string,
+    params?: ListAllergyEntryTemplatesParams, options?: Parameters<typeof customFetch>[1]): Promise<AllergyTemplatePage> => {
+
+  return customFetch<AllergyTemplatePage>(getListAllergyEntryTemplatesUrl(appointmentId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetAllergyEntryTemplateUrl = (appointmentId: string,
+    templateId: string,
+    version: number,) => {
+
+
+
+
+  return `/api/v1/allergy-tests/${appointmentId}/templates/${templateId}/versions/${version}`
+}
+
+/**
+ * @summary Entry Template
+ */
+export const getAllergyEntryTemplate = async (appointmentId: string,
+    templateId: string,
+    version: number, options?: Parameters<typeof customFetch>[1]): Promise<AllergyEntryTemplate> => {
+
+  return customFetch<AllergyEntryTemplate>(getGetAllergyEntryTemplateUrl(appointmentId,templateId,version),
+  {
+    ...options,
+    method: 'GET'
 
 
   }

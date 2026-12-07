@@ -54,3 +54,12 @@
 .atr-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5; }
 .atr-check input { width: 18px; height: 18px; flex: none; margin-top: 2px; }
 .atr-entry .sch-actions { margin-top: 12px; }
+.atr-template { grid-column: 1 / -1; }
+.atr-template-picker { display: grid; gap: 8px; min-width: 0; }
+.atr .sch-field select { width: 100%; min-width: 0; max-width: 100%; font: inherit; padding: 8px; color: var(--admin-text); background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 8px; }
+.atr .sch-field select:focus-visible { outline: 3px solid var(--admin-primary); outline-offset: 2px; }
+.atr-template-labels { display: grid; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
+.atr-template-labels small { color: var(--admin-text-soft); }
+.atr-template-labels span { white-space: pre-wrap; }
+.atr-extract .sch-field { margin-top: 8px; }
+.atr [aria-pressed=true] { outline: 2px solid var(--admin-primary); outline-offset: 2px; }

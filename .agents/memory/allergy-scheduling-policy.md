@@ -68,6 +68,23 @@ access, cloud/external OCR transmission, historical backfills and treatment advi
 **How to apply:** Retain separate participant-entry and Doctor-review evidence,
 original report custody and the separate operator approval for schema activation.
 
+Original appointment participants may use saved Stellergo template versions
+read-only for result entry, not enter its protected authoring workspace. Exact
+multilingual labels and stable item identities must remain separate from
+participant-resolved clinical names; missing translations cannot be invented.
+Completed-PDF scanning remains private/local and mapped imports require explicit
+review. No historical conversion, new authoring grants or implicit activation is
+authorized by this extension.
+
+**Why:** The user explicitly approved template-based result entry and reviewed
+scan mapping while retaining original-participant privacy, immutable history,
+Super Admin-only authoring and independent Doctor clinical review.
+
+**How to apply:** Retain the selected source version with result evidence, preserve
+template-less history, and require confirmation before replacing draft content.
+Keep source delivery separate from actual preview/runtime availability; do not
+start restoration or checks when that work is expressly excluded.
+
 The requested reaction rule is exact: for positive Histamine Wheal x, only Wheal
 values equal to x−1, x−2 or x−3 match. Histamine 10 matches 9, 8 and 7, not 6,
 9.5, 10 or 11. Rank all measured allergens numerically by Wheal descending;

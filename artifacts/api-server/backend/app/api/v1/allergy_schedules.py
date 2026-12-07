@@ -12,6 +12,8 @@ from app.services import allergy_schedules as service
 from app.services.allergy_schedule_mail import dispatch_committed
 from app.schemas.allergy_results import AllergyResultDetails, AllergyResultInput, AllergyReviewInput, AllergyConductInput
 from app.services import allergy_results as results
+from app.services import allergy_templates as templates
+from app.schemas.allergy_results import AllergyTemplatePage, AllergyEntryTemplate
 from app.core.config import get_settings, Settings
 
 router = APIRouter(prefix="/allergy-tests", tags=["Allergy Test Scheduling"])
@@ -76,6 +78,22 @@ def details(appointment_id: UUID, actor=Depends(participant), db: Session = Depe
              dependencies=[Depends(require_cookie_origin)])
 def conducted(appointment_id: UUID, body: AllergyConductInput, actor=Depends(participant), db: Session = Depends(get_db)):
     return results.conduct(db, actor, appointment_id, body)
+
+
+@router.get("/{appointment_id}/templates", response_model=AllergyTemplatePage, operation_id="listAllergyEntryTemplates")
+def entry_templates(appointment_id: UUID, limit: int = Query(25, ge=1, le=25),
+                    offset: int = Query(0, ge=0, le=1000000),
+                    actor=Depends(participant), db: Session = Depends(get_db)):
+    return templates.choices(db, actor, appointment_id, limit, offset)
+
+
+@router.get("/{appointment_id}/templates/{template_id}/versions/{version}",
+            response_model=AllergyEntryTemplate, operation_id="getAllergyEntryTemplate")
+def entry_template(appointment_id: UUID, template_id: UUID, version: int,
+                   actor=Depends(participant), db: Session = Depends(get_db)):
+    if not 1 <= version <= 2147483647:
+        raise HTTPException(422, "Choose a saved template version.")
+    return templates.detail(db, actor, appointment_id, template_id, version)
 
 
 @router.post("/{appointment_id}/results", response_model=AllergyResultDetails, operation_id="saveAllergyTestResults",

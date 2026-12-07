@@ -432,7 +432,7 @@ def main() -> None:
             if args.scope == "stellergo":
                 prefixes = ("Stellergo",)
             if args.scope == "allergy-results":
-                prefixes = ("AllergyResult", "AllergyReview", "AllergyConduct", "ResultAllergen", "ResultMeasurements", "ResultHistamineControl")
+                prefixes = ("AllergyResult", "AllergyReview", "AllergyConduct", "AllergyTemplate", "AllergyEntryTemplate", "ResultAllergen", "ResultMeasurements", "ResultHistamineControl")
             if name.startswith(prefixes) or name not in existing["components"]["schemas"]:
                 schema_updates[name] = contract["components"]["schemas"][name]
         if args.scope == "territories":

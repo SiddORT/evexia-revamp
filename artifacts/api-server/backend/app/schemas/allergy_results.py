@@ -27,6 +27,7 @@ class ResultMeasurements(BaseModel):
 
 class ResultAllergen(ResultMeasurements):
     name: str = Field(min_length=1, max_length=200)
+    template_item_id: UUID | None = None
     source_report_id: UUID | None = None
     source_page: int | None = Field(None, ge=1, le=12)
     source_row: int | None = Field(None, ge=1, le=2000)
@@ -55,6 +56,58 @@ class ResultHistamineControl(ResultMeasurements):
         return self
 
 
+class AllergyTemplateSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    version: int = Field(ge=1, le=2147483647)
+    language_id: UUID
+
+
+class AllergyTemplateLanguage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    name: str
+
+
+class AllergyTemplateItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    texts: dict[UUID, str]
+
+
+class AllergyEntryTemplate(BaseModel):
+    """Participant projection only: no photos, keys, receipts or author IDs."""
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    version: int = Field(ge=1, le=2147483647)
+    name: str
+    heading: str
+    languages: list[AllergyTemplateLanguage] = Field(min_length=3, max_length=3)
+    items: list[AllergyTemplateItem] = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def complete(self):
+        languages = {item.id for item in self.languages}
+        if len(languages) != 3 or len({item.id for item in self.items}) != len(self.items):
+            raise ValueError("Invalid saved template identities.")
+        if any(set(item.texts) != languages for item in self.items):
+            raise ValueError("Invalid saved template labels.")
+        return self
+
+
+class AllergyTemplateChoice(BaseModel):
+    id: UUID
+    version: int
+    name: str
+
+
+class AllergyTemplatePage(BaseModel):
+    items: list[AllergyTemplateChoice]
+    total: int
+    limit: int
+    offset: int
+
+
 class AllergyResultInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_revision: int = Field(ge=0, le=10000)
@@ -63,6 +116,7 @@ class AllergyResultInput(BaseModel):
     histamine: ResultHistamineControl
     saline: ResultMeasurements
     rows: list[ResultAllergen] = Field(max_length=200)
+    template: AllergyTemplateSelection | None = None
 
     @field_validator("reviewed", mode="before")
     @classmethod

@@ -7,6 +7,7 @@
  */
 
 export * from './allergyConductInput';
+export * from './allergyEntryTemplate';
 export * from './allergyResultDetails';
 export * from './allergyResultDetailsConducted';
 export * from './allergyResultDetailsDoctorReview';
@@ -15,11 +16,18 @@ export * from './allergyResultDetailsReportsItem';
 export * from './allergyResultDetailsResults';
 export * from './allergyResultInput';
 export * from './allergyReviewInput';
+export * from './allergyTemplateChoice';
+export * from './allergyTemplateItem';
+export * from './allergyTemplateItemTexts';
+export * from './allergyTemplateLanguage';
+export * from './allergyTemplatePage';
+export * from './allergyTemplateSelection';
 export * from './appointment';
 export * from './appointmentStatus';
 export * from './errorDetail';
 export * from './errorEnvelope';
 export * from './errorField';
+export * from './listAllergyEntryTemplatesParams';
 export * from './resultAllergen';
 export * from './resultHistamineControl';
 export * from './resultMeasurements';

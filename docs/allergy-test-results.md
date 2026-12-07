@@ -1,5 +1,113 @@
 # Allergy Test Results workflow
 
+## Template-based entry extension — source delivery only
+
+The original appointment Doctor and MR can read a **minimal saved-template
+projection** on Allergy Test details. This is not access to the Super Admin
+Stellergo authoring workspace, its allergen library, photographs, retained PDFs,
+storage keys, receipts or administrative provenance. No protected authoring
+endpoint/grant was changed.
+
+- `GET /api/v1/allergy-tests/{appointment_id}/templates?limit=25&offset=0`
+  returns at most 25 latest-version choices plus paging metadata.
+- `GET /api/v1/allergy-tests/{appointment_id}/templates/{template_id}/versions/{version}`
+  returns only the immutable version's ID, version, name, heading, ordered
+  language IDs/names and ordered item IDs/texts. Both reads revalidate the
+  appointment's original participant boundary before reading any template.
+- Template-storage failure is an explicit unavailable/retry state, not an empty
+  catalogue. The current form/retained labels remain usable. The selector has
+  loading, true-empty, unavailable, refresh and bounded previous/more states.
+
+Selection is an unsaved draft operation. It creates all saved items in order
+with missing Wheal/Erythema values and independent missing Histamine/Saline
+controls. It never copies measurements from another result or patient.
+All three exact saved label cells remain visible, including blanks. The first
+saved language initially supplies clinical names; changing that naming language
+requires platform confirmation and preserves measurements and source references.
+A blank name does not fall back to another language. Blank/all-blank labels,
+duplicate names, reserved control names, invalid names and names exceeding the
+existing 200-character clinical limit require explicit participant resolution
+in the separate clinical-name field. No rows are dropped and labels are not
+truncated or translated. Template item IDs are independent of clinical names.
+Template rows cannot be removed or supplemented within template mode;
+template-less entry remains available after explicit form replacement.
+
+The two entry-path buttons focus the form or private PDF upload area without
+unmounting either. Both paths retain values, report/file selections and mapping
+choices. Replacing a nonempty form/template, changing its clinical naming
+language, replacing a selected file, importing suggestions, attaching source
+evidence, reloading over draft edits and discarding edits use the existing
+platform confirmation. Pending operations freeze draft controls; failed/stale
+template loads never replace the current form. Selecting or refreshing templates
+never saves results.
+
+PDF ingestion, malware scanning, custody and local extraction are unchanged:
+PDF only, 10 MiB (or a smaller configured limit), 12 pages, no external/cloud
+OCR or AI transfer. Every suggestion in template mode starts **unmatched**.
+The participant must select an exact item or separate control; no positional,
+fuzzy-name or inferred-translation matching is used. Duplicate selected
+destinations stop the import, and unreadable/empty measurement proposals cannot
+be imported as completed results. Existing measurements/source references are
+replaced only by explicit reviewed import, with missing cells disclosed.
+Extracted names are no longer silently shortened to fit clinical limits.
+Unmatched/unreadable lines remain in Source lines, where the participant can
+attach an actual page/row reference to a chosen form destination **without
+copying any name or measurement**, then manually correct values in the form.
+The server still checks every source reference against the same appointment's
+ready report/evidence.
+
+`AllergyResultInput` adds an optional `template` selection
+(`id`, `version`, `language_id`) and optional per-row `template_item_id`.
+For a templated save, the server requires every source item once in exact saved
+order and a language actually present in that version. It reads the immutable
+source itself, rather than trusting caller-supplied labels, and freezes its
+minimal projection as `template_evidence` **inside the existing encrypted result
+revision**. No new table, column, migration, seed or backfill was added.
+Multilingual evidence uses compact Unicode JSON in the existing encryption/AAD
+domain; old escaped JSON remains readable. Successful-save replay omits absent
+new fields from legacy canonical payloads and is checked before template reads.
+
+Details return the retained projection as `results.template`; reopening restores
+it and its row associations without reading today's library. The saved-results
+panel separately discloses the retained labels even while another template is
+being drafted. Historical template-less results are neither converted nor
+required to select a template. Participant review remains mandatory for saves;
+original-Doctor clinical review remains separate and bound to the saved revision.
+Exact Histamine offsets, missing-value handling and ranking are unchanged.
+
+An unknown save outcome keeps its frozen identical retry payload, including
+template/version/item associations. A reload that does not prove the pending
+request was the latest saved result does not unlock or discard that retry.
+Failed reloads retain the current draft and optimistic revision. PDF files and
+ambiguous upload references survive path/template changes and unsuccessful
+reloads; a successful matching report read can reconcile the selected upload.
+Session verification pauses controls while preserving the mounted draft.
+Appointment navigation remounts the entry workspace so old template responses
+cannot populate another appointment.
+
+### Evidence and runtime prerequisites for this extension
+
+This delivery is source preparation and source/contract inspection, **not
+confirmation of actual signed-in preview availability**. No preview restoration,
+screenshot, workflow start/restart, migration, activation or deployment was
+performed. No regression/release checks, test suites, builds, typechecks or
+startup/post-merge wrappers were run. Historical results elsewhere in this
+document are not new verification of this extension.
+
+The scoped offline FastAPI contract exporter and direct Allergy Results client/
+validator generator were used solely to produce source contracts, without the
+package codegen wrapper that chains typechecking. Inspection of parsed contract
+changes found only the two participant template reads and their result/template
+schemas; unrelated contracts were retained.
+
+Actual availability still requires the existing result capability and saved
+Stellergo template storage in the target database, an already authorized service
+refresh to load this source, and (for uploads/scans) the private local storage,
+clean scanner and local extraction dependencies described below. Missing
+template/extraction support is not permission to activate shared migrations,
+seed data, relax custody or claim that OCR succeeded. Any runtime restoration or
+exercise of patient-result flows requires separate approval.
+
 ## Delivery and activation boundary
 
 This extends the existing Doctor/MR appointment workflow. It does not grant staff

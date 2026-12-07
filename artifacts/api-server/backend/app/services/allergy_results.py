@@ -33,7 +33,9 @@ class ResultCrypto(AccountCrypto):
             raise ValueError("Invalid result evidence")
 
     def seal(self, record_id, payload):
-        return self.encrypt(record_id, "payload", json.dumps(payload, sort_keys=True, ensure_ascii=True))
+        # Retained multilingual labels need not expand into six-character ASCII
+        # escapes. Historical JSON remains readable with the same AAD/keyring.
+        return self.encrypt(record_id, "payload", json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
 
     def open(self, row):
         return json.loads(self.decrypt(row.id, "payload", row.payload_ciphertext))
@@ -96,6 +98,8 @@ def snapshot(db, row):
                       ranked_rows=ranked(saved["rows"], saved["histamine"]), reviewed_by_role=last.actor_role,
                       recorded_at=last.recorded_at, request_id=last.request_id,
                       provenance=saved["provenance"])
+        if saved.get("template_evidence") is not None:
+            result["template"] = saved["template_evidence"]
         clinical = db.get(Review, (row.id, last.revision))
         if clinical:
             review = dict(revision=clinical.revision, recorded_at=clinical.recorded_at)
@@ -153,10 +157,16 @@ def save(db, actor, appointment_id, body):
     current, row = authorized(db, actor, appointment_id, writing=True)
     require_confirmed(row)
     payload = body.model_dump(mode="json", exclude={"expected_revision", "request_id", "reviewed"})
+    # Preserve the pre-template canonical body for already-successful retries.
+    if payload["template"] is None:
+        del payload["template"]
+    for item in payload["rows"]:
+        if item["template_item_id"] is None:
+            del item["template_item_id"]
     prior = db.scalar(select(Revision).where(Revision.actor_id == current.user.id, Revision.request_id == body.request_id))
     if prior:
         previous = crypto().open(prior)
-        if prior.appointment_id != row.id or any(previous[k] != v for k, v in payload.items()):
+        if prior.appointment_id != row.id or any(previous.get(k) != v for k, v in payload.items()):
             schedules.fail("This save reference belongs to different entries. Reconcile the original save first.")
         result = snapshot(db, row)
         db.commit()
@@ -167,6 +177,10 @@ def save(db, actor, appointment_id, body):
         schedules.fail("Results changed. Your draft is kept; refresh saved results and compare before saving.")
     if version >= 200:
         schedules.fail("This appointment reached its 200-revision limit. Contact an administrator; existing evidence is retained.")
+    from app.services.allergy_templates import evidence
+    template_evidence = evidence(db, body.template, payload["rows"])
+    if template_evidence is not None:
+        payload["template_evidence"] = template_evidence
     def provenance_for(item):
         report_id, page, index = (item.get(k) for k in ("source_report_id", "source_page", "source_row"))
         if report_id is None:

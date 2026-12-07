@@ -5,6 +5,7 @@
  * Generated from the FastAPI application. Paths are relative to the /api mount used by this workspace.
  * OpenAPI spec version: 1.0.0
  */
+import type { AllergyTemplateSelection } from './allergyTemplateSelection';
 import type { ResultAllergen } from './resultAllergen';
 import type { ResultHistamineControl } from './resultHistamineControl';
 import type { ResultMeasurements } from './resultMeasurements';
@@ -21,4 +22,5 @@ export interface AllergyResultInput {
   /** @maxItems 200 */
   rows: ResultAllergen[];
   saline: ResultMeasurements;
+  template?: AllergyTemplateSelection | null;
 }

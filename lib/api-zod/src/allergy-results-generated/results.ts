@@ -150,6 +150,8 @@ export const saveAllergyTestResultsBodySalineSourcePageOneMax = 12;
 export const saveAllergyTestResultsBodySalineSourceRowOneMax = 2000;
 
 export const saveAllergyTestResultsBodySalineWhealOneRegExp = new RegExp('^(?:0|[1-9][0-9]{0,3})(?:\\.[0-9]{1,6})?$');
+export const saveAllergyTestResultsBodyTemplateOneVersionMax = 2147483647;
+
 
 
 export const SaveAllergyTestResultsBody = zod.object({
@@ -170,6 +172,7 @@ export const SaveAllergyTestResultsBody = zod.object({
   "source_page": zod.union([zod.number().int().min(1).max(saveAllergyTestResultsBodyRowsItemSourcePageOneMax),zod.null()]).optional(),
   "source_report_id": zod.union([zod.string().uuid(),zod.null()]).optional(),
   "source_row": zod.union([zod.number().int().min(1).max(saveAllergyTestResultsBodyRowsItemSourceRowOneMax),zod.null()]).optional(),
+  "template_item_id": zod.union([zod.string().uuid(),zod.null()]).optional(),
   "wheal": zod.union([zod.string().regex(saveAllergyTestResultsBodyRowsItemWhealOneRegExp),zod.null()]).optional()
 })).max(saveAllergyTestResultsBodyRowsMax),
   "saline": zod.object({
@@ -178,7 +181,12 @@ export const SaveAllergyTestResultsBody = zod.object({
   "source_report_id": zod.union([zod.string().uuid(),zod.null()]).optional(),
   "source_row": zod.union([zod.number().int().min(1).max(saveAllergyTestResultsBodySalineSourceRowOneMax),zod.null()]).optional(),
   "wheal": zod.union([zod.string().regex(saveAllergyTestResultsBodySalineWhealOneRegExp),zod.null()]).optional()
-})
+}),
+  "template": zod.union([zod.object({
+  "id": zod.string().uuid(),
+  "language_id": zod.string().uuid(),
+  "version": zod.number().int().min(1).max(saveAllergyTestResultsBodyTemplateOneVersionMax)
+}),zod.null()]).optional()
 })
 
 export const saveAllergyTestResultsResponseResultsAvailableDefault = true;
@@ -271,3 +279,70 @@ export const ReconcileAllergyTestReportResponse = zod.object({
   "results_available": zod.boolean().default(reconcileAllergyTestReportResponseResultsAvailableDefault),
   "revision": zod.number().int()
 })
+
+
+/**
+ * @summary Entry Templates
+ */
+export const ListAllergyEntryTemplatesParams = zod.object({
+  "appointment_id": zod.string().uuid()
+})
+
+export const listAllergyEntryTemplatesQueryLimitDefault = 25;
+export const listAllergyEntryTemplatesQueryLimitMax = 25;
+
+export const listAllergyEntryTemplatesQueryOffsetDefault = 0;
+export const listAllergyEntryTemplatesQueryOffsetMin = 0;
+export const listAllergyEntryTemplatesQueryOffsetMax = 1000000;
+
+
+
+export const ListAllergyEntryTemplatesQueryParams = zod.object({
+  "limit": zod.number().int().min(1).max(listAllergyEntryTemplatesQueryLimitMax).default(listAllergyEntryTemplatesQueryLimitDefault),
+  "offset": zod.number().int().min(listAllergyEntryTemplatesQueryOffsetMin).max(listAllergyEntryTemplatesQueryOffsetMax).default(listAllergyEntryTemplatesQueryOffsetDefault)
+})
+
+export const ListAllergyEntryTemplatesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "version": zod.number().int()
+})),
+  "limit": zod.number().int(),
+  "offset": zod.number().int(),
+  "total": zod.number().int()
+})
+
+
+/**
+ * @summary Entry Template
+ */
+export const GetAllergyEntryTemplateParams = zod.object({
+  "appointment_id": zod.string().uuid(),
+  "template_id": zod.string().uuid(),
+  "version": zod.number().int()
+})
+
+export const getAllergyEntryTemplateResponseItemsMax = 200;
+
+export const getAllergyEntryTemplateResponseLanguagesMin = 3;
+export const getAllergyEntryTemplateResponseLanguagesMax = 3;
+
+export const getAllergyEntryTemplateResponseVersionMax = 2147483647;
+
+
+
+export const GetAllergyEntryTemplateResponse = zod.object({
+  "heading": zod.string(),
+  "id": zod.string().uuid(),
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "texts": zod.record(zod.string(), zod.string())
+})).min(1).max(getAllergyEntryTemplateResponseItemsMax),
+  "languages": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})).min(getAllergyEntryTemplateResponseLanguagesMin).max(getAllergyEntryTemplateResponseLanguagesMax),
+  "name": zod.string(),
+  "version": zod.number().int().min(1).max(getAllergyEntryTemplateResponseVersionMax)
+}).describe('Participant projection only: no photos, keys, receipts or author IDs.')
