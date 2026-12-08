@@ -3,8 +3,9 @@ export const ALLERGY_DETAIL = /^\/(doctor|mr)\/allergy-tests\/([0-9a-f]{8}-[0-9a
 
 export function allergyDetailRoute(path) {
   const match = ALLERGY_DETAIL.exec(path);
+  const rawView = match?.[3]?.toLowerCase();
   return match ? { role: match[1].toLowerCase(), id: match[2].toLowerCase(),
-    view: match[3]?.toLowerCase() || 'appointment' } : null;
+    view: rawView === 'results/review' ? 'results' : (rawView || 'appointment') } : null;
 }
 
 export function isAppointmentNavigation(href, role, id) {

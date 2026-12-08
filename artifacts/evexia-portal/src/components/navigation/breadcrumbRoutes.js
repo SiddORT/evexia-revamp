@@ -92,8 +92,7 @@ export function breadcrumbTrail(path, data = {}) {
     return [dashboard, segment(allergy.role === 'doctor' ? 'Schedule Allergy Test' : 'Allergy Tests Schedules', `/${allergy.role}/allergy-tests`),
       segment('Allergy Test', allergy.view !== 'appointment' ? appointment : undefined),
       ...(allergy.view === 'appointment' ? [] : allergy.view === 'insights' ? [segment('Saved insights')]
-        : [segment('Record results', allergy.view === 'results/review' ? `${appointment}/results` : undefined),
-          ...(allergy.view === 'results/review' ? [segment('Review and save')] : [])])];
+        : [segment('Record results')])];
   }
   if (role === 'doctor') {
     if (/^\/doctor\/customer-spotlight\/testimonials\/[0-9a-f-]{36}\/edit$/i.test(path)) {

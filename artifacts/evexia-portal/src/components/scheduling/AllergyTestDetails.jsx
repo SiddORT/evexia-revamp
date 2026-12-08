@@ -55,9 +55,8 @@ function ParticipantDetails({ role, id, view }) {
   const live = sameActor && session.status === 'authenticated';
   const base = `/${role}/allergy-tests`;
   const appointmentPath = `${base}/${id}`;
-  const entering = view === 'results';
-  const reviewing = view === 'results/review';
-  const entryView = entering || reviewing;
+  const activeView = view === 'results/review' ? 'results' : view;
+  const entering = activeView === 'results';
   const heading = useRef(null);
   const workHeading = useRef(null);
   const savedNotice = useRef(null);
@@ -86,7 +85,7 @@ function ParticipantDetails({ role, id, view }) {
 
   const dirty = !sameDraft(draft, baseline);
   const data = state.data;
-  useEffect(() => { heading.current?.focus(); }, [view]);
+  useEffect(() => { heading.current?.focus(); }, [activeView]);
   useEffect(() => { if (save.ok && !dirty) savedNotice.current?.focus(); }, [save.ok, dirty]);
 
   const accept = useCallback((d, { resetDraft } = {}) => {
@@ -339,11 +338,11 @@ function ParticipantDetails({ role, id, view }) {
   return <div className="sch atr" data-testid="page-allergy-detail">
     <div className="mrw-head sch-head">
       <div>
-        <Link href={view === 'appointment' ? base : appointmentPath} className="atr-back" data-testid="link-back-schedules"><ArrowLeft size={15} aria-hidden="true" /> {view !== 'appointment' ? 'Back to appointment' : role === 'doctor' ? 'Schedule Allergy Test' : 'Allergy Tests Schedules'}</Link>
-        <h1 ref={heading} tabIndex={-1}>{view === 'appointment' ? 'Allergy Test details' : view === 'insights' ? 'Saved result insights' : reviewing ? 'Review and save results' : 'Record results'}</h1>
-        {view === 'appointment' && <p>Saved appointment and result status. All times IST.</p>}
+        <Link href={activeView === 'appointment' ? base : appointmentPath} className="atr-back" data-testid="link-back-schedules"><ArrowLeft size={15} aria-hidden="true" /> {activeView !== 'appointment' ? 'Back to appointment' : role === 'doctor' ? 'Schedule Allergy Test' : 'Allergy Tests Schedules'}</Link>
+        <h1 ref={heading} tabIndex={-1}>{activeView === 'appointment' ? 'Allergy Test details' : activeView === 'insights' ? 'Saved result insights' : 'Record results'}</h1>
+        {activeView === 'appointment' && <p>Saved appointment and result status. All times IST.</p>}
       </div>
-      {view === 'appointment' ? (data && data.results_available !== false && <div className="sch-actions sch-head__actions">
+      {activeView === 'appointment' ? (data && data.results_available !== false && <div className="sch-actions sch-head__actions">
         <button type="button" className="admin-button sch-refresh" disabled={!editable}
           onClick={() => { if (editable && !inflight.current) navigate(`${appointmentPath}/results`); }} data-testid="button-record-results">
           {results ? 'Edit results' : 'Record results'}</button>
@@ -359,8 +358,8 @@ function ParticipantDetails({ role, id, view }) {
       <button type="button" className="admin-button admin-button--secondary" disabled={!live || state.loading || templateLoad.busy || mappingBusy || save.busy || !!action.busy} onClick={data ? reloadSaved : load} data-testid="button-retry-detail">Retry</button></div>}
     {!data && state.loading && <ul className="sch-skel" aria-hidden="true"><li /><li /><li /></ul>}
 
-    {data && <div className="atr-layout" data-view={view} inert={!live ? true : undefined}>
-      <section hidden={view !== 'appointment'} className="mrw-card atr-appt" aria-labelledby="atr-appt-h">
+    {data && <div className="atr-layout" data-view={activeView} inert={!live ? true : undefined}>
+      <section hidden={activeView !== 'appointment'} className="mrw-card atr-appt" aria-labelledby="atr-appt-h">
         <p className="sch-eyebrow">Saved appointment</p>
         <h2 id="atr-appt-h">{appt.patient_name}</h2>
         <SavedScheduleDetails record={appt} />
@@ -385,7 +384,7 @@ function ParticipantDetails({ role, id, view }) {
           <h3>{results ? 'Saved results' : 'Record this appointment’s results'}</h3>
           <p className="sch-meta">{results
             ? `Participant-checked measurements saved ${fmt(results.recorded_at)}. Saving measurements does not establish clinical approval.`
-            : 'Enter measurements manually, then review and save.'}</p>
+            : 'Enter measurements manually, confirm your review, and save.'}</p>
           {dirty && <p className="sch-note">An unsaved draft is kept in this appointment workspace. {results ? 'Insights still reflect saved results only.' : 'Insights remain unavailable until results are saved.'}</p>}
           {!results && <p className="sch-meta">Insights become available after results are saved.</p>}
           {guarded && <p className="sch-meta">Work is retained while moving between this appointment’s views. Leaving the appointment or reloading may discard unsaved work.</p>}
@@ -395,13 +394,12 @@ function ParticipantDetails({ role, id, view }) {
       {data.results_available === false ? <section className="mrw-card sch-note" role="status" data-testid="results-capability-unavailable">
         Reports, Conducted recording and result entry have not been activated on this database. Saved appointment details and MR confirmation remain available. No empty result history is being inferred.
        </section> : <>
-       {entryView && <nav aria-label="Result recording progress"><ol className="atr-journey">
-         <li><Link href={`${appointmentPath}/results`} aria-current={entering ? 'step' : undefined}>Enter results</Link></li>
-         <li><Link href={`${appointmentPath}/results/review`} aria-current={reviewing ? 'step' : undefined}>Review and save</Link></li>
+       {entering && <nav aria-label="Result recording progress"><ol className="atr-journey">
+         <li><Link href={`${appointmentPath}/results`} aria-current="step">Enter results</Link></li>
          <li>{results ? <Link href={`${appointmentPath}/insights`}>Get insights · saved results</Link> : <span>Get insights · save first</span>}</li>
        </ol></nav>}
        {save.ok && !dirty && <div ref={savedNotice} tabIndex={-1} className="atr-save-confirmation" role="status"><p>{save.ok} Participant checking recorded; this does not establish clinical approval.</p>
-         {view !== 'insights' && <Link href={`${appointmentPath}/insights`} className="admin-button" data-testid="button-saved-get-insights">Get insights</Link>}</div>}
+         {activeView !== 'insights' && <Link href={`${appointmentPath}/insights`} className="admin-button" data-testid="button-saved-get-insights">Get insights</Link>}</div>}
        {save.error && <div className="sch-error" role="alert"><p>{save.error}</p>
          {save.ambiguous && <><p>The save may have completed. Retry sends the identical frozen request, or reload to check. Editing stays paused until the outcome is established.</p>
            <button type="button" className="admin-button admin-button--secondary" disabled={!live || save.busy} onClick={() => saveResults(true)} data-testid="button-retry-save">Retry identical save</button></>}</div>}
@@ -412,7 +410,7 @@ function ParticipantDetails({ role, id, view }) {
          {templateLoad.error && <div className="sch-error" role="alert"><p>{templateLoad.error}</p>
            <button type="button" className="admin-button admin-button--secondary" disabled={!editable} onClick={() => chooseTemplate(templateLoad.choice)}>Retry selected template</button></div>}
        </section>
-       <section hidden={!entryView && view !== 'insights'} id="atr-report-entry" className="mrw-card atr-reports" aria-labelledby="atr-rep-h">
+       <section hidden={!entering && activeView !== 'insights'} id="atr-report-entry" className="mrw-card atr-reports" aria-labelledby="atr-rep-h">
         <details className="atr-evidence">
         <summary id="atr-rep-h">Saved original PDFs ({data.reports.length})</summary>
         {data.reports.length === 0 ? <div className="sch-empty"><p><strong>No original PDFs saved.</strong></p><p>Manual entry is available.</p></div>
@@ -434,7 +432,7 @@ function ParticipantDetails({ role, id, view }) {
         </details>
       </section>
 
-      <section hidden={view !== 'insights'} className="mrw-card atr-results" aria-labelledby="atr-res-h">
+      <section hidden={activeView !== 'insights'} className="mrw-card atr-results" aria-labelledby="atr-res-h">
         <p className="sch-eyebrow">{results ? 'Saved results' : 'No saved results'}</p>
         <h2 id="atr-res-h">Insights from saved measurements</h2>
         {results && <p className="sch-meta">Showing loaded saved results for this appointment only. Reload to check for newer saved results; this never saves your draft.</p>}
@@ -446,10 +444,10 @@ function ParticipantDetails({ role, id, view }) {
         </>}
       </section>
 
-       <section hidden={!entryView} id="atr-entry-form" className="mrw-card atr-entry" aria-labelledby="atr-ent-h">
+       <section hidden={!entering} id="atr-entry-form" className="mrw-card atr-entry" aria-labelledby="atr-ent-h">
         <p className="sch-eyebrow">{dirty ? 'Unsaved draft' : results ? 'Draft matches saved results' : 'Unsaved result form'}</p>
-        <h2 id="atr-ent-h" ref={workHeading} tabIndex={-1}>{reviewing ? 'Review measurements' : 'Measurements'}</h2>
-        {reviewing && <p className="sch-note">Check and correct every name, control and measurement below. Saving records participant checking only, not clinical approval.</p>}
+        <h2 id="atr-ent-h" ref={workHeading} tabIndex={-1}>Measurements</h2>
+        <p className="sch-note">Check and correct every name, control and measurement below. Saving records participant checking only, not clinical approval.</p>
         {appt.status !== 'confirmed' && <p className="sch-note">You can prepare a draft. MR confirmation is required before saving results.</p>}
         <fieldset className="sch-fields" disabled={!editable}>
           <legend className="atr-sr">Result measurements and participant review</legend>
@@ -469,17 +467,15 @@ function ParticipantDetails({ role, id, view }) {
               return row.key;
             }}
             onRemove={(key) => { setDraft((d) => ({ ...d, rows: d.rows.filter((r) => r.key !== key) })); setReviewed(false); }} />
-          <label hidden={!reviewing} className="atr-check"><input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} data-testid="checkbox-reviewed" />
+          <label className="atr-check"><input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} data-testid="checkbox-reviewed" />
             I have reviewed every entered value and checked any report-sourced measurements against their original report.</label>
         </fieldset>
-        {!reviewing && <div className="sch-actions"><Link href={`${appointmentPath}/results/review`} className="admin-button" data-testid="button-review-manual-draft">Review and save</Link></div>}
-        <div hidden={!reviewing} className="sch-actions">
+        <div className="sch-actions">
           <button type="button" className="admin-button" disabled={!editable || appt.status !== 'confirmed' || invalid || !reviewed || (!dirty && !!results)} onClick={() => saveResults(false)} data-testid="button-save-results">
             {save.busy ? 'Saving…' : 'Save reviewed results'}</button>
           {dirty && <button type="button" className="admin-button admin-button--secondary" disabled={!editable} onClick={discardDraft} data-testid="button-discard-draft">Discard draft</button>}
         </div>
-        {reviewing && invalid && <p className="sch-error" role="alert">Correct the labelled field errors before saving.</p>}
-        {reviewing && <Link href={`${appointmentPath}/results`} className="atr-back">Back to result entry · draft kept</Link>}
+        {invalid && <p className="sch-error" role="alert">Correct the labelled field errors before saving.</p>}
       </section></>}
     </div>}
   </div>;

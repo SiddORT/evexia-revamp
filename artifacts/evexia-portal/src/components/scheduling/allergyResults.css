@@ -63,7 +63,7 @@
 .atr > * { min-width: 0; }
 .atr-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .atr-layout > * { min-width: 0; }
-.atr-layout:is([data-view="insights"], [data-view="results/review"]) > .atr-reports { order: 2; }
+.atr-layout[data-view="insights"] > .atr-reports { order: 2; }
 .atr [hidden] { display: none !important; }
 .atr :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid var(--admin-primary); outline-offset: 2px; }
 .atr-table-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--admin-border); border-radius: 10px; }
