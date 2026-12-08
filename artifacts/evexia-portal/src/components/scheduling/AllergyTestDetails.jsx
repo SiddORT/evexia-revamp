@@ -331,9 +331,10 @@ function ParticipantDetails({ role, id, view }) {
   const appt = data?.appointment;
   const errors = validateDraft(draft);
   const invalid = Object.keys(errors).length > 0;
-  const editable = live && !!data && data.results_available !== false && !save.busy && !save.ambiguous && !state.loading
-    && !action.busy && !templateLoad.busy && !mappingBusy;
+  const headerBusy = state.loading || save.busy || !!action.busy || templateLoad.busy || mappingBusy;
+  const editable = live && !!data && data.results_available !== false && !save.ambiguous && !headerBusy;
   const results = data?.results;
+  const canOpenInsights = live && !!data && data.results_available !== false && !!results && !headerBusy;
 
   return <div className="sch atr" data-testid="page-allergy-detail">
     <div className="mrw-head sch-head">
@@ -342,10 +343,15 @@ function ParticipantDetails({ role, id, view }) {
         <h1 ref={heading} tabIndex={-1}>{view === 'appointment' ? 'Allergy Test details' : view === 'insights' ? 'Saved result insights' : reviewing ? 'Review and save results' : 'Record results'}</h1>
         {view === 'appointment' && <p>Saved appointment and result status. All times IST.</p>}
       </div>
-      {view === 'appointment' ? (data && data.results_available !== false && <button type="button" className="admin-button sch-refresh" disabled={!editable}
-        onClick={() => { if (editable && !inflight.current) navigate(`${appointmentPath}/results`); }} data-testid="button-record-results">
-        {results ? 'Edit results' : 'Record results'}</button>)
-        : <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!live || state.loading || save.busy || !!action.busy || templateLoad.busy || mappingBusy} onClick={reloadSaved} data-testid="button-reload-detail">
+      {view === 'appointment' ? (data && data.results_available !== false && <div className="sch-actions sch-head__actions">
+        <button type="button" className="admin-button sch-refresh" disabled={!editable}
+          onClick={() => { if (editable && !inflight.current) navigate(`${appointmentPath}/results`); }} data-testid="button-record-results">
+          {results ? 'Edit results' : 'Record results'}</button>
+        {results && <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!canOpenInsights}
+          onClick={() => { if (canOpenInsights && !inflight.current) navigate(`${appointmentPath}/insights`); }} data-testid="button-get-insights">
+          Get insights</button>}
+      </div>)
+        : <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!live || headerBusy} onClick={reloadSaved} data-testid="button-reload-detail">
           <RefreshCw size={15} aria-hidden="true" /> {state.loading ? 'Loading…' : 'Reload'}</button>}
     </div>
     {!live && <p className="sch-note" role="status">Session is being verified. Your draft is kept; actions are paused.</p>}
@@ -381,10 +387,7 @@ function ParticipantDetails({ role, id, view }) {
             ? `Participant-checked measurements saved ${fmt(results.recorded_at)}. Saving measurements does not establish clinical approval.`
             : 'Enter measurements manually, then review and save.'}</p>
           {dirty && <p className="sch-note">An unsaved draft is kept in this appointment workspace. {results ? 'Insights still reflect saved results only.' : 'Insights remain unavailable until results are saved.'}</p>}
-          <div className="sch-actions">
-            {results ? <Link href={`${appointmentPath}/insights`} className="admin-button admin-button--secondary" data-testid="button-get-insights">Get insights</Link>
-              : <p className="sch-meta">Insights become available after results are saved.</p>}
-          </div>
+          {!results && <p className="sch-meta">Insights become available after results are saved.</p>}
           {guarded && <p className="sch-meta">Work is retained while moving between this appointment’s views. Leaving the appointment or reloading may discard unsaved work.</p>}
         </div>}
       </section>

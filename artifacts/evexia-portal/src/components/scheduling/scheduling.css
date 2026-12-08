@@ -1,10 +1,11 @@
 .sch { display: grid; gap: 20px; min-width: 0; container: scheduling / inline-size; }
 .sch *, .sch *::before, .sch *::after { box-sizing: border-box; }
 .sch-head { align-items: center; flex-wrap: wrap; gap: 12px; }
-.sch-head > div { min-width: 0; flex: 1 1 280px; }
+.sch-head > div:not(.sch-head__actions) { min-width: 0; flex: 1 1 280px; }
+.sch-head__actions { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; align-items: center; justify-content: flex-end; }
 .sch-head h1 { margin-bottom: 6px; }
 .sch-head p { max-width: 70ch; line-height: 1.6; }
-.sch-head .sch-refresh { flex: none; }
+.sch-head .sch-refresh { flex: none; max-width: 100%; }
 .sch-note { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--admin-state-hover, rgba(0,0,0,.04)); color: var(--admin-text-soft); }
 .sch-layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; }
 .sch-layout > * { min-width: 0; }
