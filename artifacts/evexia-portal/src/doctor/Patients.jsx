@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react';
 import { doctorPatientsRequest, doctorPatientStatusRequest } from '../auth/adminSession.js';
 import { Link } from 'wouter';
-import { Plus, RefreshCw, Search, X } from 'lucide-react';
+import { CalendarPlus, ClipboardPlus, Eye, LayoutGrid, Loader2, Plus, RefreshCw, Search, Table2, UserCheck, UserX, X } from 'lucide-react';
 import StatusBadge from '../components/admin/StatusBadge.jsx';
 import { usePlatformConfirm } from '../components/PlatformConfirmation.jsx';
 import { useAdminDateFormatters } from '../components/admin/adminPreferences.js';
 import AddFollowUpModal from './followups/AddFollowUpModal.jsx';
+import DoctorFilterBar from './DoctorFilterBar.jsx';
 
 const LIMIT = 25;
 const GENDER = { male: 'Male', female: 'Female', other: 'Other', 'prefer not to say': 'Prefer not to say' };
+const VIEWS = [['table', 'Table', Table2], ['grid', 'Grid', LayoutGrid]];
 
 export default function Patients({ saved = false }) {
   const confirm = usePlatformConfirm();
   const fmt = useAdminDateFormatters();
+  const [view, setView] = useState('table');
   const [offset, setOffset] = useState(0);
   const [draftQuery, setDraftQuery] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
@@ -132,31 +135,56 @@ export default function Patients({ saved = false }) {
     )}
     <section className="admin-panel drw-patients" aria-labelledby="drw-patients-title" aria-busy={state.status === 'loading'}>
       <h2 id="drw-patients-title" className="sr-only" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>Assigned patients</h2>
-      <form className="drw-toolbar" role="search" onSubmit={handleSearch}>
-        <div className="drw-search">
-          <Search size={16} className="drw-search__icon" aria-hidden="true" />
-          <input
-            id="drw-patient-search"
-            type="search"
-            maxLength={200}
-            value={draftQuery}
-            onChange={(e) => setDraftQuery(e.target.value)}
-            placeholder="Search by patient name or code…"
-            aria-label="Search assigned patients by name or code"
-            data-testid="input-patient-search"
-          />
-        </div>
-        <div className="drw-toolbar__actions">
-          <button type="submit" className="admin-button" disabled={state.status === 'loading'} data-testid="button-search-patients">
-            <Search size={15} aria-hidden="true" /> Search
-          </button>
-          {hasSearch && (
-            <button type="button" className="admin-button admin-button--secondary" disabled={state.status === 'loading'} onClick={handleClear} data-testid="button-clear-patient-search">
-              <X size={15} aria-hidden="true" /> Clear
+      <DoctorFilterBar
+        id="patient-filters"
+        className="drf-bar--flush"
+        activeCount={hasSearch ? 1 : 0}
+        onClear={handleClear}
+        clearLabel="Clear"
+        clearTestId="button-clear-patient-search"
+        right={
+          <div className="drw-views" role="group" aria-label="View">
+            {VIEWS.map(([key, label, Icon]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={view === key}
+                onClick={() => setView(key)}
+                data-testid={`button-patient-view-${key}`}
+              >
+                <Icon size={15} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        }
+      >
+        <form className="drw-toolbar" role="search" onSubmit={handleSearch}>
+          <div className="drw-search">
+            <Search size={16} className="drw-search__icon" aria-hidden="true" />
+            <input
+              id="drw-patient-search"
+              type="search"
+              maxLength={200}
+              value={draftQuery}
+              onChange={(e) => setDraftQuery(e.target.value)}
+              placeholder="Search by patient name or code…"
+              aria-label="Search assigned patients by name or code"
+              data-testid="input-patient-search"
+            />
+          </div>
+          <div className="drw-toolbar__actions">
+            <button type="submit" className="admin-button" disabled={state.status === 'loading'} data-testid="button-search-patients">
+              <Search size={15} aria-hidden="true" /> Search
             </button>
-          )}
-        </div>
-      </form>
+            {hasSearch && (
+              <button type="button" className="admin-button admin-button--secondary" disabled={state.status === 'loading'} onClick={handleClear}>
+                <X size={15} aria-hidden="true" /> Clear
+              </button>
+            )}
+          </div>
+        </form>
+      </DoctorFilterBar>
       {state.status === 'loading' && <div role="status" aria-label="Loading patients" className="drw-loading">
         {[72, 88, 64, 80, 70].map((w, i) => <div key={i} className="drw-skel" style={{ width: `${w}%` }} />)}
       </div>}
@@ -174,6 +202,70 @@ export default function Patients({ saved = false }) {
       </div>}
       {state.status === 'ready' && !items.length && total > 0 && <p className="mrw-empty drw-empty" role="status">Assignments changed. Loading the available page…</p>}
       {state.status === 'ready' && items.length > 0 && <>
+        {view === 'grid' ? (
+          <div className="drw-patient-grid" data-testid="grid-doctor-patients">
+            {items.map((p, index) => (
+              <article key={p.id} className="drw-patient-card" data-testid={`card-patient-${p.id}`}>
+                <div className="drw-patient-card__top">
+                  <div className="drw-patient-card__ids">
+                    <span className="drw-patient-card__sr">#{offset + index + 1}</span>
+                    <span className="drw-code">{p.code}</span>
+                  </div>
+                  <StatusBadge status={p.status} kind="patient" id={p.id} />
+                </div>
+                <div className="drw-patient-card__body">
+                  <h3 className="drw-patient-card__name">{p.name}</h3>
+                  <p className="drw-patient-card__meta">Gender: {GENDER[p.gender] ?? p.gender}</p>
+                </div>
+                <div className="drw-patient-card__foot">
+                  <Link
+                    href={`/doctor/patients/${encodeURIComponent(p.id)}/360`}
+                    className="admin-button admin-button--secondary drw-icon-btn"
+                    title="View 360"
+                    aria-label={`View 360 for ${p.name}`}
+                    data-testid={`link-patient-360-${p.id}`}
+                  >
+                    <Eye size={16} aria-hidden="true" />
+                  </Link>
+                  <Link
+                    href={`/doctor/episodes/new?patientId=${encodeURIComponent(p.id)}`}
+                    className="admin-button admin-button--secondary drw-icon-btn"
+                    title="Record Episode"
+                    aria-label={`Record episode for ${p.name}`}
+                    data-testid={`link-patient-episode-${p.id}`}
+                  >
+                    <ClipboardPlus size={16} aria-hidden="true" />
+                  </Link>
+                  <button
+                    type="button"
+                    className="admin-button admin-button--secondary drw-icon-btn"
+                    title="Add Follow-up"
+                    aria-label={`Add follow-up for ${p.name}`}
+                    onClick={() => setFollowUpPatient(p)}
+                    data-testid={`button-patient-followup-${p.id}`}
+                  >
+                    <CalendarPlus size={16} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className={`admin-button admin-button--secondary drw-icon-btn ${p.status === 'active' ? 'drw-icon-btn--danger' : 'drw-icon-btn--success'}`}
+                    disabled={statusBusyId === p.id}
+                    title={statusBusyId === p.id ? 'Updating…' : p.status === 'active' ? 'Inactivate' : 'Activate'}
+                    aria-label={`${p.status === 'active' ? 'Inactivate' : 'Activate'} ${p.name}`}
+                    onClick={() => void handleToggleStatus(p)}
+                    data-testid={`button-patient-status-${p.id}`}
+                  >
+                    {statusBusyId === p.id
+                      ? <Loader2 size={16} className="drw-spin" aria-hidden="true" />
+                      : p.status === 'active'
+                        ? <UserX size={16} aria-hidden="true" />
+                        : <UserCheck size={16} aria-hidden="true" />}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
         <div className="mrw-scroll">
           <table className="admin-table drw-table">
             <thead>
@@ -197,44 +289,53 @@ export default function Patients({ saved = false }) {
                 <div className="drw-row-actions">
                   <Link
                     href={`/doctor/patients/${encodeURIComponent(p.id)}/360`}
-                    className="admin-button admin-button--secondary drw-view-btn"
+                    className="admin-button admin-button--secondary drw-icon-btn"
+                    title="View 360"
                     aria-label={`View 360 for ${p.name}`}
                     data-testid={`link-patient-360-${p.id}`}
                   >
-                    View 360
+                    <Eye size={16} aria-hidden="true" />
                   </Link>
                   <Link
                     href={`/doctor/episodes/new?patientId=${encodeURIComponent(p.id)}`}
-                    className="admin-button admin-button--secondary drw-view-btn"
+                    className="admin-button admin-button--secondary drw-icon-btn"
+                    title="Record Episode"
                     aria-label={`Record episode for ${p.name}`}
                     data-testid={`link-patient-episode-${p.id}`}
                   >
-                    Record Episode
+                    <ClipboardPlus size={16} aria-hidden="true" />
                   </Link>
                   <button
                     type="button"
-                    className="admin-button admin-button--secondary drw-view-btn"
+                    className="admin-button admin-button--secondary drw-icon-btn"
+                    title="Add Follow-up"
                     aria-label={`Add follow-up for ${p.name}`}
                     onClick={() => setFollowUpPatient(p)}
                     data-testid={`button-patient-followup-${p.id}`}
                   >
-                    Add Follow-up
+                    <CalendarPlus size={16} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
-                    className="admin-button admin-button--secondary drw-view-btn"
+                    className={`admin-button admin-button--secondary drw-icon-btn ${p.status === 'active' ? 'drw-icon-btn--danger' : 'drw-icon-btn--success'}`}
                     disabled={statusBusyId === p.id}
+                    title={statusBusyId === p.id ? 'Updating…' : p.status === 'active' ? 'Inactivate' : 'Activate'}
                     aria-label={`${p.status === 'active' ? 'Inactivate' : 'Activate'} ${p.name}`}
                     onClick={() => void handleToggleStatus(p)}
                     data-testid={`button-patient-status-${p.id}`}
                   >
-                    {statusBusyId === p.id ? 'Updating…' : p.status === 'active' ? 'Inactivate' : 'Activate'}
+                    {statusBusyId === p.id
+                      ? <Loader2 size={16} className="drw-spin" aria-hidden="true" />
+                      : p.status === 'active'
+                        ? <UserX size={16} aria-hidden="true" />
+                        : <UserCheck size={16} aria-hidden="true" />}
                   </button>
                 </div>
               </td>
             </tr>)}</tbody>
           </table>
         </div>
+        )}
         <nav className="drw-pager" aria-label="Patients pages">
           <span aria-live="polite" data-testid="text-patients-range">{from}–{to} of {total}</span>
           <div className="mrw-actions">

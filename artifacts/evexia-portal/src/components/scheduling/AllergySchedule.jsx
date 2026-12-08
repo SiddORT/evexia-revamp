@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, List, RefreshCw } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, Eye, List, RefreshCw, Search } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { allergyScheduleRequest, getSession, subscribeSession } from '../../auth/adminSession.js';
 import {
@@ -9,6 +9,7 @@ import BookingPanel from './BookingPanel.jsx';
 import useScheduleOptions from './useScheduleOptions.js';
 import SavedScheduleDetails, { StatusPill } from './SavedScheduleDetails.jsx';
 import CalendarPreview, { useCalendarPreview } from './CalendarPreview.jsx';
+import DoctorFilterBar from '../../doctor/DoctorFilterBar.jsx';
 import './scheduling.css';
 
 const PAGE = 100;
@@ -30,6 +31,8 @@ export default function AllergySchedule({ role }) {
   const [selected, setSelected] = useState(todayIst);
   const month = monthOf(selected);
   const [view, setView] = useState('calendar');
+  const [listQuery, setListQuery] = useState('');
+  const [listStatus, setListStatus] = useState('');
   const [list, setList] = useState({ month: '', items: [], total: 0, loading: true, error: '', more: false, note: '', verified: false, failure: '', retryOffset: 0 });
   const [options, loadOptions] = useScheduleOptions(live && role === 'doctor');
   const [detailId, setDetailId] = useState(null);
@@ -88,6 +91,16 @@ export default function AllergySchedule({ role }) {
   useEffect(() => { if (live) void load(month, 0); return () => ctrl.current?.abort(); }, [month, live, load]);
 
   const sorted = useMemo(() => list.month === month ? [...list.items].sort(sortAt) : [], [list.items, list.month, month]);
+  const filteredList = useMemo(() => {
+    const q = listQuery.trim().toLowerCase();
+    return sorted.filter((r) => {
+      if (listStatus && r.status !== listStatus) return false;
+      if (!q) return true;
+      const hay = `${r.patient_name || ''} ${r.patient_code || ''} ${r.mr_name || ''} ${r.doctor_name || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [sorted, listQuery, listStatus]);
+  const listFilterCount = [listQuery.trim(), listStatus].filter(Boolean).length;
   const byDay = useMemo(() => {
     const map = new Map();
     sorted.forEach((r) => { const k = istDayKey(r.scheduled_at); if (!map.has(k)) map.set(k, []); map.get(k).push(r); });
@@ -200,7 +213,7 @@ export default function AllergySchedule({ role }) {
       <button type="button" className="admin-button admin-button--secondary" disabled={outageBusy || confirmState.busy} onClick={retryUnavailable} data-testid="button-retry-scheduling">{outageBusy ? 'Retrying…' : 'Retry'}</button>
     </div>}
 
-    <div className="sch-layout" inert={!live ? true : undefined}>
+    <div className={`sch-layout${view === 'list' ? ' sch-layout--list' : ''}`} inert={!live ? true : undefined}>
       <section className="mrw-card sch-cal" aria-labelledby="sch-month">
         <div className="sch-cal__bar">
           <h2 id="sch-month" aria-live="polite" data-testid="text-month">{monthLabel(month)}</h2>
@@ -212,10 +225,50 @@ export default function AllergySchedule({ role }) {
         </div>
         {!verified && !list.loading && sorted.length === 0 && <p className="sch-note">Schedules unavailable. Dates remain selectable; appointment information has not been verified.</p>}
         {stale && <p className="sch-note">Previous schedules — not currently verified.</p>}
-        <div className="sch-switch" role="group" aria-label="View">
-          <button type="button" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')} data-testid="button-view-calendar"><CalendarDays size={15} aria-hidden="true" /> Calendar</button>
-          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')} data-testid="button-view-list"><List size={15} aria-hidden="true" /> List</button>
-        </div>
+        <DoctorFilterBar
+          id="allergy-filters"
+          activeCount={listFilterCount}
+          onClear={() => { setListQuery(''); setListStatus(''); }}
+          clearLabel="Clear"
+          className="sch-filter-bar"
+          right={
+            <div className="sch-switch" role="group" aria-label="View">
+              <button type="button" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')} data-testid="button-view-calendar"><CalendarDays size={15} aria-hidden="true" /> Calendar</button>
+              <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')} data-testid="button-view-list"><List size={15} aria-hidden="true" /> List</button>
+            </div>
+          }
+        >
+          <div className="sch-filters">
+            <div className="sch-filter-field">
+              <label htmlFor="sch-filter-q" className="spot-label">Search</label>
+              <div className="drw-search">
+                <Search size={15} className="drw-search__icon" aria-hidden="true" />
+                <input
+                  id="sch-filter-q"
+                  type="search"
+                  value={listQuery}
+                  onChange={(e) => setListQuery(e.target.value)}
+                  placeholder={`Search patient or ${role === 'mr' ? 'doctor' : 'MR'}…`}
+                  data-testid="input-allergy-filter-search"
+                />
+              </div>
+            </div>
+            <div className="sch-filter-field sch-filter-field--status">
+              <label htmlFor="sch-filter-status" className="spot-label">Status</label>
+              <select
+                id="sch-filter-status"
+                className="spot-input"
+                value={listStatus}
+                onChange={(e) => setListStatus(e.target.value)}
+                data-testid="select-allergy-filter-status"
+              >
+                <option value="">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+              </select>
+            </div>
+          </div>
+        </DoctorFilterBar>
 
         {view === 'calendar' ? <>
           <table className="sch-grid" role="grid" aria-labelledby="sch-month" ref={gridRef} onKeyDown={onGridKey}>
@@ -245,22 +298,60 @@ export default function AllergySchedule({ role }) {
           {firstLoad ? <ul className="sch-skel" aria-hidden="true"><li /><li /><li /></ul>
             : !verified && sorted.length === 0 ? <p className="sch-meta">Month list unavailable until schedules are verified.</p>
             : sorted.length === 0 ? <div className="sch-empty"><p><strong>No Allergy Tests loaded for {monthLabel(month)}.</strong></p></div>
-              : [...byDay.entries()].map(([k, recs]) => <section key={k} className="sch-group" aria-label={longDate(k)}>
-                <h3>{longDate(k)}{k === today ? ' (today)' : ''}</h3>
-                <ol className="sch-list">{recs.map((r) => <li key={r.id}>
-                  <button type="button" className={`sch-item${detailId === r.id ? ' is-open' : ''}`} aria-pressed={detailId === r.id}
-                    onClick={() => openRecord(r)} data-testid={`button-list-appointment-${r.id}`}>
-                    <span className="sch-item__time"><Clock size={14} aria-hidden="true" /> {istTime(r.scheduled_at)} <small>IST</small></span>
-                    <span className="sch-item__who">{r.patient_name}<small>{role === 'mr' ? r.doctor_name : r.mr_name}</small></span>
-                    <StatusPill status={r.status} />
-                  </button>
-                </li>)}</ol>
-              </section>)}
+            : filteredList.length === 0 ? <div className="sch-empty"><p><strong>No Allergy Tests match your filters.</strong></p></div>
+              : <div className="spot-table-wrap" tabIndex={0} role="region" aria-label={`Allergy tests for ${monthLabel(month)}`}>
+                <table className="spot-table sch-table">
+                  <thead>
+                    <tr>
+                      <th scope="col" className="sch-col-sr">Sr No.</th>
+                      <th scope="col" className="sch-col-when">Date &amp; Time (IST)</th>
+                      <th scope="col" className="sch-col-patient">Patient</th>
+                      <th scope="col" className="sch-col-party">{role === 'mr' ? 'Doctor' : 'MR'}</th>
+                      <th scope="col" className="sch-col-status">Status</th>
+                      <th scope="col" className="sch-col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredList.map((r, index) => {
+                      const dayKey = istDayKey(r.scheduled_at);
+                      return (
+                        <tr key={r.id} data-testid={`row-allergy-${r.id}`}>
+                          <td className="sch-col-sr">{index + 1}</td>
+                          <td className="sch-col-when">
+                            <span>{longDate(dayKey)}{dayKey === today ? ' (today)' : ''}</span>
+                            <span className="sch-table-time"><Clock size={12} aria-hidden="true" /> {istTime(r.scheduled_at)} IST</span>
+                          </td>
+                          <td className="sch-col-patient">
+                            <strong>{r.patient_name}</strong>
+                            {r.patient_code && <span className="epi-patient-code">{r.patient_code}</span>}
+                          </td>
+                          <td className="sch-col-party">{role === 'mr' ? r.doctor_name : r.mr_name}</td>
+                          <td className="sch-col-status"><StatusPill status={r.status} /></td>
+                          <td className="sch-col-actions">
+                            <div className="drw-row-actions">
+                              <button
+                                type="button"
+                                className="admin-button admin-button--secondary drw-icon-btn"
+                                title="View details"
+                                aria-label={`View allergy test details for ${r.patient_name}`}
+                                onClick={() => openRecord(r)}
+                                data-testid={`button-list-appointment-${r.id}`}
+                              >
+                                <Eye size={16} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>}
         </div>}
         {coverage}
       </section>
 
-      <section className="mrw-card sch-agenda" aria-labelledby="sch-agenda-h">
+      {view === 'calendar' && <section className="mrw-card sch-agenda" aria-labelledby="sch-agenda-h">
         <p className="sch-eyebrow">Selected day · IST</p>
         <h2 id="sch-agenda-h"><CalendarDays size={16} aria-hidden="true" /> {longDate(selected)}</h2>
         {stale && <p className="sch-note">Previous agenda — not currently verified.</p>}
@@ -296,7 +387,7 @@ export default function AllergySchedule({ role }) {
               onClick={() => confirmRecord(detail)} data-testid="button-confirm-appointment">
               {confirmState.id === detail.id && confirmState.busy ? 'Confirming…' : confirmState.id === detail.id && confirmState.error ? 'Retry confirm' : 'Confirm schedule'}</button>)}
         </div>}
-      </section>
+      </section>}
     </div>
     <CalendarPreview {...calendarPreview.panelProps} verified={verified} partial={list.items.length < list.total} />
     {role === 'doctor' && <BookingPanel open={bookingOpen} onClose={() => setBookingOpen(false)} returnFocusRef={bookingButton}

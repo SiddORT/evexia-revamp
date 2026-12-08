@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { History, LayoutGrid, LayoutTemplate, List, MailQuestion, MessageSquareQuote, Plus, RotateCcw, Star, Table2, Trash2, X } from 'lucide-react';
+import { Eye, History, LayoutGrid, LayoutTemplate, List, MailQuestion, MessageSquareQuote, Plus, RotateCcw, Star, Table2, Trash2, X } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import { DOSES } from '../../services/serverImmunotherapy.js';
+import DoctorFilterBar from '../DoctorFilterBar.jsx';
 import SavedImage from './SavedImage.jsx';
 import useRemoteChoices from './useRemoteChoices.js';
 import RecordPanel from './RecordPanel.jsx';
@@ -27,19 +28,27 @@ function Pick({ r, selected, onToggle, full }) {
     aria-label={`Select testimonial from ${r.patient?.name || 'patient'} for a consent request`} data-testid={`check-select-${r.id}`} /></label>;
 }
 function Actions({ r, onOpen, onDelete, deletingId }) {
+  const who = r.patient?.name || 'patient';
+  const designLabel = r.editingAvailable ? 'Design & PDF' : 'Design';
   return <div className="spc-row-actions">
     <EditAction record={r} />
     <button type="button" className="admin-button admin-button--secondary spot-icon-btn spot-icon-btn--danger"
-      aria-label={`Delete testimonial from ${r.patient?.name || 'patient'}`} title="Delete testimonial"
+      aria-label={`Delete testimonial from ${who}`} title="Delete testimonial"
       disabled={Boolean(deletingId)} onClick={() => onDelete(r)} data-testid={`button-delete-${r.id}`}>
       <Trash2 size={16} aria-hidden="true" />
     </button>
-    {r.consentAvailable !== true && <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'content')}>View testimonial</button>}
+    {r.consentAvailable !== true && <button type="button" className="admin-button admin-button--secondary spot-icon-btn"
+      aria-label={`View testimonial from ${who}`} title="View testimonial"
+      onClick={() => onOpen(r, 'content')} data-testid={`button-view-testimonial-${r.id}`}>
+      <Eye size={16} aria-hidden="true" />
+    </button>}
     {r.consentAvailable === true && <>
-      <button type="button" className="admin-button admin-button--secondary spot-icon-btn" aria-label="Get consent" title="Get consent"
+      <button type="button" className="admin-button admin-button--secondary spot-icon-btn" aria-label={`Get consent for ${who}`} title="Get consent"
         onClick={() => onOpen(r, 'consent')} data-testid={`button-get-consent-${r.id}`}><MailQuestion size={16} aria-hidden="true" /></button>
-      <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'design')} data-testid={`button-design-${r.id}`}><LayoutTemplate size={15} aria-hidden="true" /> {r.editingAvailable ? 'Design & PDF' : 'Design'}</button>
-      <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'history')} data-testid={`button-history-${r.id}`}><History size={15} aria-hidden="true" /> History</button>
+      <button type="button" className="admin-button admin-button--secondary spot-icon-btn" aria-label={`${designLabel} for ${who}`} title={designLabel}
+        onClick={() => onOpen(r, 'design')} data-testid={`button-design-${r.id}`}><LayoutTemplate size={16} aria-hidden="true" /></button>
+      <button type="button" className="admin-button admin-button--secondary spot-icon-btn" aria-label={`History for ${who}`} title="History"
+        onClick={() => onOpen(r, 'history')} data-testid={`button-history-${r.id}`}><History size={16} aria-hidden="true" /></button>
     </>}
   </div>;
 }
@@ -165,26 +174,36 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
       <button type="button" className="admin-button" onClick={() => setAsking([...selected])} data-testid="button-request-consent"><MailQuestion size={15} aria-hidden="true" /> Request marketing consent</button>
     </div>}
 
-    <section className="spot-toolbar" aria-label="Filters and view">
-      <div className="spot-filter">
-        <label className="spot-label" htmlFor="spot-f-category">Allergen Category</label>
-        <SearchableControl id="spot-f-category" label="Allergen Category filter" value={filters.category?.id ?? ''} selectedLabel={filters.category?.name || ''}
-          placeholder="All categories" choices={cats.items.map((c) => ({ value: c.id, label: c.name }))} onSearch={cats.search} loading={cats.loading}
-          feedback={cats.error || (cats.loading ? 'Searching…' : cats.capped ? 'Showing the first 100 matches. Refine your search.' : '')}
-          action={cats.error ? { label: 'Retry', run: cats.retry } : cats.cursor ? { label: 'Load more categories', run: cats.more, pending: cats.loading } : undefined}
-          onChange={(id) => { const c = cats.items.find((x) => x.id === id); if (c) { setFilters((f) => ({ ...f, category: c })); setOffset(0); } }} testId="filter-category" />
-      </div>
-      <div className="spot-filter">
-        <label className="spot-label" htmlFor="spot-f-dosage">Type / Dosage</label>
-        <select id="spot-f-dosage" className="spot-input" value={filters.dosage} onChange={(e) => { setFilters((f) => ({ ...f, dosage: e.target.value })); setOffset(0); }} data-testid="filter-dosage">
-          <option value="">All dosages</option>{DOSES.map((d) => <option key={d} value={d}>{d}</option>)}
-        </select>
-      </div>
-      {filtered && <button type="button" className="admin-button admin-button--secondary" onClick={clear} data-testid="button-clear-filters">Clear filters</button>}
-      <div className="spot-views" role="group" aria-label="View">
-        {VIEWS.map(([k, l, Icon]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} data-testid={`button-view-${k}`}><Icon size={16} aria-hidden="true" /><span>{l}</span></button>)}
-      </div>
-    </section>
+    <DoctorFilterBar
+      id="testimonial-filters"
+      activeCount={[filters.category, filters.dosage].filter(Boolean).length}
+      onClear={clear}
+      clearLabel="Clear filters"
+      clearTestId="button-clear-filters"
+      right={
+        <div className="spot-views" role="group" aria-label="View">
+          {VIEWS.map(([k, l, Icon]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} data-testid={`button-view-${k}`}><Icon size={16} aria-hidden="true" /><span>{l}</span></button>)}
+        </div>
+      }
+    >
+      <section className="spot-toolbar spot-toolbar--inner" aria-label="Filters">
+        <div className="spot-filter">
+          <label className="spot-label" htmlFor="spot-f-category">Allergen Category</label>
+          <SearchableControl id="spot-f-category" label="Allergen Category filter" value={filters.category?.id ?? ''} selectedLabel={filters.category?.name || ''}
+            placeholder="All categories" choices={cats.items.map((c) => ({ value: c.id, label: c.name }))} onSearch={cats.search} loading={cats.loading}
+            feedback={cats.error || (cats.loading ? 'Searching…' : cats.capped ? 'Showing the first 100 matches. Refine your search.' : '')}
+            action={cats.error ? { label: 'Retry', run: cats.retry } : cats.cursor ? { label: 'Load more categories', run: cats.more, pending: cats.loading } : undefined}
+            onChange={(id) => { const c = cats.items.find((x) => x.id === id); if (c) { setFilters((f) => ({ ...f, category: c })); setOffset(0); } }} testId="filter-category" />
+        </div>
+        <div className="spot-filter">
+          <label className="spot-label" htmlFor="spot-f-dosage">Type / Dosage</label>
+          <select id="spot-f-dosage" className="spot-input" value={filters.dosage} onChange={(e) => { setFilters((f) => ({ ...f, dosage: e.target.value })); setOffset(0); }} data-testid="filter-dosage">
+            <option value="">All dosages</option>{DOSES.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </div>
+        {filtered && <button type="button" className="admin-button admin-button--secondary" onClick={clear}>Clear filters</button>}
+      </section>
+    </DoctorFilterBar>
 
     <p className="spot-count" role="status" data-testid="text-count">{loading ? 'Loading testimonials…' : error ? '' :
       filtered ? `${total} of ${data?.unfilteredTotal ?? total} testimonials match` : `${total} testimonial${total === 1 ? '' : 's'}`}</p>
@@ -197,14 +216,37 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
         : <section className="spot-empty" data-testid="empty-testimonials"><span className="spot-empty__mark" aria-hidden="true"><MessageSquareQuote size={28} /></span><h2>No testimonials yet</h2><p>When a patient shares their experience, record it here. Only you can see it.</p>
           <Link href="/doctor/customer-spotlight/testimonials/new" className="admin-button" data-testid="button-add-first-testimonial"><Plus size={16} aria-hidden="true" /> Add the first testimonial</Link></section>)
       : view === 'table' ? <div className="spot-table-wrap" tabIndex={0} role="region" aria-label="Testimonials table">
-        <table className="spot-table"><thead><tr><th scope="col"><span className="spc-sr">Select</span></th><th scope="col">Patient</th><th scope="col">Dosage</th><th scope="col">Allergen Category</th><th scope="col">Time since patient registration</th><th scope="col">Date</th><th scope="col">Outcome</th><th scope="col">Rating</th><th scope="col">Testimonial</th><th scope="col">Comments</th><th scope="col">Images</th><th scope="col">Marketing consent</th><th scope="col">Actions</th></tr></thead>
-          <tbody>{items.map((r) => { const d = registrationDuration(r.patient?.registeredAt, today); return <tr key={r.id} data-testid={`row-testimonial-${r.id}`}>
-            <td><Pick r={r} selected={selected} onToggle={toggle} full={full} /></td>
-            <td><strong>{r.patient?.name}</strong><br /><span className="spot-code">{r.patient?.code}</span></td><td>{r.dosage}</td><td>{r.category?.name}</td>
-            <td>{d ? d.text : 'Unavailable'}</td><td>{displayDate(r.date)}</td><td><Outcome o={r.outcome} /></td><td><Stars n={r.rating} /></td>
-            <td className="spot-table__text">{r.text}</td><td className="spot-table__text">{r.comments || '—'}</td>
-            <td>{r.beforeImageId || r.afterImageId ? <div className="spot-pair spot-pair--mini"><SavedImage testimonialId={r.id} imageId={r.beforeImageId} label="Before" /><SavedImage testimonialId={r.id} imageId={r.afterImageId} label="After" /></div> : '—'}</td>
-            <td><ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} compact /><br /><DownloadCount count={r.downloads} /></td><td><Actions r={r} onOpen={open} onDelete={handleDelete} deletingId={deletingId} /></td>
+        <table className="spot-table spot-table--testimonials"><thead><tr>
+          <th scope="col" className="spot-col-sel"><span className="spc-sr">Select</span></th>
+          <th scope="col" className="spot-col-sr">Sr No.</th>
+          <th scope="col" className="spot-col-patient">Patient</th>
+          <th scope="col" className="spot-col-dosage">Dosage</th>
+          <th scope="col" className="spot-col-cat">Allergen Category</th>
+          <th scope="col" className="spot-col-reg">Since registration</th>
+          <th scope="col" className="spot-col-date">Date</th>
+          <th scope="col" className="spot-col-outcome">Outcome</th>
+          <th scope="col" className="spot-col-rating">Rating</th>
+          <th scope="col" className="spot-col-quote">Testimonial</th>
+          <th scope="col" className="spot-col-comments">Comments</th>
+          <th scope="col" className="spot-col-images">Images</th>
+          <th scope="col" className="spot-col-consent">Marketing consent</th>
+          <th scope="col" className="spot-col-actions">Actions</th>
+        </tr></thead>
+          <tbody>{items.map((r, index) => { const d = registrationDuration(r.patient?.registeredAt, today); return <tr key={r.id} data-testid={`row-testimonial-${r.id}`}>
+            <td className="spot-col-sel"><Pick r={r} selected={selected} onToggle={toggle} full={full} /></td>
+            <td className="spot-col-sr">{offset + index + 1}</td>
+            <td className="spot-col-patient"><strong>{r.patient?.name}</strong><br /><span className="spot-code">{r.patient?.code}</span></td>
+            <td className="spot-col-dosage">{r.dosage}</td>
+            <td className="spot-col-cat">{r.category?.name}</td>
+            <td className="spot-col-reg">{d ? d.text : 'Unavailable'}</td>
+            <td className="spot-col-date">{displayDate(r.date)}</td>
+            <td className="spot-col-outcome"><Outcome o={r.outcome} /></td>
+            <td className="spot-col-rating"><Stars n={r.rating} /></td>
+            <td className="spot-table__text spot-col-quote">{r.text}</td>
+            <td className="spot-table__text spot-col-comments">{r.comments || '—'}</td>
+            <td className="spot-col-images">{r.beforeImageId || r.afterImageId ? <div className="spot-pair spot-pair--mini"><SavedImage testimonialId={r.id} imageId={r.beforeImageId} label="Before" /><SavedImage testimonialId={r.id} imageId={r.afterImageId} label="After" /></div> : '—'}</td>
+            <td className="spot-col-consent"><ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} compact /><br /><DownloadCount count={r.downloads} /></td>
+            <td className="spot-col-actions"><Actions r={r} onOpen={open} onDelete={handleDelete} deletingId={deletingId} /></td>
           </tr>; })}</tbody></table></div>
       : <div className={view === 'card' ? 'spot-cards' : 'spot-list'} aria-busy={loading}>{items.map((r) => <Entry key={r.id} r={r} view={view} today={today} selected={selected} onToggle={toggle} full={full} onOpen={open} onDelete={handleDelete} deletingId={deletingId} />)}</div>}
 

@@ -71,6 +71,7 @@ textarea.spot-input { display: block; resize: vertical; }
 
 /* Filters and the three existing saved-entry views. */
 .spot-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; padding: 16px; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-surface); }
+.spot-toolbar--inner { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .spot-filter { min-width: 0; flex: 1 1 200px; max-width: 100%; }
 .spot-views { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
 .spot-views button { display: inline-flex; gap: 6px; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; font-size: 12px; cursor: pointer; font-weight: 700; }
@@ -111,7 +112,34 @@ textarea.spot-input { display: block; resize: vertical; }
 .spot-table th, .spot-table td { padding: 11px 12px; border-bottom: 1px solid var(--admin-border); vertical-align: top; }
 .spot-table tbody tr:last-child td { border-bottom: 0; }
 .spot-table tbody tr:hover { background: var(--admin-state-row); }
-.spot-table__text { min-width: 220px; max-width: 360px; overflow-wrap: anywhere; }
+.spot-table__text { min-width: 180px; max-width: 340px; overflow-wrap: anywhere; }
+.spot-table .spot-col-sr { width: 64px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--admin-text-soft); }
+.spot-table .spot-col-sel { width: 44px; text-align: center; }
+.spot-table .spot-col-dosage { width: 78px; white-space: nowrap; }
+.spot-table .spot-col-date { width: 108px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.spot-table .spot-col-actions { text-align: right; white-space: nowrap; }
+.spot-table .spot-col-actions .spc-row-actions { justify-content: flex-end; flex-wrap: nowrap; gap: 6px; }
+.spot-table--testimonials { min-width: 1260px; }
+.spot-table--testimonials .spot-col-patient { width: 155px; }
+.spot-table--testimonials .spot-col-cat { width: 130px; }
+.spot-table--testimonials .spot-col-reg { width: 120px; }
+.spot-table--testimonials .spot-col-outcome { width: 100px; white-space: nowrap; }
+.spot-table--testimonials .spot-col-rating { width: 96px; white-space: nowrap; }
+.spot-table--testimonials .spot-col-images { width: 118px; }
+.spot-table--testimonials .spot-col-consent { width: 145px; }
+.spot-table--testimonials .spot-col-actions { width: 210px; }
+.spot-table--stories { width: 100%; min-width: 860px; table-layout: fixed; }
+.spot-table--stories .spot-col-patient { width: 165px; }
+.spot-table--stories .spot-col-cat { width: 140px; }
+.spot-table--stories .spot-col-design { width: 140px; }
+.spot-table--stories .spot-col-quote { width: auto; }
+.spot-table--stories .spot-col-actions { width: 150px; }
+.spot-table--downloads { width: 100%; min-width: 760px; table-layout: fixed; }
+.spot-table--downloads .spot-col-when { width: 184px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.spot-table--downloads .spot-col-doc { width: auto; overflow-wrap: anywhere; }
+.spot-table--downloads .spot-col-mod { width: 150px; }
+.spot-table--downloads .spot-col-fmt { width: 82px; white-space: nowrap; }
+.spot-table--downloads .spot-col-ev { width: 196px; }
 .spot-pager { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--admin-border); font-size: 12px; color: var(--admin-text-soft); }
 .spot-empty { text-align: center; padding: 36px 16px; border-radius: 12px; border: 1px solid var(--admin-border); background: var(--admin-surface); display: grid; justify-items: center; gap: 12px; }
 .spot-empty h2 { font: inherit; font-size: 14px; font-weight: 700; margin: 0; }

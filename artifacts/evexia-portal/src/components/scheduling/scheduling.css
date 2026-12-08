@@ -17,6 +17,7 @@
 @container booking (max-width: 440px) { .sch-book-dialog .sch-row { grid-template-columns: minmax(0, 1fr); } }
 @container scheduling (min-width: 960px) {
   .sch-layout { grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); }
+  .sch-layout.sch-layout--list { grid-template-columns: minmax(0, 1fr); }
 }
 .sch-outage { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px; border: 1px solid var(--admin-border); border-left: 4px solid var(--accent, #c94a36); border-radius: 12px; background: var(--admin-surface); color: var(--admin-text); }
 .sch-outage > div { flex: 1 1 300px; min-width: 0; }
@@ -114,7 +115,21 @@
 @media (prefers-reduced-motion: reduce) { .sch-skel li, .sch-skel span { animation: none; } .sch-day { transition: none; } }
 
 .sch-refresh { display: inline-flex; align-items: center; gap: 6px; }
-.sch-switch { display: inline-flex; padding: 3px; gap: 3px; border-radius: 10px; border: 1px solid var(--admin-border); margin-bottom: 10px; }
+.sch-switch { display: inline-flex; padding: 3px; gap: 3px; border-radius: 10px; border: 1px solid var(--admin-border); margin-bottom: 0; }
+.sch-filter-bar { margin-bottom: 12px; }
+.sch-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.sch-filter-field { flex: 1 1 220px; min-width: 0; }
+.sch-filter-field--status { flex: 0 1 180px; }
+.sch-table { width: 100%; min-width: 680px; table-layout: fixed; }
+.sch-table th { padding: 10px 14px; white-space: nowrap; }
+.sch-table td { padding: 11px 14px; vertical-align: middle; }
+.sch-table .sch-col-sr { width: 68px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--admin-text-soft); }
+.sch-table .sch-col-when { width: 185px; white-space: nowrap; }
+.sch-table .sch-col-patient { width: auto; overflow-wrap: anywhere; }
+.sch-table .sch-col-party { width: 22%; min-width: 140px; }
+.sch-table .sch-col-status { width: 118px; white-space: nowrap; }
+.sch-table .sch-col-actions { width: 92px; text-align: right; white-space: nowrap; }
+.sch-table-time { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11.5px; color: var(--admin-text-soft); font-variant-numeric: tabular-nums; }
 .sch-switch button { min-height: 38px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--admin-text-soft); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .sch-switch button[aria-pressed="true"] { background: var(--admin-surface); color: var(--admin-text); box-shadow: inset 0 0 0 1px var(--accent, #c94a36); }
 .sch-switch button:focus-visible { outline: 3px solid var(--accent, #c94a36); outline-offset: 2px; }

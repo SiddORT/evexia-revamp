@@ -37,7 +37,7 @@ export function usePhotoUrls(testimonialId, photos, retryKey = 0) {
   return useMemo(() => (photos || []).map((p) => ({ ...p, url: urls[p.id] || '' })), [photos, urls]);
 }
 
-export function PdfButton({ id, label = 'Download PDF', className = 'admin-button admin-button--secondary', onDone, available = true }) {
+export function PdfButton({ id, label = 'Download PDF', className = 'admin-button admin-button--secondary', onDone, available = true, iconOnly = false }) {
   const [state, setState] = useState({ busy: false, msg: '', error: false });
   const ctrl = useRef(null);
   useEffect(() => () => ctrl.current?.abort(), []);
@@ -55,10 +55,21 @@ export function PdfButton({ id, label = 'Download PDF', className = 'admin-butto
       setState({ busy: false, error: true, msg: errorText(e, 'The PDF could not be generated. Nothing was downloaded.') });
     }
   }
+  const btnClass = iconOnly ? `${className} spot-icon-btn` : className;
   return <span className="spc-pdf">
-    <button type="button" className={className} onClick={run} disabled={!available || state.busy} data-testid={`button-pdf-${id}`}>
-      <FileDown size={15} aria-hidden="true" /> {state.busy ? 'Preparing…' : label}</button>
-    {!available && <small className="spot-help">PDF download recording is not active; no download count has been assumed.</small>}
+    <button
+      type="button"
+      className={btnClass}
+      onClick={run}
+      disabled={!available || state.busy}
+      title={iconOnly ? (state.busy ? 'Preparing…' : label) : undefined}
+      aria-label={iconOnly ? (state.busy ? 'Preparing PDF…' : label) : undefined}
+      data-testid={`button-pdf-${id}`}
+    >
+      <FileDown size={16} aria-hidden="true" />
+      {!iconOnly && (state.busy ? 'Preparing…' : label)}
+    </button>
+    {!available && !iconOnly && <small className="spot-help">PDF download recording is not active; no download count has been assumed.</small>}
     {state.msg && <small role={state.error ? 'alert' : 'status'} className={state.error ? 'spot-err' : 'spot-help'}>{state.msg}</small>}
   </span>;
 }

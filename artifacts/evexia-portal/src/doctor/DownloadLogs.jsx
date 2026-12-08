@@ -4,6 +4,7 @@ import { useAdminPreferences } from '../components/admin/adminPreferences.js';
 import { doctorDownloadHistory } from '../services/doctorDownloads.js';
 import { when, zoneLabel } from './spotlight/consentUi.jsx';
 import { errorText } from './spotlight/spotlightApi.js';
+import DoctorFilterBar from './DoctorFilterBar.jsx';
 
 const LIMIT = 25;
 export default function DownloadLogs({ authorized }) {
@@ -46,17 +47,24 @@ export default function DownloadLogs({ authorized }) {
     </header>
     <p className="spot-help">An initiation is recorded before browser handoff, not proof that a file was saved. Cancelled browser saves still count. Previews do not count. Times shown in {zoneLabel(prefs)}.</p>
     {data && <p className="spot-help">Doctor document recording began {when(data.historyStartedAt, prefs)}. Earlier unrecorded downloads are not reconstructed.</p>}
-    <section className="spot-toolbar" aria-label="Download filters">
-      <div className="spot-filter"><label className="spot-label" htmlFor="dr-download-from">Date from (UTC)</label>
-        <input id="dr-download-from" type="date" className="spot-input" value={filters.from} onChange={(e) => set('from', e.target.value)} /></div>
-      <div className="spot-filter"><label className="spot-label" htmlFor="dr-download-to">Date through (UTC)</label>
-        <input id="dr-download-to" type="date" className="spot-input" value={filters.to} aria-invalid={Boolean(badRange)}
-          aria-describedby={badRange ? 'dr-download-range-error' : undefined} onChange={(e) => set('to', e.target.value)} /></div>
-      <div className="spot-filter"><label className="spot-label" htmlFor="dr-download-format">Format</label>
-        <select id="dr-download-format" className="spot-input" value={filters.format} onChange={(e) => set('format', e.target.value)}>
-          <option value="">All formats</option><option>PDF</option><option>CSV</option><option>XLSX</option></select></div>
-      <button type="button" className="admin-button admin-button--secondary" onClick={() => { setFilters({ from: '', to: '', format: '' }); setOffset(0); }}>Clear filters</button>
-    </section>
+    <DoctorFilterBar
+      id="download-filters"
+      activeCount={[filters.from, filters.to, filters.format].filter(Boolean).length}
+      onClear={() => { setFilters({ from: '', to: '', format: '' }); setOffset(0); }}
+      clearLabel="Clear filters"
+    >
+      <section className="spot-toolbar spot-toolbar--inner" aria-label="Download filters">
+        <div className="spot-filter"><label className="spot-label" htmlFor="dr-download-from">Date from (UTC)</label>
+          <input id="dr-download-from" type="date" className="spot-input" value={filters.from} onChange={(e) => set('from', e.target.value)} /></div>
+        <div className="spot-filter"><label className="spot-label" htmlFor="dr-download-to">Date through (UTC)</label>
+          <input id="dr-download-to" type="date" className="spot-input" value={filters.to} aria-invalid={Boolean(badRange)}
+            aria-describedby={badRange ? 'dr-download-range-error' : undefined} onChange={(e) => set('to', e.target.value)} /></div>
+        <div className="spot-filter"><label className="spot-label" htmlFor="dr-download-format">Format</label>
+          <select id="dr-download-format" className="spot-input" value={filters.format} onChange={(e) => set('format', e.target.value)}>
+            <option value="">All formats</option><option>PDF</option><option>CSV</option><option>XLSX</option></select></div>
+        <button type="button" className="admin-button admin-button--secondary" onClick={() => { setFilters({ from: '', to: '', format: '' }); setOffset(0); }}>Clear filters</button>
+      </section>
+    </DoctorFilterBar>
     {badRange ? <p id="dr-download-range-error" className="spot-err" role="alert">Start date must be on or before the end date.</p>
       : loading ? <p role="status">Loading download history…</p>
         : error ? <section className="spot-empty is-error" role="alert"><h2>Download history unavailable</h2><p>{error}</p>
@@ -65,9 +73,22 @@ export default function DownloadLogs({ authorized }) {
             : <>
               <p className="spot-count" role="status">{data.total} recorded initiation{data.total === 1 ? '' : 's'}</p>
               <div className="spot-table-wrap" tabIndex={0} role="region" aria-label="Your download history">
-                <table className="spot-table"><thead><tr><th scope="col">Date and time</th><th scope="col">Document</th><th scope="col">Module</th><th scope="col">Format</th><th scope="col">Evidence</th></tr></thead>
-                  <tbody>{data.items.map((item) => <tr key={item.id}><td><time dateTime={item.created_at}>{when(item.created_at, prefs)}</time></td>
-                    <td>{item.label}</td><td>{item.module}</td><td>{item.format}</td><td>{item.provenance === 'browser_reported' ? 'Browser-reported initiation' : 'Server-prepared initiation'}</td></tr>)}</tbody></table>
+                <table className="spot-table spot-table--downloads"><thead><tr>
+                  <th scope="col" className="spot-col-sr">Sr No.</th>
+                  <th scope="col" className="spot-col-when">Date and time</th>
+                  <th scope="col" className="spot-col-doc">Document</th>
+                  <th scope="col" className="spot-col-mod">Module</th>
+                  <th scope="col" className="spot-col-fmt">Format</th>
+                  <th scope="col" className="spot-col-ev">Evidence</th>
+                </tr></thead>
+                  <tbody>{data.items.map((item, index) => <tr key={item.id}>
+                    <td className="spot-col-sr">{offset + index + 1}</td>
+                    <td className="spot-col-when"><time dateTime={item.created_at}>{when(item.created_at, prefs)}</time></td>
+                    <td className="spot-col-doc">{item.label}</td>
+                    <td className="spot-col-mod">{item.module}</td>
+                    <td className="spot-col-fmt">{item.format}</td>
+                    <td className="spot-col-ev">{item.provenance === 'browser_reported' ? 'Browser-reported initiation' : 'Server-prepared initiation'}</td>
+                  </tr>)}</tbody></table>
               </div>
             </>}
     {!badRange && !loading && !error && data && <nav className="spot-pager" aria-label="Download history pages">

@@ -10,21 +10,23 @@
 .epi--list .epi-list-filter .spot-label { margin-bottom: 4px; }
 .epi--list .epi-list-filter > .admin-button { min-height: 38px; padding: 6px 12px; }
 .epi-list-loading { margin: 0; font-size: 13px; color: var(--admin-text-soft); }
-.epi-list-table { min-width: 720px; }
-.epi-list-table th { padding: 8px 10px; white-space: nowrap; }
-.epi-list-table td { padding: 8px 10px; vertical-align: middle; line-height: 1.35; overflow-wrap: anywhere; }
-.epi-list-table .epi-col-sr { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; color: var(--admin-text-soft); font-weight: 700; }
-.epi-list-table .epi-col-patient { min-width: 160px; }
+.epi-list-table { width: 100%; min-width: 720px; table-layout: fixed; }
+.epi-list-table th { padding: 10px 14px; white-space: nowrap; }
+.epi-list-table td { padding: 11px 14px; vertical-align: middle; line-height: 1.35; overflow-wrap: anywhere; }
+.epi-list-table .epi-col-sr { width: 72px; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; color: var(--admin-text-soft); font-weight: 700; }
+.epi-list-table .epi-col-patient { width: 24%; min-width: 180px; }
 .epi-patient-code { display: block; margin-top: 1px; font-size: 11px; color: var(--admin-text-soft); font-variant-numeric: tabular-nums; }
-.epi-list-table .epi-col-date { width: 1%; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.epi-list-table .epi-col-severity { width: 1%; white-space: nowrap; }
+.epi-list-table .epi-col-date { width: 136px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.epi-list-table .epi-col-severity { width: 120px; white-space: nowrap; }
 .epi-sev-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--admin-border, rgba(20, 40, 60, .16)); background: var(--admin-surface-muted, rgba(20, 40, 60, .04)); color: var(--admin-text); }
 .epi-sev-pill[data-severity="Mild"] { border-color: var(--admin-badge-success-text, #4f8f7a); color: var(--admin-badge-success-text, #2f6654); background: var(--admin-badge-success-bg, rgba(79, 143, 122, .12)); }
 .epi-sev-pill[data-severity="Moderate"] { border-color: var(--admin-warning, #c28a2c); color: var(--admin-text); background: var(--admin-state-warm, rgba(194, 138, 44, .12)); }
 .epi-sev-pill[data-severity="Severe"] { border-color: var(--admin-danger, #b4412f); color: var(--admin-danger, #9c2f1f); background: var(--admin-state-warm, rgba(180, 65, 47, .12)); }
-.epi-list-table .epi-col-symptoms { min-width: 200px; max-width: 380px; }
-.epi-list-table .epi-col-action { width: 1%; white-space: nowrap; text-align: right; }
-.epi-row-btn { min-height: 32px; padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+.epi-list-table .epi-col-symptoms { width: auto; overflow-wrap: anywhere; white-space: normal; }
+.epi-list-table .epi-col-action { width: 96px; white-space: nowrap; text-align: right; }
+.epi-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
+.epi button.epi-icon-btn,
+.epi a.epi-icon-btn { width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; justify-content: center; flex: none; }
 .epi--list .spot-pager { padding-top: 10px; gap: 8px; }
 .epi--list .spot-pager .admin-button { min-height: 34px; padding: 5px 12px; }
 .epi-pager-meta { font-variant-numeric: tabular-nums; }

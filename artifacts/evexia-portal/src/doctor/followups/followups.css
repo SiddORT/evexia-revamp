@@ -9,20 +9,22 @@
   grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(140px, 1fr)) auto;
   gap: 10px;
   align-items: end;
-  margin-bottom: 14px;
+  margin-bottom: 0;
 }
 .fup-filters .spot-field { margin: 0; }
 
-.fup-table { width: 100%; min-width: 820px; }
-.fup-col-sr { width: 64px; white-space: nowrap; }
-.fup-col-patient { min-width: 170px; }
-.fup-col-when { width: 144px; white-space: nowrap; }
-.fup-col-mode { width: 132px; white-space: nowrap; }
-.fup-col-type { width: 116px; white-space: nowrap; }
-.fup-col-dosage { width: 82px; white-space: nowrap; }
-.fup-col-notes { min-width: 160px; max-width: 260px; }
-.fup-col-status { width: 112px; white-space: nowrap; }
-.fup-col-actions { width: 186px; white-space: nowrap; }
+.fup-table { width: 100%; min-width: 860px; table-layout: fixed; }
+.fup-table th { padding: 10px 14px; white-space: nowrap; }
+.fup-table td { padding: 11px 14px; vertical-align: middle; }
+.fup-col-sr { width: 68px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--admin-text-soft); }
+.fup-col-patient { width: 18%; min-width: 165px; }
+.fup-col-when { width: 132px; white-space: nowrap; }
+.fup-col-mode { width: 128px; white-space: nowrap; }
+.fup-col-type { width: 110px; white-space: nowrap; }
+.fup-col-dosage { width: 78px; white-space: nowrap; }
+.fup-col-notes { width: auto; overflow-wrap: anywhere; white-space: normal; }
+.fup-col-status { width: 108px; white-space: nowrap; }
+.fup-col-actions { width: 116px; text-align: right; white-space: nowrap; }
 
 .fup-patient-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 .fup-it-tag {
@@ -50,8 +52,7 @@
   color: var(--admin-danger);
 }
 
-.fup-row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.fup-row-btn { min-height: 30px !important; padding: 0 10px !important; font-size: 12px !important; }
+.fup-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
 
 /* Add Follow-up modal */
 .fup-backdrop {

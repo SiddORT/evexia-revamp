@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Plus, RotateCcw, X } from 'lucide-react';
+import { CheckCircle2, Loader2, Plus, RotateCcw, X, XCircle } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import useRemoteChoices from '../spotlight/useRemoteChoices.js';
 import { errorText } from '../spotlight/spotlightApi.js';
+import DoctorFilterBar from '../DoctorFilterBar.jsx';
 import AddFollowUpModal from './AddFollowUpModal.jsx';
 import {
   FOLLOWUP_MODES, FOLLOWUP_TYPES, FOLLOWUP_STATUSES, PAGE,
@@ -96,7 +97,8 @@ export default function FollowUps({ authorized }) {
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const rowOffset = data?.offset ?? offset;
-  const hasFilters = Boolean(patient || mode || type || status);
+  const activeFilterCount = [patient, mode, type, status].filter(Boolean).length;
+  const hasFilters = activeFilterCount > 0;
 
   return (
     <div className="spot fup-page" data-testid="page-doctor-followups">
@@ -138,82 +140,89 @@ export default function FollowUps({ authorized }) {
       )}
 
       <section className="epi-card" aria-label="Saved follow-ups">
-        <div className="fup-filters">
-          <div className="spot-field">
-            <label htmlFor="fup-filter-patient" className="spot-label">Patient</label>
-            <SearchableControl
-              id="fup-filter-patient"
-              label="Patient filter"
-              value={patient?.id || ''}
-              selectedLabel={patient ? `${patient.name} · ${patient.code}` : 'All my Patients'}
-              placeholder="All my Patients"
-              choices={patients.items.map((entry) => ({ value: entry.id, label: `${entry.name} · ${entry.code}` }))}
-              onChange={handleSelectPatient}
-              onSearch={patients.search}
-              loading={patients.loading}
-              disabled={!authorized}
-              feedback={patients.error || (patients.loading ? 'Searching…' : patients.cursor ? 'More patients available.' : !patients.items.length ? 'No patients found.' : '')}
-              action={patients.error ? { label: 'Retry', run: patients.retry } : patients.cursor ? { label: 'Load more', run: patients.more, pending: patients.loading } : undefined}
-              testId="select-followup-filter-patient"
-            />
-          </div>
+        <DoctorFilterBar
+          id="followup-filters"
+          activeCount={activeFilterCount}
+          onClear={clearFilters}
+          clearLabel="Clear"
+          clearTestId="button-clear-followup-filters"
+        >
+          <div className="fup-filters">
+            <div className="spot-field">
+              <label htmlFor="fup-filter-patient" className="spot-label">Patient</label>
+              <SearchableControl
+                id="fup-filter-patient"
+                label="Patient filter"
+                value={patient?.id || ''}
+                selectedLabel={patient ? `${patient.name} · ${patient.code}` : 'All my Patients'}
+                placeholder="All my Patients"
+                choices={patients.items.map((entry) => ({ value: entry.id, label: `${entry.name} · ${entry.code}` }))}
+                onChange={handleSelectPatient}
+                onSearch={patients.search}
+                loading={patients.loading}
+                disabled={!authorized}
+                feedback={patients.error || (patients.loading ? 'Searching…' : patients.cursor ? 'More patients available.' : !patients.items.length ? 'No patients found.' : '')}
+                action={patients.error ? { label: 'Retry', run: patients.retry } : patients.cursor ? { label: 'Load more', run: patients.more, pending: patients.loading } : undefined}
+                testId="select-followup-filter-patient"
+              />
+            </div>
 
-          <div className="spot-field">
-            <label htmlFor="fup-filter-mode" className="spot-label">Mode</label>
-            <select
-              id="fup-filter-mode"
-              className="spot-input"
-              value={mode}
-              disabled={!authorized}
-              onChange={(e) => { setMode(e.target.value); setOffset(0); }}
-              data-testid="select-followup-filter-mode"
-            >
-              <option value="">All modes</option>
-              {FOLLOWUP_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </div>
+            <div className="spot-field">
+              <label htmlFor="fup-filter-mode" className="spot-label">Mode</label>
+              <select
+                id="fup-filter-mode"
+                className="spot-input"
+                value={mode}
+                disabled={!authorized}
+                onChange={(e) => { setMode(e.target.value); setOffset(0); }}
+                data-testid="select-followup-filter-mode"
+              >
+                <option value="">All modes</option>
+                {FOLLOWUP_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </div>
 
-          <div className="spot-field">
-            <label htmlFor="fup-filter-type" className="spot-label">Type</label>
-            <select
-              id="fup-filter-type"
-              className="spot-input"
-              value={type}
-              disabled={!authorized}
-              onChange={(e) => { setType(e.target.value); setOffset(0); }}
-              data-testid="select-followup-filter-type"
-            >
-              <option value="">All types</option>
-              {FOLLOWUP_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
+            <div className="spot-field">
+              <label htmlFor="fup-filter-type" className="spot-label">Type</label>
+              <select
+                id="fup-filter-type"
+                className="spot-input"
+                value={type}
+                disabled={!authorized}
+                onChange={(e) => { setType(e.target.value); setOffset(0); }}
+                data-testid="select-followup-filter-type"
+              >
+                <option value="">All types</option>
+                {FOLLOWUP_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
 
-          <div className="spot-field">
-            <label htmlFor="fup-filter-status" className="spot-label">Status</label>
-            <select
-              id="fup-filter-status"
-              className="spot-input"
-              value={status}
-              disabled={!authorized}
-              onChange={(e) => { setStatus(e.target.value); setOffset(0); }}
-              data-testid="select-followup-filter-status"
-            >
-              <option value="">All statuses</option>
-              {FOLLOWUP_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </div>
+            <div className="spot-field">
+              <label htmlFor="fup-filter-status" className="spot-label">Status</label>
+              <select
+                id="fup-filter-status"
+                className="spot-input"
+                value={status}
+                disabled={!authorized}
+                onChange={(e) => { setStatus(e.target.value); setOffset(0); }}
+                data-testid="select-followup-filter-status"
+              >
+                <option value="">All statuses</option>
+                {FOLLOWUP_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
 
-          {hasFilters && (
-            <button
-              type="button"
-              className="admin-button admin-button--secondary"
-              onClick={clearFilters}
-              data-testid="button-clear-followup-filters"
-            >
-              <X size={15} aria-hidden="true" /> Clear
-            </button>
-          )}
-        </div>
+            {hasFilters && (
+              <button
+                type="button"
+                className="admin-button admin-button--secondary"
+                onClick={clearFilters}
+              >
+                <X size={15} aria-hidden="true" /> Clear
+              </button>
+            )}
+          </div>
+        </DoctorFilterBar>
 
         {loading ? (
           <p className="epi-list-loading" role="status">Loading follow-ups…</p>
@@ -235,7 +244,7 @@ export default function FollowUps({ authorized }) {
             <table className="spot-table fup-table">
               <thead>
                 <tr>
-                  <th scope="col" className="fup-col-sr">Sr. No.</th>
+                  <th scope="col" className="fup-col-sr">Sr No.</th>
                   <th scope="col" className="fup-col-patient">Patient</th>
                   <th scope="col" className="fup-col-when">Date &amp; Time</th>
                   <th scope="col" className="fup-col-mode">Mode</th>
@@ -275,34 +284,42 @@ export default function FollowUps({ authorized }) {
                         {entry.status !== 'Completed' && (
                           <button
                             type="button"
-                            className="admin-button admin-button--secondary fup-row-btn"
+                            className="admin-button admin-button--secondary drw-icon-btn drw-icon-btn--success"
                             disabled={busyId === entry.id}
+                            title="Mark completed"
+                            aria-label={`Mark follow-up for ${entry.patient.name} completed`}
                             onClick={() => void changeStatus(entry, 'Completed')}
                             data-testid={`button-complete-followup-${entry.id}`}
                           >
-                            Complete
+                            {busyId === entry.id
+                              ? <Loader2 size={16} className="drw-spin" aria-hidden="true" />
+                              : <CheckCircle2 size={16} aria-hidden="true" />}
                           </button>
                         )}
                         {entry.status !== 'Cancelled' && (
                           <button
                             type="button"
-                            className="admin-button admin-button--secondary fup-row-btn"
+                            className="admin-button admin-button--secondary drw-icon-btn drw-icon-btn--danger"
                             disabled={busyId === entry.id}
+                            title="Cancel follow-up"
+                            aria-label={`Cancel follow-up for ${entry.patient.name}`}
                             onClick={() => void changeStatus(entry, 'Cancelled')}
                             data-testid={`button-cancel-followup-${entry.id}`}
                           >
-                            Cancel
+                            <XCircle size={16} aria-hidden="true" />
                           </button>
                         )}
                         {entry.status !== 'Scheduled' && (
                           <button
                             type="button"
-                            className="admin-button admin-button--secondary fup-row-btn"
+                            className="admin-button admin-button--secondary drw-icon-btn"
                             disabled={busyId === entry.id}
+                            title="Reopen as scheduled"
+                            aria-label={`Reopen follow-up for ${entry.patient.name}`}
                             onClick={() => void changeStatus(entry, 'Scheduled')}
                             data-testid={`button-reschedule-followup-${entry.id}`}
                           >
-                            Reopen
+                            <RotateCcw size={16} aria-hidden="true" />
                           </button>
                         )}
                       </div>

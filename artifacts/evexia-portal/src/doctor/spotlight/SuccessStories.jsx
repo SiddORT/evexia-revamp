@@ -6,6 +6,7 @@ import SearchableControl from '../../components/admin/SearchableControl.jsx';
 import { DOSES } from '../../services/serverImmunotherapy.js';
 import { StoryTemplate } from '../StoryTemplates.jsx';
 import { storyTemplate } from '../storyCatalogue.js';
+import DoctorFilterBar from '../DoctorFilterBar.jsx';
 import useRemoteChoices from './useRemoteChoices.js';
 import RecordPanel, { PdfButton } from './RecordPanel.jsx';
 import { PAGE_SIZE, displayDate, errorText, kolkataDay, listTestimonials, searchCategories } from './spotlightApi.js';
@@ -14,8 +15,16 @@ import './spotlight.css';
 const EMPTY = { category: null, dosage: '', dateFrom: '', dateTo: '' };
 const VIEWS = [['card', 'Cards', LayoutGrid], ['table', 'Table', Table2]];
 
-const ViewBtn = ({ r, onOpen }) => <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r)} data-testid={`button-view-design-${r.id}`}>
-  <Eye size={15} aria-hidden="true" /> View saved design</button>;
+const ViewBtn = ({ r, onOpen }) => <button
+  type="button"
+  className="admin-button admin-button--secondary spot-icon-btn"
+  title="View saved design"
+  aria-label={`View saved design for ${r.patient?.name || 'patient'}`}
+  onClick={() => onOpen(r)}
+  data-testid={`button-view-design-${r.id}`}
+>
+  <Eye size={16} aria-hidden="true" />
+</button>;
 const EditBtn = ({ r }) => <EditAction record={r} />;
 
 function StoryCard({ r, onOpen }) {
@@ -32,7 +41,7 @@ function StoryCard({ r, onOpen }) {
       <p className="sss-card__tpl"><span className="spc-badge spc-badge--approved"><span className="spc-badge__label">Marketing consent</span>Approved</span> {tpl?.name || 'Saved design'}</p>
       <p className="spot-help">The thumbnail is a summary illustration. View the saved design for the exact approved content and photos.</p>
       <DownloadCount count={r.downloads} />
-      <div className="spc-row-actions"><ViewBtn r={r} onOpen={onOpen} /><EditBtn r={r} /><PdfButton id={r.id} available={r.editingAvailable} label="Download approved PDF" /></div>
+      <div className="spc-row-actions"><ViewBtn r={r} onOpen={onOpen} /><EditBtn r={r} /><PdfButton id={r.id} available={r.editingAvailable} label="Download approved PDF" iconOnly /></div>
     </div>
   </article>;
 }
@@ -88,34 +97,44 @@ export default function SuccessStories() {
       </div>
     </div>
 
-    <section className="spot-toolbar" aria-label="Filters and view">
-      <div className="spot-filter">
-        <label className="spot-label" htmlFor="sss-f-category">Allergen Category</label>
-        <SearchableControl id="sss-f-category" label="Allergen Category filter" value={filters.category?.id ?? ''} selectedLabel={filters.category?.name || ''}
-          placeholder="All categories" choices={cats.items.map((c) => ({ value: c.id, label: c.name }))} onSearch={cats.search} loading={cats.loading}
-          feedback={cats.error || (cats.loading ? 'Searching…' : '')}
-          action={cats.error ? { label: 'Retry', run: cats.retry } : cats.cursor ? { label: 'Load more categories', run: cats.more, pending: cats.loading } : undefined}
-          onChange={(id) => { const c = cats.items.find((x) => x.id === id); if (c) set('category', c); }} testId="filter-story-category" />
-      </div>
-      <div className="spot-filter">
-        <label className="spot-label" htmlFor="sss-f-dosage">Type / Dosage</label>
-        <select id="sss-f-dosage" className="spot-input" value={filters.dosage} onChange={(e) => set('dosage', e.target.value)} data-testid="filter-story-dosage">
-          <option value="">All dosages</option>{DOSES.map((d) => <option key={d} value={d}>{d}</option>)}
-        </select>
-      </div>
-      <div className="spot-filter">
-        <label className="spot-label" htmlFor="sss-f-from">Testimonial date from</label>
-        <input id="sss-f-from" type="date" className="spot-input" max={today} value={filters.dateFrom} onChange={(e) => set('dateFrom', e.target.value)} aria-invalid={Boolean(badRange)} data-testid="filter-story-from" />
-      </div>
-      <div className="spot-filter">
-        <label className="spot-label" htmlFor="sss-f-to">to</label>
-        <input id="sss-f-to" type="date" className="spot-input" max={today} value={filters.dateTo} onChange={(e) => set('dateTo', e.target.value)} aria-invalid={Boolean(badRange)} data-testid="filter-story-to" />
-      </div>
-      {filtered && <button type="button" className="admin-button admin-button--secondary" onClick={() => { setFilters(EMPTY); setOffset(0); }} data-testid="button-clear-story-filters">Clear filters</button>}
-      <div className="spot-views" role="group" aria-label="View">
-        {VIEWS.map(([k, l, Icon]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} data-testid={`button-story-view-${k}`}><Icon size={16} aria-hidden="true" /><span>{l}</span></button>)}
-      </div>
-    </section>
+    <DoctorFilterBar
+      id="story-filters"
+      activeCount={[filters.category, filters.dosage, filters.dateFrom, filters.dateTo].filter(Boolean).length}
+      onClear={() => { setFilters(EMPTY); setOffset(0); }}
+      clearLabel="Clear filters"
+      clearTestId="button-clear-story-filters"
+      right={
+        <div className="spot-views" role="group" aria-label="View">
+          {VIEWS.map(([k, l, Icon]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} data-testid={`button-story-view-${k}`}><Icon size={16} aria-hidden="true" /><span>{l}</span></button>)}
+        </div>
+      }
+    >
+      <section className="spot-toolbar spot-toolbar--inner" aria-label="Filters">
+        <div className="spot-filter">
+          <label className="spot-label" htmlFor="sss-f-category">Allergen Category</label>
+          <SearchableControl id="sss-f-category" label="Allergen Category filter" value={filters.category?.id ?? ''} selectedLabel={filters.category?.name || ''}
+            placeholder="All categories" choices={cats.items.map((c) => ({ value: c.id, label: c.name }))} onSearch={cats.search} loading={cats.loading}
+            feedback={cats.error || (cats.loading ? 'Searching…' : '')}
+            action={cats.error ? { label: 'Retry', run: cats.retry } : cats.cursor ? { label: 'Load more categories', run: cats.more, pending: cats.loading } : undefined}
+            onChange={(id) => { const c = cats.items.find((x) => x.id === id); if (c) set('category', c); }} testId="filter-story-category" />
+        </div>
+        <div className="spot-filter">
+          <label className="spot-label" htmlFor="sss-f-dosage">Type / Dosage</label>
+          <select id="sss-f-dosage" className="spot-input" value={filters.dosage} onChange={(e) => set('dosage', e.target.value)} data-testid="filter-story-dosage">
+            <option value="">All dosages</option>{DOSES.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </div>
+        <div className="spot-filter">
+          <label className="spot-label" htmlFor="sss-f-from">Testimonial date from</label>
+          <input id="sss-f-from" type="date" className="spot-input" max={today} value={filters.dateFrom} onChange={(e) => set('dateFrom', e.target.value)} aria-invalid={Boolean(badRange)} data-testid="filter-story-from" />
+        </div>
+        <div className="spot-filter">
+          <label className="spot-label" htmlFor="sss-f-to">to</label>
+          <input id="sss-f-to" type="date" className="spot-input" max={today} value={filters.dateTo} onChange={(e) => set('dateTo', e.target.value)} aria-invalid={Boolean(badRange)} data-testid="filter-story-to" />
+        </div>
+        {filtered && <button type="button" className="admin-button admin-button--secondary" onClick={() => { setFilters(EMPTY); setOffset(0); }}>Clear filters</button>}
+      </section>
+    </DoctorFilterBar>
     {badRange && <p className="spot-err" role="alert">The start date must be on or before the end date.</p>}
 
     <p className="spot-count" role="status" data-testid="text-story-count">{loading ? 'Loading success stories…' : error || badRange ? '' :
@@ -131,11 +150,26 @@ export default function SuccessStories() {
         : <section className="spot-empty" data-testid="empty-success-stories"><span className="spot-empty__mark" aria-hidden="true"><BookOpenText size={28} /></span>
           <h2>No approved stories yet</h2><p>A story appears here only after a patient explicitly approves the exact saved design through their emailed link. Pending, declined and unrequested testimonials stay out.</p></section>)
       : view === 'table' ? <div className="spot-table-wrap" tabIndex={0} role="region" aria-label="Success Stories table">
-        <table className="spot-table"><thead><tr><th scope="col">Patient</th><th scope="col">Dosage</th><th scope="col">Allergen Category</th><th scope="col">Date</th><th scope="col">Design</th><th scope="col">Testimonial</th><th scope="col">Actions</th></tr></thead>
-          <tbody>{items.map((r) => <tr key={r.id} data-testid={`row-story-${r.id}`}>
-            <td><strong>{r.patient?.name}</strong><br /><span className="spot-code">{r.patient?.code}</span></td><td>{r.dosage}</td><td>{r.category?.name}</td>
-            <td>{displayDate(r.date)}</td><td>{storyTemplate(r.templateId)?.name || 'Saved design'}</td><td className="spot-table__text">{r.text}</td>
-            <td><DownloadCount count={r.downloads} /><div className="spc-row-actions"><ViewBtn r={r} onOpen={setPanel} /><EditBtn r={r} /><PdfButton id={r.id} available={r.editingAvailable} label="PDF" /></div></td></tr>)}</tbody></table></div>
+        <table className="spot-table spot-table--stories"><thead><tr>
+          <th scope="col" className="spot-col-sr">Sr No.</th>
+          <th scope="col" className="spot-col-patient">Patient</th>
+          <th scope="col" className="spot-col-dosage">Dosage</th>
+          <th scope="col" className="spot-col-cat">Allergen Category</th>
+          <th scope="col" className="spot-col-date">Date</th>
+          <th scope="col" className="spot-col-design">Design</th>
+          <th scope="col" className="spot-col-quote">Testimonial</th>
+          <th scope="col" className="spot-col-actions">Actions</th>
+        </tr></thead>
+          <tbody>{items.map((r, index) => <tr key={r.id} data-testid={`row-story-${r.id}`}>
+            <td className="spot-col-sr">{offset + index + 1}</td>
+            <td className="spot-col-patient"><strong>{r.patient?.name}</strong><br /><span className="spot-code">{r.patient?.code}</span></td>
+            <td className="spot-col-dosage">{r.dosage}</td>
+            <td className="spot-col-cat">{r.category?.name}</td>
+            <td className="spot-col-date">{displayDate(r.date)}</td>
+            <td className="spot-col-design">{storyTemplate(r.templateId)?.name || 'Saved design'}</td>
+            <td className="spot-table__text spot-col-quote">{r.text}</td>
+            <td className="spot-col-actions"><DownloadCount count={r.downloads} /><div className="spc-row-actions"><ViewBtn r={r} onOpen={setPanel} /><EditBtn r={r} /><PdfButton id={r.id} available={r.editingAvailable} label="Download approved PDF" iconOnly /></div></td>
+          </tr>)}</tbody></table></div>
       : <div className="sss-grid">{items.map((r) => <StoryCard key={r.id} r={r} onOpen={setPanel} />)}</div>}
 
     {!error && !badRange && total > PAGE_SIZE && <nav className="spot-pager" aria-label="Pages">
