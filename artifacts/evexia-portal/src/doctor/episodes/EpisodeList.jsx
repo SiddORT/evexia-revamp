@@ -4,7 +4,7 @@ import { Plus, RotateCcw } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import useRemoteChoices from '../spotlight/useRemoteChoices.js';
-import { History } from './Episodes.jsx';
+import EpisodeHistoryDrawer from './EpisodeHistoryDrawer.jsx';
 import { listSavedEpisodes, searchEpisodePatients, PAGE } from './episodesApi.js';
 import { episodeReadError } from './episodeErrors.js';
 import '../spotlight/spotlight.css';
@@ -49,7 +49,8 @@ export default function EpisodeList({ authorized, saved }) {
   const { loading, data, error } = state;
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE));
-  return <div className="spot epi">
+  const rowOffset = data?.offset ?? offset;
+  return <div className="spot epi epi--list">
     <div className="admin-page-head spot-head">
       <div><h1 tabIndex={-1}>Episodes</h1><p className="admin-page-head__description">Your saved episodes for currently assigned Patients. Oldest saved first.</p></div>
       <div className="admin-mr-head-actions mrw-actions">
@@ -72,32 +73,35 @@ export default function EpisodeList({ authorized, saved }) {
         </div>
         {patient && <button type="button" className="admin-button admin-button--secondary" onClick={() => { setPatient(null); setOffset(0); setHistory(null); }}>Clear filter</button>}
       </div>
-      {loading ? <p role="status">Loading saved episodes…</p>
+      {loading ? <p className="epi-list-loading" role="status">Loading saved episodes…</p>
         : error ? <div className="epi-empty" role="alert"><strong>Episodes unavailable</strong><span>{error}</span>
           <button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt((n) => n + 1)}>Retry episodes</button></div>
           : !total ? <div className="epi-empty"><strong>No saved episodes</strong><span>{patient ? 'No episodes for this Patient.' : 'No episodes available for your current Patient assignments.'}</span></div>
             : <div className="spot-table-wrap" role="region" aria-label="Saved episodes table" tabIndex={0}>
               <table className="spot-table epi-list-table"><thead><tr>
-                <th scope="col">Patient</th><th scope="col">Episode date</th><th scope="col">Severity</th><th scope="col">Symptoms</th><th scope="col">History</th>
-              </tr></thead><tbody>{data.items.map((entry) => <tr key={entry.id} data-testid={`row-saved-episode-${entry.id}`}>
-                <td><strong>{entry.patient.name}</strong><br /><span>{entry.patient.code}</span></td>
-                <td>{fmt.date(entry.date)}</td><td>{entry.severity}</td>
-                <td className="spot-table__text">{entry.symptoms.map((symptom) => symptom.name).join(', ')}</td>
-                <td><button type="button" className="admin-button admin-button--secondary"
-                  aria-label={`View history for ${entry.patient.name}`} onClick={() => setHistory(entry.patient)}>View history</button></td>
+                <th scope="col" className="epi-col-sr">Sr. No.</th>
+                <th scope="col" className="epi-col-patient">Patient</th>
+                <th scope="col" className="epi-col-date">Episode date</th>
+                <th scope="col" className="epi-col-severity">Severity</th>
+                <th scope="col" className="epi-col-symptoms">Symptoms</th>
+                <th scope="col" className="epi-col-action">History</th>
+              </tr></thead><tbody>{data.items.map((entry, index) => <tr key={entry.id} data-testid={`row-saved-episode-${entry.id}`}>
+                <td className="epi-col-sr">{rowOffset + index + 1}</td>
+                <td className="epi-col-patient"><strong>{entry.patient.name}</strong><span className="epi-patient-code">{entry.patient.code}</span></td>
+                <td className="epi-col-date">{fmt.date(entry.date)}</td>
+                <td className="epi-col-severity"><span className="epi-sev-pill" data-severity={entry.severity}>{entry.severity}</span></td>
+                <td className="spot-table__text epi-col-symptoms">{entry.symptoms.map((symptom) => symptom.name).join(', ')}</td>
+                <td className="epi-col-action"><button type="button" className="admin-button admin-button--secondary epi-row-btn"
+                  aria-label={`View history for ${entry.patient.name}`} onClick={(event) => setHistory({ patient: entry.patient, trigger: event.currentTarget })}>View history</button></td>
               </tr>)}</tbody></table>
             </div>}
       {data && total > 0 && <nav className="spot-pager" aria-label="Episode pages">
         <button type="button" className="admin-button admin-button--secondary" disabled={offset === 0} onClick={() => { setHistory(null); setOffset((n) => n - PAGE); }}>Previous</button>
-        <span role="status">Page {Math.floor(offset / PAGE) + 1} / {pages} · {total} episodes</span>
+        <span className="epi-pager-meta" role="status">Page {Math.floor(offset / PAGE) + 1} / {pages} · {total} episodes</span>
         <button type="button" className="admin-button admin-button--secondary" disabled={offset + PAGE >= total || offset + PAGE > 1000000}
           onClick={() => { setHistory(null); setOffset((n) => n + PAGE); }}>Next</button>
       </nav>}
     </section>
-    {history && <section className="epi-card" aria-labelledby="epi-saved-history">
-      <div className="epi-entry__head"><h2 id="epi-saved-history">History · {history.name}</h2>
-        <button type="button" className="admin-button admin-button--secondary" onClick={() => setHistory(null)}>Close history</button></div>
-      <History key={history.id} patient={history} revision={0} />
-    </section>}
+    {history && <EpisodeHistoryDrawer patient={history.patient} returnFocusTo={history.trigger} onClose={() => setHistory(null)} />}
   </div>;
 }

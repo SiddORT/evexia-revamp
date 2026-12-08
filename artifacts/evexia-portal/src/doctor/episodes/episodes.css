@@ -1,8 +1,44 @@
 .epi { display: grid; gap: 18px; }
-.epi-list-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
-.epi-list-filter > .spot-field { flex: 0 1 360px; min-width: 0; }
-.epi-list-table { min-width: 680px; }
-.epi-list-table td { overflow-wrap: anywhere; }
+.epi--list { gap: 12px; }
+.epi--list .spot-head { align-items: center; gap: 8px 16px; }
+.epi--list .spot-head h1 { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.2; }
+.epi--list .admin-page-head__description { margin-top: 2px; font-size: 13px; }
+.epi--list .spot-notice { margin: 0; padding: 8px 12px; }
+.epi--list > .epi-card { padding: 14px 16px; gap: 10px; border-radius: 12px; }
+.epi-list-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.epi-list-filter > .spot-field { flex: 0 1 340px; min-width: 0; }
+.epi--list .epi-list-filter .spot-label { margin-bottom: 4px; }
+.epi--list .epi-list-filter > .admin-button { min-height: 38px; padding: 6px 12px; }
+.epi-list-loading { margin: 0; font-size: 13px; color: var(--admin-text-soft); }
+.epi-list-table { min-width: 720px; }
+.epi-list-table th { padding: 8px 10px; white-space: nowrap; }
+.epi-list-table td { padding: 8px 10px; vertical-align: middle; line-height: 1.35; overflow-wrap: anywhere; }
+.epi-list-table .epi-col-sr { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; color: var(--admin-text-soft); font-weight: 700; }
+.epi-list-table .epi-col-patient { min-width: 160px; }
+.epi-patient-code { display: block; margin-top: 1px; font-size: 11px; color: var(--admin-text-soft); font-variant-numeric: tabular-nums; }
+.epi-list-table .epi-col-date { width: 1%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.epi-list-table .epi-col-severity { width: 1%; white-space: nowrap; }
+.epi-sev-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--admin-border, rgba(20, 40, 60, .16)); background: var(--admin-surface-muted, rgba(20, 40, 60, .04)); color: var(--admin-text); }
+.epi-sev-pill[data-severity="Mild"] { border-color: var(--admin-badge-success-text, #4f8f7a); color: var(--admin-badge-success-text, #2f6654); background: var(--admin-badge-success-bg, rgba(79, 143, 122, .12)); }
+.epi-sev-pill[data-severity="Moderate"] { border-color: var(--admin-warning, #c28a2c); color: var(--admin-text); background: var(--admin-state-warm, rgba(194, 138, 44, .12)); }
+.epi-sev-pill[data-severity="Severe"] { border-color: var(--admin-danger, #b4412f); color: var(--admin-danger, #9c2f1f); background: var(--admin-state-warm, rgba(180, 65, 47, .12)); }
+.epi-list-table .epi-col-symptoms { min-width: 200px; max-width: 380px; }
+.epi-list-table .epi-col-action { width: 1%; white-space: nowrap; text-align: right; }
+.epi-row-btn { min-height: 32px; padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+.epi--list .spot-pager { padding-top: 10px; gap: 8px; }
+.epi--list .spot-pager .admin-button { min-height: 34px; padding: 5px 12px; }
+.epi-pager-meta { font-variant-numeric: tabular-nums; }
+.epi-history-drawer { width: min(500px, 100vw); }
+.epi-history-drawer__header { padding: 16px 20px; }
+.epi-history-drawer__title { min-width: 0; }
+.epi-history-drawer__header h2 { margin: 4px 0 0; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.epi-history-drawer__close { min-width: 36px; min-height: 36px; width: 36px; height: 36px; padding: 0; }
+.epi-history-drawer__body { padding: 16px 20px 20px; display: grid; gap: 12px; align-content: start; }
+.epi-history-drawer__body:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
+@media (max-width: 600px) {
+  .epi--list > .epi-card { padding: 12px; }
+  .epi-history-drawer__header, .epi-history-drawer__body { padding: 14px 16px; }
+}
 .epi > .epi-card { min-width: 0; }
 .epi-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 @media (max-width: 960px) { .epi-layout { grid-template-columns: 1fr; } }
