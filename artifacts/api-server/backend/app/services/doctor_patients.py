@@ -48,36 +48,66 @@ def create(db, actor, body):
     return transaction(db, work)
 
 
-def listing(db, actor, *, limit=25, offset=0):
+MAX_PATIENT_SCAN = 10000
+
+
+def listing(db, actor, *, limit=25, offset=0, query=""):
     def work():
         current = authorize(db, actor)
         if not 1 <= limit <= 100 or not 0 <= offset <= 1000000:
             raise PatientError("Invalid page.", 422, "invalid_request")
+        if not isinstance(query, str) or len(query) > 200:
+            raise PatientError("Invalid search query.", 422, "invalid_request")
         # Scope both the page and count before reading/decrypting anything.
         # A window count uses the same statement snapshot as its patient rows.
         clauses = (
             PatientDirectory.doctorId == current.doctor.id,
             PatientDirectory.deleted_at.is_(None),
         )
+        needle = query.strip().casefold()
         with encrypted.crypto_scope(db) as crypto:
-            rows = db.execute(select(
-                PatientDirectory.id, PatientDirectory.code,
-                PatientDirectory.name_ciphertext, PatientDirectory.gender_ciphertext,
-                PatientDirectory.status, func.count().over().label("scoped_total"),
-            ).where(*clauses).order_by(
-                PatientDirectory.created_at.desc(), PatientDirectory.id.desc(),
-            ).limit(limit).offset(offset)).all()
-            # An out-of-range page still reports only this Doctor's total.
-            total = rows[0].scoped_total if rows else db.scalar(
-                select(func.count()).select_from(PatientDirectory).where(*clauses))
-            result = DoctorPatientPage(
-                items=[dict(
+            if not needle:
+                rows = db.execute(select(
+                    PatientDirectory.id, PatientDirectory.code,
+                    PatientDirectory.name_ciphertext, PatientDirectory.gender_ciphertext,
+                    PatientDirectory.status, func.count().over().label("scoped_total"),
+                ).where(*clauses).order_by(
+                    PatientDirectory.created_at.desc(), PatientDirectory.id.desc(),
+                ).limit(limit).offset(offset)).all()
+                # An out-of-range page still reports only this Doctor's total.
+                total = rows[0].scoped_total if rows else db.scalar(
+                    select(func.count()).select_from(PatientDirectory).where(*clauses))
+                items = [dict(
                     id=row.id, code=row.code, status=row.status,
                     name=crypto.decrypt("patient_directory", row.id, "name", row.name_ciphertext),
                     gender=crypto.decrypt("patient_directory", row.id, "gender", row.gender_ciphertext),
-                ) for row in rows],
-                total=total, limit=limit, offset=offset,
-            )
+                ) for row in rows]
+            else:
+                # Search encrypted names only inside this Doctor's bounded directory.
+                rows = db.execute(select(
+                    PatientDirectory.id, PatientDirectory.code,
+                    PatientDirectory.name_ciphertext, PatientDirectory.gender_ciphertext,
+                    PatientDirectory.status,
+                ).where(*clauses).order_by(
+                    PatientDirectory.created_at.desc(), PatientDirectory.id.desc(),
+                ).limit(MAX_PATIENT_SCAN + 1)).all()
+                if len(rows) > MAX_PATIENT_SCAN:
+                    raise PatientError(
+                        "Patient directory exceeds safe search limits.",
+                        422, "patient_search_limit",
+                    )
+                matches = []
+                for row in rows:
+                    name = crypto.decrypt("patient_directory", row.id, "name", row.name_ciphertext)
+                    if needle in f"{row.code} {name}".casefold():
+                        matches.append((row, name))
+                total = len(matches)
+                page_matches = matches[offset:offset + limit]
+                items = [dict(
+                    id=row.id, code=row.code, status=row.status, name=name,
+                    gender=crypto.decrypt("patient_directory", row.id, "gender", row.gender_ciphertext),
+                ) for row, name in page_matches]
+            result = DoctorPatientPage(items=items, total=total, limit=limit, offset=offset)
         db.commit()
         return result
     return transaction(db, work)

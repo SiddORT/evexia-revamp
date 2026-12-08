@@ -345,9 +345,10 @@ export async function doctorProfileRequest({ signal } = {}) {
 }
 
 // GET-only Doctor-self listing. No directory permissions or actor selectors.
-export async function doctorPatientsRequest({ limit = 25, offset = 0, signal } = {}) {
+export async function doctorPatientsRequest({ limit = 25, offset = 0, query = '', signal } = {}) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100
-      || !Number.isInteger(offset) || offset < 0 || offset > 1000000) {
+      || !Number.isInteger(offset) || offset < 0 || offset > 1000000
+      || typeof query !== 'string' || query.length > 200) {
     throw new SessionError('Invalid Patients page.');
   }
   const epoch = generation;
@@ -364,9 +365,12 @@ export async function doctorPatientsRequest({ limit = 25, offset = 0, signal } =
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
   check();
+  const params = new URLSearchParams({ limit, offset });
+  const trimmed = query.trim();
+  if (trimmed) params.set('query', trimmed);
   let response, data;
   try {
-    response = await fetch(`/api/v1/doctor/patients?${new URLSearchParams({ limit, offset })}`, {
+    response = await fetch(`/api/v1/doctor/patients?${params}`, {
       credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     });
@@ -383,6 +387,8 @@ export async function doctorPatientsRequest({ limit = 25, offset = 0, signal } =
     check();
     throw new SessionError(response.status === 401 ? 'Session checked. Retry loading Patients.'
       : response.status === 403 ? 'Patients requires your active saved Doctor identity.'
+      : response.status === 422 && typeof (data?.error?.message || data?.detail) === 'string'
+        ? (data?.error?.message || data?.detail)
       : 'Patients could not be loaded. Please retry.', response.status);
   }
   if (!data || !Array.isArray(data.items) || data.limit !== limit || data.offset !== offset
