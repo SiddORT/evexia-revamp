@@ -29,7 +29,7 @@ def _doctor_episode_request_allowed(method: str, path: str) -> bool:
     prefix = "/api/v1/doctor/episodes"
     identity = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
     if method == "GET":
-        return bool(path in {f"{prefix}/patients", f"{prefix}/symptoms"}
+        return bool(path in {prefix, f"{prefix}/patients", f"{prefix}/symptoms"}
                     or re.fullmatch(rf"{prefix}/patients/{identity}(?:/it-suborders)?", path)
                     or re.fullmatch(rf"{prefix}/requests/{identity}", path)
                     or re.fullmatch(rf"{prefix}/{identity}/images/{identity}", path))

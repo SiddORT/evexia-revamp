@@ -98,6 +98,18 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0141_episodes_source_merge"]:
+            from app.services.episodes import ready as episodes_ready
+            episodes_ready(db)
+            revisions = ["0139_website_source_merge"]
+        if revisions == ["0139_website_source_merge"]:
+            from app.services.doctor_contact_storage import require_website
+            require_website(db)
+            revisions = ["0138_reporting_spotlight_merge"]
+        if revisions == ["0137_doctor_website"]:
+            from app.services.doctor_contact_storage import require_website
+            require_website(db)
+            revisions = ["0136_allergy_consent_merge"]
         if revisions == ["0140_doctor_episodes"]:
             from app.services.episodes import ready as episodes_ready
             episodes_ready(db)

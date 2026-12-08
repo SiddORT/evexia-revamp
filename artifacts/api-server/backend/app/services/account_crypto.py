@@ -94,6 +94,18 @@ def ready(db):
             or logging.getLogger("sqlalchemy.engine.Engine").isEnabledFor(logging.INFO)):
         raise AccountCryptoError()
     revisions = db.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+    if revisions == ["0141_episodes_source_merge"]:
+        from app.services.episodes import ready as episodes_ready
+        episodes_ready(db)
+        revisions = ["0139_website_source_merge"]
+    if revisions == ["0139_website_source_merge"]:
+        from app.services.doctor_contact_storage import require_website
+        require_website(db)
+        revisions = ["0138_reporting_spotlight_merge"]
+    if revisions == ["0137_doctor_website"]:
+        from app.services.doctor_contact_storage import require_website
+        require_website(db)
+        revisions = ["0136_allergy_consent_merge"]
     if revisions == ["0140_doctor_episodes"]:
         from app.services.episodes import ready as episodes_ready
         episodes_ready(db)
