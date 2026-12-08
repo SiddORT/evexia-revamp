@@ -148,7 +148,9 @@ def deletions_available(db):
         revisions = schema_revisions(db)
         if revisions in (*CONSENT_ABSENT_REVISIONS, {"0135_testimonial_consent"},
                          {"0136_allergy_consent_merge"}, {"0137_spotlight_revisions_downloads"},
-                         {"0138_reporting_spotlight_merge"}, {"0140_doctor_episodes"}, {"0137_doctor_website"},
+                         {"0138_reporting_spotlight_merge"}, {"0139_website_source_merge"},
+                         {"0140_doctor_episodes"}, {"0141_episodes_source_merge"},
+                         {"0137_doctor_website"},
                          {"0135_allergy_results", "0135_testimonial_consent"},
                          {"0137_doctor_website", "0136_mr_reporting_admin"}):
             return False
