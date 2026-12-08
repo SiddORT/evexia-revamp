@@ -167,13 +167,14 @@
     "0140_doctor_episodes": "0a15f16a32870dcb02f0c15789e2ec8fdde0dab66fb6bfd41dbaed1509248243",
     "0141_episodes_source_merge": "f7bbe0152958e4e51ca61e182d8896099e4ea1a74e07fd57a87e146f7df1cd4f",
     "0142_spotlight_deletions": "162e6ab22700525e45916df411f6c850640501ea0bf362d722d0ecf10113d407",
-    "0143_spotlight_deletions_source_merge": "3c5a4a955eb6ade1eb9760c757f7e5aca306b8db0eaf2b3efd0ed2117aa4fe7e"
+    "0143_spotlight_deletions_source_merge": "3c5a4a955eb6ade1eb9760c757f7e5aca306b8db0eaf2b3efd0ed2117aa4fe7e",
+    "0144_doctor_follow_ups": "c5c2f8cd9440f09779d2bc5275a415732095183fd3214254d25335d9c5e5bb32"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",
     "scripts/development-sync.py": "a4a421a58120fd7efba5b738d8848ecfd8b7778d8a8137e559960a757f1d0d7f",
     "scripts/deploy-migrations.py": "720e8bcae3216c92c47ae1ca94fa7f70eb48769d642cd9a11b05179bda6c10b4",
     "scripts/development-database.json": "32817cf58e25993a0abfd65f90f73c86a3304f180a55e2925ab775a229e388c1",
-    "artifacts/api-server/backend/alembic/env.py": "7d76fc171e410a76f54e9d81192aa816bc8d47fa3f9be59e1775e3e5b129c329"
+    "artifacts/api-server/backend/alembic/env.py": "d6299a62b548268c50aafafad95800f6a642ab93cdf6711d6320249418d7c740"
   }
 }
