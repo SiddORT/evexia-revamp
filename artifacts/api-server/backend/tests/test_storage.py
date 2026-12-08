@@ -336,3 +336,52 @@ def test_s3_adapter_requires_persisted_sha256_metadata():
     }
     with pytest.raises(ValueError, match="SHA-256"):
         storage.head(object_name)
+
+
+@pytest.mark.parametrize(
+    ("extension", "content_type", "payload"),
+    [
+        ("jpg", "image/jpeg", b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9"),
+        ("png", "image/png", b"\x89PNG\r\n\x1a\n" + b"episode"),
+        ("webp", "image/webp", b"RIFF\x10\x00\x00\x00WEBPVP8 "),
+    ],
+)
+def test_episode_image_keys_round_trip_in_local_and_s3_storage(tmp_path, extension, content_type, payload):
+    doctor_id, image_id = uuid.uuid4(), uuid.uuid4()
+    episode_key = f"episodes/{doctor_id}/images/{image_id}.{extension}"
+
+    local = LocalStorage(make_settings(tmp_path / "private"))
+    local_meta = local.put(episode_key, io.BytesIO(payload), content_type)
+    assert local_meta.content_type == content_type
+    assert local_meta.size == len(payload)
+    assert local_meta.checksum == hashlib.sha256(payload).hexdigest()
+    with local.get(episode_key) as downloaded:
+        assert downloaded.read() == payload
+
+    client = FakeS3()
+    s3 = S3Storage(
+        make_settings(storage_backend="s3", s3_bucket="private-test-bucket", s3_region="us-east-1"),
+        client=client,
+    )
+    s3_meta = s3.put(episode_key, io.BytesIO(payload), content_type)
+    assert s3_meta == local_meta
+    assert client.put_arguments["Key"] == episode_key
+    assert s3.get(episode_key).read() == payload
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        f"episodes/{uuid.uuid4()}/images/{uuid.uuid4()}.jpeg",
+        f"episodes/{uuid.uuid4()}/images/{uuid.uuid4()}.pdf",
+        f"episodes/{uuid.uuid4()}/documents/{uuid.uuid4()}.jpg",
+        f"episodes/{str(uuid.uuid4()).upper()}/images/{uuid.uuid4()}.png",
+        f"episodes/{uuid.uuid4()}/images/{str(uuid.uuid4()).upper()}.webp",
+        f"episodes/../episodes/{uuid.uuid4()}/images/{uuid.uuid4()}.png",
+        f"episodes/not-a-uuid/images/{uuid.uuid4()}.jpg",
+    ],
+)
+def test_episode_image_key_validator_rejects_malformed_keys(tmp_path, invalid):
+    storage = LocalStorage(make_settings(tmp_path / "private"))
+    with pytest.raises(ValueError, match="Invalid logical object key"):
+        storage.exists(invalid)
