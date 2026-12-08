@@ -13,7 +13,7 @@ from app.schemas.immunotherapy import Dosage
 from app.schemas.spotlight import (
     SpotlightCreate, SpotlightRecord, SpotlightPage, SpotlightPatientPage,
     SpotlightCategoryPage, SpotlightRecovery, SpotlightUpload, SpotlightEdit,
-    SpotlightDownload, DoctorReportDownload, DoctorDownloadPage,
+    SpotlightDownload, DoctorReportDownload, DoctorDownloadPage, SpotlightDeleted,
 )
 from app.schemas.downloads import DownloadEvidence
 from app.services import doctor_downloads, spotlight_revisions
@@ -173,3 +173,8 @@ def image(testimonial_id: uuid.UUID, image_id: uuid.UUID, actor=Depends(doctor),
 @router.get("/{testimonial_id}", response_model=SpotlightRecord, operation_id="getDoctorTestimonial")
 def detail(testimonial_id: uuid.UUID, actor=Depends(doctor), db: Session = Depends(get_db)):
     return service.transaction(db, lambda: service.detail(db, actor, testimonial_id))
+
+
+@router.delete("/{testimonial_id}", response_model=SpotlightDeleted, operation_id="deleteDoctorTestimonial")
+def delete_testimonial(testimonial_id: uuid.UUID, actor=Depends(doctor), db: Session = Depends(get_db)):
+    return service.transaction(db, lambda: service.delete(db, actor, testimonial_id))

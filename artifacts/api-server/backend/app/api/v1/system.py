@@ -39,6 +39,7 @@ def readiness(db: Session = Depends(get_db)):
                 ["0140_doctor_episodes"],
                 ["0137_spotlight_revisions_downloads"],
                 ["0138_reporting_spotlight_merge"],
+                ["0142_spotlight_deletions"],
             ])
         if SCHEMA_REVISION == "0135_allergy_results":
             accepted.append(["0136_mr_reporting_admin"])
@@ -117,6 +118,10 @@ def readiness(db: Session = Depends(get_db)):
         if revisions == ["0138_reporting_spotlight_merge"]:
             from app.services.mr_admin_references import ready as reporting_ready
             reporting_ready(db)
+            revisions = ["0137_spotlight_revisions_downloads"]
+        if revisions == ["0142_spotlight_deletions"]:
+            from app.services.spotlight_capability import require_deletions
+            require_deletions(db)
             revisions = ["0137_spotlight_revisions_downloads"]
         if revisions == ["0137_spotlight_revisions_downloads"]:
             from app.services.spotlight_capability import require_revisions

@@ -5,6 +5,7 @@ from app.db.spotlight_consent_models import (
 )
 from app.db.spotlight_revision_models import (
     TestimonialRevision, TestimonialEditReceipt, DoctorDownloadBinding, DoctorDownloadHistoryEpoch,
+    TestimonialDeletion,
 )
 from app.services.file_policy import FileError
 
@@ -138,3 +139,43 @@ def require_revisions(db):
     if not revisions_available(db):
         raise FileError(409, "spotlight_revision_unavailable",
                         "Testimonial editing and download recording are not active. Saved testimonials remain readable.")
+
+
+def deletions_available(db):
+    """Do not let the additive deletion branch break predecessor reads."""
+    present = presence(db, (TestimonialDeletion,))
+    if not present[0]:
+        revisions = schema_revisions(db)
+        if revisions in (*CONSENT_ABSENT_REVISIONS, {"0135_testimonial_consent"},
+                         {"0136_allergy_consent_merge"}, {"0137_spotlight_revisions_downloads"},
+                         {"0138_reporting_spotlight_merge"}, {"0140_doctor_episodes"}, {"0137_doctor_website"},
+                         {"0135_allergy_results", "0135_testimonial_consent"},
+                         {"0137_doctor_website", "0136_mr_reporting_admin"}):
+            return False
+        broken()
+    if not all(presence(db, TABLES)) or not all(presence(db, REVISION_TABLES)):
+        broken()
+    db.execute(select(*TestimonialDeletion.__table__.c).limit(0))
+    constraints = dict(db.execute(text(
+        "SELECT contype, count(*) FROM pg_constraint "
+        "WHERE conrelid=to_regclass(:table) AND convalidated GROUP BY contype"
+    ), {"table": TestimonialDeletion.__tablename__}).all())
+    if any(constraints.get(kind, 0) < count for kind, count in {"p": 1, "f": 3}.items()):
+        broken()
+    for name, function in (("spotlight_deletions_immutable", "doctor_spotlight_immutable"),
+                           ("spotlight_deletions_no_truncate", "doctor_spotlight_immutable"),
+                           ("spotlight_deletion_binding", "spotlight_deletion_binding")):
+        if not db.scalar(text(
+            "SELECT EXISTS(SELECT 1 FROM pg_trigger t JOIN pg_proc p ON p.oid=t.tgfoid "
+            "WHERE t.tgrelid=to_regclass(:table) AND t.tgname=:name "
+            "AND t.tgenabled IN ('O','A') AND NOT t.tgisinternal AND p.proname=:function)"
+        ), {"table": TestimonialDeletion.__tablename__, "name": name, "function": function}):
+            broken()
+    return True
+
+
+def require_deletions(db):
+    require_revisions(db)
+    if not deletions_available(db):
+        raise FileError(409, "spotlight_deletion_unavailable",
+                        "Testimonial deletion is not active. Saved testimonials remain unchanged.")

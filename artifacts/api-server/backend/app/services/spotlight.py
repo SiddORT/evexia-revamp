@@ -67,6 +67,16 @@ def predicate(current):
             Patient.doctorId == current.doctor.id, Patient.deleted_at.is_(None))
 
 
+def not_deleted(db, *, deletions_available=None):
+    from app.db.spotlight_revision_models import TestimonialDeletion as Deletion
+    from app.services import spotlight_capability as capability
+    if deletions_available is None:
+        deletions_available = capability.deletions_available(db)
+    if not deletions_available:
+        return ()
+    return (~select(Deletion.testimonial_id).where(Deletion.testimonial_id == Testimonial.id).exists(),)
+
+
 def record(db, row, patient, keys, *, original=False, downloads=None, consent_available=None, revision_available=None):
     from app.services.spotlight_presentations import projection
     from app.services import spotlight_revisions as revisions
@@ -94,7 +104,7 @@ def record(db, row, patient, keys, *, original=False, downloads=None, consent_av
 
 
 def scoped_row(db, current, *, record_id=None, request_id=None):
-    clauses = predicate(current)
+    clauses = (*predicate(current), *not_deleted(db))
     query = select(Testimonial, Patient).join(Patient, Patient.id == Testimonial.patient_id).where(*clauses)
     if record_id is not None:
         query = query.where(Testimonial.id == record_id)
@@ -110,11 +120,12 @@ def listing(db, actor, limit, offset, category_id=None, dosage=None, success_onl
     from app.services import spotlight_capability as capability
     consent_available = capability.available(db)
     revision_available = capability.revisions_available(db)
+    deletions_available = capability.deletions_available(db)
     if success_only and not consent_available:
         fail(capability.UNAVAILABLE, 409, "spotlight_consent_unavailable")
     latest = select(func.max(Revision.version)).where(Revision.testimonial_id == Testimonial.id).correlate(Testimonial).scalar_subquery()
     join_revision = (Revision.testimonial_id == Testimonial.id) & (Revision.version == latest)
-    clauses = list(predicate(current))
+    clauses = [*predicate(current), *not_deleted(db, deletions_available=deletions_available)]
     if success_only:
         from app.db.spotlight_consent_models import Presentation
         clauses.append(select(Presentation.testimonial_id).where(
@@ -161,6 +172,24 @@ def detail(db, actor, record_id):
     return result
 
 
+def delete(db, actor, record_id):
+    from app.db.spotlight_revision_models import TestimonialDeletion as Deletion
+    from app.services import spotlight_capability as capability
+    current = actor_scope(db, actor)
+    capability.require_deletions(db)
+    found = scoped_row(db, current, record_id=record_id)
+    if not found:
+        fail()
+    row, patient = found
+    patient_scope(db, current, patient.id)
+    if db.get(Deletion, row.id, with_for_update=True) is not None:
+        fail()
+    db.add(Deletion(testimonial_id=row.id, deleted_by=current.user.id, doctor_id=current.doctor.id))
+    db.flush()
+    db.commit()
+    return dict(id=row.id, deleted=True)
+
+
 def request_lock(db, current, request_id):
     # Same lock for original, explicit retry and reconciliation, across processes.
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:scope,0))"),
@@ -191,6 +220,9 @@ def create(db, actor, body):
         Testimonial.creator_id == current.user.id, Testimonial.request_id == body.requestId))
     with encrypted.crypto_scope(db) as keys:
         if existing:
+            from app.db.spotlight_revision_models import TestimonialDeletion as Deletion
+            if capability.deletions_available(db) and db.get(Deletion, existing.id) is not None:
+                fail()
             patient = patient_scope(db, current, existing.patient_id)
             if existing.doctor_id != current.doctor.id:
                 fail()

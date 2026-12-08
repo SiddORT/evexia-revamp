@@ -39,8 +39,9 @@ export const getSession = () => state;
 export const subscribeSession = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
 
 // Narrow Doctor-only transport. Never replay writes, cache content or expose a bearer.
-export async function doctorSpotlightRequest(path = '', { body, file, params = {}, signal, image = false } = {}) {
+export async function doctorSpotlightRequest(path = '', { method, body, file, params = {}, signal, image = false } = {}) {
   const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+  const singleRecord = new RegExp(`^/${uuid}$`, 'i').test(path);
   const upload = new RegExp(`^/patients/${uuid}/images$`, 'i').test(path);
   const imagePath = new RegExp(`^/${uuid}/images/${uuid}$`, 'i').test(path);
   const record = new RegExp(`^/${uuid}/(?:presentation|consent-history)$`, 'i').test(path);
@@ -50,11 +51,14 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
   // Bodies only for create, explicit presentation choice, consent review and consent sends.
   const bodyPath = path === '' || ['/consent-review', '/consent-requests', '/report-downloads'].includes(path)
     || new RegExp(`^/${uuid}/(?:presentation|edits|downloads)$`, 'i').test(path);
+  const deleting = method === 'DELETE';
   const writing = body !== undefined || file !== undefined;
   // Consent review is a read-shaped POST; it never sends or changes state.
-  const mutating = body !== undefined && path !== '/consent-review';
-  if ((body !== undefined && (!bodyPath || file !== undefined || !body || typeof body !== 'object'))
-      || (file !== undefined && !upload) || (!writing && !(image ? imagePath : readPath))
+  const mutating = deleting || (body !== undefined && path !== '/consent-review');
+  if ((method !== undefined && !deleting)
+      || (deleting && (!singleRecord || writing || image))
+      || (body !== undefined && (!bodyPath || file !== undefined || !body || typeof body !== 'object'))
+      || (file !== undefined && !upload) || (!writing && !deleting && !(image ? imagePath : readPath))
       || (writing && image)) throw new SessionError('Unsupported Customer Spotlight request.');
   const epoch = generation, owner = state.user?.id, doctor = state.user?.doctor_id;
   const check = () => {
@@ -65,9 +69,11 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
       throw new SessionError('Your Doctor session changed. Verify your session before retrying.', 401);
     }
   };
-   const uncertain = (code) => Object.assign(new SessionError(path === '/consent-requests'
-    ? 'The consent request outcome could not be confirmed. Nothing was resent. Retry only this exact frozen request, or review consent history first.'
-    : 'The submission could not be confirmed. Your draft is kept. Check submission status or retry only this unchanged request.'),
+  const uncertain = (code) => Object.assign(new SessionError(deleting
+    ? 'The deletion could not be confirmed. Refresh Testimonials to check whether the entry was removed.'
+    : path === '/consent-requests'
+      ? 'The consent request outcome could not be confirmed. Nothing was resent. Retry only this exact frozen request, or review consent history first.'
+      : 'The submission could not be confirmed. Your draft is kept. Check submission status or retry only this unchanged request.'),
   { ambiguous: true, code });
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
@@ -76,7 +82,7 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
   try {
     const qs = new URLSearchParams(params).toString();
     response = await fetch(`/api/v1/doctor/testimonials${path}${qs ? `?${qs}` : ''}`, {
-      method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+      method: deleting ? 'DELETE' : writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(file ? { 'Content-Type': file.type } : body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       ...(writing ? { body: file || JSON.stringify(body) } : {}),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(file ? 90000 : 30000)]) : AbortSignal.timeout(file ? 90000 : 30000),
@@ -113,6 +119,7 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
       spotlight_consent_unavailable: 'Consent persistence is not active. Saved testimonials remain private and readable; saved designs, PDFs, consent requests and consent history are unavailable.',
       spotlight_consent_schema: 'Consent persistence is incomplete or damaged. Operator review is required; no consent state was assumed.',
       spotlight_revision_unavailable: 'Testimonial editing and download recording are not active. Saved testimonials remain readable.',
+      spotlight_deletion_unavailable: 'Testimonial deletion is not active. Saved testimonials remain unchanged.',
       spotlight_template: 'Choose one of the available Settings templates.',
       spotlight_consent_limit: 'Select between 1 and 25 testimonials for one consent review.',
     };
@@ -129,7 +136,7 @@ export async function doctorSpotlightRequest(path = '', { body, file, params = {
   }
   if (image) {
     if (!data.size || data.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(data.type)) throw new SessionError('Private image response was invalid.');
-  } else if (!validSpotlightReply(path, data, { body, file, params })) {
+  } else if (!validSpotlightReply(path, data, { method, body, file, params })) {
     if (mutating) throw uncertain();
     throw new SessionError('Customer Spotlight returned an unreadable reply. Retry explicitly; your draft is kept.');
   }

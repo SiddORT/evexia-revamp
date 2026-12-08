@@ -58,7 +58,10 @@ const reviewItem = (v) => v && id(v.testimonialId)
 const historyItem = (v) => v && text(v.kind) && v.kind.length <= 60 && instant(v.at) && text(v.detail)
   && nullableId(v.requestId) && (v.deliveryStatus === null || DELIVERY.includes(v.deliveryStatus));
 
-export function validSpotlightReply(path, data, { body, file, params }) {
+export function validSpotlightReply(path, data, { method, body, file, params }) {
+  if (method === 'DELETE') {
+    return data && id(data.id) && data.deleted === true && path.slice(1).toLowerCase() === data.id.toLowerCase();
+  }
   if (path === '/report-downloads' || /\/downloads$/.test(path)) {
     return data && id(data.id) && data.provenance === 'browser_reported';
   }

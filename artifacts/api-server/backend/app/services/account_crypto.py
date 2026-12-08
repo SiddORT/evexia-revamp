@@ -117,6 +117,10 @@ def ready(db):
         from app.services.mr_admin_references import ready as reporting_ready
         reporting_ready(db)
         revisions = ["0137_spotlight_revisions_downloads"]
+    if revisions == ["0142_spotlight_deletions"]:
+        from app.services.spotlight_capability import require_deletions
+        require_deletions(db)
+        revisions = ["0137_spotlight_revisions_downloads"]
     if revisions == ["0137_spotlight_revisions_downloads"]:
         from app.services.spotlight_capability import require_revisions
         require_revisions(db)

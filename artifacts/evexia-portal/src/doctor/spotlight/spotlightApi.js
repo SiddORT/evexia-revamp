@@ -22,6 +22,7 @@ export const searchCategories = (query, cursor, signal) =>
   doctorSpotlightRequest('/categories', { params: { query, limit: REF_LIMIT, ...(cursor ? { cursor } : {}) }, signal });
 export const submitTestimonial = (body) => doctorSpotlightRequest('', { body });
 export const getTestimonial = (id, signal) => doctorSpotlightRequest(`/${encodeURIComponent(id)}`, { signal });
+export const deleteTestimonial = (id) => doctorSpotlightRequest(`/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const editTestimonial = (id, body) => doctorSpotlightRequest(`/${encodeURIComponent(id)}/edits`, { body });
 export const reconcileEdit = (id, requestId) => doctorSpotlightRequest(`/${encodeURIComponent(id)}/edits/${encodeURIComponent(requestId)}`);
 export const reconcileTestimonial = (requestId) => doctorSpotlightRequest(`/requests/${encodeURIComponent(requestId)}`);

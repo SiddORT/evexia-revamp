@@ -55,3 +55,11 @@ class DoctorDownloadBinding(Base):
     disclosure_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("spotlight_disclosures.id"))
     report_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("allergy_reports.id"))
     authorization_digest: Mapped[str] = mapped_column(String(64))
+
+
+class TestimonialDeletion(Base):
+    __tablename__ = "spotlight_deletions"
+    testimonial_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("doctor_testimonials.id"), primary_key=True)
+    deleted_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    doctor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("doctor_directory.id"))
+    deleted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

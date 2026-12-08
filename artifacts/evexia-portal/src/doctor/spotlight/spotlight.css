@@ -7,7 +7,18 @@
 .spot :focus-visible, .spot-nav :focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .spot .admin-button { max-width: 100%; white-space: normal; text-align: center; }
 .spot .admin-button > svg { flex: none; }
-.spot-icon-btn { flex: none; min-width: 36px; min-height: 36px; align-self: start; }
+.spot-icon-btn { flex: none; min-width: 36px; min-height: 36px; align-self: start; padding: 0 9px; }
+.spot-icon-btn--danger { color: var(--admin-danger); }
+.spot-icon-btn--danger:hover:not(:disabled) { border-color: var(--admin-danger); background: var(--admin-state-warm); }
+.spot--testimonials { gap: 12px; }
+.spot--testimonials .spot-head { align-items: center; gap: 10px 16px; }
+.spot--testimonials .spot-head h1 { font-size: clamp(24px, 3vw, 30px); }
+.spot--testimonials .admin-page-head__description { margin-top: 3px; }
+.spot--testimonials .spot-toolbar { padding: 10px 12px; gap: 10px; }
+.spot--testimonials .spot-label { margin-bottom: 4px; }
+.spot--testimonials .spot-input { min-height: 38px; padding: 7px 10px; }
+.spot--testimonials .spot-views button { min-height: 38px; padding: 6px 10px; }
+.spot--testimonials .spot-count { margin-top: -2px; }
 .spot button:disabled, .spot input:disabled, .spot select:disabled, .spot textarea:disabled { cursor: not-allowed; }
 .spot-icon-btn:disabled, .spot-slot__pick:disabled, .spot-slot__meta button:disabled, .spot-rating button:disabled, .spot-chips:has(input:disabled) { opacity: .6; }
 .spot-label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--admin-text); }

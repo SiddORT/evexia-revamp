@@ -111,6 +111,11 @@ class SpotlightUpload(Strict):
     scannerStatus: Literal["clean"]
 
 
+class SpotlightDeleted(Strict):
+    id: uuid.UUID
+    deleted: Literal[True]
+
+
 class SpotlightDownload(Strict):
     operationId: uuid.UUID
     expectedVersion: int = Field(ge=0)

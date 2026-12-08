@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { History, LayoutGrid, LayoutTemplate, List, MailQuestion, MessageSquareQuote, Plus, RotateCcw, Star, Table2, X } from 'lucide-react';
+import { History, LayoutGrid, LayoutTemplate, List, MailQuestion, MessageSquareQuote, Plus, RotateCcw, Star, Table2, Trash2, X } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
+import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import { DOSES } from '../../services/serverImmunotherapy.js';
 import SavedImage from './SavedImage.jsx';
 import useRemoteChoices from './useRemoteChoices.js';
@@ -10,7 +11,7 @@ import ConsentRequest from './ConsentRequest.jsx';
 import DownloadCount from './DownloadCount.jsx';
 import EditAction from './EditAction.jsx';
 import { ConsentBadge } from './consentUi.jsx';
-import { CONSENT_LIMIT, PAGE_SIZE, listTestimonials, searchCategories, registrationDuration, kolkataDay, displayDate, errorText } from './spotlightApi.js';
+import { CONSENT_LIMIT, PAGE_SIZE, deleteTestimonial, listTestimonials, searchCategories, registrationDuration, kolkataDay, displayDate, errorText } from './spotlightApi.js';
 import './spotlight.css';
 
 const VIEWS = [['card', 'Cards', LayoutGrid], ['list', 'List', List], ['table', 'Table', Table2]];
@@ -25,9 +26,14 @@ function Pick({ r, selected, onToggle, full }) {
   return <label className="spc-check"><input type="checkbox" checked={on} disabled={r.consentAvailable !== true || (!on && full)} onChange={() => onToggle(r.id)}
     aria-label={`Select testimonial from ${r.patient?.name || 'patient'} for a consent request`} data-testid={`check-select-${r.id}`} /></label>;
 }
-function Actions({ r, onOpen }) {
+function Actions({ r, onOpen, onDelete, deletingId }) {
   return <div className="spc-row-actions">
     <EditAction record={r} />
+    <button type="button" className="admin-button admin-button--secondary spot-icon-btn spot-icon-btn--danger"
+      aria-label={`Delete testimonial from ${r.patient?.name || 'patient'}`} title="Delete testimonial"
+      disabled={Boolean(deletingId)} onClick={() => onDelete(r)} data-testid={`button-delete-${r.id}`}>
+      <Trash2 size={16} aria-hidden="true" />
+    </button>
     {r.consentAvailable !== true && <button type="button" className="admin-button admin-button--secondary" onClick={() => onOpen(r, 'content')}>View testimonial</button>}
     {r.consentAvailable === true && <>
       <button type="button" className="admin-button admin-button--secondary spot-icon-btn" aria-label="Get consent" title="Get consent"
@@ -38,7 +44,7 @@ function Actions({ r, onOpen }) {
   </div>;
 }
 
-function Entry({ r, view, today, selected, onToggle, full, onOpen }) {
+function Entry({ r, view, today, selected, onToggle, full, onOpen, onDelete, deletingId }) {
   const dur = registrationDuration(r.patient?.registeredAt, today);
   const durText = dur ? dur.text : 'Unavailable';
   const imgs = (r.beforeImageId || r.afterImageId) && <div className="spot-pair">
@@ -61,11 +67,12 @@ function Entry({ r, view, today, selected, onToggle, full, onOpen }) {
     {r.comments && <p className="spot-comments"><span>Comments</span>{r.comments}</p>}
     <ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} compact />
     <DownloadCount count={r.downloads} />
-    <footer><Stars n={r.rating} /><Actions r={r} onOpen={onOpen} /></footer>
+    <footer><Stars n={r.rating} /><Actions r={r} onOpen={onOpen} onDelete={onDelete} deletingId={deletingId} /></footer>
   </article>;
 }
 
 export default function Testimonials({ authorized = true, saved = '', openPdfRecord = null }) {
+  const confirm = usePlatformConfirm();
   const [view, setView] = useState('card');
   const [filters, setFilters] = useState({ category: null, dosage: '' });
   const [offset, setOffset] = useState(0);
@@ -80,10 +87,34 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
   const [selected, setSelected] = useState(() => new Set());
   const [panel, setPanel] = useState(() => openPdfRecord ? { r: openPdfRecord, tab: 'design' } : null);
   const [asking, setAsking] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [actionNotice, setActionNotice] = useState('');
+  const [actionError, setActionError] = useState('');
   const full = selected.size >= CONSENT_LIMIT;
   const toggle = (id) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < CONSENT_LIMIT) n.add(id); return n; });
   const open = (r, tab) => tab === 'consent' ? setAsking([r.id]) : setPanel({ r, tab });
   const refreshConsent = () => { quietRefresh.current = true; setAttempt((n) => n + 1); };
+  async function handleDelete(r) {
+    if (deletingId) return;
+    const ok = await confirm(
+      `Delete testimonial from ${r.patient?.name || 'this patient'}? It will be removed from Testimonials and Success Stories.`,
+      { title: 'Delete testimonial?', actionLabel: 'Delete testimonial', destructive: true },
+    );
+    if (!ok) return;
+    setDeletingId(r.id); setActionNotice(''); setActionError('');
+    try {
+      await deleteTestimonial(r.id);
+      setSelected((s) => { if (!s.has(r.id)) return s; const n = new Set(s); n.delete(r.id); return n; });
+      setPanel((p) => (p?.r?.id === r.id ? null : p));
+      setActionNotice('Testimonial deleted.');
+      quietRefresh.current = true;
+      setAttempt((n) => n + 1);
+    } catch (e) {
+      setActionError(errorText(e, 'The testimonial could not be deleted.'));
+    } finally {
+      setDeletingId(null);
+    }
+  }
   useEffect(() => {
     const refresh = () => { quietRefresh.current = true; setAttempt((n) => n + 1); };
     window.addEventListener('doctor-download-recorded', refresh);
@@ -115,9 +146,9 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
   const total = data?.total ?? 0;
   const page = Math.floor(offset / PAGE_SIZE) + 1, pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  return <div className="spot">
+  return <div className="spot spot--testimonials">
     <div className="admin-page-head spot-head">
-      <div><p className="spot-eyebrow">Customer Spotlight</p><h1 tabIndex={-1}>Testimonials</h1>
+      <div><h1 tabIndex={-1}>Testimonials</h1>
         <p className="admin-page-head__description">Words from your own patients, kept private to you. Patient-reported experiences are not clinical verification or treatment advice.</p></div>
       <div className="admin-mr-head-actions mrw-actions">
         <button type="button" className="admin-button admin-button--secondary" disabled={loading || !authorized} onClick={() => setAttempt((n) => n + 1)}><RotateCcw size={16} aria-hidden="true" /> Refresh</button>
@@ -125,8 +156,9 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
       </div>
     </div>
     {saved && <div className="spot-notice is-ok" role="status">{saved} {data?.consentAvailable === true && 'Use Get consent on the saved entry to review a consent request.'}</div>}
+    {actionNotice && <div className="spot-notice is-ok" role="status" data-testid="status-testimonial-deleted">{actionNotice}</div>}
+    {actionError && <div className="spot-notice is-warn" role="alert" data-testid="error-testimonial-delete">{actionError}</div>}
     {!loading && !error && data?.consentAvailable === false && <p className="spot-notice" role="status">Testimonials are private. Consent and saved designs are not enabled.</p>}
-    {!loading && !error && data && items.every((r) => !r.editingAvailable) && <p className="spot-help">Testimonial editing, PDF downloads and download recording are not enabled independently of consent.</p>}
     {data?.consentAvailable === true && selected.size > 0 && <div className="spc-selbar" role="region" aria-label="Selection" data-testid="bar-selection">
       <strong>{selected.size} selected</strong><span>of at most {CONSENT_LIMIT}, on this page only</span>
       <button type="button" className="admin-button admin-button--secondary" onClick={() => setSelected(new Set())} data-testid="button-clear-selection"><X size={15} aria-hidden="true" /> Clear</button>
@@ -172,9 +204,9 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
             <td>{d ? d.text : 'Unavailable'}</td><td>{displayDate(r.date)}</td><td><Outcome o={r.outcome} /></td><td><Stars n={r.rating} /></td>
             <td className="spot-table__text">{r.text}</td><td className="spot-table__text">{r.comments || '—'}</td>
             <td>{r.beforeImageId || r.afterImageId ? <div className="spot-pair spot-pair--mini"><SavedImage testimonialId={r.id} imageId={r.beforeImageId} label="Before" /><SavedImage testimonialId={r.id} imageId={r.afterImageId} label="After" /></div> : '—'}</td>
-            <td><ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} compact /><br /><DownloadCount count={r.downloads} /></td><td><Actions r={r} onOpen={open} /></td>
+            <td><ConsentBadge id={r.id} status={r.consentStatus} info={r.consentInfo} compact /><br /><DownloadCount count={r.downloads} /></td><td><Actions r={r} onOpen={open} onDelete={handleDelete} deletingId={deletingId} /></td>
           </tr>; })}</tbody></table></div>
-      : <div className={view === 'card' ? 'spot-cards' : 'spot-list'} aria-busy={loading}>{items.map((r) => <Entry key={r.id} r={r} view={view} today={today} selected={selected} onToggle={toggle} full={full} onOpen={open} />)}</div>}
+      : <div className={view === 'card' ? 'spot-cards' : 'spot-list'} aria-busy={loading}>{items.map((r) => <Entry key={r.id} r={r} view={view} today={today} selected={selected} onToggle={toggle} full={full} onOpen={open} onDelete={handleDelete} deletingId={deletingId} />)}</div>}
 
     {!error && total > PAGE_SIZE && <nav className="spot-pager" aria-label="Pages">
       <button type="button" className="admin-button admin-button--secondary" disabled={offset === 0 || loading} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} data-testid="button-prev">Previous</button>
