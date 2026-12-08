@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'wouter';
+import { Link, useLocation, useSearch } from 'wouter';
 import { ImagePlus, RotateCcw, Trash2, X } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { setNavigationGuard, continueNavigation } from '../../auth/navigationGuard.js';
+import { doctorPatientDetailRequest } from '../../auth/adminSession.js';
 import useRemoteChoices from '../spotlight/useRemoteChoices.js';
 import { episodeReadError } from './episodeErrors.js';
 import { newRequestId, kolkataDay, errorText } from '../spotlight/spotlightApi.js';
@@ -107,9 +108,11 @@ const emptyDraft = () => ({ patient: null, date: kolkataDay(), symptoms: [], sev
 
 export default function Episodes({ onSaved }) {
   const [, navigate] = useLocation();
+  const search = useSearch();
   const confirm = usePlatformConfirm();
   const fmt = useAdminDateFormatters();
   const [draft, setDraft] = useState(emptyDraft);
+  const [preselectedId, setPreselectedId] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [term, setTerm] = useState('');
   const [errors, setErrors] = useState({});
@@ -133,7 +136,26 @@ export default function Episodes({ onSaved }) {
   const release = useRef(null);
   const locked = phase !== 'editing';
   const base = emptyDraft();
-  const dirty = Boolean(frozen.current || draft.patient || draft.symptoms.length || draft.severity || draft.notes || draft.it || photos.length || draft.date !== base.date);
+  const patientDirty = Boolean(draft.patient && draft.patient.id !== preselectedId);
+  const dirty = Boolean(frozen.current || patientDirty || draft.symptoms.length || draft.severity || draft.notes || draft.it || photos.length || draft.date !== base.date);
+
+  useEffect(() => {
+    const rawId = new URLSearchParams(search).get('patientId')?.trim() || '';
+    if (!rawId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawId)) return undefined;
+    const ctrl = new AbortController();
+    doctorPatientDetailRequest(rawId, { signal: ctrl.signal }).then((p) => {
+      if (ctrl.signal.aborted || patientRef.current) return;
+      const entry = { id: p.id, code: p.code, name: p.name };
+      patientRef.current = entry.id;
+      setPreselectedId(entry.id);
+      setIt({ items: [], total: 0, offset: 0, loading: true, error: '', query: '' });
+      setDraft((d) => ({ ...d, patient: entry, it: null }));
+    }).catch((e) => {
+      if (ctrl.signal.aborted || e?.name === 'AbortError') return;
+      setNotice(errorText(e, 'Pre-selected patient could not be loaded. Select a patient manually.'));
+    });
+    return () => ctrl.abort();
+  }, [search]);
 
   useEffect(() => {
     alive.current = true; title.current?.focus();

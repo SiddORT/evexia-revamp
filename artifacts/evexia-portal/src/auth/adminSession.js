@@ -398,8 +398,159 @@ export async function doctorPatientsRequest({ limit = 25, offset = 0, query = ''
       || data.items.some((item) => typeof item?.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(item.id)
         || typeof item.code !== 'string' || !item.code || typeof item.name !== 'string' || !item.name
         || !['male', 'female', 'other', 'prefer not to say'].includes(item.gender)
-        || !['active', 'inactive'].includes(item.status))) {
+        || !['active', 'inactive'].includes(item.status)
+        || typeof item.isItPatient !== 'boolean')) {
     throw new SessionError('Patients returned an invalid response. Please retry.');
+  }
+  return data;
+}
+
+export async function doctorPatientDetailRequest(patientId, { signal } = {}) {
+  if (typeof patientId !== 'string' || !/^[0-9a-f-]{36}$/i.test(patientId)) {
+    throw new SessionError('Invalid patient ID.', 422);
+  }
+  const epoch = generation;
+  const owner = state.user?.id;
+  const doctor = state.user?.doctor_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || !doctor || state.user?.id !== owner
+        || state.user?.doctor_id !== doctor || state.user?.identity_kind !== 'doctor'
+        || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  check();
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/doctor/patients/${encodeURIComponent(patientId)}`, {
+      credentials: 'same-origin', cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+    });
+    data = await response.json().catch(() => null);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    if (pending) await pending;
+    check();
+    throw new SessionError('Patient could not be loaded. Check your connection and retry.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'doctor');
+    check();
+    throw new SessionError(response.status === 401 ? 'Session checked. Retry loading patient.'
+      : response.status === 404 ? 'Patient is not available for your current assignment.'
+      : (data?.error?.message || data?.detail || 'Patient could not be loaded.'), response.status);
+  }
+  if (!data || typeof data.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(data.id)
+      || typeof data.code !== 'string' || !data.code || typeof data.name !== 'string' || !data.name
+      || !['male', 'female', 'other', 'prefer not to say'].includes(data.gender)
+      || !['active', 'inactive'].includes(data.status)
+      || typeof data.isItPatient !== 'boolean') {
+    throw new SessionError('Patient lookup returned an invalid response.');
+  }
+  return data;
+}
+
+export async function doctorPatientStatusRequest(patientId, status) {
+  if (typeof patientId !== 'string' || !/^[0-9a-f-]{36}$/i.test(patientId)
+      || !['active', 'inactive'].includes(status)) {
+    throw new SessionError('Invalid patient status update.', 422);
+  }
+  const epoch = generation;
+  const owner = state.user?.id;
+  const doctor = state.user?.doctor_id;
+  const check = () => {
+    if (epoch !== generation || !owner || !doctor || state.user?.id !== owner
+        || state.user?.doctor_id !== doctor || state.user?.identity_kind !== 'doctor'
+        || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  check();
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/doctor/patients/${encodeURIComponent(patientId)}/status`, {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+      signal: AbortSignal.timeout(15000),
+    });
+    data = await response.json().catch(() => null);
+  } catch {
+    if (pending) await pending;
+    check();
+    throw new SessionError('Patient status could not be updated. Check your connection and retry.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'doctor');
+    check();
+    throw new SessionError(response.status === 401 ? 'Session checked. Retry updating patient status.'
+      : response.status === 404 ? 'Patient is no longer assigned to you.'
+      : (data?.error?.message || data?.detail || 'Patient status could not be updated.'), response.status);
+  }
+  if (!data || data.id !== patientId || !['active', 'inactive'].includes(data.status)) {
+    throw new SessionError('Patient status returned an invalid response.');
+  }
+  return data;
+}
+
+export async function doctorFollowUpsRequest(path = '', { method = 'GET', body, params = {}, signal } = {}) {
+  const isStatus = /^\/[0-9a-f-]{36}\/status$/i.test(path);
+  const ok = (path === '' && (method === 'GET' || method === 'POST')) || (isStatus && method === 'PATCH');
+  if (!ok) throw new SessionError('Unsupported Follow-ups request.');
+  const epoch = generation;
+  const owner = state.user?.id;
+  const doctor = state.user?.doctor_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || !doctor || state.user?.id !== owner
+        || state.user?.doctor_id !== doctor || state.user?.identity_kind !== 'doctor'
+        || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  check();
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+  }
+  const queryText = qs.toString();
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/doctor/follow-ups${path}${queryText ? `?${queryText}` : ''}`, {
+      method, credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
+    });
+    data = await response.json().catch(() => null);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    if (pending) await pending;
+    check();
+    throw new SessionError(method === 'GET' ? 'Follow-ups could not be loaded. Retry explicitly.' : 'Follow-up request could not be completed. Retry explicitly.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'doctor');
+    check();
+    const msg = data?.error?.message || (typeof data?.detail === 'string' ? data.detail : null);
+    throw Object.assign(new SessionError(
+      response.status === 401 ? 'Session checked. Retry explicitly.'
+        : msg || (method === 'GET' ? 'Follow-ups could not be loaded.' : 'Follow-up could not be saved.'),
+      response.status,
+    ), { code: data?.error?.code });
   }
   return data;
 }

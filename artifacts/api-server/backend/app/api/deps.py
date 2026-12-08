@@ -62,6 +62,23 @@ def _doctor_spotlight_request_allowed(method: str, path: str) -> bool:
     return False
 
 
+def _doctor_followup_and_patient_action_allowed(method: str, path: str) -> bool:
+    identity = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+    if method == "GET":
+        return bool(
+            path == "/api/v1/doctor/follow-ups"
+            or re.fullmatch(rf"/api/v1/doctor/patients/{identity}", path)
+        )
+    if method == "POST":
+        return bool(
+            path == "/api/v1/doctor/follow-ups"
+            or re.fullmatch(rf"/api/v1/doctor/patients/{identity}/status", path)
+        )
+    if method == "PATCH":
+        return bool(re.fullmatch(rf"/api/v1/doctor/follow-ups/{identity}/status", path))
+    return False
+
+
 def _doctor_allergy_results_allowed(method: str, path: str) -> bool:
     identity = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
     prefix = rf"/api/v1/allergy-tests/{identity}"
@@ -119,7 +136,7 @@ def current_identity(
                     request.url.path,
                 )
             )
-        ) and not _doctor_spotlight_request_allowed(request.method, request.url.path) and not _doctor_allergy_results_allowed(request.method, request.url.path) and not _doctor_episode_request_allowed(request.method, request.url.path):
+        ) and not _doctor_spotlight_request_allowed(request.method, request.url.path) and not _doctor_allergy_results_allowed(request.method, request.url.path) and not _doctor_episode_request_allowed(request.method, request.url.path) and not _doctor_followup_and_patient_action_allowed(request.method, request.url.path):
             raise HTTPException(403, "Doctor access is limited to the authenticated Doctor workspace.")
         return identity
     except AuthError as exc:

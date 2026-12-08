@@ -28,21 +28,23 @@
 .drw-empty strong { color: var(--admin-text); font-size: 14px; }
 .drw-empty span { max-width: 46ch; font-size: 13px; }
 
-.drw-table { width: 100%; min-width: 720px; table-layout: fixed; }
+.drw-table { width: 100%; min-width: 920px; table-layout: fixed; }
 .drw-table th { padding: 10px 14px; }
 .drw-table td { padding: 11px 14px; vertical-align: middle; font-size: 13px; }
-.drw-table .drw-col-sr { width: 72px; text-align: center; white-space: nowrap; }
-.drw-table .drw-col-code { width: 132px; white-space: nowrap; }
+.drw-table .drw-col-sr { width: 64px; text-align: center; white-space: nowrap; }
+.drw-table .drw-col-code { width: 124px; white-space: nowrap; }
 .drw-table .drw-col-name { width: auto; overflow-wrap: anywhere; white-space: normal; }
-.drw-table .drw-col-gender { width: 152px; white-space: nowrap; }
-.drw-table .drw-col-status { width: 112px; white-space: nowrap; }
-.drw-table .drw-col-action { width: 128px; text-align: right; white-space: nowrap; }
+.drw-table .drw-col-gender { width: 130px; white-space: nowrap; }
+.drw-table .drw-col-status { width: 104px; white-space: nowrap; }
+.drw-table .drw-col-action { width: 390px; text-align: right; white-space: normal; }
 
 .drw-label { display: none; }
 .drw-sr { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--admin-text-soft); }
 .drw-code { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .drw-name { font-weight: 600; color: var(--admin-text); }
-.drw a.drw-view-btn { min-height: 34px; padding: 0 12px; font-size: 12px; }
+.drw-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.drw a.drw-view-btn,
+.drw button.drw-view-btn { min-height: 32px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
 
 .drw-pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--admin-border); }
 .drw-pager > span { color: var(--admin-text-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -82,7 +84,9 @@
     white-space: normal;
   }
   .drw-label { display: block; font-size: 12px; font-weight: 700; color: var(--admin-text-soft); }
-  .drw a.drw-view-btn { min-height: 44px; justify-self: start; }
+  .drw-row-actions { justify-content: flex-start; }
+  .drw a.drw-view-btn,
+  .drw button.drw-view-btn { min-height: 40px; }
   .drw-pager { padding: 12px; }
   .drw-pager .mrw-actions { flex: 1 1 100%; }
   .drw .drw-pager .admin-button { flex: 1 1 0; min-height: 44px; }

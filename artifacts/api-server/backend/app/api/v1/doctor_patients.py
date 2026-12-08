@@ -4,7 +4,14 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_roles
 from app.db.session import get_db
-from app.schemas.doctor_patients import DoctorPatientPage, DoctorPatientEnrollment, DoctorPatientCreated
+from app.schemas.doctor_patients import (
+    DoctorPatient,
+    DoctorPatientCreated,
+    DoctorPatientEnrollment,
+    DoctorPatientPage,
+    DoctorPatientStatusResult,
+    DoctorPatientStatusUpdate,
+)
 from app.schemas.patients import PatientLanguageChoices
 from app.schemas.mrs import PostalResponse
 from app.services import doctor_patients, patients, mr_postal
@@ -41,3 +48,17 @@ def postal(pin: str, response: Response,
            actor=Depends(require_roles("doctor")), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     return mr_postal.lookup(db, actor, pin, resource="doctor_patient")
+
+
+@router.get("/{patient_id}", response_model=DoctorPatient, operation_id="getDoctorAssignedPatient")
+def detail(patient_id: uuid.UUID, response: Response,
+           actor=Depends(require_roles("doctor")), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    return doctor_patients.detail(db, actor, patient_id)
+
+
+@router.post("/{patient_id}/status", response_model=DoctorPatientStatusResult, operation_id="updateDoctorAssignedPatientStatus")
+def update_status(patient_id: uuid.UUID, body: DoctorPatientStatusUpdate, response: Response,
+                  actor=Depends(require_roles("doctor")), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    return doctor_patients.update_status(db, actor, patient_id, body)

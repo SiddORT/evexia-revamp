@@ -104,6 +104,7 @@ export function breadcrumbTrail(path, data = {}) {
       '/doctor/allergy-tests': [segment('Schedule Allergy Test')],
       '/doctor/episodes': [segment('Episodes')],
       '/doctor/episodes/new': [segment('Episodes', '/doctor/episodes'), segment('New episode')],
+      '/doctor/follow-ups': [segment('Follow-ups')],
       '/doctor/settings': [segment('Settings')],
       '/doctor/profile': [segment('Profile')],
       '/doctor/download-logs': [segment('Download Logs')],

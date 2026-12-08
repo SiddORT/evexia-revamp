@@ -23,6 +23,7 @@ class DoctorPatient(BaseModel):
     name: str
     gender: Literal["male", "female", "other", "prefer not to say"]
     status: Literal["active", "inactive"]
+    isItPatient: bool = False
 
 
 class DoctorPatientPage(BaseModel):
@@ -31,3 +32,14 @@ class DoctorPatientPage(BaseModel):
     total: int = Field(ge=0)
     limit: int = Field(ge=1, le=100)
     offset: int = Field(ge=0, le=1000000)
+
+
+class DoctorPatientStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["active", "inactive"]
+
+
+class DoctorPatientStatusResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: uuid.UUID
+    status: Literal["active", "inactive"]
