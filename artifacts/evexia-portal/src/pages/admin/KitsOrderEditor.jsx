@@ -202,6 +202,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
           <span className="kits-saved__meta-date">Ordered {date(order.date)}</span>
           <span className="kits-pill kits-pill--status">{order.status}</span>
           <span className="kits-pill kits-pill--payment">Payment: {paymentStatusLabel(order)}</span>
+          {!mrPortal && order.irn && <span className="kits-pill kits-pill--irn" data-testid="text-order-irn"><strong>IRN Number:</strong> {order.irn.number}</span>}
         </div>
         {mrPortal && <p className="admin-page-head__description">Historical people, shipping and billing stay as saved unless you change them.</p>}
       </div>
@@ -357,10 +358,6 @@ export default function KitsOrderEditor({ order: initialOrder }) {
         <section className="admin-panel kits-panel kits-saved__billing" aria-labelledby="kito-bill"><h2 id="kito-bill">Billing details</h2><p className="kits-hint">Always the billing doctor, independent of shipping.</p><ContactSummary person={billing} empty="Billing doctor unavailable." /></section>
       </div>
     </fieldset>
-    {!mrPortal && <section className="admin-panel kits-panel" aria-labelledby="kito-decision">
-      <h2 id="kito-decision">Order review</h2>
-      {decisionReview}
-    </section>}
     <footer className="kits-entry__footer" aria-label="Order actions">
       <div className="kits-actions">
         <button type="button" className="admin-button" disabled={!protectedOk || busy || reviewBusy || done} onClick={save}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save changes'}</button>

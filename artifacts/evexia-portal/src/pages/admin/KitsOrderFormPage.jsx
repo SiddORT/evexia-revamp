@@ -141,6 +141,11 @@ function Summary({ order: initialOrder }) {
           <KitsPricingSummary order={order} compact={portal !== 'mr'} showContribution={portal !== 'admin'} />
         </section>}
         {portal === 'admin' && <KitsParkingEditor order={order} onSaved={setOrder} />}
+      </div>
+      <div className="kits-side">
+        <section className="admin-panel kits-panel" aria-labelledby="kits-s-shipping"><h2 id="kits-s-shipping">Shipping ({shippingLabel})</h2><ContactSummary person={rec} empty="Recipient unavailable." testId="kits-summary-shipping" /></section>
+        <section className="admin-panel kits-panel kits-saved__billing" aria-labelledby="kits-s-billing"><h2 id="kits-s-billing">Billing doctor</h2><ContactSummary person={order.billing || doctor} empty="Billing doctor unavailable." testId="kits-summary-billing" /></section>
+        {order.patient && <section className="admin-panel kits-panel" aria-labelledby="kits-s-patient"><h2 id="kits-s-patient">Patient (historical)</h2><ContactSummary person={order.patient} empty="Not selected." /></section>}
         <section className="admin-panel kits-panel" aria-labelledby="kits-s-remarks">
           <h2 id="kits-s-remarks">Remarks</h2>
           {order.remarks?.trim()
@@ -154,11 +159,6 @@ function Summary({ order: initialOrder }) {
               ? <button type="button" className="admin-button admin-button--secondary" onClick={(event) => { viewerOpener.current = event.currentTarget; setViewing(f); }} aria-label={`View ${f.name}`}><Eye size={15} aria-hidden="true" />View</button>
               : null} />)}</OrderFileList>
         </section>
-      </div>
-      <div className="kits-side">
-        <section className="admin-panel kits-panel" aria-labelledby="kits-s-shipping"><h2 id="kits-s-shipping">Shipping ({shippingLabel})</h2><ContactSummary person={rec} empty="Recipient unavailable." testId="kits-summary-shipping" /></section>
-        <section className="admin-panel kits-panel kits-saved__billing" aria-labelledby="kits-s-billing"><h2 id="kits-s-billing">Billing doctor</h2><ContactSummary person={order.billing || doctor} empty="Billing doctor unavailable." testId="kits-summary-billing" /></section>
-        {order.patient && <section className="admin-panel kits-panel" aria-labelledby="kits-s-patient"><h2 id="kits-s-patient">Patient (historical)</h2><ContactSummary person={order.patient} empty="Not selected." /></section>}
       </div>
     </div>
     {canPreview && viewing && <PrescriptionViewer file={viewing} load={attachmentBlob} download={downloadAttachment} allowed={can.read_attachment} documentLabel="Attachment" returnFocusRef={viewerOpener} onClose={() => setViewing(null)} />}

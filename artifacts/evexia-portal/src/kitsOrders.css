@@ -239,6 +239,8 @@
 .kits-saved__meta-date{font-size:0.84rem;color:var(--admin-text-soft)}
 .kits-pill--status{background:var(--admin-state-link);color:var(--admin-text);font-weight:600}
 .kits-pill--payment{background:var(--admin-surface);color:var(--admin-text-soft)}
+.kito .kits-saved__head > div:first-child{min-width:0;max-width:100%}
+.kito .kits-pill--irn{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .kits-contact{display:grid;gap:8px;min-width:0}
 .kits-contact__identity{display:grid;gap:2px}
 .kits-contact__name{margin:0;font-size:0.9rem;font-weight:600;color:var(--admin-text);line-height:1.4;overflow-wrap:anywhere}
@@ -293,6 +295,8 @@
 .kits-saved .order-file { padding: 14px; }
 .kits-saved .order-file__description { flex-basis: 160px; }
 .kits-saved .order-file__description strong { font-weight: 600; line-height: 1.5; }
+.kits-saved .kits-side .order-file { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+.kits-saved .kits-side .order-file__actions { grid-column: 1 / -1; min-width: 0; margin-left: 0; }
 .kits-saved .kpr { display: grid; gap: 20px; min-width: 0; font-family: var(--font-sans); font-size: .85rem; font-weight: 400; line-height: 1.5; }
 .kits-saved .kpr h3 { margin: 0 0 10px; font-size: .85rem; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 .kits-saved .kpr-empty { padding: 0; }
