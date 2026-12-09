@@ -13,7 +13,6 @@ import KitsPricingSummary from '../../components/orders/KitsPricingSummary.jsx';
 import '../../kitsOrders.css';
 import { kitsBusinessErrors } from '../../services/serverKits.js';
 import '../../orderEntry.css';
-import OrderApproval from '../../components/orders/OrderApproval.jsx';
 import EffectiveDoctorDays from '../../components/orders/EffectiveDoctorDays.jsx';
 import { DraftEntry, usePersistentOrderDraft } from '../../components/orders/PersistentOrderDraft.jsx';
 import useOrderDraftNavigation from '../../components/orders/useOrderDraftNavigation.jsx';
@@ -80,6 +79,7 @@ function Summary({ order: initialOrder }) {
   const canPreview = (portal === 'mr' || can.protected) && can.read_attachment;
   const [viewing, setViewing] = useState(null);
   const viewerOpener = useRef(null);
+  const headingRef = useRef(null);
   const BASE = useOrderBase('kits-consumables');
   const { date } = useAdminDateFormatters();
   const doctor = order.doctor, mr = order.mr;
@@ -87,12 +87,13 @@ function Summary({ order: initialOrder }) {
   const kitOn = k.product || k.custom || k.volume || k.quantity;
   const rec = order.recipient;
   const showPricing = Boolean(can.protected || can.edit);
+  const hasPricedItemsTable = Boolean(showPricing && order.pricing && order.freeKit?.classification !== 'Free kit');
   const canEditOrder = !order.freeKit && (portal === 'mr' ? Boolean(can.edit && order.mrEditable) : Boolean(showPricing && can.canEditRecord(order)));
   const shippingLabel = SHIPPING_LABELS[order.shipping] || order.shipping;
   return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ label: order.number }}><div className="kits kits-saved">
     <div className="admin-page-head kits-saved__head">
       <div>
-        <h1>Order {order.number}</h1>
+        <h1 ref={headingRef} tabIndex={-1}>Order {order.number}</h1>
         <div className="kits-saved__meta">
           <span className="kits-saved__meta-date">Ordered {date(order.date)}</span>
           <span className="kits-pill kits-pill--status" data-testid="kits-summary-status">{order.status}</span>
@@ -102,23 +103,12 @@ function Summary({ order: initialOrder }) {
       </div>
       <div className="kits-actions-top">
         {canEditOrder && <Link href={`${BASE}/${order.id}/edit`} className="admin-button">{portal === 'mr' ? 'Edit order' : 'Edit order and pricing'}</Link>}
+        <FreeKitAction order={order} onSaved={setOrder} showLockedNotice={false} returnFocusRef={headingRef} />
         <Link href={BASE} className="admin-button admin-button--secondary" data-testid="kits-back"><ArrowLeft size={15} aria-hidden="true" />Back</Link>
       </div>
     </div>
     <div className="kits-layout">
       <div className="kits-main">
-        {showPricing && <section className="admin-panel kits-panel" aria-labelledby="kits-s-pricing">
-          <h2 id="kits-s-pricing">Order items and pricing</h2>
-          <KitsPricingSummary order={order} compact={portal !== 'mr'} showContribution={portal !== 'admin'} />
-        </section>}
-        <section className="admin-panel kits-panel kits-saved__review" aria-labelledby="kits-s-review">
-          <h2 id="kits-s-review">Order review</h2>
-          <OrderApproval kind="kits" order={order} request={request} onApproved={setOrder}
-            showReviewHistory={false} showSavedViewLink={portal !== 'mr'} />
-          <FreeKitAction order={order} onSaved={setOrder} showLockedNotice={!showPricing} />
-          {order.freeKit && !showPricing && !can.protected && <p role="status" className="kits-saved__free-notice"><strong>Free kit</strong> · No charge, invoice or financial contribution. Editing and pricing are permanently locked.</p>}
-        </section>
-        {portal === 'admin' && <KitsParkingEditor order={order} onSaved={setOrder} />}
         <section className="admin-panel kits-panel" aria-labelledby="kits-s-items">
           <h2 id="kits-s-items">Order details</h2>
           <dl className="kits-saved__meta-grid">
@@ -130,7 +120,8 @@ function Summary({ order: initialOrder }) {
             <div><dt>Payment status (Accounts ledger)</dt><dd>{paymentStatusLabel(order)}</dd></div>
           </dl>
           {portal === 'mr' && <p className="kits-hint kits-saved__payment-hint">Payment status uses saved totals and recorded Accounts allocations, including unverified payments. Verification is separate and never records another payment. Unavailable means the payment position cannot be established; no zero balance is assumed.</p>}
-          <div className="kits-saved__subsection">
+          {order.freeKit && !showPricing && <p role="status" className="kits-saved__free-notice"><strong>Free kit</strong> · No charge, invoice or financial contribution. Editing and pricing are permanently locked.</p>}
+          {!hasPricedItemsTable && <div className="kits-saved__subsection">
             <h3>Ordered items</h3>
             <dl className="kits-facts" data-testid="kits-summary-items">
               <div><dt>Summary</dt><dd>{productSummary(order)}</dd></div>
@@ -143,8 +134,13 @@ function Summary({ order: initialOrder }) {
               {order.applicators && <div><dt>Applicators</dt><dd>{order.applicators}</dd></div>}
               {order.tray && <div><dt>Tray</dt><dd>{order.tray}</dd></div>}
             </dl>
-          </div>
+          </div>}
         </section>
+        {showPricing && <section className="admin-panel kits-panel" aria-labelledby="kits-s-pricing">
+          <h2 id="kits-s-pricing">Order items and pricing</h2>
+          <KitsPricingSummary order={order} compact={portal !== 'mr'} showContribution={portal !== 'admin'} />
+        </section>}
+        {portal === 'admin' && <KitsParkingEditor order={order} onSaved={setOrder} />}
         <section className="admin-panel kits-panel" aria-labelledby="kits-s-remarks">
           <h2 id="kits-s-remarks">Remarks</h2>
           {order.remarks?.trim()

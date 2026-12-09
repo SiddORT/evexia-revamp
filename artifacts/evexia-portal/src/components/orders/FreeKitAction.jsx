@@ -14,7 +14,7 @@ function Allowance({ title, value }) {
   </p> : <p>Unavailable until settings and saved attribution are complete.</p>}</section>;
 }
 
-export default function FreeKitAction({ order, onSaved, showLockedNotice = true }) {
+export default function FreeKitAction({ order, onSaved, showLockedNotice = true, returnFocusRef = null }) {
   const can = useOrderActions('kits');
   const [open, setOpen] = useState(false), [quote, setQuote] = useState(null);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
@@ -71,10 +71,10 @@ export default function FreeKitAction({ order, onSaved, showLockedNotice = true 
     ? <p ref={returnFocus} tabIndex={-1} role="status" className="kits-saved__free-notice"><strong>Free kit</strong> · No charge, invoice or financial contribution. Editing and pricing are permanently locked.</p>
     : null;
   if (order.status !== 'Confirmed' || order.pricing != null || order.approval) return null;
-  return <div className="kits-saved__free-action">
+  return <>
     <button ref={opener} type="button" className="admin-button admin-button--secondary"
       onClick={() => { setOpen(true); preview(); }}>Mark as free kit</button>
-    {open && <ImmDialog title="Permanently mark as free kit" returnFocusRef={{ get current() { return returnFocus.current || opener.current; } }}
+    {open && <ImmDialog title="Permanently mark as free kit" returnFocusRef={{ get current() { return returnFocus.current || returnFocusRef?.current || opener.current; } }}
       onClose={() => { if (!busy && !uncertain) setOpen(false); }}
       description="This saved operational order will have no charge or financial contribution. Ordinary editing, rates, items, assignment and attachments will be permanently locked. It will still require an explicit approval or rejection.">
       <p>Order {order.number} · saved order date {order.date}. Allowance uses the saved MR and Doctor, not later master assignments.</p>
@@ -94,5 +94,5 @@ export default function FreeKitAction({ order, onSaved, showLockedNotice = true 
         </button>
       </div>
     </ImmDialog>}
-  </div>;
+  </>;
 }

@@ -281,7 +281,6 @@
 .kits-saved__subsection h3 { margin: 0 0 10px; font-size: 0.85rem; font-weight: 600; color: var(--admin-text); }
 .kits-saved__remarks { margin: 0; font-size: 0.88rem; line-height: 1.6; color: var(--admin-text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .kits-saved__free-notice { margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--admin-border); border-left: 3px solid var(--admin-secondary); border-radius: 8px; background: var(--admin-state-link); font-size: 0.85rem; line-height: 1.5; }
-.kits-saved__free-action { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--admin-border); }
 .kits-saved__billing { border-top: 3px solid var(--admin-secondary); }
 .kits-saved .admin-button { max-width: 100%; min-height: 44px; height: auto; padding-block: 10px; white-space: normal; overflow-wrap: anywhere; text-align: center; }
 .kits-saved .admin-button svg { flex-shrink: 0; }
@@ -290,7 +289,6 @@
 .kits-saved .kits-facts dt { min-width: 0; color: var(--admin-text-soft); font-weight: 400; overflow-wrap: anywhere; }
 .kits-saved .kits-facts dd { min-width: 0; font-weight: 500; }
 .kits-saved .kits-facts > div:last-child { border-bottom: 0; }
-.kits-saved .order-approval { padding: 0; margin-bottom: 0; border-top: 0; border-bottom: 0; font-size: .85rem; line-height: 1.5; }
 .kits-saved .order-files { margin-top: 0; }
 .kits-saved .order-file { padding: 14px; }
 .kits-saved .order-file__description { flex-basis: 160px; }
