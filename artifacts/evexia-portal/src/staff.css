@@ -30,16 +30,15 @@
 .admin-staff-desktop .admin-table :is(th, td) { box-sizing: border-box; padding: 11px 8px; white-space: normal; overflow-wrap: anywhere; }
 .admin-staff-desktop .admin-table th { line-height: 1.5; letter-spacing: .035em; }
 .admin-staff-desktop .admin-table td { vertical-align: top; line-height: 1.5; }
-/* Nine columns; related details share a cell instead of repeating wide columns. */
-.admin-staff-desktop .admin-table th:nth-child(1) { width: 4%; }
-.admin-staff-desktop .admin-table th:nth-child(2) { width: 13%; }
-.admin-staff-desktop .admin-table th:nth-child(3) { width: 17%; }
-.admin-staff-desktop .admin-table th:nth-child(4) { width: 14%; }
-.admin-staff-desktop .admin-table th:nth-child(5) { width: 9%; }
-.admin-staff-desktop .admin-table th:nth-child(6) { width: 12%; }
-.admin-staff-desktop .admin-table th:nth-child(7),
-.admin-staff-desktop .admin-table th:nth-child(8) { width: 11%; }
-.admin-staff-desktop .admin-table th:nth-child(9) { width: 9%; }
+/* Nine columns keyed by data-col; related details share a cell instead of repeating wide columns. */
+.admin-staff-desktop .admin-table :is(th, td)[data-col="serial"] { width: 5%; text-align: center; }
+.admin-staff-desktop .admin-table :is(th, td)[data-col="name"] { width: 13%; }
+.admin-staff-desktop .admin-table :is(th, td)[data-col="contact"] { width: 17%; }
+.admin-staff-desktop .admin-table :is(th, td)[data-col="role"] { width: 14%; }
+.admin-staff-desktop .admin-table :is(th, td)[data-col="dateOfJoining"] { width: 9%; }
+.admin-staff-desktop .admin-table :is(th, td)[data-col="access"] { width: 12%; }
+.admin-staff-desktop .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { width: 10.5%; }
+.admin-staff-desktop .admin-table :is(th, td)[data-col="actions"] { width: 9%; }
 .admin-staff-cell-stack { display: grid; gap: 9px; min-width: 0; }
 .admin-staff-cell-label { display: block; color: var(--admin-text-soft); font-size: 11px; font-weight: 500; }
 .admin-staff-identity { display: grid; gap: 3px; }

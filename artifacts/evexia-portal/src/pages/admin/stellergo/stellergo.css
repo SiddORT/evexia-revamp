@@ -50,7 +50,10 @@
 .stg-picker li button:hover:not(:disabled), .stg-picker li button:focus-visible { background: var(--canvas); }
 .stg-picker li button:disabled { color: var(--muted); cursor: not-allowed; }
 
-.stg-grid { width: 100%; border-collapse: collapse; min-width: 900px; }
+.stg .admin-table { min-width: 780px; }
+.stg .admin-table td { vertical-align: top; overflow-wrap: anywhere; }
+.stg .admin-table :is(th, td):last-child { width: 1%; white-space: nowrap; text-align: right; }
+.stg-grid { width: 100%; border-collapse: collapse; min-width: 840px; }
 .stg-grid th { padding: 8px 10px; background: var(--admin-table-head); color: var(--muted); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; text-align: left; }
 .stg-grid td { border-top: 1px solid var(--line); padding: 8px 10px; vertical-align: top; font-size: 12px; }
 .stg-grid td.stg-serial { width: 44px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; padding-top: 16px; }

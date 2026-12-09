@@ -138,19 +138,19 @@ function CreditNotesView({ date }) {
           : !result.items.length ? <div className="settle-state"><FileMinus size={28} aria-hidden="true" /><strong>{filtered ? 'No matching credit notes' : 'No credit notes yet'}</strong>
             <p>{filtered ? 'Change or reset the filters.' : 'Add a credit note from a Settlements row with an outstanding balance.'}</p></div>
             : <div className="settle-table-wrap" tabIndex={0} role="region" aria-label="Credit notes table, scrolls horizontally">
-              <table className="settle-table">
+              <table className="settle-table settle-table--credits">
                 <caption className="sr-only">Credit notes, newest first</caption>
-                <thead><tr><th scope="col">Note</th><th scope="col">Order</th><th scope="col">Doctor</th><th scope="col">MR</th><th scope="col">Invoice</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+                <thead><tr><th scope="col" data-col="note">Note</th><th scope="col" data-col="order">Order</th><th scope="col" data-col="doctor">Doctor</th><th scope="col" data-col="mr">MR</th><th scope="col" data-col="invoice">Invoice</th><th scope="col" data-col="amount">Amount</th><th scope="col" data-col="status">Status</th><th scope="col" data-col="actions">Actions</th></tr></thead>
                 <tbody>{result.items.map((c) => <tr key={c.id} data-testid={`row-credit-note-${c.id}`}>
-                  <td><strong className="settle-mono">{c.number}</strong><span className="settle-sub">{date(c.date)}</span></td>
-                  <td><strong className="settle-mono">{c.orderNumber}</strong><span className="settle-sub">{c.orderDate ? date(c.orderDate) : 'Date unavailable'} · {KIND_LABEL[c.kind] || c.kind}</span></td>
-                  <td>{c.doctor?.name || <span className="settle-na">Not recorded</span>}</td>
-                  <td>{c.mr?.name || <span className="settle-na">Not recorded</span>}</td>
-                  <td className="settle-mono">{c.invoiceReference}</td>
-                  <td className="settle-mono">{inr(c.amount)}</td>
-                  <td><span className={`settle-pill settle-pill--${c.status === 'Active' ? 'ok' : 'none'}`} data-testid={`status-credit-note-${c.id}`}>{c.status}</span>
+                  <td data-col="note"><strong className="settle-mono">{c.number}</strong><span className="settle-sub">{date(c.date)}</span></td>
+                  <td data-col="order"><strong className="settle-mono">{c.orderNumber}</strong><span className="settle-sub">{c.orderDate ? date(c.orderDate) : 'Date unavailable'} · {KIND_LABEL[c.kind] || c.kind}</span></td>
+                  <td data-col="doctor">{c.doctor?.name || <span className="settle-na">Not recorded</span>}</td>
+                  <td data-col="mr">{c.mr?.name || <span className="settle-na">Not recorded</span>}</td>
+                  <td className="settle-mono" data-col="invoice">{c.invoiceReference}</td>
+                  <td className="settle-mono" data-col="amount">{inr(c.amount)}</td>
+                  <td data-col="status"><span className={`settle-pill settle-pill--${c.status === 'Active' ? 'ok' : 'none'}`} data-testid={`status-credit-note-${c.id}`}>{c.status}</span>
                     {c.status === 'Reverted' && <span className="settle-sub">{stamp(c.revertedAt)}{c.revertedBy ? ` · ${c.revertedBy}` : ''}</span>}</td>
-                  <td>{can.revert && c.canRevert ? <button type="button" className="admin-button admin-button--secondary settle-action" onClick={(e) => { returnRef.current = e.currentTarget; setNotice(''); setRevert(c); }} data-testid={`button-revert-${c.id}`}><Undo2 size={15} aria-hidden="true" />Revert</button>
+                  <td data-col="actions">{can.revert && c.canRevert ? <button type="button" className="admin-button admin-button--secondary settle-action" onClick={(e) => { returnRef.current = e.currentTarget; setNotice(''); setRevert(c); }} data-testid={`button-revert-${c.id}`}><Undo2 size={15} aria-hidden="true" />Revert</button>
                     : <span className="settle-sub">{c.status === 'Active' ? can.revert ? 'Not revertible while fully settled' : 'Reversal not granted' : '—'}</span>}</td>
                 </tr>)}</tbody>
               </table>

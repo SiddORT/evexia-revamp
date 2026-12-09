@@ -24,10 +24,15 @@
 .doctor-master__bulk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--admin-border); background: var(--admin-table-head); }
 .doctor-master__bulk-label { margin-right: 6px; color: var(--admin-text-soft); font-size: 11px; font-weight: 700; }
 .doctor-master__bulk .admin-button { min-height: 34px; }
-.doctor-master__table .admin-table { min-width: 1450px; }
+.doctor-master__table .admin-table { min-width: 1180px; }
 .doctor-master__table .admin-table td { vertical-align: top; line-height: 1.45; }
-.doctor-master__table .admin-table th:first-child, .doctor-master__table .admin-table td:first-child { width: 48px; text-align: center; }
-.doctor-master__table .admin-table th:nth-child(2), .doctor-master__table .admin-table td:nth-child(2) { width: 46px; text-align: center; }
+.doctor-master__table .admin-table :is(th, td)[data-col="select"] { width: 44px; text-align: center; }
+.doctor-master__table .admin-table :is(th, td)[data-col="serial"] { width: 50px; text-align: center; white-space: nowrap; }
+.doctor-master__table .admin-table :is(th, td):is([data-col="identity"], [data-col="professional"], [data-col="assignment"]) { min-width: 150px; }
+.doctor-master__table .admin-table :is(th, td)[data-col="address"] { min-width: 175px; max-width: 240px; }
+.doctor-master__table .admin-table :is(th, td):is([data-col="verification"], [data-col="status"]) { width: 1%; white-space: nowrap; }
+.doctor-master__table .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { min-width: 120px; }
+.doctor-master__table .admin-table :is(th, td)[data-col="actions"] { min-width: 168px; }
 .doctor-master__check { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--admin-primary); cursor: pointer; }
 .doctor-master__field { display: grid; gap: 3px; min-width: 135px; color: var(--admin-text-soft); font-size: 11px; overflow-wrap: anywhere; }
 .doctor-master__field b { color: var(--admin-text); font-weight: 600; }

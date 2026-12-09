@@ -59,7 +59,7 @@ export default function LowStockAlerts() {
       {loading ? <p className="admin-empty" role="status">Loading authoritative usable inventory…</p>
         : error ? <div className="admin-feedback admin-feedback--error" role="alert"><p>{error}</p><p>No stock quantities or empty alert result have been inferred.</p><button type="button" className="admin-button" onClick={() => setRefresh((n) => n + 1)}>Retry</button></div>
         : data && <><p className="stock-scope" role="status">Snapshot as of {timestamp(data.asOf)}. Refresh for current stock.</p>
-          {data.items.length ? <DataTable columns={columns} rows={data.items} rowKey={(r) => r.productId} rowOffset={(page - 1) * pageSize} label="Low stock alerts" testIdPrefix="low-stock" />
+          {data.items.length ? <DataTable columns={columns} rows={data.items} rowKey={(r) => r.productId} rowOffset={(page - 1) * pageSize} tableClassName="low-stock-table" label="Low stock alerts" testIdPrefix="low-stock" />
             : <div className="admin-empty" role="status"><strong>{query ? 'No alerts match this search' : 'No current low-stock alerts'}</strong>{query && <button type="button" className="admin-button admin-button--secondary" onClick={() => setSearch('')}>Clear search</button>}</div>}
           <TablePagination page={page} pageCount={Math.max(1, Math.ceil(data.filtered / pageSize))} pageSize={pageSize} filtered={data.filtered} total={data.total} label="materials" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
         </>}

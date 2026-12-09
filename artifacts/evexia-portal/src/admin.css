@@ -323,12 +323,17 @@
 }
 .admin-filter { display: grid; gap: 5px; }
 .admin-filter label { color: var(--ink-soft); font-size: 10px; font-weight: 700; }
-.admin-table-scroll { width: 100%; overflow-x: auto; }
+.admin-table-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .admin-table-scroll:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
 .admin-table { width: 100%; min-width: 810px; border-collapse: collapse; text-align: left; }
 .admin-table th { padding: 10px 12px; background: var(--admin-table-head); color: var(--muted); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; font-weight: 700; white-space: nowrap; }
 .admin-table td { padding: 11px 12px; border-top: 1px solid var(--line); color: var(--ink); font-size: 12px; vertical-align: middle; }
-.admin-table th:first-child, .admin-table td:first-child { width: 58px; text-align: center; }
+.admin-table :is(th, td):is([data-col="sr"], [data-col="serial"], [data-col="sn"]),
+.admin-table :is(th, td):first-child:not([data-col]) { width: 58px; text-align: center; font-variant-numeric: tabular-nums; }
+.admin-table :is(th, td)[data-align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
+.admin-table :is(th, td)[data-align="center"] { text-align: center; }
+.admin-table :is(th, td)[data-align="left"] { text-align: left; }
+.admin-table :is(th, td)[data-col="readOnlyDetails"] { width: 120px; white-space: nowrap; }
 .admin-table__serial { color: var(--ink-soft); font-weight: 700; }
 .admin-table tbody tr:hover { background: var(--admin-state-row); }
 .admin-table__name { font-weight: 700; font-size: 13px; }

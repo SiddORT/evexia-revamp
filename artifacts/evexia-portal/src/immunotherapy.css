@@ -68,8 +68,15 @@
 .imm-toolbar__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .imm-drafts { min-width: 0; max-width: 100%; }
 .imm-drafts__note { margin: 12px 16px; color: var(--admin-text-soft); font-size: 12px; overflow-wrap: anywhere; }
-.imm-drafts .admin-table td { max-width: 28rem; overflow-wrap: anywhere; white-space: pre-wrap; }
-.imm-drafts .admin-table td:first-child { width: 4.5em; text-align: center; }
+.imm-drafts .admin-table { table-layout: fixed; min-width: 820px; }
+.imm-drafts .admin-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+.imm-drafts .admin-table td { white-space: pre-wrap; }
+.imm-drafts .admin-table :is(th, td)[data-col="serial"] { width: 6%; text-align: center; white-space: nowrap; }
+.imm-drafts .admin-table :is(th, td)[data-col="kind"] { width: 18%; }
+.imm-drafts .admin-table :is(th, td)[data-col="who"] { width: 22%; }
+.imm-drafts .admin-table :is(th, td)[data-col="details"] { width: 28%; }
+.imm-drafts .admin-table :is(th, td)[data-col="saved"] { width: 14%; white-space: nowrap; }
+.imm-drafts .admin-table :is(th, td)[data-col="resume"] { width: 12%; text-align: center; white-space: nowrap; }
 .imm-document-menu { width: 248px; max-width: min(calc(100vw - 24px), var(--radix-dropdown-menu-content-available-width)); max-height: var(--radix-dropdown-menu-content-available-height); overflow-y: auto; }
 .imm-document-menu .admin-dropdown__item { white-space: normal; overflow-wrap: anywhere; }
 .imm-document-dialog { overflow-wrap: anywhere; }
@@ -79,8 +86,20 @@
 .imm-menu button:hover, .imm-menu button:focus-visible { background: var(--admin-state-hover); outline: none; }
 .imm-check { width: 18px; height: 18px; accent-color: var(--admin-primary); }
 .imm-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* Keep selection first and actions last; only the new serial column is sized here. */
-.imm-listing .admin-table :is(th, td):nth-child(2) { width: 4.5em; padding-inline: 8px; text-align: center; white-space: nowrap; }
+/* Semantic column sizing for Immunotherapy listing (Admin and MR views). */
+.imm-listing .admin-table { min-width: 1120px; }
+.imm-listing .admin-table :is(th, td)[data-col="sel"] { width: 44px; padding-inline: 8px; text-align: center; }
+.imm-listing .admin-table :is(th, td)[data-col="serial"] { width: 54px; padding-inline: 8px; text-align: center; white-space: nowrap; }
+.imm-listing .admin-table :is(th, td)[data-col="number"] { min-width: 126px; white-space: nowrap; }
+.imm-listing .admin-table :is(th, td)[data-col="orderBatchNo"] { min-width: 118px; white-space: nowrap; }
+.imm-listing .admin-table :is(th, td):is([data-col="patient"], [data-col="dm"]) { min-width: 148px; max-width: 220px; white-space: normal; overflow-wrap: anywhere; }
+.imm-listing .admin-table :is(th, td)[data-col="dosage"] { min-width: 90px; white-space: nowrap; }
+.imm-listing .admin-table :is(th, td)[data-col="suborders"] { width: 82px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.imm-listing .admin-table :is(th, td)[data-col="value"] { min-width: 102px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.imm-listing .admin-table :is(th, td)[data-col="ship"] { min-width: 128px; white-space: normal; overflow-wrap: anywhere; }
+.imm-listing .admin-table :is(th, td)[data-col="status"] { min-width: 132px; }
+.imm-listing .admin-table :is(th, td):is([data-col="createdDetails"], [data-col="updatedDetails"]) { min-width: 138px; white-space: normal; overflow-wrap: anywhere; }
+.imm-listing .admin-table :is(th, td)[data-col="actions"] { width: 1%; white-space: nowrap; }
 .imm-cell-sub { display: block; color: var(--admin-muted); font-size: 11px; overflow-wrap: anywhere; }
 .imm-status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 50px; font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--admin-state-soft); color: var(--admin-text); }
 .imm-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }

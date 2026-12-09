@@ -11,6 +11,15 @@
 .patient-master__search-actions > .admin-button { flex: 0 0 auto; max-width: 100%; white-space: normal; }
 .patient-master__search-actions > .admin-search { flex: 1 1 235px; min-width: 0; }
 /* Patient-only action layout: labels may wrap instead of shrinking or clipping. */
+.admin-mr-desktop .admin-table.patient-master__table { min-width: 1060px; }
+.admin-mr-desktop .admin-table.patient-master__table :is(th, td)[data-col="serial"] { width: 54px; text-align: center; white-space: nowrap; }
+.admin-mr-desktop .admin-table.patient-master__table :is(th, td)[data-col="id"] { min-width: 108px; white-space: nowrap; }
+.admin-mr-desktop .admin-table.patient-master__table :is(th, td)[data-col="details"] { min-width: 170px; white-space: normal; overflow-wrap: anywhere; }
+.admin-mr-desktop .admin-table.patient-master__table :is(th, td)[data-col="address"] { min-width: 160px; max-width: 230px; white-space: normal; overflow-wrap: anywhere; }
+.admin-mr-desktop .admin-table.patient-master__table :is(th, td)[data-col="reference"] { min-width: 150px; white-space: normal; overflow-wrap: anywhere; }
+.admin-mr-desktop .admin-table.patient-master__table :is(th, td):is([data-col="language"], [data-col="dose"]) { min-width: 112px; white-space: normal; }
+.admin-mr-desktop .admin-table.patient-master__table :is(th, td)[data-col="status"] { width: 1%; white-space: nowrap; }
+.admin-mr-desktop .admin-table.patient-master__table :is(th, td)[data-col="actions"] { width: 1%; }
 .patient-master__actions.admin-table__actions { flex-wrap: wrap; gap: 6px; width: 15em; }
 .patient-master__actions.admin-mr-card__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr)); gap: 4px; padding: 6px; }
 .patient-master__actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 100%; height: auto; padding: 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }

@@ -14,10 +14,10 @@
 .staff-access__section-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .staff-access .admin-table { table-layout: fixed; min-width: 700px; }
 .staff-access .admin-table th, .staff-access .admin-table td { white-space: normal; overflow-wrap: anywhere; text-align: left; }
-.staff-access .admin-table th:first-child, .staff-access .admin-table td:first-child { width: 24%; }
-.staff-access .admin-table th:nth-child(2) { width: 20%; }
-.staff-access .admin-table th:nth-child(3) { width: 24%; }
-.staff-access .admin-table th:nth-child(4), .staff-access .admin-table th:nth-child(5) { width: 16%; }
+.staff-access .admin-table :is(th, td)[data-col="name"] { width: 24%; }
+.staff-access .admin-table :is(th, td)[data-col="code"] { width: 20%; }
+.staff-access .admin-table :is(th, td)[data-col="role"] { width: 24%; }
+.staff-access .admin-table :is(th, td):is([data-col="status"], [data-col="login"]) { width: 16%; }
 .staff-access .admin-zone-card__title { flex: 1 1 0; }
 .staff-access .admin-zone-card__meta dd { color: var(--admin-text); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .staff-access .admin-zone-card__meta dt { overflow-wrap: anywhere; }

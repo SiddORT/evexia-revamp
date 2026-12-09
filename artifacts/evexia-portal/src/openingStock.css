@@ -52,6 +52,17 @@
 .opening-stock-master .admin-toolbar > .admin-button { max-width: 100%; white-space: normal; }
 .opening-stock-master .admin-search { display: block; flex: 1 1 270px; min-width: 0; max-width: 460px; }
 .opening-stock-master .admin-search input { min-width: 0; }
+.opening-stock-master .admin-table { table-layout: fixed; min-width: 1000px; }
+.opening-stock-master .admin-table :is(th, td) { padding: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+.opening-stock-master .admin-table :is(th, td)[data-col="sr"] { width: 5%; text-align: center; }
+.opening-stock-master .admin-table :is(th, td)[data-col="item"] { width: 20%; }
+.opening-stock-master .admin-table :is(th, td)[data-col="qty"] { width: 11%; text-align: right; font-variant-numeric: tabular-nums; }
+.opening-stock-master .admin-table :is(th, td)[data-col="rate"] { width: 10%; text-align: right; font-variant-numeric: tabular-nums; }
+.opening-stock-master .admin-table :is(th, td)[data-col="val"] { width: 11%; text-align: right; font-variant-numeric: tabular-nums; }
+.opening-stock-master .admin-table :is(th, td)[data-col="loc"] { width: 12%; }
+.opening-stock-master .admin-table :is(th, td)[data-col="expiry"] { width: 10%; }
+.opening-stock-master .admin-table :is(th, td)[data-col="date"] { width: 12%; }
+.opening-stock-master .admin-table :is(th, td)[data-col="act"] { width: 9%; }
 @media (max-width: 600px) {
   .opening-stock-master .admin-search { max-width: none; }
 }

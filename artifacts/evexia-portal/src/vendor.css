@@ -1,13 +1,14 @@
 /* Vendor Master follows the Admin ledger language in every appearance. */
 .admin-vendor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.admin-vendor-desktop .admin-table { min-width: 1470px; }
+.admin-vendor-desktop .admin-table { min-width: 1160px; }
 .admin-vendor-desktop .admin-table td { vertical-align: top; line-height: 1.45; }
-.admin-vendor-desktop .admin-table th,
-.admin-vendor-desktop .admin-table td { white-space: nowrap; }
-.admin-vendor-desktop .admin-table th:nth-child(2),
-.admin-vendor-desktop .admin-table td:nth-child(2) { min-width: 175px; white-space: normal; }
-.admin-vendor-desktop .admin-table th:nth-child(4),
-.admin-vendor-desktop .admin-table td:nth-child(4) { min-width: 230px; max-width: 320px; white-space: normal; }
+.admin-vendor-desktop .admin-table :is(th, td)[data-col="serial"] { width: 54px; text-align: center; white-space: nowrap; }
+.admin-vendor-desktop .admin-table :is(th, td)[data-col="vendorName"] { min-width: 165px; white-space: normal; overflow-wrap: anywhere; }
+.admin-vendor-desktop .admin-table :is(th, td)[data-col="gstNo"] { white-space: nowrap; }
+.admin-vendor-desktop .admin-table :is(th, td)[data-col="registeredAddress"] { min-width: 200px; max-width: 280px; white-space: normal; overflow-wrap: anywhere; }
+.admin-vendor-desktop .admin-table :is(th, td):is([data-col="contactPersonName"], [data-col="emailId"]) { min-width: 140px; white-space: normal; overflow-wrap: anywhere; }
+.admin-vendor-desktop .admin-table :is(th, td):is([data-col="phoneNo"], [data-col="status"], [data-col="actions"]) { width: 1%; white-space: nowrap; }
+.admin-vendor-desktop .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { min-width: 120px; }
 .admin-vendor-name { display: block; color: var(--admin-text); font-weight: 700; overflow-wrap: anywhere; }
 .admin-vendor-sample { display: inline-block; margin-top: 4px; padding: 2px 6px; border-radius: 4px; background: var(--admin-table-head); color: var(--admin-text-soft); font-size: 10px; font-weight: 700; }
 .admin-vendor-address { white-space: pre-line; overflow-wrap: anywhere; }

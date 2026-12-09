@@ -133,7 +133,7 @@ function OrderConsumptionInner() {
       {error ? <div className="admin-empty" role="alert" data-testid="status-consumption-error"><strong>Consumption could not be loaded</strong><p>{error}</p>{shortcutError ? <button type="button" className="admin-button" onClick={reset}>Reset filters</button> : !dateError && <button type="button" className="admin-button" onClick={retry} data-testid="button-retry-consumption">Try again</button>}</div>
         : loading ? <div role="status" aria-live="polite" className="admin-empty" data-testid="status-consumption-loading"><strong>Loading consumption…</strong></div>
         : !items.length ? <div className="admin-empty" role="status" data-testid="status-consumption-empty"><strong>{hasFilters ? 'No consumption matches these filters' : 'No order consumption recorded'}</strong>{hasFilters && <button type="button" className="admin-button admin-button--secondary" onClick={reset}>Reset filters</button>}</div>
-        : view === 'table' ? <DataTable columns={columns} rows={items} rowOffset={offset} rowKey={(r) => r.id} label="Order consumption" testIdPrefix="consumption" />
+        : view === 'table' ? <DataTable columns={columns} rows={items} rowOffset={offset} rowKey={(r) => r.id} tableClassName="consumption-table" label="Order consumption" testIdPrefix="consumption" />
         : <div role="list" aria-label="Order consumption" className="admin-staff-mobile" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: 12 }}>
           {items.map((r, i) => <article key={r.id} role="listitem" className="admin-staff-card" data-testid={`card-consumption-${r.id}`}>
             <div className="admin-staff-card__head"><div><small>#{offset + i + 1}</small></div></div>

@@ -8,13 +8,24 @@
 .pr-ctx dt { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--admin-muted); }
 .pr-ctx dd { margin:4px 0 0; font-size:12px; font-weight:600; }
 .pr-grid { overflow-x:auto; border:1px solid var(--admin-border); border-radius:8px; background:var(--admin-surface); }
-.pr-grid table { width:100%; min-width:1080px; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
+.pr-grid table { width:100%; min-width:960px; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
 .pr-grid th, .pr-grid td { padding:8px 9px; border-bottom:1px solid var(--admin-border); text-align:left; vertical-align:top; }
 .pr-grid thead { background:var(--admin-table-head); color:var(--admin-text-soft); }
 .pr-grid thead th { font-size:10px; font-weight:800; white-space:nowrap; }
+.pr-grid :is(th, td):first-child { width:52px; text-align:center; white-space:nowrap; }
+.pr-grid :is(th, td):nth-child(2) { min-width:180px; }
 .pr-grid .mr-form__control { height:34px; min-width:88px; width:100%; }
 .pr-grid td small { display:block; margin-top:3px; color:var(--admin-muted); font-size:10px; }
 .pr-grid td .mr-form__error { margin:3px 0 0; }
+/* Purchase Received listing table (8 columns keyed by data-col). */
+.po-table .admin-table :is(th, td)[data-col="s"] { width: 5%; text-align: center; white-space: nowrap; }
+.po-table .admin-table :is(th, td)[data-col="n"] { width: 14%; }
+.po-table .admin-table :is(th, td)[data-col="d"] { width: 11%; white-space: nowrap; }
+.po-table .admin-table :is(th, td)[data-col="p"] { width: 13%; }
+.po-table .admin-table :is(th, td)[data-col="f"] { width: 11%; }
+.po-table .admin-table :is(th, td)[data-col="b"] { width: 14%; }
+.po-table .admin-table :is(th, td)[data-col="v"] { width: 21%; }
+.po-table .admin-table :is(th, td)[data-col="a"] { width: 11%; }
 .pr-note { margin:0 0 14px; padding:10px 12px; border-left:3px solid var(--admin-primary); background:var(--admin-state-soft); color:var(--admin-text-soft); font-size:12px; }
 .pr-warn { border-left-color:var(--admin-danger); }
 .pr-sample-badge { display:inline-flex; align-items:center; padding:3px 8px; border:1px solid var(--admin-border); border-radius:999px; background:var(--admin-state-soft); color:var(--admin-accent); font-size:10px; font-weight:800; line-height:1.2; white-space:nowrap; vertical-align:middle; }

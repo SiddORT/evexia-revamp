@@ -1,13 +1,15 @@
 /* Allergen Master: a compact laboratory ledger on the shared Admin palette. */
 .admin-allergen-head-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.admin-allergen-desktop .admin-table { min-width: 1390px; }
+.admin-allergen-desktop .admin-table { min-width: 1160px; }
 .admin-allergen-desktop .admin-table td { vertical-align: top; line-height: 1.5; }
-.admin-allergen-desktop .admin-table th,
-.admin-allergen-desktop .admin-table td { white-space: nowrap; }
-.admin-allergen-desktop .admin-table th:nth-child(2),
-.admin-allergen-desktop .admin-table td:nth-child(2) { width: 1%; white-space: nowrap; }
-.admin-allergen-desktop .admin-table th:nth-child(3),
-.admin-allergen-desktop .admin-table td:nth-child(3) { min-width: 175px; white-space: normal; }
+.admin-allergen-desktop .admin-table :is(th, td)[data-col="code"] { min-width: 96px; text-align: left; white-space: nowrap; }
+.admin-allergen-desktop .admin-table :is(th, td)[data-col="serial"] { width: 54px; text-align: center; white-space: nowrap; }
+.admin-allergen-desktop .admin-table :is(th, td)[data-col="name"] { min-width: 175px; white-space: normal; overflow-wrap: anywhere; }
+.admin-allergen-desktop .admin-table :is(th, td):is([data-col="category"], [data-col="location"]) { min-width: 120px; white-space: normal; overflow-wrap: anywhere; }
+.admin-allergen-desktop .admin-table :is(th, td):is([data-col="gst"], [data-col="threshold"]) { min-width: 82px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-allergen-desktop .admin-table :is(th, td):is([data-col="hsn"], [data-col="concentration"], [data-col="mix"], [data-col="status"]) { white-space: nowrap; }
+.admin-allergen-desktop .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { min-width: 122px; white-space: normal; }
+.admin-allergen-desktop .admin-table :is(th, td)[data-col="actions"] { width: 1%; white-space: nowrap; }
 .admin-allergen-name { display: block; min-width: 145px; color: var(--admin-text); font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
 .admin-allergen-secondary { color: var(--admin-text-soft); font-size: 11px; }
 .admin-allergen-reference { color: var(--admin-text); overflow-wrap: anywhere; }

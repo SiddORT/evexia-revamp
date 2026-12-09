@@ -23,7 +23,15 @@
 .lupin-sub { display: block; color: var(--admin-text-soft); font-size: 12px; margin-top: 2px; }
 .lupin-pill { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--admin-state-soft); color: var(--admin-text); }
 .lupin-pill--unpaid { background: var(--admin-highlight-soft); color: var(--admin-danger); }
+.lupin-table .admin-table { min-width: 920px; }
 .lupin-table td, .lupin-table th { font-size: 13px; }
+.lupin-table .admin-table :is(th, td)[data-col="cancellation"] { width: 78px; text-align: center; white-space: nowrap; }
+.lupin-table .admin-table :is(th, td)[data-col="sn"] { width: 54px; text-align: center; white-space: nowrap; }
+.lupin-table .admin-table :is(th, td)[data-col="order"] { min-width: 165px; white-space: normal; overflow-wrap: anywhere; }
+.lupin-table .admin-table :is(th, td)[data-col="dm"] { min-width: 165px; white-space: normal; overflow-wrap: anywhere; }
+.lupin-table .admin-table :is(th, td):is([data-col="status"], [data-col="pay"]) { min-width: 118px; white-space: nowrap; }
+.lupin-table .admin-table :is(th, td):is([data-col="createdDetails"], [data-col="updatedDetails"]) { min-width: 138px; white-space: normal; overflow-wrap: anywhere; }
+.lupin-table .admin-table :is(th, td)[data-col="act"] { width: 1%; white-space: nowrap; }
 .lupin-empty { padding: 48px 20px; text-align: center; display: grid; gap: 8px; justify-items: center; color: var(--admin-text-soft); }
 .lupin-link { border: 0; background: none; color: var(--admin-accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0; text-align: left; }
 .lupin-section { padding: 18px 20px; display: grid; gap: 14px; }

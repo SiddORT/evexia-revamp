@@ -25,10 +25,17 @@
 .admin-target-apply { height: 39px; white-space: nowrap; }
 .admin-target-applied { margin: 11px 0 0; font-size: 11px; color: var(--ink-soft); }
 .admin-target-applied strong { color: var(--ink); }
-.admin-target-table .admin-table { min-width: 1120px; }
-.admin-target-table .admin-table th, .admin-target-table .admin-table td { white-space: nowrap; }
-.admin-target-table .admin-table th:nth-child(n+7), .admin-target-table .admin-table td:nth-child(n+7) { text-align: right; font-variant-numeric: tabular-nums; }
-.admin-target-table .admin-table th:last-child, .admin-target-table .admin-table td:last-child { text-align: center; }
+.admin-vendor-desktop.admin-target-table .admin-table,
+.admin-target-table .admin-table { min-width: 1080px; }
+.admin-target-table .admin-table td { vertical-align: top; line-height: 1.45; }
+.admin-target-table .admin-table :is(th, td)[data-col="serial"] { width: 54px; text-align: center; white-space: nowrap; }
+.admin-target-table .admin-table :is(th, td)[data-col="mr"] { min-width: 150px; white-space: normal; overflow-wrap: anywhere; }
+.admin-target-table .admin-table :is(th, td):is([data-col="zone"], [data-col="hq"]) { min-width: 110px; white-space: normal; overflow-wrap: anywhere; }
+.admin-target-table .admin-table :is(th, td)[data-col="period"] { min-width: 104px; white-space: nowrap; }
+.admin-target-table .admin-table :is(th, td):is([data-col="q1"], [data-col="q2"], [data-col="q3"], [data-col="q4"], [data-col="annual"]) { min-width: 94px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-target-table .admin-table :is(th, td)[data-col="status"] { width: 1%; text-align: left; white-space: nowrap; }
+.admin-target-table .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { min-width: 122px; text-align: left; white-space: normal; }
+.admin-target-table .admin-table :is(th, td)[data-col="actions"] { width: 1%; text-align: center; white-space: nowrap; }
 .admin-target-name { font-weight: 700; color: var(--ink); }
 .admin-target-amount { font-variant-numeric: tabular-nums; }
 .admin-target-total { font-weight: 750; color: var(--ink); }

@@ -36,18 +36,16 @@
 .alog-tab { min-height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-soft); font-size: 12px; font-weight: 700; cursor: pointer; }
 .alog-tab--on { background: var(--admin-sidebar-active-bg); border-color: var(--admin-accent); color: var(--admin-sidebar-active); }
 .alog-tab:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
-.alog-table th:first-child, .alog-table td:first-child { width: auto; text-align: left; }
-.alog-table[data-cols="events"] { min-width: 1000px; }
+.alog-table { table-layout: fixed; width: 100%; }
+.alog-table[data-cols="events"] { min-width: 1080px; }
 .alog-table[data-cols="sessions"] { min-width: 860px; }
-.alog-table th:first-child, .alog-table td:first-child { width: 55px; }
-.alog-table td { white-space: nowrap; }
+.alog-table th:first-child, .alog-table td:first-child { width: 54px; text-align: center; }
+.alog-table th { white-space: normal; }
+.alog-table td { overflow-wrap: anywhere; white-space: normal; }
 .alog-mono { font-family: ui-monospace, monospace; font-size: 11px !important; }
 .alog-current { color: var(--admin-accent); font-weight: 700; }
-.alog-table { table-layout: fixed; }
-.alog-table td { overflow-wrap: anywhere; white-space: normal; }
 .alog-table[data-cols="sessions"] th.alog-persistence { white-space: normal; overflow-wrap: normal; word-break: normal; }
 .alog-table[data-cols="sessions"] td.alog-persistence { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
-.alog-table[data-cols="events"] { width: 1620px; }
 .alog-retry { margin-top: 12px; }
 .alog-export { margin-bottom: 14px; }
 @media (max-width: 640px) { .alog-filters__actions, .alog-filters .admin-filter, .alog-picker__btn { width: 100%; } .alog-filters .admin-select { width: 100%; } .admin-page-head { flex-direction: column; align-items: stretch; } }

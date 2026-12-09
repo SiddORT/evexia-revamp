@@ -209,8 +209,15 @@
 .admin-mr-card__action:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -3px; }
 .admin-mr-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .admin-mr-mobile { display: none; }
-.admin-mr-desktop .admin-table { min-width: 1350px; }
+.admin-mr-desktop .admin-table { min-width: 1120px; }
 .admin-mr-desktop .admin-table td { vertical-align: top; line-height: 1.5; }
+.admin-mr-desktop .admin-table :is(th, td)[data-col="serial"] { width: 54px; text-align: center; white-space: nowrap; }
+.admin-mr-desktop .admin-table :is(th, td)[data-col="details"] { min-width: 175px; white-space: normal; overflow-wrap: anywhere; }
+.admin-mr-desktop .admin-table :is(th, td)[data-col="address"] { min-width: 160px; max-width: 230px; white-space: normal; overflow-wrap: anywhere; }
+.admin-mr-desktop .admin-table :is(th, td):is([data-col="designationName"], [data-col="manager"], [data-col="zone"]) { min-width: 120px; white-space: normal; overflow-wrap: anywhere; }
+.admin-mr-desktop .admin-table :is(th, td)[data-col="status"] { width: 1%; white-space: nowrap; }
+.admin-mr-desktop .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { min-width: 120px; }
+.admin-mr-desktop .admin-table :is(th, td)[data-col="actions"] { width: 1%; white-space: nowrap; }
 .admin-mr-audit { display: grid; gap: 4px; min-width: 110px; font-size: 11px; }
 .admin-mr-audit strong { color: var(--admin-text); font-weight: 600; }
 .admin-mr-audit time { white-space: nowrap; color: var(--admin-text-soft); }

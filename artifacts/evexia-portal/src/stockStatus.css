@@ -56,21 +56,41 @@
 /* Only stock identities/dates override the shared serial-number column. */
 :is(.stock-list-table, .stock-history-table) .admin-table { table-layout: fixed; }
 :is(.stock-list-table, .stock-history-table) .admin-table :is(th, td) { padding: 10px; line-height: 1.4; }
-:is(.stock-list-table, .stock-history-table) .admin-table :is(th, td):first-child { text-align: left; }
+.stock-history-table .admin-table :is(th, td):first-child { text-align: left; }
 .stock-list-table { min-width: 0; max-width: 100%; }
 .stock-list-table .admin-table-scroll { min-width: 0; max-width: 100%; }
-/* One 100% allocation: compact category/price, with room for quantity and
-   the full action group. Narrow screens scroll in DataTable's labelled region. */
-.stock-list-table .admin-table { min-width: 1080px; }
+/* Seven-column Stock Status allocation keyed by data-col so conditional changes
+   cannot shift widths onto neighboring columns. */
+.stock-list-table .admin-table { min-width: 980px; }
 .stock-list-table .admin-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
-.stock-list-table .admin-table :is(th, td):nth-child(1) { width: 5%; text-align: center; }
-.stock-list-table .admin-table :is(th, td):nth-child(2) { width: 20%; }
-.stock-list-table .admin-table :is(th, td):nth-child(3) { width: 12%; }
-.stock-list-table .admin-table :is(th, td):nth-child(4) { width: 8%; }
-.stock-list-table .admin-table :is(th, td):nth-child(5) { width: 9%; text-align: right; font-variant-numeric: tabular-nums; }
-.stock-list-table .admin-table :is(th, td):nth-child(6) { width: 17%; text-align: right; }
-.stock-list-table .admin-table :is(th, td):nth-child(7) { width: 12%; }
-.stock-list-table .admin-table :is(th, td):nth-child(8) { width: 17%; text-align: center; }
+.stock-list-table .admin-table :is(th, td)[data-col="sr"] { width: 5%; text-align: center; }
+.stock-list-table .admin-table :is(th, td)[data-col="p"] { width: 24%; }
+.stock-list-table .admin-table :is(th, td)[data-col="c"] { width: 11%; }
+.stock-list-table .admin-table :is(th, td)[data-col="k"] { width: 11%; }
+.stock-list-table .admin-table :is(th, td)[data-col="q"] { width: 19%; text-align: right; font-variant-numeric: tabular-nums; }
+.stock-list-table .admin-table :is(th, td)[data-col="expiry"] { width: 12%; }
+.stock-list-table .admin-table :is(th, td)[data-col="v"] { width: 18%; text-align: center; }
+/* Low Stock Alerts: 7-column balanced allocation with right-aligned stock/threshold. */
+.admin-table.low-stock-table { table-layout: fixed; min-width: 900px; }
+.admin-table.low-stock-table :is(th, td) { padding: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+.admin-table.low-stock-table :is(th, td)[data-col="sr"] { width: 6%; text-align: center; }
+.admin-table.low-stock-table :is(th, td)[data-col="name"] { width: 24%; }
+.admin-table.low-stock-table :is(th, td)[data-col="category"] { width: 13%; }
+.admin-table.low-stock-table :is(th, td)[data-col="quantity"] { width: 13%; text-align: right; font-variant-numeric: tabular-nums; }
+.admin-table.low-stock-table :is(th, td)[data-col="thresholdLimit"] { width: 13%; text-align: right; font-variant-numeric: tabular-nums; }
+.admin-table.low-stock-table :is(th, td)[data-col="reason"] { width: 18%; }
+.admin-table.low-stock-table :is(th, td)[data-col="action"] { width: 13%; text-align: center; }
+/* Order Consumption: 8-column balanced allocation with right-aligned quantity. */
+.admin-table.consumption-table { table-layout: fixed; min-width: 980px; }
+.admin-table.consumption-table :is(th, td) { padding: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+.admin-table.consumption-table :is(th, td)[data-col="sr"] { width: 5%; text-align: center; }
+.admin-table.consumption-table :is(th, td)[data-col="consumed"] { width: 14%; }
+.admin-table.consumption-table :is(th, td)[data-col="order"] { width: 13%; }
+.admin-table.consumption-table :is(th, td)[data-col="suborder"] { width: 12%; }
+.admin-table.consumption-table :is(th, td)[data-col="allergen"] { width: 18%; }
+.admin-table.consumption-table :is(th, td)[data-col="batch"] { width: 14%; }
+.admin-table.consumption-table :is(th, td)[data-col="location"] { width: 12%; }
+.admin-table.consumption-table :is(th, td)[data-col="qty"] { width: 12%; text-align: right; font-variant-numeric: tabular-nums; }
 .stock-list-table .stock-expiry-dates { list-style: none; margin: 0; padding: 0; }
 .stock-list-table .stock-expiry-dates li + li { margin-top: 4px; }
 .stock-list-table .admin-table__name { display: block; }

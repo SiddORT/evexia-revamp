@@ -2,8 +2,7 @@
 .admin-category-head-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .admin-category-desktop .admin-table { min-width: 900px; }
 .admin-category-desktop .admin-table td { vertical-align: top; line-height: 1.5; }
-.admin-category-desktop .admin-table th:nth-child(3),
-.admin-category-desktop .admin-table td:nth-child(3) { width: 31%; }
+.admin-category-desktop .admin-table :is(th, td)[data-col="description"] { width: 31%; }
 .admin-category-name { display: block; min-width: 155px; color: var(--admin-text); font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
 .admin-category-description { display: block; max-width: 460px; color: var(--admin-text-soft); overflow-wrap: anywhere; white-space: pre-wrap; }
 .admin-category-price { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--admin-text); font-weight: 700; }

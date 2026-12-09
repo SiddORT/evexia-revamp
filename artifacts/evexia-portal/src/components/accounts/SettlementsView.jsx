@@ -230,15 +230,15 @@ export default function SettlementsView({ mode, date, mrIdentity }) {
             <p>{filterCount ? 'Change or reset the filters.' : canPost ? 'Orders you save appear here with their payment position.' : 'Saved orders appear here.'}</p></div>
             : <>
               <div className="settle-table-wrap" tabIndex={0} role="region" aria-label="Orders table, scrolls horizontally">
-                <table className="settle-table">
+                <table className="settle-table settle-table--orders">
                   <caption className="sr-only">Saved orders. Financial values include only payments recorded in Accounts.</caption>
-                  <thead><tr><th scope="col">Sr.</th><th scope="col">Order</th><th scope="col">Doctor</th><th scope="col">Patients</th>{!canPost && <th scope="col">MR</th>}<th scope="col">Amounts</th><th scope="col">Payment</th><th scope="col">Verification</th><th scope="col">Actions</th></tr></thead>
+                  <thead><tr><th scope="col" data-col="sr">Sr.</th><th scope="col" data-col="order">Order</th><th scope="col" data-col="doctor">Doctor</th><th scope="col" data-col="patients">Patients</th>{!canPost && <th scope="col" data-col="mr">MR</th>}<th scope="col" data-col="amounts">Amounts</th><th scope="col" data-col="payment">Payment</th><th scope="col" data-col="verification">Verification</th><th scope="col" data-col="actions">Actions</th></tr></thead>
                   <tbody>{result.items.map((r, i) => <tr key={r.key} data-testid={`row-settlement-${r.key}`}>
-                    <td className="settle-mono">{(page - 1) * pageSize + i + 1}</td>
-                    <td>{orderCell(r)}</td><td><Person p={r.doctor} /></td><td>{patientsCell(r)}</td>
-                    {!canPost && <td><Person p={r.mr} /></td>}
-                    <td>{money(r)}</td><td><PayPill row={r} /></td><td><VerifyPill value={r.verification} /></td>
-                    <td>{action(r)}</td>
+                    <td className="settle-mono" data-col="sr">{(page - 1) * pageSize + i + 1}</td>
+                    <td data-col="order">{orderCell(r)}</td><td data-col="doctor"><Person p={r.doctor} /></td><td data-col="patients">{patientsCell(r)}</td>
+                    {!canPost && <td data-col="mr"><Person p={r.mr} /></td>}
+                    <td data-col="amounts">{money(r)}</td><td data-col="payment"><PayPill row={r} /></td><td data-col="verification"><VerifyPill value={r.verification} /></td>
+                    <td data-col="actions">{action(r)}</td>
                   </tr>)}</tbody>
                 </table>
               </div>
