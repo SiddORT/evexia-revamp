@@ -14,7 +14,7 @@ function CurrentGST() {
   }, [refresh]);
   return <p className="kits-hint" role={error ? 'alert' : 'status'}>
     {evidence ? `Today's applicable policy (${evidence.order_date}): ${evidence.rate}%. This is not the GST charged on this saved order.`
-      : error ? `Today's applicable policy is unavailable. ${error}` : "Loading today's applicable GST policy…"}
+      : error ? `Today's applicable policy is unavailable. ${error}` : "Loading today's applicable GST policy…"}{' '}
     <button type="button" className="kits-link" onClick={() => setRefresh((n) => n + 1)}>Refresh current policy</button>
   </p>;
 }
@@ -32,7 +32,7 @@ function AdditionalInformation({ order, compact = false }) {
 }
 
 export default function KitsPricingSummary({ order, compact = false, showContribution = true }) {
-  if (order?.freeKit?.classification === 'Free kit') return <div className="kpr"><strong>Free kit</strong><p>No charge, invoice or financial contribution. Editing and pricing are permanently locked.</p></div>;
+  if (order?.freeKit?.classification === 'Free kit') return <div className="kpr kpr-free" role="status"><strong>Free kit</strong><p>No charge, invoice or financial contribution. Editing and pricing are permanently locked.</p></div>;
   const p = order?.pricing;
   const k = order?.kit || {};
   if (!p) return <div className="kpr kpr-empty" data-testid="kits-pricing-unpriced">

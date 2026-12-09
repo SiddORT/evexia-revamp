@@ -53,22 +53,26 @@ export default function KitsParkingEditor({ order, onSaved }) {
     } finally { saving.current = false; setBusy(false); }
   }
   if (!custom.kits_parking && !dirty && !uncertain) return null;
-  return <section className="admin-panel kits-panel" aria-labelledby="kits-parking-title">
-    <InfoDisclosure id="kits-parking-help" title="Business Parking"
-      text="KIT contribution basis only; never an invoice charge. Blank means unavailable and zero is a real amount. Approved fulfillment stages also require Edit Orders After Approval. Returned and Free KIT orders stay locked.">
-      <h2 id="kits-parking-title">Business Parking</h2>
-    </InfoDisclosure>
-    <form onSubmit={save}>
-      <label className="kits-field">Amount (INR)<input inputMode="decimal" value={value}
-        onChange={(event) => setValue(event.target.value)} disabled={!allowed || busy || uncertain} /></label>
-      {message && <p role="status">{message}</p>}
-      {!allowed && <p role="status">This saved order cannot currently receive Parking changes. Your draft is kept.</p>}
-      <div className="kits-actions">
-        <button className="admin-button" disabled={!allowed || busy || (!dirty && !uncertain)}>
-          {busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save Parking'}</button>
-        <button type="button" className="admin-button admin-button--secondary" disabled={busy || uncertain || !dirty}
-          onClick={() => { setValue(baseline); setMessage(''); }}>Cancel</button>
+  return <section className="admin-panel kits-panel kits-parking-card" aria-labelledby="kits-parking-title">
+    <div className="kits-parking-card__head">
+      <InfoDisclosure id="kits-parking-help" title="Business Parking"
+        text="KIT contribution basis only; never an invoice charge. Blank means unavailable and zero is a real amount. Approved fulfillment stages also require Edit Orders After Approval. Returned and Free KIT orders stay locked.">
+        <h2 id="kits-parking-title">Business Parking</h2>
+      </InfoDisclosure>
+    </div>
+    <form className="kits-parking-form" onSubmit={save}>
+      <div className="kits-parking-form__row">
+        <label className="kits-field kits-parking-form__input">Amount (INR)<input inputMode="decimal" value={value}
+          onChange={(event) => setValue(event.target.value)} disabled={!allowed || busy || uncertain} placeholder="Not entered" /></label>
+        <div className="kits-actions kits-parking-form__actions">
+          <button className="admin-button" disabled={!allowed || busy || (!dirty && !uncertain)}>
+            {busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save Parking'}</button>
+          <button type="button" className="admin-button admin-button--secondary" disabled={busy || uncertain || !dirty}
+            onClick={() => { setValue(baseline); setMessage(''); }}>Cancel</button>
+        </div>
       </div>
+      {message && <p className="kits-parking-form__status" role="status">{message}</p>}
+      {!allowed && <p className="kits-parking-form__status" role="status">This saved order cannot currently receive Parking changes. Your draft is kept.</p>}
     </form>{leave}
   </section>;
 }

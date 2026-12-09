@@ -23,6 +23,25 @@ import KitsParkingEditor from '../../components/orders/KitsParkingEditor.jsx';
 const LABELS = { orderFor: 'Order for', doctorId: 'Doctor', mrId: 'MR', products: 'Products', 'kit-product': 'Kit product', 'kit-custom': 'Custom value', 'kit-volume': 'Kit volume', 'kit-quantity': 'Kit quantity', lancets: 'Lancets', applicators: 'Applicators', tray: 'Tray', shipping: 'Shipping', 'other-name': 'Recipient name', 'other-phone': 'Recipient phone', 'other-line1': 'Address line 1', 'other-country': 'Country', 'other-state': 'State', 'other-city': 'City', 'other-pincode': 'Pincode', attachments: 'Attachments' };
 const Err = ({ id, text }) => (text ? <p className="kits-error" id={id} role="alert">{text}</p> : null);
 
+const SHIPPING_LABELS = { doctor: 'Doctor', mr: 'MR', other: 'Other' };
+
+function ContactSummary({ person, empty, testId }) {
+  if (!person) return <p className="kits-unavailable" data-testid={testId}>{empty}</p>;
+  const a = person.address || {};
+  const street = [a.line1, a.line2].filter(Boolean).join(', ');
+  const locality = [a.city, a.state, a.pincode].filter(Boolean).join(', ');
+  const lines = [street, a.landmark ? `Landmark: ${a.landmark}` : '', locality, a.country].filter(Boolean);
+  return <div className="kits-contact" data-testid={testId}>
+    <div className="kits-contact__identity">
+      <p className="kits-contact__name">{person.name || '-'}</p>
+      {person.phone && <p className="kits-contact__phone">{person.phone}</p>}
+    </div>
+    {lines.length > 0
+      ? <address className="kits-contact__address">{lines.map((line, i) => <span key={i}>{line}</span>)}</address>
+      : <p className="kits-unavailable">No address recorded.</p>}
+  </div>;
+}
+
 function Facts({ person, empty, testId }) {
   if (!person) return <p className="kits-unavailable" data-testid={testId}>{empty}</p>;
   const a = person.address || {};
@@ -67,50 +86,83 @@ function Summary({ order: initialOrder }) {
   const k = order.kit || {};
   const kitOn = k.product || k.custom || k.volume || k.quantity;
   const rec = order.recipient;
+  const showPricing = Boolean(can.protected || can.edit);
+  const canEditOrder = !order.freeKit && (portal === 'mr' ? Boolean(can.edit && order.mrEditable) : Boolean(showPricing && can.canEditRecord(order)));
+  const shippingLabel = SHIPPING_LABELS[order.shipping] || order.shipping;
   return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ label: order.number }}><div className="kits kits-saved">
-    <div className="admin-page-head"><div><h1>Order {order.number}</h1>
-      {portal === 'mr' && <p className="admin-page-head__description">Read-only saved order with historical billing, shipping and personal details.</p>}</div>
-      <Link href={BASE} className="admin-button admin-button--secondary" data-testid="kits-back"><ArrowLeft size={15} aria-hidden="true" />Back</Link></div>
+    <div className="admin-page-head kits-saved__head">
+      <div>
+        <h1>Order {order.number}</h1>
+        <div className="kits-saved__meta">
+          <span className="kits-saved__meta-date">Ordered {date(order.date)}</span>
+          <span className="kits-pill kits-pill--status" data-testid="kits-summary-status">{order.status}</span>
+          <span className="kits-pill kits-pill--payment">Payment: {paymentStatusLabel(order)}</span>
+        </div>
+        {portal === 'mr' && <p className="admin-page-head__description">Read-only saved order with historical billing, shipping and personal details.</p>}
+      </div>
+      <div className="kits-actions-top">
+        {canEditOrder && <Link href={`${BASE}/${order.id}/edit`} className="admin-button">{portal === 'mr' ? 'Edit order' : 'Edit order and pricing'}</Link>}
+        <Link href={BASE} className="admin-button admin-button--secondary" data-testid="kits-back"><ArrowLeft size={15} aria-hidden="true" />Back</Link>
+      </div>
+    </div>
     <div className="kits-layout">
       <div className="kits-main">
-        {(can.protected || can.edit) && <section className="admin-panel kits-panel" aria-labelledby="kits-s-pricing">
-          <div className="kits-saved__section-head"><h2 id="kits-s-pricing">Order items and pricing</h2>
-            {can.canEditRecord(order) && <Link href={`${BASE}/${order.id}/edit`} className="admin-button admin-button--secondary">Edit order and pricing</Link>}</div>
+        {showPricing && <section className="admin-panel kits-panel" aria-labelledby="kits-s-pricing">
+          <h2 id="kits-s-pricing">Order items and pricing</h2>
           <KitsPricingSummary order={order} compact={portal !== 'mr'} showContribution={portal !== 'admin'} />
         </section>}
-        {portal === 'admin' && <KitsParkingEditor order={order} onSaved={setOrder} />}
-        <section className="admin-panel kits-panel" aria-labelledby="kits-s-items"><h2 id="kits-s-items">Order details</h2>
-          {portal === 'mr' && can.edit && order.mrEditable && <div className="kits-saved__actions"><Link href={`${BASE}/${order.id}/edit`} className="admin-button">Edit order</Link></div>}
+        <section className="admin-panel kits-panel kits-saved__review" aria-labelledby="kits-s-review">
+          <h2 id="kits-s-review">Order review</h2>
           <OrderApproval kind="kits" order={order} request={request} onApproved={setOrder}
             showReviewHistory={false} showSavedViewLink={portal !== 'mr'} />
-          <FreeKitAction order={order} onSaved={setOrder} />
-          {order.freeKit && <p role="status"><strong>Free kit</strong> · No charge. Permanently locked for ordinary editing and pricing.</p>}
-          <dl className="kits-facts" data-testid="kits-summary-items">
-            <div><dt>Summary</dt><dd>{productSummary(order)}</dd></div>
+          <FreeKitAction order={order} onSaved={setOrder} showLockedNotice={!showPricing} />
+          {order.freeKit && !showPricing && !can.protected && <p role="status" className="kits-saved__free-notice"><strong>Free kit</strong> · No charge, invoice or financial contribution. Editing and pricing are permanently locked.</p>}
+        </section>
+        {portal === 'admin' && <KitsParkingEditor order={order} onSaved={setOrder} />}
+        <section className="admin-panel kits-panel" aria-labelledby="kits-s-items">
+          <h2 id="kits-s-items">Order details</h2>
+          <dl className="kits-saved__meta-grid">
             <div><dt>Order for</dt><dd>{order.orderFor === 'mr' ? `MR: ${mr?.name || '-'}` : `Doctor: ${doctor?.name || '-'}`}</dd></div>
+            <div><dt>Order date</dt><dd>{date(order.date)}</dd></div>
             <div><dt>Doctor</dt><dd>{doctor?.name || '-'}</dd></div>
             <div><dt>MR</dt><dd>{mr?.name || 'Not selected'}</dd></div>
             <div><dt>Patient</dt><dd>{order.patient?.name || 'Not selected'}</dd></div>
-            {kitOn && <><div><dt>Kit product</dt><dd>{k.product === 'Customized' ? `Customized (${k.custom})` : k.product || '-'}</dd></div><div><dt>Kit volume (ml)</dt><dd>{k.volume || '-'}</dd></div><div><dt>Kit quantity</dt><dd>{k.quantity || '-'}</dd></div></>}
-            {order.lancets && <div><dt>Lancets</dt><dd>{order.lancets}</dd></div>}
-            {order.applicators && <div><dt>Applicators</dt><dd>{order.applicators}</dd></div>}
-            {order.tray && <div><dt>Tray</dt><dd>{order.tray}</dd></div>}
-            <div><dt>Status</dt><dd data-testid="kits-summary-status">{order.status}</dd></div>
             <div><dt>Payment status (Accounts ledger)</dt><dd>{paymentStatusLabel(order)}</dd></div>
-            <div><dt>Date</dt><dd>{date(order.date)}</dd></div>
-            <div><dt>Remarks</dt><dd>{order.remarks || 'None'}</dd></div></dl>
-          {portal === 'mr' && <p className="kits-hint">Payment status uses saved totals and recorded Accounts allocations, including unverified payments. Verification is separate and never records another payment. Unavailable means the payment position cannot be established; no zero balance is assumed.</p>}
+          </dl>
+          {portal === 'mr' && <p className="kits-hint kits-saved__payment-hint">Payment status uses saved totals and recorded Accounts allocations, including unverified payments. Verification is separate and never records another payment. Unavailable means the payment position cannot be established; no zero balance is assumed.</p>}
+          <div className="kits-saved__subsection">
+            <h3>Ordered items</h3>
+            <dl className="kits-facts" data-testid="kits-summary-items">
+              <div><dt>Summary</dt><dd>{productSummary(order)}</dd></div>
+              {kitOn && <>
+                <div><dt>Kit product</dt><dd>{k.product === 'Customized' ? `Customized (${k.custom})` : k.product || '-'}</dd></div>
+                <div><dt>Kit volume (ml)</dt><dd>{k.volume || '-'}</dd></div>
+                <div><dt>Kit quantity</dt><dd>{k.quantity || '-'}</dd></div>
+              </>}
+              {order.lancets && <div><dt>Lancets</dt><dd>{order.lancets}</dd></div>}
+              {order.applicators && <div><dt>Applicators</dt><dd>{order.applicators}</dd></div>}
+              {order.tray && <div><dt>Tray</dt><dd>{order.tray}</dd></div>}
+            </dl>
+          </div>
         </section>
-        <section className="admin-panel kits-panel" aria-labelledby="kits-s-attachments"><h2 id="kits-s-attachments">Private attachments</h2>
-          <OrderFileList>{(order.attachments || []).map((f) => <DownloadOrderFile key={f.id} file={f} allowed={can.read_attachment} download={downloadAttachment} status="Saved attachment"
+        <section className="admin-panel kits-panel" aria-labelledby="kits-s-remarks">
+          <h2 id="kits-s-remarks">Remarks</h2>
+          {order.remarks?.trim()
+            ? <p className="kits-saved__remarks">{order.remarks}</p>
+            : <p className="kits-unavailable">No remarks added.</p>}
+        </section>
+        <section className="admin-panel kits-panel" aria-labelledby="kits-s-attachments">
+          <h2 id="kits-s-attachments">Private attachments</h2>
+          <OrderFileList empty="No attachments saved.">{(order.attachments || []).map((f) => <DownloadOrderFile key={f.id} file={f} allowed={can.read_attachment} download={downloadAttachment} status="Saved attachment"
             actions={canPreview && !f.restricted && f.state === 'verified'
               ? <button type="button" className="admin-button admin-button--secondary" onClick={(event) => { viewerOpener.current = event.currentTarget; setViewing(f); }} aria-label={`View ${f.name}`}><Eye size={15} aria-hidden="true" />View</button>
               : null} />)}</OrderFileList>
-        </section></div>
+        </section>
+      </div>
       <div className="kits-side">
-        <section className="admin-panel kits-panel" aria-labelledby="kits-s-shipping"><h2 id="kits-s-shipping">Shipping ({order.shipping})</h2><Facts person={rec} empty="Recipient unavailable." testId="kits-summary-shipping" /></section>
-        <section className="admin-panel kits-panel" aria-labelledby="kits-s-billing"><h2 id="kits-s-billing">Billing doctor</h2><Facts person={order.billing || doctor} empty="Billing doctor unavailable." testId="kits-summary-billing" /></section>
-        {order.patient && <section className="admin-panel kits-panel" aria-labelledby="kits-s-patient"><h2 id="kits-s-patient">Patient (historical)</h2><Facts person={order.patient} empty="Not selected." /></section>}
+        <section className="admin-panel kits-panel" aria-labelledby="kits-s-shipping"><h2 id="kits-s-shipping">Shipping ({shippingLabel})</h2><ContactSummary person={rec} empty="Recipient unavailable." testId="kits-summary-shipping" /></section>
+        <section className="admin-panel kits-panel kits-saved__billing" aria-labelledby="kits-s-billing"><h2 id="kits-s-billing">Billing doctor</h2><ContactSummary person={order.billing || doctor} empty="Billing doctor unavailable." testId="kits-summary-billing" /></section>
+        {order.patient && <section className="admin-panel kits-panel" aria-labelledby="kits-s-patient"><h2 id="kits-s-patient">Patient (historical)</h2><ContactSummary person={order.patient} empty="Not selected." /></section>}
       </div>
     </div>
     {canPreview && viewing && <PrescriptionViewer file={viewing} load={attachmentBlob} download={downloadAttachment} allowed={can.read_attachment} documentLabel="Attachment" returnFocusRef={viewerOpener} onClose={() => setViewing(null)} />}

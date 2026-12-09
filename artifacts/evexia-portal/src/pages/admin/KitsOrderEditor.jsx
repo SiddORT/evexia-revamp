@@ -4,7 +4,7 @@ import { ArrowLeft, Eye, Paperclip } from 'lucide-react';
 import AdminLayout, { useOrderBase, useOrderActions, useOrderPortal } from '../../components/orders/OrderPortalContext.jsx';
 import KitsReferenceSelect from '../../components/admin/KitsReferenceSelect.jsx';
 import { DownloadOrderFile, OrderFileList } from '../../components/orders/OrderFiles.jsx';
-import { KIT_PRODUCTS, blankOrder, orderInput, downloadAttachment, attachmentBlob, updateOrder, request, uploadAttachment, validateAttachments, fileSize, loadKitsGST } from '../../services/serverKits.js';
+import { KIT_PRODUCTS, blankOrder, orderInput, downloadAttachment, attachmentBlob, updateOrder, request, uploadAttachment, validateAttachments, fileSize, loadKitsGST, paymentStatusLabel } from '../../services/serverKits.js';
 import MasterFilePicker from '../../components/admin/MasterFilePicker.jsx';
 import PrescriptionViewer from '../../components/immunotherapy/PrescriptionViewer.jsx';
 import { blankPricing, calculateKitsPricing, pricingInput, moneyText, normalizeKitsAmount } from '../../services/kitsPricing.js';
@@ -18,11 +18,21 @@ import '../../orderEntry.css';
 
 const Err = ({ id, text }) => (text ? <p className="kits-error" id={id} role="alert">{text}</p> : null);
 
-function Facts({ person, empty }) {
+function ContactSummary({ person, empty }) {
   if (!person) return <p className="kits-unavailable">{empty}</p>;
   const a = person.address || {};
-  const rows = [['Name', person.name], ['Phone no.', person.phone], ['Address line 1', a.line1], ['Address line 2', a.line2], ['Landmark', a.landmark], ['Country', a.country], ['State', a.state], ['City', a.city], ['Pincode', a.pincode]];
-  return <dl className="kits-facts">{rows.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x || '-'}</dd></div>)}</dl>;
+  const street = [a.line1, a.line2].filter(Boolean).join(', ');
+  const locality = [a.city, a.state, a.pincode].filter(Boolean).join(', ');
+  const lines = [street, a.landmark ? `Landmark: ${a.landmark}` : '', locality, a.country].filter(Boolean);
+  return <div className="kits-contact">
+    <div className="kits-contact__identity">
+      <p className="kits-contact__name">{person.name || '-'}</p>
+      {person.phone && <p className="kits-contact__phone">{person.phone}</p>}
+    </div>
+    {lines.length > 0
+      ? <address className="kits-contact__address">{lines.map((line, i) => <span key={i}>{line}</span>)}</address>
+      : <p className="kits-unavailable">No address recorded.</p>}
+  </div>;
 }
 
 function hydrate(o) {
@@ -175,10 +185,30 @@ export default function KitsOrderEditor({ order: initialOrder }) {
       }
     }} />;
 
+  const canEditParking = Boolean(custom.kits_parking && order.parkingEditable);
+  const otherAddressField = (k, label, full = false) => (
+    <div className={`kits-field${full ? ' kito-other-full' : ''}`} key={k}>
+      <label htmlFor={`kito-o-${k}`}>{label}</label>
+      <input id={`kito-o-${k}`} aria-invalid={Boolean(errors[`other-${k}`])} aria-describedby={errors[`other-${k}`] ? `kito-error-other-${k}` : undefined}
+        value={v.other.address[k]} onChange={(e) => set({ other: { ...v.other, address: { ...v.other.address, [k]: e.target.value } } })} />
+    </div>
+  );
+
   return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ label: order.number }}><div className="kits order-entry kits-entry kito">
-    <div className="admin-page-head"><div><h1>Edit order {order.number}</h1>
-      {mrPortal && <p className="admin-page-head__description">Saved date: {date(order.date)}. Historical people, shipping and billing stay as saved unless you change them.</p>}</div>
-      <Link href={`${BASE}/${order.id}`} className="admin-button admin-button--secondary"><ArrowLeft size={15} aria-hidden="true" />Back</Link></div>
+    <div className="admin-page-head kits-saved__head">
+      <div>
+        <h1>Edit order {order.number}</h1>
+        <div className="kits-saved__meta">
+          <span className="kits-saved__meta-date">Ordered {date(order.date)}</span>
+          <span className="kits-pill kits-pill--status">{order.status}</span>
+          <span className="kits-pill kits-pill--payment">Payment: {paymentStatusLabel(order)}</span>
+        </div>
+        {mrPortal && <p className="admin-page-head__description">Historical people, shipping and billing stay as saved unless you change them.</p>}
+      </div>
+      <div className="kits-actions-top">
+        <Link href={`${BASE}/${order.id}`} className="admin-button admin-button--secondary"><ArrowLeft size={15} aria-hidden="true" />Back</Link>
+      </div>
+    </div>
     {!protectedOk && <p role="alert" className="kits-error">This order cannot be edited by your account. Your draft is preserved.</p>}
     {mrPortal && <EffectiveDoctorDays doctorId={v.doctorId} request={request} />}
     {mrPortal && decisionReview}
@@ -188,44 +218,87 @@ export default function KitsOrderEditor({ order: initialOrder }) {
       <a href={`${BASE}/${order.id}`} target="_blank" rel="noopener noreferrer" className="kits-link">Compare saved order in a separate tab (keeps this draft)</a></div>}
     <fieldset className="kits-layout kits-form-fields" disabled={!protectedOk || frozen}>
       <div className="kits-main">
-        <section className="admin-panel kits-panel" aria-labelledby="kito-items"><h2 id="kito-items">Order details</h2>
-          <label className="kits-field">Order for<select value={v.orderFor} onChange={(e) => set({ orderFor: e.target.value })}><option value="doctor">Doctor</option><option value="mr">MR</option></select></label>
-          <div className="kito-scroll" tabIndex={0} role="region" aria-label="Order items and rates">
-            <table className="kito-table"><thead><tr><th>Test</th><th>Products</th><th>ml</th><th>Quantity</th>{!mrPortal && <><th>Rate</th><th>Line amount</th></>}</tr></thead>
-              <tbody>
-                <tr><th scope="row">Stallergo Skin Prick Kit</th>
-                  <td><select aria-label="Kit product" value={v.kit.product} onChange={(e) => setKit(e.target.value ? { product: e.target.value, custom: e.target.value === 'Customized' ? v.kit.custom : '' } : { product: '', custom: '', volume: '', quantity: '' })}><option value="">No kit</option>{KIT_PRODUCTS.map((p) => <option key={p}>{p}</option>)}</select>
-                    {v.kit.product === 'Customized' && <input aria-label="Custom value" value={v.kit.custom} onChange={(e) => setKit({ custom: e.target.value })} />}</td>
-                  <td><input aria-label="Kit volume (ml)" inputMode="decimal" value={v.kit.volume} onChange={(e) => setKit({ volume: e.target.value })} /></td>
-                  <td><input aria-label="Kit quantity" inputMode="numeric" value={v.kit.quantity} onChange={(e) => setKit({ quantity: e.target.value })} /></td>
-                  {!mrPortal && <><td>{rate('kitRate', 'Kit')}</td><td>{L.kit ? moneyText(L.kit) : '-'}</td></>}</tr>
-                {[['lancets', 'Lancets', 'lancetsRate'], ['applicators', 'Applicators', 'applicatorsRate'], ['tray', 'Tray', 'trayRate']].map(([k, l, r]) =>
-                  <tr key={k}><th scope="row">{l}</th><td>{count(k, l)}</td><td /><td />{!mrPortal && <><td>{rate(r, l)}</td><td>{L[k] ? moneyText(L[k]) : '-'}</td></>}</tr>)}
-              </tbody></table></div>
-          {!mrPortal && <>{calc.error && <Err text={calc.error} />}
-           {order.pricingNeedsReview && <p role="status">Saved item changes need pricing review. Parking-only saves do not reprice this invoice.
-             {' '}<button type="button" className="kits-link" disabled={frozen || repriceRequested}
-               onClick={() => setRepriceRequested(true)}>Review and recalculate invoice pricing</button></p>}
-          {!order.pricing && <div>
-            {(gstError || !gstEvidence) && <p role={gstError ? 'alert' : 'status'}>{gstError || 'Loading GST…'}</p>}
-            <button type="button" className="kits-link" disabled={frozen} onClick={() => setGSTReload((n) => n + 1)}>Refresh GST</button></div>}
-          <div className="kito-fin">
-            <div className="kits-field"><label htmlFor="kito-fwd">Forwarding charges</label><input id="kito-fwd" inputMode="decimal" value={pricing.forwardingCharges} onChange={(e) => setP({ forwardingCharges: e.target.value })} /></div>
-            <div className="kits-field"><label htmlFor="kito-dv">Discount</label><div className="kito-disc"><input id="kito-dv" inputMode="decimal" value={pricing.discountValue} onChange={(e) => setP({ discountValue: e.target.value })} />
-              <select aria-label="Discount type" value={pricing.discountType} onChange={(e) => setP({ discountType: e.target.value })}><option value="percent">%</option><option value="inr">Fixed INR</option></select></div></div>
+        <section className="admin-panel kits-panel" aria-labelledby="kito-items">
+          <h2 id="kito-items">Order details</h2>
+          <div className="kito-order-for">
+            <label className="kits-field">Order for
+              <select value={v.orderFor} onChange={(e) => set({ orderFor: e.target.value })}>
+                <option value="doctor">Doctor</option>
+                <option value="mr">MR</option>
+              </select>
+            </label>
           </div>
-          <dl className="kpr-totals" aria-live="polite" data-testid="kits-editor-totals">
-            {[['Gross including forwarding', 'gross'], ['Order discount', 'discountAmount'], ['Discounted value', 'discounted'], ['Taxable value', 'taxable'], [tax == null ? 'GST unavailable' : `GST (${tax}%)`, 'gst']].map(([l, k]) => <div key={k}><dt>{l}</dt><dd>{snap ? moneyText(snap[k]) : '-'}</dd></div>)}
-            <div className="kpr-total"><dt>Total amount</dt><dd>{snap ? moneyText(snap.total) : '-'}</dd></div></dl>
-          </>}
+          <div className="kito-subsection">
+            <h3 className="kito-sub">Items{!mrPortal ? ' and rates' : ''}</h3>
+            <div className="kito-scroll" tabIndex={0} role="region" aria-label="Order items and rates">
+              <table className={`kito-table${mrPortal ? ' kito-table--mr' : ''}`}>
+                <thead>
+                  <tr>
+                    <th scope="col">Test</th>
+                    <th scope="col">Products</th>
+                    <th scope="col">ml</th>
+                    <th scope="col">Quantity</th>
+                    {!mrPortal && <><th scope="col">Rate</th><th scope="col" className="kito-cell--amount">Line amount</th></>}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Stallergo Skin Prick Kit</th>
+                    <td>
+                      <div className="kito-product-cell">
+                        <select aria-label="Kit product" value={v.kit.product} onChange={(e) => setKit(e.target.value ? { product: e.target.value, custom: e.target.value === 'Customized' ? v.kit.custom : '' } : { product: '', custom: '', volume: '', quantity: '' })}>
+                          <option value="">No kit</option>
+                          {KIT_PRODUCTS.map((p) => <option key={p}>{p}</option>)}
+                        </select>
+                        {v.kit.product === 'Customized' && <input aria-label="Custom value" placeholder="Custom value" value={v.kit.custom} onChange={(e) => setKit({ custom: e.target.value })} />}
+                      </div>
+                    </td>
+                    <td><input aria-label="Kit volume (ml)" inputMode="decimal" value={v.kit.volume} onChange={(e) => setKit({ volume: e.target.value })} placeholder="ml" /></td>
+                    <td><input aria-label="Kit quantity" inputMode="numeric" value={v.kit.quantity} onChange={(e) => setKit({ quantity: e.target.value })} placeholder="Qty" /></td>
+                    {!mrPortal && <><td>{rate('kitRate', 'Kit')}</td><td className="kito-cell--amount">{L.kit ? moneyText(L.kit) : '—'}</td></>}
+                  </tr>
+                  {[['lancets', 'Lancets', 'lancetsRate'], ['applicators', 'Applicators', 'applicatorsRate'], ['tray', 'Tray', 'trayRate']].map(([k, l, r]) =>
+                    <tr key={k}>
+                      <th scope="row">{l}</th>
+                      <td className="kito-cell--muted">—</td>
+                      <td className="kito-cell--muted">—</td>
+                      <td>{count(k, l)}</td>
+                      {!mrPortal && <><td>{rate(r, l)}</td><td className="kito-cell--amount">{L[k] ? moneyText(L[k]) : '—'}</td></>}
+                    </tr>)}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          {!mrPortal && <div className="kito-pricing-block">
+            <h3 className="kito-sub">Pricing and totals</h3>
+            {calc.error && <Err text={calc.error} />}
+            {order.pricingNeedsReview && <p className="kito-status-note" role="status">Saved item changes need pricing review. Parking-only saves do not reprice this invoice.
+              {' '}<button type="button" className="kits-link" disabled={frozen || repriceRequested}
+                onClick={() => setRepriceRequested(true)}>Review and recalculate invoice pricing</button></p>}
+            {!order.pricing && <div className="kito-gst-bar">
+              {(gstError || !gstEvidence) && <p role={gstError ? 'alert' : 'status'}>{gstError || 'Loading GST…'}</p>}
+              <button type="button" className="kits-link" disabled={frozen} onClick={() => setGSTReload((n) => n + 1)}>Refresh GST</button>
+            </div>}
+            <div className="kito-fin">
+              <div className="kits-field"><label htmlFor="kito-fwd">Forwarding charges</label><input id="kito-fwd" inputMode="decimal" value={pricing.forwardingCharges} onChange={(e) => setP({ forwardingCharges: e.target.value })} placeholder="0.00" /></div>
+              <div className="kits-field"><label htmlFor="kito-dv">Discount</label><div className="kito-disc"><input id="kito-dv" inputMode="decimal" value={pricing.discountValue} onChange={(e) => setP({ discountValue: e.target.value })} placeholder="0" />
+                <select aria-label="Discount type" value={pricing.discountType} onChange={(e) => setP({ discountType: e.target.value })}><option value="percent">%</option><option value="inr">Fixed INR</option></select></div></div>
+            </div>
+            <dl className="kpr-totals kito-totals" aria-live="polite" data-testid="kits-editor-totals">
+              {[['Gross including forwarding', 'gross'], ['Order discount', 'discountAmount'], ['Discounted value', 'discounted'], ['Taxable value', 'taxable'], [tax == null ? 'GST unavailable' : `GST (${tax}%)`, 'gst']].map(([l, k]) => <div key={k}><dt>{l}</dt><dd>{snap ? moneyText(snap[k]) : '—'}</dd></div>)}
+              <div className="kpr-total"><dt>Total amount</dt><dd>{snap ? moneyText(snap.total) : '—'}</dd></div>
+            </dl>
+          </div>}
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="kito-more"><h2 id="kito-more">Remarks and attachments</h2>
           <div className="kits-field"><label htmlFor="kito-remarks">Remarks</label><textarea id="kito-remarks" aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'kito-error-remarks' : undefined} rows={3} maxLength={4000} value={v.remarks} onChange={(e) => set({ remarks: e.target.value })} /></div>
-          <h3 className="kito-sub">Retained attachments</h3>
-          <OrderFileList empty="No attachments saved.">{(v.attachments || []).map((f) => <DownloadOrderFile key={f.id} file={f} allowed={can.read_attachment} download={downloadAttachment} status="Saved attachment, retained" locked
-            actions={protectedOk && can.read_attachment && !f.restricted && f.state === 'verified'
-              ? <button type="button" className="admin-button admin-button--secondary" onClick={(event) => { viewerOpener.current = event.currentTarget; setViewing(f); }} aria-label={`View ${f.name}`}><Eye size={15} aria-hidden="true" />View</button>
-              : null} />)}</OrderFileList>
+          <div className="kito-subsection">
+            <h3 className="kito-sub">Retained attachments</h3>
+            <OrderFileList empty="No attachments saved.">{(v.attachments || []).map((f) => <DownloadOrderFile key={f.id} file={f} allowed={can.read_attachment} download={downloadAttachment} status="Saved attachment, retained" locked
+              actions={protectedOk && can.read_attachment && !f.restricted && f.state === 'verified'
+                ? <button type="button" className="admin-button admin-button--secondary" onClick={(event) => { viewerOpener.current = event.currentTarget; setViewing(f); }} aria-label={`View ${f.name}`}><Eye size={15} aria-hidden="true" />View</button>
+                : null} />)}</OrderFileList>
+          </div>
           {can.upload_attachment && <div className="kits-field"><span>Add attachments (optional)</span>
             <MasterFilePicker id="kito-new-files" icon={Paperclip} multiple disabled={!policy || frozen} accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" aria-label="Add private attachments" onChange={(event) => {
               const selected = [...event.target.files]; event.target.value = '';
@@ -241,34 +314,59 @@ export default function KitsOrderEditor({ order: initialOrder }) {
         </section>
         {!mrPortal && <section className="admin-panel kits-panel" aria-labelledby="kito-bp"><h2 id="kito-bp">Parking and PO</h2>
           <div className="kits-grid">
-            {custom.kits_parking && order.parkingEditable && <div className="kits-field"><label htmlFor="kito-parking">Business Parking (INR)</label><input id="kito-parking" inputMode="decimal" aria-invalid={Boolean(errors.parking)} aria-describedby="kito-parking-hint" value={parking} onChange={(e) => setParking(e.target.value)} placeholder="Not entered" /></div>}
+            {canEditParking && <div className="kits-field"><label htmlFor="kito-parking">Business Parking (INR)</label><input id="kito-parking" inputMode="decimal" aria-invalid={Boolean(errors.parking)} aria-describedby="kito-parking-hint" value={parking} onChange={(e) => setParking(e.target.value)} placeholder="Not entered" /></div>}
             <div className="kits-field"><label htmlFor="kito-po">PO Number (optional)</label><input id="kito-po" maxLength={200} value={po} onChange={(e) => setPo(e.target.value)} placeholder="Enter PO number" /></div>
-           </div><p id="kito-parking-hint" className="kits-hint">Independently entered contribution basis, never an invoice charge or deduction. Blank means unavailable; 0 is a real amount.</p></section>}
+          </div>
+          {canEditParking && <p id="kito-parking-hint" className="kits-hint">Independently entered contribution basis, never an invoice charge or deduction. Blank means unavailable; 0 is a real amount.</p>}
+        </section>}
       </div>
       <div className="kits-side">
-        <section className="admin-panel kits-panel"><h2>Doctor details</h2>
-          <div className="kits-grid">
+        <section className="admin-panel kits-panel" aria-labelledby="kito-people"><h2 id="kito-people">Doctor details</h2>
+          <div className="kito-people-grid">
             <KitsReferenceSelect historicalPerson={order.doctor} showClearAction={false} disabled={frozen} id="kito-doctorId" kind="doctors" label="Doctor (billing)" value={v.doctorId} onChange={(x) => set({ doctorId: x })} onPerson={setDoctor} />
             {mrPortal ? <label className="kits-field">MR<input readOnly value={order.mr?.name || ''} /></label> : <KitsReferenceSelect historicalPerson={order.mr} disabled={frozen} id="kito-mrId" kind="mrs" label="MR" value={v.mrId} onChange={(x) => set({ mrId: x })} onPerson={setMr} />}
             <KitsReferenceSelect historicalPerson={order.patient} disabled={frozen} id="kito-patientId" kind="patients" label="Patient (optional)" value={v.patientId} onChange={(x) => set({ patientId: x })} />
-            <p className="kits-hint">Saved: {order.doctor?.name || '-'} / MR {order.mr?.name || 'none'} / Patient {order.patient?.name || 'none'}. Only a changed selection replaces the historical person.</p>
-          </div></section>
-        <section className="admin-panel kits-panel"><h2>Shipping details</h2>
+          </div>
+          <p className="kits-hint">Saved: {order.doctor?.name || '-'} / MR {order.mr?.name || 'none'} / Patient {order.patient?.name || 'none'}. Only a changed selection replaces the historical person.</p>
+        </section>
+        <section className="admin-panel kits-panel" aria-labelledby="kito-ship"><h2 id="kito-ship">Shipping details</h2>
           <fieldset className="kits-radios"><legend>Ship to</legend>
             {[['doctor', 'Doctor'], ['mr', 'MR'], ['other', 'Other']].map(([s, l]) => <label key={s}><input type="radio" name="kito-ship" checked={v.shipping === s} onChange={() => set({ shipping: s })} />{l}</label>)}</fieldset>
-          {(v.shipping === 'other' || Object.keys(errors).some((key) => key.startsWith('other-'))) ? <div className="kits-grid">{[['name', 'Name'], ['phone', 'Phone no.']].map(([k, l]) => <div className="kits-field" key={k}><label htmlFor={`kito-o-${k}`}>{l}</label><input id={`kito-o-${k}`} aria-invalid={Boolean(errors[`other-${k}`])} aria-describedby={errors[`other-${k}`] ? `kito-error-other-${k}` : undefined} value={v.other[k]} onChange={(e) => set({ other: { ...v.other, [k]: e.target.value } })} /></div>)}
-            {[['line1', 'Address line 1'], ['line2', 'Address line 2'], ['landmark', 'Landmark'], ['country', 'Country'], ['state', 'State'], ['city', 'City'], ['pincode', 'Pincode']].map(([k, l]) => <div className="kits-field" key={k}><label htmlFor={`kito-o-${k}`}>{l}</label><input id={`kito-o-${k}`} aria-invalid={Boolean(errors[`other-${k}`])} aria-describedby={errors[`other-${k}`] ? `kito-error-other-${k}` : undefined} value={v.other.address[k]} onChange={(e) => set({ other: { ...v.other, address: { ...v.other.address, [k]: e.target.value } } })} /></div>)}</div>
-            : <Facts person={recipient} empty="Address unavailable." />}
+          {(v.shipping === 'other' || Object.keys(errors).some((key) => key.startsWith('other-'))) ? <div className="kito-other-form">
+            <div className="kito-other-group">
+              <p className="kito-other-label">Recipient contact</p>
+              <div className="kito-other-grid">
+                {[['name', 'Name'], ['phone', 'Phone no.']].map(([k, l]) => <div className="kits-field" key={k}><label htmlFor={`kito-o-${k}`}>{l}</label><input id={`kito-o-${k}`} aria-invalid={Boolean(errors[`other-${k}`])} aria-describedby={errors[`other-${k}`] ? `kito-error-other-${k}` : undefined} value={v.other[k]} onChange={(e) => set({ other: { ...v.other, [k]: e.target.value } })} /></div>)}
+              </div>
+            </div>
+            <div className="kito-other-group">
+              <p className="kito-other-label">Delivery address</p>
+              <div className="kito-other-grid">
+                {otherAddressField('line1', 'Address line 1', true)}
+                {otherAddressField('line2', 'Address line 2')}
+                {otherAddressField('landmark', 'Landmark')}
+                {otherAddressField('city', 'City')}
+                {otherAddressField('state', 'State')}
+                {otherAddressField('pincode', 'Pincode')}
+                {otherAddressField('country', 'Country')}
+              </div>
+            </div>
+          </div>
+            : <ContactSummary person={recipient} empty="Address unavailable." />}
         </section>
-        <section className="admin-panel kits-panel"><h2>Billing details</h2><p className="kits-hint">Always the billing doctor, independent of shipping.</p><Facts person={billing} empty="Billing doctor unavailable." /></section>
+        <section className="admin-panel kits-panel kits-saved__billing" aria-labelledby="kito-bill"><h2 id="kito-bill">Billing details</h2><p className="kits-hint">Always the billing doctor, independent of shipping.</p><ContactSummary person={billing} empty="Billing doctor unavailable." /></section>
       </div>
     </fieldset>
     {!mrPortal && <section className="admin-panel kits-panel" aria-labelledby="kito-decision">
       <h2 id="kito-decision">Order review</h2>
       {decisionReview}
     </section>}
-    <div className="kits-actions"><button type="button" className="admin-button" disabled={!protectedOk || busy || reviewBusy || done} onClick={save}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save changes'}</button>
-      {!busy && !uncertain && !done && <Link href={`${BASE}/${order.id}`} className="admin-button admin-button--secondary">Cancel</Link>}</div>
+    <footer className="kits-entry__footer" aria-label="Order actions">
+      <div className="kits-actions">
+        <button type="button" className="admin-button" disabled={!protectedOk || busy || reviewBusy || done} onClick={save}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save changes'}</button>
+        {!busy && !uncertain && !done && <Link href={`${BASE}/${order.id}`} className="admin-button admin-button--secondary">Cancel</Link>}
+      </div>
+    </footer>
     {protectedOk && can.read_attachment && viewing && <PrescriptionViewer file={viewing} load={attachmentBlob} download={downloadAttachment} allowed={can.read_attachment} documentLabel="Attachment" returnFocusRef={viewerOpener} onClose={() => setViewing(null)} />}
     {leaveDialog}
   </div></AdminLayout>;

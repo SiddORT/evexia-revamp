@@ -14,7 +14,7 @@ function Allowance({ title, value }) {
   </p> : <p>Unavailable until settings and saved attribution are complete.</p>}</section>;
 }
 
-export default function FreeKitAction({ order, onSaved }) {
+export default function FreeKitAction({ order, onSaved, showLockedNotice = true }) {
   const can = useOrderActions('kits');
   const [open, setOpen] = useState(false), [quote, setQuote] = useState(null);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
@@ -67,9 +67,11 @@ export default function FreeKitAction({ order, onSaved }) {
     } finally { sending.current = false; setBusy(false); }
   }
   if (!can.protected) return null;
-  if (order.freeKit) return <p ref={returnFocus} tabIndex={-1}><strong>Free kit</strong> · Classification is permanent.</p>;
+  if (order.freeKit) return showLockedNotice
+    ? <p ref={returnFocus} tabIndex={-1} role="status" className="kits-saved__free-notice"><strong>Free kit</strong> · No charge, invoice or financial contribution. Editing and pricing are permanently locked.</p>
+    : null;
   if (order.status !== 'Confirmed' || order.pricing != null || order.approval) return null;
-  return <>
+  return <div className="kits-saved__free-action">
     <button ref={opener} type="button" className="admin-button admin-button--secondary"
       onClick={() => { setOpen(true); preview(); }}>Mark as free kit</button>
     {open && <ImmDialog title="Permanently mark as free kit" returnFocusRef={{ get current() { return returnFocus.current || opener.current; } }}
@@ -92,5 +94,5 @@ export default function FreeKitAction({ order, onSaved }) {
         </button>
       </div>
     </ImmDialog>}
-  </>;
+  </div>;
 }
