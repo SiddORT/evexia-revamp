@@ -13,7 +13,7 @@ import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
-import { listSavedCombinationGroups, changeCombinationRuleStatus, DOSAGES } from '../../services/serverCombinationPricing.js';
+import { listSavedCombinationGroups, changeCombinationRuleStatus, formatRuleLabel, revisionKey, DOSAGES } from '../../services/serverCombinationPricing.js';
 import { pricingTransferExport, downloadPricingTransfer } from '../../services/serverPricingTransfer.js';
 import '../../mr.css';
 
@@ -125,7 +125,7 @@ export default function SavedPricingRules() {
       action.current.attempt = null; setAttempt(null); setConfirming(null);
       statusTrigger.current = detailRefresh.current;
       controller.current?.abort();
-      setNotice(`Rule ${frozen.body.status === 'active' ? 'activated' : 'deactivated'}. Configuration only; order pricing is unchanged.`);
+      setNotice(`Rule ${frozen.body.status === 'active' ? 'activated' : 'deactivated'}.`);
       setReload((n) => n + 1);
     } catch (cause) {
       try { guard(); } catch { return; }
@@ -150,10 +150,8 @@ export default function SavedPricingRules() {
   const columns = [
     { key: 'serial', label: 'Sr No', render: (_r, i) => i + 1 },
     { key: 'dosage', label: 'Dosage', render: (r) => <strong>{r.dosage}</strong> },
-    { key: 'category', label: 'Allergen Category', render: (r) => <><strong>{r.categoryName}</strong>
-      <small>Saved snapshot; names may vary by combination</small></> },
-    { key: 'count', label: 'No. of Combinations', render: (r) => <>{r.combinationCount}
-      <small>{query.trim() ? 'Matching saved combinations' : status === 'all' ? 'Saved · all statuses' : `Saved · ${status}`}</small></> },
+    { key: 'category', label: 'Allergen Category', render: (r) => <strong>{r.categoryName}</strong> },
+    { key: 'count', label: 'No. of Rules', render: (r) => r.combinationCount },
     { key: 'details', label: 'Details', render: (r) =>
       <button type="button" className="admin-button admin-button--secondary" disabled={locked || loading}
         aria-label={`Details for ${r.dosage}, ${r.categoryName}`}
@@ -175,7 +173,7 @@ export default function SavedPricingRules() {
       </div>
     </div>
     {notice && <p role="status" className="admin-feedback">{notice}</p>}
-    {exporting && <p role="status">Preparing all matching exact rules, not just this page…</p>}
+    {exporting && <p role="status">Exporting CSV…</p>}
     {transferError && <p role="alert" className="admin-feedback admin-feedback--error">{transferError}</p>}
     <section className="admin-panel pricing-saved-panel" aria-label="Saved pricing rules">
       <div id={filtersId} className="admin-toolbar master-filter-toolbar pricing-saved-filters"
@@ -197,8 +195,7 @@ export default function SavedPricingRules() {
         <MasterFilterReset disabled={locked || (!query && status === 'all' && !dosage && !category)}
           onClick={() => filter(() => { setQuery(''); setStatus('all'); setDosage(''); setCategory(null); })} />
       </div>
-      <p className="pricing-loading-status" role="status">{loading || clamping
-        ? 'Updating saved groups. Previous rows, if shown, are not current; Details is unavailable.' : ''}</p>
+      <p className="pricing-loading-status" role="status">{loading || clamping ? 'Loading…' : ''}</p>
       <PricingStableRegion pending={loading || clamping}>
       {error ? <div className="admin-empty" role="alert"><strong>Pricing Rules could not be loaded</strong><p>{error}</p>
         <button type="button" className="admin-button" disabled={locked} onClick={refresh}>Try again</button></div>
@@ -206,11 +203,11 @@ export default function SavedPricingRules() {
           <DataTable columns={columns} rows={result.items} rowKey={(r) => `${r.dosage}-${r.categoryId}`} rowOffset={(page - 1) * pageSize}
           loading={loading && !response?.value} label="Saved dosage and category pricing groups" testIdPrefix="saved-pricing"
           empty={<div className="admin-empty"><strong>{result.total ? 'No matching pricing groups' : 'No pricing rules yet'}</strong>
-            <p>{result.total ? 'Try another category, allergen, dosage or status.' : 'Use Add Rule to configure dated combination rates.'}</p></div>} />
+            <p>{result.total ? 'Try adjusting your filters.' : 'Click Add Rule to create a pricing rule.'}</p></div>} />
         </div>}
       </PricingStableRegion>
       <TablePagination page={page} pageCount={pageCount} pageSize={pageSize} filtered={result.filtered} total={result.total}
-        label="dosage/category groups" disabled={locked} pending={loading || clamping || Boolean(error)}
+        label="groups" disabled={locked} pending={loading || clamping || Boolean(error)}
         testId="text-pricing-rule-count" onPageChange={(n) => { if (!locked && !loading) setPage(n); }}
         onPageSizeChange={(n) => filter(() => setPageSize(n))} />
     </section>
@@ -223,10 +220,10 @@ export default function SavedPricingRules() {
       onHistory={(r, trigger) => { if (action.current.busy || action.current.attempt) return;
         historyTrigger.current = trigger; setHistory(r); }} />}
     {history && <CombinationPricingHistory categoryId={history.latest.categoryId} dosage={history.latest.dosage}
-      memberKey={history.latest.memberIds.join(',')} ruleId={history.latest.id}
+      memberKey={revisionKey(history.latest)} ruleId={history.latest.id}
       returnFocusRef={historyTrigger} onClose={() => setHistory(null)} />}
     {confirming && <ConfirmationDialog title={`${verb} pricing rule?`} returnFocusRef={statusTrigger} dismissDisabled={locked}
-      description={`${verb} ${confirming.latest.categoryName} · ${confirming.latest.dosage} · ${confirming.latest.members.map((m) => m.name).join(' + ')}? This changes configuration status only, not catalogue status, saved orders or current order pricing.`}
+      description={`${verb} ${confirming.latest.categoryName} · ${confirming.latest.dosage} · ${formatRuleLabel(confirming.latest)}?`}
       actionLabel={attempt ? 'Retry same submission' : `${verb} rule`} pending={pending} blocked={blocked} error={actionError}
       onConfirm={submitStatus} onClose={() => { if (!action.current.busy && !action.current.attempt) { setConfirming(null); setActionError(''); } }} />}
   </>;

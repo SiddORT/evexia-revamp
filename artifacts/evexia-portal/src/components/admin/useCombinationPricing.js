@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { exactCombinationRate, generateCombinations, saveCombinationBatch } from '../../services/serverCombinationPricing.js';
+import { exactCombinationRate, generateCombinations, parseCategoryMemberKey, saveCombinationBatch } from '../../services/serverCombinationPricing.js';
 import { validDate } from '../../services/serverPricingRules.js';
 
 const blank = () => ({ edits: {}, copyRate: null, effectiveFrom: '' });
@@ -104,11 +104,14 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
           setError('Every checked combination needs an explicit rate. Complete or uncheck blank selections, including those on other pages. Blank is not zero.'); return;
         }
         const edits = Object.entries(state.draft.edits)
-          .filter(() => !bulk).map(([key, value]) => ({
-          memberIds: key.split(','), totalMrp: exactCombinationRate(value),
-        }));
-        if (!edits.length && copyRate === null) { setError('Choose at least one combination and enter its rate.'); return; }
-        if (edits.some((edit) => !state.page.scopeKeys.includes(edit.memberIds.join(',')))
+          .filter(() => !bulk).map(([key, value]) => {
+            const isCategory = Boolean(parseCategoryMemberKey(key));
+            return isCategory
+              ? { memberIds: [], memberKey: key, totalMrp: exactCombinationRate(value) }
+              : { memberIds: key.split(','), totalMrp: exactCombinationRate(value) };
+          });
+        if (!edits.length && copyRate === null) { setError('Choose at least one rule and enter its rate.'); return; }
+        if (edits.some((edit) => !state.page.scopeKeys.includes(edit.memberKey || edit.memberIds.join(',')))
           || (state.mode === 'exact' && (state.page.scopeTotal !== 1 || edits.length !== 1))) {
           setError('The selected targets no longer match this pricing scope. Discard the draft and reload.'); return;
         }
@@ -118,7 +121,7 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
         // Freeze the exact JSON body before the first request; retries reuse it.
         pending = Object.freeze({ body: JSON.parse(JSON.stringify(body)),
           versions: { ...state.page.rowVersions },
-          keys: body.copyRate !== null ? [...state.page.scopeKeys] : edits.map((e) => e.memberIds.join(',')) });
+          keys: body.copyRate !== null ? [...state.page.scopeKeys] : edits.map((e) => e.memberKey || e.memberIds.join(',')) });
       } catch (cause) { setError(cause.message); return; }
     }
     const sequence = ++seq.current;
@@ -129,7 +132,7 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
       if (sequence !== seq.current) return;
       latest.current.attempt = null; setAttempt(null);
       baseline.current = null; latest.current.draft = blank(); setDraft(blank()); setPage(null); setBlocked(false);
-      setNotice(`${value.saved.length} dated ${pending.body.size === 1 ? 'individual allergen' : 'combination'} rate${value.saved.length === 1 ? '' : 's'} saved atomically. Current order quotation and saved orders are unchanged.`);
+      setNotice(`${value.saved.length} pricing rule${value.saved.length === 1 ? '' : 's'} saved.`);
       setReload((n) => n + 1);
       // Clear the synchronous navigation guard before leaving a confirmed save.
       active.current = false; saving.current = false;

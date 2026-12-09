@@ -103,6 +103,7 @@
 - [Directory encryption scope](directory-encryption-scope.md) — retain approved business identifiers; disclose linked plaintext account metadata and equality-index leakage.
 - [Historical encryption inventories](historical-encryption-inventories.md) — new encrypted fields must not rewrite the field contracts used by historical staging and retirement.
 - [Retry reconciliation absence](retry-reconciliation-absence.md) — missing results need a serialized durable cancellation before a delayed original request can safely be called not committed.
+- [Pricing retry compatibility](pricing-retry-compatibility.md) — optional schema additions must preserve canonical older request bodies, including nested edits.
 - [Release fixture reuse](release-fixture-reuse.md) — optimize setup before bootstrap, not account creation, credential budgets or assertions.
 - [Operator prepared plans](operator-schema-prepared-plans.md) — pooled queries can retain predecessor result shapes across schema retirement.
 - [Generated validator literal order](codegen-literal-order.md) — fix generator initialization order without weakening API validation or changing valid contracts.

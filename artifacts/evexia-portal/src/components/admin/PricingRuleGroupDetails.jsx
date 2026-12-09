@@ -6,7 +6,7 @@ import TablePagination from './TablePagination.jsx';
 import PricingStableRegion from './PricingStableRegion.jsx';
 import StatusBadge from './StatusBadge.jsx';
 import { formatAdminDate, useAdminPreferences } from './adminPreferences.js';
-import { getSavedCombinationGroupDetails } from '../../services/serverCombinationPricing.js';
+import { formatRuleLabel, getSavedCombinationGroupDetails } from '../../services/serverCombinationPricing.js';
 import { loadGSTReference } from '../../services/serverGSTSettings.js';
 import { pricingRuleDisplay } from '../../services/pricingRuleDisplay.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
@@ -61,11 +61,10 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
   }, [current, page, pageCount]);
   const columns = [
     { key: 'serial', label: 'Sr No', render: (_r, i) => i + 1 },
-    { key: 'members', label: 'Allergens', render: (r) => <>
-      <ul className="pricing-combination-members">{r.latest.members.map((m) =>
+    { key: 'members', label: 'Allergens', render: (r) => r.latest.members.length
+      ? <ul className="pricing-combination-members">{r.latest.members.map((m) =>
         <li key={m.id}>{m.name}<small>{m.mix ? 'Mix' : 'No Mix'}</small></li>)}</ul>
-      <small className="pricing-group-meta">{r.latest.memberIds.length === 1 ? 'Individual' : `${r.latest.memberIds.length}-allergen combination`} · {r.latest.categoryName}</small>
-    </> },
+      : <span className="pricing-category-rule-badge">{formatRuleLabel(r.latest)}</span> },
     { key: 'rate', label: 'MRP', render: (r) =>
       <strong className="pricing-table__amount">₹{r.latest.totalMrp}</strong> },
     { key: 'gst', label: 'GST', render: (r) => !gstLoading && !gstCurrent.error && !gst.requires_confirmation
@@ -77,69 +76,58 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
     { key: 'date', label: 'Applicable from', render: (r) =>
       <time dateTime={r.latest.effectiveFrom}>{formatAdminDate(r.latest.effectiveFrom, prefs) || r.latest.effectiveFrom}</time> },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.latest.id} /> },
-    { key: 'actions', label: 'Actions', render: (r) => <div className="pricing-saved-actions">
-      <button type="button" className="admin-icon-button" title="Edit combination" disabled={!can.edit || locked || loading}
-        aria-label={`Edit ${r.latest.categoryName}, ${r.latest.dosage}, ${r.latest.members.map((m) => m.name).join(' + ')}`}
-        onClick={() => onEdit(r)}><Pencil size={16} aria-hidden="true" /></button>
-      <button type="button" className="admin-icon-button" disabled={!can.status || locked || loading}
-        title={r.status === 'active' ? 'Deactivate' : 'Activate'}
-        aria-label={`${r.status === 'active' ? 'Deactivate' : 'Activate'} ${r.latest.members.map((m) => m.name).join(' + ')}`}
-        onClick={(e) => onStatus(r, e.currentTarget)}><CirclePower size={16} aria-hidden="true" /></button>
-      <button type="button" className="admin-icon-button" disabled={!can.history || locked || loading}
-        title="View history" aria-label={`View history for ${r.latest.members.map((m) => m.name).join(' + ')}`}
-        onClick={(e) => onHistory(r, e.currentTarget)}><History size={16} aria-hidden="true" /></button>
-    </div> },
+    { key: 'actions', label: 'Actions', render: (r) => {
+      const label = formatRuleLabel(r.latest);
+      return <div className="pricing-saved-actions">
+        <button type="button" className="admin-icon-button" title="Edit rule" disabled={!can.edit || locked || loading}
+          aria-label={`Edit ${r.latest.categoryName}, ${r.latest.dosage}, ${label}`}
+          onClick={() => onEdit(r)}><Pencil size={16} aria-hidden="true" /></button>
+        <button type="button" className="admin-icon-button" disabled={!can.status || locked || loading}
+          title={r.status === 'active' ? 'Deactivate' : 'Activate'}
+          aria-label={`${r.status === 'active' ? 'Deactivate' : 'Activate'} ${label}`}
+          onClick={(e) => onStatus(r, e.currentTarget)}><CirclePower size={16} aria-hidden="true" /></button>
+        <button type="button" className="admin-icon-button" disabled={!can.history || locked || loading}
+          title="View history" aria-label={`View history for ${label}`}
+          onClick={(e) => onHistory(r, e.currentTarget)}><History size={16} aria-hidden="true" /></button>
+      </div>;
+    } },
   ];
   return <Dialog title={`${group.dosage} · ${group.categoryName}`} eyebrow="Pricing Rules / Details"
     className="pricing-group-dialog" onClose={onClose} dismissDisabled={locked} returnFocusRef={returnFocusRef}>
     <div className="pricing-group-content">
-      <div className="pricing-group-context">
       {notice && <p role="status" className="admin-feedback">{notice}</p>}
-      <details className="pricing-group-guidance"><summary>About these rates</summary>
-      <p className="pricing-rules-note">Category label is a saved snapshot from the summary scope, not the current master.
-        Saved category names can differ; each combination shows its own saved name.</p>
-      <p className="pricing-rules-note">Latest recorded rates may be future-dated and are not necessarily today’s applicable price.
-        Rate per Combination is the saved total MRP for the exact members, never per allergen or per ml. ₹0.00 is an explicit saved rate.</p>
-      <p className="pricing-rules-note">Scope: {status === 'all' ? 'all statuses' : `${status} rules`}
-        {query ? ` · search “${query}” · matching combinations only` : ' · all saved combinations in this status scope'}.
-        Counts exclude historical rate revisions and generated possibilities.</p>
-      </details>
-      <div className="pricing-group-gst">
-        <p className="pricing-rules-note" role="status">
-          {gstLoading ? 'Loading shared GST Settings; no percentage is confirmed yet.'
-            : gstCurrent.error ? 'Shared GST Settings unavailable; no percentage is shown.'
-              : <>Shared GST Settings as of <time dateTime={gst.business_date}>{gst.business_date}</time> (Asia/Kolkata):
-                {' '}{gst.requires_confirmation ? 'unconfirmed; confirm the policy in GST Settings before a percentage can be shown.' : `${gst.current.rate}% for all allergens.`}</>}
-          {' '}Total Rate = MRP + GST, per combination. Display only, not a historical applied-tax snapshot; saved MRP and invoices are unchanged.
-          {' '}Future GST periods are not current, and saved pricing may be future-dated.
-        </p>
-        {!gstLoading && (gstCurrent.error || gst?.requires_confirmation) &&
-          <button type="button" className="admin-button admin-button--secondary" disabled={locked}
-            onClick={() => setGSTRetry((n) => n + 1)}>Retry GST Settings</button>}
-      </div>
-      </div>
       <div className="admin-toolbar pricing-group-toolbar" ref={refreshRef} tabIndex={-1}>
-        <p role="status" className="pricing-rules-note">{loading ? 'Loading saved combination count…' : error ? 'Saved combination count unavailable.' :
-          `${result.filtered} ${query || status !== 'all' ? 'matching ' : ''}saved combinations${query || status !== 'all' ? ` · ${result.total} total` : ''}`}</p>
-        <button type="button" className="admin-icon-button" title="Refresh records" aria-label="Refresh records"
-          disabled={locked || loading} onClick={onRefresh}><RefreshCw size={16} aria-hidden="true" /></button>
+        <p role="status" className="pricing-rules-note">
+          {loading ? 'Loading…' : error ? 'Unavailable' :
+            `${result.filtered} ${query || status !== 'all' ? 'matching ' : ''}rule${result.filtered === 1 ? '' : 's'}${query || status !== 'all' ? ` · ${result.total} total` : ''}`}
+          {' · '}
+          {gstLoading ? 'GST: Loading…'
+            : gstCurrent.error ? 'GST: Unavailable'
+              : gst.requires_confirmation ? 'GST: Unconfirmed'
+                : `GST: ${gst.current.rate}%`}
+        </p>
+        <div className="pricing-saved-actions">
+          {!gstLoading && (gstCurrent.error || gst?.requires_confirmation) &&
+            <button type="button" className="admin-button admin-button--secondary" disabled={locked}
+              onClick={() => setGSTRetry((n) => n + 1)}>Retry GST</button>}
+          <button type="button" className="admin-icon-button" title="Refresh" aria-label="Refresh records"
+            disabled={locked || loading} onClick={onRefresh}><RefreshCw size={16} aria-hidden="true" /></button>
+        </div>
       </div>
       <div className="pricing-group-table-viewport" role="region" aria-label="Pricing Details table scroll area" tabIndex={0}>
       <PricingStableRegion pending={loading || clamping}>
-      {error ? <div className="admin-empty" role="alert"><strong>Combinations could not be loaded</strong><p>{error}</p>
+      {error ? <div className="admin-empty" role="alert"><strong>Rules could not be loaded</strong><p>{error}</p>
         <button type="button" className="admin-button" disabled={locked} onClick={() => setRetry((n) => n + 1)}>Try again</button></div>
         : <div inert={loading || clamping ? true : undefined} className={loading || clamping ? 'pricing-stale' : undefined}>
-          {loading && <p role="status">Previous Details are not current and cannot be acted on.</p>}
           <DataTable columns={columns} rows={result?.items || []} rowKey={(r) => r.latest.id}
-          rowOffset={(page - 1) * pageSize} loading={loading && !response?.value} skeletonRows={3} label="Saved combinations in selected dosage and category"
+          rowOffset={(page - 1) * pageSize} loading={loading && !response?.value} skeletonRows={3} label="Saved rules in selected dosage and category"
           testIdPrefix="pricing-group-combination"
-          empty={<div className="admin-empty"><strong>No saved combinations in this scope</strong>
-            <p>The group may have changed. Close Details to change search or status.</p></div>} />
+          empty={<div className="admin-empty"><strong>No saved rules in this scope</strong></div>} />
         </div>}
       </PricingStableRegion>
       </div>
       <TablePagination page={page} pageCount={pageCount} pageSize={pageSize}
-        filtered={result?.filtered || 0} total={result?.total || 0} label="saved combinations" pageScope="Details"
+        filtered={result?.filtered || 0} total={result?.total || 0} label="rules" pageScope="Details"
         disabled={locked} pending={loading || clamping || Boolean(error)}
         onPageChange={(n) => { if (!locked && !loading) setPage(n); }}
         onPageSizeChange={(n) => { if (!locked) { setPageSize(n); setPage(1); } }} />

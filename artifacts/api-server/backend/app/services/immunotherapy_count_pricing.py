@@ -120,7 +120,8 @@ def validate_saved(data):
         if evidence["policy"] == COMBINATION_POLICY:
             from app.services.combination_order_pricing import validate_quote
             validate_quote(tariff, group["items"][0]["groupingBasis"]["categoryId"],
-                           data["dosage"], sorted(i["allergenId"] for i in group["items"]), effective_date)
+                           data["dosage"], sorted(i["allergenId"] for i in group["items"]), effective_date,
+                           items=group["items"])
         else:
             uuid.UUID(tariff["id"])
             uuid.UUID(tariff["actorId"])

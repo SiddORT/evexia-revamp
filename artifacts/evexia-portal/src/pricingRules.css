@@ -409,3 +409,22 @@ html:has(.pricing-rules-page), body:has(.pricing-rules-page) { min-width: 0; }
   .pricing-rule-entry .pricing-entry-section { padding: 14px; }
   .pricing-rule-entry .pricing-entry-section > .pricing-step-hint { padding-left: 0; }
 }
+/* 3-step wizard stepper & category-mapped rule badges */
+.pricing-wizard-nav { padding: 14px 18px; border-bottom: 1px solid var(--admin-border); background: var(--admin-state-soft); border-radius: 12px 12px 0 0; }
+.pricing-wizard-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
+.pricing-wizard-step { flex: 1 1 8rem; min-width: 0; }
+.pricing-wizard-step__btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--admin-text-soft); font: inherit; font-size: .875rem; font-weight: 500; text-align: left; cursor: pointer; }
+.pricing-wizard-step__btn:disabled { cursor: default; opacity: .6; }
+.pricing-wizard-step--active .pricing-wizard-step__btn { border-color: var(--admin-border); background: var(--admin-surface); color: var(--admin-text); font-weight: 600; opacity: 1; }
+.pricing-wizard-step--done .pricing-wizard-step__btn { color: var(--admin-text); opacity: 1; }
+.pricing-wizard-step .pricing-step-num { background: var(--admin-border); color: var(--admin-text-soft); }
+.pricing-wizard-step--active .pricing-step-num,
+.pricing-wizard-step--done .pricing-step-num { background: var(--admin-accent); color: var(--admin-surface); }
+.pricing-edit-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.pricing-category-rule-badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--admin-border); background: var(--admin-state-soft); color: var(--admin-text); font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.pricing-category-fallback-note { display: grid; justify-items: start; gap: 8px; padding: 12px 14px; border: 1px solid var(--admin-border); border-radius: 9px; background: var(--admin-state-soft); }
+.pricing-category-fallback-note p { margin: 0; color: var(--admin-text-soft); font-size: .875rem; line-height: 1.5; }
+@media (max-width: 700px) {
+  .pricing-wizard-nav { padding: 12px 14px; }
+  .pricing-wizard-steps { gap: 6px; }
+}

@@ -11,6 +11,22 @@ MAX_MEMBERS = 500
 MAX_ROWS = 1000
 CombinationMoney = Annotated[str, Field(pattern=r"^(?:0|[1-9][0-9]{0,11})\.[0-9]{2}$", max_length=15)]
 AllergenType = Literal["both", "mix", "no-mix"]
+CATEGORY_KEY_RE = re.compile(r"^category-rule-s([1-3])-(both|mix|no-mix)$")
+
+
+def category_member_key(size: int, allergen_type: str = "both") -> str:
+    effective_type = allergen_type if size == 1 else "both"
+    return f"category-rule-s{size}-{effective_type}"
+
+
+def parse_category_member_key(member_key: str) -> tuple[int, str] | None:
+    match = CATEGORY_KEY_RE.fullmatch(member_key)
+    if not match:
+        return None
+    size, allergen_type = int(match.group(1)), match.group(2)
+    if size > 1 and allergen_type != "both":
+        return None
+    return size, allergen_type
 
 
 class Strict(BaseModel):
@@ -25,16 +41,19 @@ class CombinationScope(Strict):
     allergenType: AllergenType = "both"
     # null means all eligible saved allergens, never the visible search results.
     allergenIds: list[uuid.UUID] | None = Field(default=None, max_length=MAX_MEMBERS)
+    categoryRule: bool = False
 
     @model_validator(mode="after")
     def category_scope(self):
         if self.size > 1 and self.allergenType != "both":
             raise ValueError("Allergen type targets apply only to individual rules; combinations remain Mix-only")
         if self.categoryScope == "all":
-            if self.categoryId is not None or self.allergenIds is not None:
+            if self.categoryId is not None or self.allergenIds is not None or self.categoryRule:
                 raise ValueError("All Categories requires the complete catalogue, without a category or subset")
         elif self.categoryId is None:
             raise ValueError("Choose one category")
+        if self.categoryRule and self.allergenIds is not None:
+            raise ValueError("Category-mapped rules cannot specify an allergen subset")
         return self
 
     @field_validator("allergenIds")
@@ -58,7 +77,8 @@ def exact_money(value):
 
 
 class CombinationEdit(Strict):
-    memberIds: list[uuid.UUID] = Field(min_length=1, max_length=3)
+    memberIds: list[uuid.UUID] = Field(default_factory=list, max_length=3)
+    memberKey: str | None = Field(default=None, max_length=110)
     totalMrp: CombinationMoney
 
     @field_validator("totalMrp", mode="before")
@@ -68,8 +88,13 @@ class CombinationEdit(Strict):
 
     @model_validator(mode="after")
     def ordered(self):
-        if self.memberIds != sorted(set(self.memberIds)):
-            raise ValueError("Members must be distinct and sorted")
+        if self.memberIds:
+            if self.memberIds != sorted(set(self.memberIds)):
+                raise ValueError("Members must be distinct and sorted")
+            if self.memberKey is not None and self.memberKey != ",".join(str(i) for i in self.memberIds):
+                raise ValueError("Member key does not match selected members")
+        elif not self.memberKey or parse_category_member_key(self.memberKey) is None:
+            raise ValueError("Specify one to three members or a valid category rule key")
         return self
 
 
@@ -112,8 +137,11 @@ class CombinationRevision(Strict):
     categoryId: uuid.UUID
     categoryName: str
     dosage: Dosage
+    memberKey: str | None = None
     memberIds: list[uuid.UUID]
     members: list[CombinationMember]
+    ruleSize: int | None = Field(default=None, ge=1, le=3)
+    allergenType: AllergenType | None = None
     totalMrp: CombinationMoney
     effectiveFrom: date
     version: int
@@ -151,6 +179,7 @@ class CombinationCategoryScope(Strict):
     eligibleMembers: int
     ruleCount: int
     skipped: bool
+    categoryMapped: bool = False
 
 
 class CombinationPage(Strict):

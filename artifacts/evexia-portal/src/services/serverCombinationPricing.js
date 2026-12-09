@@ -9,10 +9,38 @@ const uuid = (v) => typeof v === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0
 const token = (v) => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
 const integer = (v) => Number.isSafeInteger(v) && v >= 0;
 const malformed = () => { throw new MalformedResponseError('combination pricing'); };
+const CATEGORY_KEY_RE = /^category-rule-s([1-3])-(both|mix|no-mix)$/;
 export const memberKey = (ids) => [...ids].sort().join(',');
-const scopeKey = (body, categoryId, ids, dosage) => body.categoryScope === 'selected'
-  ? `${categoryId}:${dosage}:${memberKey(ids)}` : body.categoryScope === 'all'
-    ? `${categoryId}:${memberKey(ids)}` : memberKey(ids);
+export function categoryMemberKey(size, allergenType = 'both') {
+  return `category-rule-s${size}-${size === 1 ? allergenType : 'both'}`;
+}
+export function parseCategoryMemberKey(key) {
+  if (typeof key !== 'string') return null;
+  const match = CATEGORY_KEY_RE.exec(key);
+  if (!match) return null;
+  const size = Number(match[1]);
+  const allergenType = match[2];
+  if (size > 1 && allergenType !== 'both') return null;
+  return { size, allergenType };
+}
+export function isCategoryRule(rev) {
+  return Boolean(rev && (!rev.members?.length) && parseCategoryMemberKey(rev.memberKey));
+}
+export function revisionKey(r) {
+  return r?.memberKey || memberKey(r?.memberIds || []);
+}
+export function formatRuleLabel(r) {
+  if (r?.members?.length) return r.members.map((m) => m.name).join(' + ');
+  const parsed = parseCategoryMemberKey(r?.memberKey) || { size: r?.ruleSize || 1, allergenType: r?.allergenType || 'both' };
+  const sizeText = parsed.size === 1 ? '1 allergen' : `${parsed.size} allergens`;
+  const typeText = parsed.size === 1 && parsed.allergenType !== 'both'
+    ? ` · ${parsed.allergenType === 'mix' ? 'Mix' : 'No Mix'}` : '';
+  return `Category rule (${sizeText}${typeText})`;
+}
+const scopeKeyFromKey = (body, categoryId, mKey, dosage) => body.categoryScope === 'selected'
+  ? `${categoryId}:${dosage}:${mKey}` : body.categoryScope === 'all'
+    ? `${categoryId}:${mKey}` : mKey;
+const scopeKey = (body, categoryId, ids, dosage) => scopeKeyFromKey(body, categoryId, memberKey(ids), dosage);
 const sameList = (a, b) => Array.isArray(a) && Array.isArray(b) && a.join(',') === b.join(',');
 const metadata = (page, body) => body.categoryScope !== 'selected'
   || (sameList(page.categoryIds, body.categoryIds) && sameList(page.dosages, body.dosages));
@@ -33,12 +61,20 @@ function member(m) {
 }
 function revision(r, categoryId, dosage) {
   if (!r || !uuid(r.id) || r.categoryId !== categoryId || r.dosage !== dosage
-    || typeof r.categoryName !== 'string' || !Array.isArray(r.members) || !r.members.length || r.members.length > 3
-    || !Array.isArray(r.memberIds) || r.memberIds.join(',') !== memberKey(r.memberIds)
-    || new Set(r.memberIds).size !== r.memberIds.length || r.members.map(member).map((m) => m.id).join(',') !== r.memberIds.join(',')
+    || typeof r.categoryName !== 'string' || !Array.isArray(r.members) || !Array.isArray(r.memberIds)
     || !integer(r.version) || r.version < 1 || !validDate(r.effectiveFrom)
     || typeof r.totalMrp !== 'string' || !/^(?:0|[1-9][0-9]{0,11})\.[0-9]{2}$/.test(r.totalMrp)
     || !uuid(r.actorId) || typeof r.recordedAt !== 'string' || Number.isNaN(Date.parse(r.recordedAt))) malformed();
+  const parsedCategory = r.memberKey ? parseCategoryMemberKey(r.memberKey) : null;
+  if (parsedCategory) {
+    if (r.members.length || r.memberIds.length
+      || r.ruleSize !== parsedCategory.size || r.allergenType !== parsedCategory.allergenType) malformed();
+    return r;
+  }
+  if (!r.members.length || r.members.length > 3
+    || r.memberIds.join(',') !== memberKey(r.memberIds)
+    || new Set(r.memberIds).size !== r.memberIds.length
+    || r.members.map(member).map((m) => m.id).join(',') !== r.memberIds.join(',')) malformed();
   return r;
 }
 export async function combinationCategories(params, signal) {
@@ -85,6 +121,7 @@ async function validatedGeneration(body, signal) {
   const page = await request(bulk ? '/bulk-generate' : '/generate', { body, signal });
   const all = bulk || body.categoryScope === 'all';
   const doseCount = bulk ? body.dosages.length : 1;
+  const expectedCategoryKey = categoryMemberKey(body.size, body.allergenType || 'both');
   // All-category singletons use the same complete-scope evidence and bounds.
   // Either Mix flag is valid at size 1; pairs/triples remain Mix-only below.
   if (!page || !metadata(page, body) || page.categoryId !== body.categoryId || page.categoryScope !== (body.categoryScope || 'single')
@@ -97,12 +134,18 @@ async function validatedGeneration(body, signal) {
     || Object.keys(page.rowVersions).length !== page.scopeTotal
     || page.scopeKeys.some((key) => !Object.hasOwn(page.rowVersions, key) || !integer(page.rowVersions[key]))
     || !Array.isArray(page.categories) || page.categories.length > 500
-    || page.categories.some((c) => !c || !uuid(c.categoryId) || typeof c.categoryName !== 'string' || !c.categoryName.trim()
-      || !integer(c.eligibleMembers) || c.eligibleMembers > 500 || !integer(c.ruleCount)
-      || c.skipped !== (c.ruleCount === 0)
-      || c.ruleCount !== doseCount * (c.eligibleMembers < body.size ? 0 : body.size === 1 ? c.eligibleMembers
+    || page.categories.some((c) => {
+      if (!c || !uuid(c.categoryId) || typeof c.categoryName !== 'string' || !c.categoryName.trim()
+        || !integer(c.eligibleMembers) || c.eligibleMembers > 500 || !integer(c.ruleCount)) return true;
+      const exactCount = c.eligibleMembers < body.size ? 0 : body.size === 1 ? c.eligibleMembers
         : body.size === 2 ? c.eligibleMembers * (c.eligibleMembers - 1) / 2
-          : c.eligibleMembers * (c.eligibleMembers - 1) * (c.eligibleMembers - 2) / 6))
+          : c.eligibleMembers * (c.eligibleMembers - 1) * (c.eligibleMembers - 2) / 6;
+      const expectedMapped = Boolean(body.categoryRule || (exactCount === 0 && !body.allergenIds));
+      const expectedRules = expectedMapped ? doseCount : doseCount * exactCount;
+      return Boolean(c.categoryMapped) !== expectedMapped
+        || c.skipped !== (c.ruleCount === 0)
+        || c.ruleCount !== expectedRules;
+    })
     || new Set(page.categories.map((c) => c.categoryId)).size !== page.categories.length
     || (bulk && !sameList(page.categories.map((c) => c.categoryId), body.categoryIds))
     || page.categories.reduce((sum, c) => sum + c.ruleCount, 0) !== page.scopeTotal
@@ -111,10 +154,15 @@ async function validatedGeneration(body, signal) {
     || page.scopeKeys.some((key) => {
       if (typeof key !== 'string') return true;
       const parts = key.split(':');
-      const ids = parts.at(-1).split(',');
-      return parts.length !== (bulk ? 3 : all ? 2 : 1) || (all && !page.categories.some((c) => c.categoryId === parts[0]))
-        || (bulk && !body.dosages.includes(parts[1]))
-        || ids.length !== body.size || ids.some((id) => !uuid(id)) || memberKey(ids) !== parts.at(-1)
+      const tail = parts.at(-1);
+      if (parts.length !== (bulk ? 3 : all ? 2 : 1) || (all && !page.categories.some((c) => c.categoryId === parts[0]))
+        || (bulk && !body.dosages.includes(parts[1]))) return true;
+      if (tail === expectedCategoryKey) {
+        const cat = all ? page.categories.find((c) => c.categoryId === parts[0]) : page.categories[0];
+        return !cat?.categoryMapped;
+      }
+      const ids = tail.split(',');
+      return ids.length !== body.size || ids.some((id) => !uuid(id)) || memberKey(ids) !== tail
         || new Set(ids).size !== body.size || (body.allergenIds && ids.some((id) => !body.allergenIds.includes(id)));
     })
     || !integer(page.total) || page.total > page.scopeTotal || page.offset !== body.offset || page.limit !== body.limit
@@ -123,16 +171,21 @@ async function validatedGeneration(body, signal) {
     if (!row) malformed();
     const category = page.categories.find((c) => c.categoryId === row.categoryId);
     if (!category || row.categoryName !== category.categoryName || (bulk && !body.dosages.includes(row.dosage))
-      || !Array.isArray(row.members) || row.members.length !== body.size
+      || !Array.isArray(row.members) || !page.scopeKeys.includes(row.key)) malformed();
+    if (row.members.length === 0) {
+      if (!category.categoryMapped || scopeKeyFromKey(body, row.categoryId, expectedCategoryKey, row.dosage) !== row.key) malformed();
+    } else if (row.members.length !== body.size
       || scopeKey(body, row.categoryId, row.members.map(member).map((m) => m.id), row.dosage) !== row.key
       || row.members.map((m) => m.id).join(',') !== memberKey(row.members.map((m) => m.id))
-      || !page.scopeKeys.includes(row.key)
       || new Set(row.members.map((m) => m.id)).size !== body.size
       || (body.size > 1 && row.members.some((m) => !m.mix))
-       || row.members.some((m) => !matchesType(m, body))
+      || row.members.some((m) => !matchesType(m, body))
       || (body.allergenIds && row.members.some((m) => !body.allergenIds.includes(m.id)))) malformed();
-    if (row.latest ? scopeKey(body, row.categoryId, revision(row.latest, row.categoryId, bulk ? row.dosage : body.dosage).memberIds, row.dosage) !== row.key
-      || row.latest.version !== page.rowVersions[row.key] : page.rowVersions[row.key] !== 0) malformed();
+    if (row.latest) {
+      const rev = revision(row.latest, row.categoryId, bulk ? row.dosage : body.dosage);
+      if (scopeKeyFromKey(body, row.categoryId, revisionKey(rev), row.dosage) !== row.key
+        || rev.version !== page.rowVersions[row.key]) malformed();
+    } else if (page.rowVersions[row.key] !== 0) malformed();
   });
   if (all && page.categories.some((c) => page.scopeKeys.filter((key) => key.startsWith(`${c.categoryId}:`)).length !== c.ruleCount)) malformed();
   if (bulk && page.categories.some((c) => body.dosages.some((dosage) =>
@@ -142,25 +195,29 @@ async function validatedGeneration(body, signal) {
 }
 export async function saveCombinationBatch(body, expectedKeys, expectedVersions, owner) {
   const bulk = body.categoryScope === 'selected';
+  const expectedCategoryKey = categoryMemberKey(body.size, body.allergenType || 'both');
   const result = await request(bulk ? '/bulk-save' : '/save', { body });
   if (result?.requestId !== body.idempotencyKey || result.categoryId !== body.categoryId || result.dosage !== body.dosage
     || !metadata(result, body) || (result.categoryScope || 'single') !== (body.categoryScope || 'single')
     || result.effectiveFrom !== body.effectiveFrom || result.eligibilityVersion !== body.eligibilityVersion
     || result.scopeVersion !== body.scopeVersion || (result.allergenType || 'both') !== (body.allergenType || 'both')
     || !Array.isArray(result.saved) || result.saved.length !== expectedKeys.length) malformed();
-  const edits = new Map(body.edits.map((e) => [memberKey(e.memberIds), e.totalMrp]));
+  const edits = new Map(body.edits.map((e) => [e.memberKey || memberKey(e.memberIds), e.totalMrp]));
   result.saved.forEach((row) => {
     revision(row, bulk || body.categoryScope === 'all' ? row.categoryId : body.categoryId, bulk ? row.dosage : body.dosage);
     if (!uuid(row.categoryId) || (bulk && (!body.categoryIds.includes(row.categoryId) || !body.dosages.includes(row.dosage)))) malformed();
-    const key = scopeKey(body, row.categoryId, row.memberIds, row.dosage);
-    if (row.memberIds.length !== body.size || (body.size > 1 && row.members.some((m) => !m.mix))
+    const mKey = revisionKey(row);
+    const key = scopeKeyFromKey(body, row.categoryId, mKey, row.dosage);
+    if (row.memberIds.length === 0) {
+      if (mKey !== expectedCategoryKey) malformed();
+    } else if (row.memberIds.length !== body.size || (body.size > 1 && row.members.some((m) => !m.mix))
       || row.members.some((m) => !matchesType(m, body))
-      || (body.allergenIds && row.memberIds.some((id) => !body.allergenIds.includes(id)))
-      || !expectedKeys.includes(key)
+      || (body.allergenIds && row.memberIds.some((id) => !body.allergenIds.includes(id)))) malformed();
+    if (!expectedKeys.includes(key)
       || row.version !== expectedVersions[key] + 1 || row.actorId !== owner
       || row.effectiveFrom !== body.effectiveFrom || row.totalMrp !== (edits.get(key) ?? body.copyRate)) malformed();
   });
-  if (new Set(result.saved.map((r) => scopeKey(body, r.categoryId, r.memberIds, r.dosage))).size !== result.saved.length) malformed();
+  if (new Set(result.saved.map((r) => scopeKeyFromKey(body, r.categoryId, revisionKey(r), r.dosage))).size !== result.saved.length) malformed();
   return result;
 }
 export async function combinationHistory(id, dosage, key, offset, signal) {
@@ -168,7 +225,7 @@ export async function combinationHistory(id, dosage, key, offset, signal) {
   if (!Array.isArray(page?.items) || page.items.length > 25 || (page.nextOffset !== null && page.nextOffset !== offset + 25)) malformed();
   page.items.forEach((r) => {
     revision(r, id, dosage);
-    if (key && r.memberIds.join(',') !== key) malformed();
+    if (key && revisionKey(r) !== key) malformed();
   });
   return page;
 }
@@ -189,7 +246,7 @@ export async function listSavedCombinationRules(params, signal) {
     savedRule(value);
     if (params.status !== 'all' && value.status !== params.status) malformed();
   });
-  const keys = page.items.map((v) => JSON.stringify([v.latest.categoryId, v.latest.dosage, v.latest.memberIds]));
+  const keys = page.items.map((v) => JSON.stringify([v.latest.categoryId, v.latest.dosage, revisionKey(v.latest)]));
   if (new Set(keys).size !== keys.length) malformed();
   return page;
 }
@@ -232,7 +289,7 @@ export async function getSavedCombinationGroupDetails(categoryId, dosage, params
     if (value.latest.categoryId !== categoryId || value.latest.dosage !== dosage
       || (params.status !== 'all' && value.status !== params.status)) malformed();
   });
-  if (new Set(page.items.map((r) => r.latest.memberIds.join(','))).size !== page.items.length) malformed();
+  if (new Set(page.items.map((r) => revisionKey(r.latest))).size !== page.items.length) malformed();
   return page;
 }
 export async function getSavedCombinationRule(id, signal) {
@@ -250,7 +307,7 @@ export async function changeCombinationRuleStatus(record, body, owner) {
   const r = result.rule;
   if (result.requestId !== body.idempotencyKey || r.latest.id !== record.latest.id
     || r.latest.categoryId !== record.latest.categoryId || r.latest.dosage !== record.latest.dosage
-    || r.latest.memberIds.join(',') !== record.latest.memberIds.join(',')
+    || revisionKey(r.latest) !== revisionKey(record.latest)
     || r.latest.totalMrp !== record.latest.totalMrp || r.latest.version !== record.latest.version
     || r.status !== body.status || r.statusVersion !== body.expectedVersion + 1
     || result.event.version !== r.statusVersion || result.event.status !== r.status

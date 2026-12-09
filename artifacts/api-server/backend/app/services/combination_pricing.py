@@ -10,7 +10,9 @@ from app.db.allergen_models import AllergenProduct as Allergen, ImmunotherapyDil
 from app.db.product_category_models import ProductCategory
 from app.db.pricing_rule_models import CombinationTariff as Tariff, CombinationRequest, CombinationRuleStatus
 from app.db.models import AuditEvent
-from app.schemas.combination_pricing import MAX_MEMBERS, MAX_ROWS, CombinationRevision
+from app.schemas.combination_pricing import (
+    MAX_MEMBERS, MAX_ROWS, CombinationRevision, category_member_key, parse_category_member_key,
+)
 from app.services.pricing_rules import transaction, PricingRuleError
 from app.services.allergen_choices import category_choice, is_dilution_category
 
@@ -137,6 +139,12 @@ def resolved_scope(db, body):
     category = db.scalar(select(ProductCategory).where(ProductCategory.id == body.categoryId).with_for_update())
     if not category or category.deleted_at or category.status != "active" or is_dilution_category(category.name):
         fail("Choose an active saved Allergen Category.")
+    if body.categoryRule:
+        cat_key = category_member_key(body.size, body.allergenType)
+        token = digest(["category-rule", str(category.id), category.version, body.size, body.allergenType])
+        return {category.id: category}, {cat_key: []}, token, [dict(
+            categoryId=str(category.id), categoryName=category.name,
+            eligibleMembers=0, ruleCount=1, skipped=False, categoryMapped=True)]
     stmt = eligible(db, category.id)
     if body.allergenIds is not None:
         stmt = stmt.where(Allergen.id.in_(body.allergenIds))
@@ -151,11 +159,18 @@ def resolved_scope(db, body):
     count = math.comb(len(pool), body.size) if len(pool) >= body.size else 0
     if count > MAX_ROWS:
         fail(f"This scope generates {count} rows; the atomic limit is {MAX_ROWS}. Select a smaller allergen subset. No combinations were generated or saved partially.", "bound", 422)
-    groups = {",".join(str(r.id) for r in group): list(group) for group in combinations(pool, body.size)}
+    category_mapped = count == 0 and body.allergenIds is None
+    if category_mapped:
+        cat_key = category_member_key(body.size, body.allergenType)
+        groups = {cat_key: []}
+        count = 1
+    else:
+        groups = {",".join(str(r.id) for r in group): list(group) for group in combinations(pool, body.size)}
     binding = db.scalar(select(ImmunotherapyDilutionMaterial.product_id))
     token = digest([str(category.id), category.version, str(binding), [member(r) for r in rows]])
     return {category.id: category}, groups, token, [dict(categoryId=str(category.id),
-        categoryName=category.name, eligibleMembers=len(pool), ruleCount=count, skipped=not count)]
+        categoryName=category.name, eligibleMembers=len(pool), ruleCount=count,
+        skipped=not count, categoryMapped=category_mapped)]
 
 
 def all_category_scope(db, body):
@@ -178,18 +193,25 @@ def all_category_scope(db, body):
     for row in rows:
         members[row.category_id].append(row)
     groups, summaries, evidence = {}, [], []
+    cat_key = category_member_key(body.size, body.allergenType)
     for category in cats:
         category_rows = members[category.id]
         # Singletons include Mix and No Mix; combinations remain category-local
         # and Mix-only. Every size retains its own exact saved member-key.
         pool = target_pool(category_rows, body)
         count = math.comb(len(pool), body.size) if len(pool) >= body.size else 0
+        category_mapped = count == 0
+        if category_mapped:
+            count = 1
         if len(groups) + count > MAX_ROWS:
             fail(f"All Categories exceeds the {MAX_ROWS}-rule atomic request limit. {instruction}", "bound", 422)
-        for group in combinations(pool, body.size):
-            groups[f'{category.id}:' + ",".join(str(r.id) for r in group)] = list(group)
+        if category_mapped:
+            groups[f"{category.id}:{cat_key}"] = []
+        else:
+            for group in combinations(pool, body.size):
+                groups[f'{category.id}:' + ",".join(str(r.id) for r in group)] = list(group)
         summaries.append(dict(categoryId=str(category.id), categoryName=category.name,
-            eligibleMembers=len(pool), ruleCount=count, skipped=not count))
+            eligibleMembers=len(pool), ruleCount=count, skipped=False, categoryMapped=category_mapped))
         evidence.append([str(category.id), category.version, category.name, category.status,
                          [member(r) for r in category_rows]])
     binding = db.scalar(select(ImmunotherapyDilutionMaterial.product_id))
@@ -212,23 +234,38 @@ def selected_scope(db, body):
     for row in rows:
         members[row.category_id].append(row)
     groups, summaries, evidence = {}, [], []
+    cat_key = category_member_key(body.size, body.allergenType)
     for category in cats:
         category_rows = members[category.id]
         pool = target_pool(category_rows, body)
         count = math.comb(len(pool), body.size) if len(pool) >= body.size else 0
-        total = count * len(body.dosages)
+        category_mapped = count == 0
+        total = len(body.dosages) if category_mapped else count * len(body.dosages)
         if len(groups) + total > MAX_ROWS:
             fail(f"The selected category/dosage pairs exceed {MAX_ROWS} rules. Narrow the scope; no partial batch is allowed.", "bound", 422)
-        for dosage in body.dosages:
-            for group in combinations(pool, body.size):
-                groups[f"{category.id}:{dosage}:" + ",".join(str(r.id) for r in group)] = list(group)
+        if category_mapped:
+            for dosage in body.dosages:
+                groups[f"{category.id}:{dosage}:{cat_key}"] = []
+        else:
+            for dosage in body.dosages:
+                for group in combinations(pool, body.size):
+                    groups[f"{category.id}:{dosage}:" + ",".join(str(r.id) for r in group)] = list(group)
         summaries.append(dict(categoryId=str(category.id), categoryName=category.name,
-                              eligibleMembers=len(pool), ruleCount=total, skipped=not total))
+                              eligibleMembers=len(pool), ruleCount=total, skipped=False,
+                              categoryMapped=category_mapped))
         evidence.append([str(category.id), category.version, category.name, category.status,
                          [member(r) for r in category_rows]])
     binding = db.scalar(select(ImmunotherapyDilutionMaterial.product_id))
     return {c.id: c for c in cats}, groups, digest(
         ["selected", body.dosages, body.size, str(binding), evidence]), summaries
+
+
+def group_category_id(body, key, group):
+    if group:
+        return group[0].category_id
+    if body.categoryScope in ("all", "selected"):
+        return uuid.UUID(key.split(":")[0])
+    return body.categoryId
 
 
 def target_dosage(body, key):
@@ -249,7 +286,7 @@ def target_key(body, category_id, member_key, dosage=None):
 def latest_rows(db, body, groups):
     if not groups:
         return {}
-    identities = [(group[0].category_id, target_dosage(body, key), key.split(":")[-1]) for key, group in groups.items()]
+    identities = [(group_category_id(body, key, group), target_dosage(body, key), key.split(":")[-1]) for key, group in groups.items()]
     return {target_key(body, r.category_id, r.member_key, r.dosage): r for r in db.scalars(select(Tariff).where(
         tuple_(Tariff.category_id, Tariff.dosage, Tariff.member_key).in_(identities))
         .distinct(Tariff.category_id, Tariff.dosage, Tariff.member_key).order_by(
@@ -267,15 +304,28 @@ def project(row, crypto):
         payload = crypto.open(row.id, "it-combination-tariff", row.payload_ciphertext)
         if set(payload) != {"totalMrp", "categoryName", "members"}:
             raise ValueError()
-        value = dict(id=str(row.id), categoryId=str(row.category_id), dosage=row.dosage,
-            memberIds=row.member_key.split(","), effectiveFrom=row.effective_from.isoformat(),
-            version=row.version, actorId=str(row.actor_id), recordedAt=row.recorded_at.isoformat(), **payload)
-        exact_money(value["totalMrp"])
-        CombinationRevision.model_validate(value)
-        if ([m["id"] for m in value["members"]] != value["memberIds"]
-                or value["memberIds"] != sorted(set(value["memberIds"]))
-                or not 1 <= len(value["memberIds"]) <= 3):
-            raise ValueError()
+        parsed_category = parse_category_member_key(row.member_key)
+        if parsed_category is not None:
+            rule_size, rule_type = parsed_category
+            value = dict(id=str(row.id), categoryId=str(row.category_id), dosage=row.dosage,
+                memberKey=row.member_key, memberIds=[], ruleSize=rule_size, allergenType=rule_type,
+                effectiveFrom=row.effective_from.isoformat(), version=row.version,
+                actorId=str(row.actor_id), recordedAt=row.recorded_at.isoformat(), **payload)
+            exact_money(value["totalMrp"])
+            CombinationRevision.model_validate(value)
+            if value["members"]:
+                raise ValueError()
+        else:
+            value = dict(id=str(row.id), categoryId=str(row.category_id), dosage=row.dosage,
+                memberKey=row.member_key, memberIds=row.member_key.split(","),
+                effectiveFrom=row.effective_from.isoformat(), version=row.version,
+                actorId=str(row.actor_id), recordedAt=row.recorded_at.isoformat(), **payload)
+            exact_money(value["totalMrp"])
+            CombinationRevision.model_validate(value)
+            if ([m["id"] for m in value["members"]] != value["memberIds"]
+                    or value["memberIds"] != sorted(set(value["memberIds"]))
+                    or not 1 <= len(value["memberIds"]) <= 3):
+                raise ValueError()
     except (ValueError, KeyError, TypeError):
         fail("Saved combination price evidence is unreadable. No replacement price was assumed.", "unreadable", 503)
     return value
@@ -286,9 +336,13 @@ def generate(db, actor, body):
         cats, groups, token, summaries = scope(db, body)
         saved = latest_rows(db, body, groups)
         query = body.query.strip().casefold()
-        matches = [(key, group) for key, group in groups.items()
-                   if not query or query in cats[group[0].category_id].name.casefold()
-                   or any(query in r.name.casefold() for r in group)]
+        matches = []
+        for key, group in groups.items():
+            cat_id = group_category_id(body, key, group)
+            if (not query or query in cats[cat_id].name.casefold()
+                    or (not group and query in "category rule")
+                    or any(query in r.name.casefold() for r in group)):
+                matches.append((key, group, cat_id))
         return dict(categoryId=str(body.categoryId) if body.categoryId else None,
             **selected_metadata(body),
             categoryScope=body.categoryScope, categories=summaries, dosage=body.dosage, size=body.size,
@@ -296,11 +350,11 @@ def generate(db, actor, body):
             eligibilityVersion=token, scopeVersion=version(saved), scopeTotal=len(groups), scopeKeys=list(groups),
             rowVersions={key: saved[key].version if key in saved else 0 for key in groups},
             total=len(matches), offset=body.offset, limit=body.limit,
-            items=[dict(key=key, categoryId=str(group[0].category_id),
+            items=[dict(key=key, categoryId=str(cat_id),
                         **(dict(dosage=target_dosage(body, key)) if body.categoryScope == "selected" else {}),
-                        categoryName=cats[group[0].category_id].name, members=[member(r) for r in group],
+                        categoryName=cats[cat_id].name, members=[member(r) for r in group],
                         latest=project(saved[key], crypto) if key in saved else None)
-                   for key, group in matches[body.offset:body.offset + body.limit]])
+                   for key, group, cat_id in matches[body.offset:body.offset + body.limit]])
     return transaction(db, actor, work)
 
 
@@ -327,6 +381,12 @@ def save(db, actor, body):
             request_body.pop("allergenType")
         if body.categoryScope == "single":
             request_body.pop("categoryScope")
+        if not getattr(body, "categoryRule", False):
+            request_body.pop("categoryRule", None)
+        # Keep pre-extension retry bodies byte-compatible for exact-member edits.
+        for edit in request_body["edits"]:
+            if edit.get("memberKey") is None:
+                edit.pop("memberKey", None)
         request = dict(operation="append-combination-prices",
                        body=request_body)
         prior = db.get(CombinationRequest, body.idempotencyKey)
@@ -350,7 +410,10 @@ def save(db, actor, body):
             saved = latest_rows(db, body, groups)
             if token != body.eligibilityVersion or version(saved) != body.scopeVersion:
                 fail("Masters or saved rates changed. Reload and compare your retained draft before saving.", "stale")
-            edits = {",".join(str(id) for id in edit.memberIds): edit.totalMrp for edit in body.edits}
+            edits = {
+                (edit.memberKey if edit.memberKey and not edit.memberIds else ",".join(str(id) for id in edit.memberIds)): edit.totalMrp
+                for edit in body.edits
+            }
             if len(edits) != len(body.edits) or any(key not in groups for key in edits):
                 fail("Draft includes duplicate or ineligible combinations.", "members")
             amounts = {key: body.copyRate for key in groups} if body.copyRate is not None else {}
@@ -360,7 +423,7 @@ def save(db, actor, body):
             # Check every category before adding any row to this transaction.
             conflict = db.scalar(select(Tariff.id).where(
                 tuple_(Tariff.category_id, Tariff.dosage, Tariff.member_key).in_([
-                    (groups[key][0].category_id, target_dosage(body, key), key.split(":")[-1]) for key in amounts]),
+                    (group_category_id(body, key, groups[key]), target_dosage(body, key), key.split(":")[-1]) for key in amounts]),
                 Tariff.effective_from == body.effectiveFrom).limit(1))
             if conflict:
                 fail("At least one combination already has a revision on this date. Nothing was saved; choose a different date.", "date")
@@ -372,7 +435,7 @@ def save(db, actor, body):
         new_keys = []
         now = utcnow()
         for key, amount in amounts.items():
-            category = cats[groups[key][0].category_id]
+            category = cats[group_category_id(body, key, groups[key])]
             row = Tariff(id=uuid.uuid4(), category_id=category.id, dosage=target_dosage(body, key),
                 member_key=key.split(":")[-1], effective_from=body.effectiveFrom,
                 version=saved[key].version + 1 if key in saved else 1,
@@ -383,7 +446,7 @@ def save(db, actor, body):
             if key not in saved:
                 new_keys.append(row)
             result.append(project(row, crypto))
-        for category_id in sorted({groups[key][0].category_id for key in amounts}):
+        for category_id in sorted({group_category_id(body, key, groups[key]) for key in amounts}):
             db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
                 request_id=db.info.get("request_id"), action="it_combination_prices_added",
                 resource_type="product_category", resource_id=category_id, outcome="success"))

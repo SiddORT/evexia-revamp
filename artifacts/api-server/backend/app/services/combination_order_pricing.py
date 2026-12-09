@@ -5,7 +5,9 @@ from decimal import Decimal
 from sqlalchemy import select, text
 from app.db.pricing_rule_models import CombinationTariff, CombinationRuleStatus
 from app.services.combination_pricing import project, fail
-from app.schemas.combination_pricing import CombinationRevision, IndividualSumQuote, exact_money
+from app.schemas.combination_pricing import (
+    CombinationRevision, IndividualSumQuote, exact_money, category_member_key, parse_category_member_key,
+)
 from app.services.pricing_rules import PricingRuleError
 from app.services.purchase_received_crypto import PRError
 
@@ -56,10 +58,29 @@ def selected_revision(db, crypto, category_id, dosage, member_key, effective_dat
         return None
     value["statusVersion"] = status.version
     try:
-        validate_revision(value, str(category_id), dosage, member_key.split(","), effective_date)
+        expected_ids = [] if parse_category_member_key(member_key) is not None else member_key.split(",")
+        validate_revision(value, str(category_id), dosage, expected_ids, effective_date, expected_member_key=member_key)
     except (ValueError, KeyError, TypeError):
         fail(f"Saved price evidence is unreadable for {label}. No replacement price was used.", "unreadable", 503)
     return value
+
+
+def category_fallback(db, crypto, category_id, dosage, items, effective_date):
+    size = len(items)
+    label = " + ".join(i["allergen"]["name"] for i in items)
+    if size == 1:
+        is_mix = bool(items[0]["groupingBasis"]["mix"])
+        specific = selected_revision(
+            db, crypto, category_id, dosage,
+            category_member_key(1, "mix" if is_mix else "no-mix"), effective_date, label)
+        if specific is not None:
+            return specific
+        return selected_revision(
+            db, crypto, category_id, dosage,
+            category_member_key(1, "both"), effective_date, label)
+    return selected_revision(
+        db, crypto, category_id, dosage,
+        category_member_key(size, "both"), effective_date, label)
 
 
 def applicable(db, crypto, category_id, dosage, items, effective_date):
@@ -71,43 +92,72 @@ def applicable(db, crypto, category_id, dosage, items, effective_date):
                               effective_date, " + ".join(names[m] for m in members))
     if exact is not None:
         return exact
-    individuals = []
-    for identity in members:
-        value = selected_revision(db, crypto, category_id, dosage, identity, effective_date, names[identity]) \
-            if len(members) > 1 else None
-        if value is None:
-            fail(f"No active individual MRP applies for {names[identity]}, dosage {dosage}, on {effective_date.isoformat()}. Save an applicable individual rate before retrying; your entries are retained.", "missing")
-        individuals.append(dict(**value, status="active"))
-    total_minor = sum(int(Decimal(value["totalMrp"]) * 100) for value in individuals)
-    return dict(kind="individual_sum", categoryId=str(category_id), dosage=dosage,
-                memberIds=members, individuals=individuals,
-                totalMrp=f"{total_minor // 100}.{total_minor % 100:02d}")
+    missing_identity = None
+    if len(members) > 1:
+        individuals = []
+        for identity in members:
+            value = selected_revision(db, crypto, category_id, dosage, identity, effective_date, names[identity])
+            if value is None:
+                if missing_identity is None:
+                    missing_identity = identity
+                continue
+            individuals.append(dict(**value, status="active"))
+        if missing_identity is None:
+            total_minor = sum(int(Decimal(value["totalMrp"]) * 100) for value in individuals)
+            return dict(kind="individual_sum", categoryId=str(category_id), dosage=dosage,
+                        memberIds=members, individuals=individuals,
+                        totalMrp=f"{total_minor // 100}.{total_minor % 100:02d}")
+    else:
+        missing_identity = members[0]
+    fallback = category_fallback(db, crypto, category_id, dosage, items, effective_date)
+    if fallback is not None:
+        return fallback
+    fail(f"No active individual MRP applies for {names[missing_identity]}, dosage {dosage}, on {effective_date.isoformat()}. Save an applicable individual rate before retrying; your entries are retained.", "missing")
 
 
-def validate_revision(tariff, category_id, dosage, member_ids, effective_date):
+def validate_revision(tariff, category_id, dosage, member_ids, effective_date, expected_member_key=None):
     """Validate immutable evidence only; never query current configuration."""
     CombinationRevision.model_validate({k: v for k, v in tariff.items() if k not in ("statusVersion", "status")})
     if (tariff["categoryId"] != category_id or tariff["dosage"] != dosage
-            or member_ids != sorted(set(member_ids)) or not 1 <= len(member_ids) <= 3
-            or tariff["memberIds"] != member_ids
-            or [m["id"] for m in tariff["members"]] != member_ids
             or type(tariff["version"]) is not int or tariff["version"] < 1
             or type(tariff.get("statusVersion")) is not int or tariff["statusVersion"] < 1
             or ("status" in tariff and tariff["status"] != "active")
             or date.fromisoformat(tariff["effectiveFrom"]) > effective_date):
         raise ValueError("Saved combination selection differs")
+    parsed_category = parse_category_member_key(tariff["memberKey"]) if tariff.get("memberKey") else None
+    if parsed_category is not None:
+        rule_size, rule_type = parsed_category
+        if (expected_member_key is not None and tariff["memberKey"] != expected_member_key
+                or tariff["memberIds"] != [] or tariff["members"] != []
+                or tariff.get("ruleSize") != rule_size or tariff.get("allergenType") != rule_type):
+            raise ValueError("Saved category rule selection differs")
+        if member_ids and (member_ids != sorted(set(member_ids)) or len(member_ids) != rule_size):
+            raise ValueError("Saved category rule size differs")
+    else:
+        if (member_ids != sorted(set(member_ids)) or not 1 <= len(member_ids) <= 3
+                or tariff["memberIds"] != member_ids
+                or [m["id"] for m in tariff["members"]] != member_ids
+                or (tariff.get("memberKey") is not None and tariff["memberKey"] != ",".join(member_ids))):
+            raise ValueError("Saved combination selection differs")
     exact_money(tariff["totalMrp"])
 
 
-def validate_quote(tariff, category_id, dosage, member_ids, effective_date):
+def validate_quote(tariff, category_id, dosage, member_ids, effective_date, items=None):
     if tariff.get("kind") != "individual_sum":
         validate_revision(tariff, category_id, dosage, member_ids, effective_date)
+        parsed_category = parse_category_member_key(tariff["memberKey"]) if tariff.get("memberKey") else None
+        if parsed_category is not None and items is not None:
+            rule_size, rule_type = parsed_category
+            if rule_size == 1 and rule_type != "both" and bool(items[0]["groupingBasis"]["mix"]) != (rule_type == "mix"):
+                raise ValueError("Saved category rule allergen type differs")
         return
     IndividualSumQuote.model_validate(tariff)
     if (tariff["categoryId"] != category_id or tariff["dosage"] != dosage
             or tariff["memberIds"] != member_ids or len(tariff["individuals"]) != len(member_ids)):
         raise ValueError("Saved individual sum membership differs")
     for identity, source in zip(member_ids, tariff["individuals"]):
+        if source["memberIds"] != [identity]:
+            raise ValueError("Individual sums require exact individual revisions")
         validate_revision(source, category_id, dosage, [identity], effective_date)
     total = sum(int(Decimal(source["totalMrp"]) * 100) for source in tariff["individuals"])
     if tariff["totalMrp"] != f"{total // 100}.{total % 100:02d}":

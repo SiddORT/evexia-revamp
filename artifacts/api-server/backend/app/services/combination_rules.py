@@ -6,7 +6,7 @@ from app.core.security import utcnow
 from app.db.models import AuditEvent
 from app.db.product_category_models import ProductCategory
 from app.db.pricing_rule_models import CombinationTariff as Tariff, CombinationRuleStatus as Status, CombinationRequest
-from app.schemas.combination_pricing import CombinationScope
+from app.schemas.combination_pricing import CombinationScope, parse_category_member_key
 from app.services.pricing_rules import transaction, PricingRuleError
 from app.services.combination_pricing import fail, project, scope
 from app.services.allergen_choices import category_choice, is_dilution_category
@@ -77,8 +77,10 @@ def directory(db):
 
 
 def matches_saved(revision, term):
-    return term in " ".join([revision["categoryName"], revision["dosage"],
-                            *[m["name"] for m in revision["members"]]]).casefold()
+    parts = [revision["categoryName"], revision["dosage"], *[m["name"] for m in revision["members"]]]
+    if not revision["members"]:
+        parts.append("category rule")
+    return term in " ".join(parts).casefold()
 
 
 def require_safe_search(db, stmt):
@@ -230,9 +232,7 @@ def listing(db, actor, query, status, offset, limit):
         for row, active, version in db.execute(stmt.execution_options(yield_per=100)):
             value = dict(latest=project(row, crypto), status=active, statusVersion=version)
             revision = value["latest"]
-            haystack = " ".join([revision["categoryName"], revision["dosage"],
-                                *[m["name"] for m in revision["members"]]]).casefold()
-            if term in haystack:
+            if matches_saved(revision, term):
                 if offset <= filtered < offset + limit:
                     items.append(value)
                 filtered += 1
@@ -284,9 +284,16 @@ def change_status(db, actor, record_id, body):
                 fail("The rule already has this status. Refresh records.", "stale")
             if body.status == "active":
                 # Reactivation never restores deleted/ineligible catalogue data.
-                _, groups, _, _ = scope(db, CombinationScope(categoryId=row.category_id, dosage=row.dosage,
-                      size=len(row.member_key.split(",")),
-                      allergenIds=[uuid.UUID(id) for id in row.member_key.split(",")]))
+                parsed = parse_category_member_key(row.member_key)
+                if parsed is not None:
+                    rule_size, rule_type = parsed
+                    _, groups, _, _ = scope(db, CombinationScope(
+                        categoryId=row.category_id, dosage=row.dosage,
+                        size=rule_size, allergenType=rule_type, categoryRule=True))
+                else:
+                    _, groups, _, _ = scope(db, CombinationScope(categoryId=row.category_id, dosage=row.dosage,
+                          size=len(row.member_key.split(",")),
+                          allergenIds=[uuid.UUID(id) for id in row.member_key.split(",")]))
                 if row.member_key not in groups:
                     fail("These saved members are no longer eligible for this combination. Catalogue records were not reactivated.", "eligibility")
         except PricingRuleError as error:

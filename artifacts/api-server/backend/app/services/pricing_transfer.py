@@ -301,7 +301,13 @@ def export(db, actor, query, status, dosage, category_id):
                 continue
             if len(rows) > EXPORT_LIMIT:
                 pricing.fail("Export exceeds 1,000 exact rules. Narrow search, dosage, category or status; no partial file was produced.", "transfer_limit", 422)
-            members = [value for m in revision["members"] for value in (m["id"], safe_text(m["name"]))]
+            if revision["members"]:
+                members = [value for m in revision["members"] for value in (m["id"], safe_text(m["name"]))]
+            else:
+                size = revision.get("ruleSize") or 1
+                atype = revision.get("allergenType") or "both"
+                suffix = f" · {'Mix' if atype == 'mix' else 'No Mix'}" if size == 1 and atype != "both" else ""
+                members = ["", safe_text(f"Category rule ({size} allergen{'' if size == 1 else 's'}{suffix})")]
             members += [""] * (6 - len(members))
             rows.append([revision["categoryId"], safe_text(revision["categoryName"]), revision["dosage"],
                 *members, revision["totalMrp"], revision["effectiveFrom"], active,
