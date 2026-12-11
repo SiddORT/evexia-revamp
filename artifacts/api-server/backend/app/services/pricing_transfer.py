@@ -31,6 +31,8 @@ HEADERS = ["Allergen Category ID", "Allergen Category Name", "Dosage",
 EXPORT_HEADERS = HEADERS + ["Latest Recorded Revision", "Recorded At"]
 LEGACY_HEADERS = ["Product Category ID", "Product Category Name", *HEADERS[2:]]
 LEGACY_EXPORT_HEADERS = LEGACY_HEADERS + EXPORT_HEADERS[len(HEADERS):]
+SIMPLE_HEADERS = ["Allergen Category", "Dosage", "Allergen 1", "Allergen 2", "Allergen 3",
+                  "Total MRP", "Effective From", "Status"]
 
 
 def invalid(message):
@@ -40,6 +42,8 @@ def invalid(message):
 def workbook(data):
     # Reject active content and oversized archives before reading raw money XML.
     rows = workbook_rows(data, max_columns=14)
+    mrp_index = rows[0].index("Total MRP") if rows and "Total MRP" in rows[0] else 9
+    mrp_letter = chr(65 + mrp_index)
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             book = ElementTree.fromstring(archive.read("xl/workbook.xml"))
@@ -53,7 +57,7 @@ def workbook(data):
             for cell in ElementTree.fromstring(archive.read(path)).iter():
                 coordinate = cell.attrib.get("r", "")
                 if (cell.tag.rsplit("}", 1)[-1] != "c" or cell.attrib.get("t", "n") != "n"
-                        or not re.fullmatch(r"J[2-9][0-9]*|J1[0-9]+", coordinate)):
+                        or not re.fullmatch(rf"{mrp_letter}(?:[2-9][0-9]*|1[0-9]+)", coordinate)):
                     continue
                 index = int(coordinate[1:]) - 1
                 value = next((n.text for n in cell if n.tag.rsplit("}", 1)[-1] == "v"), None)
@@ -63,7 +67,7 @@ def workbook(data):
                 # Bound before fixed notation expansion. Never use parser floats.
                 valid = (amount.is_finite() and amount >= 0 and amount.adjusted() <= 11
                          and amount.as_tuple().exponent >= -2)
-                rows[index][9] = format(amount, "f") if valid else "invalid numeric MRP"
+                rows[index][mrp_index] = format(amount, "f") if valid else "invalid numeric MRP"
         return rows
     except (InvalidOperation, ValueError, KeyError, StopIteration, zipfile.BadZipFile):
         invalid("Malformed workbook monetary cell or worksheet.")
@@ -88,18 +92,27 @@ def parse(data, filename):
             invalid(exc.message)
     else:
         invalid("Only UTF-8 .csv and genuine single-sheet .xlsx templates are supported.")
-    if not rows or rows[0] not in (HEADERS, EXPORT_HEADERS, LEGACY_HEADERS, LEGACY_EXPORT_HEADERS):
+    if not rows or rows[0] not in (SIMPLE_HEADERS, HEADERS, EXPORT_HEADERS, LEGACY_HEADERS, LEGACY_EXPORT_HEADERS):
         invalid("Use the exact sample or latest-recorded export headers and column order.")
     width = len(rows[0])
+    simple = rows[0] == SIMPLE_HEADERS
     result = []
     for number, cells in enumerate(rows[1:], 2):
         errors = [] if len(cells) == width else ["Row must match the header column count."]
-        values = [(cells[i] if i < len(cells) else "").strip() for i in range(12)]
-        # Decode only the documented formula-safe text escape, never evaluate it.
-        for i in (1, 4, 6, 8):
-            v = values[i]
-            if v.startswith("'") and (v[1:].startswith("'") or UNSAFE.match(v[1:])):
-                values[i] = v[1:]
+        if simple:
+            raw = [(cells[i] if i < len(cells) else "").strip() for i in range(8)]
+            for i in (0, 2, 3, 4):
+                v = raw[i]
+                if v.startswith("'") and (v[1:].startswith("'") or UNSAFE.match(v[1:])):
+                    raw[i] = v[1:]
+            values = ["", raw[0], raw[1], "", raw[2], "", raw[3], "", raw[4], raw[5], raw[6], raw[7]]
+        else:
+            values = [(cells[i] if i < len(cells) else "").strip() for i in range(12)]
+            # Decode only the documented formula-safe text escape, never evaluate it.
+            for i in (1, 4, 6, 8):
+                v = values[i]
+                if v.startswith("'") and (v[1:].startswith("'") or UNSAFE.match(v[1:])):
+                    values[i] = v[1:]
         result.append(dict(row=number, values=values, errors=errors))
     if not result:
         invalid("At least one data row is required.")
@@ -277,9 +290,8 @@ def recover(db, actor, key):
 
 
 def sample(db, actor, format):
-    return transaction(db, actor, lambda _, crypto: encode([HEADERS,
-        ["", "Replace with saved category name", "B1", "", "Replace with saved allergen name",
-         "", "", "", "", "100.00", "2027-01-01", "active"]], format, "PricingRules"), action="import")
+    return transaction(db, actor, lambda _, crypto: encode([SIMPLE_HEADERS,
+        ["Pollens", "B1", "Grass Pollen", "", "", "100.00", "2027-01-01", "active"]], format, "PricingRules"), action="import")
 
 
 def export(db, actor, query, status, dosage, category_id):
@@ -293,7 +305,7 @@ def export(db, actor, query, status, dosage, category_id):
             stmt = stmt.where(rate.category_id == category_id)
         if query.strip():
             rules.require_safe_search(db, stmt)
-        rows = [EXPORT_HEADERS]
+        rows = [SIMPLE_HEADERS]
         for record, active, _version in db.execute(stmt.order_by(
                 rate.category_id, rate.dosage, rate.member_key).execution_options(yield_per=100)):
             revision = pricing.project(record, crypto)
@@ -302,15 +314,14 @@ def export(db, actor, query, status, dosage, category_id):
             if len(rows) > EXPORT_LIMIT:
                 pricing.fail("Export exceeds 1,000 exact rules. Narrow search, dosage, category or status; no partial file was produced.", "transfer_limit", 422)
             if revision["members"]:
-                members = [value for m in revision["members"] for value in (m["id"], safe_text(m["name"]))]
+                members = [safe_text(m["name"]) for m in revision["members"]]
             else:
                 size = revision.get("ruleSize") or 1
                 atype = revision.get("allergenType") or "both"
                 suffix = f" · {'Mix' if atype == 'mix' else 'No Mix'}" if size == 1 and atype != "both" else ""
-                members = ["", safe_text(f"Category rule ({size} allergen{'' if size == 1 else 's'}{suffix})")]
-            members += [""] * (6 - len(members))
-            rows.append([revision["categoryId"], safe_text(revision["categoryName"]), revision["dosage"],
-                *members, revision["totalMrp"], revision["effectiveFrom"], active,
-                str(revision["version"]), revision["recordedAt"]])
+                members = [safe_text(f"Category rule ({size} allergen{'' if size == 1 else 's'}{suffix})")]
+            members += [""] * (3 - len(members))
+            rows.append([safe_text(revision["categoryName"]), revision["dosage"],
+                *members, revision["totalMrp"], revision["effectiveFrom"], active])
         return encode(rows, "csv", "PricingRules")
     return transaction(db, actor, work, action="export")

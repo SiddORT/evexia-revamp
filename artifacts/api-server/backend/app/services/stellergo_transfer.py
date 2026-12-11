@@ -27,6 +27,7 @@ from app.services.zones import ZoneError
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 1000
 HEADERS = ["Entry Reference", "Library Name", "Status", "Languages JSON", "Zones JSON"]
+SIMPLE_HEADERS = ["Library Name", "Status", "Languages", "Zones"]
 MEDIA = {"csv": "text/csv; charset=utf-8",
          "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 LOCATION = re.compile(
@@ -60,8 +61,8 @@ def parse(data, filename):
         if filename.lower().endswith(".csv"):
             rows = []
             for row in csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True):
-                if len(rows) >= MAX_ROWS + 1 or len(row) != len(HEADERS) or any(len(c) > 10000 for c in row):
-                    fail("Use five columns, at most 1,000 entries and at most 10,000 characters per cell.")
+                if len(rows) >= MAX_ROWS + 1 or len(row) not in (len(SIMPLE_HEADERS), len(HEADERS)) or any(len(c) > 10000 for c in row):
+                    fail("Use four sample columns (or five legacy columns), at most 1,000 entries and at most 10,000 characters per cell.")
                 rows.append(row)
         elif filename.lower().endswith(".xlsx"):
             # The shared inert parser rejects formulas, external targets, macros
@@ -86,9 +87,61 @@ def parse(data, filename):
         fail("Workbook is not inert or exceeds the documented row, cell or archive limits.")
     except (UnicodeError, csv.Error, ValueError, zipfile.BadZipFile, OSError):
         fail("Invalid file structure. Use the image-free CSV or XLSX sample.")
-    if not rows or rows[0] != HEADERS or len(rows) < 2:
-        fail("Use the exact five sample headers, in order, and at least one entry.")
-    return rows[1:]
+    if not rows or rows[0] not in (SIMPLE_HEADERS, HEADERS) or len(rows) < 2:
+        fail("Use the exact sample headers, in order, and at least one entry.")
+    return rows[1:], rows[0] == SIMPLE_HEADERS
+
+
+def simple_languages(raw):
+    values = json.loads(raw, object_pairs_hook=unique_object)
+    result = {}
+    if isinstance(values, dict):
+        if not 1 <= len(values) <= 100:
+            raise ValueError()
+        for name, text_value in values.items():
+            if not isinstance(name, str) or not 1 <= len(name.strip()) <= 200 or not isinstance(text_value, str):
+                raise ValueError()
+            key = name.strip()
+            if key.casefold() in {k.casefold() for k in result}:
+                raise ValueError()
+            result[key] = text_value
+        return result
+    if isinstance(values, list) and 1 <= len(values) <= 100:
+        for item in values:
+            if not isinstance(item, dict) or set(item) != {"name", "text"}:
+                raise ValueError()
+            name, text_value = item["name"], item["text"]
+            if not isinstance(name, str) or not 1 <= len(name.strip()) <= 200 or not isinstance(text_value, str):
+                raise ValueError()
+            key = name.strip()
+            if key.casefold() in {k.casefold() for k in result}:
+                raise ValueError()
+            result[key] = text_value
+        return result
+    raise ValueError()
+
+
+def simple_zones(raw):
+    cleaned = raw.strip()
+    if not cleaned:
+        return []
+    if cleaned.startswith("["):
+        values = json.loads(cleaned)
+        if not isinstance(values, list) or len(values) > 100:
+            raise ValueError()
+        names = []
+        for item in values:
+            if not isinstance(item, str) or not 1 <= len(item.strip()) <= 200:
+                raise ValueError()
+            names.append(item.strip())
+    else:
+        parts = [part.strip() for part in cleaned.split(";")]
+        if len(parts) > 100 or any(not part or len(part) > 200 for part in parts):
+            raise ValueError()
+        names = parts
+    if len({n.casefold() for n in names}) != len(names):
+        raise ValueError()
+    return names
 
 
 def references(raw, translations=False):
@@ -122,7 +175,7 @@ def receipt(db, actor, request_id, file_hash, digest):
     return value["result"]
 
 
-def review_rows(db, cells):
+def review_rows(db, cells, simple=False):
     # Same finite admission inventory as first-time setup. No silent truncation.
     saved = list(db.execute(select(StellergoAllergen.id, StellergoAllergen.name)
                            .order_by(StellergoAllergen.id).limit(10001)))
@@ -133,6 +186,85 @@ def review_rows(db, cells):
     seen_refs, seen_names, rows, candidates, evidence = set(), set(), [], [], []
     # Lock catalogue references in one deterministic order per master, not per
     # entry. Fresh eligibility/labels participate in the confirmation binding.
+    if simple:
+        from sqlalchemy import func
+        parsed = []
+        lang_names, zone_names = set(), set()
+        for number, row in enumerate(cells, 2):
+            errors = []
+            if len(row) != len(SIMPLE_HEADERS):
+                row = (row + [""] * len(SIMPLE_HEADERS))[:len(SIMPLE_HEADERS)]
+                errors.append("Row must contain exactly four cells.")
+            name, status, languages_raw, zones_raw = map(unescape, row)
+            status = status.strip().lower()
+            texts_by_name, z_names = {}, []
+            try:
+                texts_by_name = simple_languages(languages_raw)
+                z_names = simple_zones(zones_raw)
+            except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+                errors.append("Languages must be a JSON object mapping saved language names to text; Zones must be semicolon-separated zone names or blank.")
+            lang_names.update(k.lower() for k in texts_by_name if "\0" not in k)
+            zone_names.update(z.lower() for z in z_names if "\0" not in z)
+            parsed.append((number, f"row-{number}", name, status, texts_by_name, z_names, errors))
+        if len(lang_names) > 10000 or len(zone_names) > 10000:
+            fail("Transfer exceeds 10,000 distinct language or zone references. Split the local file.", 413)
+        langs_by_name = {}
+        if lang_names:
+            for r in db.scalars(select(Language).where(
+                    func.lower(Language.name).in_(lang_names), Language.deleted_at.is_(None), Language.status == "active"
+            ).order_by(Language.id).execution_options(populate_existing=True).with_for_update()):
+                langs_by_name.setdefault(r.name.lower(), []).append(r)
+        zones_by_name = {}
+        if zone_names:
+            for r in db.scalars(select(Zone).where(
+                    func.lower(Zone.name).in_(zone_names), Zone.deleted_at.is_(None), Zone.status == "active"
+            ).order_by(Zone.id).execution_options(populate_existing=True).with_for_update()):
+                zones_by_name.setdefault(r.name.lower(), []).append(r)
+        for number, ref, name, status, texts_by_name, z_names, errors in parsed:
+            key = name.strip().casefold()
+            if key in seen_names:
+                errors.append("Duplicate library name in this file.")
+            seen_names.add(key)
+            if key in by_name:
+                errors.append("Existing library name: skipped, never updated.")
+            resolved_texts, lang_label_map = {}, {}
+            for lname, text_val in texts_by_name.items():
+                matches = langs_by_name.get(lname.lower(), [])
+                if len(matches) != 1:
+                    errors.append(f"Language '{lname}' is unavailable or ambiguous.")
+                else:
+                    lid = str(matches[0].id)
+                    resolved_texts[lid] = text_val
+                    lang_label_map[lid] = matches[0].name
+            resolved_zones, zone_id_list = [], []
+            for zname in z_names:
+                matches = zones_by_name.get(zname.lower(), [])
+                if len(matches) != 1:
+                    errors.append(f"Zone '{zname}' is unavailable or ambiguous.")
+                    resolved_zones.append(dict(id=zname, name=zname, eligible=False))
+                else:
+                    zid = str(matches[0].id)
+                    zone_id_list.append(zid)
+                    resolved_zones.append(dict(id=zid, name=matches[0].name, eligible=True))
+            model = None
+            try:
+                model = StellergoAllergenSave(id=uuid.uuid4(), expected_revision=0, name=name,
+                                              texts=resolved_texts, zone_ids=zone_id_list)
+            except ValidationError:
+                errors.append("Name and all authored translations must contain letters or numbers within the 160/240-character limits.")
+            if status not in {"active", "inactive"}:
+                errors.append("Status must be active or inactive.")
+            if has_location([name, *texts_by_name.keys(), *texts_by_name.values(), *z_names]):
+                errors.append("URLs, remote/data locations and file paths are not supported in transfer fields.")
+            result = dict(row=number, reference=ref, name=model.name if model else name, status=status,
+                          texts={str(k): v for k, v in model.texts.items()} if model else resolved_texts,
+                          language_names=lang_label_map, zones=resolved_zones, errors=errors)
+            rows.append(result)
+            if not errors:
+                candidates.append((model, status))
+            evidence.append(result)
+        return rows, candidates, evidence
+
     parsed = []
     for number, row in enumerate(cells, 2):
         errors = []
@@ -217,7 +349,8 @@ def transfer(db, actor, data, filename, request_id, digest=None):
         previous = receipt(db, actor, request_id, file_hash, digest)
         if previous is not None:
             return previous
-    rows, candidates, evidence = review_rows(db, parse(data, filename))
+    cells, simple = parse(data, filename)
+    rows, candidates, evidence = review_rows(db, cells, simple=simple)
     stamp = review_stamp(["stellergo-library-transfer-v1", str(actor.user.id), str(request_id), file_hash], evidence)
     if digest is None:
         return dict(request_id=request_id, digest=stamp, rows=rows, valid=len(candidates))
@@ -292,16 +425,18 @@ def export(db, actor, query, language_id, status, zone_id, format):
         fail("Matching set exceeds 10,000 distinct language or zone references. Narrow the filters.", 413)
     languages = {str(r.id): r.name for r in db.scalars(select(Language).where(Language.id.in_(language_ids)))} if language_ids else {}
     zones = {str(r.id): r.name for r in db.scalars(select(Zone).where(Zone.id.in_(zone_ids)))} if zone_ids else {}
-    rows = [HEADERS]
+    rows = [SIMPLE_HEADERS]
     for entry in entries:
         if any(key not in languages for key in entry.texts) or any(key not in zones for key in (entry.zone_ids or [])):
             fail("A saved language or zone label cannot be resolved. No partial file was exported.", 409)
         if has_location([entry.name, *entry.texts.values(), *(languages[key] for key in entry.texts),
                          *(zones[key] for key in (entry.zone_ids or []))]):
             fail("A matching entry contains a URL or file path. No partial file was exported.", 422)
-        row = [str(entry.id), entry.name, entry.status or "active",
-               json.dumps([dict(id=key, name=languages[key], text=value) for key, value in sorted(entry.texts.items())], ensure_ascii=False, separators=(",", ":")),
-               json.dumps([dict(id=key, name=zones[key]) for key in sorted(entry.zone_ids or [])], ensure_ascii=False, separators=(",", ":"))]
+        lang_map = {languages[key]: value for key, value in sorted(entry.texts.items(), key=lambda kv: languages[kv[0]])}
+        zone_list = "; ".join(sorted(zones[key] for key in (entry.zone_ids or [])))
+        row = [entry.name, entry.status or "active",
+               json.dumps(lang_map, ensure_ascii=False, separators=(",", ":")),
+               zone_list]
         if any(len(cell) > 10000 for cell in row):
             fail("A matching entry exceeds the 10,000-character transfer cell limit. No partial file was exported.", 413)
         rows.append(row)
@@ -316,6 +451,6 @@ def sample(db, actor, format):
         fail("Create an active Language Master identity before downloading the sample.", 409)
     if has_location([language.name]):
         fail("The sample language label contains a URL or file path. Review Language Master separately.", 409)
-    return encode([HEADERS, ["new-1", "Example allergen", "active",
-                   json.dumps([dict(id=str(language.id), name=language.name, text="Replace with authored name")], ensure_ascii=False),
-                   "[]"]], format)
+    return encode([SIMPLE_HEADERS, ["Dust Mite", "active",
+                   json.dumps({language.name: "Dust Mite"}, ensure_ascii=False),
+                   ""]], format)

@@ -35,6 +35,9 @@ LEGACY_READABLE = [("doctorName", "Doctor Name"), ("mrName", "MR Name"), ("zoneN
 OLD_CURRENT = HEADERS + [title for _, title in LEGACY_READABLE]
 READABLE = LEGACY_READABLE + [("doctorNumber", "Doctor Number")]
 CURRENT = HEADERS + [title for _, title in READABLE]
+SIMPLE_COLUMNS = [col for col in COLUMNS if col[0] != "doctorId"]
+SIMPLE_HEADERS = [title for _, title in SIMPLE_COLUMNS]
+SIMPLE_CURRENT = SIMPLE_HEADERS + [title for _, title in READABLE]
 from app.schemas.phone import DIAL
 
 
@@ -62,7 +65,7 @@ def parse(data, filename):
     else:
         invalid("Only UTF-8 CSV and genuine XLSX are supported.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    if not rows or rows[0] not in (LEGACY, HEADERS, OLD_CURRENT, CURRENT):
+    if not rows or rows[0] not in (SIMPLE_HEADERS, SIMPLE_CURRENT, LEGACY, HEADERS, OLD_CURRENT, CURRENT):
         invalid("Use the exact legacy 17-column or current Patient sample/export schema; unknown columns are rejected.")
     if len(rows) < 2:
         invalid("At least one patient is required.")
@@ -178,14 +181,15 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     return patients.transaction(db, work)
 
 
-def encode(rows, format, readable=False):
-    headers = CURRENT if readable else HEADERS
+def encode(rows, format, readable=False, simple=False):
+    cols = SIMPLE_COLUMNS if simple else COLUMNS
+    headers = (SIMPLE_CURRENT if simple else CURRENT) if readable else (SIMPLE_HEADERS if simple else HEADERS)
     if format == "csv":
         stream = io.StringIO()
         writer = csv.writer(stream, lineterminator="\r\n")
         writer.writerow(headers)
         writer.writerows([[
-            "'" + str(value) if index < len(COLUMNS) and COLUMNS[index][0] in ("phone", "pincode", "doctorRegistrationNumber")
+            "'" + str(value) if index < len(cols) and cols[index][0] in ("phone", "pincode", "doctorRegistrationNumber")
             and re.fullmatch(r"\d+", str(value)) else safe_text(value) for index, value in enumerate(row)
         ] for row in rows])
         return ("\ufeff" + stream.getvalue()).encode()
@@ -202,12 +206,12 @@ def encode(rows, format, readable=False):
 
 
 def sample(format):
-    values = {key: "" for key, _ in COLUMNS}
-    values.update(name="Example Patient", gender="other", phone="9000000000", dialCountry="IN",
-                  dateOfBirth="2000-01-01", doctorRegistrationNumber="REPLACE-WITH-SERVER-REGISTRATION",
-                  instructionsLanguage="English", status="active", addressLine1="Example Road", landmark="Example landmark",
+    values = {key: "" for key, _ in SIMPLE_COLUMNS}
+    values.update(name="Aarav Mehta", gender="male", phone="9876543210", email="aarav.mehta@example.com", dialCountry="IN",
+                  dateOfBirth="1995-04-15", doctorRegistrationNumber="MCI-2026-001",
+                  instructionsLanguage="English", status="active", addressLine1="12 Park Street", landmark="Near City Park",
                   pincode="110001", city="Delhi", state="Delhi", country="India")
-    return encode([[values[key] for key, _ in COLUMNS]], format)
+    return encode([[values[key] for key, _ in SIMPLE_COLUMNS]], format, simple=True)
 
 
 @present_export
@@ -226,11 +230,9 @@ def export(db, actor, query="", status="all", zone_id="", mr_id="", format="csv"
         result = []
         for row in rows:
             values = patients.projection(db, row, context)
-            # Registration is portable across environments; ownership UUID is excluded.
-            values["doctorId"] = ""
             values["phone"] = DIAL[row.dialCountry] + row.phone
             values["updatedBy"], values["updatedAt"] = export_update(values)
-            result.append([str(values[key]) if values[key] is not None else "" for key, _ in COLUMNS + READABLE])
+            result.append([str(values[key]) if values[key] is not None else "" for key, _ in SIMPLE_COLUMNS + READABLE])
         db.commit()
-        return encode(result, format, True)
+        return encode(result, format, True, simple=True)
     return patients.transaction(db, work)

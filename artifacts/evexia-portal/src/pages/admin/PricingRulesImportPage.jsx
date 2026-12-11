@@ -9,7 +9,7 @@ import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
-import { PRICING_TRANSFER_COLUMNS as columns, pricingTransferSample, downloadPricingTransfer,
+import { pricingTransferSample, downloadPricingTransfer,
   reviewPricingTransfer, commitPricingTransfer, recoverPricingTransfer } from '../../services/serverPricingTransfer.js';
 import '../../excel-import.css';
 
@@ -120,7 +120,11 @@ function PricingImport() {
   const locked = Boolean(pending) || Boolean(attempt);
   const valid = review?.rows.filter((row) => !row.errors.length) || [];
   const invalid = review?.rows.filter((row) => row.errors.length) || [];
-  const values = (row) => <dl>{columns.map((name, i) => <div key={name}><dt>{name}</dt><dd>{row.values[i] || '—'}</dd></div>)}</dl>;
+  const displayFields = [
+    ['Allergen Category', 1], ['Dosage', 2], ['Allergen 1', 4], ['Allergen 2', 6],
+    ['Allergen 3', 8], ['Total MRP', 9], ['Effective From', 10], ['Status', 11],
+  ];
+  const values = (row) => <dl>{displayFields.map(([name, i]) => <div key={name}><dt>{name}</dt><dd>{row.values[i] || '—'}</dd></div>)}</dl>;
   return <AdminLayout title="Import Pricing Rules"><div className="excel-import">
     <button type="button" className="excel-import__back" disabled={locked} onClick={() => navigate('/admin/pricing-rules')}><ArrowLeft size={16} aria-hidden="true" /> Back to Pricing Rules</button>
     <div className="admin-page-head"><div>
@@ -131,11 +135,11 @@ function PricingImport() {
       <section className="excel-import__card" aria-labelledby="pricing-sample-title">
         <span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
         <h2 id="pricing-sample-title">Download samples</h2>
-        <p>Keep the sample headers and column order. Earlier samples and latest-recorded exports using the legacy category ID and name headers are also accepted. Replace placeholders with saved catalogue references. Use one worksheet for Excel files.</p>
+        <p>Keep the sample headers and column order. Earlier samples and exports with ID columns remain supported. Use one worksheet for Excel files.</p>
         <details className="excel-import__help"><summary>Pricing Rule fields, amounts &amp; file rules</summary>
-        <div className="excel-import__columns"><strong>Sample columns</strong><span>{columns.join(' · ')}</span>
-          <strong>Additional CSV export columns</strong><span>Latest Recorded Revision · Recorded At (informational; never restored)</span></div>
-        <ul><li>Saved IDs are authoritative and supplied names must match. Blank IDs require an unambiguous current catalogue name.</li>
+        <div className="excel-import__columns"><strong>Sample &amp; export columns</strong><span>{displayFields.map(([name]) => name).join(' · ')}</span>
+          <strong>Earlier backups</strong><span>Previously exported files with Category/Allergen IDs and revision columns remain accepted.</span></div>
+        <ul><li>Allergen Category and Allergen 1–3 must match unambiguous active catalogue names.</li>
           <li>Dosage: PD, DD, B1–B8. Supply one to three distinct eligible allergens in the exact active category; pairs/triples must all be Mix. Dilution categories and the bound Dilution material are excluded. No automatic expansion.</li>
           <li>Total MRP is required, nonnegative, up to 999999999999.99 and two decimals, never rounded; blank is not zero. This is total combination MRP, not a per-allergen rate. Keep long amounts as Excel text.</li>
           <li>Effective From requires ISO YYYY-MM-DD; Status requires active or inactive.</li>

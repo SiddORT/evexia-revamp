@@ -27,7 +27,7 @@ async function loadAll(fetchPage, kind) {
   return all;
 }
 
-/** Real paged, searchable active locations so spreadsheet cells can use the exact UUID. */
+/** Real paged, searchable active locations so spreadsheet cells can use the exact location name. */
 function LocationGuide() {
   const [query, setQuery] = useState('');
   const [state, setState] = useState({ items: [], filtered: 0, loading: true, error: '' });
@@ -48,13 +48,13 @@ function LocationGuide() {
     try { await navigator.clipboard.writeText(text); setCopied(id); } catch { setCopied(''); }
   }
   return <section aria-label="Storage location guide" data-testid="panel-location-guide"><h2 className="ms-section-title">Storage location guide</h2>
-    <p className="mr-form__hint">Paste the location UUID into the location cell. Leave it blank for Unallocated. Only active locations are listed.</p>
+    <p className="mr-form__hint">Enter an active location name in the Storage location column, or leave it blank for Unallocated.</p>
     <div className="ms-field"><label htmlFor="os-loc-guide-search">Search locations</label><input id="os-loc-guide-search" type="search" className="mr-form__control" maxLength={200} value={query} onChange={(e) => setQuery(e.target.value)} data-testid="input-location-guide-search" /></div>
     {state.error && <div className="admin-feedback admin-feedback--error inv-banner" role="alert"><p>{state.error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setTick((t) => t + 1)}>Retry</button></div>}
-    <div className="inv-scroll"><table className="inv-lines"><thead><tr><th scope="col">Location</th><th scope="col">UUID</th><th scope="col">Copy</th></tr></thead>
-      <tbody>{state.items.map((l) => <tr key={l.id}><td>{l.name}</td><td className="inv-mono">{l.id}</td>
-        <td><button type="button" className="admin-button admin-button--secondary" onClick={() => copy(l.id, l.id)} data-testid={`button-copy-location-${l.id}`}>{copied === l.id ? 'Copied' : 'Copy UUID'}</button></td></tr>)}
-        {!state.loading && !state.items.length && !state.error && <tr><td colSpan={3}>No active locations match.</td></tr>}</tbody></table></div>
+    <div className="inv-scroll"><table className="inv-lines"><thead><tr><th scope="col">Location</th><th scope="col">Copy</th></tr></thead>
+      <tbody>{state.items.map((l) => <tr key={l.id}><td>{l.name}</td>
+        <td><button type="button" className="admin-button admin-button--secondary" onClick={() => copy(l.name, l.id)} data-testid={`button-copy-location-${l.id}`}>{copied === l.id ? 'Copied' : 'Copy name'}</button></td></tr>)}
+        {!state.loading && !state.items.length && !state.error && <tr><td colSpan={2}>No active locations match.</td></tr>}</tbody></table></div>
     <div className="inv-more" aria-live="polite">{state.loading && <span>Loading locations…</span>}
       {!state.loading && state.filtered > 0 && <span>Showing {state.items.length} of {state.filtered}.</span>}
       {!state.loading && state.items.length < state.filtered && <button type="button" className="admin-button admin-button--secondary" onClick={() => run(state.items.length, false)}>Load more</button>}</div>
@@ -89,7 +89,7 @@ export default function OpeningStockImportPage() {
 
   async function sample(format) {
     setBusy(`sample-${format}`); setMessage('');
-    try { const blob = await downloadSample(format); downloadServerBlob(blob, `opening-stock-sample.${format}`); setMessage(`Sample ${format.toUpperCase()} prepared. Use Storage Location ids or names from Storage Location Master; leave location blank for Unallocated.`); }
+    try { const blob = await downloadSample(format); downloadServerBlob(blob, `opening-stock-sample.${format}`); setMessage(`Sample ${format.toUpperCase()} prepared. Enter active Item type, Item name and optional Storage location name; leave Storage location blank for Unallocated.`); }
     catch (e) { setMessage(e.message || 'The sample could not be prepared.'); }
     finally { setBusy(''); }
   }
@@ -134,9 +134,10 @@ export default function OpeningStockImportPage() {
       </div>
       <p className="mr-form__hint">UTF-8 CSV or XLSX, up to 2 MiB and 1,000 catalogue rows. Review saves nothing; confirmation posts eligible new entries without overwriting saved openings. Untouched, zero-quantity and already-imported rows are not posted.</p>
       <details className="excel-import__help"><summary>Opening Stock fields, expiry &amp; older backups</summary>
-        <ul><li>Fill quantity and unit rate only for rows you need. Partially filled rows show errors. Use a saved active location ID or unique name, or leave location blank for Unallocated.</li>
+        <div className="excel-import__columns"><strong>Sample &amp; export columns</strong><span>Item type · Item name · Unit · Quantity · Unit rate · Storage location · Recorded date · Expiry date</span></div>
+        <ul><li>Fill Item type (allergen or combo), Item name, Quantity and Unit rate for rows you need. Use an exact active Storage location name, or leave Storage location blank for Unallocated.</li>
           <li>Expiry uses YYYY-MM-DD; blank means unknown. Unknown, expiry-today and expired allergens remain unusable under the Asia/Kolkata boundary.</li>
-          <li>Keep the sample headers and source/row identities unchanged. Exact previous 12-column backups remain supported with unknown expiry. A saved source/row identity cannot be reused with a changed expiry.</li></ul>
+          <li>Keep the sample headers unchanged. Earlier 12- and 13-column backups with Source/Row/Item/Location IDs remain supported.</li></ul>
       </details>
       <div className="ms-field"><label htmlFor="os-file">Filled file (CSV or XLSX)</label>
         <input id="os-file" ref={input} type="file" className="mr-form__control" accept=".csv,.xlsx" disabled={Boolean(busy)} onChange={(e) => { setFile(e.target.files?.[0] || null); setReview(null); keyRef.current = null; }} data-testid="input-opening-file" /></div>

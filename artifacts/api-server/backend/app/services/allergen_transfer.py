@@ -349,12 +349,9 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
 
 
 def sample(format):
-    # Deliberately not local sample references. Operators replace these labels
-    # with names from their active shared directories before review.
-    return encode([HEADERS[:10], ["Diagnostic reagent", "Your active category", "", "12.00",
-                                 "Your active location", "10 mg/mL", "0", "active", "Mix",
-                                 "Your saved HSN code"]], format,
-                  optional_price=("Selling Price", "Optional. Leave blank or omit this column to create with no selling price. Valid supplied prices are retained."))
+    return encode([HEADERS[:10], ["Dust Mite Extract", "Pollens", "", "12.00",
+                                 "Main Store", "10 mg/mL", "5.00", "active", "Mix",
+                                 "30029090"]], format)
 
 
 @present_export

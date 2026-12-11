@@ -77,6 +77,23 @@ ENTRY_COLUMNS = [
 OLD_ENTRY_HEADERS = [title for _, title in ENTRY_COLUMNS]
 ENTRY_COLUMNS += [("reportingAdminId", "Reporting Admin Account ID")]
 ENTRY_HEADERS = [title for _, title in ENTRY_COLUMNS]
+SIMPLE_COLUMNS = [
+    ("employeeCode", "Employee Code"), ("name", "MR Name"), ("phone", "Phone No."),
+    ("userId", "User ID"), ("email", "Email ID"),
+    ("hq", "HQ"), ("zoneId", "Zone"), ("entryAreas", "Areas"), ("dateOfJoining", "Date of Joining"),
+    ("designation_id", "Designation"), ("reportingManagerId", "Reporting Manager"),
+    ("paymentLimit", "Payment Limit"), ("doctorDaysLimit", "Doctor Days Limit"),
+    ("status", "Status"), ("addressLine1", "Address Line 1"), ("addressLine2", "Address Line 2"),
+    ("landmark", "Landmark"), ("pincode", "Pincode"), ("city", "City"), ("state", "State"),
+    ("country", "Country"), ("dialCountry", "Dial Country"),
+]
+SIMPLE_HEADERS = [title for _, title in SIMPLE_COLUMNS]
+SIMPLE_EXPORT_COLUMNS = SIMPLE_COLUMNS + [
+    ("reportingManagerName", "Reporting Manager Name"),
+    ("reportingStaffName", "Reporting Staff"),
+    ("reportingAdminName", "Reporting Admin"),
+]
+SIMPLE_EXPORT_HEADERS = [title for _, title in SIMPLE_EXPORT_COLUMNS]
 
 
 def invalid(message):
@@ -141,7 +158,8 @@ def parse(data, filename):
     else:
         invalid("Only CSV and genuine XLSX are supported; no XLS/macros.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    if not rows or rows[0] not in (ENTRY_HEADERS, OLD_ENTRY_HEADERS, HEADERS, LEGACY, HEADERS + AUDIT, OLD_HEADERS, OLD_HEADERS + AUDIT,
+    simple_layouts = (SIMPLE_HEADERS, SIMPLE_HEADERS + AUDIT, SIMPLE_EXPORT_HEADERS, SIMPLE_EXPORT_HEADERS + AUDIT)
+    if not rows or rows[0] not in (*simple_layouts, ENTRY_HEADERS, OLD_ENTRY_HEADERS, HEADERS, LEGACY, HEADERS + AUDIT, OLD_HEADERS, OLD_HEADERS + AUDIT,
                                   SINGLE_HEADERS, SINGLE_HEADERS + AUDIT,
                                   SINGLE_HEADERS + ["Reporting Manager Name"], SINGLE_HEADERS + ["Reporting Manager Name"] + AUDIT,
                                   MULTI_HEADERS, MULTI_HEADERS + AUDIT,
@@ -153,21 +171,24 @@ def parse(data, filename):
                                   EXPORT_HEADERS, EXPORT_HEADERS + AUDIT):
         invalid("Use the current MR schema or a previously exported MR backup. Password, identity-link, version, deletion and unknown columns are forbidden. The reduced six-column mock template is not a backup.")
     header = rows[0]
-    entry = header in (ENTRY_HEADERS, OLD_ENTRY_HEADERS)
+    simple = header in simple_layouts
+    entry = simple or header in (ENTRY_HEADERS, OLD_ENTRY_HEADERS)
     if len(rows) < 2:
         invalid("At least one MR is required.")
     parsed = []
+    source_columns = (SIMPLE_COLUMNS + [("reportingAdminName", "Reporting Admin")] if simple and "Reporting Admin" in header
+                      else SIMPLE_COLUMNS if simple else ENTRY_COLUMNS if entry else COLUMNS)
     for number, cells in enumerate(rows[1:], 2):
         errors = [] if len(cells) == len(header) else ["Row width must match headers."]
         values = {}
-        for key, title in (ENTRY_COLUMNS if entry else COLUMNS):
+        for key, title in source_columns:
             value = cells[header.index(title)].strip() if title in header and header.index(title) < len(cells) else ""
             if value.startswith("'") and (value[1:].startswith("'") or UNSAFE.match(value[1:])):
                 value = value[1:]
             values[key] = value
         if "Assigned Zones JSON" in header and not values["zoneIds"]:
             errors.append("Assigned Zones JSON is required in the multi-zone schema; use a nonempty JSON array.")
-        values["contactRequirement"] = (values["contactRequirement"] or "required").lower()
+        values["contactRequirement"] = (values.get("contactRequirement") or "required").lower()
         values["coverageScope"] = values.get("coverageScope") or None
         for key in ("hqIds", "areaIds"):
             try:
@@ -259,7 +280,7 @@ def resolve_manager(db, value, batch):
             pass
     choices.update(db.scalars(query))
     if len(choices) != 1:
-        raise mrs.MRError("Reporting Manager is missing or ambiguous. Use user:username or employee:code for one existing or same-batch MR.", 409, "mr_assignment")
+        raise mrs.MRError("Reporting Manager is missing or ambiguous. Use username, employee code or unique name for one existing or same-batch MR.", 409, "mr_assignment")
     return next(iter(choices))
 
 
@@ -301,6 +322,17 @@ def review_state(db, parsed):
             # Older accepted entry/backup shapes have no Admin relationship.
             # Account UUIDs are never resolved as Staff/MR IDs or display names.
             values["reportingAdminId"] = values.get("reportingAdminId") or None
+            reporting_admin_label = values.pop("reportingAdminName", "")
+            if reporting_admin_label and not values["reportingAdminId"]:
+                if reporting_admin_label.strip().lower() == "super admin":
+                    admins = list(db.scalars(select(User.id).where(
+                        User.is_protected_system_admin.is_(True), User.system_role == "super_admin",
+                        User.is_active.is_(True)).limit(2)))
+                    if len(admins) != 1:
+                        raise mrs.MRError("Reporting Admin is unavailable or ambiguous.", 409, "mr_assignment")
+                    values["reportingAdminId"] = str(admins[0])
+                else:
+                    raise mrs.MRError("Reporting Admin must be 'Super Admin' or blank.", 422, "mr_assignment")
             # Blank User ID means allocation on commit, never during review.
             generated = not values["userId"]
             body = MRFields(**{**values, "userId": values["userId"] or "pending.mr"})
@@ -458,11 +490,14 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     return mrs.transaction(db, commit)
 
 
-def encode(rows, format, audit=False, snapshots=False, entry=False):
+def encode(rows, format, audit=False, snapshots=False, entry=False, simple=False):
     if any(len(str(value)) > 10000 for row in rows for value in row):
         raise mrs.MRError("An MR transfer cell exceeds the 10,000-character safe import/export bound. No assignments were omitted and nothing was downloaded.",
                           409, "mr_export_limit")
-    header = (ENTRY_HEADERS if entry else EXPORT_HEADERS if snapshots else HEADERS) + (AUDIT if audit else [])
+    if simple:
+        header = (SIMPLE_EXPORT_HEADERS if snapshots else SIMPLE_HEADERS) + (AUDIT if audit else [])
+    else:
+        header = (ENTRY_HEADERS if entry else EXPORT_HEADERS if snapshots else HEADERS) + (AUDIT if audit else [])
     if format == "csv":
         stream = io.StringIO()
         writer = csv.writer(stream, lineterminator="\r\n")
@@ -482,14 +517,13 @@ def encode(rows, format, audit=False, snapshots=False, entry=False):
 
 
 def sample(format):
-    # Explicit fictional labels are not silently created: operators replace them.
-    values = dict(employeeCode="MR-001", name="Example MR", phone="9876543210", dialCountry="IN", userId="example.mr",
-                  email="", contactRequirement="optional", hq="", entryAreas="",
-                  zoneId="Replace with active Zone name", dateOfJoining=date.today().isoformat(),
-                  designation_id="Replace with active Designation name", reportingManagerId="", reportingAdminId="", paymentLimit="0.00",
-                  doctorDaysLimit="0", status="inactive", addressLine1="Example address", addressLine2="",
-                  landmark="Example landmark", pincode="110001", city="Delhi", state="Delhi", country="India")
-    return encode([[values[key] for key, _ in ENTRY_COLUMNS]], format, entry=True)
+    values = dict(employeeCode="MR-001", name="Priya Sharma", phone="9876543210", dialCountry="IN", userId="MR-0001",
+                  email="priya.sharma@example.com", hq="North Mumbai", entryAreas="Central",
+                  zoneId="West Zone", dateOfJoining=date.today().isoformat(),
+                  designation_id="Medical Representative", reportingManagerId="", paymentLimit="50000.00",
+                  doctorDaysLimit="30", status="active", addressLine1="12 MG Road", addressLine2="",
+                  landmark="Near City Park", pincode="110001", city="Delhi", state="Delhi", country="India")
+    return encode([[values[key] for key, _ in SIMPLE_COLUMNS]], format, simple=True)
 
 
 @present_export
@@ -520,24 +554,14 @@ def export(db, actor, query, status, zone_id, hq_id, format):
             context = mrs.projection_context(db, records, manager_accounts=True)
         for record in records:
             values = mrs.projection(db, record, context)
-            values["hq"] = values["hqName"]
-            # UUIDs avoid delimiter/name ambiguity and preserve tombstone identity.
-            values["zoneId"] = str(record.zoneId)
-            values["zoneIds"] = json.dumps([str(key) for key in values["zoneIds"]], separators=(",", ":"))
-            values["coverageScope"] = record.coverageScope or ""
-            for key in ("hqIds", "areaIds"):
-                values[key] = json.dumps([str(v) for v in getattr(record, key)], separators=(",", ":"))
+            values["hq"] = values["hqName"] or (values["assignedHeadquarters"][0]["name"] if values["assignedHeadquarters"] else "")
+            values["zoneId"] = values["zoneName"]
+            values["entryAreas"] = "; ".join(a["name"] for a in values["assignedAreas"])
             values["designation_id"] = values["designationName"]
-            if record.reportingManagerId:
-                values["reportingManagerId"] = "user:" + context["accounts"][record.reportingManagerId].username
-            else:
-                values["reportingManagerId"] = ""
-            # Saved human label is informational on import, never trusted as
-            # an assignment. Existing manager account references remain intact.
-            values["reportingStaffId"] = str(record.reportingStaffId) if record.reportingStaffId else ""
-            values["reportingAdminId"] = str(values["reportingAdminId"]) if values["reportingAdminId"] else ""
-            rows.append([str(values[key]) for key, _ in COLUMNS] + [values["reportingManagerName"], values["reportingStaffName"], values["reportingAdminName"]] +
+            values["reportingManagerId"] = context["accounts"][record.reportingManagerId].username if record.reportingManagerId else ""
+            values["reportingAdminName"] = "Super Admin" if values["reportingAdminId"] else ""
+            rows.append([str(values[key]) if values[key] is not None else "" for key, _ in SIMPLE_EXPORT_COLUMNS] +
                         ([str(values[key]) for key in ("createdBy", "createdAt")] + export_update(values) if format == "xlsx" else []))
         db.commit()
-        return encode(rows, format, audit=format == "xlsx", snapshots=True)
+        return encode(rows, format, audit=format == "xlsx", snapshots=True, simple=True)
     return mrs.transaction(db, work)

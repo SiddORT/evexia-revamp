@@ -185,7 +185,7 @@ function buildSalesTargetCSV(records, mrs) {
     const mr = mrs.find((item) => item.id === record.mrId);
     const values = {
       ...record,
-      employeeCode: mr ? mr.employeeCode : `Missing MR: ${record.mrId}`,
+      employeeCode: mr ? mr.employeeCode : '',
     };
     return TARGET_COLUMNS.map(([key]) => csvCell(values[key])).join(',');
   });
@@ -193,7 +193,13 @@ function buildSalesTargetCSV(records, mrs) {
 }
 
 export function salesTargetCSVTemplate() {
-  return `\uFEFF${TARGET_COLUMNS.map(([, label]) => csvCell(label)).join(',')}\r\n`;
+  const now = new Date();
+  const year = now.getUTCFullYear() - (now.getUTCMonth() < 3 ? 1 : 0);
+  const example = ['MR-001', String(year), String(year + 1), '100000.00', '100000.00', '100000.00', '100000.00'];
+  return `\uFEFF${[
+    TARGET_COLUMNS.map(([, label]) => csvCell(label)).join(','),
+    example.map(csvCell).join(','),
+  ].join('\r\n')}\r\n`;
 }
 
 export function reviewSalesTargetCSV(text, records, mrs) {

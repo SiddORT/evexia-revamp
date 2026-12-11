@@ -78,7 +78,9 @@ test('preserves orphaned MR records on read, but does not allow new targets for 
   window.localStorage.setItem(SALES_TARGET_KEY, JSON.stringify([orphan]));
   assert.deepEqual(loadSalesTargets(), [orphan]);
   assert.throws(() => createSalesTarget([orphan], mrs, zones, values('deleted-mr', 2027)), /saved MR/);
-  assert.match(exportSalesTargetCSV([orphan], mrs), /Missing MR: deleted-mr/);
+  const orphanCsv = exportSalesTargetCSV([orphan], mrs);
+  assert.doesNotMatch(orphanCsv, /deleted-mr/);
+  assert.doesNotMatch(orphanCsv, /Missing MR/);
 });
 
 test('seeds targets only when absent and uses only sample MRs with valid zones', () => {

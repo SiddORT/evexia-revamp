@@ -197,7 +197,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
 
 
 def sample(format):
-    return encode([HEADERS[:5], ["2026", "2027", "REPLACE-WITH-SHARED-REGISTRATION",
+    return encode([HEADERS[:5], ["2026", "2027", "MCI-2026-001",
         safe_text("-1250.50") if format == "csv" else "-1250.50", "active"]], format, "Opening Balances")
 
 

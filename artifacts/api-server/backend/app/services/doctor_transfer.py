@@ -61,6 +61,21 @@ COLUMNS += [("website", "Website")]
 HEADERS = [title for _, title in COLUMNS]
 CURRENT_COLUMNS = COLUMNS + [("mrName", "MR Name"), ("doctorNumber", "Doctor Number")]
 CURRENT_HEADERS = [title for _, title in CURRENT_COLUMNS]
+SIMPLE_COLUMNS = [
+    ("name", "Doctor Name"), ("phone", "Phone"), ("dialCode", "Dial Code"), ("dialCountry", "Dial Country"),
+    ("alternatePhone", "Alternate Phone"), ("email", "Email"),
+    ("dateOfJoining", "Date of Joining"), ("registrationNumber", "Registration Number"),
+    ("qualification", "Qualification"), ("clinicName", "Clinic Name"), ("mrId", "Assigned MR"),
+    ("zoneName", "Zone"), ("hqName", "HQ"), ("areaName", "Area"),
+    ("invoiceType", "Invoice Type"), ("gstNumber", "GST Number"), ("drugLicenceNumber", "Drug Licence Number"),
+    ("orderDiscount", "Order Discount"), ("daysLimit", "Days Limit"), ("paymentLimit", "Payment Limit"),
+    ("status", "Status"), ("verification", "Verification"), ("addressLine1", "Address Line 1"),
+    ("addressLine2", "Address Line 2"), ("landmark", "Landmark"), ("pincode", "Pincode"),
+    ("country", "Country"), ("state", "State"), ("city", "City"), ("website", "Website"),
+]
+SIMPLE_HEADERS = [title for _, title in SIMPLE_COLUMNS]
+SIMPLE_EXPORT_COLUMNS = SIMPLE_COLUMNS + [("mrName", "MR Name"), ("doctorNumber", "Doctor Number")]
+SIMPLE_EXPORT_HEADERS = [title for _, title in SIMPLE_EXPORT_COLUMNS]
 from app.schemas.phone import DIAL
 
 
@@ -121,17 +136,20 @@ def parse(data, filename):
     else:
         invalid("Only UTF-8 CSV and genuine XLSX are supported.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    supported = (HEADERS, CURRENT_HEADERS, *PRE_WEBSITE_HEADERS, PRE_TERRITORY_CURRENT_HEADERS, PRE_TERRITORY_HEADERS,
+    simple_layouts = (SIMPLE_HEADERS, SIMPLE_EXPORT_HEADERS)
+    supported = (*simple_layouts, HEADERS, CURRENT_HEADERS, *PRE_WEBSITE_HEADERS, PRE_TERRITORY_CURRENT_HEADERS, PRE_TERRITORY_HEADERS,
                  PRE_TERRITORY_OLD_CURRENT_HEADERS, PRE_TERRITORY_LEGACY)
     if not rows or rows[0] not in tuple(h + suffix for h in supported for suffix in ([], AUDIT)):
         invalid("Use the full Doctor sample/export columns in their original order. Older full CSVs without Contact Requirement default to optional. Reduced mock templates, credentials, local IDs and unknown columns are not supported.")
     if len(rows) < 2:
         invalid("At least one doctor is required.")
+    simple = rows[0] in tuple(h + suffix for h in simple_layouts for suffix in ([], AUDIT))
+    source_columns = SIMPLE_COLUMNS if simple else COLUMNS
     parsed = []
     for number, cells in enumerate(rows[1:], 2):
         errors = [] if len(cells) == len(rows[0]) else ["Row width must match headers."]
         values = {}
-        for key, title in COLUMNS:
+        for key, title in source_columns:
             index = rows[0].index(title) if title in rows[0] else -1
             value = cells[index].strip() if 0 <= index < len(cells) else ""
             if value.startswith("'") and (value[1:].startswith("'") or UNSAFE.match(value[1:])):
@@ -139,17 +157,22 @@ def parse(data, filename):
             elif key in ("phone", "alternatePhone", "registrationNumber", "pincode", "gstNumber", "drugLicenceNumber") and re.fullmatch(r"'\d+", value):
                 value = value[1:]
             values[key] = value
-        values["contactRequirement"] = (values["contactRequirement"] or "optional").lower()
-        historical = "Location Intent" not in rows[0]
-        intent = values.pop("locationIntent")
-        if historical:
-            intent = "legacy"
-        if intent not in ("legacy", "reviewed"):
-            errors.append("Location Intent must be reviewed or legacy.")
-        for key in ("zoneId", "hqId", "areaId"):
-            values[key] = values[key] or None
-        if intent == "legacy" and any(values[key] for key in ("zoneId", "hqId", "areaId")):
-            errors.append("Legacy location cannot contain partially adopted location fields; use reviewed with a complete location.")
+        values["contactRequirement"] = (values.get("contactRequirement") or "optional").lower()
+        if simple:
+            for key in ("zoneId", "hqId", "areaId"):
+                values[key] = None
+            intent = "reviewed" if (values.get("hqName") or values.get("areaName")) else "legacy"
+        else:
+            historical = "Location Intent" not in rows[0]
+            intent = values.pop("locationIntent")
+            if historical:
+                intent = "legacy"
+            if intent not in ("legacy", "reviewed"):
+                errors.append("Location Intent must be reviewed or legacy.")
+            for key in ("zoneId", "hqId", "areaId"):
+                values[key] = values[key] or None
+            if intent == "legacy" and any(values[key] for key in ("zoneId", "hqId", "areaId")):
+                errors.append("Legacy location cannot contain partially adopted location fields; use reviewed with a complete location.")
         values["verification"] = (values["verification"] or "verified").lower()
         for key in ("status", "invoiceType"):
             values[key] = values[key].lower()
@@ -161,7 +184,7 @@ def parse(data, filename):
             errors.append("Days Limit must be a bounded nonnegative whole number.")
             days = "0"
         values["daysLimit"] = int(days)
-        parsed.append(dict(row=number, values=values, errors=errors, legacy_location=intent == "legacy"))
+        parsed.append(dict(row=number, values=values, errors=errors, legacy_location=intent == "legacy", simple_location=simple))
     return parsed
 
 
@@ -179,8 +202,27 @@ def review_state(db, parsed, actor):
                 raise doctors.DoctorError("Assigned MR is required.", 409, "doctor_assignment")
             values["mrId"] = mr_id
             supplied_zone = values.pop("zoneName")
+            supplied_hq = values.pop("hqName", "")
+            supplied_area = values.pop("areaName", "")
             supplied_dial = values.pop("dialCode")
             verification = values.pop("verification")
+            if row.get("simple_location") and (supplied_hq or supplied_area):
+                if not (supplied_zone and supplied_hq and supplied_area):
+                    raise doctors.DoctorError("Supply Zone, HQ and Area together.", 422, "doctor_assignment")
+                from app.db.headquarter_models import Headquarter, HeadquarterArea
+                from app.services.mr_entry import named as named_territory
+                zone_rec = named_territory(db, Zone, supplied_zone, "Zone")
+                hq_rec = named_territory(db, Headquarter, supplied_hq, "HQ", Headquarter.zone_id == zone_rec.id)
+                if len(supplied_area) > 200 or any(ord(c) < 32 for c in supplied_area):
+                    raise doctors.DoctorError("Area: enter one saved name or business code, up to 200 characters.", 422, "doctor_assignment")
+                area_term = supplied_area.lower()
+                area_choices = list(db.scalars(select(HeadquarterArea).where(
+                    HeadquarterArea.headquarter_id == hq_rec.id, HeadquarterArea.deleted_at.is_(None)
+                ).limit(201).execution_options(populate_existing=True).with_for_update(read=True)))
+                area_matches = [a for a in area_choices if area_term in (a.name.lower(), a.code.lower())]
+                if len(area_matches) != 1:
+                    raise doctors.DoctorError("Area: name or business code is missing or ambiguous within the selected HQ.", 409, "doctor_assignment")
+                values["zoneId"], values["hqId"], values["areaId"] = zone_rec.id, hq_rec.id, area_matches[0].id
             if actor.role == "mr":
                 # MR imports have no manual verification control; ignore the file's
                 # verification choice while using the new creation default.
@@ -243,15 +285,17 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     return doctors.transaction(db, work)
 
 
-def encode(rows, format, audit=False):
-    headers = (CURRENT_HEADERS if audit else HEADERS) + (AUDIT if audit else [])
+def encode(rows, format, audit=False, simple=False):
+    cols = SIMPLE_COLUMNS if simple else COLUMNS
+    headers = ((SIMPLE_EXPORT_HEADERS if simple else CURRENT_HEADERS) if audit
+               else (SIMPLE_HEADERS if simple else HEADERS)) + (AUDIT if audit else [])
     if format == "csv":
         stream = io.StringIO()
         writer = csv.writer(stream, lineterminator="\r\n")
         writer.writerow(headers)
         text_keys = {"phone", "alternatePhone", "registrationNumber", "pincode", "gstNumber", "drugLicenceNumber"}
         writer.writerows([[
-            "'" + str(value) if index < len(COLUMNS) and COLUMNS[index][0] in text_keys and re.fullmatch(r"\d+", str(value))
+            "'" + str(value) if index < len(cols) and cols[index][0] in text_keys and re.fullmatch(r"\d+", str(value))
             else safe_text(value) for index, value in enumerate(row)
         ] for row in rows])
         return ("\ufeff" + stream.getvalue()).encode()
@@ -268,15 +312,15 @@ def encode(rows, format, audit=False):
 
 
 def sample(format):
-    values = {key: "" for key, _ in COLUMNS}
-    values.update(name="Example Doctor", phone="9876543210", dialCountry="IN", dialCode="+91", contactRequirement="optional",
-                  registrationNumber="EXAMPLE-001", qualification="MBBS", mrId="user:replace.with.server.mr",
+    values = {key: "" for key, _ in SIMPLE_COLUMNS}
+    values.update(name="Dr. Ananya Shah", phone="9876543210", dialCountry="IN", dialCode="+91",
+                  email="ananya.shah@example.com", dateOfJoining="2026-01-15",
+                  registrationNumber="MCI-2026-001", qualification="MBBS", clinicName="City Allergy Clinic",
+                  mrId="MR-0001", zoneName="West Zone", hqName="North Mumbai", areaName="Central",
                   invoiceType="normal", orderDiscount="0.00", daysLimit="0", paymentLimit="0.00",
-                  status="active", verification="verified", addressLine1="Example Clinic Road",
-                  landmark="Example landmark", pincode="110001", country="India", state="Delhi", city="Delhi")
-    values.update(locationIntent="reviewed", zoneId="Replace with saved Zone UUID",
-                  hqId="Replace with saved HQ UUID", areaId="Replace with saved Area UUID")
-    return encode([[values[key] for key, _ in COLUMNS]], format)
+                  status="active", verification="verified", addressLine1="12 Clinic Road",
+                  landmark="Near City Park", pincode="110001", country="India", state="Delhi", city="Delhi")
+    return encode([[values[key] for key, _ in SIMPLE_COLUMNS]], format, simple=True)
 
 
 @present_export
@@ -296,7 +340,6 @@ def export(db, actor, query="", status="all", zone_id="", mr_id="", state="", fo
         context = doctor_context(db, [row.id for row in rows])
         for row in rows:
             values = doctors.projection(db, row, context)
-            values["locationIntent"] = "reviewed" if row.areaId else "legacy"
             if current.role == "mr":
                 from app.services.person_contacts import person
                 values = person(values)
@@ -304,14 +347,13 @@ def export(db, actor, query="", status="all", zone_id="", mr_id="", state="", fo
                 values["website"] = ""
             mr = db.get(MRDirectory, row.mrId)
             profile = db.get(MRProfile, row.mrId)
-            # Explicit durable server reference, not a potentially ambiguous display label.
             account = db.get(User, profile.user_id) if mr and not mr.deleted_at and profile else None
-            values["mrId"] = "user:" + account.username if account and account.username else str(row.mrId)
+            values["mrId"] = account.username if account and account.username else (mr.employeeCode if mr and not mr.deleted_at else "")
             values["dialCode"] = DIAL[row.dialCountry]
             for key in ("orderDiscount", "paymentLimit"):
                 values[key] = display_rate(values[key])
-            result.append([str(values[key]) if values[key] is not None else "" for key, _ in CURRENT_COLUMNS] +
+            result.append([str(values[key]) if values[key] is not None else "" for key, _ in SIMPLE_EXPORT_COLUMNS] +
                           [str(values[key]) for key in ("createdBy", "createdAt")] + export_update(values))
         db.commit()
-        return encode(result, format, True)
+        return encode(result, format, True, simple=True)
     return doctors.transaction(db, work)

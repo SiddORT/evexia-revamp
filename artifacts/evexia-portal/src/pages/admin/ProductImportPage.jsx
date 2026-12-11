@@ -103,9 +103,9 @@ export default function ProductImportPage() {
         <h2 id="product-sample-title">Download a recipe sample</h2>
         <p>Fill one row per recipe member using the sample headers. Use one worksheet for Excel files. No stock is created.</p>
         <details className="excel-import__help"><summary>Recipe fields, quantities &amp; export compatibility</summary>
-        <div className="excel-import__columns"><strong>Sample columns</strong><span>Product Name · MRP · Selling Price · Status · Allergen ID · Allergen Name · Quantity</span><strong>Compatible export</strong><span>The same seven columns plus Recipe Format = EVEXIA recipe v1. Keep that marker to decode portable text escaping.</span></div>
+        <div className="excel-import__columns"><strong>Sample &amp; export columns</strong><span>Product Name · MRP · Selling Price · Status · Allergen Name · Quantity</span><strong>Earlier backups</strong><span>Previously exported seven- and eight-column files with Allergen ID and Recipe Format remain supported.</span></div>
         <ul><li>Repeat Product Name, MRP, Selling Price and Status for every member. Names group regardless of case or normalized whitespace; do not combine separate recipes under one name.</li>
-          <li>Use 2–100 distinct active Allergen IDs per product. Replace sample UUIDs; Allergen Name is informational, not matched by name. Transfers require the same saved allergen identities.</li>
+          <li>Use 2–100 distinct active Allergen Names per product. Each name must uniquely match an active saved Allergen.</li>
           <li>MRP and Selling Price are independent combo-level prices, not component totals. Prices are non-negative, accept 12 integer and 6 source fractional digits and round half-up to two places. Selling Price cannot exceed MRP. Use Excel text cells for exact decimals.</li>
           <li>Quantities are per whole combo in procurement units, not packs. Positive quantities up to 1,000,000 accept six source decimals and round half-up to two places, at least 0.01.</li>
           <li>Duplicate members and inconsistent repeated fields are rejected. No .xls, formulas, macros, external links, stock, assemblies, lots or historical activity.</li></ul>
@@ -131,7 +131,7 @@ export default function ProductImportPage() {
       <div className="excel-import__results"><div>
         {review.rows.map((row) => <details key={row.row} className={`excel-import__row${row.errors.length ? ' excel-import__row--invalid' : ''}`}>
           <summary>Row {row.row} · {row.name || '(unnamed)'} · {row.errors.length ? `${row.errors.length} errors` : 'Valid'}</summary>
-          <dl>{[['mrp', 'MRP'], ['sellingPrice', 'Selling price'], ['status', 'Status'], ['allergenId', 'Authoritative Allergen ID'], ['allergenName', 'File allergen name (informational)'], ['quantity', 'Required quantity per combo']].map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{row[key] || '—'}</dd></div>)}</dl>
+          <dl>{[['mrp', 'MRP'], ['sellingPrice', 'Selling price'], ['status', 'Status'], ['allergenName', 'Allergen name'], ['quantity', 'Required quantity per combo']].map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{row[key] || '—'}</dd></div>)}</dl>
           {row.errors.length > 0 && <ul>{row.errors.map((problem, index) => <li key={index}>{problem}</li>)}</ul>}
         </details>)}
       </div></div>

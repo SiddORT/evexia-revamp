@@ -88,7 +88,7 @@ export default function HeadquarterImportPage() {
   function rowValues(row) {
     return <><dl><div><dt>HQ Name</dt><dd>{row.name || '—'}</dd></div><div><dt>State Code</dt><dd>{row.state_code || '—'}</dd></div><div><dt>Status</dt><dd>{row.status || '—'}</dd></div>
       <div><dt>Source rows</dt><dd>{row.source_rows.join(', ')}</dd></div>
-      <div><dt>Zone</dt><dd>{row.legacy ? 'No zone assigned (legacy file)' : `${row.zone_name || 'Unavailable'} · ${row.zone_id || 'No ID supplied'}`}</dd></div></dl>
+      <div><dt>Zone</dt><dd>{row.legacy ? 'No zone assigned (legacy file)' : (row.zone_name || 'Unavailable')}</dd></div></dl>
       <div className="admin-hq-review"><strong>Areas ({row.areas.length}) · file order</strong>{row.areas.length ? <ol>{row.areas.map((area) => <li key={area.row}>Row {area.row}: {area.name || '(missing name)'} — {area.code || '(not allocated)'}{area.generated ? ' (automatic code; allocated only if valid)' : ' (supplied code)'}</li>)}</ol> : <p>No areas{row.legacy ? ' (legacy file default)' : ' — requires one blank-area row'}.</p>}</div></>;
   }
   return <AdminLayout title="Import Headquarter Master">
@@ -100,12 +100,12 @@ export default function HeadquarterImportPage() {
       <section className="excel-import__card" aria-labelledby="excel-sample-title">
         <span className="excel-import__number">01</span>
         <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-        <h2 id="excel-sample-title">Download sample Excel</h2><p>Keep the sample headers and use one worksheet. Replace the sample Zone ID with a saved active Zone below.</p>
+        <h2 id="excel-sample-title">Download sample Excel</h2><p>Keep the sample headers and use one worksheet. Enter a saved active Zone Name from the list below.</p>
         <details className="excel-import__help"><summary>Headquarter fields, areas &amp; backup formats</summary>
-        <div className="excel-import__columns"><strong>Current sample columns</strong><span>HQ Name · State Code · Status · Zone ID · Zone Name · Area Name · Area Code</span><strong>Current exports</strong><span>Current sample columns followed by Created By · Created At · Updated By · Updated At</span><strong>Legacy files still accepted</strong><span>HQ Name · State Code · Status, optionally followed by the four audit columns. Legacy files create no zone and no areas.</span></div>
-        <p>One row per area; repeat exactly the same HQ and Zone fields on every row for that HQ. For no areas, use exactly one row with both Area Name and Area Code blank. Keep file order. Replace the sample Zone ID placeholder with a saved active Zone ID below; Zone Name is a readable label, and the saved ID determines the assignment.</p>
+        <div className="excel-import__columns"><strong>Current sample columns</strong><span>HQ Name · State Code · Status · Zone Name · Area Name · Area Code</span><strong>Current exports</strong><span>Current sample columns followed by Created By · Created At · Updated By · Updated At</span><strong>Earlier backups still accepted</strong><span>Earlier exports with Zone ID as well as legacy three- and seven-column files remain supported. Legacy files without Zone create no zone and no areas.</span></div>
+        <p>One row per area; repeat the same HQ and Zone Name fields on every row for that HQ. For no areas, use one row with both Area Name and Area Code blank. Keep file order. Zone Name must match one saved active Zone.</p>
         <p>At most 200 areas per HQ. Blank State Code generates an HQ-name abbreviation, not a geographic state identifier. A named area with blank Area Code requests automatic numbering; supplied codes are preserved and uppercased. Area names and codes must be unique within their HQ.</p>
-        <p>Current files require an active Zone; replace missing or inactive exported links. Existing HQ names, including inactive ones, cannot add areas or change a zone through import. Audit values are ignored. No .xls, formulas, macros, external links or record ID/version/deletion columns; Zone ID is the supported reference.</p>
+        <p>Current files require an active Zone; replace missing or inactive exported links. Existing HQ names, including inactive ones, cannot add areas or change a zone through import. Audit values are ignored. No .xls, formulas, macros, external links or record ID/version/deletion columns.</p>
         </details>
         <HeadquarterImportZones disabled={Boolean(pending)} />
         <div className="excel-import__sample-actions">

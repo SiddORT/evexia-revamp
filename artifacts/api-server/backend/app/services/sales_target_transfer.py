@@ -209,7 +209,7 @@ def encode(rows, format):
 def sample(format):
     now = sales_targets.datetime.now(sales_targets.timezone.utc)
     year = now.year - (now.month < 4)
-    return encode([HEADERS[:8], ["REPLACE-WITH-SAVED-MR-CODE", str(year), str(year + 1),
+    return encode([HEADERS[:8], ["MR-001", str(year), str(year + 1),
                                  "100000.00", "100000.00", "100000.00", "100000.00", "active"]], format)
 
 

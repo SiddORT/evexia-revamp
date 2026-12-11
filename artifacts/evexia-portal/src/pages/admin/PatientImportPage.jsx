@@ -94,9 +94,9 @@ export default function PatientImportPage() {
       <section className="excel-import__card" aria-labelledby="patient-sample-title"><span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} /></div><h2 id="patient-sample-title">Download sample</h2>
         <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
         <details className="excel-import__help"><summary>Patient fields, Doctor references &amp; older backups</summary>
-        <div className="excel-import__columns"><strong>Business columns</strong><span>Patient ID · Patient Name · Gender · Phone No. · Email ID · Date of Birth · Doctor ID · Doctor Registration Number · Instructions Language · Status · Address Line 1 · Address Line 2 · Landmark · Pincode · City · State · Country · Dial Country</span></div>
+        <div className="excel-import__columns"><strong>Business columns</strong><span>Patient ID · Patient Name · Gender · Phone No. · Email ID · Date of Birth · Doctor Registration Number · Instructions Language · Status · Address Line 1 · Address Line 2 · Landmark · Pincode · City · State · Country · Dial Country</span></div>
         <ul><li>Use text cells for identifiers, phone numbers, DOB and postcodes. Blank Patient IDs generate PAT-codes.</li>
-          <li>Doctor Registration Number must identify one saved server Doctor; local Doctor IDs are not live references.</li>
+          <li>Doctor Registration Number must identify one saved server Doctor. Earlier 17- and 18-column backups with a Doctor ID column remain supported.</li>
           <li>Male/Female/Other values are accepted regardless of case. Legacy 17-column CSVs default national phone numbers to India. Optional readable export/audit columns do not restore historical attribution.</li></ul>
         </details>
         <div className="excel-import__sample-actions"><button className="admin-button admin-button--secondary" type="button" disabled={Boolean(pending)} onClick={() => sample('csv')} data-testid="button-sample-patient-csv">Download CSV sample</button>

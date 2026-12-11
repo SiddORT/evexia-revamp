@@ -1,5 +1,6 @@
 """Bounded inert transfers with durable source/row identity, never name deduplication."""
 import csv
+import hashlib
 from app.services.export_presentation import present_export, normalized_import_dates
 import io
 import uuid
@@ -13,7 +14,7 @@ from app.db.location_models import StorageLocation
 from app.services import inventory as inv, opening_stock as service
 from app.services.allergen_transfer import exact_workbook_rows, unsafed
 from app.services.product_category_transfer import encode
-from app.services.zone_transfer import safe_text
+from app.services.zone_transfer import workbook_rows, safe_text
 from app.services.zones import ZoneError
 from app.services.allergens import AllergenError
 from app.services.purchase_received_crypto import PRError
@@ -23,9 +24,7 @@ MAX_ROWS = 1000
 LEGACY_HEADERS = ["Source ID", "Row ID", "Item type", "Item ID", "Item name", "Unit", "Quantity",
            "Unit rate", "Storage location ID", "Storage location name", "Recorded date", "Location guidance"]
 HEADERS = LEGACY_HEADERS + ["Expiry date"]
-GUIDANCE = ("Blank location = Unallocated. Use a current active Storage Location UUID (see the import page location guide), "
-            "or an exact unique active name. Never use catalogue location hints. Keep quantity/rate cells as text. "
-            "Optional expiry: YYYY-MM-DD; blank means unknown, never inferred.")
+SIMPLE_HEADERS = ["Item type", "Item name", "Unit", "Quantity", "Unit rate", "Storage location", "Recorded date", "Expiry date"]
 
 
 def invalid(message):
@@ -46,49 +45,80 @@ def parse(data, filename):
             invalid("Use well-formed UTF-8 CSV.")
     elif filename.lower().endswith(".xlsx"):
         try:
-            rows = exact_workbook_rows(data, max_columns=len(HEADERS), numeric_columns={"G": 6, "H": 7})
+            raw_rows = workbook_rows(data, max_columns=len(HEADERS))
+            header = normalized_import_dates([list(raw_rows[0])], invalid, entry_errors=True)[0] if raw_rows else []
+            num_cols = {"D": 3, "E": 4} if header == SIMPLE_HEADERS else {"G": 6, "H": 7}
+            rows = exact_workbook_rows(data, max_columns=len(HEADERS), numeric_columns=num_cols)
         except (ZoneError, AllergenError) as exc:
             invalid(exc.message)
     else:
         invalid("Only UTF-8 CSV and genuine inert XLSX files are supported.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    if not rows or rows[0] not in (HEADERS, LEGACY_HEADERS) or len(rows) < 2:
-        invalid("Use the unchanged 13-column Opening Stock sample/backup or exact previous 12-column backup headers.")
+    if not rows or rows[0] not in (SIMPLE_HEADERS, HEADERS, LEGACY_HEADERS) or len(rows) < 2:
+        invalid("Use the unchanged Opening Stock sample/export headers or exact previous 12/13-column backup headers.")
+    if rows[0] == SIMPLE_HEADERS:
+        return rows[1:], True
     if rows[0] == LEGACY_HEADERS:
         # Normalize only exact legacy rows; malformed lengths remain errors.
         return [row + [""] if len(row) == len(LEGACY_HEADERS) else []
-                for row in rows[1:]]
-    return rows[1:]
+                for row in rows[1:]], False
+    return rows[1:], False
 
 
 def review(db, actor, data, filename):
-    cells = parse(data, filename)
+    cells, simple = parse(data, filename)
     def work(_, crypto):
         locations = inv.bounded(db, select(StorageLocation).where(
             StorageLocation.deleted_at.is_(None), StorageLocation.status == "active").order_by(StorageLocation.id))
+        catalogue_by_key = None
+        file_source = None
+        if simple:
+            catalogue_by_key = {}
+            catalogue_by_base = {}
+            for item in service.catalogue(db, crypto):
+                catalogue_by_key.setdefault((item["itemKind"].lower(), item["name"].casefold()), []).append(item)
+                if item["itemKind"] == "allergen" and " · " in item["name"]:
+                    base = item["name"].split(" · ", 1)[0].casefold()
+                    catalogue_by_base.setdefault(("allergen", base), []).append(item)
+            file_source = str(uuid.uuid5(uuid.NAMESPACE_URL, "evexia-opening-stock:" + hashlib.sha256(data).hexdigest()))
         output, commands, reviewed, seen, new_dates = [], [], [], set(), set()
+        expected_width = len(SIMPLE_HEADERS) if simple else len(HEADERS)
         for number, raw in enumerate(cells, 2):
             errors, row, state, values = [], None, "ready", None
-            if len(raw) != len(HEADERS):
-                output.append(dict(row=number, values=None, errors=["Row must match the file's exact header cell count (13 current, 12 legacy)."], state="ready"))
+            if len(raw) != expected_width:
+                output.append(dict(row=number, values=None, errors=[f"Row must match the file's exact header cell count ({expected_width})."], state="ready"))
                 continue
-            source, rid, kind, iid, name, unit, qty, rate, lid, lname, recorded, _, expiry = [unsafed(v.strip()) for v in raw]
+            if simple:
+                kind, name, unit, qty, rate, lname, recorded, expiry = [unsafed(v.strip()) for v in raw]
+                source, rid, iid, lid = file_source, "", "", ""
+            else:
+                source, rid, kind, iid, name, unit, qty, rate, lid, lname, recorded, _, expiry = [unsafed(v.strip()) for v in raw]
             # Untouched catalogue rows and genuinely empty rows are not inputs.
             if not any((qty, rate, lid, lname, recorded, expiry)):
                 output.append(dict(row=number, values=None, errors=[], state="skipped"))
                 continue
             try:
+                if simple:
+                    matches = catalogue_by_key.get((kind.lower(), name.casefold()), [])
+                    if not matches:
+                        matches = catalogue_by_base.get((kind.lower(), name.casefold()), [])
+                    if len(matches) != 1:
+                        raise ValueError("Item type and Item name must uniquely match one active catalogue item.")
+                    kind = matches[0]["itemKind"]
+                    iid = matches[0]["id"]
+                    name = matches[0]["name"]
+                    rid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{file_source}:{number}:{kind}:{iid}"))
                 if not qty:
                     raise ValueError("Quantity is required on a partially filled row.")
                 amount = Decimal(qty)
                 if not rate and amount != 0:
                     raise ValueError("Unit rate is required on positive quantities; zero is an explicit rate.")
                 if lname:
-                    matches = [r for r in locations if r.name.casefold() == lname.casefold()]
+                    loc_matches = [r for r in locations if r.name.casefold() == lname.casefold()]
                     if not lid:
-                        if len(matches) != 1:
-                            raise ValueError("Location name must resolve to exactly one active location; use its UUID to disambiguate.")
-                        lid = str(matches[0].id)
+                        if len(loc_matches) != 1:
+                            raise ValueError("Storage location must resolve to exactly one active location.")
+                        lid = str(loc_matches[0].id)
                 row = OpeningRow(sourceId=source, rowId=rid, itemKind=kind, itemId=iid,
                     quantity=qty, unitRate=rate or "0", locationId=lid or None, expiryDate=expiry or None)
                 key = (row.sourceId, row.rowId)
@@ -101,7 +131,7 @@ def review(db, actor, data, filename):
                     raise ValueError("Location ID/name do not match the reviewed location snapshot.")
                 # Readable names/units are guidance, but mismatched catalogue
                 # labels must not lead the operator to confirm the wrong UUID.
-                if name and name != candidate["productName"]:
+                if name and name.casefold() != candidate["productName"].casefold():
                     raise ValueError("Item name changed or does not match its stable ID. Download a current sample.")
                 if unit and unit != candidate["unit"]:
                     raise ValueError("Item unit does not match the established item contract.")
@@ -118,7 +148,7 @@ def review(db, actor, data, filename):
                 for err in exc.errors():
                     field = str(err["loc"][0]) if err["loc"] else "row"
                     errors.append("Quantity: finished products require whole quantities." if not err["loc"] else
-                        labels.get(field, f"{field}: invalid or missing value; stable UUIDs and item type are required."))
+                        labels.get(field, f"{field}: invalid or missing value."))
             except (ValueError, ArithmeticError) as exc:
                 errors.append(str(exc) if isinstance(exc, ValueError) else "Quantity must be a plain exact decimal.")
             except PRError as exc:
@@ -160,12 +190,8 @@ def encoded(rows, format):
 
 def sample(db, actor, format):
     def work(_, crypto):
-        catalogue = service.catalogue(db, crypto)
-        if len(catalogue) > MAX_ROWS:
-            raise PRError("Eligible catalogue exceeds the 1000-row sample limit. No partial catalogue returned.", 422, "opening_sample_limit")
-        source = str(uuid.uuid4())
-        return encoded([HEADERS] + [[source, str(uuid.uuid4()), r["itemKind"], r["id"], r["name"], r["unit"],
-            "", "", "", "", "", GUIDANCE, ""] for r in catalogue], format)
+        return encoded([SIMPLE_HEADERS,
+            ["allergen", "Dust Mite Extract", "procurement quantity units", "10.00", "25.00", "Main Store", "2026-04-01", "2027-04-01"]], format)
     return inv.transaction(db, actor, work, capability=("opening_stock", "import"))
 
 
@@ -175,7 +201,7 @@ def export(db, actor, query, format):
         rows, _ = service.matching(db, crypto, query)
         if len(rows) > MAX_ROWS:
             raise PRError("More than 1000 matching openings; narrow the search. No partial export returned.", 422, "opening_export_limit")
-        return encoded([HEADERS] + [[r["sourceId"], r["rowId"], r["itemKind"], r["itemId"], r["productName"],
-            r["unit"], r["quantity"], r["unitRate"], r["locationId"] or "",
-             r["location"]["name"] if r["locationId"] else "", r["recordedDate"], GUIDANCE, r.get("expiryDate") or ""] for r in rows], format)
+        return encoded([SIMPLE_HEADERS] + [[r["itemKind"], r["productName"],
+            r["unit"], r["quantity"], r["unitRate"],
+             r["location"]["name"] if r["locationId"] else "", r["recordedDate"], r.get("expiryDate") or ""] for r in rows], format)
     return inv.transaction(db, actor, work, capability=("opening_stock", "export"))

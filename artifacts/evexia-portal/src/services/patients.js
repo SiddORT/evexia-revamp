@@ -156,13 +156,14 @@ export function setPatientStatus(expected, id, status) {
   return save(expected.records.map((record) => record.id === id ? { ...record, status, updatedAt: new Date().toISOString() } : record), expected);
 }
 
-export const PATIENT_CSV_COLUMNS = [
+export const LEGACY_PATIENT_CSV_COLUMNS = [
   ['id', 'Patient ID'], ['name', 'Patient Name'], ['gender', 'Gender'], ['phone', 'Phone No.'], ['email', 'Email ID'],
   ['dateOfBirth', 'Date of Birth'], ['doctorId', 'Doctor ID'], ['doctorRegistration', 'Doctor Registration Number'],
   ['instructionsLanguage', 'Instructions Language'], ['status', 'Status'], ['addressLine1', 'Address Line 1'],
   ['addressLine2', 'Address Line 2'], ['landmark', 'Landmark'], ['pincode', 'Pincode'],
   ['city', 'City'], ['state', 'State'], ['country', 'Country'],
 ];
+export const PATIENT_CSV_COLUMNS = LEGACY_PATIENT_CSV_COLUMNS.filter(([key]) => key !== 'doctorId');
 const cell = (value) => {
   const text = String(value ?? '');
   const safe = /^[\s\p{Cc}]*[=+\-@]/u.test(text) ? `'${text}` : text;
@@ -176,31 +177,46 @@ function buildPatientCSV(records, doctors) {
   return '\uFEFF' + [PATIENT_CSV_COLUMNS.map(([, label]) => cell(label)).join(','), ...rows].join('\r\n') + '\r\n';
 }
 export function patientTemplateCSV() {
-  return '\uFEFF' + PATIENT_CSV_COLUMNS.map(([, label]) => cell(label)).join(',') + '\r\n';
+  const example = {
+    id: '', name: 'Aarav Mehta', gender: 'male', phone: '9876543210', email: 'aarav.mehta@example.com',
+    dateOfBirth: '1995-04-15', doctorRegistration: 'MCI-2026-001', instructionsLanguage: 'English',
+    status: 'active', addressLine1: '12 Park Street', addressLine2: '', landmark: 'Near City Park',
+    pincode: '110001', city: 'Delhi', state: 'Delhi', country: 'India',
+  };
+  return '\uFEFF' + [
+    PATIENT_CSV_COLUMNS.map(([, label]) => cell(label)).join(','),
+    PATIENT_CSV_COLUMNS.map(([key]) => cell(example[key])).join(','),
+  ].join('\r\n') + '\r\n';
 }
 
 export function reviewPatientCSV(text, snapshots) {
   const rows = parseCSV(text);
-  const headers = PATIENT_CSV_COLUMNS.map(([, label]) => label);
-  if (rows[0].cells.length !== headers.length || rows[0].cells.some((value, i) => value.trim() !== headers[i])) {
-    throw new Error(`CSV headers must match the template in this order: ${headers.join(', ')}.`);
+  const currentHeaders = PATIENT_CSV_COLUMNS.map(([, label]) => label);
+  const legacyHeaders = LEGACY_PATIENT_CSV_COLUMNS.map(([, label]) => label);
+  const inputHeaders = rows[0].cells.map((value) => value.trim());
+  const isCurrent = inputHeaders.length === currentHeaders.length && inputHeaders.every((v, i) => v === currentHeaders[i]);
+  const isLegacy = inputHeaders.length === legacyHeaders.length && inputHeaders.every((v, i) => v === legacyHeaders[i]);
+  if (!isCurrent && !isLegacy) {
+    throw new Error(`CSV headers must match the template in this order: ${currentHeaders.join(', ')}.`);
   }
+  const activeColumns = isCurrent ? PATIENT_CSV_COLUMNS : LEGACY_PATIENT_CSV_COLUMNS;
+  const headers = isCurrent ? currentHeaders : legacyHeaders;
   const ids = new Set(snapshots.records.map((record) => norm(record.id)));
   const identities = new Set(snapshots.records.map((record) => `${norm(record.name)}|${record.phone.replace(/\D/g, '')}|${record.dateOfBirth}`));
   const entries = rows.slice(1).map(({ line, cells }) => {
     const errors = [];
     if (cells.length !== headers.length) return { line, errors: [`Expected ${headers.length} columns; found ${cells.length}.`] };
-    const row = Object.fromEntries(PATIENT_CSV_COLUMNS.map(([key], i) => [key, cells[i].trim().replace(/^'(?=[=+\-@])/, '')]));
+    const row = Object.fromEntries(activeColumns.map(([key], i) => [key, cells[i].trim().replace(/^'(?=[=+\-@])/, '')]));
     const id = row.id || `PAT-${crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase()}`;
     if (!/^PAT-[A-Z0-9-]{6,40}$/.test(id)) errors.push('Patient ID must be blank or a valid PAT- ID.');
     if (ids.has(norm(id))) errors.push('Patient ID already exists in saved records or this file.');
     ids.add(norm(id));
-    let doctor = snapshots.doctors.find((candidate) => candidate.id === row.doctorId);
+    let doctor = row.doctorId ? snapshots.doctors.find((candidate) => candidate.id === row.doctorId) : null;
     const matches = row.doctorRegistration ? snapshots.doctors.filter((candidate) => norm(candidate.registrationNumber) === norm(row.doctorRegistration)) : [];
     if (!row.doctorId && matches.length === 1) doctor = matches[0];
     if (matches.length > 1) errors.push('Doctor registration number is ambiguous.');
     if (row.doctorId && row.doctorRegistration && (!doctor || !matches.some((candidate) => candidate.id === doctor.id))) errors.push('Doctor ID and registration number do not identify the same doctor.');
-    if (!doctor) errors.push('Doctor ID or a unique saved doctor registration number is required.');
+    if (!doctor) errors.push('A unique saved doctor registration number is required.');
     else if (doctor.status !== 'active') errors.push('Assigned doctor must be active.');
     const fields = Object.fromEntries(PATIENT_FIELDS.map((key) => [key, key === 'doctorId' ? doctor?.id || '' : row[key]]));
     const validation = validatePatient(fields);

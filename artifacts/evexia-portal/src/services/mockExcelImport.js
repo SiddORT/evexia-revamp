@@ -17,12 +17,12 @@ export const EXCEL_TEMPLATES = {
   zone: {
     title: 'Zone',
     columns: ['Zone Name', 'Status'],
-    sample: [['Example Central Zone', 'active'], ['Example Coastal Zone', 'inactive']],
+    sample: [['West Zone', 'active']],
   },
   'courier-partner': {
     title: 'Courier Partner',
     columns: ['Courier Partner Name', 'Status'],
-    sample: [['Example Express Delivery', 'active'], ['Example City Courier', 'inactive']],
+    sample: [['Express Delivery', 'active']],
   },
   mr: {
     title: 'MR',
@@ -108,8 +108,8 @@ export function sampleExcel(kind) {
   const template = EXCEL_TEMPLATES[kind];
   if (!template) throw new Error('Unknown master.');
   const sample = template.sample.map((row) => [...row]);
-  if (kind === 'mr') sample[0][4] = loadZones().find((zone) => zone.status === 'active')?.name || 'Enter an active zone name';
-  if (kind === 'doctor') sample[0][4] = existingMRs().find((mr) => mr.status === 'active')?.name || 'Enter a saved MR name';
+  if (kind === 'mr') sample[0][4] = loadZones().find((zone) => zone.status === 'active')?.name || 'West Zone';
+  if (kind === 'doctor') sample[0][4] = existingMRs().find((mr) => mr.status === 'active')?.name || 'Priya Sharma';
   const rows = [template.columns, ...sample];
   const sheet = rows.map((row, index) => `<row r="${index + 1}">${row.map((value, column) =>
     `<c r="${String.fromCharCode(65 + column)}${index + 1}" t="inlineStr"><is><t>${escapeXML(value)}</t></is></c>`).join('')}</row>`).join('');

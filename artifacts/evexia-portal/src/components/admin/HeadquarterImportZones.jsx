@@ -37,14 +37,14 @@ export default function HeadquarterImportZones({ disabled }) {
     return () => { generation.current++; controller.abort(); clearTimeout(timer); };
   }, [query, offset, tick]);
   return <details className="excel-import__row">
-    <summary>Find saved active Zone IDs for your file</summary>
+    <summary>Browse saved active Zone names for your file</summary>
     <label className="admin-search">Search saved zones
       <input value={query} maxLength={200} disabled={disabled} onChange={(event) => { setQuery(event.target.value); setOffset(0); }} placeholder="Zone name" />
     </label>
     {pending && <p role="status">Loading zone references…</p>}
     {error && <div role="alert"><p>{error}</p><button type="button" className="admin-button admin-button--secondary" disabled={pending || disabled} onClick={() => setTick((n) => n + 1)}>Retry zone references</button></div>}
-    {page && <><p>Showing {page.items.length ? offset + 1 : 0}–{offset + page.items.length} of {page.total} active zones. Copy the ID exactly into every row for the HQ.</p>
-      <dl>{page.items.map((zone) => <div key={zone.id}><dt>{zone.name}</dt><dd style={{ overflowWrap: 'anywhere' }}>{zone.id}</dd></div>)}</dl>
+    {page && <><p>Showing {page.items.length ? offset + 1 : 0}–{offset + page.items.length} of {page.total} active zones. Enter the Zone Name exactly on every row for the HQ.</p>
+      <ul>{page.items.map((zone) => <li key={zone.id}>{zone.name}</li>)}</ul>
       <button type="button" className="admin-button admin-button--secondary" disabled={disabled || pending || !offset} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous zones</button>
       <button type="button" className="admin-button admin-button--secondary" disabled={disabled || pending || offset + page.items.length >= page.total} onClick={() => setOffset(offset + 20)}>Next zones</button></>}
   </details>;

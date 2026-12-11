@@ -27,6 +27,7 @@ MAX_ROWS = 1000
 MAX_PRODUCTS = 500
 HEADERS = ["Product Name", "MRP", "Selling Price", "Status", "Allergen ID", "Allergen Name", "Quantity"]
 EXPORT_HEADERS = HEADERS + ["Recipe Format"]
+SIMPLE_HEADERS = ["Product Name", "MRP", "Selling Price", "Status", "Allergen Name", "Quantity"]
 FORMAT = "EVEXIA recipe v1"
 
 
@@ -38,6 +39,8 @@ def exact_rows(data):
     """Validate the entire workbook first, then recover original numeric XML."""
     try:
         rows = workbook_rows(data, max_columns=8)
+        numeric_cols = ({chr(65 + idx): idx for idx, h in enumerate(rows[0]) if h in ("MRP", "Selling Price", "Quantity")}
+                        if rows else {"B": 1, "C": 2, "G": 6})
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             book = ElementTree.fromstring(archive.read("xl/workbook.xml"))
             sheet = next(n for n in book.iter() if n.tag.rsplit("}", 1)[-1] == "sheet")
@@ -51,10 +54,10 @@ def exact_rows(data):
             for cell in root.iter():
                 if cell.tag.rsplit("}", 1)[-1] != "c" or cell.attrib.get("t", "n") != "n":
                     continue
-                match = re.fullmatch(r"([BCG])([1-9][0-9]*)", cell.attrib.get("r", ""))
-                if not match or int(match[2]) == 1:
+                match = re.fullmatch(r"([A-Z])([1-9][0-9]*)", cell.attrib.get("r", ""))
+                if not match or int(match[2]) == 1 or match[1] not in numeric_cols:
                     continue
-                index, column = int(match[2]) - 1, {"B": 1, "C": 2, "G": 6}[match[1]]
+                index, column = int(match[2]) - 1, numeric_cols[match[1]]
                 value = next((n.text for n in cell if n.tag.rsplit("}", 1)[-1] == "v"), None)
                 if value is None:
                     continue
@@ -86,21 +89,30 @@ def parse(data, filename):
         rows = exact_rows(data)
     else:
         invalid("Only UTF-8 .csv and genuine single-sheet .xlsx files are supported.")
-    if not rows or rows[0] not in (HEADERS, EXPORT_HEADERS) or len(rows) < 2:
-        invalid("Keep the exact seven-column sample or eight-column recipe export headers and include member rows.")
+    if not rows or rows[0] not in (SIMPLE_HEADERS, HEADERS, EXPORT_HEADERS) or len(rows) < 2:
+        invalid("Keep the exact sample or recipe export headers and include member rows.")
     width = len(rows[0])
+    simple = rows[0] == SIMPLE_HEADERS
     reviewed, groups = [], {}
     for number, cells in enumerate(rows[1:], 2):
-        values = [(cells[i] if i < len(cells) else "").strip() for i in range(7)]
         errors = [] if len(cells) == width else ["Row must match the header column count."]
-        if width == 8:
-            if len(cells) != 8 or cells[7] != FORMAT:
-                errors.append("Recipe Format must be EVEXIA recipe v1.")
-            for i in (0, 5):
+        if simple:
+            values = [(cells[i] if i < len(cells) else "").strip() for i in range(6)]
+            for i in (0, 4):
                 if values[i].startswith("'") and (values[i][1:].startswith("'") or UNSAFE.match(values[i][1:])):
                     values[i] = values[i][1:]
-        row = dict(zip(("name", "mrp", "sellingPrice", "status", "allergenId", "allergenName", "quantity"), values))
-        row.update(row=number, errors=errors)
+            row = dict(name=values[0], mrp=values[1], sellingPrice=values[2], status=values[3],
+                       allergenId="", allergenName=values[4], quantity=values[5])
+        else:
+            values = [(cells[i] if i < len(cells) else "").strip() for i in range(7)]
+            if width == 8:
+                if len(cells) != 8 or cells[7] != FORMAT:
+                    errors.append("Recipe Format must be EVEXIA recipe v1.")
+                for i in (0, 5):
+                    if values[i].startswith("'") and (values[i][1:].startswith("'") or UNSAFE.match(values[i][1:])):
+                        values[i] = values[i][1:]
+            row = dict(zip(("name", "mrp", "sellingPrice", "status", "allergenId", "allergenName", "quantity"), values))
+        row.update(row=number, errors=errors, simple=simple)
         reviewed.append(row)
         groups.setdefault(products.normalized(name_text(row["name"])), []).append(row)
     if len(groups) > MAX_PRODUCTS:
@@ -126,6 +138,14 @@ def transfer(db, actor, data, filename, confirm=False, digest=None, key=None):
         rows, groups = parse(data, filename)
         saved = inv.bounded(db, select(products.Product).where(products.Product.deleted_at.is_(None)).order_by(products.Product.id))
         names = {products.normalized(products.projection(db, crypto, p, False)["name"]): p.id for p in saved}
+        allergens_by_name = None
+        if any(r.get("simple") for r in rows):
+            from app.db.allergen_models import AllergenProduct
+            active_allergens = inv.bounded(db, select(AllergenProduct).where(
+                AllergenProduct.deleted_at.is_(None), AllergenProduct.status == "active").order_by(AllergenProduct.id))
+            allergens_by_name = {}
+            for a in active_allergens:
+                allergens_by_name.setdefault(products.normalized(a.name), []).append(a)
         fields = []
         for name, members in groups.items():
             first = members[0]
@@ -135,27 +155,43 @@ def transfer(db, actor, data, filename, confirm=False, digest=None, key=None):
             if any(tuple(m[k] for k in ("mrp", "sellingPrice", "status")) !=
                    tuple(first[k] for k in ("mrp", "sellingPrice", "status")) for m in members):
                 problems.append("Repeated MRP, Selling Price and Status must agree for every member of this product.")
+            if allergens_by_name is not None:
+                for m in members:
+                    if m.get("simple") and not m["allergenId"]:
+                        matches = allergens_by_name.get(products.normalized(m["allergenName"]), [])
+                        if len(matches) != 1:
+                            m["errors"].append("Allergen Name must uniquely match one active saved Allergen.")
+                        else:
+                            m["allergenId"] = str(matches[0].id)
+                            m["allergenName"] = matches[0].name
             try:
-                body = ProductFields(name=first["name"], mrp=first["mrp"], sellingPrice=first["sellingPrice"],
-                    status=first["status"], members=[dict(allergenId=m["allergenId"], quantity=m["quantity"]) for m in members])
-                products.recipe(db, body.members)
-                for row in members:
-                    row.update(name=body.name, mrp=body.mrp, sellingPrice=body.sellingPrice)
+                if not any(m["errors"] for m in members):
+                    body = ProductFields(name=first["name"], mrp=first["mrp"], sellingPrice=first["sellingPrice"],
+                        status=first["status"], members=[dict(allergenId=m["allergenId"], quantity=m["quantity"]) for m in members])
+                    products.recipe(db, body.members)
+                    for row in members:
+                        row.update(name=body.name, mrp=body.mrp, sellingPrice=body.sellingPrice)
+                else:
+                    body = None
             except ValidationError as exc:
+                body = None
                 problems.extend(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors(include_input=False))
             except PRError as exc:
+                body = None
                 if exc.status >= 500:
                     raise
                 problems.append(exc.message)
             for row in members:
                 row["errors"].extend(problems)
             # A recipe is indivisible, including parser errors on any member.
-            if any(row["errors"] for row in members):
+            if any(row["errors"] for row in members) or body is None:
                 for row in members:
                     if not row["errors"]:
                         row["errors"].append("Another member row of this product is invalid. The whole recipe is skipped.")
             else:
                 fields.append(body)
+        for row in rows:
+            row.pop("simple", None)
         token = review_stamp(token, rows)
         valid = bool(fields)
         accepted_members = sum(not row["errors"] for row in rows)
@@ -178,9 +214,8 @@ def transfer(db, actor, data, filename, confirm=False, digest=None, key=None):
 
 
 def sample(format):
-    return encode([HEADERS,
-        ["Example combo", "150.00", "125.50", "active", "00000000-0000-4000-8000-000000000001", "Replace with saved allergen", "1.000"],
-        ["Example combo", "150.00", "125.50", "active", "00000000-0000-4000-8000-000000000002", "Replace with another saved allergen", "0.125"]], format, "ProductRecipes")
+    return encode([SIMPLE_HEADERS,
+        ["Dust Mite Combo", "150.00", "125.50", "active", "Dust Mite Extract", "1.00"]], format, "ProductRecipes")
 
 
 def export(db, actor, query, status, format, category_id=None, allergen_ids=None):
@@ -188,10 +223,10 @@ def export(db, actor, query, status, format, category_id=None, allergen_ids=None
         matches, _ = products.matching_products(db, crypto, query, status, category_id, allergen_ids)
         if len(matches) > MAX_PRODUCTS or sum(len(p["members"]) for p in matches) > MAX_ROWS:
             raise PRError("Export exceeds 500 products or 1,000 member rows. Narrow the search or filters; no partial file is returned.", 422, "product_export_limit")
-        rows = [EXPORT_HEADERS]
+        rows = [SIMPLE_HEADERS]
         for product in matches:
             for member in product["members"]:
                 rows.append([safe_text(product["name"]), product["mrp"], product["sellingPrice"], product["status"],
-                             member["allergenId"], safe_text(member["name"]), member["quantity"], FORMAT])
+                             safe_text(member["name"]), member["quantity"]])
         return rows
     return encode(inv.transaction(db, actor, work, capability=("product", "export")), format, "ProductRecipes")

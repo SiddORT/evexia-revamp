@@ -10,7 +10,7 @@ import { BASE } from './shared.jsx';
 const LIB = `${BASE}/allergens`;
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_ENTRIES = 1000;
-const COLUMNS = ['Entry Reference', 'Library Name', 'Status', 'Languages JSON', 'Zones JSON'];
+const COLUMNS = ['Library Name', 'Status', 'Languages', 'Zones'];
 
 function fileError(f) {
   if (!f) return 'Choose a CSV or XLSX file.';
@@ -36,7 +36,7 @@ function RowsTable({ rows, saved = false, testId }) {
                 <td>{r.reference || <span className="stg-meta">None</span>}</td>
                 <td>{r.name || <span className="stg-meta">None</span>}</td>
                 <td>{r.status === 'active' ? 'Active' : r.status === 'inactive' ? 'Inactive' : (r.status || <span className="stg-meta">None</span>)}</td>
-                <td>{texts.length ? <dl className="stg-dl">{texts.map(([lid, t]) => <div key={lid} style={{ display: 'contents' }}><dt>{r.language_names[lid] || 'Language label unavailable'}<small className="stg-meta"> · {lid}</small></dt><dd>{t}</dd></div>)}</dl> : <span className="stg-meta">None</span>}</td>
+                <td>{texts.length ? <dl className="stg-dl">{texts.map(([lid, t]) => <div key={lid} style={{ display: 'contents' }}><dt>{r.language_names[lid] || 'Language label unavailable'}</dt><dd>{t}</dd></div>)}</dl> : <span className="stg-meta">None</span>}</td>
                 <td>{(r.zones || []).length ? <div className="stg-langs">{r.zones.map((z) => <span key={z.id} className={`stg-chip${z.eligible === false ? ' stg-chip--warn' : ''}`}>{z.name}{z.eligible === false ? ' (retired)' : ''}</span>)}</div> : <span className="stg-meta">None</span>}</td>
                 <td>{bad ? <ul className="stg-import-errs stg-err">{r.errors.map((e, n) => <li key={n}>{e}</li>)}</ul> : <span className="stg-chip">{saved ? 'Saved · no photo' : 'Valid, new'}</span>}</td>
               </tr>
@@ -180,13 +180,13 @@ export default function LibraryImport() {
         {notice && <div className="admin-feedback" role="status" data-testid="status-import-notice">{notice}</div>}
 
         <section className="stg-section">
-          <header><h2>File format</h2><span className="stg-meta">CSV or XLSX · up to 2 MiB · up to {MAX_ENTRIES} entries · exactly 5 columns</span></header>
+          <header><h2>File format</h2><span className="stg-meta">CSV or XLSX · up to 2 MiB · up to {MAX_ENTRIES} entries · 4 columns</span></header>
           <div className="stg-section__body">
             <ol className="stg-import-cols" data-testid="list-import-columns">
               {COLUMNS.map((c) => <li key={c}><strong>{c}</strong></li>)}
             </ol>
             <details><summary>Fields and transfer limits</summary>
-              <p className="stg-meta">Languages JSON is an array of objects with <code>id, name, text</code>; Zones JSON uses <code>id, name</code>. Use saved UUIDs and exact saved labels. Status is active or inactive. An empty zone array <code>[]</code> means unassigned. Entry Reference is a saved UUID or a new local key such as new-1; new records always receive fresh server identities.</p>
+              <p className="stg-meta">Languages is a JSON object mapping active saved language names to printed text, for example <code>{`{"English": "Dust Mite"}`}</code>. Zones is a semicolon-separated list of active saved Zone names, or blank for unassigned. Status is active or inactive. Earlier 5-column backups with Entry Reference and ID-based JSON remain supported.</p>
               <p className="stg-meta">Each entry needs a library name and 1–100 authored language names; it may have 0–100 zones. Names allow 160 characters, translations 240, each transfer cell 10,000. A file may reference at most 10,000 distinct languages and 10,000 distinct zones. XLSX permits one worksheet, at most 100 archive members, 8 MiB expanded and 4 MiB per member. No images, links, file paths, macros or formulas. Exported existing entries are skipped, not updated.</p>
             </details>
             <div className="stg-actions">

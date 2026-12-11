@@ -10,7 +10,6 @@ import zipfile
 from decimal import Decimal, InvalidOperation
 from defusedxml import ElementTree
 from openpyxl import Workbook
-from openpyxl.comments import Comment
 from pydantic import ValidationError
 from sqlalchemy import Text, cast, func, select
 from sqlalchemy.dialects.postgresql import ARRAY
@@ -184,11 +183,6 @@ def encode(rows, format, sheet_title="Allergen Categories", optional_price=None)
             book.active.append(row)
             for cell in book.active[book.active.max_row]:
                 cell.data_type = "s"
-        if optional_price:
-            label, note = optional_price
-            for cell in book.active[1]:
-                if cell.value == label:
-                    cell.comment = Comment(note, "EVEXIA")
         book.save(output)
         return output.getvalue()
     finally:
@@ -196,8 +190,7 @@ def encode(rows, format, sheet_title="Allergen Categories", optional_price=None)
 
 
 def sample(format):
-    return encode([HEADERS[:4], ["Diagnostic reagents", "", "", "active"]], format,
-                  optional_price=("Unit Price", "Optional. Leave blank or omit this column to create with zero. Valid supplied prices are retained."))
+    return encode([HEADERS[:4], ["Diagnostic reagents", "", "", "active"]], format)
 
 
 def format_price(value):
