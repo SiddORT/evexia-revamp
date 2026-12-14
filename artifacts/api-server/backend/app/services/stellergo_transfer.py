@@ -19,6 +19,7 @@ from app.db.stellergo_models import StellergoAllergen
 from app.db.zone_models import Zone
 from app.schemas.stellergo import StellergoAllergenSave
 from app.services import stellergo_library as library
+from app.services.export_presentation import style_header_row
 from app.services.import_review import review_stamp
 from app.services.stellergo import authorize, fail
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
@@ -390,6 +391,7 @@ def encode(rows, format):
             sheet.title = "Stellergo Library"
             for row in rows:
                 sheet.append([safe_text(c) for c in row])
+            style_header_row(sheet)
             stream = io.BytesIO()
             book.save(stream)
             data = stream.getvalue()

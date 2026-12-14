@@ -1,6 +1,6 @@
 """Exact legacy 17-column compatibility and bounded modern transfers."""
 import csv
-from app.services.export_presentation import present_export, normalized_import_dates
+from app.services.export_presentation import present_export, normalized_import_dates, style_header_row
 import hashlib
 import hmac
 import io
@@ -199,6 +199,7 @@ def encode(rows, format, readable=False, simple=False):
     sheet.append(headers)
     for row in rows:
         sheet.append([safe_text(value) for value in row])
+    style_header_row(sheet)
     output = io.BytesIO()
     book.save(output)
     book.close()

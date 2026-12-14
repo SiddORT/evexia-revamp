@@ -14,7 +14,7 @@ from app.core.config import get_settings
 from app.db.language_models import Language
 from app.schemas.languages import LanguageFields
 from app.services import languages
-from app.services.export_presentation import normalized_import_dates, present_export
+from app.services.export_presentation import normalized_import_dates, present_export, style_header_row
 from app.services.import_review import eligible, outcome, review_stamp
 from app.services.record_updates import export_update
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
@@ -168,6 +168,7 @@ def encode(rows, format):
             book.active.append(row)
             for cell in book.active[book.active.max_row]:
                 cell.data_type = "s"
+        style_header_row(book.active)
         book.save(output)
         return output.getvalue()
     finally:

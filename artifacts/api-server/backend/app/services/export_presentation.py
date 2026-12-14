@@ -12,10 +12,16 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from defusedxml import ElementTree as SafeXML
 from fastapi import HTTPException
+from openpyxl.styles import Font, PatternFill
 from starlette.responses import JSONResponse
 from xml.etree import ElementTree as XML
 
 FORMATS = {"dd-mmm-yyyy", "mm-dd-yyyy", "dd-mm-yyyy", "yyyy-mm-dd"}
+EXPORT_THEMES = {
+    "classic": "C94A36",
+    "modern": "187368",
+}
+DEFAULT_EXPORT_THEME = "classic"
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 CALENDAR_HEADERS = {"Date of Joining", "Date of Birth", "Recorded date", "Expiry date"}
 INSTANT_HEADERS = {"Created At", "Updated At"}
@@ -32,6 +38,41 @@ class Preferences:
 
 
 current_preferences = ContextVar("export_preferences", default=None)
+current_export_theme = ContextVar("export_theme", default=DEFAULT_EXPORT_THEME)
+
+
+def resolve_export_theme(theme=None):
+    candidate = current_export_theme.get() if theme is None else theme
+    if isinstance(candidate, str):
+        normalized = candidate.strip().lower()
+        if normalized in EXPORT_THEMES:
+            return normalized
+    return DEFAULT_EXPORT_THEME
+
+
+def header_style(theme=None):
+    color = f"FF{EXPORT_THEMES[resolve_export_theme(theme)]}"
+    return (
+        PatternFill(fill_type="solid", start_color=color, end_color=color),
+        Font(bold=True, color="FFFFFFFF"),
+    )
+
+
+def style_header_row(sheet, theme=None):
+    if sheet.max_row < 1:
+        return
+    fill, font = header_style(theme)
+    for cell in sheet[1]:
+        cell.fill = fill
+        cell.font = font
+
+
+def style_header_cells(cells, theme=None):
+    fill, font = header_style(theme)
+    for cell in cells:
+        cell.fill = fill
+        cell.font = font
+    return cells
 
 
 def calendar(value, preferences):
@@ -240,8 +281,12 @@ class ExportPreferencesMiddleware:
                 preferences = Preferences(value["dateFormat"], value["timeZone"], value["clock"])
             except (ValueError, TypeError, KeyError, ZoneInfoNotFoundError):
                 return await JSONResponse({"detail": "Invalid export display preferences."}, status_code=422)(scope, receive, send)
+        raw_theme = headers.get(b"x-evexia-export-theme")
+        theme = resolve_export_theme(raw_theme.decode("ascii", "ignore") if raw_theme is not None else None)
         token = current_preferences.set(preferences)
+        theme_token = current_export_theme.set(theme)
         try:
             await self.app(scope, receive, send)
         finally:
+            current_export_theme.reset(theme_token)
             current_preferences.reset(token)

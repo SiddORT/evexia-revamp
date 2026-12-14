@@ -1,7 +1,7 @@
 from app.services.record_updates import export_update
 """Inert bounded transfers, identity/file-bound reviews and atomic create-only commits."""
 import csv
-from app.services.export_presentation import present_export, normalized_import_dates
+from app.services.export_presentation import present_export, normalized_import_dates, style_header_cells
 import hashlib
 import hmac
 import io
@@ -193,12 +193,14 @@ def encode(rows, format):
     book = Workbook(write_only=True)
     try:
         sheet = book.create_sheet("SalesTargets")
-        for row in rows:
+        for row_index, row in enumerate(rows):
             cells = []
             for value in row:
                 cell = WriteOnlyCell(sheet, value=value)
                 cell.data_type = "s"
                 cells.append(cell)
+            if row_index == 0:
+                style_header_cells(cells)
             sheet.append(cells)
         book.save(output)
         return output.getvalue()

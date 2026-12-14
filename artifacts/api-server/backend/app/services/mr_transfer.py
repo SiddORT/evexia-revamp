@@ -1,7 +1,7 @@
 from app.services.record_updates import export_update
 """Account-producing transfer; create-only, reviewed exact bytes, bounded work."""
 import csv
-from app.services.export_presentation import present_export, normalized_import_dates
+from app.services.export_presentation import present_export, normalized_import_dates, style_header_row
 import hashlib
 import hmac
 import io
@@ -520,6 +520,7 @@ def encode(rows, format, audit=False, snapshots=False, entry=False, simple=False
     sheet.append(header)
     for values in rows:
         sheet.append([safe_text(value) for value in values])
+    style_header_row(sheet)
     buffer = io.BytesIO()
     book.save(buffer)
     book.close()

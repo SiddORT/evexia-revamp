@@ -1,7 +1,7 @@
 from app.services.record_updates import export_update
 """Bounded create-only Doctor transfers, identity/file/reference bound review."""
 import csv
-from app.services.export_presentation import present_export, normalized_import_dates
+from app.services.export_presentation import present_export, normalized_import_dates, style_header_row
 import hashlib
 import hmac
 import io
@@ -305,6 +305,7 @@ def encode(rows, format, audit=False, simple=False):
     sheet.append(headers)
     for values in rows:
         sheet.append([safe_text(value) for value in values])
+    style_header_row(sheet)
     output = io.BytesIO()
     book.save(output)
     book.close()

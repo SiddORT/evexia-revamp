@@ -1,7 +1,7 @@
 from app.services.record_updates import export_update
 """Inert bounded CSV/XLSX review, explicit atomic create-only commit."""
 import csv
-from app.services.export_presentation import present_export, normalized_import_dates
+from app.services.export_presentation import present_export, normalized_import_dates, style_header_row
 import hashlib
 import hmac
 import io
@@ -145,6 +145,7 @@ def encode(rows, format):
             book.active.append(row)
             for cell in book.active[book.active.max_row]:
                 cell.data_type = "s"
+        style_header_row(book.active)
         book.save(output)
         return output.getvalue()
     finally:

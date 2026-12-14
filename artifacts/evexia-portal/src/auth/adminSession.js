@@ -1,6 +1,7 @@
 // Tokens live only in this module's memory. No credential or identity storage.
 import { STAFF_VISIBLE_PERMISSIONS, MASTER_CATALOGUE, canViewMaster, hasMasterPermission, hasCapability, canReadResource, isSuperAdminIdentity, workflowAllowed, reportingAllowed } from './capabilities.js';
 import { captureExportPreferences, exportPreferenceHeader } from '../services/exportPreferences.js';
+import { readAdminTheme } from '../components/admin/adminTheme.js';
 import { privateUploadMessage, privateRequestReference, privateFileId } from './privateFileErrors.js';
 import { validOrderDraft } from './orderDraftResponse.js';
 import { extractSettingsFailure } from './extractSettingsErrors.js';
@@ -663,7 +664,7 @@ export async function stellergoRequest(path = '', { body, file, params = {}, sig
   try {
     response = await fetch(`/api/v1/admin/stellergo${path}?${new URLSearchParams(params)}`, {
       method: posting ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
-      headers: { Authorization: `Bearer ${token}`, ...(file ? { 'Content-Type': path.startsWith('/allergens/import/') ? 'application/octet-stream' : file.type } : body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { Authorization: `Bearer ${token}`, ...(transfer ? { 'X-Evexia-Export-Theme': readAdminTheme() } : {}), ...(file ? { 'Content-Type': path.startsWith('/allergens/import/') ? 'application/octet-stream' : file.type } : body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: file || (body !== undefined ? JSON.stringify(body) : undefined),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000),
     });
@@ -1624,7 +1625,7 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
   const budget = resource === 'mrs' && path === '/import/commit' ? 150000 : 30000;
   const load = () => sessionFetch(`/api/v1/admin/${resource}${path}?${new URLSearchParams(params)}`, {
     method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
-    headers: { Authorization: `Bearer ${token}`, ...(download ? { 'X-Download-Initiation': initiation } : {}), ...(exportDisplay ? { 'X-Evexia-Export-Display': exportDisplay } : {}), ...(writing ? { 'Content-Type': file ? 'application/octet-stream' : 'application/json' } : {}) },
+    headers: { Authorization: `Bearer ${token}`, ...(download ? { 'X-Download-Initiation': initiation, 'X-Evexia-Export-Theme': readAdminTheme() } : {}), ...(exportDisplay ? { 'X-Evexia-Export-Display': exportDisplay } : {}), ...(writing ? { 'Content-Type': file ? 'application/octet-stream' : 'application/json' } : {}) },
     ...(writing ? { body: file || JSON.stringify(body) } : {}),
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(budget)]) : AbortSignal.timeout(budget),
   }, check, !writing && !download && !['/sample', '/export'].includes(path));
@@ -1878,7 +1879,7 @@ export async function openingStockRequest(path = '', { body, params = {}, signal
   try {
     response = await fetch(`/api/v1/admin/opening-stock${path}${search.size ? `?${search}` : ''}`, {
       method: writing ? 'POST' : (method || 'GET'), credentials: 'same-origin', cache: 'no-store',
-      headers: { Authorization: `Bearer ${token}`, ...(download ? { 'X-Download-Initiation': initiation } : {}), ...(exportDisplay ? { 'X-Evexia-Export-Display': exportDisplay } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { Authorization: `Bearer ${token}`, ...(download ? { 'X-Download-Initiation': initiation, 'X-Evexia-Export-Theme': readAdminTheme() } : {}), ...(exportDisplay ? { 'X-Evexia-Export-Display': exportDisplay } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       ...(form ? { body: form } : body !== undefined ? { body: JSON.stringify(body) } : {}),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000),
     });
@@ -2165,7 +2166,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   try {
     response = await fetch(`/api/v1/admin/${resource}${path}${search.size ? `?${search}` : ''}`, {
       method: httpMethod, credentials: 'same-origin', cache: 'no-store',
-      headers: { Authorization: `Bearer ${token}`, ...(download ? { 'X-Download-Initiation': initiation } : {}),
+      headers: { Authorization: `Bearer ${token}`, ...(download ? { 'X-Download-Initiation': initiation, 'X-Evexia-Export-Theme': readAdminTheme() } : {}),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(form ? { body: form } : body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(file ? 60000 : 20000)]) : AbortSignal.timeout(file ? 60000 : 20000),
