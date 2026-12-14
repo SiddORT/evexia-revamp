@@ -7,7 +7,7 @@ import { importOutcome, ImportConfirmation } from '../../components/admin/Import
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewLocations, importLocations } from '../../services/serverLocations.js';
 import { downloadBlob } from '../../services/downloads.js';
-import { sampleExcel } from '../../services/mockExcelImport.js';
+import { EXCEL_TEMPLATES, sampleExcel } from '../../services/mockExcelImport.js';
 import '../../excel-import.css';
 
 export default function StorageLocationImportPage() {
@@ -105,8 +105,11 @@ export default function StorageLocationImportPage() {
     setSamplePending(format);
     setError('');
     try {
+      const template = EXCEL_TEMPLATES['storage-location'];
+      const csv = [template.columns, ...template.sample].map((row) =>
+        row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n');
       const blob = format === 'csv'
-        ? new Blob(['\uFEFFStorage Location,Address,Status,PIN Code,Country Code,State/UT,City\r\nExample supply room,Building A Ground floor,active,411001,IN,Maharashtra,Pune\r\n'], { type: 'text/csv;charset=utf-8' })
+        ? new Blob([`\uFEFF${csv}\r\n`], { type: 'text/csv;charset=utf-8' })
         : sampleExcel('storage-location');
       await downloadBlob(blob, `evexia-storage-locations.${format}`,
         { source: 'storage_location', kind: 'template', format: format.toUpperCase() },
@@ -136,13 +139,13 @@ export default function StorageLocationImportPage() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample Excel</h2>
-          <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
-          <details className="excel-import__help"><summary>Storage Location fields &amp; backup formats</summary>
+          <p>Use the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
+          <details className="excel-import__help"><summary>Storage Location fields &amp; backup format</summary>
           <div className="excel-import__columns"><strong>Expected columns</strong><span>Storage Location · Address · Status · PIN Code · Country Code · State/UT · City</span>
-            <strong>Current export schema</strong><span>The structured columns followed by Created By · Created At · Updated By · Updated At. Country Code uses ISO identifiers such as IN. Geography is optional; legacy files get empty geography, never guessed addresses.</span>
-            <strong>Compatible backup schema (CSV or Excel)</strong><span>Storage Location · Address · Status · Created By · Created At · Updated By · Updated At</span>
+            <strong>Compatible backup schema (CSV or Excel)</strong><span>Storage Location · Address · Status · PIN Code · Country Code · State/UT · City · Created By · Created At · Updated By · Updated At</span>
           </div>
-          <p>Names must be unique among non-deleted locations, including inactive records, regardless of case or normalized whitespace. No ID/version/deletion columns, .xls, .xlsm, formulas, macros, external links or encrypted archives. Split files above 1,000 records.</p>
+          <p>Geography fields are optional, and legacy 7-column backups without geography remain accepted.</p>
+          <p>Names must be unique among non-deleted locations, including inactive records.</p>
           </details>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
@@ -154,7 +157,7 @@ export default function StorageLocationImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
+          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Storage Location CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -168,7 +171,7 @@ export default function StorageLocationImportPage() {
       {review && <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="storage-location-excel-report">
         <div className="excel-import__report-head">
           <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2>
-            <p>{review.valid ? 'Confirm to import valid entries and skip invalid entries.' : 'No valid entries remain. Correct the file and review again.'} No rows have been saved by this review.</p>
+            <p>{review.valid ? 'Confirm to import the valid entries and skip the invalid rows below.' : 'No valid entries remain. Correct the file and review again.'} No rows have been saved by this review.</p>
           </div>
           <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid</span></div>
         </div>

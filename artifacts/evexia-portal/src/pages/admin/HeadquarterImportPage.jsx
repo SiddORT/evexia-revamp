@@ -100,12 +100,11 @@ export default function HeadquarterImportPage() {
       <section className="excel-import__card" aria-labelledby="excel-sample-title">
         <span className="excel-import__number">01</span>
         <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-        <h2 id="excel-sample-title">Download sample Excel</h2><p>Keep the sample headers and use one worksheet. Enter a saved active Zone Name from the list below.</p>
-        <details className="excel-import__help"><summary>Headquarter fields, areas &amp; backup formats</summary>
-        <div className="excel-import__columns"><strong>Current sample columns</strong><span>HQ Name · State Code · Status · Zone Name · Area Name · Area Code</span><strong>Current exports</strong><span>Current sample columns followed by Created By · Created At · Updated By · Updated At</span><strong>Earlier backups still accepted</strong><span>Earlier exports with Zone ID as well as legacy three- and seven-column files remain supported. Legacy files without Zone create no zone and no areas.</span></div>
-        <p>One row per area; repeat the same HQ and Zone Name fields on every row for that HQ. For no areas, use one row with both Area Name and Area Code blank. Keep file order. Zone Name must match one saved active Zone.</p>
-        <p>At most 200 areas per HQ. Blank State Code generates an HQ-name abbreviation, not a geographic state identifier. A named area with blank Area Code requests automatic numbering; supplied codes are preserved and uppercased. Area names and codes must be unique within their HQ.</p>
-        <p>Current files require an active Zone; replace missing or inactive exported links. Existing HQ names, including inactive ones, cannot add areas or change a zone through import. Audit values are ignored. No .xls, formulas, macros, external links or record ID/version/deletion columns.</p>
+        <h2 id="excel-sample-title">Download sample Excel</h2><p>Use the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
+        <details className="excel-import__help"><summary>Headquarter fields &amp; backup format</summary>
+        <div className="excel-import__columns"><strong>Expected columns</strong><span>HQ Name · State Code · Status · Zone Name · Area Name · Area Code</span><strong>Compatible backup schema (CSV or Excel)</strong><span>HQ Name · State Code · Status · Zone Name · Area Name · Area Code · Created By · Created At · Updated By · Updated At</span></div>
+        <p>Use one row per area, repeating the HQ and active Zone Name fields (leave Area Name and Area Code blank for an HQ with no areas; up to 200 areas per HQ). Blank State Code or Area Code is generated automatically.</p>
+        <p>HQ names must be unique among non-deleted headquarters, including inactive records; area names and codes must be unique within each HQ.</p>
         </details>
         <HeadquarterImportZones disabled={Boolean(pending)} />
         <div className="excel-import__sample-actions">
@@ -116,7 +115,7 @@ export default function HeadquarterImportPage() {
       <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span>
         <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
-        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 data rows, including repeated HQ rows.</p>
+        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Choose CSV or .xlsx, up to 2 MiB and 1,000 rows.</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span><input ref={picker} aria-label="Headquarter CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit'} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid="input-headquarter-import" /></label>
         <button type="button" className="admin-button" disabled={!file || Boolean(pending) || uncertain} onClick={() => run('review')}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
       </section>
@@ -127,7 +126,7 @@ export default function HeadquarterImportPage() {
     {uncertain && <div className="admin-feedback admin-feedback--error" role="alert"><p>The import may have saved. Do not retry it until you inspect authoritative records.</p><button className="admin-button" disabled={Boolean(pending)} onClick={() => run('reconcile')}>Refresh authoritative state</button><button className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/headquarters')}>Inspect shared records</button></div>}
     {review && <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="headquarter-excel-report">
       <div className="excel-import__report-head">
-        <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2><p>{review.rows.length} grouped headquarters · {review.area_count} areas. {review.valid ? 'Confirm to import valid groups and skip invalid groups. Inspect every included area.' : 'No valid groups remain. Correct the file and review again.'} No headquarters or areas have been saved by this review. Incoming audit values are never restored.</p></div>
+        <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2><p>{review.rows.length} headquarters · {review.area_count} areas. {review.valid ? 'Confirm to import the valid groups and skip the invalid groups below.' : 'No valid groups remain. Correct the file and review again.'} No rows have been saved by this review.</p></div>
         <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid HQs</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid HQs</span></div>
       </div>
       <div className="excel-import__results">

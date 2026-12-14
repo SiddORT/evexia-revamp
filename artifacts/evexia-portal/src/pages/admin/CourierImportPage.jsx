@@ -7,7 +7,7 @@ import { importOutcome, ImportConfirmation } from '../../components/admin/Import
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewCouriers, importCouriers } from '../../services/serverCouriers.js';
 import { downloadBlob } from '../../services/downloads.js';
-import { sampleExcel } from '../../services/mockExcelImport.js';
+import { EXCEL_TEMPLATES, sampleExcel } from '../../services/mockExcelImport.js';
 import '../../excel-import.css';
 
 export default function CourierImportPage() {
@@ -86,8 +86,12 @@ export default function CourierImportPage() {
     const active = () => current === sequence.current && owner && getSession().user?.id === owner;
     setError('');
     try {
-      const blob = format === 'csv' ? new Blob(['\uFEFFCourier Partner Name,Status\r\nExample Delivery,Active\r\n'],
-        { type: 'text/csv;charset=utf-8' }) : sampleExcel('courier-partner');
+      const template = EXCEL_TEMPLATES['courier-partner'];
+      const csv = [template.columns, ...template.sample].map((row) =>
+        row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+      const blob = format === 'csv'
+        ? new Blob([`\uFEFF${csv}\r\n`], { type: 'text/csv;charset=utf-8' })
+        : sampleExcel('courier-partner');
       await downloadBlob(blob, `evexia-courier-partner-master.${format}`, { source: 'courier', kind: 'sample', format: format.toUpperCase() });
       if (active()) setError('');
     } catch (cause) {
@@ -111,12 +115,12 @@ export default function CourierImportPage() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample Excel</h2>
-          <p>Use the sample headers and exactly one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
+          <p>Use the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
           <details className="excel-import__help"><summary>Courier Partner fields &amp; backup format</summary>
           <div className="excel-import__columns"><strong>Expected columns</strong><span>Courier Partner Name · Status</span>
             <strong>Compatible backup schema (CSV or Excel)</strong><span>Courier Partner Name · Status · Created By · Created At · Updated By · Updated At</span>
           </div>
-          <p>Names must be unique among non-deleted partners, including inactive records, regardless of case or normalized whitespace. No .xls, .xlsm, formulas, macros, embedded objects, external links or encrypted archives. Split files above 1,000 records.</p>
+          <p>Names must be unique among non-deleted courier partners, including inactive records.</p>
           </details>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" onClick={() => sample('csv')}>Download CSV sample</button>
@@ -141,7 +145,7 @@ export default function CourierImportPage() {
       {review && <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="courier-excel-report">
         <div className="excel-import__report-head">
           <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2>
-            <p>{review.valid ? 'Confirm to import valid entries and skip invalid entries.' : 'No valid entries remain. Correct the file and review again.'} No rows have been saved by this review.</p>
+            <p>{review.valid ? 'Confirm to import the valid entries and skip the invalid rows below.' : 'No valid entries remain. Correct the file and review again.'} No rows have been saved by this review.</p>
           </div>
           <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid</span></div>
         </div>
