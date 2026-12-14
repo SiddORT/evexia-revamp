@@ -63,7 +63,7 @@ export default function InviteAccountButton({ kind, record, disabled = false, cl
     {renderAction ? renderAction(action) : inlineRowAction(action)}
     {/* Stay inside the themed shell, but outside table/fieldset layout and inheritance. */}
     {open && createPortal(<Dialog className="admin-invitation-dialog" title={review ? 'Release deleted Staff email and invite?' : 'Send email invitation?'} eyebrow={kind === 'doctor' ? 'Doctor Master' : kind === 'mr' ? 'MR Master' : 'Staff Management'}
-      description={`Send a one-use, 15-minute set-password link to ${record.name} (${record.email || 'no saved email address'}) for the ${kind === 'doctor' ? 'Doctor' : kind === 'mr' ? 'MR' : 'Admin'} portal? No password is emailed. ${kind === 'doctor' ? 'This explicitly creates a Doctor-only login if needed. Verification, assignments, directory status and business permissions are unchanged. Live clinical, ordering and financial services remain unavailable.' : 'Existing credentials keep working until the link is accepted; roles and access are unchanged.'}`}
+      description={`Send a single-use, 15-minute set-password link to ${record.name} (${record.email || 'no saved email address'}) for the ${kind === 'doctor' ? 'Doctor' : kind === 'mr' ? 'MR' : 'Admin'} portal? ${kind === 'doctor' ? 'Creates a Doctor-only login if needed without changing permissions.' : 'Existing access and permissions remain unchanged.'}`}
       returnFocusRef={triggerRef} onClose={() => { if (!gate.current) { setOpen(false); setReview(null); } }}
       footer={<><button type="button" className="admin-button admin-button--secondary" disabled={busy}
         onClick={() => { setOpen(false); setReview(null); }}>{result || error || reason ? 'Close' : 'Cancel'}</button>
@@ -90,7 +90,6 @@ export default function InviteAccountButton({ kind, record, disabled = false, cl
           I confirm this exact deleted Staff email may be released for this saved Doctor and an invitation sent.</label>
         <p>This review expires after five minutes. Closing or reopening does not confirm release.</p>
       </div>}
-      <p>Sending again is explicit, not automatic. A failed email does not undo a saved directory record. No inbox-delivery confirmation is available.</p>
     </Dialog>, triggerRef.current.closest('.admin-shell') || document.body)}
   </>;
 }
