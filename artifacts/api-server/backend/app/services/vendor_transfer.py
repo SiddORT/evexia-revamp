@@ -108,11 +108,11 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in seen_names:
                 row["errors"].append("Duplicate Vendor Name within this file.")
             if key in existing_names:
-                row["errors"].append("A non-deleted vendor already uses this Vendor Name.")
+                row["errors"].append("This vendor name already exists.")
             if gst in seen_gst:
                 row["errors"].append("Duplicate GST No. within this file.")
             if gst in existing_gst:
-                row["errors"].append("A non-deleted vendor already uses this GST No.")
+                row["errors"].append("GST No. already exists.")
             seen_names.add(key)
             seen_gst.add(gst)
         invalid_count = sum(bool(row["errors"]) for row in rows)

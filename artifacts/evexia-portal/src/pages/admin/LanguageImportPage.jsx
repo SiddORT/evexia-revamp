@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import AccessDenied from '../../components/admin/AccessDenied.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
@@ -106,7 +106,7 @@ function LanguageImportWorkspace() {
         try { guard(); } catch (cause) { cause.ambiguous = true; throw cause; }
         if (unresolvedImport === attempt) unresolvedImport = null;
         if (!active()) return;
-        setMessage(importOutcome(result, `${result.imported} languages imported into shared server records. Return to Language Master to see the refreshed directory and each language’s create history.`));
+        setMessage(importOutcome(result, `${countLabel(result.imported, 'language')} imported.`));
         setFile(null);
         setUncertain(false);
         if (picker.current) picker.current.value = '';

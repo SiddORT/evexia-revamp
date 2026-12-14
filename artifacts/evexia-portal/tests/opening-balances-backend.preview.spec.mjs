@@ -263,7 +263,7 @@ test('Opening Balance shared import CSV/XLSX review, errors, filtered downloads 
     await page.getByRole('button', { name: 'Upload & review', exact: true }).click();
     await expect(page.getByTestId('opening-balance-excel-report')).toContainText('All rows valid');
     await page.getByRole('button', { name: 'Confirm import of 1 opening balances', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: '1 opening balances imported' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: '1 opening balance imported.' })).toBeVisible();
     const row = await page.evaluate(async (registration) => (await import('/src/services/serverOpeningBalances.js')).listOpeningBalances({ query: registration, status: 'active' }), doctor.registrationNumber);
     expect(row.items[0].amount).toBe('-9999999999999.99');
     exports[0].newId = row.items[0].id;

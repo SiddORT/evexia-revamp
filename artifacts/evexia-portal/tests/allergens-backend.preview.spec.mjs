@@ -498,7 +498,7 @@ test('allergen CSV/Excel filtered downloads, review-confirm round trips and expl
     const imported = page.waitForResponse(r => r.url().includes('/admin/allergens/import/commit'));
     await page.getByTestId('button-confirm-allergen-import').click();
     expect((await imported).status()).toBe(200);
-    await expect(page.getByRole('status').filter({ hasText: '1 allergen products imported' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: '1 allergen product imported.' })).toBeVisible();
     await page.locator('.excel-import__back').click();
     await expect(page.getByTestId('text-allergen-count')).toBeVisible();
     await page.getByTestId('input-search-allergens').fill(unique);
@@ -524,7 +524,7 @@ test('allergen CSV/Excel filtered downloads, review-confirm round trips and expl
   await page.getByRole('button', { name: 'Upload & review', exact: true }).click();
   await expect(page.getByTestId('allergen-excel-report')).toContainText('All rows valid');
   await page.getByTestId('button-confirm-allergen-import').click();
-  await expect(page.getByRole('status').filter({ hasText: '1 allergen products imported' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '1 allergen product imported.' })).toBeVisible();
   const legacyRow = await page.evaluate(async (name) => {
     const { listAllergens } = await import('/src/services/serverAllergens.js');
     return (await listAllergens({ query: name, status: 'all', limit: 10, offset: 0 })).items[0];

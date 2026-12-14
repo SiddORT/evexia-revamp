@@ -283,7 +283,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in seen and "Duplicate name within this file." not in row["errors"]:
                 row["errors"].append("Duplicate name within this file.")
             if key in existing:
-                row["errors"].append("A non-deleted zone already uses this name.")
+                row["errors"].append("This zone name already exists.")
             seen.add(key)
         fingerprint = review_stamp(
             ["zone", str(current.user.id), current.session_id, filename, hashlib.sha256(data).hexdigest()], rows)

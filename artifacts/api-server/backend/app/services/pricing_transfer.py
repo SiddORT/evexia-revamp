@@ -135,7 +135,7 @@ def resolve(db, model, identity, name, label, category_id=None):
             raise ValueError(f"{label} ID must use the canonical saved UUID.")
         row = db.get(model, key)
         if not row or row.deleted_at:
-            raise ValueError(f"{label} ID does not identify a non-deleted catalogue record.")
+            raise ValueError(f"{label} ID was not found.")
         if name and normalized(name) != normalized(row.name):
             raise ValueError(f"{label} ID and name do not match the current catalogue.")
     else:
@@ -196,7 +196,7 @@ def reviewed(db, parsed):
                 invalid("Import exceeds 500 distinct allergens. Split the file; nothing was truncated.")
             if db.scalar(select(Tariff.id).where(Tariff.category_id == category.id,
                     Tariff.dosage == v[2], Tariff.member_key == key).limit(1)):
-                errors.append("This exact rule already exists, regardless of status or effective date. Imports never update it.")
+                errors.append("This pricing rule already exists.")
             evidence.append([row["row"], stamp, category.name, category.version])
             if not errors:
                 targets.append((category, groups[key], v[2], key, amount, effective, v[11]))

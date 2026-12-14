@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import ProductPendingBanner from '../../components/admin/ProductPendingBanner.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { downloadProductFile, importProducts, journaled, newKey, pendingProduct, reviewProducts, sampleProducts } from '../../services/productMaster.js';
@@ -69,7 +69,7 @@ export default function ProductImportPage() {
         const result = await journaled(key, () => importProducts(file, digest, key));
         guard();
         if (active()) {
-          setMessage(importOutcome(result, `${result.imported} products imported with ${result.memberRows} recipe member rows. No stock was created.`));
+          setMessage(importOutcome(result, `${countLabel(result.imported, 'product')} imported (${countLabel(result.memberRows, 'recipe row')}). No stock was created.`));
           setFile(null); setReview(null);
           if (picker.current) picker.current.value = '';
         }
@@ -88,7 +88,7 @@ export default function ProductImportPage() {
   function resolved(result) {
     setBlocked(false); setReview(null);
     if (result.state === 'committed' && result.result?.kind === 'product_import') {
-      setMessage(importOutcome(result.result, `${result.result.imported} products imported with ${result.result.memberRows} recipe member rows.`));
+      setMessage(importOutcome(result.result, `${countLabel(result.result.imported, 'product')} imported (${countLabel(result.result.memberRows, 'recipe row')}). No stock was created.`));
       setFile(null); if (picker.current) picker.current.value = '';
     } else setMessage('Earlier request checked. Review your retained file again before a new confirmation.');
   }

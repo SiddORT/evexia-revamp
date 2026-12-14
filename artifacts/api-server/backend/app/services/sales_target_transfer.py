@@ -152,7 +152,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
                 values.update({key: str(getattr(fields, key)) for key in FIELDS if key != "employeeCode"})
                 key = (fields.mrId, fields.startYear)
                 if key in existing:
-                    row["errors"].append("This MR already has a non-deleted target for this financial year, including inactive targets.")
+                    row["errors"].append("A sales target already exists for this MR and financial year.")
                 if key in seen:
                     row["errors"].append("Duplicate Employee Code and financial year within this file.")
                 seen.add(key)

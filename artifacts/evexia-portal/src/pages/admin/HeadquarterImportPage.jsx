@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import HeadquarterImportZones from '../../components/admin/HeadquarterImportZones.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewHeadquarters, importHeadquarters, sampleHeadquarters, downloadHeadquarterFile, listHeadquarters } from '../../services/serverHeadquarters.js';
@@ -76,7 +76,7 @@ export default function HeadquarterImportPage() {
       } else {
         const result = await importHeadquarters(file, digest);
         guard();
-        if (active()) { setMessage(importOutcome(result, `${result.imported} headquarters and ${result.imported_areas} areas imported into shared server records.`)); setFile(null); if (picker.current) picker.current.value = ''; }
+        if (active()) { setMessage(importOutcome(result, `${countLabel(result.imported, 'headquarter')} and ${countLabel(result.imported_areas, 'area')} imported.`)); setFile(null); if (picker.current) picker.current.value = ''; }
       }
     } catch (cause) {
       try { guard(); } catch { return; }

@@ -151,7 +151,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None, key=None):
             first = members[0]
             problems = []
             if name in names:
-                problems.append("A non-deleted product already uses this name (including inactive products). Import is create-only.")
+                problems.append("This product name already exists.")
             if any(tuple(m[k] for k in ("mrp", "sellingPrice", "status")) !=
                    tuple(first[k] for k in ("mrp", "sellingPrice", "status")) for m in members):
                 problems.append("Repeated MRP, Selling Price and Status must agree for every member of this product.")

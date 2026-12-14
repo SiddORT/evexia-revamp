@@ -171,7 +171,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
                 continue
             key = (body.doctorId, body.startYear)
             if key in seen or key in existing:
-                row["errors"].append("Doctor/year already exists in this file or the live register.")
+                row["errors"].append("An opening balance already exists for this doctor and financial year.")
             seen.add(key)
             if not row["errors"]:
                 batch.append(body)

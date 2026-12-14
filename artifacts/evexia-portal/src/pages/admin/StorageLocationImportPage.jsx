@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewLocations, importLocations } from '../../services/serverLocations.js';
 import { downloadBlob } from '../../services/downloads.js';
@@ -73,7 +73,7 @@ export default function StorageLocationImportPage() {
         const result = await importLocations(file, digest);
         guard();
         if (!active()) return;
-        setMessage(importOutcome(result, `${result.imported} storage locations imported into shared server records.`));
+        setMessage(importOutcome(result, `${countLabel(result.imported, 'storage location')} imported.`));
         setFile(null);
         if (picker.current) picker.current.value = '';
       } else {

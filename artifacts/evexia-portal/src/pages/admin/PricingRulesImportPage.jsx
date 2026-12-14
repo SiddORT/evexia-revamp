@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import AccessDenied from '../../components/admin/AccessDenied.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
@@ -100,7 +100,7 @@ function PricingImport() {
         if (!active()) return;
         operation.current.attempt = null; setAttempt(null); setReview(null);
         if (value.outcome === 'imported') {
-          setMessage(importOutcome(value, `${value.imported} exact Pricing Rules imported. Saved orders and order pricing are unchanged.`));
+          setMessage(importOutcome(value, `${countLabel(value.imported, 'pricing rule')} imported. Existing orders are unchanged.`));
           setFile(null); if (picker.current) picker.current.value = '';
         } else setError(value.message);
       }

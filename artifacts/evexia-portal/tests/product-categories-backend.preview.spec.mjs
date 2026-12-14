@@ -132,7 +132,7 @@ test('Category CSV/XLSX review, explicit atomic confirmation, filtered exports a
   await page.getByRole('button', { name: 'Upload & review' }).click();
   await expect(page.getByTestId('category-excel-report').locator('.excel-import__valid')).toHaveText('1 valid');
   await page.getByRole('button', { name: 'Confirm import of 1 categories' }).click();
-  await expect(page.getByRole('status')).toContainText('1 categories imported');
+  await expect(page.getByRole('status')).toContainText('1 allergen category imported.');
   const bytes = Buffer.from('Product Category Name,Description,Unit Price,Status\nTransfer North,,0,active\nTransfer South,Exact,125.500001,inactive\nTransfer Extra,,1,active');
   await page.getByTestId('input-category-import').setInputFiles({ name: 'categories.csv', mimeType: 'text/csv', buffer: bytes });
   await page.getByRole('button', { name: 'Upload & review' }).click();
@@ -140,7 +140,7 @@ test('Category CSV/XLSX review, explicit atomic confirmation, filtered exports a
   // Review has no writes; a real independent API read verifies this.
   expect(await page.evaluate(async () => (await (await import('/src/services/serverProductCategories.js')).listProductCategories({ query: 'Transfer' })).filtered)).toBe(0);
   await page.getByRole('button', { name: 'Confirm import of 3 categories' }).click();
-  await expect(page.getByRole('status')).toContainText('3 categories imported');
+  await expect(page.getByRole('status')).toContainText('3 allergen categories imported.');
   await page.getByRole('button', { name: 'Back to Product Category Master' }).click();
   await expect(page.getByTestId('text-category-count')).toBeVisible();
   await page.getByPlaceholder('Search category, description or price').fill('Transfer');
@@ -235,7 +235,7 @@ test('Category uncertain import requires authoritative reconciliation and new re
   await expect(page.getByRole('button', { name: 'Upload & review' })).toBeEnabled();
   await page.getByRole('button', { name: 'Upload & review' }).click();
   await expect(page.getByRole('button', { name: 'Confirm import of 1 categories' })).toBeDisabled();
-  await expect(page.getByTestId('category-excel-report')).toContainText('already uses this name');
+  await expect(page.getByTestId('category-excel-report')).toContainText('This allergen category name already exists.');
   await page.screenshot({ path: info.outputPath('category-import-reconciliation.png'), fullPage: true });
 });
 
@@ -332,7 +332,7 @@ test('Category direct import, replacement, renewal and failed confirmation consu
   expect(commits).toBe(1);
   commitRelease();
   await page.unrouteAll({ behavior: 'wait' });
-  await expect(page.getByRole('status')).toContainText('1 categories imported');
+  await expect(page.getByRole('status')).toContainText('1 allergen category imported.');
   await page.getByRole('button', { name: 'Zone Master', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Import Zone data', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Headquarter Master', exact: true }).click();

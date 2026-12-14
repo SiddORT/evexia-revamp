@@ -91,7 +91,7 @@ for (const width of [390, 1440]) {
         await expectCourierContentFits(page);
         await tabToCourierControl(page, confirm(page));
         await confirm(page).press('Enter');
-        await expect(page.getByRole('status')).toHaveText('1 courier partners imported into shared server records.');
+        await expect(page.getByRole('status')).toHaveText('1 courier partner imported.');
         await expect(report).toHaveCount(0);
         await expect(upload).toBeDisabled();
         await expectCourierContentFits(page);

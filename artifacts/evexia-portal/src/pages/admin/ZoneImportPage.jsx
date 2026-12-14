@@ -7,7 +7,7 @@ import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
 import { getSession, reportingIdentityGuard } from '../../auth/adminSession.js';
 import { reviewZones, importZones } from '../../services/serverZones.js';
 import { EXCEL_TEMPLATES, sampleExcel } from '../../services/mockExcelImport.js';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import '../../excel-import.css';
 
 export default function ZoneImportPage() {
@@ -49,7 +49,7 @@ export default function ZoneImportPage() {
         const result = await importZones(file, digest);
         guard();
         if (!active()) return;
-        setMessage(importOutcome(result, `${result.imported} zones imported into shared server records.`));
+        setMessage(importOutcome(result, `${countLabel(result.imported, 'zone')} imported.`));
         setFile(null);
         if (picker.current) picker.current.value = '';
       } else {

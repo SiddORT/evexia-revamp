@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { downloadPatientFile, importPatients, reviewPatients, samplePatients } from '../../services/serverPatients.js';
 import '../../excel-import.css';
@@ -54,7 +54,7 @@ export default function PatientImportPage() {
         const result = await importPatients(file, digest);
         guard();
         if (!active()) return;
-        setMessage(importOutcome(result, `${result.imported} patients imported into the shared server directory.`));
+        setMessage(importOutcome(result, `${countLabel(result.imported, 'patient')} imported.`));
         setFile(null); setUncertain(false);
         if (picker.current) picker.current.value = '';
       } else {

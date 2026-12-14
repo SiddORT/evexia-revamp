@@ -171,7 +171,7 @@ test('courier complete filtered CSV/XLSX export and explicit transactional impor
   });
   await page.getByRole('button', { name: 'Upload & review', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm import of 1 courier partners' }).click();
-  await expect(page.getByRole('status')).toContainText('1 courier partners imported');
+  await expect(page.getByRole('status')).toContainText('1 courier partner imported.');
   await page.getByRole('button', { name: 'Back to Courier Partner Master' }).click();
   await page.getByTestId('input-search-courier-partners').fill('CSV courier synthetic');
   await expect(page.getByTestId('text-courier-partner-count')).toContainText('of 1');

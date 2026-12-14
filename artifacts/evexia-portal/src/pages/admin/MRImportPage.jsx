@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import CredentialReveal from '../../components/admin/CredentialReveal.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewMRs, importMRs, sampleMRs, downloadMRFile } from '../../services/serverMRs.js';
@@ -60,7 +60,7 @@ export default function MRImportPage() {
         const result = await importMRs(file, digest);
         guard();
         if (!active()) return;
-        setMessage(importOutcome(result, `${result.imported} MRs imported with login accounts.`));
+        setMessage(importOutcome(result, `${countLabel(result.imported, 'MR')} imported with ${result.imported === 1 ? 'a login account' : 'login accounts'}.`));
         setCredentials(result.credentials || []);
         setFile(null);
         if (picker.current) picker.current.value = '';

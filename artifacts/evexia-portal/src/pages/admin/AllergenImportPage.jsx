@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewAllergens, importAllergens, sampleAllergens, downloadAllergenFile } from '../../services/serverAllergens.js';
 const ALLERGEN_COLUMNS = [['name', 'Product Name'], ['category_name', 'Category'], ['selling_price', 'Selling Price'], ['gst', 'GST'], ['storage_location_name', 'Storage Location'], ['concentration', 'Concentration'], ['threshold_limit', 'Threshold limit'], ['status', 'Status'], ['mix', 'Mix / No Mix'], ['hsn_code', 'HSN code']];
@@ -74,7 +74,7 @@ export default function AllergenImportPage() {
         const result = await importAllergens(file, digest);
         guard();
         if (!active()) return;
-        setMessage(importOutcome(result, `${result.imported} allergen products imported into shared server records.`));
+        setMessage(importOutcome(result, `${countLabel(result.imported, 'allergen product')} imported.`));
         setFile(null);
         if (picker.current) picker.current.value = '';
       } else {

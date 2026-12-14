@@ -274,7 +274,7 @@ def resolve(db, rows):
             resolved[name_field].append(record.id if record else None)
             snapshots.append(f"{name_field}:{row['row']}:{record.id}:{record.version}" if record else f"{name_field}:{row['row']}:unavailable")
             if record is None:
-                row["errors"].append(f"{title} must uniquely match an active non-deleted shared record by name.")
+                row["errors"].append(f"{title} must match one active {title.lower()}.")
     from app.db.hsn_models import HsnMapping
     # Only syntactically valid, losslessly represented candidates reach SQL.
     # Never resolve a diagnostic string or a precision-risk numeric identifier.
@@ -330,7 +330,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in seen:
                 row["errors"].append("Duplicate product name within this file.")
             if key in existing:
-                row["errors"].append("A non-deleted product already uses this name.")
+                row["errors"].append("This allergen name already exists.")
             seen.add(key)
         fingerprint = review_stamp(fingerprint, rows)
         accepted = eligible(rows)

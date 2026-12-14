@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewCouriers, importCouriers } from '../../services/serverCouriers.js';
 import { downloadBlob } from '../../services/downloads.js';
@@ -65,7 +65,7 @@ export default function CourierImportPage() {
         const result = await importCouriers(file, digest);
         guard();
         if (!active()) return;
-        setMessage(importOutcome(result, `${result.imported} courier partners imported into shared server records.`));
+        setMessage(importOutcome(result, `${countLabel(result.imported, 'courier partner')} imported.`));
         setFile(null);
         if (picker.current) picker.current.value = '';
       } else {

@@ -179,7 +179,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
                 zones_by_name.setdefault(zone.name.lower(), []).append(zone)
         for key, row in groups.items():
             if key in existing:
-                row["errors"].append("A non-deleted headquarter already uses this name.")
+                row["errors"].append("This headquarter name already exists.")
             if not row["legacy"]:
                 if row["simple"]:
                     if row["zone_name"] and "\0" not in row["zone_name"]:

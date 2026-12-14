@@ -1,9 +1,14 @@
 /** Completion comes from the server (including durable recovered outcomes).
  * Keep skipped reasons visible after the consumed review is cleared.
  */
+export function countLabel(count, singular, plural = `${singular}s`) {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 export function importOutcome(result, message) {
-  return <><span>{message} {result.skipped ?? 0} invalid entries skipped; existing records were not overwritten.</span>
-    {result.skippedRows?.length > 0 && <details open><summary>Skipped entry details</summary>
+  const skipped = result.skipped ?? 0;
+  return <><span>{message}{skipped > 0 ? ` ${countLabel(skipped, 'row')} skipped (existing records unchanged).` : ''}</span>
+    {result.skippedRows?.length > 0 && <details open><summary>Skipped rows</summary>
       <ul>{result.skippedRows.map((row) => <li key={row.row}>Row {row.row}: {row.errors.join(' ')}</li>)}</ul>
     </details>}
   </>;

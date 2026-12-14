@@ -276,7 +276,7 @@ test('HQ direct import, row errors, replacement, renewal and failed confirmation
     }
   }
   await page.getByRole('button', { name: /Confirm import/ }).click();
-  await expect(page.getByRole('status')).toContainText('1 headquarters imported');
+  await expect(page.getByRole('status')).toContainText('1 headquarter and');
   await picker.setInputFiles(hqFile('duplicate.csv', 'Replacement HQ,,active'));
   await page.getByRole('button', { name: 'Upload & review' }).click();
   await expect(report.locator('.excel-import__invalid')).toHaveText('1 invalid');

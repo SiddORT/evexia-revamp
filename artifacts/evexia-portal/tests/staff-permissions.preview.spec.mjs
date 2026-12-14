@@ -251,7 +251,7 @@ test('staff with Import only downloads samples, reviews and commits without Add'
   await page.getByLabel('Zone CSV or Excel file').setInputFiles({ name: 'staff.csv', mimeType: 'text/csv', buffer: Buffer.from(`Zone Name,Status\n${name},active`) });
   await page.getByRole('button', { name: 'Upload & review', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm import of 1 zones' }).click();
-  await expect(page.getByRole('status')).toContainText('1 zones imported');
+  await expect(page.getByRole('status')).toContainText('1 zone imported.');
   // The sample download is accepted into the Super Admin download ledger.
   const actorId = await page.evaluate(async () => {
     const { getSession } = await import('/src/auth/adminSession.js');

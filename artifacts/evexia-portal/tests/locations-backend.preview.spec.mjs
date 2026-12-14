@@ -61,7 +61,7 @@ for (const format of ['csv', 'xlsx']) {
       expect(await page.evaluate(async (name) => (await (await import('/src/services/serverLocations.js'))
         .listLocations({ query: name, status: 'all', limit: 10, offset: 0 })).filtered, name)).toBe(0);
       await page.getByTestId('button-confirm-storage-import').click();
-      await expect(page.getByRole('status').filter({ hasText: '1 storage locations imported' })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: '1 storage location imported.' })).toBeVisible();
       await page.getByRole('button', { name: 'Back to Storage Location Master' }).click();
       await expect(page.getByTestId('text-storage-location-count')).toBeVisible();
       const saved = await page.evaluate(async (name) => (await (await import('/src/services/serverLocations.js'))
@@ -406,7 +406,7 @@ test('location filtered full exports and explicit CSV/XLSX review and import', a
   await expect(page.getByTestId('button-confirm-storage-import')).toBeEnabled();
   expect(await page.evaluate(async () => (await (await import('/src/services/serverLocations.js')).listLocations({ query: 'Example supply room', status: 'all', limit: 10, offset: 0 })).filtered)).toBe(0);
   await page.getByTestId('button-confirm-storage-import').click();
-  await expect(page.getByRole('status').filter({ hasText: '1 storage locations imported' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '1 storage location imported.' })).toBeVisible();
   for (const [name, buffer] of [
     ['legacy.csv', 'Storage Location,Address,Status\nCSV legacy location,Legacy office,inactive'],
     ['backup.csv', '\uFEFFStorage Location,Address,Status,Created By,Created At,Updated By,Updated At\nCSV audit ignored,Audit office,Inactive,Forged,1900,Forged,1900'],
@@ -415,7 +415,7 @@ test('location filtered full exports and explicit CSV/XLSX review and import', a
     await page.getByRole('button', { name: 'Upload & review', exact: true }).click();
     await expect(page.getByTestId('button-confirm-storage-import')).toBeEnabled();
     await page.getByTestId('button-confirm-storage-import').click();
-    await expect(page.getByRole('status').filter({ hasText: 'imported into shared server records' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'storage location' })).toBeVisible();
   }
   await page.getByRole('button', { name: 'Back to Storage Location Master' }).click();
   await page.getByTestId('input-search-storage-locations').fill('CSV audit ignored');

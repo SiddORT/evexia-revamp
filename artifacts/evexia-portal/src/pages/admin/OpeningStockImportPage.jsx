@@ -4,6 +4,7 @@ import { ArrowLeft, Download } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
 import OpeningPendingBanner from '../../components/admin/OpeningPendingBanner.jsx';
+import { countLabel } from '../../components/admin/ImportOutcome.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import useProductDraftNavigation from '../../hooks/useProductDraftNavigation.js';
 import { recordLocalAction } from '../../services/localActivity.js';
@@ -158,10 +159,13 @@ export default function OpeningStockImportPage() {
         {!review.command && <p className="mr-form__hint" role="status">Every row is untouched, so there is nothing to commit. Fill quantity and unit rate for the rows you need.</p>}
       </div>}
     </div></section>
-    {result && <div className="admin-feedback" role="status" data-testid="panel-import-result">Import finished: {result.posted} new record{result.posted === 1 ? '' : 's'} posted, {result.already} already imported and not posted again.
-      {result.skippedReview ? <><p>{result.skippedReview.skippedCount} untouched rows skipped; {result.skippedReview.invalidCount} invalid rows skipped.</p>
-        {result.skippedReview.invalidCount > 0 && <details open><summary>Skipped invalid rows</summary><ul>{result.skippedReview.rows.filter((row) => row.errors.length).map((row) => <li key={row.row}>Row {row.row}: {row.errors.join(' ')}</li>)}</ul></details>}</>
-        : <p>Recovered the saved stock outcome. The original file review and its skipped-row details are no longer available in this tab.</p>}
+    {result && <div className="admin-feedback" role="status" data-testid="panel-import-result">{countLabel(result.posted, 'opening stock record')} imported.{result.already > 0 ? ` ${countLabel(result.already, 'row')} already imported (unchanged).` : ''}
+      {result.skippedReview ? <>{(result.skippedReview.skippedCount > 0 || result.skippedReview.invalidCount > 0) && <p>{[
+        result.skippedReview.skippedCount > 0 ? `${countLabel(result.skippedReview.skippedCount, 'untouched row')} skipped` : '',
+        result.skippedReview.invalidCount > 0 ? `${countLabel(result.skippedReview.invalidCount, 'invalid row')} skipped` : '',
+      ].filter(Boolean).join('; ')}.</p>}
+        {result.skippedReview.invalidCount > 0 && <details open><summary>Skipped rows</summary><ul>{result.skippedReview.rows.filter((row) => row.errors.length).map((row) => <li key={row.row}>Row {row.row}: {row.errors.join(' ')}</li>)}</ul></details>}</>
+        : <p>Recovered the saved import result. Skipped-row details from the original file review are no longer available in this tab.</p>}
       <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)}>View opening stock</button></div>}
     <section className="admin-panel"><div className="ms-form-body"><LocationGuide /></div></section>
   </div></AdminLayout>;

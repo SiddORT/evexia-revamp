@@ -167,7 +167,7 @@ test('review is inert, duplicate rows block confirmation, CSV/XLSX transfers and
   });
   await page.getByRole('button', { name: 'Upload & review', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm import of 1 zones' }).click();
-  await expect(page.getByRole('status')).toContainText('1 zones imported');
+  await expect(page.getByRole('status')).toContainText('1 zone imported.');
   await page.getByRole('button', { name: 'Back to Zone Master' }).click();
   await page.getByTestId('input-search-zones').fill('CSV synthetic');
   await expect(page.getByTestId('text-zone-count')).toContainText('of 1');

@@ -351,7 +351,7 @@ test('CSV/XLSX downloads, import validation, review cancellation, renewal and ex
   await expect(page.getByTestId('panel-import-review')).toBeVisible();
   expect(await file.evaluate(node => node.files[0].name)).toBe('filled.csv');
   await page.getByTestId('button-check-opening-outcome').click();
-  await expect(page.getByTestId('panel-import-result')).toContainText('1 new record posted');
+  await expect(page.getByTestId('panel-import-result')).toContainText('1 opening stock record imported.');
   await page.getByRole('button', { name: 'View opening stock', exact: true }).click();
   await expect(page.getByTestId('text-opening-count')).toBeVisible();
   await page.getByTestId('input-search-opening').fill(refs.allergen.name);
@@ -361,7 +361,7 @@ test('CSV/XLSX downloads, import validation, review cancellation, renewal and ex
   await page.getByTestId('button-review-import').click();
   await expect(page.getByTestId('text-already-imported')).toContainText('1 row is already imported');
   await page.getByTestId('button-commit-import').click();
-  await expect(page.getByTestId('panel-import-result')).toContainText('0 new records posted, 1 already imported');
+  await expect(page.getByTestId('panel-import-result')).toContainText('0 opening stock records imported. 1 row already imported (unchanged).');
   expect((await records(page, refs.allergen.name)).filtered).toBe(1);
   // Accepting the leave confirmation must discard an uncommitted import,
   // unlike the earlier cancelled navigation, without posting another row.

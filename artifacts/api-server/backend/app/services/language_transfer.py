@@ -136,7 +136,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if counts[key] > 1:
                 row["errors"].append("Duplicate language name within this file.")
             if key in existing:
-                row["errors"].append("A non-deleted language already uses this name.")
+                row["errors"].append("This language name already exists.")
         invalid_count = sum(bool(row["errors"]) for row in rows)
         accepted = eligible(rows)
         fingerprint = review_stamp(fingerprint, rows)

@@ -135,7 +135,7 @@ test('designation review, exact CSV/XLSX bytes, download ledger and uncertain co
   await page.getByRole('button', { name: 'Upload & review', exact: true }).click();
   await expect(page.getByTestId('button-confirm-designation-import')).toBeEnabled();
   await page.getByTestId('button-confirm-designation-import').click();
-  await expect(page.getByRole('status')).toContainText('imported into shared server records');
+  await expect(page.getByRole('status')).toContainText('imported.');
   await page.getByRole('button', { name: 'Back to Designation Master' }).click();
   await page.getByTestId('input-search-designations').fill('Synthetic imported designation');
   await expect(page.getByTestId('text-designation-count')).toContainText('1');

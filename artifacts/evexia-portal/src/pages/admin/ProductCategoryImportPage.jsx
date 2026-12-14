@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewProductCategories, importProductCategories, sampleProductCategories, downloadProductCategoryFile, listProductCategories } from '../../services/serverProductCategories.js';
 import * as balances from '../../services/serverOpeningBalances.js';
@@ -11,7 +11,8 @@ import '../../excel-import.css';
 
 export default function ProductCategoryImportPage({ openingBalance = false }) {
   const title = openingBalance ? 'Opening Balance' : 'Allergen Category';
-  const plural = openingBalance ? 'opening balances' : 'categories';
+  const singular = openingBalance ? 'opening balance' : 'allergen category';
+  const plural = openingBalance ? 'opening balances' : 'allergen categories';
   const listPath = openingBalance ? '/admin/masters/opening-balances' : '/admin/masters/product-categories';
   const kind = openingBalance ? 'opening-balance' : 'product-category';
   const reviewFile = openingBalance ? balances.reviewOpeningBalances : reviewProductCategories;
@@ -84,7 +85,7 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
       } else {
         const result = await commitFile(file, digest);
         guard();
-        if (active()) { setMessage(importOutcome(result, `${result.imported} ${plural} imported into shared server records.`)); setFile(null); if (picker.current) picker.current.value = ''; }
+        if (active()) { setMessage(importOutcome(result, `${countLabel(result.imported, singular, plural)} imported.`)); setFile(null); if (picker.current) picker.current.value = ''; }
       }
     } catch (cause) {
       try { guard(); } catch { return; }

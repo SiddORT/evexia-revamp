@@ -104,7 +104,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in seen:
                 row["errors"].append("Duplicate name within this file.")
             if key in existing:
-                row["errors"].append("A non-deleted designation already uses this name.")
+                row["errors"].append("This designation name already exists.")
             seen.add(key)
         invalid_count = sum(bool(row["errors"]) for row in rows)
         accepted = eligible(rows)

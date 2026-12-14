@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
-import { importOutcome, ImportConfirmation } from '../../components/admin/ImportOutcome.jsx';
+import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import MasterFilePicker from '../../components/admin/MasterFilePicker.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { downloadDoctorFile, importDoctors, reviewDoctors, sampleDoctors } from '../../services/serverDoctors.js';
@@ -64,7 +64,7 @@ export default function DoctorImportPage({ mr = false }) {
         const result = await importDoctors(file, digest);
         guard();
         if (!active()) return;
-        setMessage(importOutcome(result, `${result.imported} doctors imported into the shared server directory.`));
+        setMessage(importOutcome(result, `${countLabel(result.imported, 'doctor')} imported.`));
         setFile(null); setUncertain(false);
         if (picker.current) picker.current.value = '';
       } else {

@@ -202,7 +202,7 @@ test('sales target prepared CSV/XLSX imports, historical financial filters, all-
   await expect(page.getByTestId('sales-target-excel-report').locator('dd').filter({ hasText: /^1980$/ })).toBeVisible();
   expect(await page.evaluate(async (mrId) => (await (await import('/src/services/serverSalesTargets.js')).listSalesTargets({ mrId })).filtered, refs.mr.id)).toBe(0);
   await page.getByTestId('button-confirm-sales-target-import').click();
-  await expect(page.getByRole('status')).toContainText('3 targets imported');
+  await expect(page.getByRole('status')).toContainText('3 sales targets imported.');
   await page.getByRole('button', { name: 'Back to Sales Target Master' }).click();
   await expect(page.getByTestId('text-sales-target-count')).toBeVisible();
   await page.getByLabel('Rows per page', { exact: true }).selectOption('2');
@@ -266,13 +266,13 @@ test('sales target prepared CSV/XLSX imports, historical financial filters, all-
   await page.getByRole('button', { name: 'Upload & review', exact: true }).click();
   await expect(page.getByTestId('sales-target-excel-report')).toContainText('1 valid');
   await page.getByTestId('button-confirm-sales-target-import').click();
-  await expect(page.getByRole('status')).toContainText('1 targets imported');
+  await expect(page.getByRole('status')).toContainText('1 sales target imported.');
   // Seven-column legacy backups explicitly default active.
   await picker.setInputFiles({ name: 'legacy.csv', mimeType: 'text/csv', buffer: Buffer.from(`${header.slice(0, -7)}\n${refs.mr.employeeCode},1992,1993,1,2,3,4`) });
   await page.getByRole('button', { name: 'Upload & review', exact: true }).click();
   await expect(page.getByTestId('sales-target-excel-report')).toContainText('1 valid');
   await page.getByTestId('button-confirm-sales-target-import').click();
-  await expect(page.getByRole('status')).toContainText('1 targets imported');
+  await expect(page.getByRole('status')).toContainText('1 sales target imported.');
   // Failed/conflicting confirmation consumes the review and never saves the other row.
   const conflict = `${header}\n${refs.mr.employeeCode},1994,1995,1,2,3,4,active\n${refs.mr.employeeCode},1996,1997,1,2,3,4,active`;
   await picker.setInputFiles({ name: 'conflict.csv', mimeType: 'text/csv', buffer: Buffer.from(conflict) });

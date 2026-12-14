@@ -109,7 +109,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             if key in seen:
                 row["errors"].append("Duplicate name within this file.")
             if key in existing:
-                row["errors"].append("A non-deleted storage location already uses this name.")
+                row["errors"].append("This storage location name already exists.")
             seen.add(key)
         fingerprint = review_stamp(fingerprint, rows)
         accepted = eligible(rows)

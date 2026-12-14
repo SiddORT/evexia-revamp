@@ -303,7 +303,7 @@ test('Doctor prepared CSV/XLSX samples, review-only, file replacement and atomic
   await expect(page.getByTestId('button-confirm-doctor-import')).toBeEnabled();
   await page.screenshot({ path: info.outputPath('doctor-import-review.png'), fullPage: true });
   await page.getByTestId('button-confirm-doctor-import').click();
-  await expect(page.getByRole('status').filter({ hasText: '1 doctors imported' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '1 doctor imported.' })).toBeVisible();
   await expect(page.getByTestId('doctor-excel-report')).toHaveCount(0);
   const saved = await page.evaluate(async (query) => (await import('/src/services/serverDoctors.js')).listDoctors({ query }), `IMPORT-${label}`);
   expect(saved.filtered).toBeNull();
