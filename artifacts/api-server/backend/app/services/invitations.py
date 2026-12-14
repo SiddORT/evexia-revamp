@@ -66,7 +66,7 @@ def invite(db, actor, settings, kind, record_id, version, confirmation=None):
         email_delivery.preparation_interrupted(db, attempt_id)
     row = db.get(EmailAttempt, attempt_id)
     messages = {
-        "smtp_accepted": "Invitation accepted by SMTP. This does not confirm inbox delivery. The link expires in 15 minutes.",
+        "smtp_accepted": "Invitation sent. The link expires in 15 minutes.",
         "failed": "Invitation was not sent. Check Email Logs, the default Email SMTP configuration in Settings → Communication, and invitation template/link configuration before explicitly sending again.",
         "unknown": "Submission outcome is uncertain. Do not automatically send again. Check Email Logs and request a new link only when needed.",
     }

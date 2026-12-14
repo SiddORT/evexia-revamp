@@ -63,7 +63,7 @@ test('staff chosen/generated controls, captured invitation, password setup, sign
   await expect(page.getByTestId('button-save-staff-access')).toHaveCount(0);
   await page.locator('.admin-staff-desktop').getByTestId(`button-invite-staff-${row.id}`).click();
   await page.getByTestId('button-confirm-invitation').click();
-  await expect(page.getByRole('dialog')).toContainText('accepted by SMTP');
+  await expect(page.getByRole('dialog')).toContainText('Invitation sent. The link expires in 15 minutes.');
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click();
   await page.getByTestId('button-admin-profile').click();
   await page.getByTestId('link-admin-email-logs').click();
