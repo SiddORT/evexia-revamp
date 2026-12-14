@@ -299,7 +299,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     let input = <input {...common} type={type} placeholder={placeholder} inputMode={inputMode} min={min} step={step} />;
     if (['country', 'state', 'city'].includes(key)) {
       input = <GeographyControl address={address} catalogue={catalogue} field={key} id={id} label={label}
-        required={required} invalid={Boolean(errors[key])} describedBy={describedBy} iconRetry />;
+        required={required} invalid={Boolean(errors[key])} describedBy={describedBy} iconRetry hideEmptyHint />;
     } else if (selectOptions) {
       input = <select {...common} data-testid={`select-doctor-${key}`}>
         <option value="">{placeholder || 'Select an option'}</option>

@@ -91,7 +91,7 @@ export function GeographyLabel({ field, id, label, required, className, compactH
 // Names are the save contract; dataset IDs are only selection identities.
 // A selected legacy/postal-only spelling is scoped to the current parents and
 // remains retainable even if it has no entry in this version of the catalogue.
-export function GeographyControl({ address, catalogue, field, id, label, required, invalid, describedBy, compactHelp = false, iconRetry = false }) {
+export function GeographyControl({ address, catalogue, field, id, label, required, invalid, describedBy, compactHelp = false, iconRetry = false, hideEmptyHint = false }) {
   const country = field === address.countryField;
   const result = country ? catalogue.countryList : field === 'state' ? catalogue.stateList : catalogue.cityList;
   const parentMissing = !country && (!address.values[address.countryField] || (field === 'city' && !address.values.state));
@@ -120,8 +120,9 @@ export function GeographyControl({ address, catalogue, field, id, label, require
   const choices = [{ value: '', label: `Clear ${label.toLowerCase()}` }, ...rows];
   if (selected && !match) choices.push(retained);
   const guidance = parentMissing ? '' : (compactHelp && result.error ? `${label} catalogue unavailable. Retry the catalogue.` : result.error) || (result.loading ? `Loading ${label.toLowerCase()} choices…`
-    : compactHelp && !rows.length ? `No catalogue ${label.toLowerCase()} choices for this parent.`
-      : !rows.length ? `No catalogue ${label.toLowerCase()} choices for this parent. Saved and PIN-derived values can be retained.` : '');
+    : hideEmptyHint ? ''
+      : compactHelp && !rows.length ? `No catalogue ${label.toLowerCase()} choices for this parent.`
+        : !rows.length ? `No catalogue ${label.toLowerCase()} choices for this parent. Saved and PIN-derived values can be retained.` : '');
   const retryLabel = `Retry ${label.toLowerCase()} catalogue`;
   return <>
     <SearchableControl id={id} name={field} label={label} required={required}

@@ -257,7 +257,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
           </InfoDisclosure> : <label className="mr-form__label" htmlFor={id}>{label} {required && <span className="mr-form__required" aria-hidden="true">*</span>}</label>}
         {['country', 'state', 'city'].includes(key) ? <GeographyControl address={address} catalogue={catalogue}
           field={key} id={id} label={label} required={required} invalid={Boolean(errors[key])}
-          describedBy={errors[key] ? errorId : undefined} iconRetry /> : customControl ? customControl : selectOptions ? (
+          describedBy={errors[key] ? errorId : undefined} iconRetry hideEmptyHint /> : customControl ? customControl : selectOptions ? (
           <select
             id={id}
             name={key}
