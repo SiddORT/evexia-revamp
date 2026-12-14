@@ -160,7 +160,7 @@ function LanguageImportWorkspace() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/languages')}><ArrowLeft size={16} aria-hidden="true" /> Back to Language Master</button>
       <div className="admin-page-head">
         <div><h1>Import Language data</h1>
-          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries without overwriting existing records.</p>
+          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new languages and skips invalid rows without overwriting existing records.</p>
         </div>
       </div>
       <MasterImportTabs kind="language" />
@@ -168,11 +168,13 @@ function LanguageImportWorkspace() {
         <section className="excel-import__card" aria-labelledby="language-sample-title" aria-busy={Boolean(samplePending)}>
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-          <h2 id="language-sample-title">Download sample</h2>
-          <p>Use the sample header and a single worksheet. UTF-8 CSV and .xlsx workbooks are supported.</p>
-          <details className="excel-import__help"><summary>Language fields &amp; format</summary>
-            <div className="excel-import__columns"><strong>Expected column</strong><span>Language name</span></div>
-            <p>Names must be unique among non-deleted languages.</p>
+          <h2 id="language-sample-title">Download sample Excel</h2>
+          <p>Use the sample headers and first worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
+          <details className="excel-import__help"><summary>Language fields &amp; backup format</summary>
+            <div className="excel-import__columns"><strong>Expected columns</strong><span>Language Name · Status</span>
+              <strong>Compatible backup schema (CSV or Excel)</strong><span>Language Name · Status · Created By · Created At · Updated By · Updated At</span>
+            </div>
+            <p>Names must be unique among non-deleted languages, including inactive records.</p>
           </details>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
@@ -205,13 +207,13 @@ function LanguageImportWorkspace() {
       {review && <section ref={report} tabIndex={-1} className="excel-import__report" aria-labelledby="language-report-title" aria-live="polite" data-testid="language-excel-report">
         <div className="excel-import__report-head">
           <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="language-report-title">{review.filename}</h2>
-            <p>{review.checkOnly ? 'Read-only conflict check. Resubmission remains blocked.' : review.valid ? 'Confirm to import valid entries and skip invalid entries.' : 'No valid entries remain. Correct the file and review again.'} No rows have been saved by this review.</p>
+            <p>{review.checkOnly ? 'Read-only conflict check. Resubmission remains blocked.' : review.valid ? 'Confirm to import the valid entries and skip the invalid rows below.' : 'No valid entries remain. Correct the file and review again.'} No rows have been saved by this review.</p>
           </div>
           <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid</span></div>
         </div>
         <div className="excel-import__results">
-          <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {row.values.name} <span>Valid</span></summary><dl><div><dt>Language name</dt><dd>{row.values.name}</dd></div></dl></details>) : <p>No valid rows in this upload.</p>}</div>
-          <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {row.values.name || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary><dl><div><dt>Language name</dt><dd>{row.values.name || '—'}</dd></div></dl><ul>{row.errors.map((text, index) => <li key={index}>{text}</li>)}</ul></details>) : <p>No errors found.</p>}</div>
+          <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {row.values.name} <span>Valid</span></summary><dl><div><dt>Language Name</dt><dd>{row.values.name}</dd></div><div><dt>Status</dt><dd>{row.values.status}</dd></div></dl></details>) : <p>No valid rows in this upload.</p>}</div>
+          <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {row.values.name || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary><dl><div><dt>Language Name</dt><dd>{row.values.name || '—'}</dd></div><div><dt>Status</dt><dd>{row.values.status || '—'}</dd></div></dl><ul>{row.errors.map((text, index) => <li key={index}>{text}</li>)}</ul></details>) : <p>{review.checkOnly ? 'No errors found.' : 'No errors found. Confirm explicitly to import this batch.'}</p>}</div>
         </div>
         <button type="button" className="admin-button" disabled={Boolean(pending) || !review.valid || uncertain || review.checkOnly} onClick={() => run(true)} data-testid="button-confirm-language-import"><ImportConfirmation valid={valid.length} invalid={invalid.length} label="languages" /></button>
       </section>}

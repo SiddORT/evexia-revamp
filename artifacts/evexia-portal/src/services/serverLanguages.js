@@ -55,6 +55,7 @@ export const getLanguageHistory = (id, { limit = 10, offset = 0 } = {}, signal) 
 export const reviewLanguages = (file) => request('/import/review', { file, params: { filename: file.name } },
   (p) => p && Array.isArray(p.rows) && p.rows.length >= 1 && p.rows.length <= 1000
     && p.rows.every((row, index) => row.row === index + 2 && typeof row.values?.name === 'string'
+      && typeof row.values?.status === 'string'
       && Array.isArray(row.errors) && row.errors.every((error) => typeof error === 'string'))
     && typeof p.valid === 'boolean' && /^[0-9a-f]{64}$/.test(p.digest)
     && count(p.validCount) && count(p.invalidCount) && p.validCount + p.invalidCount === p.rows.length

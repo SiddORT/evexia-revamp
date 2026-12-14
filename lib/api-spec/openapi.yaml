@@ -14230,10 +14230,15 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
-          "name"
+          "name",
+          "status"
         ],
         "title": "LanguageReviewValues",
         "type": "object"

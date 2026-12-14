@@ -1,8 +1,9 @@
-"""Name-only, bounded, create-only transfers; uploaded bytes are never persisted."""
+"""Zone-aligned, bounded, create-only transfers; uploaded bytes are never persisted."""
 import csv
 import hashlib
 import hmac
 import io
+import json
 
 from openpyxl import Workbook
 from pydantic import ValidationError
@@ -13,18 +14,45 @@ from app.core.config import get_settings
 from app.db.language_models import Language
 from app.schemas.languages import LanguageFields
 from app.services import languages
+from app.services.export_presentation import normalized_import_dates, present_export
 from app.services.import_review import eligible, outcome, review_stamp
+from app.services.record_updates import export_update
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 1000
 EXPORT_LIMIT = 1000
-HEADERS = ["Language name"]
+HEADERS = ["Language Name", "Status", "Created By", "Created At", "Updated By", "Updated At"]
+SAMPLE_HEADERS = HEADERS[:2]
+LEGACY_HEADERS = ["Language name"]
+VALID_STATUSES = ("active", "inactive")
 
 
 def invalid(message):
     raise languages.LanguageError(message, 422, "language_invalid_file")
+
+
+def sanitize_display(text):
+    return "".join("\ufffd" if 0xD800 <= ord(char) <= 0xDFFF or char in "\ufffe\uffff" else char for char in text)
+
+
+def header_failure(headers):
+    # Quote controls and bound each echoed header; never include data records.
+    received = ", ".join(json.dumps(cell[:80], ensure_ascii=True) for cell in headers[:6])
+    expected = ("Language Name, Status OR Language Name, Status, Created By, Created At, Updated By, Updated At "
+                "(legacy Language name backups are also accepted)")
+    if len(headers) not in (1, 2, 6):
+        reason = f"Received {len(headers)} columns; exactly 2 or 6 are required (or 1 for legacy backups)."
+    elif len(set(headers)) != len(headers):
+        reason = "Repeated header names."
+    else:
+        layout = LEGACY_HEADERS if len(headers) == 1 else SAMPLE_HEADERS if len(headers) == 2 else HEADERS
+        position = next(i for i, pair in enumerate(zip(headers, layout)) if pair[0] != pair[1])
+        reason = f"Column {position + 1} must be {json.dumps(layout[position])}."
+    invalid(f"Language file header mismatch (not a data-row count error). {reason} "
+            f"Expected, in order: {expected}. Received bounded headers: [{received}]. "
+            "Use the CSV or genuine XLSX sample/backup without extra or reordered columns.")
 
 
 def parse(data, filename):
@@ -34,23 +62,30 @@ def parse(data, filename):
         try:
             rows = []
             for cells in csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True):
-                if len(rows) >= MAX_ROWS + 1 or len(cells) > 1 or any(len(cell) > 10000 for cell in cells):
-                    invalid("CSV allows 1,000 records, exactly one column and at most 10,000 characters per cell.")
+                if not rows and len(cells) > 6 and not any(len(cell) > 10000 for cell in cells):
+                    header_failure([cell.strip() for cell in cells])
+                if len(rows) >= MAX_ROWS + 1 or len(cells) > 6 or any(len(cell) > 10000 for cell in cells):
+                    invalid("CSV exceeds 1,000 records, six columns or cell limits.")
                 rows.append(cells)
         except (UnicodeError, csv.Error):
             invalid("Use valid UTF-8 CSV with well-formed quoted cells.")
     elif filename.lower().endswith(".xlsx"):
         try:
-            rows = workbook_rows(data, max_columns=1)
+            rows = workbook_rows(data)
         except ZoneError as exc:
             invalid(exc.message)
     else:
         invalid("Only UTF-8 .csv and genuine single-sheet .xlsx files are supported; no .xls or macro-enabled files.")
-    if not rows or rows[0] != HEADERS:
-        invalid('Use exactly one column headed "Language name". No extra, reordered or audit columns.')
+    rows = normalized_import_dates(rows, invalid)
+    if not rows:
+        invalid("A header and at least one record are required.")
+    headers = [cell.strip() for cell in rows[0]]
+    if headers not in (SAMPLE_HEADERS, HEADERS, LEGACY_HEADERS):
+        header_failure(headers)
+    legacy = headers == LEGACY_HEADERS
     reviewed = []
     for number, cells in enumerate(rows[1:], 2):
-        errors = [] if len(cells) == 1 else ["Row must contain exactly one Language name cell."]
+        errors = [] if len(cells) == len(headers) else ["Row must match the header column count."]
         name = cells[0].strip() if cells else ""
         # This is the documented convention for ALL Language transfer files:
         # double literal leading apostrophes; prefix formula-like names with one.
@@ -59,11 +94,14 @@ def parse(data, filename):
         try:
             name = LanguageFields(name=name).name
         except ValidationError as exc:
-            errors.extend(f"Language name: {e['msg']}" for e in exc.errors(include_input=False))
+            errors.extend(f"Language Name: {e['msg']}" for e in exc.errors(include_input=False))
+        status = "active" if legacy else (cells[1].strip().lower() if len(cells) > 1 else "")
+        if status not in VALID_STATUSES:
+            errors.append("Status: Input should be 'active' or 'inactive'")
         # Sanitize invalid surrogate/noncharacter text so even an invalid review
         # can be safely serialized; these rows remain ineligible for insertion.
-        display = "".join("\ufffd" if 0xD800 <= ord(char) <= 0xDFFF or char in "\ufffe\uffff" else char for char in name)
-        reviewed.append(dict(row=number, values={"name": display}, errors=errors))
+        reviewed.append(dict(row=number, values={"name": sanitize_display(name), "status": sanitize_display(status)},
+                             errors=errors))
     if not reviewed:
         invalid("At least one record is required.")
     return reviewed
@@ -107,7 +145,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
                 raise languages.LanguageError("No eligible entries or changed review. Nothing was imported. Review again.",
                                               409, "language_import_conflict")
             for row in accepted:
-                languages.insert(db, current, LanguageFields(**row["values"]))
+                languages.insert(db, current, LanguageFields(name=row["values"]["name"]), status=row["values"]["status"])
             # Unique index races, audits and retained create histories share this commit.
             db.commit()
             return outcome(rows, len(accepted))
@@ -137,9 +175,10 @@ def encode(rows, format):
 
 
 def sample(format):
-    return encode([HEADERS, ["Example language"]], format)
+    return encode([SAMPLE_HEADERS, ["Example language", "active"]], format)
 
 
+@present_export
 def export(db, actor, query, format):
     def work():
         languages.authorize(db, actor, "export")
@@ -152,7 +191,11 @@ def export(db, actor, query, format):
         if len(records) > EXPORT_LIMIT:
             raise languages.LanguageError("Export exceeds 1,000 matching languages. Narrow the name search; no partial file was exported.",
                                           422, "language_export_limit")
-        rows = [HEADERS] + [[safe_text(record.name)] for record in records]
+        rows = [HEADERS]
+        for record in records:
+            projected = languages.projection(db, record)
+            rows.append([safe_text(record.name), record.status, safe_text(projected["createdBy"]),
+                         record.created_at.isoformat(), *export_update(projected)])
         db.commit()
         return rows
     return encode(languages.transaction(db, work), format)

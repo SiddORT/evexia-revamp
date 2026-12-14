@@ -69,7 +69,7 @@ are introduced.
 | Doctor / `doctor_transfer.py` | Date of Joining is calendar-only; Created At / Updated At are instants. | Explicit calendar context, legacy ISO support, unchanged create-only audit, assignments and decimal validation. |
 | Patient / `patient_transfer.py` | Date of Birth is calendar-only; Created At / Updated At are instants. | Explicit calendar context, original 17-column and later ISO backups remain accepted. DOB/age constraints unchanged. |
 | Opening Stock / `opening_stock_transfer.py` | Recorded date is calendar-only. Source/row/item/location IDs and location guidance are not presentation dates. | Explicit calendar context decoded before the existing opening-date validation. Exact quantity/rate XML extraction and portable file limit retained. |
-| Language / `language_transfer.py` | No date columns. | Unchanged. |
+| Language / `language_transfer.py` | CSV/XLSX Created At and Updated At are instants, localized with seconds. | Two-column sample, six-column backup and legacy one-column `Language name` backups accepted; audit fields remain ignored on create. |
 | Staff Management / `staff.js` | Browser CSV Date of Joining is calendar-only. | No implemented staff CSV import action; none added. |
 | Stock Status / `serverInventory.js` | Browser CSV As of is a server snapshot instant, with seconds and the effective zone in its heading. | Report only; no CSV import action. |
 | Purchase Received / `purchaseReceived.js` | Browser CSV Received Date, PO Date and Expiry Date are calendar-only. Historical empty expiry stays empty. | Report only; no PR CSV import action. |

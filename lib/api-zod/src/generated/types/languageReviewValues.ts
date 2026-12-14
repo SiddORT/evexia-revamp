@@ -8,4 +8,5 @@
 
 export interface LanguageReviewValues {
   name: string;
+  status: string;
 }

@@ -5351,6 +5351,7 @@ export interface LanguagePage {
 
 export interface LanguageReviewValues {
   name: string;
+  status: string;
 }
 
 export interface LanguageReviewRow {

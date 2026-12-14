@@ -94,6 +94,7 @@ class LanguageHistory(BaseModel):
 class LanguageReviewValues(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str
+    status: str
 
 
 class LanguageReviewRow(BaseModel):

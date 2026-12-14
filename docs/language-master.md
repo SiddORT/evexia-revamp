@@ -144,13 +144,18 @@ patient-authorized language-choice endpoint are unchanged.
 
 ### Portable formats and limits
 
-- The only column is the exact header **`Language name`**. Templates contain
-  one fictional example, `Example language`; nothing is seeded automatically.
-  Status, code, locale, IDs, versions and incoming attribution are not accepted.
-- Accept UTF-8 CSV (optional BOM) or a genuine single-sheet `.xlsx`; reject
-  `.xls`, macro-enabled files, formulas, external relationships, embedded
-  objects and encrypted archives. The existing bounded workbook reader also
-  restricts archive entries, decompressed/XML size, cell coordinates, rows,
+- Sample templates use the two-column Zone-aligned headers **`Language Name`**
+  and **`Status`**, with one fictional example row (`Example language`,
+  `active`); nothing is seeded automatically.
+- Import accepts UTF-8 CSV (optional BOM) or a genuine single-sheet `.xlsx`
+  using either the two-column template (`Language Name`, `Status`), the
+  six-column export/backup schema (`Language Name`, `Status`, `Created By`,
+  `Created At`, `Updated By`, `Updated At`, including timezone-annotated audit
+  headers), or previously exported one-column `Language name` backups (which
+  default `Status` to `active`). Audit columns are ignored on backup re-import.
+  Reject `.xls`, macro-enabled files, formulas, external relationships,
+  embedded objects and encrypted archives. The existing bounded workbook reader
+  also restricts archive entries, decompressed/XML size, cell coordinates, rows,
   columns and cell text before opening the workbook.
 - Imports permit **2 MiB of file bytes and 1,000 records**, plus one header.
   Raw `application/octet-stream` and multipart with exactly one `file` part
@@ -158,18 +163,25 @@ patient-authorized language-choice endpoint are unchanged.
   the extracted file still cannot exceed 2 MiB. Upload streaming times out
   after 15 seconds. Both request-size enforcement layers allow these paths.
 - Names use the manual-save validator: trim surrounding whitespace, retain
-  Unicode, require 1–200 code points and reject unsupported controls. Extra
-  columns and invalid files receive explicit errors; review reports per-row
-  field errors and duplicate conflicts. Duplicate checks for both the file and
-  live catalogue run through PostgreSQL
+  Unicode, require 1–200 code points and reject unsupported controls. `Status`
+  is case-normalized and validated as `active` or `inactive` (manual creation
+  still defaults to `active`). Extra columns and invalid files receive explicit
+  errors; review reports per-row field errors and duplicate conflicts and
+  displays both `Language Name` and `Status`. Duplicate checks for both the
+  file and live catalogue run through PostgreSQL
   `lower(value COLLATE "pg_c_utf8")`, exactly like the live unique index, never
-  JavaScript lowercasing or Python casefold. Deleted names do not conflict.
-- Exports contain **all non-deleted name-search matches across all pages**, up
-  to **1,000 matches**. A larger match set is explicitly rejected before file
-  release; it is never silently truncated. This deliberately uses the import
-  record bound so a nonempty exported file is reviewable in an empty catalogue
-  without splitting. A zero-match export contains the header only; import
-  review still requires at least one record.
+  JavaScript lowercasing or Python casefold. Deleted names do not conflict,
+  while inactive non-deleted languages do conflict.
+- Exports use Zone Master's six-column layout (`Language Name`, `Status`,
+  `Created By`, `Created At`, `Updated By`, `Updated At`), populate
+  business-change update attribution (`export_update`), and apply the user's
+  export date/timezone presentation (`@present_export`). Exports contain **all
+  non-deleted name-search matches across all pages**, up to **1,000 matches**.
+  A larger match set is explicitly rejected before file release; it is never
+  silently truncated. This deliberately uses the import record bound so a
+  nonempty exported file is reviewable in an empty catalogue without splitting.
+  A zero-match export contains the header only; import review still requires at
+  least one record.
 
 ### Literal text and spreadsheet escaping
 
@@ -199,9 +211,9 @@ Under `/api/v1/admin/languages`, static transfer paths precede `/{language_id}`:
 
 | Method / path | Contract |
 | --- | --- |
-| GET `/sample?format=csv\|xlsx` | Authenticated single-name template |
-| GET `/export?query=…&format=csv\|xlsx` | All live search matches or explicit finite-limit error |
-| POST `/import/review?filename=…` | Raw/multipart file; returns rows, errors, valid/invalid counts, valid flag and signed digest; saves no languages |
+| GET `/sample?format=csv\|xlsx` | Authenticated two-column template (`Language Name`, `Status`) |
+| GET `/export?query=…&format=csv\|xlsx` | All live search matches in Zone-aligned six-column layout or explicit finite-limit error |
+| POST `/import/review?filename=…` | Raw/multipart file; returns rows (with `name` and `status`), errors, valid/invalid counts, valid flag and signed digest; saves no languages |
 | POST `/import/commit?filename=…&digest=…&confirm=true` | Same file and explicit confirmation; returns `{imported}` only after the whole transaction commits |
 
 The digest is an HMAC over the Language domain, initiating user, server login
@@ -219,7 +231,9 @@ a fresh server listing, and history reads remain server-backed.
 
 Templates and exports require the standard durable server download-initiation
 ledger before any browser handoff. Missing acceptance evidence blocks release.
-Files carry no audit identities, dates, session references or record IDs. The
+Templates carry no audit identities, dates, session references or record IDs;
+exports include `Created By`/`Created At` and business-change
+`Updated By`/`Updated At` audit columns with no session references or record IDs. The
 ledger is initiation evidence, not proof that the browser saved a file to disk.
 Responses are `no-store`; file bytes are never persisted by this feature.
 

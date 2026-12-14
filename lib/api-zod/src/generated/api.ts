@@ -24545,6 +24545,7 @@ export const ReviewLanguageImportResponse = zod.object({
       row: zod.number().int(),
       values: zod.object({
         name: zod.string(),
+        status: zod.string(),
       }),
     }),
   ),

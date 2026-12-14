@@ -105,10 +105,12 @@ def create(db, actor, body):
     return transaction(db, work)
 
 
-def insert(db, actor, body):
+def insert(db, actor, body, status="active"):
     """Caller owns authorization and the encompassing atomic transaction."""
+    if status not in ("active", "inactive"):
+        raise ValueError("Unsupported language status")
     now = utcnow()
-    row = Language(name=body.name, status="active", created_by=actor.user.id, updated_by=actor.user.id,
+    row = Language(name=body.name, status=status, created_by=actor.user.id, updated_by=actor.user.id,
                    created_at=now, updated_at=now)
     db.add(row)
     db.flush()
