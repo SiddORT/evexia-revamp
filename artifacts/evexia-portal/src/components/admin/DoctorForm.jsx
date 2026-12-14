@@ -22,7 +22,7 @@ const FIELDS = [
   'name', 'phone', 'dialCountry', 'alternatePhone', 'email', 'website', 'dateOfJoining',
   'registrationNumber', 'qualification', 'clinicName', 'zoneId', 'hqId', 'areaId', 'mrId', 'invoiceType',
   'gstNumber', 'drugLicenceNumber', 'orderDiscount', 'daysLimit', 'paymentLimit',
-  'status', 'addressLine1', 'addressLine2', 'landmark', 'pincode', 'country', 'state', 'city', 'contactRequirement',
+  'status', 'pincode', 'country', 'state', 'city', 'addressLine1', 'addressLine2', 'landmark', 'contactRequirement',
 ];
 const ERROR_FIELDS = FIELDS.filter((key) => key !== 'contactRequirement');
 const REQUIRED = new Set([
@@ -33,7 +33,7 @@ const TABS = [
   { id: 'identity', label: 'Identity & contact', fields: ['name', 'phone', 'dialCountry', 'alternatePhone', 'email', 'website', 'dateOfJoining', 'registrationNumber', 'qualification'] },
   { id: 'clinic', label: 'Clinic & assignment', fields: ['clinicName', 'zoneId', 'hqId', 'areaId', 'mrId', 'status'] },
   { id: 'commercial', label: 'Commercial details', fields: ['invoiceType', 'gstNumber', 'drugLicenceNumber', 'orderDiscount', 'daysLimit', 'paymentLimit'] },
-  { id: 'address', label: 'Address', fields: ['pincode', 'addressLine1', 'addressLine2', 'country', 'state', 'city'] },
+  { id: 'address', label: 'Address', fields: ['pincode', 'country', 'state', 'city', 'addressLine1', 'addressLine2'] },
 ];
 const FIELD_INFO = {
   orderDiscount: 'Enter a percentage from 0 to 100. Values are rounded to two decimal places on save.',
@@ -489,13 +489,13 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
           {renderField('pincode', 'Pincode', { placeholder: '6-digit pincode', inputMode: 'numeric', autoComplete: 'postal-code' })}
           <PostalSelection address={address} prefix="doctor" fieldClass="doctor-form__field doctor-form__field--wide"
             labelClass="doctor-form__label" hintClass="doctor-form__hint" />
-          {renderField('addressLine1', 'Address line 1', { placeholder: 'Street address', span: true, autoComplete: 'address-line1' })}
-          {renderField('addressLine2', 'Address line 2', { placeholder: 'Apartment, suite or area', span: true, autoComplete: 'address-line2' })}
           <div className="doctor-form__geography-row">
             {renderField('country', 'Country', { placeholder: 'Country', autoComplete: 'country-name' })}
             {renderField('state', 'State', { placeholder: 'State', autoComplete: 'address-level1' })}
             {renderField('city', 'City', { placeholder: 'City', autoComplete: 'address-level2' })}
           </div>
+          {renderField('addressLine1', 'Address line 1', { placeholder: 'Street address', span: true, autoComplete: 'address-line1' })}
+          {renderField('addressLine2', 'Address line 2', { placeholder: 'Apartment, suite or area', span: true, autoComplete: 'address-line2' })}
         </div>
       </section>
     </div>
