@@ -141,12 +141,12 @@ export default function DesignationImportPage() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample Excel</h2>
-          <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
-          <details className="excel-import__help"><summary>Designation fields &amp; backup formats</summary>
-            <div className="excel-import__columns"><strong>Sample columns (exact order)</strong><span>{DESIGNATION_COLUMNS.map(([, label]) => label).join(' · ')}</span><strong>Backups</strong><span>The same three columns, optionally followed by Created By · Created At · Updated By · Updated At. Exact legacy ten-business/fourteen-audit column files are also accepted; retired fields and audit attribution are ignored.</span></div>
-            <ul><li>Name and Status are required. Keep the Short Name column, but its cells may be blank. Supplied Short Names allow up to 50 characters and must contain letters or numbers; initials are never generated.</li>
-              <li>Names must be unique among non-deleted records, including inactive designations, regardless of case or normalized whitespace.</li>
-              <li>No unknown or reordered headers, ID/version/deletion columns, .xls, .xlsm, formulas, macros, external links or encrypted archives. Split files above 1,000 records.</li></ul>
+          <p>Use the sample headers and first worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
+          <details className="excel-import__help"><summary>Designation fields &amp; backup format</summary>
+            <div className="excel-import__columns"><strong>Expected columns</strong><span>Designation Name · Short Name · Status</span>
+              <strong>Compatible backup schema (CSV or Excel)</strong><span>Designation Name · Short Name · Status · Created By · Created At · Updated By · Updated At</span>
+            </div>
+            <p>Short Name is optional. Names must be unique among non-deleted designations, including inactive records.</p>
           </details>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
