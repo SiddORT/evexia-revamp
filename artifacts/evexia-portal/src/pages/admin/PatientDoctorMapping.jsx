@@ -221,8 +221,7 @@ export default function PatientDoctorMapping() {
 
   return <AdminLayout title="Doctor Patient Mapping">
     <div className="doctor-mapping patient-mapping">
-      <div className="admin-page-head"><div><h1 ref={focusFallback} tabIndex={-1}>Doctor Patient Mapping</h1>
-        <p className="admin-page-head__description">Each Patient has at most one current Doctor. Mapping or changing a Doctor can move the Patient to that Doctor's MR; unmapping keeps the last MR. Every change is recorded; saved orders stay unchanged.</p></div>
+      <div className="admin-page-head"><div><h1 ref={focusFallback} tabIndex={-1}>Doctor Patient Mapping</h1></div>
         <div className="doctor-mapping__head-actions">
           <button ref={reloadButton} type="button" className="admin-button admin-button--secondary" disabled={data.loading || pending} onClick={reload} data-testid="button-refresh-patient-mappings"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
           <button type="button" className="admin-button admin-button--secondary doctor-mapping__filter-toggle" onClick={() => setFiltersOpen((old) => !old)} aria-expanded={filtersOpen} aria-controls={filterPanelId} data-testid="button-toggle-patient-mapping-filters">

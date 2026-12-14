@@ -94,7 +94,7 @@ export default function ProductCategoryMaster() {
   ];
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Allergen Category Master">
-    <div className="admin-page-head"><div><h1>Allergen Category Master</h1><p className="admin-page-head__description">Shared Allergen Master uses this live directory.</p></div>
+    <div className="admin-page-head"><div><h1>Allergen Category Master</h1></div>
       <div className="admin-mr-head-actions">
         {can.import && <button className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/product-category')}><Upload size={16} /> Import data</button>}
         {can.export && <DropdownMenu.Root open={exportMenuOpen} onOpenChange={(open) => { if (!open || !busy.current) setExportMenuOpen(open); }}>
