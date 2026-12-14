@@ -33,6 +33,7 @@
   .mt-test-dialog .mt-test-dialog__actions > .admin-button { flex: 1 1 100%; }
 }
 .mt { display: grid; gap: 14px; }
+.mt > [role="tabpanel"] { display: grid; gap: 14px; min-width: 0; }
 .mt-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
 .mt-head h2, .mt-head h3 { margin: 0; color: var(--admin-text); }
 .mt-head h2 { font-size: 20px; } .mt-head h3 { font-size: 16px; }

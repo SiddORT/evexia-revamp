@@ -53,15 +53,14 @@ export default function AdminSettings() {
   };
   const Active = active.Component;
   return <AdminLayout title="Settings" breadcrumb={{ section: active.label }}>
-     <div className="admin-page-head"><div><h1>Settings</h1><p className="admin-page-head__description">Most choices personalize this browser’s Admin preview and are not synced to an account or other devices.{isSuper ? ' Role URLs, Communication, Cron Jobs, Batch Number Settings, Applicable GST, Invoice Details and Immunotherapy Extract & Dilution are shared settings managed by Super Admin. Template style defaults stay in this browser; Invoice Details are shared. Applicable GST governs first pricing of Kits by saved order date; saved priced orders keep their GST and amounts.' : ''}</p></div></div>
+     <div className="admin-page-head"><div><h1>Settings</h1></div></div>
     <div className="admin-settings-layout">
       <nav className="admin-settings-nav" aria-label="Settings categories">
         <div className="admin-settings-nav__search">
           <Search size={16} aria-hidden="true" />
-          <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') clearSearch(); }} placeholder="Search settings" aria-label="Search settings categories" aria-describedby="settings-search-help" data-testid="input-settings-search" />
+          <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') clearSearch(); }} placeholder="Search settings" aria-label="Search settings categories" data-testid="input-settings-search" />
           {query && <button type="button" className="admin-settings-nav__clear" onClick={clearSearch} aria-label="Clear settings search" data-testid="button-settings-search-clear"><X size={14} aria-hidden="true" /></button>}
         </div>
-        <p className="admin-settings-nav__help" id="settings-search-help">Find available categories, not individual controls.</p>
         {query.trim() && <p className="admin-settings-nav__help" role="status">{matches.length} {matches.length === 1 ? 'category' : 'categories'} found. Current settings stay visible.</p>}
         <ul className="admin-settings-nav__list">
           {matches.map(({ id, label, Icon, description }) => <li key={id}>
