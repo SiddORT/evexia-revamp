@@ -12,11 +12,11 @@ import '../../mr.css';
 import { initialCredentials } from '../../services/initialCredentials.js';
 import { presentMasterFailure } from '../../services/masterValidation.js';
 
-const OPTIONAL = new Set(['phone', 'email', 'reportingManagerId', 'reportingStaffId', 'reportingAdminId', 'addressLine2', 'paymentLimit', 'doctorDaysLimit']);
+const OPTIONAL = new Set(['phone', 'email', 'reportingManagerId', 'reportingStaffId', 'reportingAdminId', 'addressLine2', 'landmark', 'paymentLimit', 'doctorDaysLimit']);
 const TABS = [
   { id: 'identity', label: 'Identity & contact', fields: ['name', 'phone', 'dialCountry', 'userId', 'email', 'password', 'confirmPassword'] },
   { id: 'assignment', label: 'Assignment & work', fields: ['zoneId', 'zoneIds', 'hq', 'hqIds', 'areaIds', 'employeeCode', 'dateOfJoining', 'designation_id', 'reportingManagerId', 'reportingStaffId', 'reportingAdminId', 'paymentLimit', 'doctorDaysLimit', 'status'] },
-  { id: 'address', label: 'Address', fields: ['pincode', 'addressLine1', 'addressLine2', 'landmark', 'city', 'state', 'country'] },
+  { id: 'address', label: 'Address', fields: ['pincode', 'country', 'state', 'city', 'addressLine1', 'addressLine2'] },
 ];
 const ORDER = [...FIELDS.slice(0, 6), 'password', 'confirmPassword', ...FIELDS.slice(6, 8), 'hqIds', 'areaIds', ...FIELDS.slice(8)].filter((key) => key !== 'contactRequirement');
 const STATUS_CHOICES = [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }];
@@ -248,12 +248,12 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
     );
     return (
       <div className={`mr-form__field${span ? ' mr-form__field--wide' : ''}${key === 'pincode' ? ' mr-form__field--pincode' : ''}`} key={key}>
-         {['country', 'state', 'city'].includes(key) ? <GeographyLabel field={key} id={id} label={label} required={required} className="mr-form__label" /> : info ? <InfoDisclosure id={hintId} title={label} text={info} testId={`button-mr-${key}-info`}>
+         {['country', 'state', 'city'].includes(key) ? <GeographyLabel field={key} id={id} label={label} required={required} className="mr-form__label" catalogue={catalogue} address={address} iconRetry /> : info ? <InfoDisclosure id={hintId} title={label} text={info} testId={`button-mr-${key}-info`}>
             <label className="mr-form__label" htmlFor={id}>{label} {required && <span className="mr-form__required" aria-hidden="true">*</span>}</label>
           </InfoDisclosure> : <label className="mr-form__label" htmlFor={id}>{label} {required && <span className="mr-form__required" aria-hidden="true">*</span>}</label>}
         {['country', 'state', 'city'].includes(key) ? <GeographyControl address={address} catalogue={catalogue}
           field={key} id={id} label={label} required={required} invalid={Boolean(errors[key])}
-          describedBy={errors[key] ? errorId : undefined} /> : customControl ? customControl : selectOptions ? (
+          describedBy={errors[key] ? errorId : undefined} iconRetry /> : customControl ? customControl : selectOptions ? (
           <select
             id={id}
             name={key}
@@ -363,7 +363,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
               <MRCoverageFields mr={mr} values={values} patch={patchCoverage} errors={errors} disabled={saving} onBusyChange={setCoveragePending} />
               {renderField('employeeCode', 'Employee code', { placeholder: 'Employee code' })}
               {renderField('dateOfJoining', 'Date of joining', { type: 'date' })}
-              {renderField('designation_id', 'Designation', { info: 'Select an active catalogue designation. A saved inactive assignment can be retained; a deleted assignment must be replaced. Designations grant no permissions.', customControl: <MRReferenceSelect id="mr-designation_id" kind="designations" label="Designation" value={values.designation_id} savedName={mr?.designationName} onChange={(v) => change('designation_id', v)} placeholder="Select a designation" invalid={Boolean(errors.designation_id)} describedBy={errors.designation_id ? 'mr-designation_id-error' : undefined} required emptyGuidance="No designations exist yet. Add one in Designation Master first." /> })}
+              {renderField('designation_id', 'Designation', { info: 'Job title for this MR. Designations are for reference only and do not control app permissions.', customControl: <MRReferenceSelect id="mr-designation_id" kind="designations" label="Designation" value={values.designation_id} savedName={mr?.designationName} onChange={(v) => change('designation_id', v)} placeholder="Select a designation" invalid={Boolean(errors.designation_id)} describedBy={errors.designation_id ? 'mr-designation_id-error' : undefined} required emptyGuidance="No designations exist yet. Add one in Designation Master first." /> })}
               {renderField('status', 'Status', { customControl: <MRFormCombobox id="mr-status" label="Status"
                 value={values.status} selectedLabel={values.status === 'active' ? 'Active' : values.status === 'inactive' ? 'Inactive' : ''}
                 choices={STATUS_CHOICES} onChange={(v) => change('status', v)} placeholder="Select status" required
@@ -414,7 +414,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
                 ? `Choose a ${parentType === 'admin' ? 'protected Admin account' : 'Reporting MR'} to replace the current relationship, or choose No parent to clear. The current relationship has not changed.`
                 : managerInvalid ? 'This selected parent is no longer eligible. Choose another parent or explicitly clear it.'
                   : managerNeedsCheck && !managerReady ? 'Confirming the selected parent. Retry choices if loading fails; your selection is preserved.'
-                    : 'Optional. MR choices include all territories. Admin means the actual protected Super Admin account. Only explicit selection or clearing changes the relationship.'}</p>
+                    : 'Optional. Choose any MR across territories, or Admin to report to the Super Admin.'}</p>
               {parentErrors && <p id="mr-parent-error" className="mr-form__error" role="alert">{parentErrors}</p>}
               {(mr?.reportingManagerId || mr?.reportingStaffId || mr?.reportingAdminId) && <p className="mr-form__hint">
                 Saved parent: {retainedLabel || 'Unavailable saved reference'} ({savedParentType === 'staff' ? 'historical Staff' : savedParentType === 'admin' ? 'Admin' : 'MR'}).
@@ -435,14 +435,15 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
           <section className="mr-form__section" id="mr-panel-address" role="tabpanel" aria-labelledby="mr-tab-address" tabIndex={0} hidden={activeTab !== 'address'}>
             <div className="mr-form__section-head"><h3 id="mr-address-title" className="mr-form__section-title">Address</h3></div>
             <div className="mr-form__grid mr-form__grid--address">
-                {renderField('pincode', 'Pincode', { placeholder: '6-digit pincode', inputMode: 'numeric', autoComplete: 'postal-code', info: 'A complete Indian PIN fills City, State and Country. Multiple matches require selection. Later address changes cancel pending lookup.' })}
+              {renderField('pincode', 'Pincode', { placeholder: '6-digit pincode', inputMode: 'numeric', autoComplete: 'postal-code', info: 'A complete Indian PIN fills City, State and Country. Multiple matches require selection. Later address changes cancel pending lookup.' })}
               <PostalSelection address={address} prefix="mr" />
+              <div className="mr-form__geography-row">
+                {renderField('country', 'Country', { placeholder: 'Country', autoComplete: 'country-name' })}
+                {renderField('state', 'State', { placeholder: 'State', autoComplete: 'address-level1' })}
+                {renderField('city', 'City', { placeholder: 'City', autoComplete: 'address-level2' })}
+              </div>
               {renderField('addressLine1', 'Address line 1', { placeholder: 'Street address', span: true, autoComplete: 'address-line1' })}
               {renderField('addressLine2', 'Address line 2', { placeholder: 'Apartment, suite or area', span: true, autoComplete: 'address-line2' })}
-              {renderField('landmark', 'Landmark', { placeholder: 'Nearby landmark' })}
-              {renderField('country', 'Country', { placeholder: 'Country', autoComplete: 'country-name' })}
-              {renderField('state', 'State', { placeholder: 'State', autoComplete: 'address-level1' })}
-              {renderField('city', 'City', { placeholder: 'City', autoComplete: 'address-level2' })}
             </div>
           </section>
         </div>

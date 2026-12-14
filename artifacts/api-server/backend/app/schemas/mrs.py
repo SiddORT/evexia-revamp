@@ -67,7 +67,7 @@ class MRFields(MasterWriteFields):
     pincode: str = Field(pattern=r"^[1-9][0-9]{5}$")
     addressLine1: str = Field(min_length=1, max_length=300)
     addressLine2: str = Field(default="", max_length=300)
-    landmark: str = Field(min_length=1, max_length=200)
+    landmark: str = Field(default="", max_length=200)
     city: str = Field(min_length=1, max_length=100)
     state: str = Field(min_length=1, max_length=100)
     country: str = Field(min_length=1, max_length=100)

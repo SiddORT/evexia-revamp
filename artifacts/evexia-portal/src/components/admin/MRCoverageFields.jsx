@@ -122,7 +122,10 @@ export default function MRCoverageFields({ mr, values, patch, errors, disabled, 
     <div className="mr-form__territory-help">
       <p id="mr-hq-help" className="mr-form__hint">{multipleHQs
         ? `Saved HQ assignments: ${values.hqIds.map((id) => savedHQs.find((hq) => hq.id === id)?.name || id).join(', ')}. Unrelated edits keep these assignments. Choose one HQ or deliberately clear them before changing Areas.`
-        : !values.zoneId ? 'Choose a Zone first.' : 'HQ is optional: select at most one, or leave empty for Entire Zone.'}</p>
+        : !values.zoneId ? 'Choose a Zone first.'
+          : values.areaIds.length ? `MR is responsible for the ${values.areaIds.length === 1 ? 'selected Area' : `${values.areaIds.length} selected Areas`} only.`
+            : selectedHQ ? 'MR is responsible for the entire selected HQ. Add Areas to narrow responsibility.'
+              : 'MR is responsible for the entire Zone. Select an HQ to narrow responsibility.'}</p>
       {savedZones.length > 1 && !values.zoneId && <p className="mr-form__hint">Saved Zones: {savedZones.map((zone) => zone.name || 'Unavailable Zone').join(', ')}. Choose one Zone before changing territory. Unrelated edits keep all saved assignments.</p>}
       {multipleHQs && <p id="mr-territory-legacy" className="mr-form__hint">Saved Areas: {values.areaIds.map((id) => mr?.assignedAreas?.find((area) => area.id === id)?.name || id).join(', ') || 'None'}. Unchanged until you deliberately change territory.</p>}
     </div>

@@ -95,7 +95,7 @@ export default function HeadquarterImportPage() {
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/headquarters')}><ArrowLeft size={16} aria-hidden="true" /> Back to Headquarter Master</button>
     <div className="admin-page-head">
       <div><h1>Import Headquarter data</h1>
-        <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid headquarters with all their areas and skips entire invalid groups. Existing records are never overwritten.</p>
+        <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new headquarters with their areas and skips invalid groups without overwriting existing records.</p>
       </div>
     </div>
     <MasterImportTabs kind="headquarter" />
@@ -109,8 +109,8 @@ export default function HeadquarterImportPage() {
         <div className="excel-import__columns"><strong>Expected columns</strong><span>Zone Name · HQ Name · State Code · Status · Area Name · Area Code</span>
           <strong>Compatible backup schema (CSV or Excel)</strong><span>Zone Name · HQ Name · State Code · Status · Area Name · Area Code · Created By · Created At · Updated By · Updated At</span>
         </div>
-        <p>Use one row per area, repeating the HQ and active Zone Name fields (leave Area Name and Area Code blank for an HQ with no areas; up to 200 areas per HQ). Blank State Code or Area Code is generated automatically.</p>
-        <p>HQ names must be unique among non-deleted headquarters, including inactive records; area names and codes must be unique within each HQ.</p>
+        <p>Use one row per area, repeating HQ and active Zone Name. Blank State Code or Area Code is generated automatically.</p>
+        <p>HQ names must be unique among active and inactive headquarters; area names and codes must be unique within each HQ.</p>
         </details>
         <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions">

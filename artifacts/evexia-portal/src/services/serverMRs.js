@@ -113,7 +113,7 @@ export function validateMRValues(values, { creating, password = '', confirm = ''
   values = normalizedValues(values);
   const errors = businessTextErrors(values, ADDRESS_TEXT_FIELDS);
   const explicit = values.coverageScope !== null;
-  const required = ['name', ...(explicit ? [] : ['hq']), 'zoneId', 'employeeCode', 'dateOfJoining', 'designation_id', 'pincode', 'addressLine1', 'landmark', 'city', 'state', 'country'];
+  const required = ['name', ...(explicit ? [] : ['hq']), 'zoneId', 'employeeCode', 'dateOfJoining', 'designation_id', 'pincode', 'addressLine1', 'city', 'state', 'country'];
   if (!creating) required.push('userId');
   if (!values.phone && !values.email) {
     errors.phone = errors.email = 'Enter either a phone number or an email address.';

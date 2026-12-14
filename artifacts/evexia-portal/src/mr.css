@@ -71,11 +71,13 @@
 }
 .mr-form__field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .mr-form__field > .mr-form__label,
-.mr-form__field > .admin-info > .admin-info__row { min-height: 28px; }
+.mr-form__field > .admin-info > .admin-info__row,
+.mr-form__field > .address-geography__label-row { min-height: 28px; }
 .mr-form__field > .mr-form__label { display: flex; align-items: center; }
 .mr-form__field--wide { grid-column: 1 / -1; }
 .mr-form__grid--address .mr-form__field--wide:not([role="status"]) { width: calc((100% - 16px) / 2); }
 .mr-form__grid--address .mr-form__field--pincode { grid-column: 1 / -1; max-width: 250px; }
+.mr-form__geography-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 16px; align-items: start; min-width: 0; }
 .mr-form__label { color: var(--admin-text-soft); font-size: 11px; font-weight: 700; line-height: 1.4; }
 .mr-form__required { color: var(--admin-accent); }
 .mr-form__control {
@@ -261,6 +263,7 @@
   .mr-form__grid { grid-template-columns: minmax(0, 1fr); gap: 15px; }
   .mr-form__field--wide { grid-column: auto; }
   .mr-form__grid--address .mr-form__field--pincode { grid-column: auto; max-width: none; }
+  .mr-form__geography-row { grid-column: auto; grid-template-columns: minmax(0, 1fr); gap: 15px; }
    .mr-form__footer { align-items: stretch; flex-direction: column; padding: 14px 18px; }
   .mr-form__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mr-form__actions .admin-button { min-width: 0; }

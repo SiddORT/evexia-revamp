@@ -48,7 +48,6 @@ export function useAddressCatalogue(address) {
 export function GeographyLabel({ field, id, label, required, className, compactHelp = false, catalogue, address, iconRetry = false }) {
   const [licenseUrl, setLicenseUrl] = useState('');
   useEffect(() => {
-    if (!['state', 'city'].includes(field)) return undefined;
     // The package's extensionless LICENSE is transformed as JavaScript by the
     // development server when opened directly. A typed local Blob works offline
     // in preview and builds, and contains the actual bundled package license.
@@ -62,15 +61,14 @@ export function GeographyLabel({ field, id, label, required, className, compactH
   const result = catalogue && (isCountry ? catalogue.countryList : field === 'state' ? catalogue.stateList : catalogue.cityList);
   const parentMissing = !isCountry && Boolean(address) && (!address.values[address.countryField] || (field === 'city' && !address.values.state));
   const labelError = iconRetry && !parentMissing && result?.error ? result.error : '';
-  if (!compactHelp && !['state', 'city'].includes(field) && !labelError) return content;
   const baseHelp = isCountry ? 'Select a country.' : field === 'state' ? 'Select a country first.' : 'Select a country and state first.';
   const detail = compactHelp ? <> Saved and PIN-derived values can be retained even when there are no catalogue choices for this parent.
     {result?.error && <> {result.error}</>}</> : labelError ? <> {labelError}</> : null;
   const help = <>{baseHelp}
     {detail}
-    {['state', 'city'].includes(field) && <> Geography: <a href="https://github.com/harpreetkhalsagtbit/country-state-city"
+    {' '}Geography: <a href="https://github.com/harpreetkhalsagtbit/country-state-city"
       target="_blank" rel="noreferrer">country-state-city</a> · <a href={licenseUrl || undefined}
-      target="_blank" rel="noreferrer">GPL-3.0 license</a></>}</>;
+      target="_blank" rel="noreferrer">GPL-3.0 license</a></>;
   const info = <InfoDisclosure id={`${id}-help`} title={label} testId={`button-${id}-info`} interactive
     text={help}>{content}</InfoDisclosure>;
   const retryLabel = `Retry ${label.toLowerCase()} catalogue`;
