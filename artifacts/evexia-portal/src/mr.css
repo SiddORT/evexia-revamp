@@ -125,6 +125,7 @@
 }
 .mr-form__hint, .mr-form__error { margin: 0; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .mr-form__hint { color: var(--admin-muted); }
+.mr-form__hint--available { color: var(--admin-success); font-weight: 600; }
 .mr-form__contact-intro { margin-bottom: 18px; }
 .mr-form__error { color: var(--admin-danger); }
 .mr-form__notice {

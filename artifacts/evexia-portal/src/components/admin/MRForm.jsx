@@ -59,6 +59,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
   const emailWork = useRef({ sequence: 0, timer: null, controller: null });
   const emailValue = useRef(values.email);
   const emailConflict = !mr && errors.email === MR_EMAIL_CONFLICT;
+  const emailAvailable = !mr && emailCheck.status === 'available' && !emailConflict;
   const formRef = useRef(null);
   const tabRefs = useRef([]);
   const pendingFocus = useRef(null);
@@ -273,10 +274,10 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
             inputProps={{ ...input.props, disabled: saving }} />
         ) : input}
         {errors[key] && <p id={errorId} className="mr-form__error" role="alert" data-testid={`error-mr-${key}`}>{errors[key]}</p>}
-        {key === 'email' && !mr && <p id="mr-email-feedback" className="mr-form__hint" role="status" aria-live="polite" aria-atomic="true">
+        {key === 'email' && !mr && <p id="mr-email-feedback" className={`mr-form__hint${emailAvailable ? ' mr-form__hint--available' : ''}`} role="status" aria-live="polite" aria-atomic="true">
           {emailCheck.status === 'checking' ? 'Checking email…'
             : emailCheck.status === 'failed' ? 'Email availability could not be confirmed. Leave the field to retry, or save to check again.'
-              : emailCheck.status === 'available' && !emailConflict ? 'No saved MR or Doctor email conflict found. Availability is checked again when saving.' : ''}
+              : emailAvailable ? 'Available' : ''}
         </p>}
         {key === 'phone' && errors.dialCountry && <p id="mr-dialCountry-error" className="mr-form__error" role="alert">{errors.dialCountry}</p>}
       </div>
