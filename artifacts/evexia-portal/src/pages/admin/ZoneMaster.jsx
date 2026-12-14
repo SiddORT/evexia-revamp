@@ -153,7 +153,7 @@ function ZoneWorkspace({ user }) {
               <input maxLength={200} value={search} onChange={(event) => { setSearch(event.target.value); pagination.resetPage(); }} placeholder="Search by zone name" data-testid="input-search-zones" />
             </label>
             <div className="admin-filter">
-              <label htmlFor="zone-filter">Status</label>
+              <label htmlFor="zone-filter" className="sr-only">Status</label>
               <select id="zone-filter" className="admin-select" value={filter} onChange={(event) => { setFilter(event.target.value); pagination.resetPage(); }} data-testid="select-filter-zones">
                 <option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
               </select>
