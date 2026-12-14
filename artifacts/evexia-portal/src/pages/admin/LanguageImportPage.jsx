@@ -169,12 +169,10 @@ function LanguageImportWorkspace() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="language-sample-title">Download sample</h2>
-          <p>UTF-8 CSV and genuine .xlsx workbooks with exactly one worksheet are supported.</p>
-          <div className="excel-import__columns"><strong>Only column (exact header)</strong><span>Language name</span></div>
-          <details className="excel-import__help"><summary>Language names &amp; file rules</summary>
-            <ul><li>Names must contain 1–200 Unicode characters. Names are trimmed; duplicates in the file or saved non-deleted catalogue use the database’s Unicode lowercase comparison.</li>
-              <li>No status, code, locale, ID, version, attribution or other extra columns. No formulas, macros, external links, embedded objects or encrypted archives.</li>
-              <li>For portable CSV and Excel, prefix names starting with =, +, - or @ with one apostrophe; double a literal leading apostrophe. Import removes exactly that escape. Keep exported cell text unchanged.</li></ul>
+          <p>Use the sample header and a single worksheet. UTF-8 CSV and .xlsx workbooks are supported.</p>
+          <details className="excel-import__help"><summary>Language fields &amp; format</summary>
+            <div className="excel-import__columns"><strong>Expected column</strong><span>Language name</span></div>
+            <p>Names must be unique among non-deleted languages.</p>
           </details>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
@@ -186,7 +184,7 @@ function LanguageImportWorkspace() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="language-upload-title">Upload &amp; review</h2>
-          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
+          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Language CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
