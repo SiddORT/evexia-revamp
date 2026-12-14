@@ -71,6 +71,35 @@ def location(db, zone_id, hq_id, area_id, *, lock=False):
     return bool(db.scalar(statement.with_for_update(read=True) if lock else statement))
 
 
+def single_location(db, mr, *, lock=False):
+    """Resolve an MR's exact (zoneId, hqId, areaId) only for single-Area active coverage."""
+    if not mr or mr.deleted_at or mr.status != "active" or mr.coverageScope != "area":
+        return None
+    hqs = list(mr.hqIds or [])
+    areas = list(mr.areaIds or [])
+    if not mr.zoneId or len(hqs) != 1 or len(areas) != 1:
+        return None
+    from app.db.mr_models import MRZoneAssignment
+    zone_ids = list(db.scalars(select(MRZoneAssignment.zone_id).where(MRZoneAssignment.mr_id == mr.id)))
+    if zone_ids and zone_ids != [mr.zoneId]:
+        return None
+    coords = (mr.zoneId, hqs[0], areas[0])
+    return coords if location(db, *coords, lock=lock) else None
+
+
+def single_location_detail(db, mr, *, lock=False):
+    coords = single_location(db, mr, lock=lock)
+    if not coords:
+        return None
+    zone_id, hq_id, area_id = coords
+    zone = db.get(Zone, zone_id)
+    hq = db.get(HQ, hq_id)
+    area = db.get(Area, area_id)
+    if not (zone and hq and area):
+        return None
+    return dict(zoneId=zone.id, zoneName=zone.name, hqId=hq.id, hqName=hq.name, areaId=area.id, areaName=area.name)
+
+
 def eligibility(zone_id, hq_id, area_id):
     if not all((zone_id, hq_id, area_id)):
         return false()

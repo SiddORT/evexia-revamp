@@ -258,8 +258,9 @@ def choices(db, actor, query="", limit=100, offset=0, include_saved=None, cursor
             items.append(dict(id=row.id, name=row.name, doctorDaysLimit=row.doctorDaysLimit, userId=labels.get(row.id, ""), status=row.status, deleted=bool(row.deleted_at),
                               zoneId=zone.id if zone and not zone.deleted_at else None,
                               zoneName=zone.name if zone and not zone.deleted_at else "",
-                               zoneStatus=zone.status if zone and not zone.deleted_at else None,
-                              usable=not row.deleted_at and row.status == "active" and bool(zone and not zone.deleted_at and zone.status == "active")))
+                              zoneStatus=zone.status if zone and not zone.deleted_at else None,
+                              usable=not row.deleted_at and row.status == "active" and bool(zone and not zone.deleted_at and zone.status == "active"),
+                              singleLocation=territories.single_location_detail(db, row)))
         db.commit()
         return dict(items=items, total=total, limit=limit, offset=offset, **meta)
     return transaction(db, work)
@@ -461,9 +462,6 @@ def bulk(db, actor, body):
             if row.version != selected.expected_version:
                 raise DoctorError("A selected doctor changed. Nothing was saved. Refresh and select again.", 409, "doctor_stale")
             assignment(db, body.mrId if body.operation == "shift" else row.mrId, row)
-            if body.operation == "shift" and row.mrId != body.mrId:
-                from app.services.territories import validate_doctor
-                validate_doctor(db, row, row, mr_id=body.mrId)
             rows.append(row)
         now = utcnow()
         if body.operation == "shift":

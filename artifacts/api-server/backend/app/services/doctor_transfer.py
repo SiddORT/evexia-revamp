@@ -234,7 +234,11 @@ def review_state(db, parsed, actor):
             body = DoctorFields(**values)
             commercial = {key: format(getattr(body, key), ".2f") for key in commercial}
             mr, zone = doctors.assignment(db, body.mrId)
-            from app.services.territories import validate_doctor
+            from app.services.territories import single_location, validate_doctor
+            if row["legacy_location"] and not any((supplied_zone, supplied_hq, supplied_area, body.zoneId, body.hqId, body.areaId)):
+                derived = single_location(db, mr, lock=True)
+                if derived:
+                    body = body.model_copy(update=dict(zoneId=derived[0], hqId=derived[1], areaId=derived[2]))
             validate_doctor(db, body, legacy_import=row["legacy_location"])
             if actor.role != "mr" and row["legacy_location"] and supplied_zone and supplied_zone.lower() != zone.name.lower():
                 errors.append("Zone does not match the assigned server MR. Zone is derived, not writable.")

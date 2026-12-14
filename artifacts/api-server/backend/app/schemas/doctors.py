@@ -348,6 +348,15 @@ class MRDoctorOrderPage(BaseModel):
     limit: int
 
 
+class SingleLocation(BaseModel):
+    zoneId: uuid.UUID
+    zoneName: str
+    hqId: uuid.UUID
+    hqName: str
+    areaId: uuid.UUID
+    areaName: str
+
+
 class DoctorChoice(BaseModel):
     id: uuid.UUID
     doctorDaysLimit: int
@@ -359,6 +368,7 @@ class DoctorChoice(BaseModel):
     zoneStatus: Literal["active", "inactive"] | None
     usable: bool
     deleted: bool
+    singleLocation: SingleLocation | None = None
 
 
 class DoctorChoices(SearchSection):

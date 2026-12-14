@@ -42,17 +42,22 @@ export function ReasonField({ id, value, onChange, error, label = 'Reason for ch
   </div>;
 }
 
-export function TransferEffects({ locationChanged = false }) {
+export function TransferEffects({ locationChanged = false, singleLocation = null }) {
   return <ul className="doctor-mapping__effects" data-testid="text-transfer-effects">
     <li>Linked Patients of each moved Doctor move to the new MR in the same save.</li>
     <li>Saved orders, payments, balances and historical documents keep their original MR and are not changed.</li>
-    <li>{locationChanged ? 'The selected Zone, HQ and Area are saved together with this MR change.' : 'Doctor Area is not changed by an MR transfer.'}</li>
+    <li>{singleLocation
+      ? `Zone, HQ and Area will be set to ${singleLocation.zoneName} / ${singleLocation.hqName} / ${singleLocation.areaName} from the new MR.`
+      : locationChanged
+        ? 'The selected Zone, HQ and Area are saved together with this MR change.'
+        : 'Doctor Area is not changed by an MR transfer.'}</li>
   </ul>;
 }
 
 export function TransferDialog({ doctors, draft, onDraft, mrs, onHydrate, pending, error, onConfirm, onClose }) {
   const [touched, setTouched] = useState(false);
   const target = mrs.find((mr) => mr.id === draft.mrId);
+  const singleLocation = target?.singleLocation || null;
   const moving = doctors.filter((doctor) => doctor.mrId !== draft.mrId);
   const unchanged = doctors.length - moving.length;
   const rError = moving.length ? reasonError(draft.reason) : '';
@@ -63,10 +68,12 @@ export function TransferDialog({ doctors, draft, onDraft, mrs, onHydrate, pendin
     footer={<><button type="button" className="admin-button admin-button--secondary" disabled={pending} onClick={onClose} data-testid="button-cancel-transfer">Keep draft and close</button>
       <button type="button" className="admin-button" disabled={!ready || pending} onClick={() => { setTouched(true); if (ready) onConfirm(moving); }} data-testid="button-confirm-transfer">{pending ? 'Saving…' : `Transfer ${moving.length} Doctor${moving.length === 1 ? '' : 's'}`}</button></>}>
     <div className="doctor-mapping__dialog">
-      <p className="doctor-mapping__hint">The destination must already cover each Doctor’s saved exact Zone, HQ and Area. This transfer does not grant coverage. For a legacy Doctor without a complete location, use Edit Doctor to review the location and MR together.</p>
+      <p className="doctor-mapping__hint">{singleLocation
+        ? `This MR covers a single exact location (${singleLocation.zoneName} · ${singleLocation.hqName} · ${singleLocation.areaName}). Transferred Doctors will receive this Zone, HQ and Area.`
+        : 'The destination must already cover each Doctor’s saved exact Zone, HQ and Area. This transfer does not grant coverage. For a legacy Doctor without a complete location, use Edit Doctor to review the location and MR together.'}</p>
       <div className="doctor-mapping__field"><DoctorMRSelect id="mapping-transfer-mr" label="New MR" labelClassName="doctor-mapping__label" value={draft.mrId} onHydrate={onHydrate}
         onChange={(value) => onDraft({ ...draft, mrId: value, reviewed: false })} error={touched && targetError} testId="select-transfer-mr" />
-        {target && <p className="doctor-mapping__hint">New MR: {person(target, 'userId')} · Zone {target.zoneName || 'missing'}</p>}
+        {target && <p className="doctor-mapping__hint">New MR: {person(target, 'userId')} · Zone {target.zoneName || 'missing'}{singleLocation ? ` · HQ ${singleLocation.hqName} · Area ${singleLocation.areaName}` : ''}</p>}
         {touched && targetError && <p className="doctor-mapping__error" role="alert">{targetError}</p>}</div>
       <div className="doctor-mapping__review" role="region" aria-label="Doctors to transfer" tabIndex={0}>
         <table className="doctor-mapping__review-table"><thead><tr><th scope="col">Doctor</th><th scope="col">Current MR</th><th scope="col">New MR</th></tr></thead>
@@ -75,7 +82,7 @@ export function TransferDialog({ doctors, draft, onDraft, mrs, onHydrate, pendin
             <td>{!draft.mrId ? '—' : doctor.mrId === draft.mrId ? 'Already assigned — no change recorded' : person(target, 'userId')}</td></tr>)}</tbody></table>
       </div>
       {unchanged > 0 && draft.mrId && <p className="doctor-mapping__hint" role="status">{unchanged} Doctor{unchanged === 1 ? ' is' : 's are'} already with this MR and will be left out; no history is created for them.</p>}
-      <TransferEffects />
+      <TransferEffects singleLocation={singleLocation} />
       <ReasonField id="mapping-transfer-reason" value={draft.reason} onChange={(reason) => onDraft({ ...draft, reason })} error={touched || draft.reason ? rError : ''} hint="For example: MR left the organization, or MR no longer covers this Area." />
       <label className="doctor-mapping__confirm"><input type="checkbox" checked={Boolean(draft.reviewed)} onChange={(event) => onDraft({ ...draft, reviewed: event.target.checked })} data-testid="checkbox-transfer-reviewed" />
         I reviewed the Doctors, the old and new MR, and that linked Patients move with them.</label>

@@ -152,7 +152,10 @@ export default function DoctorMRMapping() {
     } finally { busy.current = false; setPending(false); }
   }
   async function transfer(moving) {
-    if (await run(() => bulkDoctors(moving, 'shift', transferDraft.mrId, transferDraft.reason.trim()), `${moving.length} Doctor${moving.length === 1 ? '' : 's'} transferred. Linked Patients moved with them.`)) setTransferDraft({ mrId: '', reason: '', reviewed: false });
+    const target = mrs.find((mr) => mr.id === transferDraft.mrId);
+    const loc = target?.singleLocation;
+    const locNote = loc ? ` Location set to ${loc.zoneName} / ${loc.hqName} / ${loc.areaName}.` : '';
+    if (await run(() => bulkDoctors(moving, 'shift', transferDraft.mrId, transferDraft.reason.trim()), `${moving.length} Doctor${moving.length === 1 ? '' : 's'} transferred. Linked Patients moved with them.${locNote}`)) setTransferDraft({ mrId: '', reason: '', reviewed: false });
   }
   async function saveArea(doctor) {
     const draft = areaDrafts[doctor.id];

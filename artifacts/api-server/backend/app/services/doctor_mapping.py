@@ -100,17 +100,27 @@ def transfer(db, actor, rows, destination, why, *, require_reason=True):
     # Only the authorized Doctor edit path opts out. Dedicated mapping/bulk
     # transfers retain their meaningful-reason requirement.
     why = reason(why) if require_reason or why.strip() else ""
-    doctors.assignment(db, destination)
-    from app.services.territories import validate_doctor
-    for row in changed:
-        validate_doctor(db, row, row, mr_id=destination)
+    dest_mr, _ = doctors.assignment(db, destination)
+    from types import SimpleNamespace
+    from app.services.territories import single_location, validate_doctor
+    derived = single_location(db, dest_mr, lock=True)
+    if derived:
+        validate_area(db, derived[2])
+        validate_doctor(db, SimpleNamespace(zoneId=derived[0], hqId=derived[1], areaId=derived[2], mrId=destination))
+    else:
+        for row in changed:
+            validate_doctor(db, row, row, mr_id=destination)
     from app.services.patients import shift_doctors
     shift_doctors(db, actor, [(row, destination) for row in changed], reason=why)
     for row in changed:
         old = row.mrId
+        previous_area = area_snapshot(db, row.areaId)
         row.mrId = destination
+        if derived and (row.zoneId, row.hqId, row.areaId) != derived:
+            row.zoneId, row.hqId, row.areaId = derived
+            row.areaVersion += 1
         append(db, actor, row, "transfer", why, previous_mr=old,
-               previous_area=area_snapshot(db, row.areaId))
+               previous_area=previous_area)
     return changed
 
 

@@ -126,10 +126,22 @@ function validate(values) {
 
 const LOCATION = ['zoneId', 'hqId', 'areaId'];
 const territoryDisabled = (item, saved) => item.deleted || (item.status !== 'active' && item.id !== saved);
+function singleLocationPatch(mr) {
+  const loc = mr?.singleLocation;
+  return loc ? { zoneId: String(loc.zoneId), hqId: String(loc.hqId), areaId: String(loc.areaId) } : null;
+}
 
 export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = null, onDraftChange, blocked = false, onSave, onClose, onRefresh }) {
   const mappingAccess = useResourceActions('doctor_mapping');
-  const [values, setValues] = useState(() => ({ ...initialValues(doctor), ...(fixedMR ? { mrId: String(fixedMR.id) } : {}) }));
+  const canAutoFillLocation = !doctor || mappingAccess.area;
+  const hasSavedLocation = Boolean(doctor?.zoneId || doctor?.hqId || doctor?.areaId);
+  const initialMR = fixedMR || (doctor?.mrId ? mrs.find((mr) => String(mr.id) === String(doctor.mrId)) : null);
+  const initialLocation = canAutoFillLocation && !hasSavedLocation ? singleLocationPatch(initialMR) : null;
+  const [values, setValues] = useState(() => ({
+    ...initialValues(doctor),
+    ...(fixedMR ? { mrId: String(fixedMR.id) } : {}),
+    ...(initialLocation || {}),
+  }));
   const [hydratedMRs, setHydratedMRs] = useState([]);
   const [inheritedPolicy, setInheritedPolicy] = useState(null);
   const [policyRevision, setPolicyRevision] = useState(0);
@@ -140,10 +152,20 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     setInheritedPolicy(null);
     doctorMRChoices({ include_saved: values.mrId, limit: 1 }, controller.signal).then((result) => {
       const selected = result.items.find((item) => item.id === values.mrId);
-      if (!controller.signal.aborted) setInheritedPolicy({ mrId: values.mrId, days: selected?.doctorDaysLimit });
+      if (controller.signal.aborted) return;
+      setInheritedPolicy({ mrId: values.mrId, days: selected?.doctorDaysLimit });
+      if (selected) {
+        setHydratedMRs((old) => [selected, ...old.filter((row) => row.id !== selected.id)]);
+        const derived = canAutoFillLocation ? singleLocationPatch(selected) : null;
+        if (derived) {
+          setValues((current) => (current.mrId === selected.id && !current.zoneId && !current.hqId && !current.areaId)
+            ? { ...current, ...derived }
+            : current);
+        }
+      }
     }).catch(() => { if (!controller.signal.aborted) setInheritedPolicy({ mrId: values.mrId, days: null }); });
     return () => controller.abort();
-  }, [values.mrId, policyRevision]);
+  }, [values.mrId, policyRevision, canAutoFillLocation]);
   useEffect(() => {
     const refresh = () => { if (!document.hidden) setPolicyRevision((n) => n + 1); };
     const timer = window.setInterval(refresh, 45000);
@@ -158,7 +180,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
   async function changeLevel(key, next) {
     if (next === values[key]) return;
     const descendants = LOCATION.slice(LOCATION.indexOf(key) + 1).filter((child) => values[child]);
-    const owner = !fixedMR && values.mrId;
+    const owner = !fixedMR && Boolean(values[key]) && values.mrId;
     if (descendants.length || owner) {
       const parts = [...descendants.map((child) => child === 'hqId' ? 'HQ' : 'Area'), ...(owner ? ['assigned MR'] : [])];
       const ok = await confirm(`Changing the ${key === 'zoneId' ? 'Zone' : key === 'hqId' ? 'HQ' : 'Area'} clears the selected ${parts.join(', ')} because ${parts.length === 1 ? 'it' : 'they'} may no longer match this location. Cancel keeps every current selection.`, { actionLabel: 'Change and clear' });
@@ -166,7 +188,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     }
     const patch = { [key]: next };
     for (const child of LOCATION.slice(LOCATION.indexOf(key) + 1)) patch[child] = '';
-    if (!fixedMR) patch.mrId = '';
+    if (owner) patch.mrId = '';
     patchAddress(patch);
   }
   const zoneReq = (_, params, signal) => doctorTerritoryChoices('zones', params, signal);
@@ -176,7 +198,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     return <div className="doctor-form__field" key={key}>
       <label className="doctor-form__label" htmlFor={`doctor-${key}`}>{label} {locationRequired && <span className="doctor-form__required" aria-hidden="true">*</span>}</label>
       <MRReferenceSelect key={`${key}-${values.zoneId}-${key === 'areaId' ? values.hqId : ''}`} id={`doctor-${key}`} name={key} kind={kind} label={label} value={values[key]}
-        savedName={values[key] === String(doctor?.[key] ?? '') ? savedName : undefined} onChange={(next) => changeLevel(key, next)}
+        savedName={savedName} onChange={(next) => changeLevel(key, next)}
         requestChoices={request} placeholder={parentReady ? `Select ${label}` : hint} required disabled={!parentReady || saving || blocked || (Boolean(doctor) && !mappingAccess.area)}
         isDisabled={territoryDisabled} invalid={Boolean(errors[key])} describedBy={errors[key] ? `doctor-${key}-error` : undefined}
         emptyGuidance={`No ${label} choices are available here.`} testId={`select-doctor-${key}`} />
@@ -189,7 +211,8 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
   const [mrReview, setMrReview] = useState(null);
   const [reconcileBlocked, setReconcileBlocked] = useState(false);
   useEffect(() => {
-    onDraftChange?.({ dirty: JSON.stringify(values) !== JSON.stringify({ ...initialValues(doctor), ...(fixedMR ? { mrId: String(fixedMR.id) } : {}) }), busy: saving });
+    const baseline = { ...initialValues(doctor), ...(fixedMR ? { mrId: String(fixedMR.id) } : {}), ...(initialLocation || {}) };
+    onDraftChange?.({ dirty: JSON.stringify(values) !== JSON.stringify(baseline), busy: saving });
   }, [values, saving, doctor, fixedMR, onDraftChange]);
   const [activeTab, setActiveTab] = useState('identity');
   const savedEmail = String(doctor?.email ?? '').trim().toLowerCase();
@@ -445,15 +468,29 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
         <div className="doctor-form__section-head"><h3 className="doctor-form__section-title">Clinic & assignment</h3></div>
         <div className="doctor-form__grid doctor-form__grid--clinic" data-testid="doctor-location">
           {renderField('clinicName', 'Clinic Name', { placeholder: 'Clinic name' })}
-          {renderLevel('zoneId', 'Zone', 'zones', zoneReq, true, doctor?.zoneName, '')}
-          {renderLevel('hqId', 'HQ', 'headquarters', hqReq, Boolean(values.zoneId), doctor?.hqName, 'Choose a Zone first')}
-          {renderLevel('areaId', 'Area', 'areas', areaReq, Boolean(values.hqId), doctor?.areaName, 'Choose an HQ first')}
+          {(() => {
+            const derivedLoc = selectedMR?.singleLocation;
+            const savedLevelName = (key, nameKey) =>
+              values[key] === String(doctor?.[key] ?? '') ? doctor?.[nameKey]
+                : values[key] === String(derivedLoc?.[key] ?? '') ? derivedLoc?.[nameKey]
+                  : undefined;
+            return <>
+              {renderLevel('zoneId', 'Zone', 'zones', zoneReq, true, savedLevelName('zoneId', 'zoneName'), '')}
+              {renderLevel('hqId', 'HQ', 'headquarters', hqReq, Boolean(values.zoneId), savedLevelName('hqId', 'hqName'), 'Choose a Zone first')}
+              {renderLevel('areaId', 'Area', 'areas', areaReq, Boolean(values.hqId), savedLevelName('areaId', 'areaName'), 'Choose an HQ first')}
+            </>;
+          })()}
            <div className="doctor-form__field doctor-form__field--assignment">{fixedMR ? <><label className="doctor-form__label" htmlFor="doctor-mrId">Assigned MR</label><input id="doctor-mrId" name="mrId" className="doctor-form__control" value={fixedMR.name} readOnly /><p className="doctor-form__hint">Fixed to your authenticated MR account and kept on save. Choose a location your coverage includes.</p>{locationChanged && <p className="doctor-form__notice" role="status">The server rejects this save if your coverage does not include the chosen Zone, HQ and Area. Ownership is never changed for you.</p>}</> : <DoctorMRSelect labelClassName="doctor-form__label" value={values.mrId} savedName={doctor?.mrName}
             location={{ zoneId: values.zoneId, hqId: values.hqId, areaId: values.areaId }} disabled={saving || blocked || (Boolean(doctor) && !mappingAccess.reassign)}
             onHydrate={(items) => setHydratedMRs((old) => [...items, ...old.filter((row) => !items.some((item) => item.id === row.id))])}
-             onChange={(value) => setValues((old) => ({ ...old, mrId: value }))} error={errors.mrId} />}
+             onChange={(value, item) => {
+               const chosen = item || [...hydratedMRs, ...mrs].find((mr) => String(mr.id) === String(value));
+               if (chosen) setHydratedMRs((old) => [chosen, ...old.filter((row) => row.id !== chosen.id)]);
+               const derived = canAutoFillLocation ? singleLocationPatch(chosen) : null;
+               patchAddress({ mrId: value, ...(derived || {}) });
+             }} error={errors.mrId} />}
             {errors.mrId && <p className="doctor-form__error" role="alert">{errors.mrId}</p>}
-            {!fixedMR && !locationComplete && <p className="doctor-form__hint">Choose Zone, HQ and Area to see every active MR responsible for that exact location.</p>}
+            {!fixedMR && !locationComplete && <p className="doctor-form__hint">Choose Zone, HQ and Area to filter eligible MRs, or select a single-location MR to fill Zone, HQ and Area automatically.</p>}
             {!fixedMR && locationComplete && <p className="doctor-form__hint">Eligible: MRs covering the entire Zone, the entire HQ, or this Area explicitly. No MR is chosen for you.</p>}
           </div>
           {renderField('status', 'Status', { selectOptions: [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }] })}
