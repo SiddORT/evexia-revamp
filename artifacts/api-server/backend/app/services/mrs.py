@@ -9,7 +9,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import timedelta
 
-from sqlalchemy import delete, func, or_, select, text
+from sqlalchemy import delete, false, func, or_, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.core.security import hash_password, utcnow
 from app.bootstrap import SUPER_ADMIN_EMAIL
@@ -71,7 +71,8 @@ def literal(value):
     return value.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def predicates(query="", status="all", zone_id=None, hq_id=None):
+def predicates(query="", status="all", zone_id=None, hq_id=None,
+               designation_id=None, reporting_to=None, *, admin_ready=True):
     clauses = [MRDirectory.deleted_at.is_(None)]
     if query.strip():
         raise MRError("Encrypted search requires a bounded authorized scan.", 503)
@@ -82,6 +83,18 @@ def predicates(query="", status="all", zone_id=None, hq_id=None):
         clauses.append(MRDirectory.id.in_(select(MRZoneAssignment.mr_id).where(MRZoneAssignment.zone_id.in_(ids))))
     if hq_id:
         clauses.append(MRDirectory.hq == hq_id)
+    if designation_id:
+        clauses.append(MRDirectory.designation_id == designation_id)
+    if reporting_to:
+        kind, parent_id = reporting_to
+        if kind == "mr":
+            clauses.append(MRDirectory.reportingManagerId == parent_id)
+        elif kind == "staff":
+            clauses.append(MRDirectory.reportingStaffId == parent_id)
+        elif kind == "admin":
+            clauses.append(MRDirectory.reportingAdminId == parent_id if admin_ready else false())
+        else:
+            raise MRError("Use a valid reporting parent filter.", 422, "mr_filter")
     return clauses
 
 
@@ -257,17 +270,22 @@ def search_matcher(db, query, rows, context=None):
                                       row.reporting_manager_name, row.reporting_staff_name)
 
 
-def listing(db, actor, query="", status="all", zone_id=None, hq_id=None, limit=10, offset=0, cursor=None):
+def listing(db, actor, query="", status="all", zone_id=None, hq_id=None, limit=10, offset=0, cursor=None,
+            designation_id=None, reporting_to=None):
     def work():
         authorize(db, actor, lock=False, read_only=True)
+        from app.services.mr_admin_references import ready as reporting_ready
+        admin_ready = reporting_ready(db, allow_predecessor=True)
         total = db.scalar(select(func.count()).select_from(MRDirectory).where(MRDirectory.deleted_at.is_(None)))
-        clauses = predicates("", status, zone_id, hq_id)
+        clauses = predicates("", status, zone_id, hq_id, designation_id, reporting_to, admin_ready=admin_ready)
         meta = {}
         if query.strip():
             from app.core.config import get_settings
             selected = zone_id if isinstance(zone_id, (tuple, list)) else ([zone_id] if zone_id else [])
+            reporting_key = f"{reporting_to[0]}:{reporting_to[1]}" if reporting_to else ""
             scope = json.dumps([str(actor.user.id), query.strip(), status, sorted(str(key) for key in selected),
-                                str(hq_id or ""), limit], separators=(",", ":"))
+                                str(hq_id or ""), str(designation_id or ""), reporting_key, limit],
+                               separators=(",", ":"))
             def signature(position):
                 return hmac.new(get_settings().signing_key.encode(), (scope + ":" + position).encode(),
                                 hashlib.sha256).hexdigest()
@@ -415,6 +433,74 @@ def references(db, actor, kind, query, limit, offset, include_saved=None, cursor
                              for row in choices], total=total, limit=limit, offset=offset, **meta)
         db.commit()
         return result
+    return transaction(db, work)
+
+
+def reporting_filter_choices(db, actor, query="", limit=100, offset=0, include_saved=None):
+    """Saved reporting parents that currently have at least one non-deleted MR."""
+    def work():
+        authorize(db, actor, lock=False, read_only=True)
+        from app.services.mr_admin_references import ready as reporting_ready, saved_label
+        admin_ready = reporting_ready(db, allow_predecessor=True)
+        entries = []
+        with encrypted.crypto_scope(db):
+            mr_ids = list(db.scalars(select(MRDirectory.reportingManagerId).distinct().where(
+                MRDirectory.deleted_at.is_(None), MRDirectory.reportingManagerId.is_not(None))))
+            if mr_ids:
+                accounts = account_labels(db, mr_ids)
+                for start in range(0, len(mr_ids), PROJECTION_BATCH_SIZE):
+                    batch = list(db.scalars(select(MRDirectory).where(
+                        MRDirectory.id.in_(mr_ids[start:start + PROJECTION_BATCH_SIZE]))))
+                    for row in batch:
+                        uid = accounts.get(row.id)
+                        item = dict(value=f"mr:{row.id}", kind="mr", id=row.id, name=row.name,
+                                    userId=uid, status=row.status, deleted=bool(row.deleted_at))
+                        entries.append((item, (row.name, row.employeeCode, uid or "", "mr")))
+
+            if admin_ready:
+                admin_ids = list(db.scalars(select(MRDirectory.reportingAdminId).distinct().where(
+                    MRDirectory.deleted_at.is_(None), MRDirectory.reportingAdminId.is_not(None))))
+                if admin_ids:
+                    users = _bulk(db, admin_ids, lambda ids: select(User.id, User.is_active).where(User.id.in_(ids)))
+                    for account_id in admin_ids:
+                        user = users.get(account_id)
+                        label = saved_label(account_id)
+                        item = dict(value=f"admin:{account_id}", kind="admin", id=account_id, name=label,
+                                    userId=None, status="active" if (user and user.is_active) else "inactive",
+                                    deleted=user is None)
+                        entries.append((item, (label, "admin", "super admin")))
+
+            staff_ids = list(db.scalars(select(MRDirectory.reportingStaffId).distinct().where(
+                MRDirectory.deleted_at.is_(None), MRDirectory.reportingStaffId.is_not(None))))
+            if staff_ids:
+                from app.services.mr_staff_references import name_crypto
+                crypto = name_crypto()
+                staff_rows = _bulk(db, staff_ids, lambda ids: select(
+                    StaffProfile.id, StaffProfile.name_ciphertext, StaffProfile.status, StaffProfile.deleted_at
+                ).where(StaffProfile.id.in_(ids)))
+                for staff_id in staff_ids:
+                    row = staff_rows.get(staff_id)
+                    if not row:
+                        continue
+                    name = crypto.decrypt(row.id, "name", row.name_ciphertext)
+                    item = dict(value=f"staff:{row.id}", kind="staff", id=row.id, name=name,
+                                userId=None, status=row.status, deleted=bool(row.deleted_at))
+                    entries.append((item, (name, "staff", "saved staff")))
+
+        entries.sort(key=lambda pair: (pair[0]["name"].casefold(), pair[0]["kind"], str(pair[0]["id"])))
+        needle = query.strip().casefold()
+        if needle:
+            matched = [item for item, terms in entries if any(needle in term.casefold() for term in terms if term)]
+        else:
+            matched = [item for item, _ in entries]
+        total = len(matched)
+        page = matched[offset:offset + limit]
+        if include_saved and all(item["value"] != include_saved for item in page):
+            saved = next((item for item, _ in entries if item["value"] == include_saved), None)
+            if saved:
+                page = [*page, saved]
+        db.commit()
+        return dict(items=page, total=total, limit=limit, offset=offset, nextCursor=None, partial=False)
     return transaction(db, work)
 
 

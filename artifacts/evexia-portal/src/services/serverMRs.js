@@ -32,6 +32,8 @@ export const mrReferences = (kind, { query = '', limit = 100, offset = 0, cursor
 export const mrReportingChoices = ({ query = '', limit = 100, cursor, includeSaved, editedId, parentType = 'mr' } = {}, signal) =>
   mrRequest('/manager-choices', { params: clean({ query, limit: Math.min(limit, 100), cursor,
     selected_id: includeSaved, edited_id: editedId, parent_type: parentType }), signal });
+export const mrReportingFilterChoices = ({ query = '', limit = 100, offset = 0, includeSaved } = {}, signal) =>
+  mrRequest('/reporting-filter-choices', { params: clean({ query, limit: Math.min(limit, 100), offset, include_saved: includeSaved }), signal });
 // Strictly parent-scoped MR coverage choices: kind zones | headquarters | areas.
 export const mrTerritoryChoices = (kind, { query = '', limit = 100, offset = 0, includeSaved, zoneId, hqIds } = {}, signal) =>
   mrRequest('/territory-choices', { params: clean({ kind, query: query || undefined, limit: Math.min(limit, 100), offset, include_saved: includeSaved, zone_id: zoneId, hq_ids: hqIds?.length ? hqIds.join(',') : undefined }), signal });

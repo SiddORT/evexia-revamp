@@ -152,7 +152,7 @@ export default function MRZoneMultiSelect({ id, values, onChange, primary, saved
       </div>
       {open && <div className="mr-zone-multi__popup">
         <button type="button" className="mr-zone-multi__action" disabled={disabled || allBusy} onClick={selectAll}>
-          {filter && !values.length && <Check size={14} aria-hidden="true" />}{allBusy ? 'Loading all zones…' : 'Select all'}
+          {filter && !values.length && <Check size={14} aria-hidden="true" />}{allBusy ? 'Loading all zones…' : filter ? 'All zones' : 'Select all'}
         </button>
         <div id={`${id}-options`} role="listbox" aria-label="Assigned zones" aria-multiselectable="true">
           {items.map((item, index) => {

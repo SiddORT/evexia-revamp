@@ -538,14 +538,16 @@ def sample(format):
 
 
 @present_export
-def export(db, actor, query, status, zone_id, hq_id, format):
+def export(db, actor, query, status, zone_id, hq_id, format, designation_id=None, reporting_to=None):
     def work():
         mrs.authorize(db, actor, action="export", lock=False)
         with mrs.encrypted.crypto_scope(db):
             return build_export()
 
     def build_export():
-        clauses = mrs.predicates("", status, zone_id, hq_id)
+        from app.services.mr_admin_references import ready as reporting_ready
+        admin_ready = reporting_ready(db, allow_predecessor=True)
+        clauses = mrs.predicates("", status, zone_id, hq_id, designation_id, reporting_to, admin_ready=admin_ready)
         count = db.scalar(select(func.count()).select_from(MRDirectory).where(*clauses))
         if not query.strip() and count > EXPORT_LIMIT:
             raise mrs.MRError("More than 5,000 MRs match. Narrow the filters; nothing downloaded.", 409, "mr_export_limit")

@@ -257,6 +257,23 @@ class MRManagerChoices(MRChoices):
     selectedEligible: bool = False
 
 
+class MRReportingFilterChoice(BaseModel):
+    value: str
+    kind: Literal["mr", "admin", "staff"]
+    id: uuid.UUID
+    name: str
+    userId: str | None = None
+    status: str
+    deleted: bool = False
+
+
+class MRReportingFilterChoices(SearchSection):
+    items: list[MRReportingFilterChoice]
+    total: int
+    limit: int
+    offset: int
+
+
 class MRUsername(BaseModel):
     userId: str
 

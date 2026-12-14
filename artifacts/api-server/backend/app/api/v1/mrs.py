@@ -11,6 +11,7 @@ from app.schemas.mrs import (
     MRCreate, MREdit, MRVersion, MRStatus, MRContact, MRDirectoryResponse, MRCreated, MRPage,
     MRChoices, MRUsername, MRReview, MRImportResult, PostalResponse,
     MRDoctorPage, MREmailCandidate, MREmailAvailability, MRManagerChoices,
+    MRReportingFilterChoices,
 )
 from app.services import mrs, mr_transfer, mr_postal
 from app.services.designations import DesignationError
@@ -32,14 +33,29 @@ def zone_filter(zone_id, zone_ids):
     return list(dict.fromkeys([*ids, *([zone_id] if zone_id else [])]))
 
 
+def reporting_filter(reporting_to: str):
+    if not reporting_to:
+        return None
+    parts = reporting_to.split(":", 1)
+    if len(parts) != 2 or parts[0] not in ("mr", "admin", "staff"):
+        raise mrs.MRError("Use a valid reporting parent filter.", 422, "mr_filter")
+    try:
+        return (parts[0], uuid.UUID(parts[1]))
+    except ValueError:
+        raise mrs.MRError("Use a valid reporting parent filter.", 422, "mr_filter") from None
+
+
 @router.get("", response_model=MRPage, operation_id="listMRDirectory")
 def listing(query: str = Query("", max_length=200), status: Literal["all", "active", "inactive"] = "all",
             zone_id: uuid.UUID | None = None, hq_id: uuid.UUID | None = None,
+            designation_id: uuid.UUID | None = None,
+            reporting_to: str = Query("", max_length=64),
             limit: int = Query(10, ge=1, le=100), offset: int = Query(0, ge=0, le=1000000),
             cursor: str | None = Query(None, max_length=128),
             zone_ids: str = Query("", max_length=370000),
             actor=Depends(manager), db: Session = Depends(get_db)):
-    return mrs.listing(db, actor, query, status, zone_filter(zone_id, zone_ids), hq_id, limit, offset, cursor)
+    return mrs.listing(db, actor, query, status, zone_filter(zone_id, zone_ids), hq_id, limit, offset, cursor,
+                       designation_id=designation_id, reporting_to=reporting_filter(reporting_to))
 
 
 @router.post("", response_model=MRCreated, status_code=201, operation_id="createMRDirectory")
@@ -77,6 +93,18 @@ def reporting_choices(edited_id: uuid.UUID | None = None, selected_id: uuid.UUID
         return choices(db, actor, edited_id, selected_id, query, limit)
     from app.services.mr_manager_references import choices
     return choices(db, actor, edited_id, selected_id, query, limit, cursor)
+
+
+@router.get("/reporting-filter-choices", response_model=MRReportingFilterChoices,
+            operation_id="listMRReportingFilterChoices")
+def reporting_filter_choices(query: str = Query("", max_length=200),
+                             limit: int = Query(100, ge=1, le=100),
+                             offset: int = Query(0, ge=0, le=1000000),
+                             include_saved: str | None = Query(None, max_length=64),
+                             actor=Depends(manager), db: Session = Depends(get_db)):
+    if include_saved:
+        reporting_filter(include_saved)
+    return mrs.reporting_filter_choices(db, actor, query, limit, offset, include_saved)
 
 
 @router.get("/username", response_model=MRUsername, operation_id="generateMRUsername")
@@ -132,10 +160,13 @@ def sample(format: Literal["csv", "xlsx"] = "csv", actor=Depends(manager), db: S
 @router.get("/export", operation_id="exportMRDirectory", responses=BINARY)
 def export(query: str = Query("", max_length=200), status: Literal["all", "active", "inactive"] = "all",
            zone_id: uuid.UUID | None = None, hq_id: uuid.UUID | None = None,
+           designation_id: uuid.UUID | None = None,
+           reporting_to: str = Query("", max_length=64),
            format: Literal["csv", "xlsx"] = "csv", actor=Depends(manager), db: Session = Depends(get_db),
            zone_ids: str = Query("", max_length=370000),
            initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
-    data = mr_transfer.export(db, actor, query, status, zone_filter(zone_id, zone_ids), hq_id, format)
+    data = mr_transfer.export(db, actor, query, status, zone_filter(zone_id, zone_ids), hq_id, format,
+                              designation_id=designation_id, reporting_to=reporting_filter(reporting_to))
     return file_response(db, actor, data, format, initiation_id)
 
 

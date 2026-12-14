@@ -2,7 +2,7 @@ import { updatedDetails } from '../../services/recordUpdate.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { CirclePower, Download, KeyRound, Pencil, Plus, Search, Upload, UsersRound } from 'lucide-react';
+import { ChevronDown, CirclePower, Download, Filter, KeyRound, Pencil, Plus, Search, Upload, UsersRound } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import InviteAccountButton from '../../components/admin/InviteAccountButton.jsx';
@@ -20,13 +20,19 @@ import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import DirectorySearchStatus from '../../components/admin/DirectorySearchStatus.jsx';
 import useDirectoryContinuation from '../../hooks/useDirectoryContinuation.js';
-import { downloadMRFile, exportMRs, listMRs, mrAssignmentWarnings, resetMRPassword, statusMR } from '../../services/serverMRs.js';
+import { downloadMRFile, exportMRs, listMRs, mrAssignmentWarnings, mrReportingFilterChoices, resetMRPassword, statusMR } from '../../services/serverMRs.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { useMasterActions } from '../../auth/useMasterActions.js';
 import '../../mr.css';
 
 import { internationalPhone } from '../../services/phoneCountries.js';
 const STATUS_OPTIONS = [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }];
+const reportingChoiceLabel = (item) => {
+  const role = item.kind === 'admin' ? 'Admin' : item.kind === 'staff' ? 'saved Staff' : 'MR';
+  const idPart = item.kind === 'mr' && item.userId ? ` (${item.userId})` : '';
+  const state = `${item.status === 'inactive' ? ' (inactive)' : ''}${item.deleted ? ' (deleted)' : ''}`;
+  return `${item.name}${idPart} (${role})${state}`;
+};
 const zoneLabels = (record) => record.assignedZones?.length
   ? record.assignedZones.map((zone) => `${zone.name}${zone.id === record.zoneId ? ' (primary)' : ''}${zone.deleted ? ' (deleted)' : zone.status === 'inactive' ? ' (inactive)' : ''}`).join(', ')
   : record.zoneName;
@@ -57,11 +63,22 @@ export default function MRMaster() {
   const [debounced, setDebounced] = useState('');
   const [zoneFilter, setZoneFilter] = useState([]);
   const [hqFilter, setHqFilter] = useState('');
+  const [designationFilter, setDesignationFilter] = useState('');
+  const [reportingFilter, setReportingFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [data, setData] = useState({ items: [], total: 0, filtered: 0 });
-  const continuation = useDirectoryContinuation({ query: debounced, status: statusFilter, zone_ids: [...zoneFilter].sort().join(','), hq_id: hqFilter, limit: pageSize, offset: (page - 1) * pageSize });
+  const continuation = useDirectoryContinuation({
+    query: debounced,
+    status: statusFilter,
+    zone_ids: [...zoneFilter].sort().join(','),
+    hq_id: hqFilter,
+    designation_id: designationFilter,
+    reporting_to: reportingFilter,
+    limit: pageSize,
+    offset: (page - 1) * pageSize,
+  });
   const searchKey = JSON.stringify(continuation.params);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -85,7 +102,11 @@ export default function MRMaster() {
   useEffect(() => {
     const owner = getSession().user?.id;
     return subscribeSession(() => {
-      if (getSession().user?.id !== owner) { setData({ items: [], total: 0, filtered: 0 }); setZoneFilter([]); setCredentials(null); setConfirming(null); }
+      if (getSession().user?.id !== owner) {
+        setData({ items: [], total: 0, filtered: 0 });
+        setZoneFilter([]); setHqFilter(''); setDesignationFilter(''); setReportingFilter(''); setStatusFilter('all');
+        setCredentials(null); setConfirming(null);
+      }
     });
   }, []);
   useEffect(() => {
@@ -131,7 +152,14 @@ export default function MRMaster() {
     const controller = new AbortController();
     exportController.current = controller;
     try {
-      const blob = await exportMRs({ query: debounced, status: statusFilter, zone_ids: [...zoneFilter].sort().join(','), hq_id: hqFilter }, format, controller.signal);
+      const blob = await exportMRs({
+        query: debounced,
+        status: statusFilter,
+        zone_ids: [...zoneFilter].sort().join(','),
+        hq_id: hqFilter,
+        designation_id: designationFilter,
+        reporting_to: reportingFilter,
+      }, format, controller.signal);
       guard();
       if (mounted.current) downloadMRFile(blob, format);
     } catch (cause) {
@@ -179,6 +207,19 @@ export default function MRMaster() {
     { key: 'updated', label: 'Updated details', render: (r) => updatedDetails(r, auditDetails) },
     { key: 'actions', label: 'Actions', render: (r) => actions(r) },
   ];
+  const activeFilters = [
+    search.trim() && 'search',
+    zoneFilter.length > 0 && 'zone',
+    hqFilter && 'headquarter',
+    designationFilter && 'designation',
+    reportingFilter && 'reporting to',
+    statusFilter !== 'all' && 'status',
+  ].filter(Boolean);
+  const hasFilters = activeFilters.length > 0;
+  function resetFilters() {
+    setSearch(''); setDebounced(''); setZoneFilter([]); setHqFilter('');
+    setDesignationFilter(''); setReportingFilter(''); setStatusFilter('all'); setPage(1);
+  }
   const type = confirming?.type;
   const rec = confirming?.record;
   const copy = !rec ? {} : type === 'reset' ? { title: 'Reset password?', description: `Generate a new one-time password for “${rec.name}”? Their current password stops working and all sessions are revoked. The new password is shown once.`, label: 'Reset password' }
@@ -201,13 +242,26 @@ export default function MRMaster() {
     {(feedback || saveFeedback) && <div className="admin-feedback" role="status" data-testid="status-mr-feedback">{feedback || saveFeedback}</div>}
     {actionError && !confirming && <div className="admin-feedback admin-feedback--error" role="alert">{actionError}</div>}
     <section className="admin-panel" aria-label="MR list">
-      <div className="admin-toolbar admin-mr-toolbar master-filter-toolbar"><div className="admin-toolbar__fields">
-        <button type="button" className="admin-button admin-button--secondary admin-mr-toolbar__refresh" disabled={loading} onClick={() => { retry(); setActionError(''); }} data-testid="button-refresh-mrs">Refresh records</button>
-        <div className="admin-filter admin-mr-toolbar__search"><div className="admin-search"><Search size={16} aria-hidden="true" /><input id="mr-details-search" aria-label="Search MR details" maxLength={200} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search MR details" data-testid="input-search-mrs" /></div></div>
-        <div className="admin-filter"><MRZoneMultiSelect id="mr-zone-filter" filter values={zoneFilter} onChange={(v) => { setZoneFilter(v); setPage(1); }} /></div>
-        <div className="admin-filter"><MRListFilter id="mr-hq-filter" kind="headquarters" label="Headquarter" value={hqFilter} onChange={(v) => { setHqFilter(v); setPage(1); }} allLabel="All headquarters" emptyGuidance="No headquarters exist yet." /></div>
-        <div className="admin-filter"><MRListFilter id="mr-status-filter" label="Status" value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); }} allLabel="All statuses" allValue="all" options={STATUS_OPTIONS} /></div>
-      </div><MasterFilterReset disabled={!search && !debounced && !zoneFilter.length && !hqFilter && statusFilter === 'all'} onClick={() => { setSearch(''); setDebounced(''); setZoneFilter([]); setHqFilter(''); setStatusFilter('all'); setPage(1); }} /></div>
+      <div className="admin-mr-toolbar">
+        <div className="admin-mr-toolbar__top master-filter-toolbar">
+          <div className="admin-mr-toolbar__search-actions">
+            <button type="button" className="admin-button admin-button--secondary admin-mr-toolbar__refresh" disabled={loading} onClick={() => { retry(); setActionError(''); }} data-testid="button-refresh-mrs">Refresh records</button>
+            <label className="admin-search admin-mr-toolbar__search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search MR details</span><input id="mr-details-search" maxLength={200} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search MR details" data-testid="input-search-mrs" /></label>
+          </div>
+          {hasFilters && <span className="admin-mr-toolbar__feedback" data-testid="text-mr-filter-feedback">{`${data.partial ? 'Search section' : `${data.filtered} matching`} · ${activeFilters.join(', ')} applied`}</span>}
+          <MasterFilterReset disabled={!search && !debounced && !zoneFilter.length && !hqFilter && !designationFilter && !reportingFilter && statusFilter === 'all'} onClick={resetFilters} testId="button-reset-mr-filters" />
+        </div>
+        <details className="admin-mr-filters">
+          <summary data-testid="button-toggle-mr-filters"><Filter size={15} aria-hidden="true" /> Filter records{activeFilters.length > 0 && ` · ${activeFilters.length} active`}<ChevronDown size={15} aria-hidden="true" /></summary>
+          <div className="admin-mr-filters__grid">
+            <div className="admin-filter"><label htmlFor="mr-zone-filter">Zone</label><MRZoneMultiSelect id="mr-zone-filter" filter values={zoneFilter} onChange={(v) => { setZoneFilter(v); setPage(1); }} /></div>
+            <div className="admin-filter"><label htmlFor="mr-hq-filter">Headquarter</label><MRListFilter id="mr-hq-filter" kind="headquarters" label="Headquarter" value={hqFilter} onChange={(v) => { setHqFilter(v); setPage(1); }} allLabel="All headquarters" emptyGuidance="No headquarters exist yet." /></div>
+            <div className="admin-filter"><label htmlFor="mr-designation-filter">Designation</label><MRListFilter id="mr-designation-filter" kind="designations" label="Designation" value={designationFilter} onChange={(v) => { setDesignationFilter(v); setPage(1); }} allLabel="All designations" emptyGuidance="No designations exist yet." /></div>
+            <div className="admin-filter"><label htmlFor="mr-reporting-filter">Reporting to</label><MRListFilter id="mr-reporting-filter" kind="reporting-to" label="Reporting to" value={reportingFilter} onChange={(v) => { setReportingFilter(v); setPage(1); }} allLabel="All reporting managers" emptyGuidance="No reporting managers have MRs assigned yet." fetchChoices={mrReportingFilterChoices} itemValue={(item) => item.value} itemLabel={reportingChoiceLabel} /></div>
+            <div className="admin-filter"><label htmlFor="mr-status-filter">Status</label><MRListFilter id="mr-status-filter" label="Status" value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); }} allLabel="All statuses" allValue="all" options={STATUS_OPTIONS} /></div>
+          </div>
+        </details>
+      </div>
       {loading ? <p className="admin-empty" role="status">Loading MRs…</p> : error ? <div className="admin-empty" role="alert"><span className="admin-empty__icon"><UsersRound size={21} /></span><strong>MR records could not be loaded</strong><p>{error}</p><button className="admin-button" type="button" onClick={retry} style={{ marginTop: 16 }} data-testid="button-retry-mrs">Try again</button></div> : <>
         {data.items.length ? <>
           <div className="admin-mr-desktop"><DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(r) => r.id} label="MR records" testIdPrefix="mr" /></div>
