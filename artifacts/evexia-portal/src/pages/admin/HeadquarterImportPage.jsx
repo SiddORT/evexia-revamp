@@ -94,17 +94,15 @@ export default function HeadquarterImportPage() {
   return <AdminLayout title="Import Headquarter Master">
     <div className="excel-import excel-import--headquarter">
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/headquarters')}><ArrowLeft size={16} aria-hidden="true" /> Back to Headquarter Master</button>
-    <div className="admin-page-head"><div><h1>Import Headquarter data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid headquarters with all their areas and skips entire invalid groups. Existing records are never overwritten.</p></div></div>
+    <div className="admin-page-head"><div><h1>Import Headquarter data</h1></div></div>
     <MasterImportTabs kind="headquarter" />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="excel-sample-title">
         <span className="excel-import__number">01</span>
         <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-        <h2 id="excel-sample-title">Download sample Excel</h2><p>Use the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
-        <details className="excel-import__help"><summary>Headquarter fields &amp; backup format</summary>
-        <div className="excel-import__columns"><strong>Expected columns</strong><span>HQ Name · State Code · Status · Zone Name · Area Name · Area Code</span><strong>Compatible backup schema (CSV or Excel)</strong><span>HQ Name · State Code · Status · Zone Name · Area Name · Area Code · Created By · Created At · Updated By · Updated At</span></div>
-        <p>Use one row per area, repeating the HQ and active Zone Name fields (leave Area Name and Area Code blank for an HQ with no areas; up to 200 areas per HQ). Blank State Code or Area Code is generated automatically.</p>
-        <p>HQ names must be unique among non-deleted headquarters, including inactive records; area names and codes must be unique within each HQ.</p>
+        <h2 id="excel-sample-title">Download sample Excel</h2>
+        <details className="excel-import__help"><summary>Headquarter fields</summary>
+        <div className="excel-import__columns"><strong>Expected columns</strong><span>HQ Name · State Code · Status · Zone Name · Area Name · Area Code</span></div>
         </details>
         <HeadquarterImportZones disabled={Boolean(pending)} />
         <div className="excel-import__sample-actions">

@@ -43,7 +43,7 @@ export default function HeadquarterImportZones({ disabled }) {
     </label>
     {pending && <p role="status">Loading zone references…</p>}
     {error && <div role="alert"><p>{error}</p><button type="button" className="admin-button admin-button--secondary" disabled={pending || disabled} onClick={() => setTick((n) => n + 1)}>Retry zone references</button></div>}
-    {page && <><p>Showing {page.items.length ? offset + 1 : 0}–{offset + page.items.length} of {page.total} active zones. Enter the Zone Name exactly on every row for the HQ.</p>
+    {page && <><p>Showing {page.items.length ? offset + 1 : 0}–{offset + page.items.length} of {page.total} active zones.</p>
       <ul>{page.items.map((zone) => <li key={zone.id}>{zone.name}</li>)}</ul>
       <button type="button" className="admin-button admin-button--secondary" disabled={disabled || pending || !offset} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous zones</button>
       <button type="button" className="admin-button admin-button--secondary" disabled={disabled || pending || offset + page.items.length >= page.total} onClick={() => setOffset(offset + 20)}>Next zones</button></>}

@@ -9,12 +9,14 @@
 .admin-hq-mobile { display: none; }
 /* Fill the available content width; keep compact section insets and field sizing. */
 .admin-hq-form-panel { box-sizing: border-box; width: 100%; min-width: 0; container: headquarter-form / inline-size; }
-.admin-hq-form .admin-category-form__intro { gap: 12px; padding: 18px 20px 0; }
+.admin-hq-form .admin-category-form__intro { align-items: center; gap: 12px; padding: 18px 20px 0; }
 .admin-hq-form .admin-category-form__intro > div { min-width: 0; overflow-wrap: anywhere; }
+.admin-hq-form .admin-category-form__intro h2 { margin: 0; }
 .admin-hq-form .mr-form__body { padding: 16px 20px 20px; }
 .admin-hq-form .mr-form__footer { padding: 12px 20px; }
 .admin-hq-form .mr-form__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 224px) minmax(0, 136px); max-width: none; gap: 12px; align-items: start; }
-.admin-hq-form .mr-form__field > .mr-form__label { min-height: 20px; }
+.admin-hq-form .mr-form__field > .mr-form__label,
+.admin-hq-form .admin-hq-code-head { min-height: 20px; }
 .admin-hq-form .admin-button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .admin-hq-form .mr-form__control { text-transform: none; }
 .admin-hq-form .admin-hq-code-input { text-transform: uppercase; }
@@ -22,9 +24,9 @@
   .admin-hq-desktop { display: none; }
   .admin-hq-mobile { display: grid; gap: 10px; padding: 12px; }
 }
-.admin-hq-form .admin-hq-code-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.admin-hq-form .admin-hq-code-row > input { flex: 1 1 112px; width: 0; }
-.admin-hq-form .admin-hq-regenerate { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: 0 1 auto; max-width: 100%; min-height: 32px; padding: 4px 0; border: 0; border-radius: 4px; background: transparent; color: var(--admin-accent); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
+.admin-hq-form .admin-hq-code-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.admin-hq-form .admin-hq-code-head > .mr-form__label { min-width: 0; }
+.admin-hq-form .admin-hq-regenerate { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: 0 1 auto; max-width: 100%; min-height: 20px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--admin-accent); font: inherit; font-size: 11px; font-weight: 700; line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
 .admin-hq-form .admin-hq-regenerate svg { flex: none; }
 .admin-hq-form .admin-hq-regenerate:hover:not(:disabled) { text-decoration: underline; }
 .admin-hq-form .admin-hq-regenerate:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
