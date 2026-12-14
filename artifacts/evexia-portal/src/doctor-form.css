@@ -20,11 +20,13 @@
 .doctor-form__grid--clinic { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .doctor-form__field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .doctor-form__field > .doctor-form__label,
-.doctor-form__field > .admin-info > .admin-info__row { min-height: 28px; }
+.doctor-form__field > .admin-info > .admin-info__row,
+.doctor-form__field > .address-geography__label-row { min-height: 28px; }
 .doctor-form__field > .doctor-form__label { display: flex; align-items: center; }
 .doctor-form__field--wide { grid-column: span 2; }
 .doctor-form__grid--address .doctor-form__field--wide { grid-column: 1 / -1; width: calc((100% - 16px) / 2); }
 .doctor-form__grid--address .doctor-form__field--pincode { grid-column: 1 / -1; max-width: 250px; }
+.doctor-form__geography-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 16px; align-items: start; min-width: 0; }
 .doctor-form__label { color: var(--admin-text-soft); font-size: 11px; font-weight: 700; line-height: 1.4; }
 .doctor-form__required { color: var(--admin-accent); }
 .doctor-form__control { box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 42px; padding: 0 11px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; font-size: 12px; outline: none; }
@@ -40,6 +42,7 @@
 .doctor-form #doctor-panel-identity .admin-phone-input > input { flex: 2 1 8em; }
 .doctor-form__hint, .doctor-form__error { margin: 0; font-size: 11px; line-height: 1.4; }
 .doctor-form__hint { color: var(--admin-muted); }
+.doctor-form__hint--available { color: var(--admin-success); font-weight: 600; }
 .doctor-form__contact-intro { margin-bottom: 18px; overflow-wrap: anywhere; }
 .doctor-form__field--assignment .doctor-form__hint { overflow-wrap: anywhere; }
 .doctor-form__error { color: var(--admin-danger); }
@@ -48,7 +51,6 @@
 .doctor-form__notice--error p { margin: 0 0 9px; }
 .doctor-form__notice--error .admin-button { margin-top: 4px; }
 .doctor-form__stale { margin: 16px 30px 0; }
-.doctor-form__lookup { grid-column: 1 / -1; display: grid; gap: 8px; padding: 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-canvas); }
 .doctor-form__footer { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 18px 30px; border-top: 1px solid var(--admin-border); background: var(--admin-surface); }
 .doctor-form__actions { display: flex; justify-content: flex-end; gap: 9px; }
 .doctor-form__policy-label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 28px; }
@@ -60,6 +62,7 @@
 @media (max-width: 1050px) {
   .doctor-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .doctor-form__grid--address .doctor-form__field--wide { width: 100%; }
+  .doctor-form__geography-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .doctor-form__about { padding-inline: 18px; }
@@ -68,10 +71,11 @@
   .doctor-form__tab { flex: 0 0 auto; min-height: 48px; padding: 10px 12px; font-size: 12px; }
   .doctor-form__body { padding: 22px 18px 28px; }
   .doctor-form__grid { grid-template-columns: minmax(0, 1fr); gap: 15px; }
-  .doctor-form__field--wide, .doctor-form__lookup { grid-column: auto; }
+  .doctor-form__field--wide { grid-column: auto; }
   .doctor-form__grid--address .doctor-form__field--wide,
   .doctor-form__grid--address .doctor-form__field--pincode { grid-column: auto; }
   .doctor-form__grid--address .doctor-form__field--pincode { max-width: none; }
+  .doctor-form__geography-row { grid-column: auto; grid-template-columns: minmax(0, 1fr); gap: 15px; }
   .doctor-form__footer { align-items: stretch; flex-direction: column; padding: 14px 18px; }
   .doctor-form__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .doctor-form__actions .admin-button { min-width: 0; }

@@ -10,10 +10,10 @@ export const DOCTOR_STORAGE_KEY = STORAGE_KEY;
 const REQUIRED = [
   'name', 'dialCountry', 'registrationNumber',
   'qualification', 'mrId', 'invoiceType', 'orderDiscount',
-  'daysLimit', 'paymentLimit', 'status', 'addressLine1', 'landmark', 'pincode',
+  'daysLimit', 'paymentLimit', 'status', 'addressLine1', 'pincode',
   'country', 'state', 'city',
 ];
-const OPTIONAL = ['phone', 'alternatePhone', 'email', 'dateOfJoining', 'clinicName', 'gstNumber', 'drugLicenceNumber', 'addressLine2'];
+const OPTIONAL = ['phone', 'alternatePhone', 'email', 'dateOfJoining', 'clinicName', 'gstNumber', 'drugLicenceNumber', 'addressLine2', 'landmark'];
 const STRING_FIELDS = [...REQUIRED.filter((key) => !['orderDiscount', 'daysLimit', 'paymentLimit'].includes(key)), ...OPTIONAL];
 const NUMBER_FIELDS = ['orderDiscount', 'daysLimit', 'paymentLimit'];
 const FIELDS = [...REQUIRED, ...OPTIONAL, 'contactRequirement'];
@@ -69,7 +69,7 @@ function validateDoctor(values, records = [], exceptId = null) {
   if (fields.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) errors.email = 'Enter a valid email address.';
   if (fields.dateOfJoining && (!validDate(fields.dateOfJoining) || fields.dateOfJoining > new Date().toISOString().slice(0, 10))) errors.dateOfJoining = 'Enter a valid joining date that is not in the future.';
   if (fields.pincode && (fields.country.toLocaleLowerCase() === 'india' ? !/^\d{6}$/.test(fields.pincode) : !/^[a-zA-Z0-9][a-zA-Z0-9 -]{1,11}$/.test(fields.pincode))) errors.pincode = 'Enter a valid postal code.';
-  if (fields.invoiceType && !['normal', 'gst'].includes(fields.invoiceType)) errors.invoiceType = 'Choose a valid invoice type.';
+  if (fields.invoiceType && !['normal', 'gst', 'detailed'].includes(fields.invoiceType)) errors.invoiceType = 'Choose a valid invoice type.';
   if (fields.invoiceType === 'gst' && !fields.gstNumber) errors.gstNumber = 'GST number is required for GST invoices.';
   if (fields.gstNumber && (fields.country.toLocaleLowerCase() === 'india' ? !/^[0-9A-Z]{15}$/i.test(fields.gstNumber) : !/^[A-Za-z0-9 -]{5,20}$/.test(fields.gstNumber))) errors.gstNumber = 'Enter a valid GST number.';
   if (fields.orderDiscount > 100) errors.orderDiscount = 'Order discount must not exceed 100%.';

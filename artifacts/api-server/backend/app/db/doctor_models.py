@@ -19,7 +19,7 @@ class DoctorDirectory(Timestamps, Base):
         CheckConstraint("verification IN ('verified','unverified')", name="ck_doctor_verification"),
         CheckConstraint('"contactRequirement" IN (\'required\',\'optional\')', name="ck_doctor_contact"),
         CheckConstraint('"orderDiscount" BETWEEN 0 AND 100 AND "daysLimit" >= 0 AND "paymentLimit" >= 0', name="ck_doctor_limits"),
-        CheckConstraint('"invoiceType" IN (\'normal\',\'gst\')', name="ck_doctor_invoice"),
+        CheckConstraint('"invoiceType" IN (\'normal\',\'gst\',\'detailed\')', name="ck_doctor_invoice"),
     )
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     doctorNumber: Mapped[str] = mapped_column(String(64), unique=True)
@@ -30,7 +30,7 @@ class DoctorDirectory(Timestamps, Base):
     hqId: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("headquarters.id"), index=True)
     areaId: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("headquarter_areas.id"), index=True)
     areaVersion: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
-    invoiceType: Mapped[str] = mapped_column(String(6))
+    invoiceType: Mapped[str] = mapped_column(String(16))
     orderDiscount: Mapped[Decimal] = mapped_column(Numeric(5, 2))
     daysLimit: Mapped[int] = mapped_column(Integer)
     paymentLimit: Mapped[Decimal] = mapped_column(Numeric(15, 2))

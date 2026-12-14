@@ -32,6 +32,8 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
+        if SCHEMA_REVISION == "0144_doctor_follow_ups":
+            accepted.append(["0145_doctor_invoice_detailed"])
         if SCHEMA_REVISION == "0141_episodes_source_merge":
             accepted.extend([
                 ["0143_spotlight_deletions_source_merge"],
@@ -104,6 +106,8 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0145_doctor_invoice_detailed"]:
+            revisions = ["0144_doctor_follow_ups"]
         if revisions == ["0144_doctor_follow_ups"]:
             from app.services.follow_ups import ready as followups_ready
             followups_ready(db)

@@ -1,13 +1,15 @@
 """Singleton-only Doctor directory. Reuse MR's graph lock and identity boundary."""
+import time
 from sqlalchemy import and_, false, func, or_, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.core.security import utcnow
-from app.db.doctor_models import DoctorDirectory as Doctor
-from app.db.mr_models import MRDirectory, MRZoneAssignment
+from app.db.doctor_models import DoctorAccount, DoctorDirectory as Doctor
+from app.db.mr_models import AccountIdentifierReservation, MRDirectory, MRZoneAssignment
 from app.db.headquarter_models import Headquarter
 from app.db.zone_models import Zone
-from app.db.models import AuditEvent
+from app.db.models import AuditEvent, User
 from app.schemas.doctors import DoctorFields
+from app.services import account_crypto as account_encryption
 from app.services import mrs
 from app.services.zones import label
 from app.services import directory_runtime as encrypted
@@ -291,6 +293,68 @@ def filters(db, actor):
     return transaction(db, work)
 
 
+def email_conflicts(db, candidate, exclude_doctor_id=None):
+    """Check whether an email is already used by another account, MR or Doctor."""
+    from app.schemas.mrs import normalize_mr_email
+    candidate = normalize_mr_email(candidate)
+    if not candidate:
+        return False
+    exclude_user_id = None
+    if exclude_doctor_id is not None:
+        link = db.get(DoctorAccount, exclude_doctor_id)
+        if link is not None:
+            exclude_user_id = link.user_id
+    digest = account_encryption.index(db, candidate)
+    res_query = select(AccountIdentifierReservation.user_id).where(
+        AccountIdentifierReservation.identifier_index == digest
+    )
+    if exclude_user_id is not None:
+        res_query = res_query.where(AccountIdentifierReservation.user_id != exclude_user_id)
+    if db.scalar(res_query.limit(1)):
+        return True
+    user_query = select(User.id).where(or_(User.email_index == digest, User.username_index == digest))
+    if exclude_user_id is not None:
+        user_query = user_query.where(User.id != exclude_user_id)
+    if db.scalar(user_query.limit(1)):
+        return True
+    current = encrypted.ready(db)
+    started = time.monotonic()
+    for model in (Doctor, MRDirectory):
+        cursor, scanned = None, 0
+        while True:
+            query = select(model.id, model.email_ciphertext).order_by(model.id).limit(mrs.PROJECTION_BATCH_SIZE)
+            if cursor is not None:
+                query = query.where(model.id > cursor)
+            rows = db.execute(query).all()
+            for row in rows:
+                scanned += 1
+                if scanned > mrs.EMAIL_SCAN_LIMIT or time.monotonic() - started > 5:
+                    raise DoctorError(
+                        "Email availability could not be checked completely. Preserve your draft and retry later.",
+                        503,
+                        "doctor_email_unavailable",
+                    )
+                if model is Doctor and exclude_doctor_id is not None and row.id == exclude_doctor_id:
+                    continue
+                saved = current.decrypt(model.__tablename__, row.id, "email", row.email_ciphertext)
+                if saved.strip().lower() == candidate:
+                    return True
+            if len(rows) < mrs.PROJECTION_BATCH_SIZE:
+                break
+            cursor = rows[-1].id
+    return False
+
+
+def email_availability(db, actor, candidate, doctor_id=None):
+    def work():
+        action = "edit" if doctor_id is not None else "add"
+        authorize(db, actor, action=action, lock=False)
+        result = {"available": not email_conflicts(db, candidate, exclude_doctor_id=doctor_id)}
+        db.commit()
+        return result
+    return transaction(db, work)
+
+
 def unique(db, registration, except_id=None):
     query = select(Doctor.id).where(func.lower(func.btrim(Doctor.registrationNumber)) == registration.strip().lower())
     if except_id:
@@ -345,8 +409,8 @@ def mutate(db, actor, record_id, body, operation):
         if operation == "edit":
             from app.services import doctor_mapping
             from app.services.territories import validate_doctor
-            # Older clients omit additive location fields: never erase them.
-            body_values = {k: getattr(row, k) for k in ("zoneId", "hqId", "areaId", "website") if k not in body.model_fields_set}
+            # Older clients omit additive location/landmark fields: never erase them.
+            body_values = {k: getattr(row, k) for k in ("zoneId", "hqId", "areaId", "website", "landmark") if k not in body.model_fields_set}
             edited = body.model_copy(update=body_values)
             validate_doctor(db, edited, row)
             assignment(db, edited.mrId, row)

@@ -14,6 +14,7 @@ from app.schemas.doctors import (
     DoctorPage, DoctorChoices, DoctorFilters, DoctorReview, DoctorImportResult,
     MRDoctorRead, MRDoctorReadPage, MRDoctorOrderPage,
     DoctorAreaCorrection, DoctorAssignmentHistoryPage, DoctorMappingReferences,
+    DoctorEmailCandidate, DoctorEmailAvailability,
 )
 from app.services import doctors, doctor_transfer, mrs
 from app.services.designations import DesignationError
@@ -84,13 +85,17 @@ def manager(request: Request, identity=Depends(current_identity)):
         if allowed(identity, "doctor_mapping", "reassign"):
             return identity  # Parsed operation is checked again inside the locked writer.
     operations = {"listing": None, "detail": None, "orders": None, "filters": None, "references": None,
-                  "create": "add", "sample": "import", "review": "import",
+                  "create": "add", "email_availability": "add", "sample": "import", "review": "import",
                   "commit": "import", "export": "export", "postal": "add", "territory_references": None}
     name = request.scope["endpoint"].__name__
     if identity.role == "mr":
         if identity.mr is not None and name in operations:
             return identity
         raise HTTPException(403, "Doctor operation not available")
+    if name == "email_availability":
+        if master_allowed(identity, "doctor", "add") or master_allowed(identity, "doctor", "edit"):
+            return identity
+        raise HTTPException(403, "Doctor access denied")
     if name == "postal":
         if master_allowed(identity, "doctor"):
             return identity
@@ -127,6 +132,15 @@ def listing(query: str = Query("", max_length=200), status: Literal["all", "acti
 @router.post("", response_model=DoctorResponse | MRDoctorRead, status_code=201, operation_id="createDoctorDirectory")
 def create(body: DoctorFields, actor=Depends(manager), db: Session = Depends(get_db)):
     return doctors.create(db, actor, body)
+
+
+@router.post("/email-availability", response_model=DoctorEmailAvailability, operation_id="checkDoctorEmailAvailability")
+def email_availability(body: DoctorEmailCandidate, response: Response,
+                       actor=Depends(manager), db: Session = Depends(get_db)):
+    # Candidate stays in a POST body, not URLs, access logs or cached queries.
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    return doctors.email_availability(db, actor, body.email, body.doctorId)
 
 
 @router.get("/references", response_model=DoctorChoices, operation_id="listDoctorMRChoices")

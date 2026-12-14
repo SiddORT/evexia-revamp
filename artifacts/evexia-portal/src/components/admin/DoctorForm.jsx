@@ -11,7 +11,7 @@ import PhoneInput from './PhoneInput.jsx';
 import useAddressSelection from './useAddressSelection.js';
 import { GeographyControl, GeographyLabel, PostalSelection, useAddressCatalogue } from './AddressGeography.jsx';
 import { dialCountry, normalizePhone } from '../../services/phoneCountries.js';
-import { doctorMRChoices, doctorTerritoryChoices, lookupDoctorPIN } from '../../services/serverDoctors.js';
+import { checkDoctorEmail, DOCTOR_EMAIL_CONFLICT, doctorMRChoices, doctorTerritoryChoices, lookupDoctorPIN } from '../../services/serverDoctors.js';
 import { discountRate, roundRate } from '../../services/rates.js';
 import { ADDRESS_TEXT_FIELDS, businessTextErrors, masterNameError, masterLengthErrors, normalizeMasterName, presentMasterFailure } from '../../services/masterValidation.js';
 import '../../doctor-form.css';
@@ -27,21 +27,21 @@ const FIELDS = [
 const ERROR_FIELDS = FIELDS.filter((key) => key !== 'contactRequirement');
 const REQUIRED = new Set([
   'name', 'registrationNumber', 'qualification', 'mrId', 'invoiceType',
-  'status', 'addressLine1', 'landmark', 'pincode', 'city', 'state', 'country',
+  'status', 'addressLine1', 'pincode', 'city', 'state', 'country',
 ]);
 const TABS = [
   { id: 'identity', label: 'Identity & contact', fields: ['name', 'phone', 'dialCountry', 'alternatePhone', 'email', 'website', 'dateOfJoining', 'registrationNumber', 'qualification'] },
   { id: 'clinic', label: 'Clinic & assignment', fields: ['clinicName', 'zoneId', 'hqId', 'areaId', 'mrId', 'status'] },
   { id: 'commercial', label: 'Commercial details', fields: ['invoiceType', 'gstNumber', 'drugLicenceNumber', 'orderDiscount', 'daysLimit', 'paymentLimit'] },
-  { id: 'address', label: 'Address', fields: ['pincode', 'addressLine1', 'addressLine2', 'landmark', 'country', 'state', 'city'] },
+  { id: 'address', label: 'Address', fields: ['pincode', 'addressLine1', 'addressLine2', 'country', 'state', 'city'] },
 ];
 const FIELD_INFO = {
-  orderDiscount: 'Original percentage must be 0 to 100. Up to six source decimal places are rounded half-up to two when saved (1.005 → 1.01).',
-  phone: 'Select the phone country and enter its national number. The selection is saved and also applies to the alternate phone.',
-  daysLimit: 'Inherited from the currently assigned MR’s Doctor Days Limit. A positive unpaid balance blocks a new order when its saved order age reaches this limit. Zero disables this restriction. Change the setting in MR Master, not here.',
-  paymentLimit: 'Doctor Master setting only; not an additional MR credit limit or fallback. MR placement uses the owning MR’s Payment Limit across all four real order types.',
-  gstNumber: 'GST Number is required for GST invoices. For Indian addresses, enter a 15-character GSTIN.',
-  pincode: 'A six-digit Indian PIN fills country, state and city when exactly one place matches. Multiple places require selection. District is used as city when no city is returned. Other countries use the geography catalogue.',
+  orderDiscount: 'Enter a percentage from 0 to 100. Values are rounded to two decimal places on save.',
+  phone: 'Select the phone country and enter its national number. The country selection is saved and also applies to the alternate phone.',
+  daysLimit: 'Inherited from the assigned MR. Unpaid orders at or beyond this age block new orders; 0 disables the limit. Edit it in MR Master.',
+  paymentLimit: 'Saved for reference on this Doctor profile. New orders check the assigned MR’s Payment Limit instead.',
+  gstNumber: 'Required only for GST invoices. Use a 15-character GSTIN for Indian addresses.',
+  pincode: 'A complete Indian PIN fills City, State and Country. Multiple matches require selection. Later address changes cancel pending lookup.',
 };
 
 function initialValues(doctor) {
@@ -103,7 +103,7 @@ function validate(values) {
   } else if (values.pincode && !/^[a-zA-Z0-9][a-zA-Z0-9 -]{1,11}$/.test(values.pincode)) {
     errors.pincode = 'Enter a valid postal code.';
   }
-  if (values.invoiceType && !['normal', 'gst'].includes(values.invoiceType)) errors.invoiceType = 'Choose a valid invoice type.';
+  if (values.invoiceType && !['normal', 'gst', 'detailed'].includes(values.invoiceType)) errors.invoiceType = 'Choose a valid invoice type.';
   if (values.invoiceType === 'gst' && !values.gstNumber.trim()) errors.gstNumber = 'GST number is required for GST invoices.';
   if (values.gstNumber && values.country.toLocaleLowerCase() === 'india' && !/^[0-9A-Z]{15}$/i.test(values.gstNumber.trim())) {
     errors.gstNumber = 'Enter a 15-character GSTIN.';
@@ -192,6 +192,12 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     onDraftChange?.({ dirty: JSON.stringify(values) !== JSON.stringify({ ...initialValues(doctor), ...(fixedMR ? { mrId: String(fixedMR.id) } : {}) }), busy: saving });
   }, [values, saving, doctor, fixedMR, onDraftChange]);
   const [activeTab, setActiveTab] = useState('identity');
+  const savedEmail = String(doctor?.email ?? '').trim().toLowerCase();
+  const [emailCheck, setEmailCheck] = useState({ status: 'idle', candidate: '' });
+  const emailWork = useRef({ sequence: 0, timer: null, controller: null });
+  const emailValue = useRef(values.email);
+  const emailConflict = errors.email === DOCTOR_EMAIL_CONFLICT;
+  const emailAvailable = emailCheck.status === 'available' && !emailConflict;
   const formRef = useRef(null);
   const tabRefs = useRef([]);
   const pendingFocus = useRef(null);
@@ -201,7 +207,43 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
   const missingMR = Boolean(values.mrId) && (!selectedMR || selectedMR.deleted || !selectedMR.zoneId);
   const address = useAddressSelection({ values, onChange: patchAddress, lookupPIN: lookupDoctorPIN, editing: Boolean(doctor), disabled: blocked || saving });
   const catalogue = useAddressCatalogue(address);
+  function cancelEmailCheck() {
+    emailWork.current.sequence++;
+    clearTimeout(emailWork.current.timer);
+    emailWork.current.controller?.abort();
+  }
+  async function validateEmailAvailability() {
+    const candidate = emailValue.current.trim().toLowerCase();
+    if (!candidate || candidate.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate)) return;
+    if (doctor && candidate === savedEmail) return;
+    cancelEmailCheck();
+    const sequence = emailWork.current.sequence;
+    const controller = new AbortController();
+    emailWork.current.controller = controller;
+    setEmailCheck({ candidate, status: 'checking' });
+    try {
+      const available = await checkDoctorEmail(candidate, doctor?.id, controller.signal);
+      if (sequence !== emailWork.current.sequence || controller.signal.aborted) return;
+      setEmailCheck({ candidate, status: available ? 'available' : 'conflict' });
+      if (!available) setErrors((current) => ({ ...current, email: DOCTOR_EMAIL_CONFLICT }));
+    } catch {
+      if (sequence !== emailWork.current.sequence || controller.signal.aborted) return;
+      setEmailCheck({ candidate, status: 'failed' });
+    }
+  }
+  useEffect(() => {
+    const candidate = values.email.trim().toLowerCase();
+    if (candidate && !(doctor && candidate === savedEmail)) {
+      emailWork.current.timer = setTimeout(() => { void validateEmailAvailability(); }, 450);
+    }
+    return cancelEmailCheck;
+  }, [values.email, doctor?.id, savedEmail]);
   function patchAddress(patch) {
+    if ('email' in patch) {
+      cancelEmailCheck();
+      emailValue.current = patch.email;
+      setEmailCheck({ status: 'idle', candidate: '' });
+    }
     setValues((current) => ({ ...current, ...patch }));
     setErrors((current) => {
       const next = { ...current, ...Object.fromEntries(Object.keys(patch).map((key) => [key, undefined])) };
@@ -241,7 +283,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     const errorId = `doctor-${key}-error`;
     const id = `doctor-${key}`;
     const required = REQUIRED.has(key) || (key === 'gstNumber' && values.invoiceType === 'gst');
-    const describedBy = [errors[key] && errorId, key === 'pincode' && address.postal.message && 'doctor-pin-feedback'].filter(Boolean).join(' ') || undefined;
+    const describedBy = [errors[key] && errorId, key === 'pincode' && address.postal.message && 'doctor-pin-feedback', key === 'email' && emailCheck.status !== 'idle' && 'doctor-email-feedback'].filter(Boolean).join(' ') || undefined;
     const common = {
       id, name: key, className: 'doctor-form__control', value: values[key],
       onChange: (event) => change(key, event.target.value), autoComplete: autoComplete || 'off',
@@ -249,6 +291,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
         if (key === 'orderDiscount' && values[key]) {
           try { change(key, discountRate(values[key])); } catch { /* Keep invalid drafts editable. */ }
         } else if (key === 'paymentLimit' && /^\d{1,13}(?:\.\d{1,2})?$/.test(values[key])) change(key, roundRate(values[key]));
+        else if (key === 'email') void validateEmailAvailability();
       },
       'aria-required': required, 'aria-invalid': Boolean(errors[key]),
       'aria-describedby': describedBy, 'data-testid': `input-doctor-${key}`,
@@ -256,7 +299,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     let input = <input {...common} type={type} placeholder={placeholder} inputMode={inputMode} min={min} step={step} />;
     if (['country', 'state', 'city'].includes(key)) {
       input = <GeographyControl address={address} catalogue={catalogue} field={key} id={id} label={label}
-        required={required} invalid={Boolean(errors[key])} describedBy={describedBy} />;
+        required={required} invalid={Boolean(errors[key])} describedBy={describedBy} iconRetry />;
     } else if (selectOptions) {
       input = <select {...common} data-testid={`select-doctor-${key}`}>
         <option value="">{placeholder || 'Select an option'}</option>
@@ -272,12 +315,17 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
       </div>;
     }
     return <div className={`doctor-form__field${span ? ' doctor-form__field--wide' : ''}${key === 'pincode' ? ' doctor-form__field--pincode' : ''}`} key={key}>
-       {['country', 'state', 'city'].includes(key) ? <GeographyLabel field={key} id={id} label={label} required={required} className="doctor-form__label" /> : FIELD_INFO[key] ? <InfoDisclosure id={`doctor-${key}-help`} title={label} text={FIELD_INFO[key]} testId={`button-doctor-${key}-info`}>
+       {['country', 'state', 'city'].includes(key) ? <GeographyLabel field={key} id={id} label={label} required={required} className="doctor-form__label" catalogue={catalogue} address={address} iconRetry /> : FIELD_INFO[key] ? <InfoDisclosure id={`doctor-${key}-help`} title={label} text={FIELD_INFO[key]} testId={`button-doctor-${key}-info`}>
          <label className="doctor-form__label" htmlFor={id}>{label} {required && <span className="doctor-form__required" aria-hidden="true">*</span>}</label>
        </InfoDisclosure> : <label className="doctor-form__label" htmlFor={id}>{label} {required && <span className="doctor-form__required" aria-hidden="true">*</span>}</label>}
       {input}
       {key === 'phone' && errors.dialCountry && <p id="doctor-dialCountry-error" className="doctor-form__error" role="alert">{errors.dialCountry}</p>}
       {errors[key] && <p id={errorId} className="doctor-form__error" role="alert" data-testid={`error-doctor-${key}`}>{errors[key]}</p>}
+      {key === 'email' && <p id="doctor-email-feedback" className={`doctor-form__hint${emailAvailable ? ' doctor-form__hint--available' : ''}`} role="status" aria-live="polite" aria-atomic="true" data-testid="status-doctor-email-availability">
+        {emailCheck.status === 'checking' ? 'Checking email…'
+          : emailCheck.status === 'failed' ? 'Email availability could not be confirmed. Leave the field to retry, or save to check again.'
+            : emailAvailable ? 'Available' : ''}
+      </p>}
     </div>;
   }
 
@@ -294,6 +342,11 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     if (normalizedReg && records.some((record) => String(record.id) !== String(doctor?.id) && String(record.registrationNumber).toLocaleLowerCase() === normalizedReg)) {
       nextErrors.registrationNumber = 'This registration number already belongs to another doctor.';
     }
+    const candidateEmail = cleaned.email.toLowerCase();
+    const emailNeedsCheck = Boolean(candidateEmail && !nextErrors.email && !(doctor && candidateEmail === savedEmail));
+    if (emailNeedsCheck && (emailConflict || (emailCheck.candidate === candidateEmail && emailCheck.status === 'conflict'))) {
+      nextErrors.email = DOCTOR_EMAIL_CONFLICT;
+    }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       const first = ERROR_FIELDS.find((key) => nextErrors[key]);
@@ -307,6 +360,25 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     address.pause();
     setSaving(true);
     try {
+      if (emailNeedsCheck && !(emailCheck.candidate === candidateEmail && emailCheck.status === 'available')) {
+        cancelEmailCheck();
+        setEmailCheck({ candidate: candidateEmail, status: 'checking' });
+        let available;
+        try {
+          available = await checkDoctorEmail(candidateEmail, doctor?.id);
+        } catch {
+          setEmailCheck({ candidate: candidateEmail, status: 'failed' });
+          setSaveError('Email availability could not be confirmed. Preserve your draft and try again.');
+          return;
+        }
+        setEmailCheck({ candidate: candidateEmail, status: available ? 'available' : 'conflict' });
+        if (!available) {
+          setErrors((current) => ({ ...current, email: DOCTOR_EMAIL_CONFLICT }));
+          pendingFocus.current = 'email';
+          setActiveTab('identity');
+          return;
+        }
+      }
       const payload = {
         ...cleaned,
         zoneId: cleaned.zoneId || null, hqId: cleaned.hqId || null, areaId: cleaned.areaId || null,
@@ -335,7 +407,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
 
   return <form className="doctor-form" ref={formRef} onSubmit={handleSubmit} noValidate data-testid="form-doctor">
     <div className="doctor-form__about"><InfoDisclosure id="doctor-form-about" title="this Doctor form"
-      text="Doctor records are shared server records. Adding or editing a doctor does not create a login account. Doctor Days Limit is inherited from the current assigned MR and enforced against prior positive unpaid balances at the saved-order age limit. Other Doctor commercial values do not create payments or independent MR placement limits."
+      text="Doctor records are shared server records. Adding or editing a doctor does not create a login account. Effective Doctor Days Limit is inherited from the assigned MR."
       testId="button-doctor-form-info"><strong>About this form</strong></InfoDisclosure></div>
     <div className="doctor-form__tabs" role="tablist" aria-label="Doctor profile sections">
       {TABS.map((tab, index) => <button key={tab.id} ref={(node) => { tabRefs.current[index] = node; }} type="button"
@@ -390,7 +462,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
       <section className="doctor-form__section" id="doctor-panel-commercial" role="tabpanel" aria-labelledby="doctor-tab-commercial" tabIndex={0} hidden={activeTab !== 'commercial'}>
         <div className="doctor-form__section-head"><h3 className="doctor-form__section-title">Commercial details</h3></div>
         <div className="doctor-form__grid">
-          {renderField('invoiceType', 'Invoice Type', { selectOptions: [{ value: 'normal', label: 'Normal' }, { value: 'gst', label: 'GST' }] })}
+          {renderField('invoiceType', 'Invoice Type', { selectOptions: [{ value: 'normal', label: 'Normal' }, { value: 'gst', label: 'GST' }, { value: 'detailed', label: 'Detailed' }] })}
            {renderField('gstNumber', 'GST Number', { placeholder: values.invoiceType === 'gst' ? 'GSTIN' : 'Optional' })}
           {renderField('drugLicenceNumber', 'Drug Licence No.', { placeholder: 'Drug licence number' })}
           {renderField('orderDiscount', 'Order Discount (in %)', { type: 'text', placeholder: '0.00', inputMode: 'decimal' })}
@@ -414,15 +486,16 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
       <section className="doctor-form__section" id="doctor-panel-address" role="tabpanel" aria-labelledby="doctor-tab-address" tabIndex={0} hidden={activeTab !== 'address'}>
         <div className="doctor-form__section-head"><h3 className="doctor-form__section-title">Address</h3></div>
         <div className="doctor-form__grid doctor-form__grid--address">
-           {renderField('pincode', 'Pincode', { placeholder: 'Pincode', inputMode: 'numeric', autoComplete: 'postal-code' })}
-          <PostalSelection address={address} prefix="doctor" fieldClass="doctor-form__lookup doctor-form__field"
+          {renderField('pincode', 'Pincode', { placeholder: '6-digit pincode', inputMode: 'numeric', autoComplete: 'postal-code' })}
+          <PostalSelection address={address} prefix="doctor" fieldClass="doctor-form__field doctor-form__field--wide"
             labelClass="doctor-form__label" hintClass="doctor-form__hint" />
-          {renderField('addressLine1', 'Address Line 1', { placeholder: 'Address line 1', span: true, autoComplete: 'address-line1' })}
-          {renderField('addressLine2', 'Address Line 2', { placeholder: 'Address line 2', span: true, autoComplete: 'address-line2' })}
-          {renderField('landmark', 'Landmark', { placeholder: 'Nearby landmark' })}
-          {renderField('country', 'Country', { placeholder: 'Country', autoComplete: 'country-name' })}
-          {renderField('state', 'State', { placeholder: 'State', autoComplete: 'address-level1' })}
-          {renderField('city', 'City', { placeholder: 'City', autoComplete: 'address-level2' })}
+          {renderField('addressLine1', 'Address line 1', { placeholder: 'Street address', span: true, autoComplete: 'address-line1' })}
+          {renderField('addressLine2', 'Address line 2', { placeholder: 'Apartment, suite or area', span: true, autoComplete: 'address-line2' })}
+          <div className="doctor-form__geography-row">
+            {renderField('country', 'Country', { placeholder: 'Country', autoComplete: 'country-name' })}
+            {renderField('state', 'State', { placeholder: 'State', autoComplete: 'address-level1' })}
+            {renderField('city', 'City', { placeholder: 'City', autoComplete: 'address-level2' })}
+          </div>
         </div>
       </section>
     </div>

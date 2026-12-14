@@ -18,6 +18,13 @@ export async function allDoctorMRChoices(signal, saved) {
   return result.items;
 }
 export const createDoctor = (body) => doctorRequest('', { body });
+export const DOCTOR_EMAIL_CONFLICT = 'This email is already used by another account, MR or Doctor. Enter a different email.';
+export async function checkDoctorEmail(email, doctorId, signal) {
+  const body = doctorId ? { email, doctorId } : { email };
+  const result = await doctorRequest('/email-availability', { body, signal });
+  if (typeof result?.available !== 'boolean') throw new Error('Email availability could not be confirmed.');
+  return result.available;
+}
 // Exact location edits carry their separate Area version; no reason is required.
 // Other fields still use the ordinary Doctor version.
 export const editDoctor = (record, body) => {

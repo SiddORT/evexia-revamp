@@ -135,7 +135,7 @@ def master_field_errors(path, errors):
         "mix": "Select Mix or No Mix.",
         "gender": "Select male, female, other or prefer not to say.",
         "contactRequirement": "Select required or optional.",
-        "invoiceType": "Select normal or gst; GST invoices require a GST number.",
+        "invoiceType": "Select normal, gst or detailed; GST invoices require a GST number.",
         "gstNo": "Enter a valid 15-character GSTIN.",
         "gstNumber": "Enter a valid GST number; it is required for GST invoices.",
         "email": "Enter a valid email address.", "emailId": "Enter a valid email address.",

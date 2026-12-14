@@ -1500,7 +1500,7 @@ function masterAllowed(user, resource, path, writing, params = {}, body) {
   if (user.identity_kind === 'mr') return resource === 'doctors' && (
     path === '' || (!writing && (['/references', '/filters', '/sample', '/export'].includes(path)
       || /^\/[0-9a-f-]{36}(?:\/orders)?$/.test(path) || (/^\/postal\/[1-9][0-9]{5}$/.test(path) && (params.action || 'add') === 'add')))
-    || (writing && ['/import/review', '/import/commit'].includes(path)));
+    || (writing && ['/import/review', '/import/commit', '/email-availability'].includes(path)));
   if (user.permissions.includes('admin.access')) return true;
   const master = MASTER_CATALOGUE.find((item) => item.path === resource);
   if (user.identity_kind !== 'staff' || !master) return false;
@@ -1529,6 +1529,7 @@ function masterAllowed(user, resource, path, writing, params = {}, body) {
     : path === '/export' ? 'export'
     : path === '/sample' || /^\/import\//.test(path) ? 'import'
     : path === '/username' || (resource === 'mrs' && path === '/email-availability') ? 'add'
+    : resource === 'doctors' && path === '/email-availability' ? (body?.doctorId ? 'edit' : 'add')
     : resource === 'mrs' && path === '/manager-choices' && !writing ? (params.edited_id ? 'edit' : 'add')
     : /^\/account\//.test(path) ? 'add'
     : /^\/[0-9a-f-]{36}\/doctors$/.test(path) && resource === 'mrs' ? null
@@ -1576,6 +1577,11 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
     && body !== null && typeof body === 'object' && !Array.isArray(body)
     && Object.keys(body).length === 1 && typeof body.email === 'string'
     && file === undefined && !download && Object.keys(params).length === 0;
+  const doctorEmailAvailability = resource === 'doctors' && path === '/email-availability'
+    && body !== null && typeof body === 'object' && !Array.isArray(body)
+    && typeof body.email === 'string'
+    && Object.keys(body).every((key) => key === 'email' || (key === 'doctorId' && (body.doctorId == null || typeof body.doctorId === 'string')))
+    && file === undefined && !download && Object.keys(params).length === 0;
   // Reporting choices are GET-only; keep them outside the general MR route
   // allowlist so bodies, uploads and downloads cannot admit another operation.
   const mrReportingChoices = resource === 'mrs' && path === '/manager-choices'
@@ -1583,7 +1589,7 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
     && Object.keys(params).every((key) => ['query', 'limit', 'cursor', 'selected_id', 'edited_id', 'parent_type'].includes(key));
   const salesTargetHistory = resource === 'sales-targets' && /^\/[0-9a-f-]{36}\/history$/.test(path)
     && file === undefined && !download && Object.keys(params).length === 0;
-  if (!route.test(path) && !mrEmailAvailability && !mrReportingChoices && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !patientMappingRoute
+  if (!route.test(path) && !mrEmailAvailability && !doctorEmailAvailability && !mrReportingChoices && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !patientMappingRoute
       && !(resource === 'product-categories' && path === '/tag-suggestions' && body === undefined && file === undefined && !download)
       && !(resource === 'patients' && path === '/language-choices' && body === undefined && file === undefined)
       && !(resource === 'doctors' && /^\/[0-9a-f-]{36}\/orders$/.test(path) && body === undefined && file === undefined && !download)

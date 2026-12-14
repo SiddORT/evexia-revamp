@@ -13,7 +13,23 @@ from email_validator import validate_email, EmailNotValidError
 from app.schemas.phone import DialCountry, normalize_phone
 from app.schemas.rates import rate
 from app.schemas.master_validation import MasterWriteFields
+from app.schemas.mrs import normalize_mr_email
 from urllib.parse import urlsplit
+
+
+class DoctorEmailCandidate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(max_length=320)
+    doctorId: uuid.UUID | None = None
+
+    @field_validator("email")
+    @classmethod
+    def email_address(cls, value):
+        return normalize_mr_email(value)
+
+
+class DoctorEmailAvailability(BaseModel):
+    available: bool
 
 
 class DoctorFields(MasterWriteFields):
@@ -35,7 +51,7 @@ class DoctorFields(MasterWriteFields):
     zoneId: uuid.UUID | None = None
     hqId: uuid.UUID | None = None
     areaId: uuid.UUID | None = None
-    invoiceType: Literal["normal", "gst"] = "normal"
+    invoiceType: Literal["normal", "gst", "detailed"] = "normal"
     gstNumber: str = Field(default="", max_length=20)
     drugLicenceNumber: str = Field(default="", max_length=100)
     orderDiscount: Decimal = Field(default=Decimal("0.00"), ge=0, le=100, decimal_places=2, description="Original 0–100 percentage; up to six source decimal places, half-up rounded to two.")
@@ -45,7 +61,7 @@ class DoctorFields(MasterWriteFields):
     pincode: str = Field(min_length=2, max_length=12)
     addressLine1: str = Field(min_length=1, max_length=300)
     addressLine2: str = Field(default="", max_length=300)
-    landmark: str = Field(min_length=1, max_length=200)
+    landmark: str = Field(default="", max_length=200)
     country: str = Field(min_length=1, max_length=100)
     state: str = Field(min_length=1, max_length=100)
     city: str = Field(min_length=1, max_length=100)
@@ -286,7 +302,7 @@ class MRDoctorRead(BaseModel):
     areaId: uuid.UUID | None = None
     hqName: str = ""
     areaName: str = ""
-    invoiceType: Literal["normal", "gst"]
+    invoiceType: Literal["normal", "gst", "detailed"]
     gstNumber: str
     drugLicenceNumber: str
     orderDiscount: Decimal
