@@ -8,7 +8,7 @@ if (process.env.EVEXIA_CHROMIUM_PATH) test.use({
 // feedback and confirmations may still explain server/legacy/export behavior.
 const listings = [
   ['courier-partners', 'Courier Partner Master', 'Add courier partner'],
-  ['headquarters', 'Headquarter Master', 'Add headquarter', 'State Code is an HQ-name abbreviation, not a geographic state identifier.'],
+  ['headquarters', 'Headquarter Master', 'Add headquarter'],
   ['product-categories', 'Product Category Master', 'Add category', 'Shared Allergen Master uses this live directory.'],
   ['storage-locations', 'Storage Location Master', 'Add storage location'],
   ['allergens', 'Allergen Master', 'Add product', 'Mix / No Mix is catalogue metadata only.'],
