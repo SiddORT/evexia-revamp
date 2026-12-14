@@ -48,7 +48,7 @@ function DesignationForm({ record, onSave, onCancel, onRefresh }) {
     } finally { busy.current = false; setPending(false); }
   }
   return <form className="admin-category-form admin-designation-form" onSubmit={submit} noValidate>
-    <div className="admin-category-form__intro"><InfoDisclosure id="designation-details-info" title="designation details" text="Name and Status are required. Short Name is optional. Records save on the server."><h2>Designation details</h2></InfoDisclosure><BriefcaseBusiness size={21} aria-hidden="true" /></div>
+    <div className="admin-category-form__intro"><InfoDisclosure id="designation-details-info" title="designation details" text="Name and Status are required. Short Name is optional."><h2>Designation details</h2></InfoDisclosure><BriefcaseBusiness size={21} aria-hidden="true" /></div>
     <div className="mr-form__body">
       {serverError && <div className="mr-form__notice mr-form__notice--error" role="alert"><p>{serverError}</p><button type="button" disabled={pending} className="admin-button admin-button--secondary" onClick={async () => {
         if (busy.current) return;
@@ -114,7 +114,7 @@ export default function DesignationFormPage({ id }) {
   }
 
   return <AdminLayout title={title} breadcrumb={{ label: record && !error && record.id === id ? record.name : undefined, loading }}>
-    <div className="admin-page-head"><div><InfoDisclosure id="designation-form-info" title={title} text="Maintain designation names, optional short names and status in shared server records."><h1>{title}</h1></InfoDisclosure></div><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST_PATH)} data-testid="button-back-designations"><ArrowLeft size={16} aria-hidden="true" /> Back to designations</button></div>
+    <div className="admin-page-head"><div><h1>{title}</h1></div><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST_PATH)} data-testid="button-back-designations"><ArrowLeft size={16} aria-hidden="true" /> Back to designations</button></div>
     {loading ? <p role="status">Loading designation…</p> : error || (id && !record) ? <section className="admin-panel admin-category-form__recovery" role="alert"><h2>Designation could not be loaded</h2><p>{error || 'This designation may have been deleted.'}</p><button type="button" className="admin-button" onClick={() => setRevision((value) => value + 1)} data-testid="button-refresh-designation-form">Retry</button></section> : <section className="admin-panel" aria-label={title}><DesignationForm key={id || 'new'} record={record} onSave={save} onCancel={() => navigate(LIST_PATH)} onRefresh={refresh} /></section>}
   </AdminLayout>;
 }
