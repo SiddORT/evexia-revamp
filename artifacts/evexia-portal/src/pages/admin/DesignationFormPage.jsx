@@ -10,7 +10,7 @@ import '../../category.css';
 import '../../designation.css';
 
 const LIST_PATH = '/admin/masters/designations';
-const empty = { name: '', shortName: '', status: '' };
+const empty = { name: '', shortName: '', status: 'active' };
 
 function DesignationForm({ record, onSave, onCancel, onRefresh }) {
   const [values, setValues] = useState(() => record ? Object.fromEntries(DESIGNATION_COLUMNS.map(([key]) => [key, String(record[key])])) : empty);

@@ -12,7 +12,7 @@ import '../../category.css';
 import '../../headquarter.css';
 
 const LIST = '/admin/masters/headquarters';
-const empty = () => ({ zone_id: '', name: '', state_code: '', status: '' });
+const empty = () => ({ zone_id: '', name: '', state_code: '', status: 'active' });
 const zoneText = (z) => z ? `${z.name}${z.deleted ? ' (deleted)' : z.status && z.status !== 'active' ? ' (inactive)' : ''}` : 'No zone assigned';
 const describe = (r) => <div className="admin-hq-review"><strong>Current server record</strong>
   <span>Zone: {zoneText(r.zone)}</span><span>HQ Name: {r.name}</span><span>State Code: {r.state_code}</span><span>Status: {r.status}</span>

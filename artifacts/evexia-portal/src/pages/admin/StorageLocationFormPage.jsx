@@ -11,7 +11,7 @@ import '../../category.css';
 import '../../storageLocation.css';
 
 const LIST_PATH = '/admin/masters/storage-locations';
-const emptyValues = { name: '', address: '', status: '', pincode: '', countryCode: '', state: '', city: '' };
+const emptyValues = { name: '', address: '', status: 'active', pincode: '', countryCode: '', state: '', city: '' };
 
 function validate(values) {
   const errors = validateLocationGeography(values);
