@@ -1,7 +1,41 @@
 .address-geography__hint { margin: 0; color: var(--admin-text-soft); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
 .address-geography__hint a { color: var(--admin-accent); }
-.address-geography__feedback { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
-.address-geography__feedback .address-geography__hint { flex: 1 1 auto; min-width: 0; }
+.address-geography__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.address-geography__label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  min-width: 0;
+}
+.address-geography__label-row > .admin-info {
+  min-width: 0;
+}
+.address-geography__label-row .admin-info__row {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+.address-geography__label-row .admin-info__button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+}
+.address-geography__label-row .admin-info__button::before {
+  inset: 0;
+}
 .address-geography__retry-icon {
   flex: none;
   width: 28px;

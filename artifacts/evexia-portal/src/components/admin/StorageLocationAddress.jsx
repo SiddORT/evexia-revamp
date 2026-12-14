@@ -23,7 +23,8 @@ export default function StorageLocationAddress({ values, errors, onChange, onCho
     <div className="admin-storage-form__geography-row">
       {[['countryCode', 'Country'], ['state', 'State/UT'], ['city', 'City']].map(([field, label]) =>
         <div className="mr-form__field" key={field}>
-          <GeographyLabel field={field} id={`storage-${field}`} label={label} className="mr-form__label" />
+          <GeographyLabel field={field} id={`storage-${field}`} label={label} className="mr-form__label"
+            catalogue={catalogue} address={address} iconRetry />
           <GeographyControl address={address} catalogue={catalogue} field={field} id={`storage-${field}`}
             label={label} invalid={Boolean(errors[field])} describedBy={errors[field] ? `storage-${field}-error` : undefined}
             iconRetry />

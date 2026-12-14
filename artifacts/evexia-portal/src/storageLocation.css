@@ -15,7 +15,16 @@
   min-width: 0;
 }
 .admin-storage-form .mr-form__field { gap: 6px; }
-.admin-storage-form .mr-form__field > .mr-form__label { min-height: 28px; margin: 0; }
+.admin-storage-form .mr-form__field > .mr-form__label,
+.admin-storage-form .mr-form__field > .admin-info > .admin-info__row,
+.admin-storage-form .mr-form__field > .address-geography__label-row {
+  min-height: 28px;
+  margin: 0;
+}
+.admin-storage-form .mr-form__field > .admin-info > .admin-info__row {
+  display: flex;
+  align-items: center;
+}
 .admin-storage-form .admin-storage-form__pin-feedback:empty { display: none; }
 @container allergen-category-form (max-width: 680px) {
   .admin-storage-form .admin-storage-form__geography-row {

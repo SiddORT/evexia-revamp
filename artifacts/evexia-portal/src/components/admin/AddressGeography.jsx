@@ -45,7 +45,7 @@ export function useAddressCatalogue(address) {
   return { countryList, stateList, cityList };
 }
 
-export function GeographyLabel({ field, id, label, required, className, compactHelp = false, catalogue }) {
+export function GeographyLabel({ field, id, label, required, className, compactHelp = false, catalogue, address, iconRetry = false }) {
   const [licenseUrl, setLicenseUrl] = useState('');
   useEffect(() => {
     if (!['state', 'city'].includes(field)) return undefined;
@@ -58,19 +58,35 @@ export function GeographyLabel({ field, id, label, required, className, compactH
   }, [field]);
   const content = <label className={className} htmlFor={id}>{label}
     {required && <span className={className?.replace('__label', '__required')} aria-hidden="true"> *</span>}</label>;
-  if (!compactHelp && !['state', 'city'].includes(field)) return content;
-  const result = catalogue && (field === 'country' ? catalogue.countryList : field === 'state' ? catalogue.stateList : catalogue.cityList);
+  const isCountry = address ? field === address.countryField : (field === 'country' || field === 'countryCode');
+  const result = catalogue && (isCountry ? catalogue.countryList : field === 'state' ? catalogue.stateList : catalogue.cityList);
+  const parentMissing = !isCountry && Boolean(address) && (!address.values[address.countryField] || (field === 'city' && !address.values.state));
+  const labelError = iconRetry && !parentMissing && result?.error ? result.error : '';
+  if (!compactHelp && !['state', 'city'].includes(field) && !labelError) return content;
+  const baseHelp = isCountry ? 'Select a country.' : field === 'state' ? 'Select a country first.' : 'Select a country and state first.';
   const detail = compactHelp ? <> Saved and PIN-derived values can be retained even when there are no catalogue choices for this parent.
-    {result?.error && <> {result.error}</>}</> : null;
-  const help = <>{field === 'country' ? 'Select a country.' : field === 'state' ? 'Select a country first.' : 'Select a country and state first.'}
+    {result?.error && <> {result.error}</>}</> : labelError ? <> {labelError}</> : null;
+  const help = <>{baseHelp}
     {detail}
     {['state', 'city'].includes(field) && <> Geography: <a href="https://github.com/harpreetkhalsagtbit/country-state-city"
       target="_blank" rel="noreferrer">country-state-city</a> · <a href={licenseUrl || undefined}
       target="_blank" rel="noreferrer">GPL-3.0 license</a></>}</>;
+  const info = <InfoDisclosure id={`${id}-help`} title={label} testId={`button-${id}-info`} interactive
+    text={help}>{content}</InfoDisclosure>;
+  const retryLabel = `Retry ${label.toLowerCase()} catalogue`;
   return <>
-    {compactHelp && <span id={`${id}-description`} hidden>{field === 'country' ? 'Select a country.' : field === 'state' ? 'Select a country first.' : 'Select a country and state first.'}{detail}</span>}
-    <InfoDisclosure id={`${id}-help`} title={label} testId={`button-${id}-info`} interactive
-      text={help}>{content}</InfoDisclosure>
+    {compactHelp && <span id={`${id}-description`} hidden>{baseHelp}{detail}</span>}
+    {labelError ? (
+      <div className="address-geography__label-row">
+        {info}
+        <button type="button" className="admin-icon-button address-geography__retry-icon"
+          disabled={Boolean(address?.disabled)} aria-label={retryLabel} title={retryLabel}
+          aria-describedby={`${id}-guidance`}
+          data-testid={`button-retry-${id}-catalogue`} onClick={result.retry}>
+          <RefreshCw size={14} aria-hidden="true" />
+        </button>
+      </div>
+    ) : info}
   </>;
 }
 
@@ -126,15 +142,7 @@ export function GeographyControl({ address, catalogue, field, id, label, require
         address.change(field, value ? (country && address.countryCodes ? row.code || selected : row.name) : '');
       }} />
     {iconRetry && result.error && !parentMissing ? (
-      <div className="address-geography__feedback">
-        {guidance && <p className="address-geography__hint" id={`${id}-guidance`} role="status">{guidance}</p>}
-        <button type="button" className="admin-icon-button address-geography__retry-icon"
-          disabled={address.disabled} aria-label={retryLabel} title={retryLabel}
-          aria-describedby={guidance ? `${id}-guidance` : undefined}
-          data-testid={`button-retry-${id}-catalogue`} onClick={result.retry}>
-          <RefreshCw size={14} aria-hidden="true" />
-        </button>
-      </div>
+      guidance && <span className="address-geography__sr-only" id={`${id}-guidance`} role="status">{guidance}</span>
     ) : <>
       {guidance && <p className="address-geography__hint" id={`${id}-guidance`} role="status">{guidance}</p>}
       {result.error && !parentMissing && <button type="button" className="admin-button admin-button--secondary"
