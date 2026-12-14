@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Filter, History, MapPin, RefreshCw, Shuffle, Waypoints } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import SelectIndicator from '../../components/admin/SelectIndicator.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import DoctorMRSelect from '../../components/admin/DoctorMRSelect.jsx';
@@ -12,7 +13,7 @@ import { useResourceActions } from '../../auth/useMasterActions.js';
 import '../../doctor-list.css';
 import '../../doctor-mr-mapping.css';
 
-const EMPTY = { area: '', areaUnset: false, hq: '', zone: '', status: 'all', mr: '', doctor: '' };
+const EMPTY = { area: '', hq: '', zone: '', status: 'all', mr: '', doctor: '' };
 const TABS = [{ id: 'doctor', label: 'Doctor-wise' }, { id: 'mr', label: 'MR-wise' }];
 const RECONCILE = 'The result of the last save is uncertain or records changed. Reload the current records and review the Doctor’s assignment history before saving again. Your draft is kept.';
 
@@ -63,7 +64,7 @@ export default function DoctorMRMapping() {
   const historyTriggerRef = useRef(null);
   const limit = Math.min(pageSize, 100);
 
-  const params = { area_id: filters.areaUnset ? 'unset' : filters.area, headquarter_id: filters.hq, zone_id: filters.zone, status: filters.status, mr_id: filters.mr, doctor_id: filters.doctor, limit, offset: (page - 1) * limit };
+  const params = { area_id: filters.area, headquarter_id: filters.hq, zone_id: filters.zone, status: filters.status, mr_id: filters.mr, doctor_id: filters.doctor, limit, offset: (page - 1) * limit };
   const key = JSON.stringify(params);
   useEffect(() => {
     const controller = new AbortController();
@@ -84,7 +85,7 @@ export default function DoctorMRMapping() {
   const hydrateMRs = (items) => setMrs((old) => [...items, ...old.filter((row) => !items.some((item) => item.id === row.id))]);
   const pageCount = Math.max(1, Math.ceil(data.filtered / limit));
   const set = (patch) => { setFilters((old) => ({ ...old, ...patch })); setPage(1); setSelected([]); };
-  const activeFilterCount = [filters.area || filters.areaUnset, filters.hq, filters.zone, filters.status !== 'all', filters.mr, filters.doctor].filter(Boolean).length;
+  const activeFilterCount = [filters.area, filters.hq, filters.zone, filters.status !== 'all', filters.mr, filters.doctor].filter(Boolean).length;
   const hasFilters = activeFilterCount > 0;
   const reload = () => { setRevision((n) => n + 1); setReconcile(false); setActionError(''); };
   const selectedRows = data.items.filter((row) => selected.includes(row.id));
@@ -167,12 +168,11 @@ export default function DoctorMRMapping() {
 
       <section id={filterPanelId} className="admin-panel doctor-mapping__filters" hidden={!filtersOpen} aria-label="Mapping filters">
         <div className="doctor-mapping__filter-grid">
-          <div className="admin-filter"><MappingReferenceSelect refKind="area" id="mapping-filter-area" label="Doctor Area" value={filters.area} onChange={(area) => set({ area, areaUnset: false })} />
-            <label className="doctor-mapping__inline"><input type="checkbox" checked={filters.areaUnset} onChange={(event) => set({ areaUnset: event.target.checked, area: '' })} data-testid="checkbox-filter-area-unset" /> Only Doctors with Area not set</label></div>
+          <div className="admin-filter"><MappingReferenceSelect refKind="area" id="mapping-filter-area" label="Doctor Area" value={filters.area} onChange={(area) => set({ area })} /></div>
           <div className="admin-filter"><MappingReferenceSelect refKind="headquarter" id="mapping-filter-hq" label="Current MR HQ" value={filters.hq} onChange={(hq) => set({ hq })} /></div>
           <div className="admin-filter"><MappingReferenceSelect refKind="zone" id="mapping-filter-zone" label="Current MR Zone" value={filters.zone} onChange={(zone) => set({ zone })} /></div>
           <div className="admin-filter"><label className="doctor-mapping__label" htmlFor="mapping-filter-status">Doctor status</label>
-            <select id="mapping-filter-status" className="admin-select" value={filters.status} onChange={(event) => set({ status: event.target.value })} data-testid="select-mapping-status"><option value="all">All Doctors</option><option value="active">Active Doctors</option><option value="inactive">Inactive Doctors</option></select></div>
+            <SelectIndicator><select id="mapping-filter-status" className="admin-select" value={filters.status} onChange={(event) => set({ status: event.target.value })} data-testid="select-mapping-status"><option value="all">All Doctors</option><option value="active">Active Doctors</option><option value="inactive">Inactive Doctors</option></select></SelectIndicator></div>
           <div className="admin-filter"><DoctorMRSelect id="mapping-filter-mr" label="Current MR" labelClassName="doctor-mapping__label" required={false} value={filters.mr} onHydrate={hydrateMRs} onChange={(mr) => set({ mr })} testId="select-mapping-mr" /></div>
           <div className="admin-filter"><MappingReferenceSelect refKind="doctor" id="mapping-filter-doctor" label="Doctor" value={filters.doctor} onChange={(doctor) => set({ doctor })} /></div>
         </div>
