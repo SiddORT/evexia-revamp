@@ -48,7 +48,7 @@ function DesignationForm({ record, onSave, onCancel, onRefresh }) {
     } finally { busy.current = false; setPending(false); }
   }
   return <form className="admin-category-form admin-designation-form" onSubmit={submit} noValidate>
-    <div className="admin-category-form__intro"><InfoDisclosure id="designation-details-info" title="designation details" text="Name and Status are required. Short Name is optional."><h2>Designation details</h2></InfoDisclosure><BriefcaseBusiness size={21} aria-hidden="true" /></div>
+    <div className="admin-category-form__intro"><h2>Designation details</h2><BriefcaseBusiness size={21} aria-hidden="true" /></div>
     <div className="mr-form__body">
       {serverError && <div className="mr-form__notice mr-form__notice--error" role="alert"><p>{serverError}</p><button type="button" disabled={pending} className="admin-button admin-button--secondary" onClick={async () => {
         if (busy.current) return;
