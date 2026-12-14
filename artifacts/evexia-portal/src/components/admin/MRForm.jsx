@@ -26,6 +26,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
   // Enrollment credentials are deliberately separate from the MR profile.
   const [credentials, setCredentials] = useState(() => mr ? null : initialCredentials({ mr: true }));
   const [passwordVisible, setPasswordVisible] = useState(true);
+  const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState('');
   const copySequence = useRef(0);
   const [errors, setErrors] = useState({});
@@ -192,28 +193,31 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
 
   function renderCredential(key, label) {
     const isPassword = key === 'password';
+    const visible = isPassword ? passwordVisible : confirmPasswordVisible;
+    const toggleVisible = () => (isPassword ? setPasswordVisible : setConfirmPasswordVisible)((current) => !current);
+    const toggleLabel = `${visible ? 'Hide' : 'Show'} ${isPassword ? 'password' : 'confirm password'}`;
     return <div className="mr-form__field" key={key}>
       <label className="mr-form__label" htmlFor={`mr-${key}`}>{label}</label>
       <div className="mr-form__input-row">
-        <input id={`mr-${key}`} name={key} className="mr-form__control"
-          type={isPassword && passwordVisible ? 'text' : 'password'}
-          value={credentials[key]} onChange={(event) => changeCredential(key, event.target.value)}
-          autoComplete="new-password" spellCheck={false} autoCapitalize="none" autoCorrect="off"
-          disabled={saving} aria-required={Boolean(credentials.password || credentials.confirmPassword)}
-          aria-invalid={Boolean(errors[key])}
-          aria-describedby={`mr-password-help${errors[key] ? ` mr-${key}-error` : ''}`}
-          data-testid={`input-mr-${key}`} />
-        {isPassword && <>
-          <button type="button" className="mr-form__preview-action mr-form__credential-action"
-            aria-controls="mr-password" aria-label={passwordVisible ? 'Hide password' : 'Show password'}
-            title={passwordVisible ? 'Hide password' : 'Show password'} disabled={saving}
-            aria-pressed={passwordVisible} onClick={() => setPasswordVisible((current) => !current)}
-            data-testid="button-toggle-mr-password">{passwordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button>
-          <button type="button" className="mr-form__preview-action mr-form__credential-action"
-            disabled={saving || !credentials.password} onClick={copyPassword}
-            aria-label="Copy password" title="Copy password"
-            data-testid="button-copy-mr-password"><Copy size={18} aria-hidden="true" /></button>
-        </>}
+        <div className="mr-form__password-wrap">
+          <input id={`mr-${key}`} name={key} className="mr-form__control mr-form__control--password"
+            type={visible ? 'text' : 'password'}
+            value={credentials[key]} onChange={(event) => changeCredential(key, event.target.value)}
+            autoComplete="new-password" spellCheck={false} autoCapitalize="none" autoCorrect="off"
+            disabled={saving} aria-required={Boolean(credentials.password || credentials.confirmPassword)}
+            aria-invalid={Boolean(errors[key])}
+            aria-describedby={`mr-password-help${errors[key] ? ` mr-${key}-error` : ''}`}
+            data-testid={`input-mr-${key}`} />
+          <button type="button" className="mr-form__password-toggle"
+            aria-controls={`mr-${key}`} aria-label={toggleLabel}
+            title={toggleLabel} disabled={saving}
+            aria-pressed={visible} onClick={toggleVisible}
+            data-testid={`button-toggle-mr-${key}`}>{visible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}</button>
+        </div>
+        {isPassword && <button type="button" className="mr-form__preview-action mr-form__credential-action"
+          disabled={saving || !credentials.password} onClick={copyPassword}
+          aria-label="Copy password" title="Copy password"
+          data-testid="button-copy-mr-password"><Copy size={18} aria-hidden="true" /></button>}
       </div>
       {errors[key] && <p id={`mr-${key}-error`} className="mr-form__error" role="alert" data-testid={`error-mr-${key}`}>{errors[key]}</p>}
     </div>;
@@ -345,10 +349,11 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
                 <div className="mr-form__credential-grid">
                   {renderCredential('password', 'Password (optional)')}
                   {renderCredential('confirmPassword', 'Confirm password')}
-                </div>
-                <div className="mr-form__input-row">
-                  <button type="button" className="mr-form__preview-action mr-form__credential-action"
-                    disabled={saving} onClick={generatePassword} data-testid="button-generate-mr-password">Auto-generate password</button>
+                  <div className="mr-form__field mr-form__credential-actions">
+                    <span className="mr-form__label mr-form__label--spacer" aria-hidden="true">&nbsp;</span>
+                    <button type="button" className="mr-form__preview-action mr-form__credential-action mr-form__credential-generate"
+                      disabled={saving} onClick={generatePassword} data-testid="button-generate-mr-password">Auto-generate password</button>
+                  </div>
                 </div>
                 <p id="mr-password-help" className="mr-form__hint">Generated passwords have 15 characters. Manual passwords need 8–128 characters and matching confirmation. Blank fields use server generation and require email setup before login.</p>
                 {credentials.generationError && <p className="mr-form__error" role="alert">{credentials.generationError}</p>}
@@ -407,7 +412,7 @@ export default function MRForm({ mr, onSave, onClose, onRefresh }) {
                     value={parentType === 'staff' ? retainedLabel || 'Unavailable saved Staff reference' : 'No reporting parent'} />}
               </div>
               {renderField('paymentLimit', 'Payment limit', { type: 'number', min: '0', step: '0.01', placeholder: 'Defaults to 0.00', inputMode: 'decimal' })}
-              {renderField('doctorDaysLimit', 'Doctor days limit', { type: 'number', min: '0', step: '1', placeholder: 'Defaults to 0', inputMode: 'numeric', info: 'This is the single effective days limit for every currently assigned Doctor. A prior positive unpaid balance blocks a new order at or beyond this age, measured from its saved order date. Zero disables only this days restriction. Kits, SPT and Lupin payment-limit warnings are decided by Admin after pricing.' })}
+              {renderField('doctorDaysLimit', 'Doctor days limit', { type: 'number', min: '0', step: '1', placeholder: 'Defaults to 0', inputMode: 'numeric', info: 'Blocks new orders for assigned Doctors once an unpaid balance reaches this number of days. Enter 0 to disable this limit.' })}
             </div>
             <div className="mr-form__reporting-help">
               <p id="mr-manager-help" className="mr-form__hint" role="status">{parentSwitchPending

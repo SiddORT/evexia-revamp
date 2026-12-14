@@ -9,7 +9,7 @@ import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth
 import { reviewMRs, importMRs, sampleMRs, downloadMRFile } from '../../services/serverMRs.js';
 import '../../excel-import.css';
 
-const COLUMNS = 'Employee Code · MR Name · Phone No. · Email ID · Zone · Date of Joining · Designation · Status · Address Line 1 · Landmark · Pincode · City · State · Country';
+const COLUMNS = 'Employee Code · MR Name · Phone No. · Dial Country · Email ID · Zone · HQ · Areas · Date of Joining · Designation · Payment Limit · Doctor Days Limit · Status · Address Line 1 · Address Line 2 · Pincode · City · State · Country';
 
 export default function MRImportPage() {
   const [, navigate] = useLocation();

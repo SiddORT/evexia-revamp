@@ -77,7 +77,7 @@ ENTRY_COLUMNS = [
 OLD_ENTRY_HEADERS = [title for _, title in ENTRY_COLUMNS]
 ENTRY_COLUMNS += [("reportingAdminId", "Reporting Admin Account ID")]
 ENTRY_HEADERS = [title for _, title in ENTRY_COLUMNS]
-SIMPLE_COLUMNS = [
+LEGACY_SIMPLE_COLUMNS = [
     ("employeeCode", "Employee Code"), ("name", "MR Name"), ("phone", "Phone No."),
     ("userId", "User ID"), ("email", "Email ID"),
     ("hq", "HQ"), ("zoneId", "Zone"), ("entryAreas", "Areas"), ("dateOfJoining", "Date of Joining"),
@@ -87,13 +87,31 @@ SIMPLE_COLUMNS = [
     ("landmark", "Landmark"), ("pincode", "Pincode"), ("city", "City"), ("state", "State"),
     ("country", "Country"), ("dialCountry", "Dial Country"),
 ]
+LEGACY_SIMPLE_HEADERS = [title for _, title in LEGACY_SIMPLE_COLUMNS]
+LEGACY_SIMPLE_EXPORT_COLUMNS = LEGACY_SIMPLE_COLUMNS + [
+    ("reportingManagerName", "Reporting Manager Name"),
+    ("reportingStaffName", "Reporting Staff"),
+    ("reportingAdminName", "Reporting Admin"),
+]
+LEGACY_SIMPLE_EXPORT_HEADERS = [title for _, title in LEGACY_SIMPLE_EXPORT_COLUMNS]
+SIMPLE_COLUMNS = [item for item in LEGACY_SIMPLE_COLUMNS if item[0] != "landmark"]
 SIMPLE_HEADERS = [title for _, title in SIMPLE_COLUMNS]
-SAMPLE_COLUMNS = [
+LEGACY_SAMPLE_COLUMNS = [
     ("employeeCode", "Employee Code"), ("name", "MR Name"), ("phone", "Phone No."),
     ("email", "Email ID"), ("zoneId", "Zone"), ("dateOfJoining", "Date of Joining"),
     ("designation_id", "Designation"), ("status", "Status"), ("addressLine1", "Address Line 1"),
     ("landmark", "Landmark"), ("pincode", "Pincode"), ("city", "City"),
     ("state", "State"), ("country", "Country"),
+]
+LEGACY_SAMPLE_HEADERS = [title for _, title in LEGACY_SAMPLE_COLUMNS]
+SAMPLE_COLUMNS = [
+    ("employeeCode", "Employee Code"), ("name", "MR Name"), ("phone", "Phone No."),
+    ("dialCountry", "Dial Country"), ("email", "Email ID"),
+    ("zoneId", "Zone"), ("hq", "HQ"), ("entryAreas", "Areas"),
+    ("dateOfJoining", "Date of Joining"), ("designation_id", "Designation"),
+    ("paymentLimit", "Payment Limit"), ("doctorDaysLimit", "Doctor Days Limit"),
+    ("status", "Status"), ("addressLine1", "Address Line 1"), ("addressLine2", "Address Line 2"),
+    ("pincode", "Pincode"), ("city", "City"), ("state", "State"), ("country", "Country"),
 ]
 SAMPLE_HEADERS = [title for _, title in SAMPLE_COLUMNS]
 SIMPLE_EXPORT_COLUMNS = SIMPLE_COLUMNS + [
@@ -166,7 +184,13 @@ def parse(data, filename):
     else:
         invalid("Only CSV and genuine XLSX are supported; no XLS/macros.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    simple_layouts = (SAMPLE_HEADERS, SIMPLE_HEADERS, SIMPLE_HEADERS + AUDIT, SIMPLE_EXPORT_HEADERS, SIMPLE_EXPORT_HEADERS + AUDIT)
+    simple_layouts = (
+        SAMPLE_HEADERS, LEGACY_SAMPLE_HEADERS,
+        SIMPLE_HEADERS, SIMPLE_HEADERS + AUDIT,
+        LEGACY_SIMPLE_HEADERS, LEGACY_SIMPLE_HEADERS + AUDIT,
+        SIMPLE_EXPORT_HEADERS, SIMPLE_EXPORT_HEADERS + AUDIT,
+        LEGACY_SIMPLE_EXPORT_HEADERS, LEGACY_SIMPLE_EXPORT_HEADERS + AUDIT,
+    )
     if not rows or rows[0] not in (*simple_layouts, ENTRY_HEADERS, OLD_ENTRY_HEADERS, HEADERS, LEGACY, HEADERS + AUDIT, OLD_HEADERS, OLD_HEADERS + AUDIT,
                                   SINGLE_HEADERS, SINGLE_HEADERS + AUDIT,
                                   SINGLE_HEADERS + ["Reporting Manager Name"], SINGLE_HEADERS + ["Reporting Manager Name"] + AUDIT,
@@ -184,8 +208,9 @@ def parse(data, filename):
     if len(rows) < 2:
         invalid("At least one MR is required.")
     parsed = []
-    source_columns = (SIMPLE_COLUMNS + [("reportingAdminName", "Reporting Admin")] if simple and "Reporting Admin" in header
-                      else SIMPLE_COLUMNS if simple else ENTRY_COLUMNS if entry else COLUMNS)
+    base_simple = LEGACY_SIMPLE_COLUMNS if "Landmark" in header else SIMPLE_COLUMNS
+    source_columns = (base_simple + [("reportingAdminName", "Reporting Admin")] if simple and "Reporting Admin" in header
+                      else base_simple if simple else ENTRY_COLUMNS if entry else COLUMNS)
     for number, cells in enumerate(rows[1:], 2):
         errors = [] if len(cells) == len(header) else ["Row width must match headers."]
         values = {}
@@ -529,10 +554,12 @@ def encode(rows, format, audit=False, snapshots=False, entry=False, simple=False
 
 def sample(format):
     values = dict(employeeCode="MR-001", name="Priya Sharma", phone="9876543210",
-                  email="priya.sharma@example.com", zoneId="West Zone",
+                  dialCountry="IN", email="priya.sharma@example.com",
+                  zoneId="West Zone", hq="West HQ", entryAreas="Central Area",
                   dateOfJoining=date.today().isoformat(),
-                  designation_id="Medical Representative", status="active",
-                  addressLine1="12 MG Road", landmark="Near City Park",
+                  designation_id="Medical Representative",
+                  paymentLimit="0.00", doctorDaysLimit="0", status="active",
+                  addressLine1="12 MG Road", addressLine2="Floor 2",
                   pincode="110001", city="Delhi", state="Delhi", country="India")
     return encode([[values[key] for key, _ in SAMPLE_COLUMNS]], format, minimal=True)
 
@@ -574,7 +601,7 @@ def export(db, actor, query, status, zone_id, hq_id, format, designation_id=None
             values["reportingManagerId"] = context["accounts"][record.reportingManagerId].username if record.reportingManagerId else ""
             values["reportingAdminName"] = "Super Admin" if values["reportingAdminId"] else ""
             rows.append([str(values[key]) if values[key] is not None else "" for key, _ in SIMPLE_EXPORT_COLUMNS] +
-                        ([str(values[key]) for key in ("createdBy", "createdAt")] + export_update(values) if format == "xlsx" else []))
+                        [str(values[key]) for key in ("createdBy", "createdAt")] + export_update(values))
         db.commit()
-        return encode(rows, format, audit=format == "xlsx", snapshots=True, simple=True)
+        return encode(rows, format, audit=True, snapshots=True, simple=True)
     return mrs.transaction(db, work)
