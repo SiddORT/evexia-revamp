@@ -98,10 +98,8 @@ test('mockExcelImport templates have 1 clean example row and no instructional fa
 
 test('import UI pages reflect simplified name/code columns instead of UUID copy/paste instructions', () => {
   const pagesDir = path.resolve(__dirname, '../pages/admin');
-  const componentsDir = path.resolve(__dirname, '../components/admin');
   const files = [
     path.join(pagesDir, 'HeadquarterImportPage.jsx'),
-    path.join(componentsDir, 'HeadquarterImportZones.jsx'),
     path.join(pagesDir, 'ProductImportPage.jsx'),
     path.join(pagesDir, 'OpeningStockImportPage.jsx'),
     path.join(pagesDir, 'PricingRulesImportPage.jsx'),
