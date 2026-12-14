@@ -275,7 +275,7 @@ export default function MRMaster() {
     </section>
     {confirming && <ConfirmationDialog pending={pending} blocked={blocked} title={copy.title} description={copy.description} actionLabel={copy.label} onConfirm={confirmAction} onClose={() => { setConfirming(null); setActionError(''); if (blocked) retry(); }} error={actionError} />}
     {credentials && <CredentialReveal credentials={credentials} title="Password reset. Copy the new credentials" onClose={() => setCredentials(null)} />}
-    {doctorView && <Dialog title={`Doctors for ${doctorView.name}`} eyebrow="MR Master" onClose={() => setDoctorView(null)}>
+    {doctorView && <Dialog title={`Doctors for ${doctorView.name}`} eyebrow="MR Master" className="admin-mr-doctors-dialog" onClose={() => setDoctorView(null)}>
       <MRDoctorAssignments mr={doctorView} />
     </Dialog>}
   </AdminLayout>;

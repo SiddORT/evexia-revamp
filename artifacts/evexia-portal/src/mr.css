@@ -236,16 +236,26 @@
 .admin-mr-card__action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .admin-mr-card__action { text-decoration: none; }
 .admin-mr-doctors-dialog { width: min(100%, 760px); }
-.admin-mr-doctors-table { margin-top: 20px; }
-.admin-mr-doctors-table__count { margin: 0 0 10px; color: var(--admin-text-soft); font-size: 12px; }
+.admin-mr-doctors { margin-top: 18px; }
+.admin-mr-doctors-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; }
+.admin-mr-doctors-toolbar__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.admin-mr-doctors-state { padding: 36px 16px; text-align: center; color: var(--admin-text-soft); font-size: 13px; }
+.admin-mr-doctors-state p { margin: 0; }
+.admin-mr-doctors-empty { margin-top: 16px; padding: 36px 20px; border: 1px dashed var(--admin-border); border-radius: 10px; background: var(--admin-chrome); }
+.admin-mr-doctors-table { margin-top: 14px; }
+.admin-mr-doctors-table__count { margin: 0; color: var(--admin-text-soft); font-size: 12px; font-weight: 600; }
 .admin-mr-doctors-table .admin-table-scroll { border: 1px solid var(--admin-border); border-radius: 8px; }
 .admin-mr-doctors-table .admin-table { min-width: 610px; }
 .admin-mr-doctors-table .admin-table th:first-child,
 .admin-mr-doctors-table .admin-table td:first-child { width: auto; text-align: left; }
 .admin-mr-doctors-table .admin-table td { vertical-align: middle; overflow-wrap: anywhere; }
-.admin-mr-doctors-table .admin-table a { color: var(--admin-accent); }
+.admin-mr-doctors-table .admin-table a { color: var(--admin-accent); font-weight: 600; text-decoration: none; }
+.admin-mr-doctors-table .admin-table a:hover { text-decoration: underline; }
 .admin-mr-doctors-table__doctor { display: grid; gap: 4px; }
 .admin-mr-doctors-table__doctor small { color: var(--admin-text-soft); }
+.admin-mr-doctors-table__name { color: var(--admin-text); font-weight: 600; }
+.admin-mr-doctors-table__muted { color: var(--admin-text-soft); }
+.admin-mr-doctors-table .admin-panel__foot { margin-top: 12px; padding: 12px 0 0; border-top: 1px solid var(--admin-border); }
 
 @media (max-width: 1050px) {
   .mr-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

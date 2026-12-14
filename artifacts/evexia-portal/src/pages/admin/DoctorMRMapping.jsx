@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useLocation, useSearch } from 'wouter';
 import { ChevronDown, Filter, History, MapPin, RefreshCw, Shuffle, Waypoints } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
@@ -14,6 +15,7 @@ import '../../doctor-list.css';
 import '../../doctor-mr-mapping.css';
 
 const EMPTY = { area: '', hq: '', zone: '', status: 'all', mr: '', doctor: '' };
+const readMrFilter = (queryString) => new URLSearchParams(queryString || '').get('mr')?.trim() || '';
 const TABS = [{ id: 'doctor', label: 'Doctor-wise' }, { id: 'mr', label: 'MR-wise' }];
 const RECONCILE = 'The result of the last save is uncertain or records changed. Reload the current records and review the Doctor’s assignment history before saving again. Your draft is kept.';
 
@@ -40,10 +42,14 @@ function MRMappingGroup({ group, selection, children }) {
 }
 
 export default function DoctorMRMapping() {
+  const [pathname, setLocation] = useLocation();
+  const search = useSearch();
+  const searchMr = readMrFilter(search);
   const mapping = useResourceActions('doctor_mapping');
   const can = { ...mapping, edit: mapping.reassign };
-  const [filters, setFilters] = useState(EMPTY);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState(() => (searchMr ? { ...EMPTY, mr: searchMr } : EMPTY));
+  const [filtersOpen, setFiltersOpen] = useState(() => Boolean(searchMr));
+  const prevSearchMr = useRef(searchMr);
   const filterPanelId = useId();
   const [tab, setTab] = useState('doctor');
   const [page, setPage] = useState(1);
@@ -82,9 +88,33 @@ export default function DoctorMRMapping() {
   }, [key, revision]);
   useEffect(() => { setSelected((old) => old.filter((id) => data.items.some((row) => row.id === id))); }, [data.items]);
 
+  useEffect(() => {
+    if (searchMr === prevSearchMr.current) return;
+    prevSearchMr.current = searchMr;
+    setFilters((old) => (old.mr === searchMr ? old : { ...old, mr: searchMr }));
+    if (searchMr) setFiltersOpen(true);
+    setPage(1);
+    setSelected([]);
+  }, [searchMr]);
+
   const hydrateMRs = (items) => setMrs((old) => [...items, ...old.filter((row) => !items.some((item) => item.id === row.id))]);
   const pageCount = Math.max(1, Math.ceil(data.filtered / limit));
-  const set = (patch) => { setFilters((old) => ({ ...old, ...patch })); setPage(1); setSelected([]); };
+  const set = (patch) => {
+    setFilters((old) => ({ ...old, ...patch }));
+    setPage(1);
+    setSelected([]);
+    if ('mr' in patch) {
+      const nextMr = (patch.mr || '').trim();
+      prevSearchMr.current = nextMr;
+      const nextParams = new URLSearchParams(search || '');
+      if (nextMr) nextParams.set('mr', nextMr);
+      else nextParams.delete('mr');
+      const nextQuery = nextParams.toString();
+      const target = nextQuery ? `${pathname}?${nextQuery}` : pathname;
+      const current = search ? `${pathname}?${search}` : pathname;
+      if (target !== current) setLocation(target, { replace: true });
+    }
+  };
   const activeFilterCount = [filters.area, filters.hq, filters.zone, filters.status !== 'all', filters.mr, filters.doctor].filter(Boolean).length;
   const hasFilters = activeFilterCount > 0;
   const reload = () => { setRevision((n) => n + 1); setReconcile(false); setActionError(''); };
