@@ -144,7 +144,7 @@ export default function StorageLocationImportPage() {
           <div className="excel-import__columns"><strong>Expected columns</strong><span>Storage Location · Address · Status · PIN Code · Country Code · State/UT · City</span>
             <strong>Compatible backup schema (CSV or Excel)</strong><span>Storage Location · Address · Status · PIN Code · Country Code · State/UT · City · Created By · Created At · Updated By · Updated At</span>
           </div>
-          <p>Geography fields are optional, and legacy 7-column backups without geography remain accepted.</p>
+          <p>Geography fields are optional.</p>
           <p>Names must be unique among non-deleted locations, including inactive records.</p>
           </details>
           <div className="excel-import__sample-actions">
