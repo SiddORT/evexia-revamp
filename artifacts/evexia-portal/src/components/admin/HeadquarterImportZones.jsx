@@ -1,51 +1,181 @@
 import { useEffect, useRef, useState } from 'react';
+import SearchableControl from './SearchableControl.jsx';
 import { listZoneChoices } from '../../services/serverHeadquarters.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 
 /** Read-only, HQ-authorized references; never invent or create a zone. */
 export default function HeadquarterImportZones({ disabled }) {
+  const [selected, setSelected] = useState(null);
   const [query, setQuery] = useState('');
-  const [offset, setOffset] = useState(0);
-  const [page, setPage] = useState(null);
+  const [items, setItems] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [pending, setPending] = useState(false);
   const [tick, setTick] = useState(0);
-  const generation = useRef(0);
+  const gen = useRef(0);
+  const mounted = useRef(true);
   const request = useRef(null);
+  const timer = useRef(null);
+  const known = useRef(new Map());
+  const moreFlight = useRef(null);
+
+  function cancelInFlight() {
+    gen.current += 1;
+    clearTimeout(timer.current);
+    timer.current = null;
+    request.current?.abort();
+    request.current = null;
+    moreFlight.current = null;
+    setLoading(false);
+  }
+
+  function search(next) {
+    if (disabled || getSession().status !== 'authenticated') return;
+    gen.current += 1;
+    clearTimeout(timer.current);
+    timer.current = null;
+    request.current?.abort();
+    request.current = null;
+    moreFlight.current = null;
+    setItems([]);
+    setTotal(0);
+    setLoading(true);
+    setError('');
+    setQuery(next);
+    setTick((v) => v + 1);
+  }
+
   useEffect(() => {
-    const owner = getSession().user?.id;
-    return subscribeSession(() => {
-      if (getSession().user?.id !== owner) {
-        generation.current++; request.current?.abort();
-        setQuery(''); setOffset(0); setPage(null); setError(''); setPending(false);
+    mounted.current = true;
+    let owner = getSession().user?.id;
+    const unsubscribe = subscribeSession(() => {
+      const nextOwner = getSession().user?.id;
+      if (nextOwner !== owner) {
+        owner = nextOwner;
+        gen.current += 1;
+        clearTimeout(timer.current);
+        timer.current = null;
+        request.current?.abort();
+        request.current = null;
+        moreFlight.current = null;
+        known.current.clear();
+        setSelected(null);
+        setQuery('');
+        setItems([]);
+        setTotal(0);
+        setLoading(false);
+        setError('');
+        setTick(0);
       }
     });
+    return () => {
+      mounted.current = false;
+      gen.current += 1;
+      clearTimeout(timer.current);
+      timer.current = null;
+      request.current?.abort();
+      request.current = null;
+      moreFlight.current = null;
+      unsubscribe();
+    };
   }, []);
+
   useEffect(() => {
-    if (getSession().status !== 'authenticated') return;
+    if (disabled) cancelInFlight();
+  }, [disabled]);
+
+  useEffect(() => {
+    if (!tick || getSession().status !== 'authenticated') return undefined;
     const controller = new AbortController();
     request.current = controller;
     const guard = reportingIdentityGuard();
-    const mine = ++generation.current;
-    setPending(true); setPage(null); setError('');
-    const timer = setTimeout(() => {
-      listZoneChoices({ query: query.trim(), limit: 20, offset }, controller.signal)
-        .then((result) => { guard(); if (!controller.signal.aborted && generation.current === mine) setPage(result); })
-        .catch((cause) => { try { guard(); } catch { return; } if (!controller.signal.aborted && generation.current === mine) setError(cause.message); })
-        .finally(() => { if (!controller.signal.aborted && generation.current === mine) setPending(false); });
+    const mine = ++gen.current;
+    setLoading(true);
+    setError('');
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      listZoneChoices({ query: query.trim(), limit: 100, offset: 0 }, controller.signal)
+        .then((result) => {
+          guard();
+          if (!controller.signal.aborted && mounted.current && gen.current === mine) {
+            result.items.forEach((zone) => known.current.set(zone.id, zone));
+            setItems(result.items);
+            setTotal(result.total);
+          }
+        })
+        .catch((cause) => {
+          try { guard(); } catch { return; }
+          if (!controller.signal.aborted && mounted.current && gen.current === mine) setError(cause.message);
+        })
+        .finally(() => {
+          if (request.current === controller) request.current = null;
+          if (!controller.signal.aborted && mounted.current && gen.current === mine) setLoading(false);
+        });
     }, 250);
-    return () => { generation.current++; controller.abort(); clearTimeout(timer); };
-  }, [query, offset, tick]);
-  return <details className="excel-import__row">
-    <summary>Browse saved active Zone names for your file</summary>
-    <label className="admin-search">Search saved zones
-      <input value={query} maxLength={200} disabled={disabled} onChange={(event) => { setQuery(event.target.value); setOffset(0); }} placeholder="Zone name" />
+    return () => {
+      clearTimeout(timer.current);
+      timer.current = null;
+      controller.abort();
+      if (request.current === controller) request.current = null;
+    };
+  }, [query, tick]);
+
+  async function more() {
+    if (disabled || loading || getSession().status !== 'authenticated' || moreFlight.current === gen.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    const guard = reportingIdentityGuard();
+    const mine = gen.current;
+    moreFlight.current = mine;
+    setLoading(true);
+    setError('');
+    try {
+      const result = await listZoneChoices({ query: query.trim(), limit: 100, offset: items.length }, controller.signal);
+      guard();
+      if (controller.signal.aborted || !mounted.current || gen.current !== mine) return;
+      result.items.forEach((zone) => known.current.set(zone.id, zone));
+      setItems((cur) => [...cur, ...result.items.filter((zone) => !cur.some((existing) => existing.id === zone.id))]);
+      setTotal(result.total);
+    } catch (cause) {
+      try { guard(); } catch { return; }
+      if (!controller.signal.aborted && mounted.current && gen.current === mine) setError(cause.message);
+    } finally {
+      if (request.current === controller) request.current = null;
+      if (moreFlight.current === mine) moreFlight.current = null;
+      if (!controller.signal.aborted && mounted.current && gen.current === mine) setLoading(false);
+    }
+  }
+
+  function handleSelect(zoneId) {
+    const zone = known.current.get(zoneId) || items.find((item) => item.id === zoneId) || null;
+    setSelected(zone);
+  }
+
+  const choices = items.map((zone) => ({ value: zone.id, label: zone.name }));
+
+  return <div className="admin-hq-import-zones">
+    <label htmlFor="headquarter-import-zones" className="admin-hq-import-zones__label">
+      Browse saved active Zone names for your file
     </label>
-    {pending && <p role="status">Loading zone references…</p>}
-    {error && <div role="alert"><p>{error}</p><button type="button" className="admin-button admin-button--secondary" disabled={pending || disabled} onClick={() => setTick((n) => n + 1)}>Retry zone references</button></div>}
-    {page && <><p>Showing {page.items.length ? offset + 1 : 0}–{offset + page.items.length} of {page.total} active zones.</p>
-      <ul>{page.items.map((zone) => <li key={zone.id}>{zone.name}</li>)}</ul>
-      <button type="button" className="admin-button admin-button--secondary" disabled={disabled || pending || !offset} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous zones</button>
-      <button type="button" className="admin-button admin-button--secondary" disabled={disabled || pending || offset + page.items.length >= page.total} onClick={() => setOffset(offset + 20)}>Next zones</button></>}
-  </details>;
+    <SearchableControl
+      id="headquarter-import-zones"
+      label="Saved active Zone names"
+      value={selected?.id || ''}
+      selectedLabel={selected?.name || ''}
+      choices={choices}
+      onChange={handleSelect}
+      onSearch={search}
+      onDismiss={cancelInFlight}
+      searchMaxLength={200}
+      placeholder="Search saved active Zone names"
+      disabled={disabled}
+      loading={loading}
+      testId="select-headquarter-import-zones"
+      feedback={error ? `Zones could not be loaded. ${error}` : loading ? 'Loading zones…'
+        : `Showing ${items.length} of ${total} active zones${!items.length ? (query.trim() ? '. No matches found.' : '. No active zones available.') : '.'}`}
+      action={error ? { label: items.length ? 'Retry load more zones' : 'Retry', pending: loading || disabled,
+        run: items.length ? more : () => search(query) }
+        : items.length < total ? { label: loading ? 'Loading…' : 'Load more zones', pending: loading || disabled, run: more } : null}
+    />
+  </div>;
 }
