@@ -20,7 +20,7 @@ export default function OrderTransfers(props) {
 function AdminOrderTransfers({ kind, rows, snapshot, store, adapter, total, renderActions }) {
   const can = useOrderActions(kind);
   const { theme, appearance } = useAdminPreferences();
-  const [format, setFormat] = useState('csv');
+  const [format, setFormat] = useState('xlsx');
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const exportBusy = useRef(false);
@@ -131,7 +131,7 @@ function AdminOrderTransfers({ kind, rows, snapshot, store, adapter, total, rend
         <p>{adapter?.instructions || <>Use the eight-column template. Order details and patient relationships are JSON; keep decimal values in quoted text. Preserve the declared date context, or use ISO YYYY-MM-DD. {adapter ? 'The template is blank; use real master UUIDs, supported dosage/results and nonempty bottles. Legacy PO numbers are ignored.' : 'The template contains one fictional example—replace or remove it.'}</>}</p>
         <p>{adapter?.matching || <>{adapter ? 'Keep original order ID, number and exported version for matching updates. For new orders, leave ID and number blank; numbering is server assigned. Legacy patient/snapshot columns are ignored, not used to create masters. Attachment metadata cannot restore uploads: existing saved file associations remain unchanged and new orders import without files.' : 'Keep the original order ID and number to update an order. Give a new order matching sequence identifiers. Patient directory conflicts are rejected, not overwritten. Saved recipient/billing snapshots are retained.'} No order is deleted because it is absent from the file.</>}</p>
         <label className="order-transfer-format">Template file format
-          <select value={format} disabled={exporting} onChange={(e) => setFormat(e.target.value)}><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option></select>
+          <select value={format} disabled={exporting} onChange={(e) => setFormat(e.target.value)}><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV</option></select>
         </label>
         <button type="button" className="admin-button admin-button--secondary" disabled={exporting || !can.import} onClick={() => download(true)}>Download {format === 'xlsx' ? 'Excel' : 'CSV'} template</button>
         <label className="admin-dialog__field">CSV or Excel file ({adapter ? 'up to 8 MB / 500 orders; validated JSON up to 1 MiB' : 'up to 8 MB / 10,000 orders'})

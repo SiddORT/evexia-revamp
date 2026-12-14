@@ -108,8 +108,9 @@ export default function DoctorImportPage({ mr = false }) {
         <p>Each doctor requires a primary phone number or email address.</p>
         {mr ? <p>Imported doctors are automatically assigned to your MR account and Zone.</p> : <p>Assigned MR must match an existing MR username, employee code, or unique name.</p>}
         </details>
-        <div className="excel-import__sample-actions"><button className="admin-button admin-button--secondary" type="button" disabled={Boolean(samplePending)} onClick={() => sample('csv')} data-testid="button-sample-doctor-csv">Download CSV sample</button>
-          <button className="admin-button admin-button--secondary" type="button" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')} data-testid="button-sample-doctor-xlsx"><Download size={16} /> Download Excel sample</button></div>
+        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+        <div className="excel-import__sample-actions"><button className="admin-button" type="button" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')} data-testid="button-sample-doctor-xlsx"><Download size={16} /> Download Excel sample</button>
+          <button className="admin-button admin-button--secondary" type="button" disabled={Boolean(samplePending)} onClick={() => sample('csv')} data-testid="button-sample-doctor-csv">Download CSV sample</button></div>
         {samplePending && <p role="status">Preparing {samplePending === 'xlsx' ? 'Excel' : 'CSV'} sample…</p>}
       </section>
       <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}><span className="excel-import__number">02</span><div className="excel-import__icon"><Upload size={23} /></div><h2 id="excel-upload-title">Upload &amp; review</h2><p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records.</p>

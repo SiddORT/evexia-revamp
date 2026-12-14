@@ -110,9 +110,10 @@ export default function ProductImportPage() {
           <li>Quantities are per whole combo in procurement units, not packs. Positive quantities up to 1,000,000 accept six source decimals and round half-up to two places, at least 0.01.</li>
           <li>Duplicate members and inconsistent repeated fields are rejected. No .xls, formulas, macros, external links, stock, assemblies, lots or historical activity.</li></ul>
         </details>
+        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions">
+          <button type="button" className="admin-button" disabled={Boolean(pending)} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'csv')}>Download CSV sample</button>
-          <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
         </div>
       </section>
       <section className="excel-import__card" aria-labelledby="product-upload-title" aria-busy={Boolean(pending)}>

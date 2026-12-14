@@ -130,9 +130,10 @@ export default function OpeningStockImportPage() {
     {message && <div className="admin-feedback" role="status" data-testid="text-opening-import-message">{message}</div>}
     <section className="admin-panel" aria-label="Opening stock import"><div className="ms-form-body">
       <div className="ms-head-actions">
+        <button type="button" className="admin-button" disabled={Boolean(busy)} onClick={() => sample('xlsx')} data-testid="button-sample-xlsx"><Download size={16} /> Sample XLSX</button>
         <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy)} onClick={() => sample('csv')} data-testid="button-sample-csv"><Download size={16} /> Sample CSV</button>
-        <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy)} onClick={() => sample('xlsx')} data-testid="button-sample-xlsx"><Download size={16} /> Sample XLSX</button>
       </div>
+      <p className="mr-form__hint">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
       <p className="mr-form__hint">UTF-8 CSV or XLSX, up to 2 MiB and 1,000 catalogue rows. Review saves nothing; confirmation posts eligible new entries without overwriting saved openings. Untouched, zero-quantity and already-imported rows are not posted.</p>
       <details className="excel-import__help"><summary>Opening Stock fields, expiry &amp; older backups</summary>
         <div className="excel-import__columns"><strong>Sample &amp; export columns</strong><span>Item type · Item name · Unit · Quantity · Unit rate · Storage location · Recorded date · Expiry date</span></div>

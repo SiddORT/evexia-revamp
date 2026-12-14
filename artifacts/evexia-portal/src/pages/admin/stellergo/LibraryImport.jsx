@@ -189,9 +189,10 @@ export default function LibraryImport() {
               <p className="stg-meta">Languages is a JSON object mapping active saved language names to printed text, for example <code>{`{"English": "Dust Mite"}`}</code>. Zones is a semicolon-separated list of active saved Zone names, or blank for unassigned. Status is active or inactive. Earlier 5-column backups with Entry Reference and ID-based JSON remain supported.</p>
               <p className="stg-meta">Each entry needs a library name and 1–100 authored language names; it may have 0–100 zones. Names allow 160 characters, translations 240, each transfer cell 10,000. A file may reference at most 10,000 distinct languages and 10,000 distinct zones. XLSX permits one worksheet, at most 100 archive members, 8 MiB expanded and 4 MiB per member. No images, links, file paths, macros or formulas. Exported existing entries are skipped, not updated.</p>
             </details>
+            <p className="stg-meta">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
             <div className="stg-actions">
+              <button type="button" className="admin-button" disabled={!!sample.format} onClick={() => getSample('xlsx')} data-testid="button-sample-xlsx"><Download size={15} aria-hidden="true" /> {sample.format === 'xlsx' ? 'Preparing…' : 'Sample XLSX'}</button>
               <button type="button" className="admin-button admin-button--secondary" disabled={!!sample.format} onClick={() => getSample('csv')} data-testid="button-sample-csv"><Download size={15} aria-hidden="true" /> {sample.format === 'csv' ? 'Preparing…' : 'Sample CSV'}</button>
-              <button type="button" className="admin-button admin-button--secondary" disabled={!!sample.format} onClick={() => getSample('xlsx')} data-testid="button-sample-xlsx"><Download size={15} aria-hidden="true" /> {sample.format === 'xlsx' ? 'Preparing…' : 'Sample XLSX'}</button>
             </div>
             {sample.message && <span className="stg-meta" role="status" data-testid="status-sample">{sample.message}</span>}
             {sample.error && <span className="stg-err" role="alert" data-testid="status-sample-error">{sample.error}</span>}

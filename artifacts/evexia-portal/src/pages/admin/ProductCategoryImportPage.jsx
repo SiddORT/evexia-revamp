@@ -113,9 +113,10 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
         <p>{openingBalance ? 'Start year 1900–9998; end year exactly the following year. Doctor Registration Number must identify one active shared Doctor. Signed amounts within ±9999999999999.99 accept up to two decimals, including zero, and are never rounded.' : 'Name is required (up to 200 characters); Description is optional (up to 2,000). Unit Price is optional: blank cells or an omitted column use zero. Supplied non-negative prices accept 12 integer and 6 source fractional digits, rounding half-up to two places; maximum rounded value 999999999999.99.'} Keep long monetary values as Excel text. Audit columns are ignored.</p>
         <p>Use unique non-deleted {openingBalance ? 'Doctor/year pairs' : 'names'}, including inactive records. No .xls, formulas, macros, external links or ID/version/deletion columns. Split files above 1,000 rows.</p>
         </details>
+        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions">
+          <button type="button" className="admin-button" disabled={Boolean(pending)} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'csv')}>Download CSV sample</button>
-          <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
         </div>
       </section>
       <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}>

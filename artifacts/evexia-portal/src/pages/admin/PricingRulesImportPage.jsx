@@ -145,9 +145,10 @@ function PricingImport() {
           <li>Effective From requires ISO YYYY-MM-DD; Status requires active or inactive.</li>
           <li>Names: up to 200 characters; cells: 10,000. Workbooks: up to 100 archive entries, 8 MiB expanded and 4 MiB per entry. No .xls, formulas, macros, links, embedded objects or extra columns.</li></ul>
         </details>
+        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions">
+          <button type="button" className="admin-button" disabled={locked} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => run('sample', 'csv')}>Download CSV sample</button>
-          <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
         </div>
       </section>
       <section className="excel-import__card" aria-labelledby="pricing-upload-title" aria-busy={Boolean(pending)}>
