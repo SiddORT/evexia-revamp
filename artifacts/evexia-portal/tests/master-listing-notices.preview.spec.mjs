@@ -10,7 +10,7 @@ const listings = [
   ['courier-partners', 'Courier Partner Master', 'Add courier partner'],
   ['headquarters', 'Headquarter Master', 'Add headquarter', 'State Code is an HQ-name abbreviation, not a geographic state identifier.'],
   ['product-categories', 'Product Category Master', 'Add category', 'Shared Allergen Master uses this live directory.'],
-  ['storage-locations', 'Storage Location Master', 'Add storage location', 'Shared Allergen Master uses this live directory.'],
+  ['storage-locations', 'Storage Location Master', 'Add storage location'],
   ['allergens', 'Allergen Master', 'Add product', 'Mix / No Mix is catalogue metadata only.'],
   ['vendors', 'Vendor Master', 'Add vendor'],
   ['designations', 'Designation Master', 'Add designation', 'Designation labels do not grant staff permissions or change payroll.'],

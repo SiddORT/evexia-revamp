@@ -107,7 +107,7 @@ export default function StorageLocationMaster() {
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="Storage Location Master">
     <div className="admin-page-head">
-      <div><h1>Storage Location Master</h1><p className="admin-page-head__description">Shared Allergen Master uses this live directory.</p></div>
+      <div><h1>Storage Location Master</h1></div>
       <div className="admin-mr-head-actions">
         {can.import && <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/storage-location')} data-testid="button-import-storage-locations"><Upload size={16} aria-hidden="true" /> Import data</button>}
         {can.export && <DropdownMenu.Root open={exportMenuOpen} onOpenChange={(open) => { if (!open || !exportBusy.current) setExportMenuOpen(open); }}>
