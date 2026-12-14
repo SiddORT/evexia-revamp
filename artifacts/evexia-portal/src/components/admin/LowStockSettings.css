@@ -1,0 +1,434 @@
+.cron-settings {
+  min-width: 0;
+  font-family: var(--font-sans);
+  color: var(--admin-text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.cron-settings__header {
+  margin-bottom: 18px;
+}
+
+.cron-settings__header > h2 {
+  margin: 0 0 6px;
+}
+
+.cron-settings__intro {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--admin-text-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.cron-settings__policy {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-chrome);
+  color: var(--admin-text-soft);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.cron-settings__policy summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--admin-text);
+  font-weight: 600;
+  list-style-position: outside;
+}
+
+.cron-settings__policy-list {
+  margin: 10px 0 2px;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.cron-settings__policy-list strong {
+  color: var(--admin-text);
+}
+
+.cron-settings__feedback {
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--admin-border);
+  border-inline-start: 4px solid var(--admin-info);
+  border-radius: 8px;
+  background: var(--admin-info-soft);
+  color: var(--admin-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cron-settings__feedback--error {
+  border-inline-start-color: var(--admin-danger);
+  background: var(--admin-state-soft);
+  color: var(--admin-danger);
+}
+
+.cron-settings__feedback--busy {
+  border-inline-start-color: var(--admin-secondary);
+  background: var(--admin-table-head);
+  color: var(--admin-text-soft);
+}
+
+.cron-settings__status {
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid var(--admin-border);
+  border-inline-start: 4px solid var(--admin-info);
+  border-radius: 10px;
+  background: var(--admin-state-link);
+}
+
+.cron-settings__status--blocked {
+  border-inline-start-color: var(--admin-warning);
+  background: var(--admin-state-warm);
+}
+
+.cron-settings__status--eligible {
+  border-inline-start-color: var(--admin-info);
+  background: var(--admin-info-soft);
+}
+
+.cron-settings__status--unconfirmed {
+  border-inline-start-color: var(--admin-warning);
+  background: var(--admin-state-warm);
+}
+
+.cron-settings__status-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.cron-settings__status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  color: var(--admin-text);
+}
+
+.cron-settings__status--blocked .cron-settings__status-badge {
+  border-color: var(--admin-warning);
+  color: var(--admin-danger);
+}
+
+.cron-settings__status--eligible .cron-settings__status-badge {
+  border-color: var(--admin-info);
+  color: var(--admin-text);
+}
+
+.cron-settings__status-headline {
+  margin: 0;
+  color: var(--admin-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cron-settings__meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-surface);
+}
+
+.cron-settings__meta-item {
+  min-width: 0;
+}
+
+.cron-settings__meta-item--wide {
+  grid-column: 1 / -1;
+}
+
+.cron-settings__meta dt {
+  margin: 0;
+  color: var(--admin-text-soft);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.cron-settings__meta dd {
+  margin: 3px 0 0;
+  color: var(--admin-text);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cron-settings__meta-schedule {
+  text-transform: capitalize;
+}
+
+.cron-settings__status-foot {
+  margin: 10px 0 0;
+  color: var(--admin-text-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.cron-settings__fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.cron-settings__card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-surface);
+}
+
+.cron-settings__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.cron-settings__card-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--admin-text);
+}
+
+.cron-settings__count {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--admin-badge-inactive-bg);
+  color: var(--admin-badge-inactive-text);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cron-settings__card-sub {
+  margin: -6px 0 14px;
+  color: var(--admin-text-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cron-settings__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.cron-settings__field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cron-settings__field label {
+  color: var(--admin-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cron-settings__field :is(input, select),
+.cron-settings__recipient-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 7px;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.cron-settings__field :is(input, select):disabled,
+.cron-settings__recipient-input:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.cron-settings :is(input, select, button, summary):focus-visible {
+  outline: 2px solid var(--admin-focus);
+  outline-offset: 2px;
+}
+
+.cron-settings__help {
+  margin: 0;
+  color: var(--admin-text-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.cron-settings__preview {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--admin-border);
+  border-inline-start: 3px solid var(--admin-primary);
+  border-radius: 8px;
+  background: var(--admin-state-link);
+  color: var(--admin-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cron-settings__preview-note {
+  color: var(--admin-text-soft);
+  font-size: 12px;
+}
+
+.cron-settings__mandatory {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-table-head);
+  color: var(--admin-text-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cron-settings__mandatory strong {
+  color: var(--admin-text);
+}
+
+.cron-settings__recipients {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.cron-settings__recipient-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  align-items: end;
+  min-width: 0;
+}
+
+.cron-settings__recipient-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cron-settings__recipient-field label {
+  color: var(--admin-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cron-settings__recipient-row .admin-button {
+  min-height: 40px;
+  padding-inline: 14px;
+}
+
+.cron-settings__empty {
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px dashed var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-chrome);
+  color: var(--admin-text-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cron-settings__add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cron-settings__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--admin-border);
+}
+
+.cron-settings__actions-start {
+  margin-right: auto;
+}
+
+.cron-settings__actions .admin-button {
+  min-width: 0;
+  max-width: 100%;
+  font-family: inherit;
+}
+
+.cron-settings__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .cron-settings__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .cron-settings__card,
+  .cron-settings__status {
+    padding: 14px;
+  }
+
+  .cron-settings__recipient-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cron-settings__recipient-row .admin-button {
+    width: 100%;
+  }
+
+  .cron-settings__actions-start {
+    margin-right: 0;
+  }
+
+  .cron-settings__actions .admin-button {
+    flex: 1 1 100%;
+  }
+}
