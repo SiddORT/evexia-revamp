@@ -102,7 +102,7 @@ export default function HeadquarterImportPage() {
         <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
         <h2 id="excel-sample-title">Download sample Excel</h2>
         <details className="excel-import__help"><summary>Headquarter fields</summary>
-        <div className="excel-import__columns"><strong>Expected columns</strong><span>HQ Name · State Code · Status · Zone Name · Area Name · Area Code</span></div>
+        <div className="excel-import__columns"><strong>Expected columns</strong><span>Zone Name · HQ Name · State Code · Status · Area Name · Area Code</span></div>
         </details>
         <HeadquarterImportZones disabled={Boolean(pending)} />
         <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>

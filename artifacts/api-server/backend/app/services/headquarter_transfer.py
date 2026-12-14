@@ -31,6 +31,8 @@ BASIC_HEADERS = ["HQ Name", "State Code", "Status", "Zone ID", "Zone Name", "Are
 HEADERS = BASIC_HEADERS + LEGACY_HEADERS[3:]
 SIMPLE_BASIC_HEADERS = ["HQ Name", "State Code", "Status", "Zone Name", "Area Name", "Area Code"]
 SIMPLE_HEADERS = SIMPLE_BASIC_HEADERS + LEGACY_HEADERS[3:]
+SAMPLE_BASIC_HEADERS = ["Zone Name", "HQ Name", "State Code", "Status", "Area Name", "Area Code"]
+SAMPLE_HEADERS = SAMPLE_BASIC_HEADERS + LEGACY_HEADERS[3:]
 
 
 def invalid(message):
@@ -57,16 +59,22 @@ def parse(data, filename):
     else:
         invalid("Only UTF-8 .csv and genuine .xlsx are supported.")
     rows = normalized_import_dates(rows, invalid)
-    if not rows or rows[0] not in (LEGACY_HEADERS[:3], LEGACY_HEADERS, BASIC_HEADERS, HEADERS, SIMPLE_BASIC_HEADERS, SIMPLE_HEADERS):
+    if not rows or rows[0] not in (
+        LEGACY_HEADERS[:3], LEGACY_HEADERS, BASIC_HEADERS, HEADERS,
+        SIMPLE_BASIC_HEADERS, SIMPLE_HEADERS, SAMPLE_BASIC_HEADERS, SAMPLE_HEADERS,
+    ):
         invalid("Use the exact current sample/export headers or the legacy three/seven-column headers.")
     width = len(rows[0])
     legacy = rows[0] in (LEGACY_HEADERS[:3], LEGACY_HEADERS)
-    simple = rows[0] in (SIMPLE_BASIC_HEADERS, SIMPLE_HEADERS)
-    escaped = rows[0] in (LEGACY_HEADERS, HEADERS, SIMPLE_HEADERS)
+    zone_first = rows[0] in (SAMPLE_BASIC_HEADERS, SAMPLE_HEADERS)
+    simple = rows[0] in (SIMPLE_BASIC_HEADERS, SIMPLE_HEADERS, SAMPLE_BASIC_HEADERS, SAMPLE_HEADERS)
+    escaped = rows[0] in (LEGACY_HEADERS, HEADERS, SIMPLE_HEADERS, SAMPLE_HEADERS)
     reviewed = []
     for number, cells in enumerate(rows[1:], 2):
         errors = [] if len(cells) == width else ["Row must match the header column count."]
         values = [cells[index].strip() if len(cells) > index else "" for index in range(3 if legacy else 6 if simple else 7)]
+        if zone_first:
+            values = [values[1], values[2], values[3], values[0], values[4], values[5]]
         if escaped:
             for index in ((0, 1) if legacy else (0, 1, 3, 4, 5) if simple else (0, 1, 4, 5, 6)):
                 value = values[index]
@@ -247,8 +255,8 @@ def encode(rows, format):
 
 
 def sample(format):
-    return encode([SIMPLE_BASIC_HEADERS,
-                   ["North Mumbai", "NM", "active", "West Zone", "Central", "NM1"]], format)
+    return encode([SAMPLE_BASIC_HEADERS,
+                   ["West Zone", "North Mumbai", "NM", "active", "Central", "NM1"]], format)
 
 
 def bounded_export(function):
