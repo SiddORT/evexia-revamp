@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import SearchableControl from './SearchableControl.jsx';
 import InfoDisclosure from './InfoDisclosure.jsx';
 import * as geography from '../../services/addressGeography.js';
@@ -76,7 +77,7 @@ export function GeographyLabel({ field, id, label, required, className, compactH
 // Names are the save contract; dataset IDs are only selection identities.
 // A selected legacy/postal-only spelling is scoped to the current parents and
 // remains retainable even if it has no entry in this version of the catalogue.
-export function GeographyControl({ address, catalogue, field, id, label, required, invalid, describedBy, compactHelp = false }) {
+export function GeographyControl({ address, catalogue, field, id, label, required, invalid, describedBy, compactHelp = false, iconRetry = false }) {
   const country = field === address.countryField;
   const result = country ? catalogue.countryList : field === 'state' ? catalogue.stateList : catalogue.cityList;
   const parentMissing = !country && (!address.values[address.countryField] || (field === 'city' && !address.values.state));
@@ -107,6 +108,7 @@ export function GeographyControl({ address, catalogue, field, id, label, require
   const guidance = parentMissing ? '' : (compactHelp && result.error ? `${label} catalogue unavailable. Retry the catalogue.` : result.error) || (result.loading ? `Loading ${label.toLowerCase()} choices…`
     : compactHelp && !rows.length ? `No catalogue ${label.toLowerCase()} choices for this parent.`
       : !rows.length ? `No catalogue ${label.toLowerCase()} choices for this parent. Saved and PIN-derived values can be retained.` : '');
+  const retryLabel = `Retry ${label.toLowerCase()} catalogue`;
   return <>
     <SearchableControl id={id} name={field} label={label} required={required}
       value={selected ? match?.value || retained.value : ''} selectedLabel={selected} choices={choices}
@@ -123,10 +125,22 @@ export function GeographyControl({ address, catalogue, field, id, label, require
         if (!row) return;
         address.change(field, value ? (country && address.countryCodes ? row.code || selected : row.name) : '');
       }} />
-    {guidance && <p className="address-geography__hint" id={`${id}-guidance`} role="status">{guidance}</p>}
-    {result.error && !parentMissing && <button type="button" className="admin-button admin-button--secondary"
-      disabled={address.disabled} aria-describedby={`${id}-guidance`}
-      onClick={result.retry}>Retry {label.toLowerCase()} catalogue</button>}
+    {iconRetry && result.error && !parentMissing ? (
+      <div className="address-geography__feedback">
+        {guidance && <p className="address-geography__hint" id={`${id}-guidance`} role="status">{guidance}</p>}
+        <button type="button" className="admin-icon-button address-geography__retry-icon"
+          disabled={address.disabled} aria-label={retryLabel} title={retryLabel}
+          aria-describedby={guidance ? `${id}-guidance` : undefined}
+          data-testid={`button-retry-${id}-catalogue`} onClick={result.retry}>
+          <RefreshCw size={14} aria-hidden="true" />
+        </button>
+      </div>
+    ) : <>
+      {guidance && <p className="address-geography__hint" id={`${id}-guidance`} role="status">{guidance}</p>}
+      {result.error && !parentMissing && <button type="button" className="admin-button admin-button--secondary"
+        disabled={address.disabled} aria-describedby={`${id}-guidance`}
+        onClick={result.retry}>{retryLabel}</button>}
+    </>}
   </>;
 }
 

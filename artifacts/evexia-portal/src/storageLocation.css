@@ -6,10 +6,31 @@
 .admin-storage-mobile { display: none; }
 .admin-storage-form textarea.mr-form__control { min-height: 128px; }
 .admin-storage-form .admin-storage-form__geography-guidance { grid-column: 1 / -1; margin: 0; color: var(--admin-text-soft); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.admin-storage-form .admin-storage-form__geography-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 16px;
+  align-items: start;
+  min-width: 0;
+}
 .admin-storage-form .mr-form__field { gap: 6px; }
 .admin-storage-form .mr-form__field > .mr-form__label { min-height: 28px; margin: 0; }
 .admin-storage-form .admin-storage-form__pin-feedback:empty { display: none; }
+@container allergen-category-form (max-width: 680px) {
+  .admin-storage-form .admin-storage-form__geography-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+}
 @media (max-width: 900px) {
   .admin-storage-desktop { display: none; }
   .admin-storage-mobile { display: grid; gap: 10px; padding: 12px; }
+}
+@media (max-width: 600px) {
+  .admin-storage-form .admin-storage-form__geography-row {
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
 }
