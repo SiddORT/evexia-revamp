@@ -88,6 +88,14 @@ SIMPLE_COLUMNS = [
     ("country", "Country"), ("dialCountry", "Dial Country"),
 ]
 SIMPLE_HEADERS = [title for _, title in SIMPLE_COLUMNS]
+SAMPLE_COLUMNS = [
+    ("employeeCode", "Employee Code"), ("name", "MR Name"), ("phone", "Phone No."),
+    ("email", "Email ID"), ("zoneId", "Zone"), ("dateOfJoining", "Date of Joining"),
+    ("designation_id", "Designation"), ("status", "Status"), ("addressLine1", "Address Line 1"),
+    ("landmark", "Landmark"), ("pincode", "Pincode"), ("city", "City"),
+    ("state", "State"), ("country", "Country"),
+]
+SAMPLE_HEADERS = [title for _, title in SAMPLE_COLUMNS]
 SIMPLE_EXPORT_COLUMNS = SIMPLE_COLUMNS + [
     ("reportingManagerName", "Reporting Manager Name"),
     ("reportingStaffName", "Reporting Staff"),
@@ -158,7 +166,7 @@ def parse(data, filename):
     else:
         invalid("Only CSV and genuine XLSX are supported; no XLS/macros.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    simple_layouts = (SIMPLE_HEADERS, SIMPLE_HEADERS + AUDIT, SIMPLE_EXPORT_HEADERS, SIMPLE_EXPORT_HEADERS + AUDIT)
+    simple_layouts = (SAMPLE_HEADERS, SIMPLE_HEADERS, SIMPLE_HEADERS + AUDIT, SIMPLE_EXPORT_HEADERS, SIMPLE_EXPORT_HEADERS + AUDIT)
     if not rows or rows[0] not in (*simple_layouts, ENTRY_HEADERS, OLD_ENTRY_HEADERS, HEADERS, LEGACY, HEADERS + AUDIT, OLD_HEADERS, OLD_HEADERS + AUDIT,
                                   SINGLE_HEADERS, SINGLE_HEADERS + AUDIT,
                                   SINGLE_HEADERS + ["Reporting Manager Name"], SINGLE_HEADERS + ["Reporting Manager Name"] + AUDIT,
@@ -490,11 +498,13 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     return mrs.transaction(db, commit)
 
 
-def encode(rows, format, audit=False, snapshots=False, entry=False, simple=False):
+def encode(rows, format, audit=False, snapshots=False, entry=False, simple=False, minimal=False):
     if any(len(str(value)) > 10000 for row in rows for value in row):
         raise mrs.MRError("An MR transfer cell exceeds the 10,000-character safe import/export bound. No assignments were omitted and nothing was downloaded.",
                           409, "mr_export_limit")
-    if simple:
+    if minimal:
+        header = list(SAMPLE_HEADERS)
+    elif simple:
         header = (SIMPLE_EXPORT_HEADERS if snapshots else SIMPLE_HEADERS) + (AUDIT if audit else [])
     else:
         header = (ENTRY_HEADERS if entry else EXPORT_HEADERS if snapshots else HEADERS) + (AUDIT if audit else [])
@@ -517,13 +527,13 @@ def encode(rows, format, audit=False, snapshots=False, entry=False, simple=False
 
 
 def sample(format):
-    values = dict(employeeCode="MR-001", name="Priya Sharma", phone="9876543210", dialCountry="IN", userId="MR-0001",
-                  email="priya.sharma@example.com", hq="North Mumbai", entryAreas="Central",
-                  zoneId="West Zone", dateOfJoining=date.today().isoformat(),
-                  designation_id="Medical Representative", reportingManagerId="", paymentLimit="50000.00",
-                  doctorDaysLimit="30", status="active", addressLine1="12 MG Road", addressLine2="",
-                  landmark="Near City Park", pincode="110001", city="Delhi", state="Delhi", country="India")
-    return encode([[values[key] for key, _ in SIMPLE_COLUMNS]], format, simple=True)
+    values = dict(employeeCode="MR-001", name="Priya Sharma", phone="9876543210",
+                  email="priya.sharma@example.com", zoneId="West Zone",
+                  dateOfJoining=date.today().isoformat(),
+                  designation_id="Medical Representative", status="active",
+                  addressLine1="12 MG Road", landmark="Near City Park",
+                  pincode="110001", city="Delhi", state="Delhi", country="India")
+    return encode([[values[key] for key, _ in SAMPLE_COLUMNS]], format, minimal=True)
 
 
 @present_export

@@ -68,21 +68,30 @@ Patient, order and financial permissions are unchanged.
 
 ## Simple MR entry samples and unchanged backups
 
-New CSV and Excel entry samples use this exact 23-column layout:
+New CSV and Excel entry samples use this exact 14-column necessary-fields layout:
 
-`Employee Code, MR Name, Phone No., User ID, Email ID, Contact Requirement, HQ,
-Zone, Areas, Date of Joining, Designation, Reporting Manager, Payment Limit,
-Doctor Days Limit, Status, Address Line 1, Address Line 2, Landmark, Pincode,
-City, State, Country, Dial Country`
+`Employee Code, MR Name, Phone No., Email ID, Zone, Date of Joining,
+Designation, Status, Address Line 1, Landmark, Pincode, City, State, Country`
 
-Keep the header order. Zone is one active saved Zone name. HQ is optional: enter
-one active saved HQ name belonging to that Zone. Areas is optional: enter saved
-Area names or business codes from that HQ separated by semicolons, for example
-`Central; Riverside` or `MH-001; MH-002`. Blank HQ and Areas deliberately cover
-the entire Zone; a selected HQ with blank Areas covers that entire HQ. Selected
-Areas restrict responsibility to those Areas. Areas without HQ are invalid.
-Blank optional cells stay empty: no brackets, flags or internal IDs are needed.
-The other business columns and their existing formats remain unchanged.
+Keep the header order. Phone No., Email ID, or both are required. Zone and
+Designation resolve to one active saved catalogue name each. Omitted optional
+fields apply their existing defaults on import: `User ID` is allocated on
+confirmed save, coverage defaults to the entire Zone (no HQ or Areas), no
+Reporting Manager is assigned, `Payment Limit` defaults to `0.00`,
+`Doctor Days Limit` defaults to `0`, `Address Line 2` is blank, and
+`Dial Country` defaults to `IN`.
+
+Previously supported 22-column simple entry files, 23/24-column entry files,
+current exports and historical backup schemas remain accepted on import under
+their existing rules. For files that include optional territory or manager
+columns, HQ is optional and must belong to the selected Zone, and Areas are
+optional saved Area names or business codes from that HQ separated by
+semicolons (for example `Central; Riverside` or `MH-001; MH-002`). Blank HQ and
+Areas deliberately cover the entire Zone; a selected HQ with blank Areas covers
+that entire HQ. Selected Areas restrict responsibility to those Areas. Areas
+without HQ are invalid. Blank optional cells stay empty: no brackets, flags or
+internal IDs are needed. The other business columns and their existing formats
+remain unchanged.
 
 Names resolve case-insensitively within their selected parents. Commas are part
 of a name, not delimiters. Empty segments, duplicate choices (including name/code
@@ -110,13 +119,22 @@ pre-change reviews cannot confirm. Eligible entries commit atomically as new
 MR accounts only; invalid entries and their reasons are reported as skipped.
 Existing records are never overwritten.
 
-Export/backup schemas are **unchanged**: current CSV exports retain 29 columns,
-and XLSX exports retain those plus the four audit columns. Historical supported
-header variants, JSON cells, multiple-Zone/HQ arrays and their ordering stay
-readable under their established parsing rules. Backup compatibility never
-authorizes obsolete territory writes, inactive/deleted new references or new
-Staff links. Saved manager-name/audit columns remain informational; old
-`required`/`optional` metadata never overrides the fixed contact rule.
+Export/backup schemas are **unchanged**: current CSV exports retain 25 columns
+(the 22 simple columns plus Reporting Manager Name, Reporting Staff, and
+Reporting Admin), and XLSX exports retain those plus the four audit columns.
+Historical supported header variants, JSON cells, multiple-Zone/HQ arrays and
+their ordering stay readable under their established parsing rules. Backup
+compatibility never authorizes obsolete territory writes, inactive/deleted new
+references or new Staff links. Saved manager-name/audit columns remain
+informational; old `required`/`optional` metadata never overrides the fixed
+contact rule.
+
+This 14-column sample simplification used source and diff inspection only. No
+tests, builds, typechecks, browser/API/runtime probes, regression/release/
+completion-validation commands, workflow/service starts or restarts, migrations,
+activation, deployment, or live imports were performed. Runtime behavior,
+including rendered UI and CSV/XLSX sample download and import behavior, is
+unverified.
 
 This simplification used source/diff inspection only. The additive review schema
 and matching client declarations were edited narrowly by hand; generators were

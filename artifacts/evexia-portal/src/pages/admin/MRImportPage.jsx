@@ -9,7 +9,7 @@ import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth
 import { reviewMRs, importMRs, sampleMRs, downloadMRFile } from '../../services/serverMRs.js';
 import '../../excel-import.css';
 
-const COLUMNS = 'Employee Code · MR Name · Phone No. · User ID · Email ID · HQ · Zone · Areas · Date of Joining · Designation · Reporting Manager · Payment Limit · Doctor Days Limit · Status · Address Line 1 · Address Line 2 · Landmark · Pincode · City · State · Country · Dial Country';
+const COLUMNS = 'Employee Code · MR Name · Phone No. · Email ID · Zone · Date of Joining · Designation · Status · Address Line 1 · Landmark · Pincode · City · State · Country';
 
 export default function MRImportPage() {
   const [, navigate] = useLocation();
@@ -114,15 +114,8 @@ export default function MRImportPage() {
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample</h2>
           <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
-          <details className="excel-import__help"><summary>MR fields, manager references &amp; backup formats</summary>
-          <div className="excel-import__columns"><strong>Columns</strong><span>{COLUMNS}</span>
-            <strong>Backup schema</strong><span>Previously exported headers (including Contact Requirement and legacy ID columns) remain supported. Saved manager-name and audit columns are informational. Phone, email, or both must be supplied.</span></div>
-           <p>Zone: one active saved name. HQ is optional and must be in that Zone. Blank HQ and Areas cover the entire Zone; HQ with blank Areas covers the entire HQ.</p>
-           <p>Areas: optional saved names or business codes from HQ, separated by semicolons, for example Central; Riverside or MH-001; MH-002. Selecting Areas restricts coverage to those Areas. Commas stay part of a name. If a name contains a semicolon, use its unambiguous business code.</p>
-           <p>Reporting Manager is optional and MR-only: use a username (for example MR-0001), employee code (for example EMP-001), or a unique MR name, including another row in this file. New managers must be active and share the Zone or an explicitly saved HQ. Leave blank for no manager; no new Staff assignment is allowed.</p>
-           <p>Designation: one active saved catalogue name. Supplied User IDs are retained; blank User ID is assigned on save. Passwords, hashes, identity links, versions and deletion columns are rejected.</p>
-          <p>MRs depending on an invalid same-file manager are also skipped.</p>
-          </details>
+          <div className="excel-import__columns"><strong>Columns</strong><span>{COLUMNS}</span></div>
+          <p>Phone No., Email ID, or both are required. User ID is assigned automatically on save.</p>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')} data-testid="button-sample-mr-csv">Download CSV sample</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')} data-testid="button-sample-mr-xlsx"><Download size={16} aria-hidden="true" /> Download Excel sample</button>
