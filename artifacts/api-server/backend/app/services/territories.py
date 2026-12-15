@@ -61,30 +61,56 @@ def mr_scope(db, body, existing=None):
     return scope, hqs, areas
 
 
-def location(db, zone_id, hq_id, area_id, *, lock=False):
-    if not all((zone_id, hq_id, area_id)):
+def location(db, zone_id, hq_id=None, area_id=None, *, lock=False):
+    if not zone_id or (area_id and not hq_id):
         return False
-    statement = select(Area.id).join(HQ, HQ.id == Area.headquarter_id).join(Zone, Zone.id == HQ.zone_id).where(
-        Zone.id == zone_id, HQ.id == hq_id, Area.id == area_id,
-        Zone.deleted_at.is_(None), Zone.status == "active",
-        HQ.deleted_at.is_(None), HQ.status == "active", Area.deleted_at.is_(None))
+    if area_id:
+        statement = select(Area.id).join(HQ, HQ.id == Area.headquarter_id).join(Zone, Zone.id == HQ.zone_id).where(
+            Zone.id == zone_id, HQ.id == hq_id, Area.id == area_id,
+            Zone.deleted_at.is_(None), Zone.status == "active",
+            HQ.deleted_at.is_(None), HQ.status == "active", Area.deleted_at.is_(None))
+    elif hq_id:
+        statement = select(HQ.id).join(Zone, Zone.id == HQ.zone_id).where(
+            Zone.id == zone_id, HQ.id == hq_id,
+            Zone.deleted_at.is_(None), Zone.status == "active",
+            HQ.deleted_at.is_(None), HQ.status == "active")
+    else:
+        statement = select(Zone.id).where(
+            Zone.id == zone_id, Zone.deleted_at.is_(None), Zone.status == "active")
     return bool(db.scalar(statement.with_for_update(read=True) if lock else statement))
 
 
-def single_location(db, mr, *, lock=False):
-    """Resolve an MR's exact (zoneId, hqId, areaId) only for single-Area active coverage."""
-    if not mr or mr.deleted_at or mr.status != "active" or mr.coverageScope != "area":
+def derived_location(db, mr, *, lock=False):
+    """Resolve an MR's unambiguous saveable (zoneId, hqId, areaId) for zone, single-HQ, or single-Area coverage."""
+    if not mr or mr.deleted_at or mr.status != "active" or mr.coverageScope not in ("zone", "hq", "area"):
         return None
-    hqs = list(mr.hqIds or [])
-    areas = list(mr.areaIds or [])
-    if not mr.zoneId or len(hqs) != 1 or len(areas) != 1:
+    if not mr.zoneId:
         return None
     from app.db.mr_models import MRZoneAssignment
     zone_ids = list(db.scalars(select(MRZoneAssignment.zone_id).where(MRZoneAssignment.mr_id == mr.id)))
     if zone_ids and zone_ids != [mr.zoneId]:
         return None
-    coords = (mr.zoneId, hqs[0], areas[0])
+    if mr.coverageScope == "zone":
+        coords = (mr.zoneId, None, None)
+    elif mr.coverageScope == "hq":
+        hqs = list(mr.hqIds or [])
+        if len(hqs) != 1:
+            return None
+        coords = (mr.zoneId, hqs[0], None)
+    else:
+        hqs = list(mr.hqIds or [])
+        areas = list(mr.areaIds or [])
+        if len(hqs) != 1 or len(areas) != 1:
+            return None
+        coords = (mr.zoneId, hqs[0], areas[0])
     return coords if location(db, *coords, lock=lock) else None
+
+
+def single_location(db, mr, *, lock=False):
+    """Resolve an MR's exact (zoneId, hqId, areaId) only for single-Area active coverage."""
+    if not mr or mr.coverageScope != "area":
+        return None
+    return derived_location(db, mr, lock=lock)
 
 
 def single_location_detail(db, mr, *, lock=False):
@@ -134,13 +160,23 @@ def default_location_detail(db, mr):
     return detail
 
 
-def eligibility(zone_id, hq_id, area_id):
-    if not all((zone_id, hq_id, area_id)):
+def eligibility(zone_id, hq_id=None, area_id=None):
+    if not zone_id or (area_id and not hq_id):
         return false()
-    return and_(MR.deleted_at.is_(None), MR.status == "active", MR.zoneId == zone_id,
-                or_(MR.coverageScope == "zone",
-                    and_(MR.coverageScope == "hq", MR.hqIds.any(hq_id)),
-                    and_(MR.coverageScope == "area", MR.hqIds.any(hq_id), MR.areaIds.any(area_id))))
+    if area_id:
+        scope = or_(
+            MR.coverageScope == "zone",
+            and_(MR.coverageScope == "hq", MR.hqIds.any(hq_id)),
+            and_(MR.coverageScope == "area", MR.hqIds.any(hq_id), MR.areaIds.any(area_id)),
+        )
+    elif hq_id:
+        scope = or_(
+            MR.coverageScope == "zone",
+            and_(MR.coverageScope == "hq", MR.hqIds.any(hq_id)),
+        )
+    else:
+        scope = MR.coverageScope == "zone"
+    return and_(MR.deleted_at.is_(None), MR.status == "active", MR.zoneId == zone_id, scope)
 
 
 def validate_doctor(db, body, existing=None, *, mr_id=None, legacy_import=False):
@@ -152,9 +188,9 @@ def validate_doctor(db, body, existing=None, *, mr_id=None, legacy_import=False)
     if legacy_import and not any(values):
         return  # Explicit historical schema, never adopted responsibility.
     if not location(db, *values, lock=True):
-        fail("Doctor assignment requires one active Zone, its HQ and one saved Area.")
+        fail("Doctor assignment requires an active Zone, with optional HQ and Area in hierarchy order.")
     if not db.scalar(select(MR.id).where(MR.id == mr_id, eligibility(*values))):
-        fail("The selected active MR does not cover this exact Doctor location. Review the assignment.")
+        fail("The selected active MR does not cover this Doctor location. Review the assignment.")
 
 
 def labels(db, model, ids):

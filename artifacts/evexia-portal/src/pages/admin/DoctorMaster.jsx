@@ -149,7 +149,10 @@ export default function DoctorMaster() {
     return <div className="admin-record-fields"><span><span className="admin-record-fields__label">Qualification: </span>{text(record.qualification)}</span><span><span className="admin-record-fields__label">Clinic: </span>{text(record.clinicName)}</span></div>;
   }
   function assignment(record) {
-    return <div className="admin-record-fields"><span className={!record.mrName ? 'admin-record-missing' : ''}><span className="admin-record-fields__label">MR: </span>{record.mrName || 'Missing MR'}</span><span className={!record.zoneId ? 'admin-record-missing' : ''}><span className="admin-record-fields__label">Location: </span>{record.zoneId ? [record.zoneName, record.hqName || 'HQ not set', record.areaName || 'Area not set'].join(' / ') : 'Not set (legacy record)'}</span>{record.assignmentWarnings?.map((warning) => <small key={warning} className="admin-record-missing">{warning}</small>)}</div>;
+    const locationText = record.zoneId
+      ? [record.zoneName, record.hqId ? record.hqName : '', record.areaId ? record.areaName : ''].filter(Boolean).join(' / ') || 'Missing Zone'
+      : 'Not set (legacy record)';
+    return <div className="admin-record-fields"><span className={!record.mrName ? 'admin-record-missing' : ''}><span className="admin-record-fields__label">MR: </span>{record.mrName || 'Missing MR'}</span><span className={!record.zoneId ? 'admin-record-missing' : ''}><span className="admin-record-fields__label">Location: </span>{locationText}</span>{record.assignmentWarnings?.map((warning) => <small key={warning} className="admin-record-missing">{warning}</small>)}</div>;
   }
   function address(record) {
     return <div className="doctor-master__field doctor-master__address"><span>{[record.addressLine1, record.addressLine2, record.landmark].filter(Boolean).join(', ') || '—'}</span><span>{[record.city, record.state, record.pincode].filter(Boolean).join(', ')}</span><span>{text(record.country)}</span></div>;

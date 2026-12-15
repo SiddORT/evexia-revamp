@@ -27,10 +27,22 @@ export function defaultLocationPatch(mr, current = null) {
     : { zoneId, hqId: '', areaId: '' };
 }
 
-export function resolveDoctorLocationState({ doctor, fixedMR = null, values, baseline }) {
+export function requiredLocationLevels(mr) {
+  if (mr?.coverageScope === 'area') return ['zoneId', 'hqId', 'areaId'];
+  if (mr?.coverageScope === 'hq') return ['zoneId', 'hqId'];
+  return ['zoneId'];
+}
+
+export function resolveDoctorLocationState({ doctor, fixedMR = null, selectedMR = null, values, baseline }) {
   const savedLocation = LOCATION_KEYS.map((key) => String(doctor?.[key] ?? ''));
   const hasSavedLocation = savedLocation.some(Boolean);
-  const locationComplete = LOCATION_KEYS.every((key) => Boolean(String(values[key] ?? '').trim()));
+  const requiredLevels = requiredLocationLevels(selectedMR || fixedMR);
+  const zoneId = String(values.zoneId ?? '').trim();
+  const hqId = String(values.hqId ?? '').trim();
+  const areaId = String(values.areaId ?? '').trim();
+  const hierarchyValid = !(areaId && !hqId) && !((hqId || areaId) && !zoneId);
+  const locationComplete = hierarchyValid
+    && requiredLevels.every((key) => Boolean(String(values[key] ?? '').trim()));
   const sameMR = String(values.mrId ?? '') === String(doctor?.mrId ?? '');
   const partialAutoFillUnchanged = Boolean(doctor) && !hasSavedLocation && !locationComplete
     && sameMR && LOCATION_KEYS.every((key) => String(values[key] ?? '') === String(baseline[key] ?? ''));
@@ -40,9 +52,9 @@ export function resolveDoctorLocationState({ doctor, fixedMR = null, values, bas
   const submittedLocation = partialAutoFillUnchanged
     ? { zoneId: null, hqId: null, areaId: null }
     : {
-      zoneId: String(values.zoneId ?? '').trim() || null,
-      hqId: String(values.hqId ?? '').trim() || null,
-      areaId: String(values.areaId ?? '').trim() || null,
+      zoneId: zoneId || null,
+      hqId: hqId || null,
+      areaId: areaId || null,
     };
-  return { hasSavedLocation, locationComplete, partialAutoFillUnchanged, locationChanged, locationRequired, submittedLocation };
+  return { hasSavedLocation, requiredLevels, locationComplete, partialAutoFillUnchanged, locationChanged, locationRequired, submittedLocation };
 }

@@ -87,12 +87,13 @@ def projection(db, row, context=None):
     from app.services.record_updates import record_update
     mr = context["mrs"].get(row.mrId) if context is not None else db.get(MRDirectory, row.mrId)
     zone = db.get(Zone, row.zoneId) if row.zoneId else None
-    warnings = assignment_warnings(mr, zone)
+    mr_zone = zone if row.zoneId else (db.get(Zone, mr.zoneId) if mr and not mr.deleted_at and mr.zoneId else None)
+    warnings = assignment_warnings(mr, mr_zone)
     from app.services import territories
     from app.db.headquarter_models import HeadquarterArea
     hq = db.get(Headquarter, row.hqId) if row.hqId else None
     area = db.get(HeadquarterArea, row.areaId) if row.areaId else None
-    if not all((row.zoneId, row.hqId, row.areaId)):
+    if not row.zoneId:
         warnings.append("Legacy Doctor location is incomplete; no Zone, HQ or Area has been inferred. Review location before changing assignment.")
     elif not territories.location(db, row.zoneId, row.hqId, row.areaId) or not db.scalar(
             select(MRDirectory.id).where(MRDirectory.id == row.mrId, territories.eligibility(row.zoneId, row.hqId, row.areaId))):
@@ -260,6 +261,7 @@ def choices(db, actor, query="", limit=100, offset=0, include_saved=None, cursor
                               zoneName=zone.name if zone and not zone.deleted_at else "",
                               zoneStatus=zone.status if zone and not zone.deleted_at else None,
                               usable=not row.deleted_at and row.status == "active" and bool(zone and not zone.deleted_at and zone.status == "active"),
+                              coverageScope=row.coverageScope,
                               singleLocation=territories.single_location_detail(db, row),
                               defaultLocation=territories.default_location_detail(db, row)))
         db.commit()
@@ -421,10 +423,11 @@ def mutate(db, actor, record_id, body, operation):
                 if body.expected_area_version is None:
                     raise DoctorError("Review the current Doctor Area before saving its correction.", 409, "doctor_area_stale")
                 doctor_mapping.change_area(db, current, row, edited.areaId, body.areaReason,
-                    body.expected_area_version, destination=edited.mrId, require_reason=False)
+                    body.expected_area_version, destination=edited.mrId, require_reason=False,
+                    zone_id=edited.zoneId, hq_id=edited.hqId)
             if body.mrId != row.mrId:
                 doctor_mapping.transfer(db, current, [row], body.mrId, body.assignmentReason, require_reason=False)
-            for key, value in edited.model_dump(exclude={"daysLimit", "expected_version", "assignmentReason", "expected_area_version", "areaReason", "areaId"}).items():
+            for key, value in edited.model_dump(exclude={"daysLimit", "expected_version", "assignmentReason", "expected_area_version", "areaReason", "zoneId", "hqId", "areaId"}).items():
                 # Preserve the email envelope when contact is unchanged. A real
                 # email rewrite intentionally invalidates Doctor credentials.
                 if key == "email" and value == row.email:

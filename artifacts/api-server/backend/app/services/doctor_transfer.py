@@ -161,7 +161,7 @@ def parse(data, filename):
         if simple:
             for key in ("zoneId", "hqId", "areaId"):
                 values[key] = None
-            intent = "reviewed" if (values.get("hqName") or values.get("areaName")) else "legacy"
+            intent = "reviewed" if (values.get("zoneName") or values.get("hqName") or values.get("areaName")) else "legacy"
         else:
             historical = "Location Intent" not in rows[0]
             intent = values.pop("locationIntent")
@@ -172,7 +172,7 @@ def parse(data, filename):
             for key in ("zoneId", "hqId", "areaId"):
                 values[key] = values[key] or None
             if intent == "legacy" and any(values[key] for key in ("zoneId", "hqId", "areaId")):
-                errors.append("Legacy location cannot contain partially adopted location fields; use reviewed with a complete location.")
+                errors.append("Legacy location cannot contain partially adopted location fields; use reviewed with a valid location.")
         values["verification"] = (values["verification"] or "verified").lower()
         for key in ("status", "invoiceType"):
             values[key] = values[key].lower()
@@ -206,23 +206,28 @@ def review_state(db, parsed, actor):
             supplied_area = values.pop("areaName", "")
             supplied_dial = values.pop("dialCode")
             verification = values.pop("verification")
-            if row.get("simple_location") and (supplied_hq or supplied_area):
-                if not (supplied_zone and supplied_hq and supplied_area):
-                    raise doctors.DoctorError("Supply Zone, HQ and Area together.", 422, "doctor_assignment")
+            if row.get("simple_location") and (supplied_zone or supplied_hq or supplied_area):
+                if (supplied_area and not supplied_hq) or (supplied_hq and not supplied_zone):
+                    raise doctors.DoctorError("Supply location levels in hierarchy order: Zone, optional HQ, optional Area.", 422, "doctor_assignment")
                 from app.db.headquarter_models import Headquarter, HeadquarterArea
                 from app.services.mr_entry import named as named_territory
                 zone_rec = named_territory(db, Zone, supplied_zone, "Zone")
-                hq_rec = named_territory(db, Headquarter, supplied_hq, "HQ", Headquarter.zone_id == zone_rec.id)
-                if len(supplied_area) > 200 or any(ord(c) < 32 for c in supplied_area):
-                    raise doctors.DoctorError("Area: enter one saved name or business code, up to 200 characters.", 422, "doctor_assignment")
-                area_term = supplied_area.lower()
-                area_choices = list(db.scalars(select(HeadquarterArea).where(
-                    HeadquarterArea.headquarter_id == hq_rec.id, HeadquarterArea.deleted_at.is_(None)
-                ).limit(201).execution_options(populate_existing=True).with_for_update(read=True)))
-                area_matches = [a for a in area_choices if area_term in (a.name.lower(), a.code.lower())]
-                if len(area_matches) != 1:
-                    raise doctors.DoctorError("Area: name or business code is missing or ambiguous within the selected HQ.", 409, "doctor_assignment")
-                values["zoneId"], values["hqId"], values["areaId"] = zone_rec.id, hq_rec.id, area_matches[0].id
+                hq_rec = named_territory(db, Headquarter, supplied_hq, "HQ", Headquarter.zone_id == zone_rec.id) if supplied_hq else None
+                area_rec = None
+                if supplied_area:
+                    if len(supplied_area) > 200 or any(ord(c) < 32 for c in supplied_area):
+                        raise doctors.DoctorError("Area: enter one saved name or business code, up to 200 characters.", 422, "doctor_assignment")
+                    area_term = supplied_area.lower()
+                    area_choices = list(db.scalars(select(HeadquarterArea).where(
+                        HeadquarterArea.headquarter_id == hq_rec.id, HeadquarterArea.deleted_at.is_(None)
+                    ).limit(201).execution_options(populate_existing=True).with_for_update(read=True)))
+                    area_matches = [a for a in area_choices if area_term in (a.name.lower(), a.code.lower())]
+                    if len(area_matches) != 1:
+                        raise doctors.DoctorError("Area: name or business code is missing or ambiguous within the selected HQ.", 409, "doctor_assignment")
+                    area_rec = area_matches[0]
+                values["zoneId"] = zone_rec.id
+                values["hqId"] = hq_rec.id if hq_rec else None
+                values["areaId"] = area_rec.id if area_rec else None
             if actor.role == "mr":
                 # MR imports have no manual verification control; ignore the file's
                 # verification choice while using the new creation default.
@@ -234,9 +239,9 @@ def review_state(db, parsed, actor):
             body = DoctorFields(**values)
             commercial = {key: format(getattr(body, key), ".2f") for key in commercial}
             mr, zone = doctors.assignment(db, body.mrId)
-            from app.services.territories import single_location, validate_doctor
+            from app.services.territories import derived_location, validate_doctor
             if row["legacy_location"] and not any((supplied_zone, supplied_hq, supplied_area, body.zoneId, body.hqId, body.areaId)):
-                derived = single_location(db, mr, lock=True)
+                derived = derived_location(db, mr, lock=True)
                 if derived:
                     body = body.model_copy(update=dict(zoneId=derived[0], hqId=derived[1], areaId=derived[2]))
             validate_doctor(db, body, legacy_import=row["legacy_location"])

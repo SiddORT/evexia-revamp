@@ -182,8 +182,9 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, []);
   const confirm = usePlatformConfirm();
-  const { locationChanged, locationRequired, locationComplete, submittedLocation } = resolveDoctorLocationState({
-    doctor, fixedMR, values, baseline,
+  const selectedMR = [...hydratedMRs, ...mrs].find((mr) => String(mr.id) === values.mrId);
+  const { requiredLevels, locationChanged, locationRequired, partialAutoFillUnchanged, submittedLocation } = resolveDoctorLocationState({
+    doctor, fixedMR, selectedMR, values, baseline,
   });
   async function changeLevel(key, next) {
     if (next === values[key]) return;
@@ -204,11 +205,12 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
   const hqReq = (_, params, signal) => doctorTerritoryChoices('headquarters', { ...params, zoneId: values.zoneId }, signal);
   const areaReq = (_, params, signal) => doctorTerritoryChoices('areas', { ...params, zoneId: values.zoneId, hqIds: [values.hqId] }, signal);
   function renderLevel(key, label, kind, request, parentReady, savedName, hint) {
+    const levelRequired = locationRequired && requiredLevels.includes(key);
     return <div className="doctor-form__field" key={key}>
-      <label className="doctor-form__label" htmlFor={`doctor-${key}`}>{label} {locationRequired && <span className="doctor-form__required" aria-hidden="true">*</span>}</label>
+      <label className="doctor-form__label" htmlFor={`doctor-${key}`}>{label} {levelRequired && <span className="doctor-form__required" aria-hidden="true">*</span>}</label>
       <MRReferenceSelect key={`${key}-${values.zoneId}-${key === 'areaId' ? values.hqId : ''}`} id={`doctor-${key}`} name={key} kind={kind} label={label} value={values[key]}
         savedName={savedName} onChange={(next) => changeLevel(key, next)}
-        requestChoices={request} placeholder={parentReady ? `Select ${label}` : hint} required disabled={!parentReady || saving || blocked || (Boolean(doctor) && !mappingAccess.area)}
+        requestChoices={request} placeholder={parentReady ? `Select ${label}` : hint} required={levelRequired} disabled={!parentReady || saving || blocked || (Boolean(doctor) && !mappingAccess.area)}
         isDisabled={territoryDisabled} invalid={Boolean(errors[key])} describedBy={errors[key] ? `doctor-${key}-error` : undefined}
         emptyGuidance={`No ${label} choices are available here.`} testId={`select-doctor-${key}`} />
       {errors[key] && <p id={`doctor-${key}-error`} className="doctor-form__error" role="alert">{errors[key]}</p>}
@@ -232,7 +234,6 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
   const formRef = useRef(null);
   const tabRefs = useRef([]);
   const pendingFocus = useRef(null);
-  const selectedMR = [...hydratedMRs, ...mrs].find((mr) => String(mr.id) === values.mrId);
   const activeMRs = mrs.filter((mr) => mr.usable);
   const mrOptions = selectedMR && !activeMRs.includes(selectedMR) ? [...activeMRs, selectedMR] : activeMRs;
   const missingMR = Boolean(values.mrId) && (!selectedMR || selectedMR.deleted || !selectedMR.zoneId);
@@ -367,7 +368,19 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     cleaned.name = normalizeMasterName(values.name);
     const nextErrors = validate(cleaned);
     if (address.postal.required) nextErrors.pincode = 'Choose a PIN location or confirm catalogue selection.';
-    if (locationRequired) for (const key of LOCATION) if (!cleaned[key]) nextErrors[key] = 'Choose the complete Zone, HQ and Area for this assignment.';
+    if (locationRequired) {
+      if (cleaned.areaId && !cleaned.hqId) nextErrors.hqId = 'Choose an HQ before selecting an Area.';
+      if ((cleaned.hqId || cleaned.areaId) && !cleaned.zoneId) nextErrors.zoneId = 'Choose a Zone first.';
+      for (const key of requiredLevels) {
+        if (!cleaned[key]) {
+          nextErrors[key] = key === 'zoneId'
+            ? 'Choose a Zone for this assignment.'
+            : key === 'hqId'
+              ? 'Choose an HQ covered by the selected MR.'
+              : 'Choose an Area covered by the selected MR.';
+        }
+      }
+    }
     if (cleaned.mrId && (!selectedMR || selectedMR.deleted || !selectedMR.zoneId || (!selectedMR.usable && cleaned.mrId !== doctor?.mrId))) nextErrors.mrId = 'Select an active server MR with a usable Zone.';
     const normalizedReg = cleaned.registrationNumber.toLocaleLowerCase();
     if (normalizedReg && records.some((record) => String(record.id) !== String(doctor?.id) && String(record.registrationNumber).toLocaleLowerCase() === normalizedReg)) {
@@ -488,8 +501,8 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
               {renderLevel('areaId', 'Area', 'areas', areaReq, Boolean(values.hqId), savedLevelName('areaId', 'areaName'), 'Choose an HQ first')}
             </>;
           })()}
-           <div className="doctor-form__field doctor-form__field--assignment">{fixedMR ? <><label className="doctor-form__label" htmlFor="doctor-mrId">Assigned MR</label><input id="doctor-mrId" name="mrId" className="doctor-form__control" value={fixedMR.name} readOnly /><p className="doctor-form__hint">Fixed to your authenticated MR account and kept on save. Choose a location your coverage includes.</p>{locationChanged && <p className="doctor-form__notice" role="status">The server rejects this save if your coverage does not include the chosen Zone, HQ and Area. Ownership is never changed for you.</p>}</> : <DoctorMRSelect labelClassName="doctor-form__label" value={values.mrId} savedName={doctor?.mrName}
-            location={{ zoneId: values.zoneId, hqId: values.hqId, areaId: values.areaId }} disabled={saving || blocked || (Boolean(doctor) && !mappingAccess.reassign)}
+           <div className="doctor-form__field doctor-form__field--assignment">{fixedMR ? <><label className="doctor-form__label" htmlFor="doctor-mrId">Assigned MR</label><input id="doctor-mrId" name="mrId" className="doctor-form__control" value={fixedMR.name} readOnly /><p className="doctor-form__hint">Fixed to your authenticated MR account and kept on save. Choose a location your coverage includes.</p>{locationChanged && <p className="doctor-form__notice" role="status">The server rejects this save if your coverage does not include the chosen location. Ownership is never changed for you.</p>}</> : <DoctorMRSelect labelClassName="doctor-form__label" value={values.mrId} savedName={doctor?.mrName}
+            location={{ zoneId: values.zoneId, hqId: values.hqId, areaId: values.areaId }} suppressIncompatible={partialAutoFillUnchanged} disabled={saving || blocked || (Boolean(doctor) && !mappingAccess.reassign)}
             onHydrate={(items) => setHydratedMRs((old) => [...items, ...old.filter((row) => !items.some((item) => item.id === row.id))])}
              onChange={(value, item) => {
                locationTouched.current = true;
@@ -499,8 +512,8 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
                patchAddress({ mrId: value, ...(derived || {}) });
              }} error={errors.mrId} />}
             {errors.mrId && <p className="doctor-form__error" role="alert">{errors.mrId}</p>}
-            {!fixedMR && !locationComplete && <p className="doctor-form__hint">Choose Zone, HQ and Area to filter eligible MRs, or select an MR to fill its Zone, HQ and Area automatically when unambiguous.</p>}
-            {!fixedMR && locationComplete && <p className="doctor-form__hint">Eligible: MRs covering the entire Zone, the entire HQ, or this Area explicitly. No MR is chosen for you.</p>}
+            {!fixedMR && !values.zoneId && <p className="doctor-form__hint">Choose a Zone (and optional HQ or Area) to filter eligible MRs, or select an MR to fill its location automatically when unambiguous.</p>}
+            {!fixedMR && values.zoneId && <p className="doctor-form__hint">Showing active MRs whose coverage includes this location. No MR is chosen for you.</p>}
           </div>
           {renderField('status', 'Status', { selectOptions: [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }] })}
         </div>

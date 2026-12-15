@@ -3,14 +3,22 @@ import test from 'node:test';
 import { defaultLocationPatch, derivedLocationOf, resolveDoctorLocationState } from './doctorLocationDefaults.js';
 
 const zoneOnlyMR = {
+  coverageScope: 'zone',
   defaultLocation: { zoneId: 'z1', zoneName: 'North', hqId: null, hqName: null, areaId: null, areaName: null },
   singleLocation: null,
 };
 const hqMR = {
+  coverageScope: 'hq',
+  defaultLocation: { zoneId: 'z1', zoneName: 'North', hqId: 'h1', hqName: 'Delhi', areaId: null, areaName: null },
+  singleLocation: null,
+};
+const multiAreaMR = {
+  coverageScope: 'area',
   defaultLocation: { zoneId: 'z1', zoneName: 'North', hqId: 'h1', hqName: 'Delhi', areaId: null, areaName: null },
   singleLocation: null,
 };
 const singleAreaMR = {
+  coverageScope: 'area',
   defaultLocation: { zoneId: 'z1', zoneName: 'North', hqId: 'h1', hqName: 'Delhi', areaId: 'a1', areaName: 'Central' },
   singleLocation: { zoneId: 'z1', zoneName: 'North', hqId: 'h1', hqName: 'Delhi', areaId: 'a1', areaName: 'Central' },
 };
@@ -45,13 +53,44 @@ test('switching to an MR in a different Zone or HQ clears incompatible lower lev
   assert.deepEqual(defaultLocationPatch(singleAreaMR, { zoneId: 'z2', hqId: 'h9', areaId: 'a9' }), { zoneId: 'z1', hqId: 'h1', areaId: 'a1' });
 });
 
-test('editing an existing blank-location Doctor with partial auto-fill still allows unrelated saves', () => {
+test('editing an existing blank-location Doctor persists valid Zone-only and Zone+HQ MR auto-fill', () => {
+  const legacyDoctor = { id: 'doc1', mrId: 'mr1', zoneId: null, hqId: null, areaId: null };
+
+  // Whole-HQ MR auto-fills Zone + HQ and submits them on save
+  const hqAuto = resolveDoctorLocationState({
+    doctor: legacyDoctor,
+    selectedMR: hqMR,
+    values: { mrId: 'mr1', zoneId: 'z1', hqId: 'h1', areaId: '' },
+    baseline: { mrId: 'mr1', zoneId: 'z1', hqId: 'h1', areaId: '' },
+  });
+  assert.equal(hqAuto.locationComplete, true);
+  assert.equal(hqAuto.partialAutoFillUnchanged, false);
+  assert.equal(hqAuto.locationChanged, true);
+  assert.deepEqual(hqAuto.requiredLevels, ['zoneId', 'hqId']);
+  assert.deepEqual(hqAuto.submittedLocation, { zoneId: 'z1', hqId: 'h1', areaId: null });
+
+  // Whole-Zone MR auto-fills Zone only and submits it on save
+  const zoneAuto = resolveDoctorLocationState({
+    doctor: legacyDoctor,
+    selectedMR: zoneOnlyMR,
+    values: { mrId: 'mr1', zoneId: 'z1', hqId: '', areaId: '' },
+    baseline: { mrId: 'mr1', zoneId: 'z1', hqId: '', areaId: '' },
+  });
+  assert.equal(zoneAuto.locationComplete, true);
+  assert.equal(zoneAuto.partialAutoFillUnchanged, false);
+  assert.equal(zoneAuto.locationChanged, true);
+  assert.deepEqual(zoneAuto.requiredLevels, ['zoneId']);
+  assert.deepEqual(zoneAuto.submittedLocation, { zoneId: 'z1', hqId: null, areaId: null });
+});
+
+test('editing an existing blank-location Doctor with incomplete area-MR auto-fill still allows unrelated saves', () => {
   const legacyDoctor = { id: 'doc1', mrId: 'mr1', zoneId: null, hqId: null, areaId: null };
   const baseline = { mrId: 'mr1', zoneId: 'z1', hqId: 'h1', areaId: '' };
 
-  // Unrelated field edit (location untouched) keeps locationRequired false and submits nulls
+  // Unrelated field edit (area-scoped MR still needs Area) keeps locationRequired false and submits nulls
   const unrelated = resolveDoctorLocationState({
     doctor: legacyDoctor,
+    selectedMR: multiAreaMR,
     values: { mrId: 'mr1', zoneId: 'z1', hqId: 'h1', areaId: '' },
     baseline,
   });
@@ -63,6 +102,7 @@ test('editing an existing blank-location Doctor with partial auto-fill still all
   // Completing Area adopts the full 3-level location
   const completed = resolveDoctorLocationState({
     doctor: legacyDoctor,
+    selectedMR: multiAreaMR,
     values: { mrId: 'mr1', zoneId: 'z1', hqId: 'h1', areaId: 'a1' },
     baseline,
   });
@@ -74,6 +114,7 @@ test('editing an existing blank-location Doctor with partial auto-fill still all
   // Changing HQ without choosing Area requires completing location
   const changedHq = resolveDoctorLocationState({
     doctor: legacyDoctor,
+    selectedMR: multiAreaMR,
     values: { mrId: 'mr1', zoneId: 'z1', hqId: 'h2', areaId: '' },
     baseline,
   });
@@ -82,8 +123,18 @@ test('editing an existing blank-location Doctor with partial auto-fill still all
   // Changing MR requires completing location
   const changedMr = resolveDoctorLocationState({
     doctor: legacyDoctor,
+    selectedMR: multiAreaMR,
     values: { mrId: 'mr2', zoneId: 'z1', hqId: 'h1', areaId: '' },
     baseline,
   });
   assert.equal(changedMr.locationRequired, true);
+
+  // Orphan child (Area without HQ) is never complete
+  const orphan = resolveDoctorLocationState({
+    doctor: null,
+    selectedMR: zoneOnlyMR,
+    values: { mrId: 'mr1', zoneId: 'z1', hqId: '', areaId: 'a1' },
+    baseline: { mrId: '', zoneId: '', hqId: '', areaId: '' },
+  });
+  assert.equal(orphan.locationComplete, false);
 });

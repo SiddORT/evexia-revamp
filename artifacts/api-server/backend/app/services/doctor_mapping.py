@@ -102,13 +102,23 @@ def transfer(db, actor, rows, destination, why, *, require_reason=True):
     why = reason(why) if require_reason or why.strip() else ""
     dest_mr, _ = doctors.assignment(db, destination)
     from types import SimpleNamespace
-    from app.services.territories import single_location, validate_doctor
-    derived = single_location(db, dest_mr, lock=True)
+    from app.services.territories import derived_location, eligibility, location as valid_location, validate_doctor
+    derived = derived_location(db, dest_mr, lock=True)
     if derived:
         validate_area(db, derived[2])
         validate_doctor(db, SimpleNamespace(zoneId=derived[0], hqId=derived[1], areaId=derived[2], mrId=destination))
-    else:
-        for row in changed:
+    row_derived = {}
+    for row in changed:
+        covered = (
+            bool(row.zoneId)
+            and valid_location(db, row.zoneId, row.hqId, row.areaId, lock=True)
+            and bool(db.scalar(select(MR.id).where(MR.id == destination, eligibility(row.zoneId, row.hqId, row.areaId))))
+        )
+        if covered:
+            row_derived[row.id] = None
+        elif derived:
+            row_derived[row.id] = derived
+        else:
             validate_doctor(db, row, row, mr_id=destination)
     from app.services.patients import shift_doctors
     shift_doctors(db, actor, [(row, destination) for row in changed], reason=why)
@@ -116,23 +126,27 @@ def transfer(db, actor, rows, destination, why, *, require_reason=True):
         old = row.mrId
         previous_area = area_snapshot(db, row.areaId)
         row.mrId = destination
-        if derived and (row.zoneId, row.hqId, row.areaId) != derived:
-            row.zoneId, row.hqId, row.areaId = derived
+        next_loc = row_derived.get(row.id)
+        if next_loc and (row.zoneId, row.hqId, row.areaId) != next_loc:
+            row.zoneId, row.hqId, row.areaId = next_loc
             row.areaVersion += 1
         append(db, actor, row, "transfer", why, previous_mr=old,
                previous_area=previous_area)
     return changed
 
 
-def change_area(db, actor, row, area_id, why, expected, destination=None, *, require_reason=True):
+def change_area(db, actor, row, area_id, why, expected, destination=None, *, require_reason=True, zone_id=None, hq_id=None):
     if row.areaVersion != expected:
         raise doctors.DoctorError("Doctor Area changed. Review current Area and history before saving.",
                                   409, "doctor_area_stale")
     # The merged territory feature already owns the exact Zone/HQ/Area tuple.
     # Reuse it, never add a second ambiguous Area field or grant MR coverage.
-    area = db.get(Area, area_id) if area_id else None
-    hq = db.get(Headquarter, area.headquarter_id) if area else None
-    next_location = (hq.zone_id if hq else None, hq.id if hq else None, area_id)
+    if zone_id is None and hq_id is None:
+        area = db.get(Area, area_id) if area_id else None
+        hq = db.get(Headquarter, area.headquarter_id) if area else None
+        next_location = (hq.zone_id if hq else None, hq.id if hq else None, area_id)
+    else:
+        next_location = (zone_id, hq_id, area_id)
     if (row.zoneId, row.hqId, row.areaId) == next_location:
         return False
     from app.services.capability_policy import allowed
@@ -140,10 +154,10 @@ def change_area(db, actor, row, area_id, why, expected, destination=None, *, req
         raise doctors.DoctorError("Doctor Area correction permission is required.", 403, "access_denied")
     why = reason(why) if require_reason or why.strip() else ""
     validate_area(db, area_id)
-    if area:
+    if any(next_location):
         from types import SimpleNamespace
         from app.services.territories import validate_doctor
-        validate_doctor(db, SimpleNamespace(zoneId=hq.zone_id, hqId=hq.id, areaId=area.id,
+        validate_doctor(db, SimpleNamespace(zoneId=next_location[0], hqId=next_location[1], areaId=next_location[2],
             mrId=destination or row.mrId))
     previous = area_snapshot(db, row.areaId)
     row.zoneId, row.hqId, row.areaId = next_location

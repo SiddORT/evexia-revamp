@@ -377,6 +377,7 @@ class DoctorChoice(BaseModel):
     zoneStatus: Literal["active", "inactive"] | None
     usable: bool
     deleted: bool
+    coverageScope: Literal["zone", "hq", "area"] | None = None
     singleLocation: SingleLocation | None = None
     defaultLocation: DefaultLocation | None = None
 

@@ -32,6 +32,8 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
+        if SCHEMA_REVISION == "0147_hsn_transfer_permissions":
+            accepted.append(["0148_doctor_partial_location"])
         if SCHEMA_REVISION == "0146_symptom_transfer_permissions":
             accepted.append(["0147_hsn_transfer_permissions"])
         if SCHEMA_REVISION == "0145_doctor_invoice_detailed":
@@ -110,6 +112,8 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0148_doctor_partial_location"]:
+            revisions = ["0147_hsn_transfer_permissions"]
         if revisions == ["0147_hsn_transfer_permissions"]:
             revisions = ["0146_symptom_transfer_permissions"]
         if revisions == ["0146_symptom_transfer_permissions"]:

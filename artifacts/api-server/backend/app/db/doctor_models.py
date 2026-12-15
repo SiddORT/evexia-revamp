@@ -10,9 +10,9 @@ from app.db.models import Timestamps
 class DoctorDirectory(Timestamps, Base):
     __tablename__ = "doctor_directory"
     __table_args__ = (
-        CheckConstraint('("zoneId" IS NULL AND "hqId" IS NULL AND "areaId" IS NULL) OR '
-                        '("zoneId" IS NOT NULL AND "hqId" IS NOT NULL AND "areaId" IS NOT NULL)',
-                        name="ck_doctor_location_complete"),
+        CheckConstraint('("hqId" IS NULL OR "zoneId" IS NOT NULL) AND '
+                        '("areaId" IS NULL OR "hqId" IS NOT NULL)',
+                        name="ck_doctor_location_hierarchy"),
         CheckConstraint("version >= 1", name="ck_doctor_version"),
         CheckConstraint('"areaVersion" >= 1', name="ck_doctor_area_version"),
         CheckConstraint("status IN ('active','inactive')", name="ck_doctor_status"),
