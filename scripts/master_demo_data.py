@@ -73,7 +73,12 @@ def vendors():
     for index, name in enumerate(("Alpha", "Beta", "Gamma"), 1):
         yield dict(vendorName=f"{PREFIX} Fictional Vendor {name}",
                    gstNo=f"29DEMOA{index:04}A1Z0",
-                   registeredAddress=f"{index} Fictional Demo Lane, Demo City; sample data only",
+                   pincode="400001",
+                   country="India",
+                   state="Maharashtra",
+                   city="Mumbai",
+                   addressLine1=f"{index} Fictional Demo Lane",
+                   addressLine2="Sample data only",
                    contactPersonName=f"Fictional Contact {name}",
                    emailId=f"master-demo-vendor{index}@example.com",
                    dialCountry="GB", phoneNo=f"7700900{index:03}", status="active")

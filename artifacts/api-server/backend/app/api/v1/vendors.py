@@ -3,18 +3,28 @@ import uuid
 from email.parser import BytesParser
 from email.policy import default
 from typing import Literal
-from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from sqlalchemy.orm import Session
-from app.api.deps import master_router
+from app.api.deps import current_identity, master_router
 from app.db.session import get_db
+from app.schemas.mrs import PostalResponse
 from app.schemas.vendors import (VendorFields, VendorEdit, VendorStatus, VendorVersion,
                                 VendorResponse, VendorPage, VendorReview, VendorImportResult)
 from app.services.auth import Identity
-from app.services import vendors, vendor_transfer
+from app.services import mr_postal, vendors, vendor_transfer
 from app.services.downloads import server_record
+from app.services.master_policy import master_allowed
 
 router = APIRouter(prefix="/admin/vendors", tags=["Vendor Master"])
-manager = master_router("vendor")
+_master_manager = master_router("vendor")
+
+
+def manager(request: Request, identity: Identity = Depends(current_identity)) -> Identity:
+    if request.scope["endpoint"].__name__ == "postal":
+        if master_allowed(identity, "vendor"):
+            return identity
+        raise HTTPException(403, "Vendor access denied")
+    return _master_manager(request, identity)
 OVERHEAD = 64 * 1024
 BINARY_RESPONSES = {200: {"content": {
     "text/csv": {"schema": {"type": "string", "format": "binary"}},
@@ -121,6 +131,12 @@ async def commit(request: Request, filename: str = Query(min_length=1, max_lengt
     if not confirm:
         raise vendors.VendorError("Explicit confirmation is required.", 422, "vendor_confirmation_required")
     return vendor_transfer.transfer(db, actor, await read_file(request), filename, confirm, digest)
+
+
+@router.get("/postal/{pin}", response_model=PostalResponse, operation_id="lookupVendorPincode")
+def postal(pin: str, action: Literal["add", "edit"] = "add",
+           actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return mr_postal.lookup(db, actor, pin, resource="vendor", action=action)
 
 
 @router.get("/{vendor_id}", response_model=VendorResponse, operation_id="getVendor")

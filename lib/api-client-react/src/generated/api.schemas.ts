@@ -13793,9 +13793,28 @@ export const VendorEditStatus = {
 export interface VendorEdit {
   /**
    * @minLength 1
+   * @maxLength 300
+   */
+  addressLine1: string;
+  /**
+   * @maxLength 300
+   */
+  addressLine2?: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  city: string;
+  /**
+   * @minLength 1
    * @maxLength 200
    */
   contactPersonName: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  country: string;
   dialCountry?: VendorEditDialCountry;
   /**
    * @minLength 3
@@ -13815,10 +13834,19 @@ export interface VendorEdit {
    */
   phoneNo: string;
   /**
-   * @minLength 1
+   * @minLength 2
+   * @maxLength 12
+   */
+  pincode: string;
+  /**
    * @maxLength 2000
    */
-  registeredAddress: string;
+  registeredAddress?: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  state: string;
   status?: VendorEditStatus;
   /**
    * @minLength 1
@@ -14089,9 +14117,28 @@ export const VendorFieldsStatus = {
 export interface VendorFields {
   /**
    * @minLength 1
+   * @maxLength 300
+   */
+  addressLine1: string;
+  /**
+   * @maxLength 300
+   */
+  addressLine2?: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  city: string;
+  /**
+   * @minLength 1
    * @maxLength 200
    */
   contactPersonName: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  country: string;
   dialCountry?: VendorFieldsDialCountry;
   /**
    * @minLength 3
@@ -14109,10 +14156,19 @@ export interface VendorFields {
    */
   phoneNo: string;
   /**
-   * @minLength 1
+   * @minLength 2
+   * @maxLength 12
+   */
+  pincode: string;
+  /**
    * @maxLength 2000
    */
-  registeredAddress: string;
+  registeredAddress?: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  state: string;
   status?: VendorFieldsStatus;
   /**
    * @minLength 1
@@ -14396,11 +14452,15 @@ export const VendorResponseStatus = {
 
 export interface VendorResponse {
   recordUpdate?: RecordUpdate | null;
+  addressLine1?: string;
+  addressLine2?: string;
+  city?: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   contactPersonName: string;
+  country?: string;
   createdAt: string;
   createdBy: string;
   dialCountry?: VendorResponseDialCountry;
@@ -14420,11 +14480,9 @@ export interface VendorResponse {
    * @maxLength 30
    */
   phoneNo: string;
-  /**
-   * @minLength 1
-   * @maxLength 2000
-   */
+  pincode?: string;
   registeredAddress: string;
+  state?: string;
   status?: VendorResponseStatus;
   updatedAt: string;
   updatedBy: string;

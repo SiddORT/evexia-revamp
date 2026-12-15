@@ -2,7 +2,7 @@
 import time
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
-from app.schemas.vendors import BUSINESS_FIELDS, VendorFields
+from app.schemas.vendors import LEGACY_BUSINESS_FIELDS, VendorLegacyFields
 from app.services import directory_runtime
 from app.services.account_migration import require_evidence
 from app.services.directory_inventory import VENDOR_FIELDS, DirectoryCryptoError
@@ -96,9 +96,9 @@ def backfill(connection, crypto):
                 if time.monotonic() - started > 120:
                     raise DirectoryCryptoError()
                 if table.name == "vendors":
-                    original = {field: row[field] for field in BUSINESS_FIELDS}
+                    original = {field: row[field] for field in LEGACY_BUSINESS_FIELDS}
                     try:
-                        if VendorFields(**original).model_dump() != original:
+                        if VendorLegacyFields(**original).model_dump() != original:
                             raise ValueError()
                     except ValueError:
                         raise DirectoryCryptoError() from None

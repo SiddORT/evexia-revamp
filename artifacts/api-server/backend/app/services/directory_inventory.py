@@ -30,16 +30,24 @@ PRE_WEBSITE_RUNTIME_FIELDS = {
     "mr_directory": (*REFERENCE_FIELDS["mr_directory"], "reporting_staff_name"),
 }
 WEBSITE_REVISION = "0137_doctor_website"
-RUNTIME_FIELDS = {
+WEBSITE_RUNTIME_FIELDS = {
     **PRE_WEBSITE_RUNTIME_FIELDS,
     "doctor_directory": (*PRE_WEBSITE_RUNTIME_FIELDS["doctor_directory"], "website"),
+}
+VENDOR_ADDRESS_FIELDS = ("pincode", "country", "state", "city", "addressLine1", "addressLine2")
+VENDOR_SPLIT_ADDRESS_REVISION = "0149_vendor_split_address"
+RUNTIME_FIELDS = {
+    **WEBSITE_RUNTIME_FIELDS,
+    "vendors": (*WEBSITE_RUNTIME_FIELDS["vendors"], *VENDOR_ADDRESS_FIELDS),
 }
 DATE_FIELDS = {("doctor_directory", "dateOfJoining"), ("mr_directory", "dateOfJoining"),
                ("patient_directory", "dateOfBirth")}
 NULLABLE_FIELDS = {("doctor_directory", "dateOfJoining")}
 RUNTIME_NULLABLE_FIELDS = NULLABLE_FIELDS | {
     ("doctor_directory", "website"),
-    ("mr_directory", "reporting_manager_name"), ("mr_directory", "reporting_staff_name")}
+    ("mr_directory", "reporting_manager_name"), ("mr_directory", "reporting_staff_name"),
+    *(("vendors", field) for field in VENDOR_ADDRESS_FIELDS),
+}
 INDEX_COLUMNS = {
     "doctor_directory": ("state_index",),
     "mr_directory": ("name_index",),

@@ -8,9 +8,8 @@ from sqlalchemy import func, select
 from app.core.request_limits import body_limit
 from app.db.opening_balance_models import OpeningBalance
 from app.db.vendor_models import Vendor
-from app.schemas.vendors import BUSINESS_FIELDS
 from app.services.opening_balance_transfer import HEADERS as BALANCE_HEADERS
-from app.services.vendor_transfer import HEADERS as VENDOR_HEADERS
+from app.services.vendor_transfer import BUSINESS_IMPORT_FIELDS as VENDOR_IMPORT_FIELDS, HEADERS as VENDOR_HEADERS
 from test_opening_balances import setup_balance
 from test_reporting import admin_headers
 from test_sessions import client
@@ -60,7 +59,7 @@ def test_valid_large_review_commit_and_file_overflow(client, resource, multipart
         for index in range(count):
             fields = {**FIELDS, "vendorName": f"Boundary Supply {index}",
                       "gstNo": f"27ABCDE{1000 + index:04d}F1Z5"}
-            rows.append([fields[key] for key in BUSINESS_FIELDS] + ["", "", "", ""])
+            rows.append([fields[key] for key in VENDOR_IMPORT_FIELDS] + ["", "", "", ""])
         model = Vendor
     data = sized_csv(columns, rows, size)
     base = f"/api/v1/admin/{resource}/import"

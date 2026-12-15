@@ -24,7 +24,9 @@ test('vendor catalogue distinguishes shared calling codes and validates variable
 
 test('vendor phone countries use staff rules without unknown country fallback', () => {
   const valid = { ...EMPTY_VENDOR, vendorName: 'Supply', gstNo: '27DDDDD3333D1Z8',
-    registeredAddress: 'Address', contactPersonName: 'Contact', emailId: 'contact@example.test' };
+    pincode: '400001', country: 'India', state: 'Maharashtra', city: 'Mumbai',
+    addressLine1: '12 Business Park', addressLine2: '',
+    contactPersonName: 'Contact', emailId: 'contact@example.test' };
   for (const [dialCountry, phoneNo, rendered] of [
     ['IN', '+91 98765-43210', '+91 9876543210'], ['US', '(202) 555-0123', '+1 2025550123'],
     ['GB', '7700 900123', '+44 7700900123'], ['AE', '50 123 4567', '+971 501234567']]) {
@@ -36,7 +38,9 @@ test('vendor phone countries use staff rules without unknown country fallback', 
   assert.ok(vendorDraftErrors({ ...valid, phoneNo: '1234567890' }).phoneNo);
   assert.ok(vendorDraftErrors({ ...valid, dialCountry: 'ZZ', phoneNo: '9876543210' }).dialCountry);
   assert.throws(() => vendorPhone({ dialCountry: 'ZZ', phoneNo: '123' }), /unsupported/);
-  assert.ok(vendorDraftErrors({ ...valid, registeredAddress: 'x'.repeat(2001) }).registeredAddress);
+  assert.ok(vendorDraftErrors({ ...valid, addressLine1: 'x'.repeat(301) }).addressLine1);
+  assert.ok(vendorDraftErrors({ ...valid, pincode: '40001' }).pincode);
+  assert.deepEqual(vendorDraftErrors({ ...valid, country: 'United Kingdom', state: 'England', city: 'London', pincode: 'SW1A 1AA', dialCountry: 'GB', phoneNo: '7700900123' }), {});
 });
 
 test('vendor transport preserves filters, country, versions, confirmations and fail-closed downloads', async () => {

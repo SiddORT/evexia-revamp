@@ -50146,6 +50146,12 @@ export const ListVendorsResponse = zod.object({
         .max(listVendorsResponseItemsItemGstNoMax),
       id: zod.string().uuid(),
       phoneNo: zod.string().min(1).max(listVendorsResponseItemsItemPhoneNoMax),
+      addressLine1: zod.string().default(""),
+      addressLine2: zod.string().default(""),
+      city: zod.string().default(""),
+      country: zod.string().default(""),
+      pincode: zod.string().default(""),
+      state: zod.string().default(""),
       registeredAddress: zod
         .string()
         .min(1)
@@ -50438,10 +50444,16 @@ export const CreateVendorBody = zod.object({
     .min(createVendorBodyGstNoMin)
     .max(createVendorBodyGstNoMax),
   phoneNo: zod.string().min(1).max(createVendorBodyPhoneNoMax),
+  addressLine1: zod.string().min(1).max(300),
+  addressLine2: zod.string().max(300).default(""),
+  city: zod.string().min(1).max(100),
+  country: zod.string().min(1).max(100),
+  pincode: zod.string().min(2).max(12),
+  state: zod.string().min(1).max(100),
   registeredAddress: zod
     .string()
-    .min(1)
-    .max(createVendorBodyRegisteredAddressMax),
+    .max(createVendorBodyRegisteredAddressMax)
+    .default(""),
   status: zod
     .enum(["active", "inactive"])
     .default(createVendorBodyStatusDefault),
@@ -50718,6 +50730,12 @@ export const CreateVendorResponse = zod.object({
     .max(createVendorResponseGstNoMax),
   id: zod.string().uuid(),
   phoneNo: zod.string().min(1).max(createVendorResponsePhoneNoMax),
+  addressLine1: zod.string().default(""),
+  addressLine2: zod.string().default(""),
+  city: zod.string().default(""),
+  country: zod.string().default(""),
+  pincode: zod.string().default(""),
+  state: zod.string().default(""),
   registeredAddress: zod
     .string()
     .min(1)
@@ -50827,6 +50845,33 @@ export const DownloadVendorSampleHeader = zod.object({
 });
 
 export const DownloadVendorSampleResponse = zod.unknown();
+
+/**
+ * @summary Postal
+ */
+export const LookupVendorPincodeParams = zod.object({
+  pin: zod.coerce.string(),
+});
+
+export const lookupVendorPincodeQueryActionDefault = `add`;
+
+export const LookupVendorPincodeQueryParams = zod.object({
+  action: zod
+    .enum(["add", "edit"])
+    .default(lookupVendorPincodeQueryActionDefault),
+});
+
+export const LookupVendorPincodeResponse = zod.object({
+  choices: zod.array(
+    zod.object({
+      city: zod.string(),
+      country: zod.string(),
+      state: zod.string(),
+    }),
+  ),
+  message: zod.string(),
+  pincode: zod.string(),
+});
 
 /**
  * @summary Detail
@@ -51105,6 +51150,12 @@ export const GetVendorResponse = zod.object({
     .max(getVendorResponseGstNoMax),
   id: zod.string().uuid(),
   phoneNo: zod.string().min(1).max(getVendorResponsePhoneNoMax),
+  addressLine1: zod.string().default(""),
+  addressLine2: zod.string().default(""),
+  city: zod.string().default(""),
+  country: zod.string().default(""),
+  pincode: zod.string().default(""),
+  state: zod.string().default(""),
   registeredAddress: zod
     .string()
     .min(1)
@@ -51399,6 +51450,12 @@ export const DeleteVendorResponse = zod.object({
     .max(deleteVendorResponseGstNoMax),
   id: zod.string().uuid(),
   phoneNo: zod.string().min(1).max(deleteVendorResponsePhoneNoMax),
+  addressLine1: zod.string().default(""),
+  addressLine2: zod.string().default(""),
+  city: zod.string().default(""),
+  country: zod.string().default(""),
+  pincode: zod.string().default(""),
+  state: zod.string().default(""),
   registeredAddress: zod
     .string()
     .min(1)
@@ -51684,10 +51741,16 @@ export const EditVendorBody = zod.object({
   expected_version: zod.number().int().min(1),
   gstNo: zod.string().min(editVendorBodyGstNoMin).max(editVendorBodyGstNoMax),
   phoneNo: zod.string().min(1).max(editVendorBodyPhoneNoMax),
+  addressLine1: zod.string().min(1).max(300),
+  addressLine2: zod.string().max(300).default(""),
+  city: zod.string().min(1).max(100),
+  country: zod.string().min(1).max(100),
+  pincode: zod.string().min(2).max(12),
+  state: zod.string().min(1).max(100),
   registeredAddress: zod
     .string()
-    .min(1)
-    .max(editVendorBodyRegisteredAddressMax),
+    .max(editVendorBodyRegisteredAddressMax)
+    .default(""),
   status: zod.enum(["active", "inactive"]).default(editVendorBodyStatusDefault),
   vendorName: zod.string().min(1).max(editVendorBodyVendorNameMax),
 });
@@ -51962,6 +52025,12 @@ export const EditVendorResponse = zod.object({
     .max(editVendorResponseGstNoMax),
   id: zod.string().uuid(),
   phoneNo: zod.string().min(1).max(editVendorResponsePhoneNoMax),
+  addressLine1: zod.string().default(""),
+  addressLine2: zod.string().default(""),
+  city: zod.string().default(""),
+  country: zod.string().default(""),
+  pincode: zod.string().default(""),
+  state: zod.string().default(""),
   registeredAddress: zod
     .string()
     .min(1)
@@ -52257,6 +52326,12 @@ export const SetVendorStatusResponse = zod.object({
     .max(setVendorStatusResponseGstNoMax),
   id: zod.string().uuid(),
   phoneNo: zod.string().min(1).max(setVendorStatusResponsePhoneNoMax),
+  addressLine1: zod.string().default(""),
+  addressLine2: zod.string().default(""),
+  city: zod.string().default(""),
+  country: zod.string().default(""),
+  pincode: zod.string().default(""),
+  state: zod.string().default(""),
   registeredAddress: zod
     .string()
     .min(1)

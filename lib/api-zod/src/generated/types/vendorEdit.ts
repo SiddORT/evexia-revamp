@@ -11,9 +11,28 @@ import type { VendorEditStatus } from "./vendorEditStatus";
 export interface VendorEdit {
   /**
    * @minLength 1
+   * @maxLength 300
+   */
+  addressLine1: string;
+  /**
+   * @maxLength 300
+   */
+  addressLine2?: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  city: string;
+  /**
+   * @minLength 1
    * @maxLength 200
    */
   contactPersonName: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  country: string;
   dialCountry?: VendorEditDialCountry;
   /**
    * @minLength 3
@@ -33,10 +52,19 @@ export interface VendorEdit {
    */
   phoneNo: string;
   /**
-   * @minLength 1
+   * @minLength 2
+   * @maxLength 12
+   */
+  pincode: string;
+  /**
    * @maxLength 2000
    */
-  registeredAddress: string;
+  registeredAddress?: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  state: string;
   status?: VendorEditStatus;
   /**
    * @minLength 1

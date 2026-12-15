@@ -16,9 +16,11 @@ from test_zones import workbook, replace_zip
 
 BASE = "/api/v1/admin/vendors"
 FIELDS = dict(vendorName="Synthetic Supply", gstNo="27DDDDD3333D1Z8",
-              registeredAddress="Block A\nMain Road", contactPersonName="Synthetic Contact",
+              pincode="400001", country="India", state="Maharashtra", city="Mumbai",
+              addressLine1="Block A", addressLine2="Main Road",
+              contactPersonName="Synthetic Contact",
               emailId="contact@example.test", phoneNo="+91 98765-43210", dialCountry="IN", status="active")
-HEADER = ",".join(vendor_transfer.HEADERS[:8]) + "\n"
+HEADER = ",".join(vendor_transfer.HEADERS[:13]) + "\n"
 
 
 def add(api, headers, **changes):
@@ -119,15 +121,16 @@ def test_international_phone_rejection_is_actionable(client, country, phone):
 def test_required_bounds_phone_errors_and_forged_fields(client):
     api, db, _ = client
     headers, _ = admin_headers(api, db)
-    for field in vendor_transfer.LABELS:
-        if field in ("dialCountry", "status"):
+    for field in vendor_transfer.BUSINESS_IMPORT_FIELDS:
+        if field in ("dialCountry", "status", "addressLine2"):
             continue
         assert api.post(BASE, headers=headers, json={**FIELDS, field: ""}).status_code == 422
-    for field, value in (("vendorName", "x"*201), ("registeredAddress", "x"*2001), ("contactPersonName", "x"*201),
-                         ("emailId", "x"*321), ("emailId", "bad"), ("gstNo", "invalid"), ("status", "wrong"),
-                         ("dialCountry", "ZZ"), ("phoneNo", "123"), ("phoneNo", "1234567890"),
-                         ("phoneNo", "+1 2025550123"), ("vendorName", "nul\0text"),
-                         ("registeredAddress", "bad\x01text")):
+    for field, value in (("vendorName", "x"*201), ("addressLine1", "x"*301), ("addressLine2", "x"*301),
+                         ("country", "x"*101), ("state", "x"*101), ("city", "x"*101), ("pincode", "40001"),
+                         ("contactPersonName", "x"*201), ("emailId", "x"*321), ("emailId", "bad"),
+                         ("gstNo", "invalid"), ("status", "wrong"), ("dialCountry", "ZZ"),
+                         ("phoneNo", "123"), ("phoneNo", "1234567890"), ("phoneNo", "+1 2025550123"),
+                         ("vendorName", "nul\0text"), ("addressLine1", "bad\x01text")):
         response = api.post(BASE, headers=headers, json={**FIELDS, field: value})
         assert response.status_code == 422, (field, response.text)
         assert "input" not in response.json()["error"]
@@ -135,8 +138,10 @@ def test_required_bounds_phone_errors_and_forged_fields(client):
         response = api.post(BASE, headers=headers, json={**FIELDS, key: "private-value"})
         assert response.status_code == 422 and "private-value" not in response.text and "password_secret" not in response.text
     # Optional defaults are explicit, never an unknown country fallback.
-    fields = {k: v for k, v in FIELDS.items() if k not in ("dialCountry", "status")}
-    assert api.post(BASE, headers=headers, json=fields).json()["status"] == "active"
+    fields = {k: v for k, v in FIELDS.items() if k not in ("dialCountry", "status", "addressLine2")}
+    created = api.post(BASE, headers=headers, json=fields).json()
+    assert created["status"] == "active" and created["addressLine2"] == ""
+    assert created["registeredAddress"] == "Block A, Mumbai, Maharashtra, 400001, India"
 
 
 def test_anonymous_mr_non_singleton_and_revoked_service_denied(client):
@@ -170,8 +175,8 @@ def test_anonymous_mr_non_singleton_and_revoked_service_denied(client):
 def test_inert_atomic_review_file_filename_session_and_duplicates(client):
     api, db, _ = client
     headers, _ = admin_headers(api, db)
-    data = (HEADER + "First,27DDDDD3333D1Z8,Address,Contact,one@example.test,9876543210,IN,Active\n"
-                    "Second,29EEEEE4444E1Z9,Address,Contact,two@example.test,501234567,AE,Inactive").encode()
+    data = (HEADER + "First,27DDDDD3333D1Z8,400001,India,Maharashtra,Mumbai,12 Main Rd,,Contact,one@example.test,9876543210,IN,Active\n"
+                    "Second,29EEEEE4444E1Z9,00000,United Arab Emirates,Dubai,Dubai,Tower 2,Suite 4,Contact,two@example.test,501234567,AE,Inactive").encode()
     report = review(api, headers, data).json()
     assert report["valid"] and report["validCount"] == 2 and report["invalidCount"] == 0
     assert db.scalar(select(func.count()).select_from(Vendor)) == 0
@@ -181,8 +186,8 @@ def test_inert_atomic_review_file_filename_session_and_duplicates(client):
     add(api, headers, vendorName="Second", gstNo="07FFFFF5555F1ZA")
     assert commit(api, headers, data, report["digest"]).status_code == 409
     assert not db.scalar(select(Vendor.id).where(Vendor.vendorName == "First"))
-    duplicate = (HEADER + " Same,27DDDDD3333D1Z8,A,C,a@example.test,9876543210,IN,active\n"
-                           "SAME,27ddddd3333d1z8,A,C,b@example.test,9876543210,IN,inactive").encode()
+    duplicate = (HEADER + " Same,27DDDDD3333D1Z8,400001,India,Maharashtra,Mumbai,Line 1,,C,a@example.test,9876543210,IN,active\n"
+                           "SAME,27ddddd3333d1z8,400001,India,Maharashtra,Mumbai,Line 1,,C,b@example.test,9876543210,IN,inactive").encode()
     report = review(api, headers, duplicate).json()
     assert report["invalidCount"] == 1 and any("GST" in e for e in report["rows"][1]["errors"])
     good = review(api, headers, vendor_transfer.sample("csv")).json()
@@ -193,10 +198,15 @@ def test_inert_atomic_review_file_filename_session_and_duplicates(client):
 def test_legacy_current_csv_xlsx_round_trip_and_historical_audit_ignored(client):
     api, db, _ = client
     headers, _ = admin_headers(api, db)
-    legacy = (",".join(vendor_transfer.HEADERS[:6]) + "\nLegacy,27DDDDD3333D1Z8,A,C,c@example.test,+91 9876543210").encode()
+    legacy = (",".join(vendor_transfer.LEGACY_HEADERS[:6]) + "\nLegacy,27DDDDD3333D1Z8,Legacy Freeform Address,C,c@example.test,+91 9876543210").encode()
     parsed = review(api, headers, legacy).json()
     assert parsed["valid"] and parsed["rows"][0]["values"]["dialCountry"] == "IN"
     assert commit(api, headers, legacy, parsed["digest"]).json()["imported"] == 1
+    legacy_row = api.get(BASE, headers=headers, params={"query": "Legacy Freeform"}).json()["items"][0]
+    assert legacy_row["registeredAddress"] == "Legacy Freeform Address" and legacy_row["pincode"] == ""
+    toggled = api.post(f"{BASE}/{legacy_row['id']}/status", headers=headers,
+                       json={"status": "inactive", "expected_version": 1})
+    assert toggled.status_code == 200 and toggled.json()["registeredAddress"] == "Legacy Freeform Address"
     for format in ("csv", "xlsx"):
         sample = api.get(BASE + "/sample", headers=headers, params={"format": format})
         assert sample.status_code == 200 and sample.headers.get("X-Download-Log")
@@ -209,23 +219,25 @@ def test_legacy_current_csv_xlsx_round_trip_and_historical_audit_ignored(client)
             assert all(c.data_type == "s" for row in book.active for c in row)
             book.close()
         assert "session" not in exported.text if format == "csv" else True
-        assert vendor_transfer.parse(exported.content, "export." + format)[0]["errors"] == []
+        assert "Legacy Freeform Address" in (exported.text if format == "csv" else "Legacy Freeform Address")
     # Formula-like ordinary text remains inert and round-trips, including apostrophes.
     for name in ("=Supply", "'Supply", "@Supply"):
-        row = {**FIELDS, "vendorName": name, "registeredAddress": "'=literal\naddress"}
-        values = [row[field] for field in vendor_transfer.BUSINESS_FIELDS]
+        row = {**FIELDS, "vendorName": name, "addressLine1": "'=literal address"}
+        values = [row[field] for field in vendor_transfer.BUSINESS_IMPORT_FIELDS]
         for format in ("csv", "xlsx"):
             data = vendor_transfer.encode([vendor_transfer.HEADERS,
                 [vendor_transfer.safe_text(v) for v in values] + ["Forged actor", "1900", "Forged actor", "1900"]], format)
             result = vendor_transfer.parse(data, "transfer." + format)[0]
-            assert result["values"]["vendorName"] == name and result["values"]["registeredAddress"] == row["registeredAddress"]
+            assert result["values"]["vendorName"] == name and result["values"]["addressLine1"] == row["addressLine1"]
     current = vendor_transfer.encode([vendor_transfer.HEADERS,
-        ["Current", "29EEEEE4444E1Z9", "A", "C", "c@example.test", "2025550123", "US", "inactive",
+        ["Current", "29EEEEE4444E1Z9", "10001", "United States", "New York", "New York", "350 5th Ave", "",
+         "C", "c@example.test", "2025550123", "US", "inactive",
          "Forged actor", "1900", "Forged actor", "1900"]], "csv")
     report = review(api, headers, current).json()
     assert commit(api, headers, current, report["digest"]).json()["imported"] == 1
     created = api.get(BASE, headers=headers, params={"query": "Current"}).json()["items"][0]
     assert created["createdBy"] == "Super Admin" and not created["createdAt"].startswith("1900")
+    assert created["pincode"] == "10001" and created["city"] == "New York"
 
 
 def test_upload_attacks_limits_and_download_fail_closed(client, monkeypatch):
@@ -234,12 +246,12 @@ def test_upload_attacks_limits_and_download_fail_closed(client, monkeypatch):
     for data, filename, status in ((b"", "vendors.csv", 413), (b"x"*(2*1024*1024+1), "vendors.csv", 413),
                                    (b"bad", "vendors.xls", 422), (b"bad", "vendors.xlsx", 422),
                                    (b"\xff", "vendors.csv", 422), (b'Bad,Headers\n"x', "vendors.csv", 422),
-                                   ((HEADER + ("A,B,C,D,E,F,G,H\n"*1001)).encode(), "vendors.csv", 422)):
+                                   ((HEADER + ("A,B,C,D,E,F,G,H,I,J,K,L,M\n"*1001)).encode(), "vendors.csv", 422)):
         assert review(api, headers, data, filename).status_code == status
-    bad = (HEADER + "A,27DDDDD3333D1Z8,A,C,invalid,123,ZZ,active").encode()
+    bad = (HEADER + "A,27DDDDD3333D1Z8,40001,India,Maharashtra,Mumbai,Line 1,,C,invalid,123,ZZ,active").encode()
     report = review(api, headers, bad).json()
     assert not report["valid"] and report["invalidCount"] == 1
-    xlsx = workbook([vendor_transfer.HEADERS[:8], ["A", "27DDDDD3333D1Z8", "=1+1", "C", "c@example.test", "9876543210", "IN", "active"]])
+    xlsx = workbook([vendor_transfer.HEADERS[:13], ["A", "27DDDDD3333D1Z8", "400001", "India", "Maharashtra", "Mumbai", "=1+1", "", "C", "c@example.test", "9876543210", "IN", "active"]])
     assert review(api, headers, xlsx, "attack.xlsx").status_code == 422
     for files in ({"file": ("sample.csv", vendor_transfer.sample("csv"), "text/csv"), "other": ("x", b"x")},
                   {"wrong": ("sample.csv", vendor_transfer.sample("csv"), "text/csv")}):

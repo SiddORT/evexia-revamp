@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.db.models import User, AuthSession, AuditEvent
 from app.db.vendor_models import Vendor
 from app.db.zone_models import Zone
-from app.schemas.vendors import VendorFields, VendorStatus, VendorVersion
+from app.schemas.vendors import LEGACY_BUSINESS_FIELDS, VendorFields, VendorLegacyFields, VendorStatus, VendorVersion
 from app.schemas.zones import ZoneFields
 from app.services import vendors, vendor_transfer, zones
 from test_migration_0006 import migration_db
@@ -25,9 +25,15 @@ def test_historical_international_phone_downgrade_preserves_records(migration_db
     record_id = uuid.uuid4()
     with engine.begin() as db:
         historical = Table("vendors", MetaData(), autoload_with=db)
+        legacy_foreign = {
+            **{f: FIELDS[f] for f in LEGACY_BUSINESS_FIELDS if f in FIELDS},
+            "registeredAddress": "Block A\nMain Road",
+            "vendorName": "Historical foreign vendor",
+            "dialCountry": "BR",
+            "phoneNo": "11961234567",
+        }
         db.execute(historical.insert().values(
-            **VendorFields(**{**FIELDS, "vendorName": "Historical foreign vendor",
-                            "dialCountry": "BR", "phoneNo": "11961234567"}).model_dump(),
+            **VendorLegacyFields(**legacy_foreign).model_dump(),
             id=record_id, version=1, created_by=actor_id, updated_by=actor_id,
         ))
     # Plaintext phone checks belong to this legacy schema, not the current
@@ -51,7 +57,11 @@ def test_international_expansion_preserves_records_and_refuses_lossy_downgrade(m
         from sqlalchemy import Table, MetaData
         historical = Table("vendors", MetaData(), autoload_with=engine)
         record_id = uuid.uuid4()
-        db.execute(historical.insert().values(**VendorFields(**FIELDS).model_dump(),
+        legacy_base = {
+            **{f: FIELDS[f] for f in LEGACY_BUSINESS_FIELDS if f in FIELDS},
+            "registeredAddress": "Block A\nMain Road",
+        }
+        db.execute(historical.insert().values(**VendorLegacyFields(**legacy_base).model_dump(),
             id=record_id, version=1, created_by=actor_id, updated_by=actor_id))
         db.commit()
         original = {"id": record_id}

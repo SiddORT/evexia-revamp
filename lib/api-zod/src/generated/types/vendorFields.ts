@@ -11,9 +11,28 @@ import type { VendorFieldsStatus } from "./vendorFieldsStatus";
 export interface VendorFields {
   /**
    * @minLength 1
+   * @maxLength 300
+   */
+  addressLine1: string;
+  /**
+   * @maxLength 300
+   */
+  addressLine2?: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  city: string;
+  /**
+   * @minLength 1
    * @maxLength 200
    */
   contactPersonName: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  country: string;
   dialCountry?: VendorFieldsDialCountry;
   /**
    * @minLength 3
@@ -31,10 +50,19 @@ export interface VendorFields {
    */
   phoneNo: string;
   /**
-   * @minLength 1
+   * @minLength 2
+   * @maxLength 12
+   */
+  pincode: string;
+  /**
    * @maxLength 2000
    */
-  registeredAddress: string;
+  registeredAddress?: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  state: string;
   status?: VendorFieldsStatus;
   /**
    * @minLength 1

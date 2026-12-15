@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from alembic import command
 from app.core.config import get_settings
 from app.db.models import User, MRProfile
-from app.schemas.vendors import VendorFields
+from app.schemas.vendors import VendorLegacyFields
 from app.services import reference_privacy_migration as privacy
 from app.services.directory_crypto import DirectoryCrypto
 from app.services.directory_inventory import FIELDS, VENDOR_FIELDS
@@ -47,7 +47,7 @@ def source(engine, config):
             db.execute(sa.text(f"INSERT INTO {table}(id,name,status,created_by,updated_by{extra}) "
                                f"VALUES(:id,:name,'active',:actor,:actor{suffix})"),
                        dict(id=key, name="Baseline " + table, actor=actor))
-        values = VendorFields(**VENDOR_VALUES).model_dump()
+        values = VendorLegacyFields(**VENDOR_VALUES).model_dump()
         table = sa.Table("vendors", sa.MetaData(), autoload_with=db, resolve_fks=False)
         db.execute(table.insert().values(id=vendor, **values, created_by=actor, updated_by=actor,
                                         deleted_at=sa.func.now(), deleted_by=actor))
@@ -141,7 +141,7 @@ def test_populated_conversion_real_rehearsal_preserves_metadata_and_removes_plai
         columns = {column["name"] for column in sa.inspect(db).get_columns("vendors")}
         assert not set(VENDOR_FIELDS) & columns
         row = db.execute(sa.text("SELECT * FROM vendors")).mappings().one()
-        values = VendorFields(**VENDOR_VALUES).model_dump()
+        values = VendorLegacyFields(**VENDOR_VALUES).model_dump()
         assert all(crypto.decrypt("vendors", row["id"], field, row[field + "_ciphertext"]) == values[field]
                    for field in VENDOR_FIELDS)
         saved = db.execute(sa.text("SELECT category_name,storage_location_name FROM allergen_products")).one()

@@ -18,6 +18,9 @@ def install(model):
             values.setdefault("reporting_staff_name", None)
         if model.__tablename__ == "doctor_directory":
             values.setdefault("website", "")
+        if model.__tablename__ == "vendors":
+            for field in ("pincode", "country", "state", "city", "addressLine1", "addressLine2"):
+                values.setdefault(field, None)
         original_init(self, id=record_id, **values)
     model.__init__ = initialize
     table = model.__tablename__
@@ -62,12 +65,29 @@ def indexes(db, flush_context, instances):
                 raise DirectoryCryptoError() from None
             row.state_index = current.doctor_state_index(values["state"])
         elif table == "vendors":
-            from app.schemas.vendors import BUSINESS_FIELDS, VendorFields
+            from app.schemas.vendors import (
+                ADDRESS_FIELDS, BUSINESS_FIELDS, LEGACY_BUSINESS_FIELDS,
+                VendorFields, VendorLegacyFields,
+            )
             try:
+                address_changed = row in db.new or any(
+                    inspect(row).attrs[f + "_ciphertext"].history.has_changes()
+                    for f in ("registeredAddress", *ADDRESS_FIELDS)
+                )
                 supplied = {f: getattr(row, f) for f in BUSINESS_FIELDS}
-                validated = VendorFields(**supplied).model_dump()
-                if validated != supplied:
-                    raise ValueError()
+                if all(supplied[f] is None for f in ADDRESS_FIELDS):
+                    legacy = {f: supplied[f] for f in LEGACY_BUSINESS_FIELDS}
+                    validated = VendorLegacyFields.model_validate(
+                        legacy, context={"historical_business_text": not address_changed}
+                    ).model_dump()
+                    if validated != legacy:
+                        raise ValueError()
+                else:
+                    validated = VendorFields.model_validate(
+                        supplied, context={"historical_business_text": not address_changed}
+                    ).model_dump()
+                    if validated != supplied:
+                        raise ValueError()
             except ValueError:
                 raise DirectoryCryptoError() from None
         elif table == "mr_directory":

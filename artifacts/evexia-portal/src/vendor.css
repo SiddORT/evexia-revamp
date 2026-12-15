@@ -44,6 +44,14 @@
 .admin-vendor-field input:focus, .admin-vendor-field textarea:focus, .admin-vendor-import input:focus-visible { border-color: var(--admin-focus); box-shadow: 0 0 0 3px var(--admin-focus-shadow); }
 .admin-vendor-field [aria-invalid="true"] { border-color: var(--admin-danger); }
 .admin-vendor-field__error { color: var(--admin-danger); font-size: 11px; font-weight: 500; overflow-wrap: anywhere; }
+.admin-vendor-field__label { color: var(--admin-text); font-size: 12px; font-weight: 700; }
+.admin-vendor-hint { margin: 0; color: var(--admin-text-soft); font-size: 11px; font-weight: 400; line-height: 1.45; }
+.admin-vendor-address-section { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; margin: 4px 0 0; padding: 14px 16px 16px; border: 1px solid var(--admin-border); border-radius: 9px; background: var(--admin-canvas); }
+.admin-vendor-address-section > legend { padding: 0 6px; color: var(--admin-text); font-size: 12px; font-weight: 700; }
+.admin-vendor-geography-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; min-width: 0; }
+.admin-vendor-legacy-address { grid-column: 1 / -1; padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 7px; background: var(--admin-table-head); font-size: 12px; }
+.admin-vendor-legacy-address strong { display: block; margin-bottom: 4px; color: var(--admin-text); font-size: 11px; }
+.admin-vendor-legacy-address p { margin: 0; color: var(--admin-text-soft); font-weight: 400; line-height: 1.45; }
 .admin-vendor-form__feedback { grid-column: 1 / -1; margin: 0; }
 .admin-vendor-import { display: grid; gap: 14px; color: var(--admin-text); font-size: 12px; }
 .admin-vendor-import p { margin: 0; line-height: 1.5; }
@@ -67,6 +75,6 @@
 @media (max-width: 600px) {
   .admin-vendor-actions { width: 100%; }
   .admin-vendor-actions .admin-button { flex: 1 1 auto; }
-  .admin-vendor-form, .admin-vendor-import__row dl { grid-template-columns: minmax(0, 1fr); }
+  .admin-vendor-form, .admin-vendor-address-section, .admin-vendor-geography-row, .admin-vendor-import__row dl { grid-template-columns: minmax(0, 1fr); }
   .admin-vendor-card__meta { grid-template-columns: minmax(0, 1fr); }
 }

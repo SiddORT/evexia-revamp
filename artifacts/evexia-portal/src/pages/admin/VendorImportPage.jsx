@@ -6,8 +6,10 @@ import MasterImportTabs from '../../components/admin/MasterImportTabs.jsx';
 import { importOutcome, ImportConfirmation, countLabel } from '../../components/admin/ImportOutcome.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { reviewVendors, importVendors, sampleVendors, downloadVendorFile } from '../../services/serverVendors.js';
-import { VENDOR_COLUMNS } from '../../services/vendorFields.js';
+import { VENDOR_COLUMNS, VENDOR_IMPORT_COLUMNS } from '../../services/vendorFields.js';
 import '../../excel-import.css';
+
+const COLUMNS = VENDOR_IMPORT_COLUMNS.map(([, label]) => label).join(' · ');
 
 export default function VendorImportPage() {
   const [, navigate] = useLocation();
@@ -84,13 +86,13 @@ export default function VendorImportPage() {
         if (active()) {
           setReview({ ...result, filename: file.name });
           setUncertain(false);
-          if (reconcile) setMessage(result.rows.every((row) => !row.errors.length) ? 'Current server checks found no name conflicts. Review the file before explicitly confirming a new attempt.' : 'Current server checks found errors or existing records. Do not repeat the import. Inspect the shared list; your prior batch may already be saved.');
+          if (reconcile) setMessage(result.rows.every((row) => !row.errors.length) ? 'No conflicts found. Review the file before confirming a new import.' : 'Conflicts or existing records found. Check Vendor Master before retrying—your previous batch may already be saved.');
         }
       }
     } catch (cause) {
       if (active()) {
         setUncertain(Boolean(commit && cause.ambiguous));
-        setError(`${cause.message || 'Vendor import failed.'}${cause.ambiguous ? ' Inspect shared records before any new attempt.' : ''}`);
+        setError(`${cause.message || 'Vendor import failed.'}${cause.ambiguous ? ' Check Vendor Master before retrying.' : ''}`);
       }
     } finally {
       if (active()) { busy.current = false; setPending(''); }
@@ -126,13 +128,21 @@ export default function VendorImportPage() {
 
   const valid = review?.rows.filter((row) => !row.errors.length) || [];
   const invalid = review?.rows.filter((row) => row.errors.length) || [];
-  const rowValues = (row) => <dl>{VENDOR_COLUMNS.map(([field, label]) => <div key={field}><dt>{label}</dt><dd>{row.values[field] ?? '—'}</dd></div>)}</dl>;
+  const rowValues = (row) => {
+    const hasSplit = ['pincode', 'country', 'state', 'city', 'addressLine1', 'addressLine2']
+      .some((field) => Boolean(row.values?.[field]));
+    const previewColumns = hasSplit
+      ? VENDOR_IMPORT_COLUMNS
+      : [...VENDOR_COLUMNS, ['dialCountry', 'Dial Country'], ['status', 'Status']];
+    return <dl>{previewColumns.map(([field, label]) => <div key={field}><dt>{label}</dt><dd>{row.values[field] || '—'}</dd></div>)}</dl>;
+  };
+
   return <AdminLayout title="Import Vendor data">
     <div className="excel-import excel-import--vendor">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/vendors')}><ArrowLeft size={16} aria-hidden="true" /> Back to Vendor Master</button>
       <div className="admin-page-head">
         <div><h1>Import Vendor data</h1>
-          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries without overwriting existing records.</p>
+          <p className="admin-page-head__description">Reviewing a file saves nothing. Confirming imports valid new vendors and skips invalid rows. Existing records are never overwritten.</p>
         </div>
       </div>
       <MasterImportTabs kind="vendor" />
@@ -140,20 +150,22 @@ export default function VendorImportPage() {
         <section className="excel-import__card" aria-labelledby="excel-sample-title" aria-busy={Boolean(samplePending)}>
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-          <h2 id="excel-sample-title">Download sample Excel</h2>
+          <h2 id="excel-sample-title">Download sample</h2>
           <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
-          <details className="excel-import__help"><summary>Vendor fields, phone rules &amp; backup formats</summary>
-          <div className="excel-import__columns"><strong>Expected columns (exact order)</strong><span>{VENDOR_COLUMNS.map(([, label]) => label).join(' · ')} · Dial Country · Status</span>
-            <strong>Current backup schema (CSV or Excel)</strong><span>The six contact columns, then Dial Country · Status, followed by Created By · Created At · Updated By · Updated At. Six-column local backups default to IN (+91) and Active.</span>
-          </div>
-          <p>ID, version and deletion columns are not accepted. Countries: IN (10 digits starting 6–9), US and GB (10 digits), AE (9 digits). India accepts an optional +91 prefix.</p>
-          <p>Name and contact: 1–200 characters; address: 1–2,000; email: valid address up to 320; GST: valid 15-character uppercase number. Status: Active or Inactive. Unknown countries are never defaulted.</p>
-          <p>Vendor names (case-insensitive) and GST numbers must be unique. No .xls, .xlsm, formulas, macros, external links or encrypted archives. Split files above 1,000 rows.</p>
+          <div className="excel-import__columns"><strong>Columns</strong><span>{COLUMNS}</span></div>
+          <details className="excel-import__help"><summary>Field rules &amp; older backups</summary>
+            <ul>
+              <li>Address Line 2 is optional. Registered Address is composed automatically on import.</li>
+              <li>Indian addresses require a 6-digit pincode; other countries accept 2–12 character postal codes.</li>
+              <li>Vendor Name (case-insensitive) and 15-character uppercase GST No. must be unique.</li>
+              <li>Format Pincode and Phone No. as text cells. Status accepts Active or Inactive.</li>
+              <li>Older 6-, 8-, and 12-column vendor exports and backups remain supported (6-column files default to IN and Active).</li>
+            </ul>
           </details>
-          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
           <div className="excel-import__sample-actions">
-            <button type="button" className="admin-button" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
-            <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
+            <button type="button" className="admin-button" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')} data-testid="button-sample-vendor-xlsx"><Download size={16} aria-hidden="true" /> Download Excel sample</button>
+            <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')} data-testid="button-sample-vendor-csv">Download CSV sample</button>
           </div>
           {samplePending && <p role="status">Preparing {samplePending === 'xlsx' ? 'Excel' : 'CSV'} sample…</p>}
         </section>
@@ -161,28 +173,28 @@ export default function VendorImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
+          <p>Select a CSV or Excel (.xlsx) file, up to 2 MiB and 1,000 rows.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Vendor CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               disabled={pending === 'commit' || uncertain} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid="input-vendor-import" />
           </label>
-          <button type="button" className="admin-button" disabled={Boolean(pending) || !file || uncertain} onClick={() => run(false)}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
+          <button type="button" className="admin-button" disabled={Boolean(pending) || !file || uncertain} onClick={() => run(false)} data-testid="button-review-vendor-import">{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
         </section>
       </div>
       {error && <div className="admin-feedback admin-feedback--error" role="alert">{error}</div>}
-      {uncertain && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run(false, true)}>Check current server conflicts (no writes)</button>}
-      {message && <div className="admin-feedback" role="status">{message}</div>}
+      {uncertain && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run(false, true)}>Check for duplicates (saves nothing)</button>}
+      {message && <div className="admin-feedback" role="status" data-testid="status-vendor-import">{message}</div>}
       {review && <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="vendor-excel-report">
         <div className="excel-import__report-head">
           <div><p className="admin-page-head__eyebrow">Upload summary</p><h2 id="excel-report-title">{review.filename}</h2>
-            <p>{review.valid ? 'Confirm to import valid entries and skip invalid entries.' : 'No valid entries remain. Correct the file and review again.'} No rows have been saved by this review.</p>
+            <p>Nothing has been saved yet. {review.valid ? 'Confirm below to import valid rows and skip invalid ones.' : 'No valid rows found. Fix the file and upload it again.'}</p>
           </div>
           <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid</span></div>
         </div>
         <div className="excel-import__results">
-          <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {row.values.vendorName} <span>Valid</span></summary>{rowValues(row)}</details>) : <p>No valid rows in this upload.</p>}</div>
-          <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {row.values.vendorName || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary>{rowValues(row)}<ul>{row.errors.map((text, index) => <li key={index}>{text}</li>)}</ul></details>) : <p>No errors found. Confirm explicitly to import this batch.</p>}</div>
+          <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {row.values.vendorName} <span>Valid</span></summary>{rowValues(row)}</details>) : <p>No valid rows.</p>}</div>
+          <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {row.values.vendorName || '(unnamed)'} <span>{countLabel(row.errors.length, 'error')}</span></summary>{rowValues(row)}<ul>{row.errors.map((text, index) => <li key={index}>{text}</li>)}</ul></details>) : <p>No errors found. Nothing is saved until you confirm.</p>}</div>
         </div>
         <button type="button" className="admin-button" disabled={Boolean(pending) || !review.valid || uncertain} onClick={() => run(true)} data-testid="button-confirm-vendor-import"><ImportConfirmation valid={valid.length} invalid={invalid.length} label="vendors" /></button>
       </section>}

@@ -12,7 +12,9 @@ from sqlalchemy import Text, cast, func, select
 from sqlalchemy.dialects.postgresql import ARRAY
 from app.core.config import get_settings
 from app.db.vendor_models import Vendor, normalized_name
-from app.schemas.vendors import BUSINESS_FIELDS, VendorFields
+from app.schemas.vendors import (
+    ADDRESS_FIELDS, LEGACY_BUSINESS_FIELDS, VendorFields, VendorLegacyFields,
+)
 from app.services import vendors
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
@@ -20,14 +22,37 @@ from app.services.zones import ZoneError
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 1000
 EXPORT_LIMIT = 5000
-HEADERS = ["Vendor Name", "GST No.", "Registered Address", "Contact Person Name",
-           "Email ID", "Phone No.", "Dial Country", "Status",
-           "Created By", "Created At", "Updated By", "Updated At"]
-LABELS = dict(zip(BUSINESS_FIELDS, HEADERS[:8]))
+BUSINESS_IMPORT_FIELDS = (
+    "vendorName", "gstNo",
+    "pincode", "country", "state", "city", "addressLine1", "addressLine2",
+    "contactPersonName", "emailId", "phoneNo", "dialCountry", "status",
+)
+HEADERS = [
+    "Vendor Name", "GST No.",
+    "Pincode", "Country", "State", "City", "Address Line 1", "Address Line 2",
+    "Contact Person Name", "Email ID", "Phone No.", "Dial Country", "Status",
+    "Created By", "Created At", "Updated By", "Updated At",
+]
+LEGACY_HEADERS = [
+    "Vendor Name", "GST No.", "Registered Address", "Contact Person Name",
+    "Email ID", "Phone No.", "Dial Country", "Status",
+    "Created By", "Created At", "Updated By", "Updated At",
+]
+LABELS = {
+    **dict(zip(BUSINESS_IMPORT_FIELDS, HEADERS[:13])),
+    "registeredAddress": "Registered Address",
+}
 
 
 def invalid(message):
     raise vendors.VendorError(message, 422, "vendor_invalid_file")
+
+
+def _unescape(value):
+    value = value.strip()
+    if value.startswith("'") and (value[1:].startswith("'") or UNSAFE.match(value[1:])):
+        return value[1:]
+    return value
 
 
 def parse(data, filename):
@@ -37,47 +62,67 @@ def parse(data, filename):
         try:
             rows = []
             for row in csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True):
-                if len(rows) >= MAX_ROWS + 1 or len(row) > 12 or any(len(cell) > 10000 for cell in row):
-                    invalid("CSV exceeds 1,000 records, 12 columns or 10,000 characters per cell.")
+                if len(rows) >= MAX_ROWS + 1 or len(row) > 17 or any(len(cell) > 10000 for cell in row):
+                    invalid("CSV exceeds 1,000 records, 17 columns or 10,000 characters per cell.")
                 rows.append(row)
         except (UnicodeError, csv.Error):
             invalid("Use valid UTF-8 CSV with well-formed quoted cells.")
     elif filename.lower().endswith(".xlsx"):
         try:
-            rows = workbook_rows(data, max_columns=12)
+            rows = workbook_rows(data, max_columns=17)
         except ZoneError as exc:
             invalid(exc.message)
     else:
         invalid("Only UTF-8 .csv and genuine .xlsx are supported. No .xls or macro-enabled files.")
     rows = normalized_import_dates(rows, invalid)
-    if not rows or rows[0] not in (HEADERS[:6], HEADERS[:8], HEADERS):
-        invalid("Use the exact six legacy contact columns, eight business columns or twelve-column current export.")
-    width = len(rows[0])
+    if not rows:
+        invalid("Use the sample 13-column layout, 17-column export, or a prior 6-, 8-, or 12-column vendor backup.")
+    header = rows[0]
+    is_split = header in (HEADERS[:13], HEADERS)
+    is_legacy = header in (LEGACY_HEADERS[:6], LEGACY_HEADERS[:8], LEGACY_HEADERS)
+    if not is_split and not is_legacy:
+        invalid("Use the sample 13-column layout, 17-column export, or a prior 6-, 8-, or 12-column vendor backup.")
+    width = len(header)
     reviewed = []
     for number, cells in enumerate(rows[1:], 2):
         errors = [] if len(cells) == width else ["Row must match the header column count."]
-        values = dict(zip(BUSINESS_FIELDS, (cells + [""] * 8)[:8]))
-        # Every server export is escaped; legacy browser exports used the same
-        # formula-prefix escape. Never execute spreadsheet expressions.
-        for field in BUSINESS_FIELDS[:6]:
-            value = values[field].strip()
-            if value.startswith("'") and (value[1:].startswith("'") or UNSAFE.match(value[1:])):
-                value = value[1:]
-            values[field] = value
-        if width == 6:
-            values.update(dialCountry="IN", status="active")
-        else:
+        if is_split:
+            values = dict(zip(BUSINESS_IMPORT_FIELDS, (cells + [""] * 13)[:13]))
+            for field in BUSINESS_IMPORT_FIELDS[:11]:
+                values[field] = _unescape(values[field])
             values["dialCountry"] = values["dialCountry"].strip().upper()
             values["status"] = values["status"].strip().lower()
-        try:
-            values = VendorFields(**values).model_dump(mode="json")
-        except ValidationError as exc:
-            for error in exc.errors(include_input=False):
-                field = error["loc"][0] if error["loc"] else None
-                if field in LABELS:
-                    errors.append(f"{LABELS[field]}: {error['msg']}")
-                else:
-                    errors.append("Required vendor fields must meet the documented formats and limits.")
+            try:
+                values = VendorFields(**values).model_dump(mode="json")
+            except ValidationError as exc:
+                for error in exc.errors(include_input=False):
+                    field = error["loc"][0] if error["loc"] else None
+                    if field in LABELS:
+                        errors.append(f"{LABELS[field]}: {error['msg']}")
+                    else:
+                        errors.append("Required vendor fields must meet the documented formats and limits.")
+        else:
+            values = dict(zip(LEGACY_BUSINESS_FIELDS, (cells + [""] * 8)[:8]))
+            # Every server export is escaped; legacy browser exports used the same
+            # formula-prefix escape. Never execute spreadsheet expressions.
+            for field in LEGACY_BUSINESS_FIELDS[:6]:
+                values[field] = _unescape(values[field])
+            if width == 6:
+                values.update(dialCountry="IN", status="active")
+            else:
+                values["dialCountry"] = values["dialCountry"].strip().upper()
+                values["status"] = values["status"].strip().lower()
+            try:
+                values = VendorLegacyFields(**values).model_dump(mode="json")
+            except ValidationError as exc:
+                for error in exc.errors(include_input=False):
+                    field = error["loc"][0] if error["loc"] else None
+                    if field in LABELS:
+                        errors.append(f"{LABELS[field]}: {error['msg']}")
+                    else:
+                        errors.append("Required vendor fields must meet the documented formats and limits.")
+            for field in ADDRESS_FIELDS:
+                values.setdefault(field, "")
         reviewed.append(dict(row=number, values=values, errors=errors))
     if not reviewed:
         invalid("At least one record is required.")
@@ -123,7 +168,12 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
                 raise vendors.VendorError("No eligible entries or changed review. Nothing was imported. Review again.",
                                           409, "vendor_import_conflict")
             for row in accepted:
-                vendors.insert(db, current, VendorFields(**row["values"]))
+                vals = row["values"]
+                if all(not vals.get(f) for f in ADDRESS_FIELDS):
+                    payload = VendorLegacyFields(**{f: vals[f] for f in LEGACY_BUSINESS_FIELDS})
+                else:
+                    payload = VendorFields(**vals)
+                vendors.insert(db, current, payload)
             db.commit()
             return outcome(rows, len(accepted))
         db.commit()
@@ -153,8 +203,11 @@ def encode(rows, format):
 
 
 def sample(format):
-    return encode([HEADERS[:8], ["Example vendor", "27AAAAA0000A1Z5", "Example registered address",
-                                "Example contact", "contact@example.test", "9876543210", "IN", "active"]], format)
+    return encode([HEADERS[:13], [
+        "Example vendor", "27AAAAA0000A1Z5",
+        "400001", "India", "Maharashtra", "Mumbai", "12 Business Park, Fort", "Floor 2",
+        "Example contact", "contact@example.test", "9876543210", "IN", "active",
+    ]], format)
 
 
 @present_export
@@ -170,7 +223,15 @@ def export(db, actor, query, status, format):
         rows = [HEADERS]
         for row in records:
             record = vendors.projection(db, row)
-            values = [safe_text(getattr(row, field)) for field in BUSINESS_FIELDS]
+            legacy = all(getattr(row, field) is None for field in ADDRESS_FIELDS)
+            values = []
+            for field in BUSINESS_IMPORT_FIELDS:
+                if legacy and field == "addressLine1":
+                    values.append(safe_text(row.registeredAddress))
+                elif legacy and field in ADDRESS_FIELDS:
+                    values.append("")
+                else:
+                    values.append(safe_text(record[field]))
             rows.append(values + [safe_text(record["createdBy"]), row.created_at.isoformat(),
                                   *export_update(record)])
         db.commit()

@@ -9,11 +9,15 @@ import type { VendorResponseDialCountry } from "./vendorResponseDialCountry";
 import type { VendorResponseStatus } from "./vendorResponseStatus";
 
 export interface VendorResponse {
+  addressLine1?: string;
+  addressLine2?: string;
+  city?: string;
   /**
    * @minLength 1
    * @maxLength 200
    */
   contactPersonName: string;
+  country?: string;
   createdAt: Date;
   createdBy: string;
   dialCountry?: VendorResponseDialCountry;
@@ -33,11 +37,9 @@ export interface VendorResponse {
    * @maxLength 30
    */
   phoneNo: string;
-  /**
-   * @minLength 1
-   * @maxLength 2000
-   */
+  pincode?: string;
   registeredAddress: string;
+  state?: string;
   status?: VendorResponseStatus;
   updatedAt: Date;
   updatedBy: string;

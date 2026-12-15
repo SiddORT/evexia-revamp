@@ -337,7 +337,12 @@ def create_app() -> FastAPI:
             allowed |= {"shortName", "designation_id"}
             allowed |= {"state_code", "headquarter_id"}
             allowed |= {"description", "unit_price", "min_price", "max_price", "product_category_id"}
-            allowed |= {"vendorName", "gstNo", "registeredAddress", "contactPersonName", "emailId", "phoneNo", "dialCountry", "vendor_id"}
+            allowed |= {
+                "vendorName", "gstNo", "registeredAddress",
+                "pincode", "country", "state", "city", "addressLine1", "addressLine2",
+                "contactPersonName", "emailId", "phoneNo", "dialCountry", "vendor_id",
+                "pin", "action",
+            }
             allowed |= {"startYear", "endYear", "doctorId", "amount", "balance_id"}
             locations = {f"{scope}.{name}" for scope in ("body", "query", "path") for name in allowed}
             fields = [{"field": item["field"] if item["field"] in locations else "body",

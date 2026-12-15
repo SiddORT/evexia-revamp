@@ -1,13 +1,31 @@
-from sqlalchemy import func, select, or_
+from sqlalchemy import func, select, or_, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.core.security import utcnow
 from app.db.models import AuditEvent
 from app.db.vendor_models import Vendor
 from app.services.zones import label
 from app.services.auth import revalidate_identity
-from app.schemas.vendors import BUSINESS_FIELDS
+from app.schemas.vendors import ADDRESS_FIELDS, BUSINESS_FIELDS
 from app.services import directory_runtime as encrypted
 from app.services.directory_inventory import DirectoryCryptoError
+
+SEARCH_FIELDS = (
+    "vendorName", "gstNo", "registeredAddress",
+    *ADDRESS_FIELDS,
+    "contactPersonName", "emailId", "phoneNo",
+)
+
+
+def require_split_address(db):
+    columns = tuple(f"{field}_ciphertext" for field in ADDRESS_FIELDS)
+    present = set(db.scalars(text(
+        "SELECT attname FROM pg_attribute "
+        "WHERE attrelid=to_regclass('vendors') "
+        "AND attname = ANY(:columns) AND NOT attisdropped "
+        "AND atttypid='text'::regtype"
+    ), {"columns": list(columns)}))
+    if present != set(columns):
+        raise VendorError("Vendor split address storage is not active.", 503, "vendor_address_unavailable")
 
 
 class VendorError(Exception):
@@ -47,7 +65,11 @@ def authorize(db, actor, action=None):
 
 def projection(db, row):
     from app.services.record_updates import record_update
-    return dict(id=row.id, **{field: getattr(row, field) for field in BUSINESS_FIELDS}, version=row.version,
+    values = {field: getattr(row, field) for field in BUSINESS_FIELDS}
+    for field in ADDRESS_FIELDS:
+        if values[field] is None:
+            values[field] = ""
+    return dict(id=row.id, **values, version=row.version,
                 createdBy=label(db, row.created_by), updatedBy=label(db, row.updated_by),
                 createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "vendor"))
 
@@ -65,7 +87,7 @@ def search_records(db, query, status):
     try:
         rows = encrypted.complete(db, Vendor, predicates("", status),
             lambda row: encrypted.match(" ".join(query.split()),
-                                        *(getattr(row, field) for field in BUSINESS_FIELDS[:6])),
+                                        *(getattr(row, field) for field in SEARCH_FIELDS)),
             result_limit=encrypted.EXPORT_SCAN_LIMIT)
     except encrypted.ExportLimitError:
         raise VendorError("Search exceeds the secure scan limit. Narrow status filters; no partial results returned.",
@@ -100,7 +122,7 @@ def audit(db, actor, row, operation):
 
 def insert(db, actor, body):
     now = utcnow()
-    row = Vendor(**{field: getattr(body, field) for field in BUSINESS_FIELDS},
+    row = Vendor(**{field: getattr(body, field, None) for field in BUSINESS_FIELDS},
                  created_by=actor.user.id, updated_by=actor.user.id, created_at=now, updated_at=now)
     db.add(row)
     db.flush()
