@@ -132,7 +132,7 @@ export default function SalesTargetImportPage() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/sales-targets')}><ArrowLeft size={16} aria-hidden="true" /> Back to Sales Target Master</button>
       <div className="admin-page-head">
         <div><h1>Import Sales Target data</h1>
-          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new targets and skips invalid entries without overwriting existing records.</p>
+          <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new targets and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>
       <MasterImportTabs kind="sales-target" />
@@ -140,14 +140,24 @@ export default function SalesTargetImportPage() {
         <section className="excel-import__card" aria-labelledby="excel-sample-title" aria-busy={Boolean(samplePending)}>
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-          <h2 id="excel-sample-title">Download sample Excel</h2>
-          <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
-          <details className="excel-import__help"><summary>Sales Target fields &amp; backup formats</summary>
-          <div className="excel-import__columns"><strong>Expected columns (exact order)</strong><span>{SALES_TARGET_HEADERS.join(' · ')}</span><strong>Legacy and backup schemas</strong><span>The first seven headers (without Status) default to Active. Current exports add Created By · Created At · Updated By · Updated At, which are ignored on import.</span></div>
-          <p>Employee Code must match a saved server MR. End Year must equal Start Year + 1 (years 1 to 9998). Each quarter is a non-negative amount up to 999,999,999,999.99 with at most two decimals. Status: Active or Inactive. Duplicate MR and financial-year targets, including inactive ones, are rejected.</p>
-          <p>No .xls, .xlsm, formulas, macros, external links or encrypted archives. Split files above 1,000 rows.</p>
+          <h2 id="excel-sample-title">Download sample</h2>
+          <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
+          <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+            <div className="excel-import__help-body">
+              <div className="excel-import__columns">
+                <div className="excel-import__column-group"><strong>Import columns (exact order)</strong><span>{SALES_TARGET_HEADERS.join(' · ')}</span></div>
+                <div className="excel-import__column-group"><strong>Exports &amp; older backups</strong><span>7-column files without Status default to Active. Current exports add Created By · Created At · Updated By · Updated At, which are ignored on import.</span></div>
+              </div>
+              <ul className="excel-import__rules">
+                <li><strong>Employee Code:</strong> Must match a saved server MR.</li>
+                <li><strong>Financial year:</strong> Start Year must be 1–9998; End Year must equal Start Year + 1.</li>
+                <li><strong>Quarterly amounts:</strong> Non-negative, up to 999,999,999,999.99 with at most 2 decimals.</li>
+                <li><strong>Status &amp; uniqueness:</strong> Status accepts Active or Inactive. Duplicate MR and financial-year pairs (including inactive targets) are rejected.</li>
+                <li><strong>Blocked content:</strong> No .xls, .xlsm, formulas, macros, external links, or encrypted archives. Split files above 1,000 rows.</li>
+              </ul>
+            </div>
           </details>
-          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
@@ -158,7 +168,7 @@ export default function SalesTargetImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
+          <p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Sales Target CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

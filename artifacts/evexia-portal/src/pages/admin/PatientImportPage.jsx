@@ -88,23 +88,29 @@ export default function PatientImportPage() {
   const invalid = rows.filter((row) => row.errors.length);
   return <AdminLayout title="Import Patient data"><div className="excel-import excel-import--patient">
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/patients')}><ArrowLeft size={16} /> Back to Patient Master</button>
-    <div className="admin-page-head"><div><h1>Import Patient data</h1><p className="admin-page-head__description">Reviewing a file saves nothing. Confirming imports valid new patients and skips invalid rows. Existing records are never overwritten.</p></div></div>
+    <div className="admin-page-head"><div><h1>Import Patient data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new patients and skip invalid rows—existing records are never overwritten.</p></div></div>
     <MasterImportTabs kind="patient" />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="patient-sample-title"><span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} /></div><h2 id="patient-sample-title">Download sample</h2>
         <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
-        <details className="excel-import__help"><summary>Column guide &amp; older backups</summary>
-        <div className="excel-import__columns"><strong>Import columns</strong><span>Patient Name · Gender · Phone No. · Email ID · Date of Birth · Doctor Registration Number · Instructions Language · Status · Address Line 1 · Address Line 2 · Pincode · City · State · Country · Dial Country</span></div>
-        <ul><li>Patient IDs (PAT-...) are automatically generated on import. Format Phone No., Date of Birth, and Pincode as text cells.</li>
-          <li>Doctor Registration Number must match one existing Doctor. Gender accepts Male, Female, or Other in any letter case.</li>
-          <li>Older exports and backups with a Patient ID, Doctor ID, or Landmark column remain supported (blank Patient IDs auto-generate, and valid PAT-... codes are preserved); backups without Dial Country default national phone numbers to India.</li>
-          <li>Extra export and audit columns are ignored on import.</li></ul>
+        <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+          <div className="excel-import__help-body">
+            <div className="excel-import__columns">
+              <div className="excel-import__column-group"><strong>Import columns</strong><span>Patient Name · Gender · Phone No. · Email ID · Date of Birth · Doctor Registration Number · Instructions Language · Status · Address Line 1 · Address Line 2 · Pincode · City · State · Country · Dial Country</span></div>
+            </div>
+            <ul className="excel-import__rules">
+              <li><strong>Patient IDs:</strong> Generated automatically (PAT-...) on import.</li>
+              <li><strong>Text cells:</strong> Format Phone No., Date of Birth, and Pincode as text in Excel.</li>
+              <li><strong>Doctor &amp; Gender:</strong> Doctor Registration Number must match one existing Doctor. Gender accepts Male, Female, or Other (any case).</li>
+              <li><strong>Older backups:</strong> Files with Patient ID, Doctor ID, or Landmark columns remain supported (blank Patient IDs auto-generate; valid PAT-... codes are preserved). Without Dial Country, national phone numbers default to India. Extra export and audit columns are ignored.</li>
+            </ul>
+          </div>
         </details>
         <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions"><button className="admin-button" type="button" disabled={Boolean(pending)} onClick={() => sample('xlsx')} data-testid="button-sample-patient-xlsx"><Download size={16} /> Download Excel sample</button>
           <button className="admin-button admin-button--secondary" type="button" disabled={Boolean(pending)} onClick={() => sample('csv')} data-testid="button-sample-patient-csv">Download CSV sample</button></div>
       </section>
-      <section className="excel-import__card" aria-labelledby="patient-upload-title" aria-busy={Boolean(pending)}><span className="excel-import__number">02</span><div className="excel-import__icon"><Upload size={23} /></div><h2 id="patient-upload-title">Upload &amp; review</h2><p>Select a CSV or Excel (.xlsx) file, up to 2 MiB and 1,000 rows.</p>
+      <section className="excel-import__card" aria-labelledby="patient-upload-title" aria-busy={Boolean(pending)}><span className="excel-import__number">02</span><div className="excel-import__icon"><Upload size={23} /></div><h2 id="patient-upload-title">Upload &amp; review</h2><p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} /><span>{file ? file.name : 'Choose CSV or Excel file'}</span><input ref={picker} aria-label="Patient CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit'} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid="input-patient-import" /></label>
         <button className="admin-button" type="button" disabled={!file || Boolean(pending)} onClick={() => run(false)} data-testid="button-review-patient-import">{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : uncertain ? 'Check for duplicates (saves nothing)' : 'Upload & review'}</button>
       </section>

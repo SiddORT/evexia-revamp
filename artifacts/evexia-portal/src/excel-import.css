@@ -14,15 +14,21 @@
 .excel-import__number { position: absolute; top: 25px; right: 25px; color: var(--admin-muted); font-size: 12px; font-weight: 700; }
 .excel-import__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--admin-focus-shadow); color: var(--accent); }
 .excel-import h2 { margin: 0; font-family: var(--font-display); font-size: 23px; font-weight: 600; letter-spacing: -.015em; }
-.excel-import__card p, .excel-import__report p { margin: 0; color: var(--admin-text-soft); font-size: 12px; line-height: 1.6; }
-.excel-import__columns { display: grid; gap: 5px; color: var(--admin-text-soft); font-size: 11px; line-height: 1.5; }
-.excel-import__columns strong { color: var(--admin-text); }
-.excel-import__help { min-width: 0; max-width: 100%; color: var(--admin-text-soft); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
-.excel-import__help > summary { color: var(--admin-text); cursor: pointer; font-weight: 600; }
-.excel-import__help > summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 3px; }
-.excel-import__help > :not(summary) { margin-top: 10px; }
-.excel-import__help ul { padding-left: 20px; }
-.excel-import__help li + li { margin-top: 6px; }
+.excel-import__card p, .excel-import__report p { margin: 0; color: var(--admin-text-soft); font-size: 12.5px; line-height: 1.55; }
+.excel-import__help { width: 100%; box-sizing: border-box; min-width: 0; max-width: 100%; border: 1px solid var(--admin-border); border-radius: 9px; background: var(--admin-canvas, var(--surface)); color: var(--admin-text-soft); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.excel-import__help > summary { padding: 10px 12px; color: var(--admin-text); cursor: pointer; font-size: 12px; font-weight: 600; line-height: 1.4; border-radius: 8px; }
+.excel-import__help[open] > summary { border-bottom: 1px solid var(--admin-border); border-radius: 8px 8px 0 0; }
+.excel-import__help > summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.excel-import__help > :not(summary) { margin-top: 0; }
+.excel-import__help-body { display: grid; gap: 12px; min-width: 0; padding: 12px; }
+.excel-import__columns { display: grid; gap: 8px; min-width: 0; width: 100%; box-sizing: border-box; color: var(--admin-text-soft); font-size: 11.5px; line-height: 1.55; }
+.excel-import__column-group { display: grid; gap: 3px; min-width: 0; padding: 8px 10px; border: 1px solid var(--admin-border); border-radius: 7px; background: var(--surface); }
+.excel-import__columns strong { color: var(--admin-text); font-size: 11px; font-weight: 700; }
+.excel-import__columns span { min-width: 0; overflow-wrap: anywhere; }
+.excel-import__help ul, .excel-import__rules { margin: 0; padding-left: 18px; display: grid; gap: 6px; min-width: 0; }
+.excel-import__help li { min-width: 0; overflow-wrap: anywhere; }
+.excel-import__help li strong { color: var(--admin-text); font-weight: 600; }
+.excel-import__sample-note { color: var(--admin-muted, var(--admin-text-soft)); font-size: 11.5px; line-height: 1.5; }
 .excel-import__card > .admin-button { margin-top: auto; }
 .excel-import__card > .excel-import__sample-note { margin-top: auto; }
 .excel-import__sample-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }

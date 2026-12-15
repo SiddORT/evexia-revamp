@@ -142,7 +142,7 @@ export default function VendorImportPage() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/vendors')}><ArrowLeft size={16} aria-hidden="true" /> Back to Vendor Master</button>
       <div className="admin-page-head">
         <div><h1>Import Vendor data</h1>
-          <p className="admin-page-head__description">Reviewing a file saves nothing. Confirming imports valid new vendors and skips invalid rows. Existing records are never overwritten.</p>
+          <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new vendors and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>
       <MasterImportTabs kind="vendor" />
@@ -151,16 +151,20 @@ export default function VendorImportPage() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample</h2>
-          <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
-          <div className="excel-import__columns"><strong>Columns</strong><span>{COLUMNS}</span></div>
-          <details className="excel-import__help"><summary>Field rules &amp; older backups</summary>
-            <ul>
-              <li>Address Line 2 is optional. Registered Address is composed automatically on import.</li>
-              <li>Indian addresses require a 6-digit pincode; other countries accept 2–12 character postal codes.</li>
-              <li>Vendor Name (case-insensitive) and 15-character uppercase GST No. must be unique.</li>
-              <li>Format Pincode and Phone No. as text cells. Status accepts Active or Inactive.</li>
-              <li>Older 6-, 8-, and 12-column vendor exports and backups remain supported (6-column files default to IN and Active).</li>
-            </ul>
+          <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
+          <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+            <div className="excel-import__help-body">
+              <div className="excel-import__columns">
+                <div className="excel-import__column-group"><strong>Import columns</strong><span>{COLUMNS}</span></div>
+                <div className="excel-import__column-group"><strong>Older backups</strong><span>6-, 8-, and 12-column vendor exports and backups remain supported (6-column files default to IN and Active).</span></div>
+              </div>
+              <ul className="excel-import__rules">
+                <li><strong>Addresses:</strong> Address Line 2 is optional; Registered Address is composed automatically on import.</li>
+                <li><strong>Postal codes:</strong> Indian addresses require a 6-digit pincode; other countries accept 2–12 character postal codes.</li>
+                <li><strong>Uniqueness:</strong> Vendor Name (case-insensitive) and 15-character uppercase GST No. must be unique.</li>
+                <li><strong>Formatting &amp; Status:</strong> Format Pincode and Phone No. as text cells in Excel. Status accepts Active or Inactive.</li>
+              </ul>
+            </div>
           </details>
           <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
           <div className="excel-import__sample-actions">
@@ -173,7 +177,7 @@ export default function VendorImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Select a CSV or Excel (.xlsx) file, up to 2 MiB and 1,000 rows.</p>
+          <p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Vendor CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

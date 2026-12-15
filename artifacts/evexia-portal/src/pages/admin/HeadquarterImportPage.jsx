@@ -95,7 +95,7 @@ export default function HeadquarterImportPage() {
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/headquarters')}><ArrowLeft size={16} aria-hidden="true" /> Back to Headquarter Master</button>
     <div className="admin-page-head">
       <div><h1>Import Headquarter data</h1>
-        <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new headquarters with their areas and skips invalid groups without overwriting existing records.</p>
+        <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new headquarters with their areas and skip invalid groups—existing records are never overwritten.</p>
       </div>
     </div>
     <MasterImportTabs kind="headquarter" />
@@ -103,16 +103,22 @@ export default function HeadquarterImportPage() {
       <section className="excel-import__card" aria-labelledby="excel-sample-title">
         <span className="excel-import__number">01</span>
         <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-        <h2 id="excel-sample-title">Download sample Excel</h2>
-        <p>Use the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
-        <details className="excel-import__help"><summary>Headquarter fields &amp; backup format</summary>
-        <div className="excel-import__columns"><strong>Expected columns</strong><span>Zone Name · HQ Name · State Code · Status · Area Name · Area Code</span>
-          <strong>Compatible backup schema (CSV or Excel)</strong><span>Zone Name · HQ Name · State Code · Status · Area Name · Area Code · Created By · Created At · Updated By · Updated At</span>
-        </div>
-        <p>Use one row per area, repeating HQ and active Zone Name. Blank State Code or Area Code is generated automatically.</p>
-        <p>HQ names must be unique among active and inactive headquarters; area names and codes must be unique within each HQ.</p>
+        <h2 id="excel-sample-title">Download sample</h2>
+        <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
+        <details className="excel-import__help"><summary>Column guide, rules &amp; export format</summary>
+          <div className="excel-import__help-body">
+            <div className="excel-import__columns">
+              <div className="excel-import__column-group"><strong>Import columns</strong><span>Zone Name · HQ Name · State Code · Status · Area Name · Area Code</span></div>
+              <div className="excel-import__column-group"><strong>Export &amp; backup files</strong><span>Zone Name · HQ Name · State Code · Status · Area Name · Area Code · Created By · Created At · Updated By · Updated At</span></div>
+            </div>
+            <ul className="excel-import__rules">
+              <li><strong>Row grouping:</strong> Add one row per area, repeating HQ details and an active Zone Name.</li>
+              <li><strong>Auto-generated codes:</strong> Blank State Code or Area Code values are generated automatically.</li>
+              <li><strong>Uniqueness:</strong> HQ names must be unique across active and inactive headquarters; area names and codes must be unique within each HQ.</li>
+            </ul>
+          </div>
         </details>
-        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions">
           <button type="button" className="admin-button" disabled={Boolean(pending)} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'csv')}>Download CSV sample</button>
@@ -121,7 +127,7 @@ export default function HeadquarterImportPage() {
       <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span>
         <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
-        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Choose CSV or .xlsx, up to 2 MiB and 1,000 rows.</p>
+        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span><input ref={picker} aria-label="Headquarter CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit'} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid="input-headquarter-import" /></label>
         <button type="button" className="admin-button" disabled={!file || Boolean(pending) || uncertain} onClick={() => run('review')}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
       </section>

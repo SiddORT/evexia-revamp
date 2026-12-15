@@ -123,7 +123,7 @@ export default function OpeningStockImportPage() {
     } finally { lock.current = false; setBusy(''); }
   }
   return <AdminLayout title="Import opening stock"><div className="move-stocks-page opening-stock-import">
-    <div className="admin-page-head"><div><h1>Import opening stock</h1><p className="admin-page-head__description">Download the sample catalogue, fill quantity, unit rate, optional location and optional expiry date for the rows you need, then review before committing.</p></div>
+    <div className="admin-page-head"><div><h1>Import opening stock</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to post valid new opening entries and skip invalid, untouched, or already-imported rows—saved openings are never overwritten.</p></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => leaveGuard(BASE)}><ArrowLeft size={16} /> All opening stock</button></div></div>
     <MasterImportTabs kind="opening-stock" />
     <OpeningPendingBanner refreshSignal={tick} onResolved={(r) => { const own = r.key === keyRef.current || r.intent === 'import'; keyRef.current = null; setBlocked(false); if (!own) { setReview(null); setTick((t) => t + 1); return; } if (r.state === 'committed') { recordLocalAction('opening_stock', 'imported'); setFile(null); setReview(null); setResult({ posted: r.result?.postedCount ?? 0, already: r.result?.alreadyImportedCount ?? 0, records: r.result?.records?.length ?? 0, skippedReview: review }); return; } setMessage('The earlier import was not committed. Your file and review are kept.'); setTick((t) => t + 1); }} />
@@ -133,13 +133,20 @@ export default function OpeningStockImportPage() {
         <button type="button" className="admin-button" disabled={Boolean(busy)} onClick={() => sample('xlsx')} data-testid="button-sample-xlsx"><Download size={16} /> Sample XLSX</button>
         <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy)} onClick={() => sample('csv')} data-testid="button-sample-csv"><Download size={16} /> Sample CSV</button>
       </div>
-      <p className="mr-form__hint">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
-      <p className="mr-form__hint">UTF-8 CSV or XLSX, up to 2 MiB and 1,000 catalogue rows. Review saves nothing; confirmation posts eligible new entries without overwriting saved openings. Untouched, zero-quantity and already-imported rows are not posted.</p>
-      <details className="excel-import__help"><summary>Opening Stock fields, expiry &amp; older backups</summary>
-        <div className="excel-import__columns"><strong>Sample &amp; export columns</strong><span>Item type · Item name · Unit · Quantity · Unit rate · Storage location · Recorded date · Expiry date</span></div>
-        <ul><li>Fill Item type (allergen or combo), Item name, Quantity and Unit rate for rows you need. Use an exact active Storage location name, or leave Storage location blank for Unallocated.</li>
-          <li>Expiry uses YYYY-MM-DD; blank means unknown. Unknown, expiry-today and expired allergens remain unusable under the Asia/Kolkata boundary.</li>
-          <li>Keep the sample headers unchanged. Earlier 12- and 13-column backups with Source/Row/Item/Location IDs remain supported.</li></ul>
+      <p className="mr-form__hint">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
+      <p className="mr-form__hint">Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 catalogue rows). Untouched, zero-quantity, and already-imported rows are skipped.</p>
+      <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+        <div className="excel-import__help-body">
+          <div className="excel-import__columns">
+            <div className="excel-import__column-group"><strong>Sample &amp; export columns</strong><span>Item type · Item name · Unit · Quantity · Unit rate · Storage location · Recorded date · Expiry date</span></div>
+            <div className="excel-import__column-group"><strong>Older backups</strong><span>Keep the sample headers unchanged. Earlier 12- and 13-column backups with Source/Row/Item/Location IDs remain supported.</span></div>
+          </div>
+          <ul className="excel-import__rules">
+            <li><strong>Required fields:</strong> Fill Item type (allergen or combo), Item name, Quantity, and Unit rate for the rows you need.</li>
+            <li><strong>Storage location:</strong> Enter an exact active Storage location name, or leave blank for Unallocated.</li>
+            <li><strong>Expiry date:</strong> Use YYYY-MM-DD (blank means unknown). Unknown, expiry-today, and expired allergens remain unusable under the Asia/Kolkata boundary.</li>
+          </ul>
+        </div>
       </details>
       <div className="ms-field"><label htmlFor="os-file">Filled file (CSV or XLSX)</label>
         <input id="os-file" ref={input} type="file" className="mr-form__control" accept=".csv,.xlsx" disabled={Boolean(busy)} onChange={(e) => { setFile(e.target.files?.[0] || null); setReview(null); keyRef.current = null; }} data-testid="input-opening-file" /></div>

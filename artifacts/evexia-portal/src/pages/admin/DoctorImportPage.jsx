@@ -98,22 +98,29 @@ export default function DoctorImportPage({ mr = false }) {
   const invalid = rows.filter((row) => row.errors.length);
    return <Layout title="Import Doctor data"><div className="excel-import">
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate(listPath)}><ArrowLeft size={16} /> Back to {directoryLabel}</button>
-    <div className="admin-page-head"><div><h1>Import Doctor data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new doctors and skips invalid entries. Existing records are never overwritten.</p></div></div>
+    <div className="admin-page-head"><div><h1>Import Doctor data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new doctors and skip invalid rows—existing records are never overwritten.</p></div></div>
     {!mr && <MasterImportTabs kind="doctor" />}
     <div className="excel-import__steps">
-      <section className="excel-import__card" aria-labelledby="excel-sample-title" aria-busy={Boolean(samplePending)}><span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} /></div><h2 id="excel-sample-title">Download sample Excel</h2>
-        <p>Use the sample headers and first worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
-        <details className="excel-import__help"><summary>Doctor fields &amp; backup format</summary>
-        <div className="excel-import__columns"><strong>Expected columns</strong><span>{COLUMNS}</span><strong>Compatible backup schema (CSV or Excel)</strong><span>Expected columns plus MR Name · Doctor Number · Created By · Created At · Updated By · Updated At</span></div>
-        <p>Each doctor requires a primary phone number or email address.</p>
-        {mr ? <p>Imported doctors are automatically assigned to your MR account and Zone.</p> : <p>Assigned MR must match an existing MR username, employee code, or unique name.</p>}
+      <section className="excel-import__card" aria-labelledby="excel-sample-title" aria-busy={Boolean(samplePending)}><span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} /></div><h2 id="excel-sample-title">Download sample</h2>
+        <p>Keep the sample headers and column order. Use the first worksheet for Excel files.</p>
+        <details className="excel-import__help"><summary>Column guide, rules &amp; export format</summary>
+          <div className="excel-import__help-body">
+            <div className="excel-import__columns">
+              <div className="excel-import__column-group"><strong>Import columns</strong><span>{COLUMNS}</span></div>
+              <div className="excel-import__column-group"><strong>Export &amp; backup files</strong><span>Import columns plus MR Name · Doctor Number · Created By · Created At · Updated By · Updated At</span></div>
+            </div>
+            <ul className="excel-import__rules">
+              <li><strong>Contact details:</strong> Each doctor requires a primary phone number or email address.</li>
+              <li><strong>MR assignment:</strong> {mr ? 'Imported doctors are automatically assigned to your MR account and Zone.' : 'Assigned MR must match an existing MR username, employee code, or unique name.'}</li>
+            </ul>
+          </div>
         </details>
-        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions"><button className="admin-button" type="button" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')} data-testid="button-sample-doctor-xlsx"><Download size={16} /> Download Excel sample</button>
           <button className="admin-button admin-button--secondary" type="button" disabled={Boolean(samplePending)} onClick={() => sample('csv')} data-testid="button-sample-doctor-csv">Download CSV sample</button></div>
         {samplePending && <p role="status">Preparing {samplePending === 'xlsx' ? 'Excel' : 'CSV'} sample…</p>}
       </section>
-      <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}><span className="excel-import__number">02</span><div className="excel-import__icon"><Upload size={23} /></div><h2 id="excel-upload-title">Upload &amp; review</h2><p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
+      <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}><span className="excel-import__number">02</span><div className="excel-import__icon"><Upload size={23} /></div><h2 id="excel-upload-title">Upload &amp; review</h2><p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
         <MasterFilePicker ref={picker} aria-label="Doctor CSV or Excel file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit'} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid="input-doctor-import">{file ? file.name : 'Choose CSV or Excel file'}</MasterFilePicker>
         <button className="admin-button" type="button" disabled={!file || Boolean(pending)} onClick={() => run(false)} data-testid="button-review-doctor-import">{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : uncertain ? 'Check current conflicts (no writes)' : 'Upload & review'}</button>
       </section>

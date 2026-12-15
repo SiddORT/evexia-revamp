@@ -167,7 +167,7 @@ function SymptomImportWorkspace() {
       <div className="admin-page-head">
         <div>
           <h1>Import Symptom data</h1>
-          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation creates eligible new symptoms, skips invalid entries and never overwrites existing records.</p>
+          <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new symptoms and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>
       <MasterImportTabs kind="symptom" />
@@ -176,13 +176,20 @@ function SymptomImportWorkspace() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="symptom-sample-title">Download sample</h2>
-          <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
-          <div className="excel-import__columns">
-            <strong>Columns</strong><span>{COLUMNS}</span>
-            <strong>Compatible export columns</strong><span>{EXPORT_COLUMNS}</span>
-          </div>
-          <p>Names must be unique across all symptoms, including inactive entries. Status must be Active or Inactive.</p>
-          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+          <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
+          <details className="excel-import__help"><summary>Column guide, rules &amp; export format</summary>
+            <div className="excel-import__help-body">
+              <div className="excel-import__columns">
+                <div className="excel-import__column-group"><strong>Import columns</strong><span>{COLUMNS}</span></div>
+                <div className="excel-import__column-group"><strong>Export &amp; backup files</strong><span>{EXPORT_COLUMNS}</span></div>
+              </div>
+              <ul className="excel-import__rules">
+                <li><strong>Uniqueness:</strong> Names must be unique across all symptoms, including inactive entries.</li>
+                <li><strong>Status:</strong> Must be Active or Inactive.</li>
+              </ul>
+            </div>
+          </details>
+          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')} data-testid="button-sample-symptom-xlsx"><Download size={16} aria-hidden="true" /> Download Excel sample</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')} data-testid="button-sample-symptom-csv">Download CSV sample</button>
@@ -193,7 +200,7 @@ function SymptomImportWorkspace() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="symptom-upload-title">Upload &amp; review</h2>
-          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
+          <p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" />
             <span>{file ? file.name : 'Choose CSV or Excel file'}</span>

@@ -128,24 +128,31 @@ function PricingImport() {
   return <AdminLayout title="Import Pricing Rules"><div className="excel-import">
     <button type="button" className="excel-import__back" disabled={locked} onClick={() => navigate('/admin/pricing-rules')}><ArrowLeft size={16} aria-hidden="true" /> Back to Pricing Rules</button>
     <div className="admin-page-head"><div>
-      <h1>Import Pricing Rules data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new exact rules and skips invalid entries. Existing exact keys are never overwritten, even when inactive or dated differently.</p>
+      <h1>Import Pricing Rules data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new exact rules and skip invalid rows—existing exact keys are never overwritten, even when inactive or dated differently.</p>
     </div></div>
     <MasterImportTabs kind="pricing-rules" />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="pricing-sample-title">
         <span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-        <h2 id="pricing-sample-title">Download samples</h2>
-        <p>Keep the sample headers and column order. Earlier samples and exports with ID columns remain supported. Use one worksheet for Excel files.</p>
-        <details className="excel-import__help"><summary>Pricing Rule fields, amounts &amp; file rules</summary>
-        <div className="excel-import__columns"><strong>Sample &amp; export columns</strong><span>{displayFields.map(([name]) => name).join(' · ')}</span>
-          <strong>Earlier backups</strong><span>Previously exported files with Category/Allergen IDs and revision columns remain accepted.</span></div>
-        <ul><li>Allergen Category and Allergen 1–3 must match unambiguous active catalogue names.</li>
-          <li>Dosage: PD, DD, B1–B8. Supply one to three distinct eligible allergens in the exact active category; pairs/triples must all be Mix. Dilution categories and the bound Dilution material are excluded. No automatic expansion.</li>
-          <li>Total MRP is required, nonnegative, up to 999999999999.99 and two decimals, never rounded; blank is not zero. This is total combination MRP, not a per-allergen rate. Keep long amounts as Excel text.</li>
-          <li>Effective From requires ISO YYYY-MM-DD; Status requires active or inactive.</li>
-          <li>Names: up to 200 characters; cells: 10,000. Workbooks: up to 100 archive entries, 8 MiB expanded and 4 MiB per entry. No .xls, formulas, macros, links, embedded objects or extra columns.</li></ul>
+        <h2 id="pricing-sample-title">Download sample</h2>
+        <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
+        <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+          <div className="excel-import__help-body">
+            <div className="excel-import__columns">
+              <div className="excel-import__column-group"><strong>Sample &amp; export columns</strong><span>{displayFields.map(([name]) => name).join(' · ')}</span></div>
+              <div className="excel-import__column-group"><strong>Older backups</strong><span>Earlier samples and exports with Category/Allergen IDs and revision columns remain accepted.</span></div>
+            </div>
+            <ul className="excel-import__rules">
+              <li><strong>Catalogue names:</strong> Allergen Category and Allergen 1–3 must match unambiguous active catalogue names.</li>
+              <li><strong>Dosage &amp; allergens:</strong> Dosage accepts PD, DD, or B1–B8. Supply 1–3 distinct eligible allergens in the exact active category; pairs and triples must all be Mix. Dilution categories and the bound Dilution material are excluded, with no automatic expansion.</li>
+              <li><strong>Total MRP:</strong> Required, non-negative, up to 999999999999.99 with at most 2 decimals (never rounded; blank is not zero). Enter total combination MRP, not a per-allergen rate, and keep long amounts as Excel text.</li>
+              <li><strong>Effective date &amp; Status:</strong> Effective From requires ISO YYYY-MM-DD; Status requires active or inactive.</li>
+              <li><strong>File limits &amp; blocked content:</strong> Names up to 200 characters; up to 10,000 cells; workbooks up to 100 archive entries, 8 MiB expanded, and 4 MiB per entry. No .xls, formulas, macros, links, embedded objects, or extra columns.</li>
+              <li><strong>Export snapshots:</strong> Latest-recorded exports may include future-effective revisions and formula-escaped text (imports decode only that convention). Exports are readable on import, but existing rules conflict—this is not an update, audit restoration, or history backup.</li>
+            </ul>
+          </div>
         </details>
-        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions">
           <button type="button" className="admin-button" disabled={locked} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={locked} onClick={() => run('sample', 'csv')}>Download CSV sample</button>
@@ -154,7 +161,7 @@ function PricingImport() {
       <section className="excel-import__card" aria-labelledby="pricing-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span><div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
         <h2 id="pricing-upload-title">Upload &amp; review</h2>
-        <p>Choose UTF-8 CSV (with or without BOM) or .xlsx, up to 2 MiB, 1,000 rows and 500 distinct allergens.</p>
+        <p>Upload a UTF-8 CSV (with or without BOM) or Excel (.xlsx) file (up to 2 MiB, 1,000 rows, and 500 distinct allergens).</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span>
           <input ref={picker} type="file" aria-label="Pricing Rules CSV or Excel file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             disabled={locked} onChange={(event) => replaceFile(event.target.files?.[0] || null)} /></label>
@@ -178,6 +185,6 @@ function PricingImport() {
       </div>
       <button type="button" className="admin-button" disabled={!review.valid || locked} onClick={() => run('commit')}><ImportConfirmation valid={valid.length} invalid={invalid.length} label="Pricing Rules" /></button>
     </section>}
-    <p className="admin-page-head__description">New history is attributed to the current authenticated actor and server time. Latest-recorded exports may contain future-effective revisions, not today’s effective price. Export text is formula-escaped; imports decode only that text convention. Export snapshots are readable by import, but existing rules conflict: this is not update, audit restoration or a history backup. Saved orders, financial amounts and order pricing behavior are unchanged.</p>
+    <p className="admin-page-head__description">New history is attributed to your signed-in account and server time. Saved orders, financial amounts, and order pricing behavior are unchanged.</p>
   </div></AdminLayout>;
 }

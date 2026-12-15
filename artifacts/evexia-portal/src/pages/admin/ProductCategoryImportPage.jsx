@@ -101,30 +101,45 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
   return <AdminLayout title={`Import ${title} Master`}>
     <div className={`excel-import excel-import--${kind}`}>
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate(listPath)}><ArrowLeft size={16} aria-hidden="true" /> Back to {title} Master</button>
-    <div className="admin-page-head"><div><h1>Import {title} data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries. Existing records are never overwritten.</p></div></div>
+    <div className="admin-page-head"><div><h1>Import {title} data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new {plural} and skip invalid rows—existing records are never overwritten.</p></div></div>
     <MasterImportTabs kind={kind} />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="excel-sample-title">
         <span className="excel-import__number">01</span>
         <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-        <h2 id="excel-sample-title">Download sample Excel</h2>
-        <p>{openingBalance ? 'Keep the sample headers and column order. Use one worksheet for Excel files.' : 'Use the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.'}</p>
+        <h2 id="excel-sample-title">Download sample</h2>
+        <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
         {openingBalance ? (
-          <details className="excel-import__help"><summary>{title} fields &amp; backup formats</summary>
-            <div className="excel-import__columns"><strong>Sample columns</strong><span>Financial Start Year · Financial End Year · Doctor Registration Number · Opening Balance · Status</span><strong>Current record export (CSV or Excel)</strong><span>The five columns above · Created By · Created At · Updated By · Updated At</span></div>
-            <p>Start year 1900–9998; end year exactly the following year. Doctor Registration Number must identify one active shared Doctor. Signed amounts within ±9999999999999.99 accept up to two decimals, including zero, and are never rounded. Keep long monetary values as Excel text. Audit columns are ignored.</p>
-            <p>Use unique non-deleted Doctor/year pairs, including inactive records. No .xls, formulas, macros, external links or ID/version/deletion columns. Split files above 1,000 rows.</p>
+          <details className="excel-import__help"><summary>Column guide, rules &amp; export format</summary>
+            <div className="excel-import__help-body">
+              <div className="excel-import__columns">
+                <div className="excel-import__column-group"><strong>Sample columns</strong><span>Financial Start Year · Financial End Year · Doctor Registration Number · Opening Balance · Status</span></div>
+                <div className="excel-import__column-group"><strong>Export &amp; backup files</strong><span>Sample columns plus Created By · Created At · Updated By · Updated At (audit columns are ignored on import).</span></div>
+              </div>
+              <ul className="excel-import__rules">
+                <li><strong>Financial year:</strong> Start year 1900–9998; end year must be the exact following year.</li>
+                <li><strong>Doctor &amp; uniqueness:</strong> Doctor Registration Number must match one active shared Doctor. Doctor/year pairs must be unique among non-deleted records, including inactive ones.</li>
+                <li><strong>Opening Balance:</strong> Signed amounts within ±9999999999999.99 with up to 2 decimals (including 0), never rounded. Keep long amounts as Excel text.</li>
+                <li><strong>Blocked content:</strong> No .xls, formulas, macros, external links, or ID/version/deletion columns. Split files above 1,000 rows.</li>
+              </ul>
+            </div>
           </details>
         ) : (
-          <details className="excel-import__help"><summary>Allergen Category fields &amp; backup format</summary>
-            <div className="excel-import__columns"><strong>Expected columns</strong><span>Allergen Category Name · Description · Tags (optional) · Status</span>
-              <strong>Compatible backup schema (CSV or Excel)</strong><span>Allergen Category Name · Description · Tags · Status · Created By · Created At · Updated By · Updated At</span>
+          <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+            <div className="excel-import__help-body">
+              <div className="excel-import__columns">
+                <div className="excel-import__column-group"><strong>Import columns</strong><span>Allergen Category Name · Description · Tags (optional) · Status</span></div>
+                <div className="excel-import__column-group"><strong>Export &amp; backup files</strong><span>Allergen Category Name · Description · Tags · Status · Created By · Created At · Updated By · Updated At</span></div>
+              </div>
+              <ul className="excel-import__rules">
+                <li><strong>Optional fields &amp; Tags:</strong> Description and Tags are optional. Separate multiple tags with commas (up to 20 tags, 1–80 characters each).</li>
+                <li><strong>Uniqueness:</strong> Names must be unique among non-deleted allergen categories, including inactive records.</li>
+                <li><strong>Older backups:</strong> Prior price-free backups without a Tags column remain supported.</li>
+              </ul>
             </div>
-            <p>Description and Tags are optional. Enter multiple tags separated by commas (up to 20 tags, 1–80 characters each). Prior price-free backups without a Tags column remain importable.</p>
-            <p>Names must be unique among non-deleted allergen categories, including inactive records.</p>
           </details>
         )}
-        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions">
           <button type="button" className="admin-button" disabled={Boolean(pending)} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'csv')}>Download CSV sample</button>
@@ -133,7 +148,7 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
       <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span>
         <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
-        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 rows.</p>
+        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
         {openingBalance && <p>This register does not post ledger entries or change legacy browser-local balances.</p>}
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span><input ref={picker} aria-label={`${title} CSV or Excel file`} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit'} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid={openingBalance ? 'input-opening-balance-import' : 'input-category-import'} /></label>
         <button type="button" className="admin-button" disabled={!file || Boolean(pending) || uncertain} onClick={() => run('review')}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>

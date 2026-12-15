@@ -154,7 +154,7 @@ function HsnImportWorkspace() {
       <div className="admin-page-head">
         <div>
           <h1>Import HSN data</h1>
-          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation creates eligible new HSN mappings, skips invalid entries and never overwrites existing records.</p>
+          <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new HSN mappings and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>
       <MasterImportTabs kind="hsn" />
@@ -163,16 +163,21 @@ function HsnImportWorkspace() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="hsn-sample-title">Download sample</h2>
-          <p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
+          <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
           <details className="excel-import__help">
-            <summary>HSN fields &amp; export format</summary>
-            <div className="excel-import__columns">
-              <strong>Expected columns</strong><span>{SAMPLE_COLUMNS}</span>
-              <strong>Compatible export schema (CSV or Excel)</strong><span>{EXPORT_COLUMNS}</span>
+            <summary>Column guide, rules &amp; export format</summary>
+            <div className="excel-import__help-body">
+              <div className="excel-import__columns">
+                <div className="excel-import__column-group"><strong>Import columns</strong><span>{SAMPLE_COLUMNS}</span></div>
+                <div className="excel-import__column-group"><strong>Export &amp; backup files</strong><span>{EXPORT_COLUMNS}</span></div>
+              </div>
+              <ul className="excel-import__rules">
+                <li><strong>Uniqueness:</strong> Each HSN code and each normalized GST rate must be unique across all mappings, including inactive records.</li>
+                <li><strong>Text formatting:</strong> Format leading-zero or 16-digit HSN codes as text cells in Excel.</li>
+              </ul>
             </div>
-            <p>Each HSN code and each normalized GST rate must be unique across all mappings, including inactive records. Supply leading-zero or 16-digit HSN codes as text in Excel.</p>
           </details>
-          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so leading zeros and columns stay intact.</p>
+          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns and leading zeros stay intact.</p>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')} data-testid="button-sample-hsn-xlsx"><Download size={16} aria-hidden="true" /> Download Excel sample</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')} data-testid="button-sample-hsn-csv">Download CSV sample</button>
@@ -183,7 +188,7 @@ function HsnImportWorkspace() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="hsn-upload-title">Upload &amp; review</h2>
-          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
+          <p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="HSN CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

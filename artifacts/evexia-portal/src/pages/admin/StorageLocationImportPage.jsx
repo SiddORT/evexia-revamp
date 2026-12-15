@@ -130,7 +130,7 @@ export default function StorageLocationImportPage() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/storage-locations')}><ArrowLeft size={16} aria-hidden="true" /> Back to Storage Location Master</button>
       <div className="admin-page-head">
         <div><h1>Import Storage Location data</h1>
-          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries without overwriting existing records.</p>
+          <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new storage locations and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>
       <MasterImportTabs kind="storage-location" />
@@ -138,16 +138,21 @@ export default function StorageLocationImportPage() {
         <section className="excel-import__card" aria-labelledby="excel-sample-title" aria-busy={Boolean(samplePending)}>
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-          <h2 id="excel-sample-title">Download sample Excel</h2>
-          <p>Use the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
-          <details className="excel-import__help"><summary>Storage Location fields &amp; backup format</summary>
-          <div className="excel-import__columns"><strong>Expected columns</strong><span>Storage Location · Address · Status · PIN Code · Country Code · State/UT · City</span>
-            <strong>Compatible backup schema (CSV or Excel)</strong><span>Storage Location · Address · Status · PIN Code · Country Code · State/UT · City · Created By · Created At · Updated By · Updated At</span>
-          </div>
-          <p>Geography fields are optional.</p>
-          <p>Names must be unique among non-deleted locations, including inactive records.</p>
+          <h2 id="excel-sample-title">Download sample</h2>
+          <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
+          <details className="excel-import__help"><summary>Column guide, rules &amp; export format</summary>
+            <div className="excel-import__help-body">
+              <div className="excel-import__columns">
+                <div className="excel-import__column-group"><strong>Import columns</strong><span>Storage Location · Address · Status · PIN Code · Country Code · State/UT · City</span></div>
+                <div className="excel-import__column-group"><strong>Export &amp; backup files</strong><span>Storage Location · Address · Status · PIN Code · Country Code · State/UT · City · Created By · Created At · Updated By · Updated At</span></div>
+              </div>
+              <ul className="excel-import__rules">
+                <li><strong>Geography:</strong> PIN Code, Country Code, State/UT, and City are optional.</li>
+                <li><strong>Uniqueness:</strong> Names must be unique among non-deleted locations, including inactive records.</li>
+              </ul>
+            </div>
           </details>
-          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
@@ -158,7 +163,7 @@ export default function StorageLocationImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
+          <p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Storage Location CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

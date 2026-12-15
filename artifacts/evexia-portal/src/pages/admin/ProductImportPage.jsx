@@ -94,31 +94,39 @@ export default function ProductImportPage() {
   }
   return <AdminLayout title="Import Product Master"><div className="excel-import">
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/products')}><ArrowLeft size={16} aria-hidden="true" /> Back to Product Master</button>
-    <div className="admin-page-head"><div><h1>Import Product data</h1><p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid complete recipes and skips entire invalid products. Existing records are never overwritten.</p></div></div>
+    <div className="admin-page-head"><div><h1>Import Product data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid complete recipes and skip invalid products—existing records are never overwritten.</p></div></div>
     <MasterImportTabs kind="product" />
     <ProductPendingBanner onResolved={resolved} />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="product-sample-title">
-        <span className="excel-import__number">01</span><FileSpreadsheet size={23} aria-hidden="true" />
-        <h2 id="product-sample-title">Download a recipe sample</h2>
-        <p>Fill one row per recipe member using the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
-        <details className="excel-import__help"><summary>Recipe fields &amp; format</summary>
-        <div className="excel-import__columns"><strong>Expected columns</strong><span>Product Name · MRP · Selling Price · Status · Allergen Name · Quantity</span></div>
-        <ul><li>Repeat Product Name, MRP, Selling Price, and Status on every row for the same product.</li>
-          <li>Include 2–100 distinct active allergens per product.</li>
-          <li>MRP and Selling Price apply to the whole combo; Selling Price cannot exceed MRP.</li>
-          <li>Enter a positive Quantity per whole combo.</li></ul>
+        <span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
+        <h2 id="product-sample-title">Download sample</h2>
+        <p>Add one row per recipe member with the sample headers unchanged. Use a single worksheet for Excel files; no stock is created.</p>
+        <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+          <div className="excel-import__help-body">
+            <div className="excel-import__columns">
+              <div className="excel-import__column-group"><strong>Sample &amp; export columns</strong><span>Product Name · MRP · Selling Price · Status · Allergen Name · Quantity</span></div>
+              <div className="excel-import__column-group"><strong>Older backups</strong><span>Previously exported 7- and 8-column files with Allergen ID and Recipe Format remain supported.</span></div>
+            </div>
+            <ul className="excel-import__rules">
+              <li><strong>Grouping:</strong> Repeat Product Name, MRP, Selling Price, and Status on every member row. Names group case- and whitespace-insensitively; inconsistent repeated fields are rejected.</li>
+              <li><strong>Members:</strong> Supply 2–100 distinct active Allergen Names per product; duplicate members are rejected.</li>
+              <li><strong>Prices:</strong> MRP and Selling Price are independent combo-level prices (not component sums), non-negative, up to 12 integer and 6 decimal digits, rounded half-up to 2 places. Selling Price cannot exceed MRP; use Excel text cells for exact decimals.</li>
+              <li><strong>Quantities:</strong> Enter per-combo procurement units (not packs), positive up to 1,000,000 with up to 6 decimals, rounded half-up to 2 places (minimum 0.01).</li>
+              <li><strong>Blocked content:</strong> No .xls, formulas, macros, external links, stock, assemblies, lots, or historical activity.</li>
+            </ul>
+          </div>
         </details>
-        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+        <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions">
           <button type="button" className="admin-button" disabled={Boolean(pending)} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={() => run('sample', 'csv')}>Download CSV sample</button>
         </div>
       </section>
       <section className="excel-import__card" aria-labelledby="product-upload-title" aria-busy={Boolean(pending)}>
-        <span className="excel-import__number">02</span><Upload size={23} aria-hidden="true" />
+        <span className="excel-import__number">02</span><div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
         <h2 id="product-upload-title">Upload &amp; review</h2>
-        <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB, 500 products and 1,000 total member rows.</p>
+        <p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB, 500 products, and 1,000 member rows).</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span><input ref={picker} aria-label="Product recipe CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit' || blocked} onChange={(e) => replaceFile(e.target.files?.[0] || null)} /></label>
         <button type="button" className="admin-button" disabled={!file || Boolean(pending) || blocked} onClick={() => run('review')}>{pending === 'review' ? 'Reviewing…' : 'Upload & review'}</button>
       </section>

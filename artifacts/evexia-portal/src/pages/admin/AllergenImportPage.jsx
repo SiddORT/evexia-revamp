@@ -132,7 +132,7 @@ export default function AllergenImportPage() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/allergens')}><ArrowLeft size={16} aria-hidden="true" /> Back to Allergen Master</button>
       <div className="admin-page-head">
         <div><h1>Import Allergen data</h1>
-          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new entries and skips invalid entries without overwriting existing records.</p>
+          <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new allergens and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>
       <MasterImportTabs kind="allergen" />
@@ -140,20 +140,27 @@ export default function AllergenImportPage() {
         <section className="excel-import__card" aria-labelledby="excel-sample-title" aria-busy={Boolean(samplePending)}>
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-          <h2 id="excel-sample-title">Download sample Excel</h2>
-          <p>Use the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
+          <h2 id="excel-sample-title">Download sample</h2>
+          <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
           <details className="excel-import__help">
-            <summary>Allergen fields &amp; backup format</summary>
-            <div className="excel-import__columns"><strong>Expected columns</strong><span>{ALLERGEN_COLUMNS.map(([, label]) => label).join(' · ')}</span>
-              <strong>Compatible backup schema (CSV or Excel)</strong><span>Expected columns (with or without Selling Price) · Created By · Created At · Updated By · Updated At</span>
+            <summary>Column guide, rules &amp; older backups</summary>
+            <div className="excel-import__help-body">
+              <div className="excel-import__columns">
+                <div className="excel-import__column-group"><strong>Sample columns (exact order)</strong><span>{ALLERGEN_COLUMNS.map(([, label]) => label).join(' · ')}</span></div>
+                <div className="excel-import__column-group"><strong>Current exports</strong><span>Sample columns without Selling Price, plus Created By · Created At · Updated By · Updated At. Price-free files with or without audit columns are accepted.</span></div>
+                <div className="excel-import__column-group"><strong>Older backups</strong><span>Prior 9-column samples and 13-column backups without HSN can be reviewed, but new products still require explicit HSN and threshold values.</span></div>
+              </div>
+              <ul className="excel-import__rules">
+                <li><strong>HSN code:</strong> Required (1–16 ASCII digits) matching an active HSN mapping for the row’s GST. Excel whole numbers work up to 15 digits; use text cells for leading zeros or 16-digit codes. Fractions and precision-risk numbers are rejected; missing zeros are never guessed.</li>
+                <li><strong>Threshold limit:</strong> Required in ml; 0 is valid.</li>
+                <li><strong>Selling Price:</strong> Optional—leave blank or omit the column. Older files with supplied prices remain accepted.</li>
+                <li><strong>GST &amp; rounding:</strong> GST must be 0–100. Prices and GST accept up to 6 decimals and round half-up to 2 places (max rounded price: 999999999999.99). Keep long prices as Excel text; review shows saved values.</li>
+                <li><strong>Uniqueness &amp; lookups:</strong> Product Name must be unique, with an active Category and Storage Location. Mix accepts Mix (true) or No Mix (false).</li>
+                <li><strong>Blocked content:</strong> No ID, version, or deletion columns; no .xls, .xlsm, formulas, macros, external links, or encrypted archives. Split files above 1,000 rows.</li>
+              </ul>
             </div>
-            <ul>
-              <li>HSN is required and must match an active GST mapping for the row’s GST (0–100).</li>
-              <li>Low-stock threshold (ml) is required; 0 is allowed. Selling Price is optional.</li>
-              <li>Use unique product names, an active Category and Storage Location, and Mix or No Mix.</li>
-            </ul>
           </details>
-          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button" disabled={Boolean(samplePending)} onClick={() => sample('xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
             <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(samplePending)} onClick={() => sample('csv')}>Download CSV sample</button>
@@ -164,7 +171,7 @@ export default function AllergenImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose UTF-8 CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
+          <p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Allergen CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

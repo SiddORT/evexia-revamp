@@ -85,7 +85,7 @@ export default function ZoneImportPage() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/zones')}><ArrowLeft size={16} aria-hidden="true" /> Back to Zone Master</button>
       <div className="admin-page-head">
         <div><h1>Import Zone data</h1>
-          <p className="admin-page-head__description">Review saves nothing. Explicit confirmation imports valid new zones and skips invalid rows without overwriting existing records.</p>
+          <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new zones and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>
       <MasterImportTabs kind="zone" />
@@ -93,15 +93,20 @@ export default function ZoneImportPage() {
         <section className="excel-import__card" aria-labelledby="excel-sample-title">
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-          <h2 id="excel-sample-title">Download sample Excel</h2>
-          <p>Use the sample headers and first worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
-          <details className="excel-import__help"><summary>Zone fields &amp; backup format</summary>
-          <div className="excel-import__columns"><strong>Expected columns</strong><span>Zone Name · Status</span>
-            <strong>Compatible backup schema (CSV or Excel)</strong><span>Zone Name · Status · Created By · Created At · Updated By · Updated At</span>
-          </div>
-          <p>Names must be unique among non-deleted zones, including inactive records.</p>
+          <h2 id="excel-sample-title">Download sample</h2>
+          <p>Keep the sample headers and column order. Use the first worksheet for Excel files.</p>
+          <details className="excel-import__help"><summary>Column guide, rules &amp; export format</summary>
+            <div className="excel-import__help-body">
+              <div className="excel-import__columns">
+                <div className="excel-import__column-group"><strong>Import columns</strong><span>Zone Name · Status</span></div>
+                <div className="excel-import__column-group"><strong>Export &amp; backup files</strong><span>Zone Name · Status · Created By · Created At · Updated By · Updated At</span></div>
+              </div>
+              <ul className="excel-import__rules">
+                <li><strong>Uniqueness:</strong> Names must be unique among non-deleted zones, including inactive records.</li>
+              </ul>
+            </div>
           </details>
-          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
+          <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
           <div className="excel-import__sample-actions">
             <button type="button" className="admin-button" onClick={() => sample('xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
             <button type="button" className="admin-button admin-button--secondary" onClick={() => sample('csv')}>Download CSV sample</button>
@@ -111,7 +116,7 @@ export default function ZoneImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Choose CSV or .xlsx, up to 2 MiB and 1,000 records.</p>
+          <p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Zone CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
