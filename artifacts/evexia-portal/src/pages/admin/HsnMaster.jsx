@@ -164,7 +164,7 @@ function HsnWorkspace() {
         : error ? <div className="admin-empty" role="alert"><span className="admin-empty__icon"><Hash size={21} aria-hidden="true" /></span><strong>HSN mappings could not be loaded</strong><p>{error}</p><button type="button" className="admin-button" onClick={retry} data-testid="button-retry-hsn">Try again</button></div>
         : <>
           {data.items.length ? <>
-            <div className="admin-allergen-desktop"><DataTable columns={columns} rows={data.items} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="HSN records" /></div>
+            <div className="admin-allergen-desktop"><DataTable columns={columns} rows={data.items} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="HSN records" tableClassName="admin-hsn-table" /></div>
             <div className="admin-allergen-mobile" role="list" aria-label="HSN records">{data.items.map((r, i) => <article className="admin-zone-card" role="listitem" key={r.id} data-testid={`card-hsn-${r.id}`}>
               <div className="admin-zone-card__heading"><div className="admin-zone-card__title"><span className="admin-zone-card__serial">#{(page - 1) * pageSize + i + 1}</span><h2>HSN {r.code}</h2></div><StatusBadge status={r.status} id={`m-${r.id}`} kind="hsn" /></div>
               <p>GST {r.gst}%</p>

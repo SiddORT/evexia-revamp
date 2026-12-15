@@ -3,8 +3,18 @@
 .excel-import--headquarter .excel-import__picker span { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .excel-import--headquarter svg { flex-shrink: 0; }
 /* Headquarter Master follows the existing Admin semantic palette and table rhythm. */
-.admin-hq-desktop .admin-table { min-width: 860px; }
+.admin-hq-desktop .admin-table { min-width: 980px; table-layout: fixed; }
 .admin-hq-desktop .admin-table td { vertical-align: top; line-height: 1.5; }
+.admin-hq-desktop .admin-table :is(th, td)[data-col="serial"] { width: 58px; text-align: center; white-space: nowrap; }
+.admin-hq-desktop .admin-table :is(th, td)[data-col="name"] { width: 17%; min-width: 140px; white-space: normal; overflow-wrap: anywhere; }
+.admin-hq-desktop .admin-table :is(th, td)[data-col="zone"] { width: 15%; min-width: 120px; white-space: normal; overflow-wrap: anywhere; }
+.admin-hq-desktop .admin-table :is(th, td)[data-col="state_code"] { width: 10%; min-width: 88px; text-align: center; white-space: nowrap; }
+.admin-hq-desktop .admin-table :is(th, td)[data-col="areas"] { width: 8%; min-width: 72px; padding-right: 22px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-hq-desktop .admin-table :is(th, td)[data-col="status"] { width: 12%; min-width: 108px; padding-left: 18px; white-space: nowrap; }
+.admin-hq-desktop .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { width: 15%; min-width: 144px; white-space: normal; overflow-wrap: anywhere; }
+.admin-hq-desktop .admin-table .admin-table__details { white-space: normal; overflow-wrap: anywhere; }
+.admin-hq-desktop .admin-table :is(th, td)[data-col="actions"] { width: 92px; text-align: center; white-space: nowrap; }
+.admin-hq-desktop .admin-table td[data-col="actions"] .admin-table__actions { justify-content: center; }
 .admin-hq-code { display: inline-block; min-width: 2.5em; color: var(--admin-text-soft); font-weight: 700; letter-spacing: .035em; }
 .admin-hq-mobile { display: none; }
 /* Fill the available content width; keep compact section insets and field sizing. */

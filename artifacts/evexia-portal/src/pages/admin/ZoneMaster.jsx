@@ -178,7 +178,7 @@ function ZoneWorkspace({ user }) {
                   </article>
                 ))}
               </div>
-            ) : <DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(zone) => zone.id} />) : (
+            ) : <DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(zone) => zone.id} tableClassName="admin-table--master-standard" />) : (
               <div className="admin-empty" data-testid="status-zones-empty">
                 <span className="admin-empty__icon"><MapPinned size={21} aria-hidden="true" /></span>
                 <strong>{total ? 'No matching zones' : 'No zones yet'}</strong>

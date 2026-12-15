@@ -26,16 +26,18 @@
 .admin-target-applied { margin: 11px 0 0; font-size: 11px; color: var(--ink-soft); }
 .admin-target-applied strong { color: var(--ink); }
 .admin-vendor-desktop.admin-target-table .admin-table,
-.admin-target-table .admin-table { min-width: 1080px; }
+.admin-target-table .admin-table { min-width: 1140px; }
 .admin-target-table .admin-table td { vertical-align: top; line-height: 1.45; }
 .admin-target-table .admin-table :is(th, td)[data-col="serial"] { width: 54px; text-align: center; white-space: nowrap; }
 .admin-target-table .admin-table :is(th, td)[data-col="mr"] { min-width: 150px; white-space: normal; overflow-wrap: anywhere; }
 .admin-target-table .admin-table :is(th, td):is([data-col="zone"], [data-col="hq"]) { min-width: 110px; white-space: normal; overflow-wrap: anywhere; }
 .admin-target-table .admin-table :is(th, td)[data-col="period"] { min-width: 104px; white-space: nowrap; }
-.admin-target-table .admin-table :is(th, td):is([data-col="q1"], [data-col="q2"], [data-col="q3"], [data-col="q4"], [data-col="annual"]) { min-width: 94px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.admin-target-table .admin-table :is(th, td)[data-col="status"] { width: 1%; text-align: left; white-space: nowrap; }
-.admin-target-table .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { min-width: 122px; text-align: left; white-space: normal; }
-.admin-target-table .admin-table :is(th, td)[data-col="actions"] { width: 1%; text-align: center; white-space: nowrap; }
+.admin-target-table .admin-table :is(th, td):is([data-col="q1"], [data-col="q2"], [data-col="q3"], [data-col="q4"]) { min-width: 94px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-target-table .admin-table :is(th, td)[data-col="annual"] { min-width: 108px; padding-right: 24px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-target-table .admin-table :is(th, td)[data-col="status"] { min-width: 108px; padding-left: 20px; text-align: left; white-space: nowrap; }
+.admin-target-table .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { min-width: 128px; text-align: left; white-space: normal; }
+.admin-target-table .admin-table :is(th, td)[data-col="actions"] { width: 108px; text-align: center; white-space: nowrap; }
+.admin-target-table .admin-table td[data-col="actions"] .admin-table__actions { justify-content: center; }
 .admin-target-name { font-weight: 700; color: var(--ink); }
 .admin-target-amount { font-variant-numeric: tabular-nums; }
 .admin-target-total { font-weight: 750; color: var(--ink); }

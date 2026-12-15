@@ -1,8 +1,15 @@
 /* Product Category Master inherits the Admin Classic / Modern semantic palette. */
 .admin-category-head-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.admin-category-desktop .admin-table { min-width: 900px; }
+.admin-category-desktop .admin-table { min-width: 920px; table-layout: fixed; }
 .admin-category-desktop .admin-table td { vertical-align: top; line-height: 1.5; }
-.admin-category-desktop .admin-table :is(th, td)[data-col="description"] { width: 31%; }
+.admin-category-desktop .admin-table :is(th, td)[data-col="serial"] { width: 60px; text-align: center; white-space: nowrap; }
+.admin-category-desktop .admin-table :is(th, td)[data-col="name"] { width: 20%; min-width: 155px; white-space: normal; overflow-wrap: anywhere; }
+.admin-category-desktop .admin-table :is(th, td)[data-col="description"] { width: 28%; min-width: 200px; white-space: normal; overflow-wrap: anywhere; }
+.admin-category-desktop .admin-table :is(th, td)[data-col="status"] { width: 12%; min-width: 104px; white-space: nowrap; }
+.admin-category-desktop .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { width: 16%; min-width: 148px; white-space: normal; overflow-wrap: anywhere; }
+.admin-category-desktop .admin-table .admin-table__details { white-space: normal; overflow-wrap: anywhere; }
+.admin-category-desktop .admin-table :is(th, td)[data-col="actions"] { width: 92px; text-align: center; white-space: nowrap; }
+.admin-category-desktop .admin-table td[data-col="actions"] .admin-table__actions { justify-content: center; }
 .admin-category-name { display: block; min-width: 155px; color: var(--admin-text); font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
 .admin-category-description { display: block; max-width: 460px; color: var(--admin-text-soft); overflow-wrap: anywhere; white-space: pre-wrap; }
 .admin-category-price { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--admin-text); font-weight: 700; }

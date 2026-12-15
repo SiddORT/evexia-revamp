@@ -167,7 +167,7 @@ function Workspace() {
         : error ? <div className="admin-empty" role="alert"><span className="admin-empty__icon"><Activity size={21} aria-hidden="true" /></span><strong>Symptoms unavailable</strong><p>{error}</p><button type="button" className="admin-button" onClick={retry} data-testid="button-retry-symptoms">Retry</button></div>
         : <>
           {data.items.length ? <>
-            <div className="admin-allergen-desktop"><DataTable columns={columns} rows={data.items} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="Symptom records" /></div>
+            <div className="admin-allergen-desktop"><DataTable columns={columns} rows={data.items} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="Symptom records" tableClassName="admin-symptom-table" /></div>
             <div className="admin-allergen-mobile" role="list" aria-label="Symptom records">{data.items.map((r, i) => <article className="admin-zone-card" role="listitem" key={r.id} data-testid={`card-symptom-${r.id}`}>
               <div className="admin-zone-card__heading"><div className="admin-zone-card__title"><span className="admin-zone-card__serial">#{(page - 1) * pageSize + i + 1}</span><h2>{r.name}</h2></div><StatusBadge status={r.status.toLowerCase()} id={`m-${r.id}`} kind="symptom" /></div>
               <dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{stamp(r.createdAt)}</dd></div><div><dt>Updated</dt><dd>{stamp(r.updatedAt)}</dd></div></dl>{actions(r, true)}

@@ -183,7 +183,7 @@ function LanguageWorkspace() {
                   </article>
                 ))}
               </div>
-            ) : <DataTable columns={columns} rows={languages} rowOffset={startIndex} rowKey={(l) => l.id} />) : (
+            ) : <DataTable columns={columns} rows={languages} rowOffset={startIndex} rowKey={(l) => l.id} tableClassName="admin-table--master-standard" />) : (
               <div className="admin-empty" data-testid="status-languages-empty">
                 <span className="admin-empty__icon"><Languages size={21} aria-hidden="true" /></span>
                 <strong>{total ? 'No matching languages' : 'No languages yet'}</strong>

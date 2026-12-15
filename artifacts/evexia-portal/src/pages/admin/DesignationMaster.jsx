@@ -138,7 +138,7 @@ export default function DesignationMaster() {
             <p>{record.shortName}</p><dl className="admin-zone-card__meta"><div><dt>Created details</dt><dd>{details(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated details</dt><dd>{updatedDetails(record, details)}</dd></div></dl>
             {actions(record, true)}
           </article>)}
-        </div> : <DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(record) => record.id} />) : <div className="admin-empty" data-testid="status-designations-empty"><span className="admin-empty__icon"><BriefcaseBusiness size={21} aria-hidden="true" /></span><strong>{total ? 'No matching designations' : 'No designations yet'}</strong><p>{total ? 'Try a different name or status filter.' : 'Add your first designation to get started.'}</p></div>}
+        </div> : <div className="admin-designation-desktop"><DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(record) => record.id} /></div>) : <div className="admin-empty" data-testid="status-designations-empty"><span className="admin-empty__icon"><BriefcaseBusiness size={21} aria-hidden="true" /></span><strong>{total ? 'No matching designations' : 'No designations yet'}</strong><p>{total ? 'Try a different name or status filter.' : 'Add your first designation to get started.'}</p></div>}
         <TablePagination {...pagination} filtered={filtered} total={total} label={total === 1 ? 'designation' : 'designations'} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} testId="text-designation-count" />
       </>}
     </section>

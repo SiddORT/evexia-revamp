@@ -1,7 +1,14 @@
 /* Storage Location Master extends the shared admin/category semantic styles. */
-.admin-storage-desktop .admin-table { min-width: 860px; }
+.admin-storage-desktop .admin-table { min-width: 920px; table-layout: fixed; }
 .admin-storage-desktop .admin-table td { vertical-align: top; line-height: 1.5; }
-.admin-storage-desktop .admin-table :is(th, td)[data-col="address"] { width: 30%; }
+.admin-storage-desktop .admin-table :is(th, td)[data-col="serial"] { width: 60px; text-align: center; white-space: nowrap; }
+.admin-storage-desktop .admin-table :is(th, td)[data-col="name"] { width: 20%; min-width: 150px; white-space: normal; overflow-wrap: anywhere; }
+.admin-storage-desktop .admin-table :is(th, td)[data-col="address"] { width: 28%; min-width: 210px; white-space: normal; overflow-wrap: anywhere; }
+.admin-storage-desktop .admin-table :is(th, td)[data-col="status"] { width: 12%; min-width: 104px; white-space: nowrap; }
+.admin-storage-desktop .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { width: 16%; min-width: 148px; white-space: normal; overflow-wrap: anywhere; }
+.admin-storage-desktop .admin-table .admin-table__details { white-space: normal; overflow-wrap: anywhere; }
+.admin-storage-desktop .admin-table :is(th, td)[data-col="actions"] { width: 92px; text-align: center; white-space: nowrap; }
+.admin-storage-desktop .admin-table td[data-col="actions"] .admin-table__actions { justify-content: center; }
 .admin-storage-address { display: block; max-width: 440px; color: var(--admin-text-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-storage-mobile { display: none; }
 .admin-storage-form textarea.mr-form__control { min-height: 128px; }

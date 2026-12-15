@@ -341,6 +341,15 @@
 .admin-table :is(th, td)[data-align="center"] { text-align: center; }
 .admin-table :is(th, td)[data-align="left"] { text-align: left; }
 .admin-table :is(th, td)[data-col="readOnlyDetails"] { width: 120px; white-space: nowrap; }
+.admin-table.admin-table--master-standard { min-width: 760px; table-layout: fixed; }
+.admin-table.admin-table--master-standard td { vertical-align: top; line-height: 1.5; }
+.admin-table.admin-table--master-standard :is(th, td)[data-col="serial"] { width: 64px; text-align: center; white-space: nowrap; }
+.admin-table.admin-table--master-standard :is(th, td)[data-col="name"] { width: 32%; min-width: 200px; white-space: normal; overflow-wrap: anywhere; }
+.admin-table.admin-table--master-standard :is(th, td)[data-col="status"] { width: 14%; min-width: 108px; text-align: left; white-space: nowrap; }
+.admin-table.admin-table--master-standard :is(th, td):is([data-col="created"], [data-col="updated"]) { width: 21%; min-width: 160px; white-space: normal; overflow-wrap: anywhere; }
+.admin-table.admin-table--master-standard .admin-table__details { white-space: normal; overflow-wrap: anywhere; }
+.admin-table.admin-table--master-standard :is(th, td)[data-col="actions"] { width: 96px; text-align: center; white-space: nowrap; }
+.admin-table.admin-table--master-standard td[data-col="actions"] .admin-table__actions { justify-content: center; }
 .admin-table__serial { color: var(--ink-soft); font-weight: 700; }
 .admin-table tbody tr:hover { background: var(--admin-state-row); }
 .admin-table__name { font-weight: 700; font-size: 13px; }

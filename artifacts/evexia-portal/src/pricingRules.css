@@ -172,8 +172,13 @@ html:has(.pricing-rules-page), body:has(.pricing-rules-page) { min-width: 0; }
 }
 .pricing-saved-panel { min-width: 0; }
 .pricing-saved-panel .admin-table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
-.pricing-saved-panel .admin-table { min-width: 620px; }
-.pricing-saved-panel .admin-table td { vertical-align: top; }
+.pricing-saved-panel .admin-table { min-width: 680px; table-layout: fixed; }
+.pricing-saved-panel .admin-table td { vertical-align: top; line-height: 1.5; }
+.pricing-saved-panel .admin-table :is(th, td)[data-col="serial"] { width: 64px; text-align: center; white-space: nowrap; }
+.pricing-saved-panel .admin-table :is(th, td)[data-col="dosage"] { width: 22%; min-width: 130px; white-space: normal; overflow-wrap: anywhere; }
+.pricing-saved-panel .admin-table :is(th, td)[data-col="category"] { width: 40%; min-width: 200px; white-space: normal; overflow-wrap: anywhere; }
+.pricing-saved-panel .admin-table :is(th, td)[data-col="count"] { width: 16%; min-width: 116px; padding-right: 24px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pricing-saved-panel .admin-table :is(th, td)[data-col="details"] { width: 120px; padding-left: 18px; text-align: center; white-space: nowrap; }
 .pricing-saved-panel .pricing-combination-members { min-width: 12rem; max-width: 24rem; overflow-wrap: anywhere; }
 .pricing-saved-panel small { display: block; color: var(--admin-text-soft); }
 .pricing-saved-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 12rem; }

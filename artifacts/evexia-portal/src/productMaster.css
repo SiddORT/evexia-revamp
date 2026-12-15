@@ -3,6 +3,16 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(130px, .6fr);
   align-items: start;
 }
+.product-master-page .admin-table { min-width: 900px; table-layout: fixed; }
+.product-master-page .admin-table td { vertical-align: top; line-height: 1.5; }
+.product-master-page .admin-table :is(th, td)[data-col="sr"] { width: 58px; text-align: center; white-space: nowrap; }
+.product-master-page .admin-table :is(th, td)[data-col="name"] { width: 21%; min-width: 160px; white-space: normal; overflow-wrap: anywhere; }
+.product-master-page .admin-table :is(th, td)[data-col="members"] { width: 28%; min-width: 200px; white-space: normal; overflow-wrap: anywhere; }
+.product-master-page .admin-table :is(th, td)[data-col="mrp"] { width: 11%; min-width: 98px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.product-master-page .admin-table :is(th, td)[data-col="sp"] { width: 12%; min-width: 110px; padding-right: 24px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.product-master-page .admin-table :is(th, td)[data-col="st"] { width: 12%; min-width: 108px; padding-left: 20px; white-space: nowrap; }
+.product-master-page .admin-table :is(th, td)[data-col="act"] { width: 136px; text-align: center; white-space: nowrap; }
+.product-master-page .admin-table td[data-col="act"] .admin-table__actions { justify-content: center; }
 .product-master-page .product-master-filters > .admin-filter { min-width: 0; }
 .product-master-page .product-filter-selections { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .product-master-page .product-filter-selections > span { flex-basis: 100%; }

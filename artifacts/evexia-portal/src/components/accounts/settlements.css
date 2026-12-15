@@ -41,14 +41,14 @@
 .settle-table--orders :is(th, td)[data-col="amounts"] { min-width: 168px; }
 .settle-table--orders :is(th, td):is([data-col="payment"], [data-col="verification"]) { width: 1%; white-space: nowrap; }
 .settle-table--orders :is(th, td)[data-col="actions"] { width: 1%; white-space: nowrap; }
-.settle-table--credits { min-width: 920px; }
-.settle-table--credits :is(th, td)[data-col="note"] { min-width: 125px; white-space: nowrap; }
-.settle-table--credits :is(th, td)[data-col="order"] { min-width: 145px; }
-.settle-table--credits :is(th, td):is([data-col="doctor"], [data-col="mr"]) { min-width: 125px; }
-.settle-table--credits :is(th, td)[data-col="invoice"] { min-width: 118px; }
-.settle-table--credits :is(th, td)[data-col="amount"] { min-width: 108px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.settle-table--credits :is(th, td)[data-col="status"] { min-width: 112px; }
-.settle-table--credits :is(th, td)[data-col="actions"] { width: 1%; white-space: nowrap; }
+.settle-table--credits { min-width: 980px; table-layout: fixed; }
+.settle-table--credits :is(th, td)[data-col="note"] { width: 12%; min-width: 125px; white-space: nowrap; }
+.settle-table--credits :is(th, td)[data-col="order"] { width: 16%; min-width: 150px; }
+.settle-table--credits :is(th, td):is([data-col="doctor"], [data-col="mr"]) { width: 13%; min-width: 125px; }
+.settle-table--credits :is(th, td)[data-col="invoice"] { width: 12%; min-width: 118px; }
+.settle-table--credits :is(th, td)[data-col="amount"] { width: 12%; min-width: 116px; padding-right: 24px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.settle-table--credits :is(th, td)[data-col="status"] { width: 12%; min-width: 124px; padding-left: 20px; }
+.settle-table--credits :is(th, td)[data-col="actions"] { width: 10%; min-width: 116px; white-space: nowrap; }
 .settle-table td > strong, .settle-table td > span { display: block; }
 .settle-table tr[data-selected] td, .settle-card[data-selected] { background: var(--admin-sidebar-active-bg); }
 .settle-check { width: 18px; height: 18px; accent-color: var(--settle-accent); }

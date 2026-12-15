@@ -18,16 +18,14 @@
 .doctor-payments__filters .admin-button { margin-bottom: 0; }
 .doctor-payments__filter-meta { margin: 0 0 0 auto; color: var(--admin-text-soft); font-size: 11px; line-height: 40px; }
 .doctor-payments__validation { margin: 12px 16px; }
-.doctor-payments__table .admin-table { min-width: 850px; }
-.doctor-payments__table .admin-table th:first-child,
-.doctor-payments__table .admin-table td:first-child { width: auto; text-align: left; }
-.doctor-payments__table .admin-table th:nth-child(4),
-.doctor-payments__table .admin-table th:nth-child(5),
-.doctor-payments__table .admin-table th:nth-child(6),
-.doctor-payments__table .admin-table td:nth-child(4),
-.doctor-payments__table .admin-table td:nth-child(5),
-.doctor-payments__table .admin-table td:nth-child(6) { text-align: right; }
-.doctor-payments__table .admin-table td { line-height: 1.45; }
+.doctor-payments__table .admin-table { min-width: 880px; table-layout: fixed; }
+.doctor-payments__table .admin-table td { vertical-align: top; line-height: 1.45; }
+.doctor-payments__table .admin-table :is(th, td)[data-col="date"] { width: 112px; text-align: left; white-space: nowrap; }
+.doctor-payments__table .admin-table :is(th, td)[data-col="reference"] { width: 18%; min-width: 140px; white-space: normal; overflow-wrap: anywhere; }
+.doctor-payments__table .admin-table :is(th, td)[data-col="mr"] { width: 20%; min-width: 150px; white-space: normal; overflow-wrap: anywhere; }
+.doctor-payments__table .admin-table :is(th, td):is([data-col="billed"], [data-col="received"]) { width: 12%; min-width: 104px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doctor-payments__table .admin-table :is(th, td)[data-col="outstanding"] { width: 13%; min-width: 112px; padding-right: 24px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doctor-payments__table .admin-table :is(th, td)[data-col="status"] { width: 13%; min-width: 110px; padding-left: 20px; text-align: left; white-space: nowrap; }
 .doctor-payments__date, .doctor-payments__amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .doctor-payments__reference { display: grid; gap: 3px; min-width: 110px; overflow-wrap: anywhere; }
 .doctor-payments__reference strong { font-weight: 700; }

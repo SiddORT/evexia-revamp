@@ -15,6 +15,7 @@ import { exportLocations, downloadLocationFile } from '../../services/serverLoca
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
 import { useMasterActions } from '../../auth/useMasterActions.js';
 import { locationGeographyLabel } from '../../services/locationGeography.js';
+import '../../storageLocation.css';
 
 function details(by, at) {
   return <span className="admin-table__details"><strong>{by}</strong><small>{formatAdminTimestamp(at)}</small></span>;
@@ -139,7 +140,7 @@ export default function StorageLocationMaster() {
             <p>{record.address}</p><p>{locationGeographyLabel(record)}</p><dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{details(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated</dt><dd>{updatedDetails(record, details)}</dd></div></dl>
             {actions(record, true)}
           </article>)}
-        </div> : <DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(record) => record.id} />) : <div className="admin-empty" data-testid="status-storage-locations-empty"><span className="admin-empty__icon"><MapPin size={21} aria-hidden="true" /></span><strong>{total ? 'No matching storage locations' : 'No storage locations yet'}</strong><p>{total ? 'Try a different name or status filter.' : 'Add your first storage location to get started.'}</p></div>}
+        </div> : <div className="admin-storage-desktop"><DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(record) => record.id} /></div>) : <div className="admin-empty" data-testid="status-storage-locations-empty"><span className="admin-empty__icon"><MapPin size={21} aria-hidden="true" /></span><strong>{total ? 'No matching storage locations' : 'No storage locations yet'}</strong><p>{total ? 'Try a different name or status filter.' : 'Add your first storage location to get started.'}</p></div>}
         <TablePagination {...pagination} filtered={filtered} total={total} label={total === 1 ? 'storage location' : 'storage locations'} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} testId="text-storage-location-count" />
       </>}
     </section>

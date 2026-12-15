@@ -135,7 +135,7 @@ function InHouseStockListInner() {
       </details>
       </div>
       {error ? <div className="admin-empty" role="alert"><strong>In-house stock could not be loaded</strong><p>{error}</p><button type="button" className="admin-button" onClick={load} data-testid="button-retry-in-house">Try again</button></div> : <>
-        <DataTable columns={columns} rows={items} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="In-house stock" testIdPrefix="in-house" loading={loading}
+        <DataTable columns={columns} rows={items} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="In-house stock" testIdPrefix="in-house" loading={loading} tableClassName="in-house-stock-table"
           empty={<div className="admin-empty"><strong>{hasFilters ? 'No in-house stock matches' : 'No in-house stock yet'}</strong><p>{hasFilters ? 'Change or reset the filters.' : 'Record reserve stock held in-house. It stays reserve only and is not order-ready.'}</p></div>} />
         <TablePagination page={page} pageSize={pageSize} pageCount={pageCount} filtered={filtered} total={data?.total ?? 0} label="in-house stock records" onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(n); setPage(1); }} testId="text-in-house-count" /></>}
     </section>

@@ -139,7 +139,7 @@ export default function CourierPartnerMaster() {
             <dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{details(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated</dt><dd>{updatedDetails(record, details)}</dd></div></dl>
             {actions(record, true)}
           </article>)}
-        </div> : <DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(record) => record.id} />) : <div className="admin-empty" data-testid="status-courier-partners-empty"><span className="admin-empty__icon"><Truck size={21} aria-hidden="true" /></span><strong>{total ? 'No matching courier partners' : 'No courier partners yet'}</strong><p>{total ? 'Try a different name or status filter.' : 'Add your first courier partner to get started.'}</p></div>}
+        </div> : <DataTable columns={columns} rows={pagination.pageRows} rowOffset={pagination.startIndex} rowKey={(record) => record.id} tableClassName="admin-table--master-standard" />) : <div className="admin-empty" data-testid="status-courier-partners-empty"><span className="admin-empty__icon"><Truck size={21} aria-hidden="true" /></span><strong>{total ? 'No matching courier partners' : 'No courier partners yet'}</strong><p>{total ? 'Try a different name or status filter.' : 'Add your first courier partner to get started.'}</p></div>}
         <TablePagination {...pagination} filtered={filtered} total={total} label={total === 1 ? 'courier partner' : 'courier partners'} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} testId="text-courier-partner-count" />
       </>}
     </section>

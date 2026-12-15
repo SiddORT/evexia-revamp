@@ -1,5 +1,13 @@
-.admin-designation-desktop .admin-table { min-width: 910px; }
+.admin-designation-desktop .admin-table { min-width: 860px; table-layout: fixed; }
 .admin-designation-desktop .admin-table td { vertical-align: top; line-height: 1.5; }
+.admin-designation-desktop .admin-table :is(th, td)[data-col="serial"] { width: 60px; text-align: center; white-space: nowrap; }
+.admin-designation-desktop .admin-table :is(th, td)[data-col="name"] { width: 26%; min-width: 180px; white-space: normal; overflow-wrap: anywhere; }
+.admin-designation-desktop .admin-table :is(th, td)[data-col="shortName"] { width: 14%; min-width: 108px; white-space: normal; overflow-wrap: anywhere; }
+.admin-designation-desktop .admin-table :is(th, td)[data-col="status"] { width: 13%; min-width: 104px; white-space: nowrap; }
+.admin-designation-desktop .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { width: 18%; min-width: 150px; white-space: normal; overflow-wrap: anywhere; }
+.admin-designation-desktop .admin-table .admin-table__details { white-space: normal; overflow-wrap: anywhere; }
+.admin-designation-desktop .admin-table :is(th, td)[data-col="actions"] { width: 92px; text-align: center; white-space: nowrap; }
+.admin-designation-desktop .admin-table td[data-col="actions"] .admin-table__actions { justify-content: center; }
 .admin-designation-mobile { display: none; }
 .admin-designation-form .mr-form__grid.admin-designation-grid { max-width: none; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .admin-designation-form .mr-form__control { box-sizing: border-box; width: 100%; }

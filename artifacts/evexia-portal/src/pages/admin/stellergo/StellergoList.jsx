@@ -73,18 +73,18 @@ export default function StellergoList() {
           ) : (
             <>
               <div className="admin-table-scroll" tabIndex={0} aria-label="Saved templates">
-                <table className="admin-table" aria-busy={loading || undefined}>
-                  <thead><tr><th scope="col">#</th><th scope="col">Template</th><th scope="col">Languages</th><th scope="col">Items</th><th scope="col">Version</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+                <table className="admin-table stg-templates-table" aria-busy={loading || undefined}>
+                  <thead><tr><th scope="col" data-col="serial">#</th><th scope="col" data-col="template">Template</th><th scope="col" data-col="languages">Languages</th><th scope="col" data-col="items">Items</th><th scope="col" data-col="version">Version</th><th scope="col" data-col="actions"><span className="sr-only">Actions</span></th></tr></thead>
                   <tbody>
                     {loading ? Array.from({ length: 4 }, (_, n) => <tr key={n}>{Array.from({ length: 6 }, (__, m) => <td key={m}><div className="stg-skel" /></td>)}</tr>)
                       : items.map((t, n) => (
                         <tr key={t.id} data-testid={`row-template-${t.id}`}>
-                          <td className="admin-table__serial">{offset + n + 1}</td>
-                          <td><div className="admin-table__name">{t.name}</div><div className="stg-meta">{t.heading}</div>{stamp(t, timestamp) && <div className="stg-meta">{stamp(t, timestamp)}</div>}</td>
-                          <td><div className="stg-langs">{t.languages.map((l, i) => <span key={l.id} className="stg-chip">{i + 1}. {l.name}</span>)}</div></td>
-                          <td>{t.items.length}</td>
-                          <td><span className="stg-chip stg-chip--ver">v{t.version}</span></td>
-                          <td>
+                          <td className="admin-table__serial" data-col="serial">{offset + n + 1}</td>
+                          <td data-col="template"><div className="admin-table__name">{t.name}</div><div className="stg-meta">{t.heading}</div>{stamp(t, timestamp) && <div className="stg-meta">{stamp(t, timestamp)}</div>}</td>
+                          <td data-col="languages"><div className="stg-langs">{t.languages.map((l, i) => <span key={l.id} className="stg-chip">{i + 1}. {l.name}</span>)}</div></td>
+                          <td data-col="items">{t.items.length}</td>
+                          <td data-col="version"><span className="stg-chip stg-chip--ver">v{t.version}</span></td>
+                          <td data-col="actions">
                             <div className="stg-row-actions">
                               <Link href={`${BASE}/${t.id}`} className="admin-button admin-button--secondary" data-testid={`link-preview-${t.id}`}><Eye size={14} aria-hidden="true" /> Preview</Link>
                               <Link href={`${BASE}/${t.id}/edit`} className="admin-button admin-button--secondary" data-testid={`link-edit-${t.id}`}><Pencil size={14} aria-hidden="true" /> Edit</Link>

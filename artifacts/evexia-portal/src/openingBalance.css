@@ -60,6 +60,16 @@
 .ob-form__audit { display: flex; gap: 26px; flex-wrap: wrap; padding: 16px 0 0; border-top: 1px solid var(--admin-border, #dbe4df); font-size: .77rem; color: var(--admin-muted, #687772); }
 .ob-form__audit strong { color: var(--admin-text, #253d36); }
 .ob-mobile { display: none; }
+.ob-desktop .admin-table { min-width: 940px; table-layout: fixed; }
+.ob-desktop .admin-table td { vertical-align: top; line-height: 1.5; }
+.ob-desktop .admin-table :is(th, td)[data-col="serial"] { width: 60px; text-align: center; white-space: nowrap; }
+.ob-desktop .admin-table :is(th, td)[data-col="year"] { width: 12%; min-width: 112px; white-space: nowrap; }
+.ob-desktop .admin-table :is(th, td)[data-col="doctor"] { width: 22%; min-width: 170px; white-space: normal; overflow-wrap: anywhere; }
+.ob-desktop .admin-table :is(th, td)[data-col="amount"] { width: 14%; min-width: 124px; padding-right: 24px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ob-desktop .admin-table :is(th, td)[data-col="status"] { width: 12%; min-width: 110px; padding-left: 20px; white-space: nowrap; }
+.ob-desktop .admin-table :is(th, td):is([data-col="created"], [data-col="updated"]) { width: 16%; min-width: 148px; white-space: normal; overflow-wrap: anywhere; }
+.ob-desktop .admin-table :is(th, td)[data-col="actions"] { width: 92px; text-align: center; white-space: nowrap; }
+.ob-desktop .admin-table td[data-col="actions"] .admin-table__actions { justify-content: center; }
 .ob-card { padding: 17px; border-top: 1px solid var(--admin-border, #dbe4df); }
 .ob-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
 .ob-card__head h2 { margin: 5px 0 0; font-size: 1.05rem; }
