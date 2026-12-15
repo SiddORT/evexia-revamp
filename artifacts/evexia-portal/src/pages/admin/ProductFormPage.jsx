@@ -126,7 +126,7 @@ export default function ProductFormPage({ id }) {
   }
   const err = (k) => errors[k] && <p id={`pf-${k}-error`} className="mr-form__error" role="alert">{errors[k]}</p>;
     return <AdminLayout title={isNew ? 'Add product' : 'Edit product'} breadcrumb={{ label: savedIdentity && !loadError && savedIdentity.id === id ? savedIdentity.name : undefined, loading }}><div className="move-stocks-page product-form-page">
-    <div className="admin-page-head"><div><h1>{isNew ? 'Add product' : 'Edit product'}</h1><p className="admin-page-head__description">Quantities are for one whole combo, in each allergen's stock unit. Edits affect future assemblies only.</p></div>
+    <div className="admin-page-head"><div><h1>{isNew ? 'Add product' : 'Edit product'}</h1></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => leave(BASE)} data-testid="button-back-products"><ArrowLeft size={16} /> All products</button></div></div>
     <ProductPendingBanner refreshSignal={tick} onResolved={(r) => { keyRef.current = null; if (r.state === 'committed') { navigate(BASE); return; } setMessage('The earlier save was not committed. Your draft is preserved; save again to retry.'); setTick((t) => t + 1); }} />
     {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}

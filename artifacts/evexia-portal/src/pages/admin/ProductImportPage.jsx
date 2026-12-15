@@ -101,14 +101,13 @@ export default function ProductImportPage() {
       <section className="excel-import__card" aria-labelledby="product-sample-title">
         <span className="excel-import__number">01</span><FileSpreadsheet size={23} aria-hidden="true" />
         <h2 id="product-sample-title">Download a recipe sample</h2>
-        <p>Fill one row per recipe member using the sample headers. Use one worksheet for Excel files. No stock is created.</p>
-        <details className="excel-import__help"><summary>Recipe fields, quantities &amp; export compatibility</summary>
-        <div className="excel-import__columns"><strong>Sample &amp; export columns</strong><span>Product Name · MRP · Selling Price · Status · Allergen Name · Quantity</span><strong>Earlier backups</strong><span>Previously exported seven- and eight-column files with Allergen ID and Recipe Format remain supported.</span></div>
-        <ul><li>Repeat Product Name, MRP, Selling Price and Status for every member. Names group regardless of case or normalized whitespace; do not combine separate recipes under one name.</li>
-          <li>Use 2–100 distinct active Allergen Names per product. Each name must uniquely match an active saved Allergen.</li>
-          <li>MRP and Selling Price are independent combo-level prices, not component totals. Prices are non-negative, accept 12 integer and 6 source fractional digits and round half-up to two places. Selling Price cannot exceed MRP. Use Excel text cells for exact decimals.</li>
-          <li>Quantities are per whole combo in procurement units, not packs. Positive quantities up to 1,000,000 accept six source decimals and round half-up to two places, at least 0.01.</li>
-          <li>Duplicate members and inconsistent repeated fields are rejected. No .xls, formulas, macros, external links, stock, assemblies, lots or historical activity.</li></ul>
+        <p>Fill one row per recipe member using the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
+        <details className="excel-import__help"><summary>Recipe fields &amp; format</summary>
+        <div className="excel-import__columns"><strong>Expected columns</strong><span>Product Name · MRP · Selling Price · Status · Allergen Name · Quantity</span></div>
+        <ul><li>Repeat Product Name, MRP, Selling Price, and Status on every row for the same product.</li>
+          <li>Include 2–100 distinct active allergens per product.</li>
+          <li>MRP and Selling Price apply to the whole combo; Selling Price cannot exceed MRP.</li>
+          <li>Enter a positive Quantity per whole combo.</li></ul>
         </details>
         <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions">

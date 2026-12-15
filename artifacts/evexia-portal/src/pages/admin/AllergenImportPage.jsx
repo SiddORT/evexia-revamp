@@ -141,20 +141,16 @@ export default function AllergenImportPage() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample Excel</h2>
-          <p>Fill the sample without changing its headers or column order. Use one worksheet for Excel files.</p>
+          <p>Use the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.</p>
           <details className="excel-import__help">
-            <summary>Allergen fields, HSN &amp; backup formats</summary>
-            <div className="excel-import__columns"><strong>Sample columns (exact order)</strong><span>{ALLERGEN_COLUMNS.map(([, label]) => label).join(' · ')}</span>
-              <strong>Current exports</strong><span>Sample columns without Selling Price, followed by Created By · Created At · Updated By · Updated At. Price-free files with or without audit columns are accepted.</span>
-              <strong>Earlier files</strong><span>Prior 9-column samples and 13-column backups without HSN can be reviewed, but new products still need explicit HSN and threshold values.</span>
+            <summary>Allergen fields &amp; backup format</summary>
+            <div className="excel-import__columns"><strong>Expected columns</strong><span>{ALLERGEN_COLUMNS.map(([, label]) => label).join(' · ')}</span>
+              <strong>Compatible backup schema (CSV or Excel)</strong><span>Expected columns (with or without Selling Price) · Created By · Created At · Updated By · Updated At</span>
             </div>
             <ul>
-              <li>HSN is required: 1–16 ASCII digits matching an active HSN mapping for the row’s GST. Excel whole-number cells are accepted up to 15 digits; use text for leading zeros or 16-digit codes. Fractions and precision-risk numbers are rejected; missing zeros are never guessed.</li>
-              <li>Low-stock threshold in ml is required; zero is valid.</li>
-              <li>Selling Price is optional: leave cells blank or omit the column. Earlier files with supplied prices remain accepted.</li>
-              <li>GST must be 0–100. Prices and GST accept up to six source decimals and round half-up to two places. Maximum rounded price: 999999999999.99. Keep long prices as Excel text; review shows saved values.</li>
-              <li>Use unique product names and an active Category and Storage Location. Mix accepts Mix (true) or No Mix (false).</li>
-              <li>No ID, version or deletion columns, .xls, .xlsm, formulas, macros, external links or encrypted archives. Split files above 1,000 records.</li>
+              <li>HSN is required and must match an active GST mapping for the row’s GST (0–100).</li>
+              <li>Low-stock threshold (ml) is required; 0 is allowed. Selling Price is optional.</li>
+              <li>Use unique product names, an active Category and Storage Location, and Mix or No Mix.</li>
             </ul>
           </details>
           <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
