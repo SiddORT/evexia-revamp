@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useDirectoryContinuation from './useDirectoryContinuation.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../auth/adminSession.js';
-import { createPatient, deletePatient, editPatient, getPatient, listPatients, patientMRChoices, statusPatient } from '../services/serverPatients.js';
+import { createPatient, deletePatient, editPatient, getPatient, listPatients, patientFilterChoices, statusPatient } from '../services/serverPatients.js';
 
-const EMPTY = { records: [], mrs: [], zones: [], total: 0, filtered: 0, loading: true, error: '', sessionEpoch: 0 };
+const EMPTY_REFERENCES = { mrs: [], zones: [], doctors: [], languages: [], states: [], cities: [], citiesByState: {} };
+const EMPTY = { records: [], ...EMPTY_REFERENCES, total: 0, filtered: 0, loading: true, error: '', sessionEpoch: 0 };
 export default function usePatients(params = {}, detailId = null) {
   const [state, setState] = useState(EMPTY);
-  const [references, setReferences] = useState({ mrs: [], zones: [], loading: true, error: '' });
+  const [references, setReferences] = useState({ ...EMPTY_REFERENCES, loading: true, error: '' });
   const [revision, setRevision] = useState(0);
   const [feedback, setFeedback] = useState('');
   const [pending, setPending] = useState(false);
@@ -18,18 +19,29 @@ export default function usePatients(params = {}, detailId = null) {
   useEffect(() => {
     const controller = new AbortController();
     const guard = reportingIdentityGuard();
-    setReferences({ mrs: [], zones: [], loading: true, error: '' });
+    setReferences({ ...EMPTY_REFERENCES, loading: true, error: '' });
     async function loadReferences() {
       try {
-        const mrs = await patientMRChoices(controller.signal);
+        const result = await patientFilterChoices(controller.signal);
         guard();
         if (controller.signal.aborted) return;
+        const mrs = result.items;
         const zones = [...new Map(mrs.filter((mr) => mr.zoneId).map((mr) => [mr.zoneId, { id: mr.zoneId, name: mr.zoneName }])).values()];
-        setReferences({ mrs, zones, loading: false, error: '' });
+        setReferences({
+          mrs,
+          zones,
+          doctors: result.doctors,
+          languages: result.languages,
+          states: result.states,
+          cities: result.cities,
+          citiesByState: result.citiesByState,
+          loading: false,
+          error: '',
+        });
       } catch (cause) {
         if (controller.signal.aborted) return;
         try { guard(); } catch { return; }
-        setReferences({ mrs: [], zones: [], loading: false, error: cause.message || 'Patient filter choices are unavailable.' });
+        setReferences({ ...EMPTY_REFERENCES, loading: false, error: cause.message || 'Patient filter choices are unavailable.' });
       }
     }
     void loadReferences();
@@ -41,7 +53,7 @@ export default function usePatients(params = {}, detailId = null) {
     const unsubscribe = subscribeSession(() => {
       if (getSession().user?.id !== owner) {
         setState((old) => ({ ...EMPTY, sessionEpoch: old.sessionEpoch + 1, loading: false, error: 'Session identity changed.' }));
-        setReferences({ mrs: [], zones: [], loading: false, error: 'Session identity changed.' });
+        setReferences({ ...EMPTY_REFERENCES, loading: false, error: 'Session identity changed.' });
         setFeedback('');
       }
     });
@@ -85,7 +97,8 @@ export default function usePatients(params = {}, detailId = null) {
     } finally { busy.current = false; if (alive.current) setPending(false); }
   }
   const row = (id) => typeof id === 'object' ? id : state.records.find((record) => record.id === id);
-  return { ...state, mrs: references.mrs, zones: references.zones,
+  return { ...state, mrs: references.mrs, zones: references.zones, doctors: references.doctors,
+    languages: references.languages, states: references.states, cities: references.cities, citiesByState: references.citiesByState,
     continueSearch: () => continuation.next(state), restartSearch: () => { continuation.restart(); retry(); },
     loading: state.loading || references.loading, error: state.error || references.error,
     pending, feedback, retry, clearFeedback: () => setFeedback(''),

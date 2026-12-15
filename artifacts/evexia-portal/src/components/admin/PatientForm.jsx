@@ -21,11 +21,11 @@ const FIELDS = [
   'instructionsLanguage', 'status', 'addressLine1', 'addressLine2',
   'landmark', 'pincode', 'city', 'state', 'country',
 ];
-const OPTIONAL = new Set(['email', 'addressLine2']);
+const OPTIONAL = new Set(['email', 'addressLine2', 'landmark']);
 const TABS = [
   { id: 'identity', label: 'Identity & contact', fields: ['name', 'gender', 'phone', 'dialCountry', 'email', 'dateOfBirth'] },
   { id: 'care', label: 'Care & assignment', fields: ['doctorId', 'instructionsLanguage', 'status'] },
-  { id: 'address', label: 'Address', fields: ['addressLine1', 'addressLine2', 'landmark', 'pincode', 'city', 'state', 'country'] },
+  { id: 'address', label: 'Address', fields: ['pincode', 'country', 'state', 'city', 'addressLine1', 'addressLine2'] },
 ];
 
 function initialValues(patient) {
@@ -175,12 +175,12 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
     return (
       <div className={`mr-form__field${span ? ' mr-form__field--wide' : ''}${key === 'phone' ? ' patient-form__phone-field' : ''}`} key={key}>
         {['country', 'state', 'city'].includes(key) ? <GeographyLabel field={key} id={id} label={label}
-          required={!OPTIONAL.has(key)} className="mr-form__label" compactHelp={doctorCreation} catalogue={catalogue} />
+          required={!OPTIONAL.has(key)} className="mr-form__label" compactHelp={doctorCreation} catalogue={catalogue} address={address} iconRetry />
           : pinHelp ? <InfoDisclosure id="patient-pin-help" title={label} text={pinHelp}>{fieldLabel}</InfoDisclosure> : fieldLabel}
         {pinHelp && <span id="patient-pin-description" hidden>{pinHelp}</span>}
         {['country', 'state', 'city'].includes(key) ? <GeographyControl address={address} catalogue={catalogue}
           field={key} id={id} label={label} required={!OPTIONAL.has(key)} invalid={Boolean(errors[key])}
-          describedBy={describedBy} compactHelp={doctorCreation} /> : selectOptions ? (
+          describedBy={describedBy} compactHelp={doctorCreation} iconRetry hideEmptyHint /> : selectOptions ? (
           <select {...shared} data-testid={`select-patient-${key}`}>
             <option value="">{placeholder || 'Select an option'}</option>
             {selectOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -356,12 +356,13 @@ export default function PatientForm({ patient, blocked = false, onSave, onClose,
               {renderField('pincode', 'Pincode', { placeholder: '6-digit pincode for India', inputMode: 'numeric', autoComplete: 'postal-code' })}
             </div>
             <PostalSelection address={address} prefix="patient" fieldClass="mr-form__field patient-form__pin-choices" compactHelp={doctorCreation} />
+            <div className="mr-form__geography-row">
+              {renderField('country', 'Country', { placeholder: 'Country', autoComplete: 'country-name' })}
+              {renderField('state', 'State', { placeholder: 'State', autoComplete: 'address-level1' })}
+              {renderField('city', 'City', { placeholder: 'City', autoComplete: 'address-level2' })}
+            </div>
             {renderField('addressLine1', 'Address line 1', { placeholder: 'Street address', span: true, autoComplete: 'address-line1' })}
             {renderField('addressLine2', 'Address line 2', { placeholder: 'Apartment, suite or area', span: true, autoComplete: 'address-line2' })}
-            {renderField('landmark', 'Landmark', { placeholder: 'Nearby landmark' })}
-            {renderField('country', 'Country', { placeholder: 'Country', autoComplete: 'country-name' })}
-            {renderField('state', 'State', { placeholder: 'State', autoComplete: 'address-level1' })}
-            {renderField('city', 'City', { placeholder: 'City', autoComplete: 'address-level2' })}
           </div>
         </section>
       </div>

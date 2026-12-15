@@ -26,7 +26,7 @@ class PatientEnrollmentFields(MasterWriteFields):
     status: Literal["active", "inactive"] = "active"
     addressLine1: str = Field(min_length=1, max_length=300)
     addressLine2: str = Field(default="", max_length=300)
-    landmark: str = Field(min_length=1, max_length=200)
+    landmark: str = Field(default="", max_length=200)
     pincode: str = Field(min_length=2, max_length=12)
     city: str = Field(min_length=1, max_length=100)
     state: str = Field(min_length=1, max_length=100)
@@ -146,13 +146,26 @@ class PatientLanguageChoices(BaseModel):
 class PatientFilterMR(BaseModel):
     id: uuid.UUID
     name: str
+    userId: str = ""
     status: Literal["active", "inactive"]
     zoneId: uuid.UUID | None
     zoneName: str
 
 
+class PatientFilterDoctor(BaseModel):
+    id: uuid.UUID
+    name: str
+    doctorNumber: str
+    status: Literal["active", "inactive"]
+
+
 class PatientFilterChoices(BaseModel):
     items: list[PatientFilterMR]
+    doctors: list[PatientFilterDoctor] = Field(default_factory=list)
+    languages: list[str] = Field(default_factory=list)
+    states: list[str] = Field(default_factory=list)
+    cities: list[str] = Field(default_factory=list)
+    citiesByState: dict[str, list[str]] = Field(default_factory=dict)
     limit: int
 
 

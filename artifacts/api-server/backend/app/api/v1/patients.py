@@ -39,13 +39,30 @@ def postal(pin: str, action: Literal["add", "edit"] = "add",
     return mr_postal.lookup(db, actor, pin, resource="patient", action=action)
 
 
+def doctor_reference(value):
+    if not value or value in ("missing", "unmapped"):
+        return value
+    try:
+        return uuid.UUID(value)
+    except ValueError:
+        raise patients.PatientError("Choose a valid server assignment filter.", 422, "patient_filter") from None
+
+
 @router.get("", response_model=PatientPage, operation_id="listPatientDirectory")
 def listing(query: str = Query("", max_length=200), status: Literal["all", "active", "inactive"] = "all",
             zone_id: str = Query("", max_length=36), mr_id: str = Query("", max_length=36),
+            doctor_id: str = Query("", max_length=36),
+            gender: Literal["", "all", "male", "female", "other", "prefer not to say"] = "all",
+            language: str = Query("", max_length=200),
+            state: str = Query("", max_length=100),
+            city: str = Query("", max_length=100),
             limit: int = Query(10, ge=1, le=100), offset: int = Query(0, ge=0, le=1000000),
             cursor: uuid.UUID | None = None,
             actor=Depends(manager), db: Session = Depends(get_db)):
-    return patients.listing(db, actor, query, status, reference(zone_id), reference(mr_id), limit, offset, cursor)
+    return patients.listing(
+        db, actor, query, status, reference(zone_id), reference(mr_id), limit, offset, cursor,
+        doctor_id=doctor_reference(doctor_id), gender=gender or "all", language=language, state=state, city=city,
+    )
 
 
 @router.post("", response_model=PatientDirectoryResponse, status_code=201, operation_id="createPatientDirectory")
@@ -94,9 +111,17 @@ def sample(format: Literal["csv", "xlsx"] = "csv", initiation_id: uuid.UUID | No
 @router.get("/export", operation_id="exportPatientDirectory", responses=BINARY)
 def export(query: str = Query("", max_length=200), status: Literal["all", "active", "inactive"] = "all",
            zone_id: str = Query("", max_length=36), mr_id: str = Query("", max_length=36),
+           doctor_id: str = Query("", max_length=36),
+           gender: Literal["", "all", "male", "female", "other", "prefer not to say"] = "all",
+           language: str = Query("", max_length=200),
+           state: str = Query("", max_length=100),
+           city: str = Query("", max_length=100),
            format: Literal["csv", "xlsx"] = "csv", initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation"),
            actor=Depends(manager), db: Session = Depends(get_db)):
-    data = patient_transfer.export(db, actor, query, status, reference(zone_id), reference(mr_id), format)
+    data = patient_transfer.export(
+        db, actor, query, status, reference(zone_id), reference(mr_id), format,
+        doctor_id=doctor_reference(doctor_id), gender=gender or "all", language=language, state=state, city=city,
+    )
     return file_response(db, actor, data, format, initiation_id)
 
 

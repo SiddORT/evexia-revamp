@@ -17,11 +17,23 @@ export async function patientLanguageChoices(params, signal, transport = patient
   }
   return data;
 }
-export async function patientMRChoices(signal) {
+export async function patientFilterChoices(signal) {
   const result = await patientRequest('/filters', { signal });
-  if (!Array.isArray(result.items) || !Number.isInteger(result.limit) || result.limit < 1 || result.items.length > result.limit) {
+  if (!result || !Array.isArray(result.items) || !Number.isInteger(result.limit) || result.limit < 1 || result.items.length > result.limit) {
     throw new Error('Patient filter choices are unavailable. Refresh before continuing.');
   }
+  const doctors = Array.isArray(result.doctors) ? result.doctors : [];
+  const languages = Array.isArray(result.languages) ? result.languages : [];
+  const states = Array.isArray(result.states) ? result.states : [];
+  const cities = Array.isArray(result.cities) ? result.cities : [];
+  const citiesByState = result.citiesByState && typeof result.citiesByState === 'object' && !Array.isArray(result.citiesByState) ? result.citiesByState : {};
+  if (doctors.length > result.limit) {
+    throw new Error('Patient filter choices are unavailable. Refresh before continuing.');
+  }
+  return { items: result.items, doctors, languages, states, cities, citiesByState, limit: result.limit };
+}
+export async function patientMRChoices(signal) {
+  const result = await patientFilterChoices(signal);
   return result.items;
 }
 // Patient Doctor Mapping (bounded list limit <= 100, history limit <= 50).

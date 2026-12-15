@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { CirclePower, Download, History, Pencil, Plus, Search, Upload, UsersRound } from 'lucide-react';
+import { ChevronDown, CirclePower, Download, Filter, History, Pencil, Plus, Search, Upload, UsersRound } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { formatAdminDate, useAdminPreferences } from '../../components/admin/adminPreferences.js';
@@ -28,30 +28,75 @@ export default function PatientMaster() {
   const [search, setSearch] = useState('');
   const [zone, setZone] = useState('all');
   const [mr, setMR] = useState('all');
+  const [doctor, setDoctor] = useState('all');
+  const [gender, setGender] = useState('all');
+  const [language, setLanguage] = useState('all');
+  const [stateFilter, setStateFilter] = useState('all');
+  const [city, setCity] = useState('all');
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => { const timer = setTimeout(() => setDebouncedSearch(search), 250); return () => clearTimeout(timer); }, [search]);
-  const params = { query: debouncedSearch, zone_id: zone, mr_id: mr, status, limit: pageSize, offset: (page - 1) * pageSize };
-  const { records, mrs, zones, total, filtered, partial, scanned, nextCursor, continueSearch, restartSearch, loading, pending, error, feedback, retry, clearFeedback, changeStatus } = usePatients(params);
+  const filterParams = {
+    query: debouncedSearch,
+    zone_id: zone,
+    mr_id: mr,
+    doctor_id: doctor,
+    gender,
+    language,
+    state: stateFilter,
+    city,
+    status,
+  };
+  const params = { ...filterParams, limit: pageSize, offset: (page - 1) * pageSize };
+  const {
+    records, mrs, zones, doctors, languages, states, cities, citiesByState,
+    total, filtered, partial, scanned, nextCursor, continueSearch, restartSearch,
+    loading, pending, error, feedback, retry, clearFeedback, changeStatus,
+  } = usePatients(params);
+  const availableCities = stateFilter !== 'all' ? (citiesByState[stateFilter] || []) : cities;
+  const activeFilters = [
+    search.trim() && 'search',
+    zone !== 'all' && 'zone',
+    mr !== 'all' && 'MR',
+    doctor !== 'all' && 'doctor',
+    gender !== 'all' && 'gender',
+    language !== 'all' && 'language',
+    stateFilter !== 'all' && 'state',
+    city !== 'all' && 'city',
+    status !== 'all' && 'status',
+  ].filter(Boolean);
+  const hasFilters = activeFilters.length > 0;
   const [exporting, setExporting] = useState(false);
   const exportBusy = useRef(false);
   const [confirming, setConfirming] = useState(null);
   const refreshButton = useRef(null);
   const [actionError, setActionError] = useState('');
   const visible = records;
-  const pagination = { page, pageSize, pageCount: Math.max(1, Math.ceil(filtered / pageSize)), startIndex: (page - 1) * pageSize,
-    endIndex: Math.min(page * pageSize, filtered), pageRows: records, resetPage: () => setPage(1), setPage, setPageSize };
+  const pagination = { page, pageSize, pageCount: Math.max(1, Math.ceil((filtered || 0) / pageSize)), startIndex: (page - 1) * pageSize,
+    endIndex: Math.min(page * pageSize, filtered || 0), pageRows: records, resetPage: () => setPage(1), setPage, setPageSize };
   const hasMissing = records.some((record) => record.assignmentWarnings?.length);
-  useEffect(() => { if (!loading && page > pagination.pageCount) setPage(pagination.pageCount); }, [loading, page, pagination.pageCount]);
+  useEffect(() => { if (!loading && !partial && page > pagination.pageCount) setPage(pagination.pageCount); }, [loading, partial, page, pagination.pageCount]);
   function refresh() { retry(); setActionError(''); setConfirming(null); }
+  function resetFilters() {
+    setSearch(''); setDebouncedSearch(''); setZone('all'); setMR('all'); setDoctor('all');
+    setGender('all'); setLanguage('all'); setStateFilter('all'); setCity('all'); setStatus('all');
+    setPage(1);
+  }
+  function changeState(nextState) {
+    setStateFilter(nextState);
+    if (city !== 'all' && nextState !== 'all' && !(citiesByState[nextState] || []).includes(city)) {
+      setCity('all');
+    }
+    pagination.resetPage();
+  }
   async function exportVisible(format) {
     if (exportBusy.current) return;
     exportBusy.current = true; setExporting(true);
     try {
       if (error) return;
-      const blob = await exportPatients(params, format);
+      const blob = await exportPatients(filterParams, format);
       downloadPatientFile(blob, format);
     } catch (cause) { setActionError(cause.message || 'Export failed. Refresh records and try again.'); }
     finally { exportBusy.current = false; setExporting(false); }
@@ -100,15 +145,29 @@ export default function PatientMaster() {
     {(feedback || saved) && <div className="admin-feedback" role="status">{feedback || (saved === 'imported' ? 'Patients imported successfully.' : `Patient ${saved === 'added' ? 'added' : 'updated'} successfully.`)}</div>}
     {actionError && !confirming && <div className="admin-feedback admin-feedback--error" role="alert">{actionError}</div>}
     <section className="admin-panel" aria-label="Patient list">
-      <div className="admin-toolbar master-filter-toolbar"><div className="admin-toolbar__fields">
-        <div className="patient-master__search-actions">
-          <button ref={refreshButton} className="admin-button admin-button--secondary" type="button" onClick={refresh}>Refresh records</button>
-        <label className="admin-search"><Search size={16} /><span className="sr-only">Search patient name or ID</span><input placeholder="Search name or patient ID" value={search} onChange={(e) => { setSearch(e.target.value); pagination.resetPage(); }} data-testid="input-search-patients" /></label>
+      <div className="patient-master__toolbar">
+        <div className="patient-master__toolbar-top master-filter-toolbar">
+          <div className="patient-master__search-actions">
+            <button ref={refreshButton} className="admin-button admin-button--secondary" type="button" disabled={loading || pending} onClick={refresh} data-testid="button-refresh-patients">Refresh records</button>
+            <label className="admin-search patient-master__search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search patient name or ID</span><input placeholder="Search name or patient ID" value={search} onChange={(e) => { setSearch(e.target.value); pagination.resetPage(); }} data-testid="input-search-patients" /></label>
+          </div>
+          {hasFilters && <span className="patient-master__filter-feedback" data-testid="text-patient-filter-feedback">{`${partial ? 'Search section' : `${filtered} matching`} · ${activeFilters.join(', ')} applied`}</span>}
+          <MasterFilterReset disabled={!search && !debouncedSearch && zone === 'all' && mr === 'all' && doctor === 'all' && gender === 'all' && language === 'all' && stateFilter === 'all' && city === 'all' && status === 'all'} onClick={resetFilters} testId="button-reset-patient-filters" />
         </div>
-        <div className="admin-filter"><label htmlFor="patient-zone">Zone</label><select className="admin-select" id="patient-zone" value={zone} onChange={(e) => { setZone(e.target.value); pagination.resetPage(); }}><option value="all">All zones</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}<option value="missing">Missing zone</option></select></div>
-        <div className="admin-filter"><label htmlFor="patient-mr">MR</label><select className="admin-select" id="patient-mr" value={mr} onChange={(e) => { setMR(e.target.value); pagination.resetPage(); }}><option value="all">All MRs</option>{mrs.map((m) => <option key={m.id} value={m.id}>{m.name}{m.userId ? ` · User ID: ${m.userId}` : ''}</option>)}<option value="missing">Missing MR</option></select></div>
-        <div className="admin-filter"><label htmlFor="patient-status">Status</label><select className="admin-select" id="patient-status" value={status} onChange={(e) => { setStatus(e.target.value); pagination.resetPage(); }}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
-      </div><MasterFilterReset disabled={!search && !debouncedSearch && mr === 'all' && zone === 'all' && status === 'all'} onClick={() => { setSearch(''); setDebouncedSearch(''); setMR('all'); setZone('all'); setStatus('all'); setPage(1); }} /></div>
+        <details className="patient-master__filters">
+          <summary data-testid="button-toggle-patient-filters"><Filter size={15} aria-hidden="true" /> Filter records{activeFilters.length > 0 && ` · ${activeFilters.length} active`}<ChevronDown size={15} aria-hidden="true" /></summary>
+          <div className="patient-master__filter-grid">
+            <div className="admin-filter"><label htmlFor="patient-zone">Zone</label><select className="admin-select" id="patient-zone" value={zone} onChange={(e) => { setZone(e.target.value); pagination.resetPage(); }} data-testid="select-filter-patient-zone"><option value="all">All zones</option>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}<option value="missing">Missing zone</option></select></div>
+            <div className="admin-filter"><label htmlFor="patient-mr">MR</label><select className="admin-select" id="patient-mr" value={mr} onChange={(e) => { setMR(e.target.value); pagination.resetPage(); }} data-testid="select-filter-patient-mr"><option value="all">All MRs</option>{mrs.map((m) => <option key={m.id} value={m.id}>{m.name}{m.userId ? ` · User ID: ${m.userId}` : ''}</option>)}<option value="missing">Missing MR</option></select></div>
+            <div className="admin-filter"><label htmlFor="patient-doctor">Doctor</label><select className="admin-select" id="patient-doctor" value={doctor} onChange={(e) => { setDoctor(e.target.value); pagination.resetPage(); }} data-testid="select-filter-patient-doctor"><option value="all">All doctors</option>{doctors.map((d) => <option key={d.id} value={d.id}>{d.name}{d.doctorNumber ? ` · ${d.doctorNumber}` : ''}{d.status === 'inactive' ? ' (inactive)' : ''}</option>)}<option value="unmapped">Unmapped</option><option value="missing">Missing doctor</option></select></div>
+            <div className="admin-filter"><label htmlFor="patient-gender">Gender</label><select className="admin-select" id="patient-gender" value={gender} onChange={(e) => { setGender(e.target.value); pagination.resetPage(); }} data-testid="select-filter-patient-gender"><option value="all">All genders</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="prefer not to say">Prefer not to say</option></select></div>
+            <div className="admin-filter"><label htmlFor="patient-language">Instructions language</label><select className="admin-select" id="patient-language" value={language} onChange={(e) => { setLanguage(e.target.value); pagination.resetPage(); }} data-testid="select-filter-patient-language"><option value="all">All languages</option>{languages.map((item) => <option key={item} value={item}>{item}</option>)}</select></div>
+            <div className="admin-filter"><label htmlFor="patient-state">State</label><select className="admin-select" id="patient-state" value={stateFilter} onChange={(e) => changeState(e.target.value)} data-testid="select-filter-patient-state"><option value="all">All states</option>{states.map((item) => <option key={item} value={item}>{item}</option>)}</select></div>
+            <div className="admin-filter"><label htmlFor="patient-city">City</label><select className="admin-select" id="patient-city" value={city} onChange={(e) => { setCity(e.target.value); pagination.resetPage(); }} data-testid="select-filter-patient-city"><option value="all">All cities</option>{availableCities.map((item) => <option key={item} value={item}>{item}</option>)}</select></div>
+            <div className="admin-filter"><label htmlFor="patient-status">Status</label><select className="admin-select" id="patient-status" value={status} onChange={(e) => { setStatus(e.target.value); pagination.resetPage(); }} data-testid="select-filter-patient-status"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+          </div>
+        </details>
+      </div>
       {loading ? <p className="admin-empty" role="status">Loading Patients…</p> : error ? <div className="admin-empty" role="alert"><strong>Patient records could not be loaded</strong><p>{error}</p><button className="admin-button" type="button" onClick={refresh}>Refresh records</button></div> : <>
         {hasMissing && <div className="admin-feedback" role="status">Some Patients have assignment notes. Unmapped Patients intentionally retain their MR; review individual notes before changing any references.</div>}
         {visible.length ? <>

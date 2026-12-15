@@ -165,7 +165,7 @@ def projection(db, row, context=None):
                 createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "patient"))
 
 
-def predicates(query="", status="all", zone_id="", mr_id=""):
+def predicates(query="", status="all", zone_id="", mr_id="", doctor_id=""):
     clauses = [Directory.deleted_at.is_(None)]
     if query.strip():
         raise PatientError("Encrypted search requires a bounded authorized scan.")
@@ -181,22 +181,56 @@ def predicates(query="", status="all", zone_id="", mr_id=""):
                 condition = or_(Patient.assigned_mr_id.is_(None), Patient.assigned_mr_id.not_in(usable)) if value == "missing" else Patient.assigned_mr_id.in_(usable.where(MRDirectory.zoneId == value))
             owners = select(Patient.id).where(condition)
             clauses.append(Directory.id.in_(owners))
+    if doctor_id:
+        if doctor_id == "unmapped":
+            clauses.append(Directory.doctorId.is_(None))
+        elif doctor_id == "missing":
+            live_doctors = select(Doctor.id).where(Doctor.deleted_at.is_(None))
+            clauses.extend([Directory.doctorId.is_not(None), Directory.doctorId.not_in(live_doctors)])
+        else:
+            clauses.append(Directory.doctorId == doctor_id)
     return clauses
 
 
+def has_encrypted_filters(query="", gender="all", language="", state="", city=""):
+    normalized_gender = "" if not gender or gender == "all" else gender.strip().lower()
+    return bool(query.strip() or normalized_gender or language.strip() or state.strip() or city.strip())
+
+
+def encrypted_matcher(query="", gender="all", language="", state="", city=""):
+    q = query.strip()
+    g = "" if not gender or gender == "all" else gender.strip().lower()
+    lang = language.strip().casefold()
+    st = state.strip().casefold()
+    ct = city.strip().casefold()
+
+    def matches(row):
+        if q and not encrypted.match(q, row.name, row.code):
+            return False
+        if g and (row.gender or "").strip().lower() != g:
+            return False
+        if lang and (row.instructionsLanguage or "").strip().casefold() != lang:
+            return False
+        if st and (row.state or "").strip().casefold() != st:
+            return False
+        if ct and (row.city or "").strip().casefold() != ct:
+            return False
+        return True
+
+    return matches
+
+
 def listing(db, actor, query="", status="all", zone_id="", mr_id="", limit=10, offset=0, cursor=None,
-            *, doctor_id=None, mapping_state="all", mapping=False):
+            *, doctor_id=None, gender="all", language="", state="", city="", mapping_state="all", mapping=False):
     def work():
         if mapping:
             from app.services.patient_mapping import admin
             admin(db, actor)
         else:
             authorize(db, actor, lock=False)
-        clauses = predicates("", status, zone_id, mr_id)
-        if doctor_id:
-            clauses.append(Directory.doctorId == doctor_id)
-            if mapping:
-                clauses.append(Directory.doctorId.in_(eligible_doctor_ids()))
+        clauses = predicates("", status, zone_id, mr_id, doctor_id or "")
+        if doctor_id and mapping:
+            clauses.append(Directory.doctorId.in_(eligible_doctor_ids()))
         if mapping_state != "all":
             if mapping_state == "unmapped":
                 clauses.append(Directory.doctorId.is_(None))
@@ -205,15 +239,17 @@ def listing(db, actor, query="", status="all", zone_id="", mr_id="", limit=10, o
             else:
                 clauses.append(Directory.doctorId.in_(eligible_doctor_ids()))
         meta = {}
-        if query.strip():
-            rows, meta = encrypted.scan(db, Directory, clauses, lambda row: encrypted.match(query, row.name, row.code),
+        use_scan = has_encrypted_filters(query, gender, language, state, city)
+        if use_scan:
+            rows, meta = encrypted.scan(db, Directory, clauses,
+                                        encrypted_matcher(query, gender, language, state, city),
                                         limit=limit, cursor=cursor)
         else:
             rows = list(db.scalars(select(Directory).where(*clauses).order_by(Directory.created_at.desc(), Directory.id.desc()).limit(limit).offset(offset)))
         context = projection_context(db, rows)
         result = dict(items=[projection(db, r, context) for r in rows],
                       total=db.scalar(select(func.count()).select_from(Directory).where(Directory.deleted_at.is_(None))),
-                      filtered=None if query.strip() else db.scalar(select(func.count()).select_from(Directory).where(*clauses)), limit=limit, offset=offset, **meta)
+                      filtered=None if use_scan else db.scalar(select(func.count()).select_from(Directory).where(*clauses)), limit=limit, offset=offset, **meta)
         db.commit()
         return result
     return transaction(db, work)
@@ -307,7 +343,7 @@ FILTER_CHOICE_LIMIT = 10000
 
 
 def filters(db, actor):
-    """Complete compact MR/Zone filter choices in one bounded snapshot query."""
+    """Complete compact MR/Zone/Doctor/Language/State/City filter choices in bounded snapshot queries."""
     def work():
         authorize(db, actor, lock=False)
         rows = list(db.execute(select(
@@ -319,10 +355,56 @@ def filters(db, actor):
         if len(rows) > FILTER_CHOICE_LIMIT:
             raise PatientError("Patient filters exceed 10,000 MR choices. No partial choices were loaded.",
                                409, "patient_filter_limit")
+        doctor_rows = list(db.execute(select(
+            Doctor.id, Doctor.name_ciphertext, Doctor.doctorNumber, Doctor.status
+        ).where(Doctor.deleted_at.is_(None))
+            .order_by(Doctor.id).limit(FILTER_CHOICE_LIMIT + 1)))
+        if len(doctor_rows) > FILTER_CHOICE_LIMIT:
+            raise PatientError("Patient filters exceed 10,000 Doctor choices. No partial choices were loaded.",
+                               409, "patient_filter_limit")
+        patient_rows = list(db.execute(select(
+            Directory.id,
+            Directory.instructionsLanguage_ciphertext,
+            Directory.state_ciphertext,
+            Directory.city_ciphertext,
+        ).where(Directory.deleted_at.is_(None))
+            .order_by(Directory.id).limit(FILTER_CHOICE_LIMIT + 1)))
+        if len(patient_rows) > FILTER_CHOICE_LIMIT:
+            raise PatientError("Patient filters exceed 10,000 patient records. No partial choices were loaded.",
+                               409, "patient_filter_limit")
         labels = mrs.account_labels(db, [row.id for row in rows])
-        result = dict(items=[dict(id=row.id, name=encrypted.read_name(row, "mr_directory"), userId=labels.get(row.id, ""), status=row.status,
-                                  zoneId=row.zoneId, zoneName=row.zoneName or "") for row in rows],
-                      limit=FILTER_CHOICE_LIMIT)
+        with encrypted.crypto_scope(db) as crypto:
+            mr_items = [dict(id=row.id, name=encrypted.read_name(row, "mr_directory"), userId=labels.get(row.id, ""), status=row.status,
+                             zoneId=row.zoneId, zoneName=row.zoneName or "") for row in rows]
+            doctor_items = sorted(
+                [dict(id=row.id, name=encrypted.read_name(row, "doctor_directory"),
+                      doctorNumber=row.doctorNumber, status=row.status) for row in doctor_rows],
+                key=lambda item: (item["name"].casefold(), item["doctorNumber"], str(item["id"])),
+            )
+            languages_set, states_set, cities_set = set(), set(), set()
+            state_cities = {}
+            for row in patient_rows:
+                lang = crypto.decrypt("patient_directory", row.id, "instructionsLanguage", row.instructionsLanguage_ciphertext).strip()
+                st = crypto.decrypt("patient_directory", row.id, "state", row.state_ciphertext).strip()
+                ct = crypto.decrypt("patient_directory", row.id, "city", row.city_ciphertext).strip()
+                if lang:
+                    languages_set.add(lang)
+                if st:
+                    states_set.add(st)
+                if ct:
+                    cities_set.add(ct)
+                if st and ct:
+                    state_cities.setdefault(st, set()).add(ct)
+        key_sort = lambda v: (v.casefold(), v)
+        result = dict(
+            items=mr_items,
+            doctors=doctor_items,
+            languages=sorted(languages_set, key=key_sort),
+            states=sorted(states_set, key=key_sort),
+            cities=sorted(cities_set, key=key_sort),
+            citiesByState={st: sorted(cts, key=key_sort) for st, cts in sorted(state_cities.items(), key=lambda pair: key_sort(pair[0]))},
+            limit=FILTER_CHOICE_LIMIT,
+        )
         db.commit()
         return result
     return transaction(db, work)

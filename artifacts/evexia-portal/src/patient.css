@@ -7,9 +7,22 @@
 .patient-master__head-actions:empty { display: none; }
 .patient-master__head-actions > .admin-button { min-width: 0; max-width: 100%; height: auto; padding-block: 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
 .patient-master__head-actions > .admin-button > svg { flex-shrink: 0; }
-.patient-master__search-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1 1 375px; min-width: 0; max-width: 500px; }
+.patient-master__toolbar { display: grid; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--admin-border); }
+.patient-master__toolbar-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.patient-master__search-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1 1 420px; min-width: 0; max-width: 610px; }
 .patient-master__search-actions > .admin-button { flex: 0 0 auto; max-width: 100%; white-space: normal; }
-.patient-master__search-actions > .admin-search { flex: 1 1 235px; min-width: 0; }
+.patient-master__search { flex: 1 1 270px; max-width: 460px; min-width: 0; }
+.patient-master__filter-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; color: var(--admin-text-soft); font-size: 11px; }
+.patient-master__filters { border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-link); }
+.patient-master__filters summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; color: var(--admin-text); font-size: 12px; font-weight: 700; list-style: none; }
+.patient-master__filters summary::-webkit-details-marker { display: none; }
+.patient-master__filters summary svg:last-child { margin-left: auto; transition: transform .16s ease; }
+.patient-master__filters[open] summary svg:last-child { transform: rotate(180deg); }
+.patient-master__filters summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.patient-master__filter-grid { display: grid; grid-template-columns: repeat(4, minmax(130px, 1fr)); gap: 12px; padding: 0 12px 12px; }
+.patient-master__filter-grid .admin-select { width: 100%; min-width: 0; }
+.patient-master__filter-grid > .admin-filter { min-width: 0; align-content: start; }
+.patient-master__filter-grid > .admin-filter > label { margin: 0; line-height: 1.5; }
 /* Patient-only action layout: labels may wrap instead of shrinking or clipping. */
 .admin-mr-desktop .admin-table.patient-master__table { min-width: 1060px; }
 .admin-mr-desktop .admin-table.patient-master__table :is(th, td)[data-col="serial"] { width: 54px; text-align: center; white-space: nowrap; }
@@ -37,13 +50,21 @@
   .patient-form .patient-form__address-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .patient-form__address-grid > .mr-form__field--wide { width: 100%; }
 }
+@media (max-width: 760px) {
+  .patient-master__filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 600px) {
   .patient-master__heading { flex: none; width: 100%; }
   .patient-master__head-actions { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .patient-master__toolbar-top { display: grid; grid-template-columns: minmax(0, 1fr); }
   .patient-master__search-actions { flex: none; max-width: none; }
-  .patient-master__search-actions > .admin-search { flex: 1 1 100%; }
+  .patient-master__search { max-width: none; width: 100%; }
+  .patient-master__filter-grid { grid-template-columns: minmax(0, 1fr); }
   .patient-form .patient-form__address-grid { grid-template-columns: minmax(0, 1fr); gap: 15px; }
   .patient-form__pincode-row > .mr-form__field { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .patient-master__filters summary svg:last-child { transition: none; }
 }
 .patient-form .mr-form__body { min-height: 310px; }
 .patient-form .patient-form__care-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr)); align-items: start; }

@@ -35,7 +35,12 @@ LEGACY_READABLE = [("doctorName", "Doctor Name"), ("mrName", "MR Name"), ("zoneN
 OLD_CURRENT = HEADERS + [title for _, title in LEGACY_READABLE]
 READABLE = LEGACY_READABLE + [("doctorNumber", "Doctor Number")]
 CURRENT = HEADERS + [title for _, title in READABLE]
-SIMPLE_COLUMNS = [col for col in COLUMNS if col[0] != "doctorId"]
+LEGACY_SIMPLE_COLUMNS = [col for col in COLUMNS if col[0] != "doctorId"]
+LEGACY_SIMPLE_HEADERS = [title for _, title in LEGACY_SIMPLE_COLUMNS]
+LEGACY_SIMPLE_CURRENT = LEGACY_SIMPLE_HEADERS + [title for _, title in READABLE]
+LEGACY_SAMPLE_COLUMNS = [col for col in LEGACY_SIMPLE_COLUMNS if col[0] != "code"]
+LEGACY_SAMPLE_HEADERS = [title for _, title in LEGACY_SAMPLE_COLUMNS]
+SIMPLE_COLUMNS = [col for col in LEGACY_SIMPLE_COLUMNS if col[0] != "landmark"]
 SIMPLE_HEADERS = [title for _, title in SIMPLE_COLUMNS]
 SIMPLE_CURRENT = SIMPLE_HEADERS + [title for _, title in READABLE]
 SAMPLE_COLUMNS = [col for col in SIMPLE_COLUMNS if col[0] != "code"]
@@ -67,7 +72,11 @@ def parse(data, filename):
     else:
         invalid("Only UTF-8 CSV and genuine XLSX are supported.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    if not rows or rows[0] not in (SAMPLE_HEADERS, SIMPLE_HEADERS, SIMPLE_CURRENT, LEGACY, HEADERS, OLD_CURRENT, CURRENT):
+    if not rows or rows[0] not in (
+        SAMPLE_HEADERS, SIMPLE_HEADERS, SIMPLE_CURRENT,
+        LEGACY_SAMPLE_HEADERS, LEGACY_SIMPLE_HEADERS, LEGACY_SIMPLE_CURRENT,
+        LEGACY, HEADERS, OLD_CURRENT, CURRENT,
+    ):
         invalid("Use the exact legacy 17-column or current Patient sample/export schema; unknown columns are rejected.")
     if len(rows) < 2:
         invalid("At least one patient is required.")
@@ -212,21 +221,25 @@ def sample(format):
     values = {key: "" for key, _ in SAMPLE_COLUMNS}
     values.update(name="Aarav Mehta", gender="male", phone="9876543210", email="aarav.mehta@example.com", dialCountry="IN",
                   dateOfBirth="1995-04-15", doctorRegistrationNumber="MCI-2026-001",
-                  instructionsLanguage="English", status="active", addressLine1="12 Park Street", landmark="Near City Park",
+                  instructionsLanguage="English", status="active", addressLine1="12 Park Street",
                   pincode="110001", city="Delhi", state="Delhi", country="India")
     return encode([[values[key] for key, _ in SAMPLE_COLUMNS]], format, entry=True)
 
 
 @present_export
-def export(db, actor, query="", status="all", zone_id="", mr_id="", format="csv"):
+def export(db, actor, query="", status="all", zone_id="", mr_id="", format="csv",
+           *, doctor_id="", gender="all", language="", state="", city=""):
     def work():
         patients.authorize(db, actor, "export", lock=False)
-        clauses = patients.predicates("", status, zone_id, mr_id)
+        clauses = patients.predicates("", status, zone_id, mr_id, doctor_id)
+        use_scan = patients.has_encrypted_filters(query, gender, language, state, city)
         count = db.scalar(select(func.count()).select_from(Directory).where(*clauses))
-        if not query.strip() and count > EXPORT_LIMIT:
+        if not use_scan and count > EXPORT_LIMIT:
             raise patients.PatientError("More than 5,000 patients match. Narrow filters.", 409, "patient_export_limit")
-        rows = patients.encrypted.complete(db, Directory, clauses,
-                                          lambda row: patients.encrypted.match(query, row.name, row.code))
+        rows = patients.encrypted.complete(
+            db, Directory, clauses,
+            patients.encrypted_matcher(query, gender, language, state, city),
+        )
         if len(rows) > EXPORT_LIMIT:
             raise patients.PatientError("More than 5,000 patients match. Narrow filters.", 409, "patient_export_limit")
         context = patients.projection_context(db, rows)
