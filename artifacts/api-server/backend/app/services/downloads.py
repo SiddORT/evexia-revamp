@@ -27,7 +27,7 @@ MODULES = {
     "storage_location": "Storage Location Master", "mr": "MR Master",
     "doctor": "Doctor Master", "patient": "Patient Master",
     "designation": "Designation Master", "vendor": "Vendor Master",
-    "allergen": "Allergen Master", "opening_balance": "Opening Balance Master",
+    "allergen": "Allergen Master", "hsn": "HSN Master", "opening_balance": "Opening Balance Master",
     "headquarter": "Headquarter Master", "product_category": "Allergen Category Master",
     "sales_target": "Sales Target Master", "staff": "Staff Management",
     "stock_status": "Stock Status", "purchase_received": "Purchase Received",
@@ -76,6 +76,7 @@ SERVER["doctor"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
 SERVER["patient"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
 SERVER["product_category"]["template"] = {"CSV", "XLSX"}
 SERVER["allergen"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
+SERVER["hsn"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
 SERVER["opening_balance"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
 SERVER["private_attachment"] = {"attachment": {"PDF"}, "issuance": {"PDF"}}
 SERVER["pricing_rules"] = {"export": {"CSV"}, "template": {"CSV", "XLSX"}}

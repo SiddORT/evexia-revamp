@@ -25,11 +25,13 @@ import VendorImportPage from './VendorImportPage.jsx';
 import SalesTargetImportPage from './SalesTargetImportPage.jsx';
 import PricingRulesImportPage from './PricingRulesImportPage.jsx';
 import SymptomImportPage from './SymptomImportPage.jsx';
+import HsnImportPage from './HsnImportPage.jsx';
 
 const routes = { zone: '/admin/masters/zones', 'courier-partner': '/admin/masters/courier-partners', mr: '/admin/masters/mrs', doctor: '/admin/masters/doctors' };
 
 export default function MasterExcelImportPage({ kind }) {
   if (kind === 'pricing-rules') return <PricingRulesImportPage />;
+  if (kind === 'hsn') return <HsnImportPage />;
   if (kind === 'language') return <LanguageImportPage />;
   if (kind === 'symptom') return <SymptomImportPage />;
   if (kind === 'opening-balance') return <OpeningBalanceImportPage />;

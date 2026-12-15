@@ -42,9 +42,37 @@ class HsnResponse(HsnFields):
     recordUpdate: RecordUpdate | None = None
 
 
+from app.schemas.import_outcome import ImportOutcome
+
+
 class HsnPage(BaseModel):
     items: list[HsnResponse]
     total: int
     filtered: int
     limit: int
     offset: int
+
+
+class HsnReviewValues(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: str
+    gst: str
+    status: str
+
+
+class HsnReviewRow(BaseModel):
+    row: int
+    values: HsnReviewValues
+    errors: list[str]
+
+
+class HsnReview(BaseModel):
+    rows: list[HsnReviewRow]
+    valid: bool
+    digest: str
+    validCount: int
+    invalidCount: int
+
+
+class HsnImportResult(ImportOutcome):
+    imported: int

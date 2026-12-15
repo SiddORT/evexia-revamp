@@ -32,7 +32,7 @@ export const MASTER_CATALOGUE = Object.freeze([
   { key: 'language', label: 'Language', path: 'languages', import: 'language' },
   { key: 'designation', label: 'Designation', path: 'designations', import: 'designation' },
   { key: 'allergen', label: 'Allergen', path: 'allergens', import: 'allergen' },
-  { key: 'hsn', label: 'HSN', path: 'hsn', actions: ['view', 'add', 'edit'] },
+  { key: 'hsn', label: 'HSN', path: 'hsn', import: 'hsn', actions: ['view', 'add', 'edit', 'import', 'export'] },
   { key: 'symptom', label: 'Symptom', path: 'symptoms', import: 'symptom', actions: ['view', 'add', 'edit', 'import', 'export'] },
   { key: 'product', label: 'Product', path: 'products', import: 'product' },
   { key: 'vendor', label: 'Vendor', path: 'vendors', import: 'vendor' },

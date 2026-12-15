@@ -1,4 +1,5 @@
 import { allergenRequest, hsnRequest } from '../auth/adminSession.js';
+import { downloadServerBlob } from './downloads.js';
 import { catalogueRate, compareRate } from './rates.js';
 
 export const HSN_CODE_RE = /^[0-9]{1,16}$/;
@@ -6,7 +7,15 @@ export const listHsn = (params, signal) => hsnRequest('', { params, signal });
 export const createHsn = (values) => hsnRequest('', { body: hsnPayload(values) });
 export const editHsn = (record, values) => hsnRequest(`/${record.id}/edit`, { body: { ...hsnPayload(values), expected_version: record.version } });
 export const statusHsn = (record, status) => hsnRequest(`/${record.id}/status`, { body: { status, expected_version: record.version } });
+export const reviewHsn = (file) => hsnRequest('/import/review', { file, params: { filename: file.name } });
+export const importHsn = (file, digest) => hsnRequest('/import/commit', { file, params: { filename: file.name, digest, confirm: true } });
+export const exportHsn = (params, format, signal) => hsnRequest('/export', { params: { ...params, format }, download: true, signal });
+export const sampleHsn = (format, signal) => hsnRequest('/sample', { params: { format }, download: true, signal });
 export const lookupAllergenHsn = (params, signal) => allergenRequest('/hsn-lookup', { params, signal });
+
+export function downloadHsnFile(blob, format, sample = false) {
+  downloadServerBlob(blob, `evexia-hsn-${sample ? 'template' : 'master'}.${format}`);
+}
 
 // Normalized GST as the catalogue would save it, or null when invalid.
 export function normalGst(value) {

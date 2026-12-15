@@ -41,37 +41,57 @@ def projection(db, row):
                 createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "hsn"))
 
 
+def filter_conditions(query="", status="all", *, lookup=False, code=None, gst=None):
+    conditions = [HsnMapping.status == "active"] if lookup else []
+    if status != "all":
+        conditions.append(HsnMapping.status == status)
+    if code is not None:
+        conditions.append(HsnMapping.code == code)
+    if gst is not None:
+        try:
+            conditions.append(HsnMapping.gst == Decimal(rate(gst, Decimal("100"))))
+        except ValueError:
+            raise HsnError("GST must be a percentage from 0 to 100 with up to six source decimals.", 422, "hsn_invalid_gst") from None
+    term = query.strip()
+    if term:
+        # An exact decimal equality enables reverse GST resolution. Code
+        # substrings serve suggestions, never authorize product writes.
+        pattern = "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        match = HsnMapping.code.like(pattern, escape="\\")
+        try:
+            match = or_(match, HsnMapping.gst == Decimal(rate(term, Decimal("100"))))
+        except ValueError:
+            pass
+        conditions.append(match)
+    return conditions
+
+
 def listing(db, actor, query="", status="all", limit=10, offset=0, *, lookup=False, code=None, gst=None):
     def work():
         authorize_master(db, actor, "allergen" if lookup else "hsn", error=HsnError)
-        conditions = [HsnMapping.status == "active"] if lookup else []
-        total = db.scalar(select(func.count()).select_from(HsnMapping).where(*conditions))
-        if status != "all":
-            conditions.append(HsnMapping.status == status)
-        if code is not None:
-            conditions.append(HsnMapping.code == code)
-        if gst is not None:
-            try:
-                conditions.append(HsnMapping.gst == Decimal(rate(gst, Decimal("100"))))
-            except ValueError:
-                raise HsnError("GST must be a percentage from 0 to 100 with up to six source decimals.", 422, "hsn_invalid_gst") from None
-        term = query.strip()
-        if term:
-            # An exact decimal equality enables reverse GST resolution. Code
-            # substrings serve suggestions, never authorize product writes.
-            pattern = "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-            match = HsnMapping.code.like(pattern, escape="\\")
-            try:
-                match = or_(match, HsnMapping.gst == Decimal(rate(term, Decimal("100"))))
-            except ValueError:
-                pass
-            conditions.append(match)
+        base = [HsnMapping.status == "active"] if lookup else []
+        total = db.scalar(select(func.count()).select_from(HsnMapping).where(*base))
+        conditions = filter_conditions(query, status, lookup=lookup, code=code, gst=gst)
         filtered = db.scalar(select(func.count()).select_from(HsnMapping).where(*conditions))
         rows = db.scalars(select(HsnMapping).where(*conditions).order_by(HsnMapping.code, HsnMapping.id).limit(limit).offset(offset))
         result = dict(items=[projection(db, row) for row in rows], total=total, filtered=filtered, limit=limit, offset=offset)
         db.commit()
         return result
     return transaction(db, work)
+
+
+def insert(db, current, body, *, now=None):
+    at = now or utcnow()
+    row = HsnMapping(code=body.code, gst=Decimal(body.gst), status=body.status, version=1,
+                     created_by=current.user.id, updated_by=current.user.id, created_at=at, updated_at=at)
+    db.add(row)
+    db.flush()
+    db.add(HsnChange(mapping_id=row.id, version=row.version, actor_id=current.user.id, at=at,
+                     after_code=row.code, after_gst=row.gst, after_status=row.status))
+    db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
+                      action="hsn_create", resource_type="hsn", resource_id=row.id,
+                      outcome="success", request_id=db.info.get("request_id"), created_at=at))
+    return row
 
 
 def save(db, actor, body, record_id=None, *, status_only=False):

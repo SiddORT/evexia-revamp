@@ -1,11 +1,13 @@
 import { updatedDetails } from '../../services/recordUpdate.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CirclePower, Hash, Pencil, Plus, Search } from 'lucide-react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { useLocation } from 'wouter';
+import { CirclePower, Download, Hash, Pencil, Plus, Search, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import AccessDenied from '../../components/admin/AccessDenied.jsx';
 import '../../components/admin/masterFilters.css';
 import AllergenSearchableSelect from '../../components/admin/AllergenSearchableSelect.jsx';
-import { formatAdminTimestamp } from '../../components/admin/adminPreferences.js';
+import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
@@ -14,7 +16,7 @@ import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
-import { createHsn, editHsn, listHsn, normalGst, statusHsn, validateHsn } from '../../services/serverHsn.js';
+import { createHsn, downloadHsnFile, editHsn, exportHsn, listHsn, normalGst, statusHsn, validateHsn } from '../../services/serverHsn.js';
 import '../../mr.css';
 import '../../allergen.css';
 
@@ -45,6 +47,8 @@ export default function HsnMaster() {
 }
 
 function HsnWorkspace() {
+  const [, navigate] = useLocation();
+  const { theme, appearance } = useAdminPreferences();
   const can = useResourceActions('hsn');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -60,7 +64,15 @@ function HsnWorkspace() {
   const [actionError, setActionError] = useState('');
   const [blocked, setBlocked] = useState(false);
   const [pending, setPending] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const mounted = useRef(true);
+  const exportBusy = useRef(false);
+  const exportController = useRef(null);
   const retry = useCallback(() => setRevision((v) => v + 1), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; exportController.current?.abort(); };
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     const guard = reportingIdentityGuard();
@@ -106,12 +118,39 @@ function HsnWorkspace() {
     { key: 'updated', label: 'Updated details', render: (r) => updatedDetails(r, audit) },
     { key: 'actions', label: 'Actions', render: (r) => actions(r) },
   ];
+  async function exportFile(format) {
+    if (error || loading || exportBusy.current || !can.export) return;
+    exportBusy.current = true; setExporting(true); setActionError(''); setFeedback('');
+    const guard = reportingIdentityGuard();
+    const controller = new AbortController();
+    exportController.current = controller;
+    try {
+      const blob = await exportHsn({ query: search.trim(), status }, format, controller.signal);
+      guard();
+      if (mounted.current && !controller.signal.aborted) downloadHsnFile(blob, format);
+    } catch (cause) {
+      if (controller.signal.aborted) return;
+      try { guard(); } catch { return; }
+      if (mounted.current) setActionError(`Export failed (${format === 'xlsx' ? 'Excel' : 'CSV'}). ${cause.message || 'Try again.'}`);
+    } finally { exportBusy.current = false; if (mounted.current) setExporting(false); }
+  }
   const actionName = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';
   return <AdminLayout title="HSN Master">
     <div className="admin-page-head"><div><h1>HSN Master</h1></div>
-      <div className="admin-mr-head-actions"><button type="button" disabled={!can.add} className="admin-button" onClick={() => { setFeedback(''); setEditing('new'); }} data-testid="button-add-hsn"><Plus size={16} aria-hidden="true" /> Add HSN mapping</button></div>
+      <div className="admin-mr-head-actions">
+        {can.import && <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/hsn')} data-testid="button-import-hsn"><Upload size={16} aria-hidden="true" /> Import data</button>}
+        {can.export && <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild><button type="button" className="admin-button admin-button--secondary" disabled={Boolean(error) || loading} aria-disabled={exporting || undefined} data-testid="button-export-hsn"><Download size={16} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export data'}</button></DropdownMenu.Trigger>
+          <DropdownMenu.Portal><DropdownMenu.Content className="admin-dropdown__menu admin-zone-export__menu admin-mr-export__menu" data-admin-theme={theme} data-admin-appearance={appearance} align="end" sideOffset={6} collisionPadding={12} aria-label="HSN export format">
+            <DropdownMenu.Item className="admin-dropdown__item" disabled={exporting} onSelect={() => void exportFile('csv')}>CSV</DropdownMenu.Item>
+            <DropdownMenu.Item className="admin-dropdown__item" disabled={exporting} onSelect={() => void exportFile('xlsx')}>Excel (.xlsx)</DropdownMenu.Item>
+          </DropdownMenu.Content></DropdownMenu.Portal>
+        </DropdownMenu.Root>}
+        {can.add && <button type="button" disabled={Boolean(error)} className="admin-button" onClick={() => { setFeedback(''); setActionError(''); setEditing('new'); }} data-testid="button-add-hsn"><Plus size={16} aria-hidden="true" /> Add HSN mapping</button>}
+      </div>
     </div>
     {feedback && <div className="admin-feedback" role="status" data-testid="status-hsn-feedback">{feedback}</div>}
+    {actionError && !confirming && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-hsn-error">{actionError}</div>}
     <section className="admin-panel admin-allergen-panel" aria-label="HSN list">
       <div className="admin-toolbar master-filter-toolbar">
         <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={retry} data-testid="button-refresh-hsn">Refresh records</button>
