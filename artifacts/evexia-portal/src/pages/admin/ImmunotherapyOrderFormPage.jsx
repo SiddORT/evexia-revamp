@@ -468,11 +468,11 @@ function Editor({ order, mode, draft }) {
     {['patient', 'doctor'].map((s) => <label className="imm-radio" key={s}><input id={`imm-ship-${s}`} type="radio" name="shipping" checked={v.shipping === s} disabled={dis} onChange={() => set({ shipping: s })} /><span>{s === 'patient' ? 'Patient' : 'Doctor'}<span className="imm-cell-sub">{recipientFor(s)?.name || 'Not chosen'}</span></span></label>)}</fieldset>
     <Err text={errors.shipping} /></>;
 
-  return <AdminLayout title="IMMUNOTHERAPY" breadcrumb={{ label: order?.number }}><div className={`imm imm-editor${compactAdminEdit ? ' imm-admin-edit' : ''}`}>
+  return <AdminLayout title="IMMUNOTHERAPY" breadcrumb={{ label: order?.number }}><div className={`imm imm-editor${compactAdminEdit ? ' imm-admin-edit' : ''}${isNew ? ' imm-editor--new' : ''}`}>
     <div className={`admin-page-head${isNew ? ' imm-editor-head--new' : ''}`}>
       <div>
         <h1>{isNew ? 'Add order' : `${readOnly ? 'Order' : 'Edit'} ${order.number}`}</h1>
-        {!compactAdminEdit && <p className="admin-page-head__description">{readOnly ? 'Saved historical order details.' : adminReview && order ? 'Edit SUB pricing, child composition and private prescriptions. Save all pending changes together.' : 'Patient first, then dosage, allergens and shipping.'}</p>}</div>
+        {!compactAdminEdit && !isNew && <p className="admin-page-head__description">{readOnly ? 'Saved historical order details.' : adminReview && order ? 'Edit SUB pricing, child composition and private prescriptions. Save all pending changes together.' : 'Patient first, then dosage, allergens and shipping.'}</p>}</div>
       <div className="imm-actions">
         {isNew && !readOnly && <>
           <button type="button" className="admin-button admin-button--secondary" disabled={readOnly || Boolean(pending) || uncertain || reviewBusy || persistent.busy} onClick={saveDraft}>{persistent.busy ? 'Saving draft…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>
@@ -486,7 +486,7 @@ function Editor({ order, mode, draft }) {
       {persistent.notice}
       {hasUnsavedDraftChanges && <p className="imm-editor-draft-notices__unsaved" role="status">Unsaved changes — use Save as Draft again to keep these edits after leaving.</p>}
     </section>}
-    {!compactAdminEdit && <dl className="imm-facts"><div><dt>Order Batch No</dt><dd>{orderBatchLabel(order)}</dd></div></dl>}
+    {!compactAdminEdit && !isNew && <dl className="imm-facts"><div><dt>Order Batch No</dt><dd>{orderBatchLabel(order)}</dd></div></dl>}
     {['configured_material_ml_v1', 'category_count_total_mrp_v1', 'configured_combination_mrp_v1'].includes(order?.pricingPolicy) && <>
       {!compactAdminEdit && <MaterialPricingEvidence order={order} mr={mrPortal} />}
     </>}
@@ -514,7 +514,7 @@ function Editor({ order, mode, draft }) {
             <div><dt>Order date</dt><dd>{date(order.date)}</dd></div>
             <div><dt>Order Batch No</dt><dd>{orderBatchLabel(order)}</dd></div>
             <div><dt>Status</dt><dd><StatusPill status={v.status} /></dd></div>
-          </dl> : <p className="imm-hint">Search by name, ID or phone.</p>}
+          </dl> : !isNew && <p className="imm-hint">Search by name, ID or phone.</p>}
           <div className="imm-grid imm-order-parties" style={{ marginTop: 12 }}>
             <div className="imm-field"><label htmlFor="imm-patientId">Patient</label>
                <SearchableSelect viewportMenu id="imm-patientId" label="Patient" value={v.patientId} options={patientOptions} onSearch={patients.onSearch} searchOptions={() => mrPortal ? patients.liveItems.map((p) => ({ value: p.id, label: patientLabel(p, mrPortal) })) : patientOptions} onChange={choosePatient} placeholder="Find a patient" invalid={errors.patientId} describedBy={errors.patientId ? 'imm-patientId-err' : undefined} disabled={dis} />
@@ -533,7 +533,7 @@ function Editor({ order, mode, draft }) {
           {!dis && !reg && !mrPortal && can.protected && <div className="imm-btn-row" style={{ marginTop: 14 }}><button type="button" className="admin-button admin-button--secondary" onClick={(e) => { openerRef.current = e.currentTarget; setReg({ ...blankReg(), doctorId: v.doctorId }); setRegErrors({}); }} data-testid="button-imm-register"><UserPlus size={15} aria-hidden="true" />Register patient</button></div>}
           {!mrPortal && reg && <form className="imm-reg" onSubmit={register} noValidate aria-label="Register patient" data-testid="form-imm-register"><fieldset disabled={Boolean(pending)} style={{ display: 'contents', border: 0, padding: 0, margin: 0 }}>
             <h3>Register patient</h3>
-            <p className="imm-hint">Creates a real Patient Master record using its existing validation and Doctor/MR assignments. Patient Master creation is separate from saving this order. Enter the postal address manually.</p>
+            {!isNew && <p className="imm-hint">Creates a real Patient Master record using its existing validation and Doctor/MR assignments. Patient Master creation is separate from saving this order. Enter the postal address manually.</p>}
             {regErrors.form && <p role="alert" className="imm-error">{regErrors.form}</p>}
             <div className="imm-grid">{rf('name', 'Name')}{rf('dateOfBirth', 'Date of birth', { type: 'date' })}
               <label className="imm-field">Gender<select id="imm-reg-gender" value={reg.gender} onChange={(e) => setReg({ ...reg, gender: e.target.value })} aria-invalid={Boolean(regErrors.gender)} aria-describedby={regErrors.gender ? 'imm-reg-gender-err' : undefined} data-testid="select-imm-reg-gender"><option value="">Select</option>{GENDERS.map((g) => <option key={g}>{g}</option>)}</select><Err id="imm-reg-gender-err" text={regErrors.gender} /></label></div>
@@ -549,28 +549,27 @@ function Editor({ order, mode, draft }) {
                 {!languageBusy && !languageError && !languages.items.length && <span>No saved languages found. Add a language in Language Master first.</span>}
                 {languageError && <button type="button" className="imm-link-btn" onClick={() => setLanguageRevision((n) => n + 1)}>Retry languages</button>}
                 {languages.nextCursor && <button type="button" className="imm-link-btn" disabled={languageBusy} onClick={moreLanguages}>Load next language section</button>}</div></div>
-            <p className="imm-hint">The MR is assigned through the selected Doctor. Search the Doctor selector above to load additional real Doctor choices.</p>
+            {!isNew && <p className="imm-hint">The MR is assigned through the selected Doctor. Search the Doctor selector above to load additional real Doctor choices.</p>}
             <div className="imm-reg__actions"><button type="submit" className="admin-button" disabled={Boolean(pending)} data-testid="button-imm-reg-save">{pending === 'registration' ? 'Registering…' : 'Register and select'}</button><button type="button" className="admin-button admin-button--secondary" disabled={Boolean(pending)} onClick={closeReg} data-testid="button-imm-reg-cancel">Cancel registration</button></div>
           </fieldset></form>}
         </section>
 
         <section className="admin-panel imm-section" aria-labelledby="imm-h-dose"><h2 id="imm-h-dose">Dosage and reactions</h2>
-          <p className="imm-hint" id="imm-dosage-hint">{compactAdminEdit ? 'PD/DD are optional; B1 may be the starting choice. Order dosage is not a clinical recommendation or evidence of administration.' : 'Choose one dosage. PD and DD are optional preliminary choices; you can start at B1 without either. The ordered series is B1 → B2 → B3 → B4 → B5 → B6 → B7 → B8. Manually editable; not a clinical recommendation.'}</p>
-          <fieldset className="imm-chips" id="imm-dosage" style={{ marginTop: 12 }} aria-describedby={`imm-dosage-hint${errors.dosage ? ' imm-dosage-err' : ''}`}><legend>Dosage (required)</legend>
-            {DOSES.map((d) => <label className="imm-chip" key={d}><input id={`imm-dose-${d}`} type="radio" name="dosage" value={d} checked={v.dosage === d} disabled={dis} onClick={() => dosageSuggestion.chooseDosage(d)} onChange={() => dosageSuggestion.chooseDosage(d)} data-testid={`radio-imm-dose-${d}`} /><span>{d}{PRELIMINARY_DOSES.includes(d) ? ' (optional preliminary)' : ''}</span></label>)}</fieldset>
+          {!isNew && <p className="imm-hint" id="imm-dosage-hint">{compactAdminEdit ? 'PD/DD are optional; B1 may be the starting choice. Order dosage is not a clinical recommendation or evidence of administration.' : 'Choose one dosage. PD and DD are optional preliminary choices; you can start at B1 without either. The ordered series is B1 → B2 → B3 → B4 → B5 → B6 → B7 → B8. Manually editable; not a clinical recommendation.'}</p>}
+          <fieldset className="imm-chips" id="imm-dosage" style={{ marginTop: 12 }} aria-describedby={[!isNew ? 'imm-dosage-hint' : '', errors.dosage ? 'imm-dosage-err' : ''].filter(Boolean).join(' ') || undefined}><legend>Dosage (required)</legend>
+            {DOSES.map((d) => <label className="imm-chip" key={d} title={PRELIMINARY_DOSES.includes(d) ? 'Optional preliminary dosage' : undefined}><input id={`imm-dose-${d}`} type="radio" name="dosage" value={d} checked={v.dosage === d} disabled={dis} onClick={() => dosageSuggestion.chooseDosage(d)} onChange={() => dosageSuggestion.chooseDosage(d)} data-testid={`radio-imm-dose-${d}`} /><span>{d}{!isNew && PRELIMINARY_DOSES.includes(d) ? ' (optional preliminary)' : ''}</span></label>)}</fieldset>
           <Err id="imm-dosage-err" text={errors.dosage} />
           {dosageSuggestion.lookup && <div className="imm-explain" data-testid="text-imm-dose-explain">
             <p role={dosageSuggestion.lookup.state === 'error' ? 'alert' : 'status'}>
-              {dosageSuggestion.lookup.state === 'loading' ? 'Looking up the latest previous saved order you can access… You may choose a dosage manually now.'
-                : dosageSuggestion.lookup.state === 'error' ? 'Previous-order lookup failed or access is unavailable. No dosage was inferred. Choose manually or retry.'
-                  : dosageSuggestion.lookup.state === 'no_history' ? 'No previous saved Immunotherapy order is available to your account for this patient. Choose a dosage manually.'
-                    : <>Previous saved order: {date(dosageSuggestion.lookup.source.date)} · dosage {dosageSuggestion.lookup.source.dosage || 'unavailable / unsupported'} · status {dosageSuggestion.lookup.source.status}.
-                      {' '}{dosageSuggestion.lookup.state === 'suggested' ? `Suggested next order dosage: ${dosageSuggestion.lookup.suggestedDosage}. Your current choice is retained; you may change it.`
-                        : dosageSuggestion.lookup.state === 'end_of_series' ? 'B8 has no automatic next dosage. Choose manually.'
-                          : 'The previous dosage cannot be used for a suggestion. Choose manually.'}
-                      {' '}Based on a saved order, not an administered dose or clinical recommendation.</>}
+              {dosageSuggestion.lookup.state === 'loading' ? 'Looking up previous order…'
+                : dosageSuggestion.lookup.state === 'error' ? 'Previous-order lookup failed. Choose a dosage manually or retry.'
+                  : dosageSuggestion.lookup.state === 'no_history' ? 'No previous saved order for this patient.'
+                    : <>Previous order: {date(dosageSuggestion.lookup.source.date)} · {dosageSuggestion.lookup.source.dosage || 'unavailable'} ({dosageSuggestion.lookup.source.status}).
+                      {' '}{dosageSuggestion.lookup.state === 'suggested' ? `Suggested next: ${dosageSuggestion.lookup.suggestedDosage}.`
+                        : dosageSuggestion.lookup.state === 'end_of_series' ? 'B8 has no automatic next dosage.'
+                          : 'Choose a dosage manually.'}</>}
             </p>
-            {dosageSuggestion.lookup.state === 'error' && <button type="button" className="imm-link-btn" disabled={dis} onClick={dosageSuggestion.retry}>Retry previous-order lookup</button>}
+            {dosageSuggestion.lookup.state === 'error' && <button type="button" className="imm-link-btn" disabled={dis} onClick={dosageSuggestion.retry}>Retry lookup</button>}
           </div>}
           <div className="imm-grid" style={{ marginTop: 14 }}>
             {['histamine', 'saline'].map((k) => <div className="imm-field" key={k}><label htmlFor={`imm-${k}`}>{k === 'histamine' ? 'Histamine (mm)' : 'Saline (mm)'}</label>
@@ -582,6 +581,7 @@ function Editor({ order, mode, draft }) {
         <section className="admin-panel imm-section" aria-labelledby="imm-h-allergens">
           <div className="imm-allergen-heading">
             <h2 id="imm-h-allergens" tabIndex={-1}>Allergen Details</h2>
+            {!readOnly && canonical && isNew && <button type="button" className="imm-link-btn imm-allergen-defaults-btn" disabled={dis || hasAllergenEntry} onClick={loadDefaults}>Load missing standard defaults</button>}
             {compactAdminEdit && canonical && <>
               <button type="button" className="admin-icon-button imm-allergen-refresh" onClick={editorStock.refresh}
                 title="Refresh stock" aria-label="Refresh allergen stock"
@@ -592,8 +592,7 @@ function Editor({ order, mode, draft }) {
                 : ''}</span>
             </>}
           </div>
-          {!readOnly && canonical && isNew && <button type="button" className="imm-link-btn" disabled={dis || hasAllergenEntry} onClick={loadDefaults}>Load missing standard defaults</button>}
-          {!compactAdminEdit && <p className="imm-hint">{mrPortal ? 'Select an allergen, enter its Skin Test Result (mm), then press Add.'
+          {!compactAdminEdit && !isNew && <p className="imm-hint">{mrPortal ? 'Select an allergen, enter its Skin Test Result (mm), then press Add.'
             : canonical ? 'Each SUB has one MRP, regardless of child count. Extract and dilution are independent ml entries, not calculated recipes. These quantities may remain blank when saving a draft.' : 'Select an allergen, enter its Skin Test Result (mm), then press Add. Each allergen can appear only once in the same saved group.'}</p>}
           {!canonical && adminReview && order && !readOnly && <div className="imm-reprice">
             <strong>{legacy ? 'Legacy pricing is shown read-only' : 'Previous grouping is shown read-only'}</strong>
@@ -605,11 +604,11 @@ function Editor({ order, mode, draft }) {
           {!mrPortal && !canonical && !order && <p className="imm-hint">Suborder IDs are issued by the server on first save; Admin can then adopt suborder MRP for pricing edits.</p>}
           {!readOnly && <ReferenceState source={allergens} label="allergens" />}
           <Err id="imm-groups-err" text={errors.groups} />
-          {!readOnly && <ReturnedBottleChoices values={v} order={order} disabled={dis} onChange={(finishedSelections) => set({ finishedSelections })} />}
+          {!readOnly && !isNew && <ReturnedBottleChoices values={v} order={order} disabled={dis} onChange={(finishedSelections) => set({ finishedSelections })} />}
           {mrPortal && isNew ? <MRPlacementAllergens groups={v.groups} onChange={(groups) => setV((current) => ({ ...current,
             groups: typeof groups === 'function' ? groups(current.groups) : groups }))} entries={allergenEntries} setEntries={setAllergenEntries}
             allergens={allergens} disabled={dis} dosage={v.dosage} errors={errors} />
-          : canonical ? <SuborderCards compactAdminEdit={compactAdminEdit} stock={compactAdminEdit ? editorStock : undefined} groups={v.groups} savedGroups={order?.groups} standards={order?.pricingEvidence?.groups} onChange={(groups) => set({ groups })} errors={errors} disabled={dis} readOnly={readOnly} admin={adminReview} hideSuborders={false}
+          : canonical ? <SuborderCards isNew={isNew} compactAdminEdit={compactAdminEdit} stock={compactAdminEdit ? editorStock : undefined} groups={v.groups} savedGroups={order?.groups} standards={order?.pricingEvidence?.groups} onChange={(groups) => set({ groups })} errors={errors} disabled={dis} readOnly={readOnly} admin={adminReview} hideSuborders={false}
             allergenOptions={allergenOptions} allergens={allergens} allergenList={ALLERGENS} dosage={v.dosage}
             entries={allergenEntries} setEntries={setAllergenEntries} onUpdate={() => save()} />
           : <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
@@ -640,15 +639,19 @@ function Editor({ order, mode, draft }) {
                   </div>; })}
               </div>; })}
           </div>}
+          {!readOnly && isNew && <ReturnedBottleChoices isNew values={v} order={order} disabled={dis} onChange={(finishedSelections) => set({ finishedSelections })} />}
         </section>
 
         <section className="admin-panel imm-section" aria-labelledby="imm-h-more"><h2 id="imm-h-more">{compactAdminEdit ? 'Remarks and prescriptions' : 'Details and shipping'}</h2>
           {order && !compactAdminEdit && <p className="imm-hint">Saved status: {v.status}. Saving changes keeps this status unchanged.</p>}
           <div className="imm-field"><label htmlFor="imm-remarks">Remarks</label><textarea id="imm-remarks" value={v.remarks} disabled={dis} onChange={(e) => set({ remarks: e.target.value })} aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'imm-remarks-error' : undefined} data-testid="input-imm-remarks" /><Err id="imm-remarks-error" text={errors.remarks} /></div>
+          {isNew && adminReview && <div className="imm-field" style={{ marginTop: 12 }}><label htmlFor="imm-poNumber">PO number (optional)</label><input id="imm-poNumber" value={v.poNumber} maxLength={100} disabled={dis} aria-invalid={Boolean(errors.poNumber)} onChange={(e) => set({ poNumber: e.target.value })} data-testid="input-imm-po" /><Err text={errors.poNumber} /></div>}
           {!compactAdminEdit && shippingFields}
           <div className="imm-field" style={{ marginTop: 14 }}><label htmlFor="imm-files">Private prescription files{!readOnly && ' (required)'}</label>
             {!readOnly && <label className="excel-import__picker"><Paperclip size={19} aria-hidden="true" /><span>Choose prescription files</span><input id="imm-files" type="file" multiple disabled={!can.upload_attachment || dis || !policy || !v.patientId} accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" aria-required="true" aria-invalid={Boolean(errors.attachments)} aria-describedby="imm-files-hint imm-files-err" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} data-testid="input-imm-files" /></label>}
-            <p className="imm-hint" id="imm-files-hint" tabIndex={-1}>At least one verified prescription for the selected patient is required to save. {policy ? `Up to ${policy.maxFiles} files, ${(policy.maxBytes / 1048576).toFixed(1)} MiB each.` : 'Upload limits unavailable.'} Files remain private. Pending or unverified uploads do not count. Removing a selection does not delete shared files.</p>
+            <p className="imm-hint" id="imm-files-hint" tabIndex={-1}>{isNew
+              ? (!v.patientId ? 'Select a patient first to upload prescriptions.' : policy ? `PDF, JPG, PNG or WebP · up to ${policy.maxFiles} files, ${(policy.maxBytes / 1048576).toFixed(1)} MiB each.` : 'Upload limits unavailable.')
+              : <>At least one verified prescription for the selected patient is required to save. {policy ? `Up to ${policy.maxFiles} files, ${(policy.maxBytes / 1048576).toFixed(1)} MiB each.` : 'Upload limits unavailable.'} Files remain private. Pending or unverified uploads do not count. Removing a selection does not delete shared files.</>}</p>
             {policyError && <p role="alert">{policyError} <button type="button" className="imm-link-btn" onClick={() => setPolicyRevision((n) => n + 1)}>Retry upload policy</button></p>}
             <Err id="imm-files-err" text={errors.attachments || fileMsg} /></div>
           <OrderFileList label="Prescription selections" empty="No files selected or attached.">
@@ -664,12 +667,20 @@ function Editor({ order, mode, draft }) {
           </OrderFileList>
         </section>
 
-        {!readOnly && <section className="admin-panel imm-section imm-bottom" aria-labelledby="imm-h-review"><h2 id="imm-h-review">{adminReview ? 'Purchase order and review' : 'Submit order'}</h2>
-          {adminReview && <><label className="imm-field" htmlFor="imm-poNumber">PO number (optional)<input id="imm-poNumber" value={v.poNumber} maxLength={100} disabled={dis} aria-invalid={Boolean(errors.poNumber)} onChange={(e) => set({ poNumber: e.target.value })} data-testid="input-imm-po" /></label><Err text={errors.poNumber} />
-            <p className="imm-hint">Approval requires one MRP per SUB, extract and dilution for every child, valid composition and a verified patient prescription. PO may be omitted. Draft saves may be incomplete; rejection requires no invented prices or clinical quantities.</p></>}
-          <p className="imm-hint">{compactAdminEdit ? 'Update / Save changes saves all pending edits together after server confirmation; it does not approve, reject or change order status.' : 'Update or Save writes the whole order atomically, including all other pending edits. Changes are saved only after the server confirms success. Saving does not approve or reject the order.'}</p>
-          {!isNew && <div className="imm-btn-row"><button type="button" className="admin-button" disabled={Boolean(pending) || reviewBusy || persistent.locked} onClick={save} data-testid="button-imm-save">{pending === 'save' ? 'Saving…' : uncertain ? 'Retry same save safely' : 'Save changes'}</button><button type="button" className="admin-button admin-button--secondary" onClick={() => guarded(BASE)}>Cancel</button></div>}
-        </section>}
+        {!readOnly && (isNew
+          ? <div className="imm-new-footer-actions">
+              <button type="button" className="admin-button admin-button--secondary" onClick={() => guarded(BASE)}>Cancel</button>
+              <div className="imm-btn-row">
+                <button type="button" className="admin-button admin-button--secondary" disabled={readOnly || Boolean(pending) || uncertain || reviewBusy || persistent.busy} onClick={saveDraft}>{persistent.busy ? 'Saving draft…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>
+                <button type="button" className="admin-button" disabled={Boolean(pending) || reviewBusy || persistent.locked} onClick={save}>{pending === 'save' ? 'Saving…' : uncertain ? 'Retry same save safely' : 'Submit order'}</button>
+              </div>
+            </div>
+          : <section className="admin-panel imm-section imm-bottom" aria-labelledby="imm-h-review"><h2 id="imm-h-review">{adminReview ? 'Purchase order and review' : 'Submit order'}</h2>
+              {adminReview && <><label className="imm-field" htmlFor="imm-poNumber">PO number (optional)<input id="imm-poNumber" value={v.poNumber} maxLength={100} disabled={dis} aria-invalid={Boolean(errors.poNumber)} onChange={(e) => set({ poNumber: e.target.value })} data-testid="input-imm-po" /></label><Err text={errors.poNumber} />
+                <p className="imm-hint">Approval requires one MRP per SUB, extract and dilution for every child, valid composition and a verified patient prescription. PO may be omitted. Draft saves may be incomplete; rejection requires no invented prices or clinical quantities.</p></>}
+              <p className="imm-hint">{compactAdminEdit ? 'Update / Save changes saves all pending edits together after server confirmation; it does not approve, reject or change order status.' : 'Update or Save writes the whole order atomically, including all other pending edits. Changes are saved only after the server confirms success. Saving does not approve or reject the order.'}</p>
+              <div className="imm-btn-row"><button type="button" className="admin-button" disabled={Boolean(pending) || reviewBusy || persistent.locked} onClick={save} data-testid="button-imm-save">{pending === 'save' ? 'Saving…' : uncertain ? 'Retry same save safely' : 'Save changes'}</button><button type="button" className="admin-button admin-button--secondary" onClick={() => guarded(BASE)}>Cancel</button></div>
+            </section>)}
       </div>
       <aside className="imm-aside" aria-label={compactAdminEdit ? 'Shipping and historical people' : 'Order summary'}>
         {compactAdminEdit ? <ReviewPerson title="Shipping" person={recipient} compact>{shippingFields}</ReviewPerson> : <div className="admin-panel imm-section"><h2>Summary</h2><dl className="imm-facts imm-facts--side">
@@ -681,18 +692,18 @@ function Editor({ order, mode, draft }) {
           <div><dt>Value</dt><dd>{money(total)}</dd></div>
         </dl></div>}
         {adminReview && <div className="admin-panel imm-section"><h2>Pricing</h2>
-          {!compactAdminEdit && <p className="imm-hint">{canonical ? 'One MRP per SUB, once irrespective of child count.' : 'Historical pricing is retained until an explicit saved conversion.'}</p>}
+          {!compactAdminEdit && !isNew && <p className="imm-hint">{canonical ? 'One MRP per SUB, once irrespective of child count.' : 'Historical pricing is retained until an explicit saved conversion.'}</p>}
           <div className="imm-totals">
-            {canonical ? v.groups.map((g) => <div key={g.id}><span>{g.id}</span><span>{money(parseAmount(g.mrp))}</span></div>)
+            {canonical ? v.groups.map((g, gi) => <div key={g.id}><span>{/^BOT-/.test(g.id) ? `SUB ${gi + 1}` : g.id}</span><span>{money(parseAmount(g.mrp))}</span></div>)
               : legacy ? v.groups.map((g) => <div key={g.id}><span>{g.id} (historical)</span><span>{money(parseAmount(g.mrp))}</span></div>)
                 : v.groups.flatMap((g) => g.items.map((i) => <div key={`${g.id}-${i.allergenId}`}><span>{i.suborderId || 'Pending save'}</span><span>{money(parseAmount(i.rate))}</span></div>))}
             {compactAdminEdit ? <AdminPricingGST ownerId={owner.current} subtotal={total} draft={dirty} />
               : <div className="imm-total"><span>Total{dirty ? ' (draft)' : ''}</span><span data-testid="text-imm-total">{money(total)}</span></div>}
           </div>
-          <FinancialBreakdown value={v.financialBreakdown} saved={order?.financialBreakdown} total={total}
+          <FinancialBreakdown compact={isNew} value={v.financialBreakdown} saved={order?.financialBreakdown} total={total}
             disabled={dis} onChange={(financialBreakdown) => set({ financialBreakdown })}
             error={errors.financialBreakdown} />
-          {!compactAdminEdit && <p className="imm-hint">A missing MRP means Awaiting pricing, not zero. No tax, payment, invoice or stock movement is inferred.</p>}
+          {!compactAdminEdit && !isNew && <p className="imm-hint">A missing MRP means Awaiting pricing, not zero. No tax, payment, invoice or stock movement is inferred.</p>}
         </div>}
         {adminReview && order && <><ReviewPerson title="Patient (historical)" person={order.patient} patient compact={compactAdminEdit} /><ReviewPerson title="Billing doctor (historical)" person={order.doctor} compact={compactAdminEdit} />{compactAdminEdit && <ReviewPerson title="MR (historical)" person={order.mr} compact />}</>}
       </aside>
