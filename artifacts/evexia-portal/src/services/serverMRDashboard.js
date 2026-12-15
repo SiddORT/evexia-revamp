@@ -1,5 +1,5 @@
 import { mrSalesRequest } from '../auth/adminSession.js';
-import { achievementComponentsValid, cents, fiscalBounds, ratio } from './serverMRSales.js';
+import { achievementComponentsValid, cents, fiscalBounds, ratio, targetBreakdownValid } from './serverMRSales.js';
 
 const KINDS = ['IT', 'Kit', 'SPT', 'Lupin'];
 const STATUSES = ['Pending', 'In process', 'Shipped', 'Delivered', 'Rejected', 'Returned'];
@@ -29,6 +29,7 @@ export function validateAchievement(row, year, period) {
   if (!row || row.period !== period || row.dateFrom !== dates[0] || row.dateTo !== dates[1]
     || !['active', 'missing', 'inactive', 'deleted'].includes(row.targetState)
     || (row.targetState === 'active' ? !money(row.target) || cents(row.target) < 0n : row.target !== null)
+    || !targetBreakdownValid(row)
     || !achievementComponentsValid(row) || !count(row.total) || row.total > 20000
     || !count(row.unavailableOrders) || row.unavailableOrders > row.total
     || typeof row.complete !== 'boolean' || row.complete !== (row.unavailableOrders === 0)) fail();
@@ -96,7 +97,8 @@ export async function getMRDashboard({ year, period = 'all', mrId, signal }) {
     || !Array.isArray(data.monthly) || data.monthly.length !== 12) fail();
   data.quarters.forEach((row, i) => {
     validateAchievement(row, data.startYear, `Q${i + 1}`);
-    if (row.targetState !== data.annual.targetState) fail();
+    if (row.targetState !== data.annual.targetState
+      || row.directReportCount !== data.annual.directReportCount) fail();
   });
   const sum = (rows, field) => rows.reduce((v, row) => v + cents(row[field]), 0n);
   if (['portalSales', 'historicalSales', 'historicalReturns', 'historicalNet', 'knownSales'].some(
@@ -108,7 +110,9 @@ export async function getMRDashboard({ year, period = 'all', mrId, signal }) {
     || data.quarters.reduce((s, r) => s + r.total, 0) < data.annual.total
     || data.quarters.some((r) => r.unavailableOrders > data.annual.unavailableOrders)
     || data.quarters.reduce((s, r) => s + r.unavailableOrders, 0) < data.annual.unavailableOrders
-    || (data.annual.target !== null && sum(data.quarters, 'target') !== cents(data.annual.target))) fail();
+    || (data.annual.target !== null && (sum(data.quarters, 'target') !== cents(data.annual.target)
+      || sum(data.quarters, 'ownTarget') !== cents(data.annual.ownTarget)
+      || sum(data.quarters, 'directReportTarget') !== cents(data.annual.directReportTarget)))) fail();
   data.monthly.forEach((row, i) => {
     const expected = `${String(data.startYear + (i >= 9 ? 1 : 0)).padStart(4, '0')}-${String((i + 3) % 12 + 1).padStart(2, '0')}`;
     if (!row || row.month !== expected || !money(row.knownSales) || !count(row.unavailableOrders)

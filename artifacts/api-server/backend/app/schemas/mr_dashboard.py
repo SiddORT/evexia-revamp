@@ -26,6 +26,9 @@ class MRDashboardAchievement(BaseModel):
     dateTo: str
     targetState: Literal["active", "missing", "inactive", "deleted"]
     target: str | None
+    ownTarget: str | None = None
+    directReportTarget: str | None = None
+    directReportCount: int = 0
     knownSales: str
     complete: bool
     unavailableOrders: int

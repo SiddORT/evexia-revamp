@@ -175,3 +175,20 @@
 .mrw-breakdown__dl dd { min-width: 0; margin: 0; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--admin-text); overflow-wrap: anywhere; }
 .mrw-breakdown__dl div:last-child { border-left: 3px solid var(--admin-accent); }
 .mrw-breakdown--compact .mrw-breakdown__dl { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 10px; }
+.admin-target-rollup-cell { display: grid; gap: 2px; justify-items: end; }
+.admin-target-rollup-cell__effective { font-weight: 600; color: var(--ink); }
+.admin-target-rollup-cell__breakdown { font-size: 11px; color: var(--muted); white-space: normal; font-weight: 400; line-height: 1.3; }
+.admin-target-rollup-tag { display: inline-block; margin-top: 2px; font-size: 11px; color: var(--admin-accent); font-weight: 600; }
+.admin-vendor-card__meta .admin-target-rollup-cell { justify-items: start; }
+.admin-target-form__rollup { grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
+.admin-target-form__rollup-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; }
+.admin-target-form__rollup-head strong { color: var(--ink); }
+.admin-target-form__rollup-head span { color: var(--muted); font-size: 11px; }
+.admin-target-form__rollup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 8px; margin: 0; }
+.admin-target-form__rollup-grid > div { display: grid; gap: 2px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--admin-info-soft, var(--surface)); font-variant-numeric: tabular-nums; }
+.admin-target-form__rollup-grid dt { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); }
+.admin-target-form__rollup-grid dd { margin: 0; font-size: 13px; font-weight: 700; color: var(--ink); }
+.admin-target-form__rollup-grid small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.admin-target-form__rollup-total { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-soft); }
+.admin-target-form__rollup-total strong { font-size: 17px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mrw-target-breakdown { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--admin-text-soft); font-variant-numeric: tabular-nums; }

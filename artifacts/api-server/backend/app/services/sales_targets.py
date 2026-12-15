@@ -1,6 +1,6 @@
 from decimal import Decimal
 from datetime import datetime, timezone
-from sqlalchemy import case, func, select, or_, exists
+from sqlalchemy import case, func, select, or_, exists, tuple_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import aliased
 from app.core.security import utcnow
@@ -13,6 +13,53 @@ from app.services.auth import revalidate_identity
 from app.services.zones import label
 from app.services import directory_runtime as encrypted
 from app.schemas.sales_targets import BUSINESS_FIELDS, QUARTERS
+
+ZERO = Decimal("0.00")
+
+
+def _empty_rollup():
+    return dict(count=0, q1=ZERO, q2=ZERO, q3=ZERO, q4=ZERO, annual=ZERO)
+
+
+def _format_breakdown(values):
+    return dict(
+        q1=format(values["q1"], ".2f"),
+        q2=format(values["q2"], ".2f"),
+        q3=format(values["q3"], ".2f"),
+        q4=format(values["q4"], ".2f"),
+        annualTotal=format(values["annual"], ".2f"),
+    )
+
+
+def direct_report_rollups(db, pairs):
+    """Batch-sum active non-deleted targets of direct reporting MRs per (mrId, startYear)."""
+    unique = list(dict.fromkeys(pairs))
+    result = {pair: _empty_rollup() for pair in unique}
+    if not unique:
+        return result
+    for start in range(0, len(unique), 500):
+        chunk = unique[start:start + 500]
+        rows = db.execute(select(
+            MRDirectory.reportingManagerId.label("manager_id"),
+            SalesTarget.startYear.label("start_year"),
+            func.count(SalesTarget.id).label("report_count"),
+            *(func.coalesce(func.sum(getattr(SalesTarget, key)), 0).label(key) for key in QUARTERS),
+        ).join(SalesTarget, SalesTarget.mrId == MRDirectory.id).where(
+            MRDirectory.reportingStaffId.is_(None),
+            MRDirectory.deleted_at.is_(None),
+            MRDirectory.id != MRDirectory.reportingManagerId,
+            SalesTarget.deleted_at.is_(None),
+            SalesTarget.status == "active",
+            tuple_(MRDirectory.reportingManagerId, SalesTarget.startYear).in_(chunk),
+        ).group_by(MRDirectory.reportingManagerId, SalesTarget.startYear))
+        for row in rows:
+            quarters = {key: Decimal(getattr(row, key)) for key in QUARTERS}
+            result[(row.manager_id, row.start_year)] = dict(
+                count=int(row.report_count),
+                **quarters,
+                annual=sum(quarters.values(), ZERO),
+            )
+    return result
 
 
 class SalesTargetError(Exception):
@@ -74,7 +121,7 @@ def reference(db, mr_id, lock=False):
     return mr, *related
 
 
-def projection(db, row, related=None):
+def projection(db, row, related=None, rollup=None):
     from app.services.record_updates import record_update
     if related is None:
         # Single-record mutation/detail paths retain their existing locks.
@@ -84,6 +131,10 @@ def projection(db, row, related=None):
         related = dict(mrName=mr.name, mrUserId=account_labels(db, [mr.id]).get(mr.id, ""), employeeCode=mr.employeeCode, zoneId=mr.zoneId,
                        zoneName=zone.name, headquarterId=mr.hq, headquarterName=hq.name if hq else "",
                        createdBy=label(db, row.created_by), updatedBy=label(db, row.updated_by))
+    if rollup is None:
+        rollup = direct_report_rollups(db, [(row.mrId, row.startYear)])[(row.mrId, row.startYear)]
+    effective = {key: getattr(row, key) + rollup[key] for key in QUARTERS}
+    effective["annual"] = row.annual_target + rollup["annual"]
     fields = {field: getattr(row, field) for field in BUSINESS_FIELDS}
     fields.update({key: format(getattr(row, key), ".2f") for key in QUARTERS})
     if "hasHistory" not in (related or {}):
@@ -92,6 +143,9 @@ def projection(db, row, related=None):
                     SalesAchievementHistory.start_year == row.startYear))))}
     return dict(id=row.id, **fields, version=row.version, **related,
                 annualTotal=format(row.annual_target, ".2f"),
+                directReportCount=rollup["count"],
+                directReportTargets=_format_breakdown(rollup),
+                effectiveTargets=_format_breakdown(effective),
                 createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "sales_target"))
 
 
@@ -121,6 +175,9 @@ def projections(db, query):
     from app.services.mrs import account_labels
     values_rows = list(db.execute(query).mappings())
     login_labels = account_labels(db, [values["_mrAadId"] for values in values_rows])
+    rollups = direct_report_rollups(
+        db, [(values["SalesTarget"].mrId, values["SalesTarget"].startYear) for values in values_rows]
+    )
     result = []
     for values in values_rows:
         related = dict(values)
@@ -129,8 +186,23 @@ def projections(db, query):
         related["mrUserId"] = login_labels.get(related["_mrAadId"], "")
         related["mrName"] = encrypted.crypto().decrypt(
             "mr_directory", related.pop("_mrAadId"), "name", related.pop("_mrNameCiphertext"))
-        result.append(projection(db, row, related))
+        result.append(projection(db, row, related, rollup=rollups[(row.mrId, row.startYear)]))
     return result
+
+
+def rollup_preview(db, actor, mr_id, start_year):
+    def work():
+        authorize(db, actor)
+        rollup = direct_report_rollups(db, [(mr_id, start_year)])[(mr_id, start_year)]
+        result = dict(
+            mrId=mr_id,
+            startYear=start_year,
+            directReportCount=rollup["count"],
+            directReportTargets=_format_breakdown(rollup),
+        )
+        db.commit()
+        return result
+    return transaction(db, work)
 
 
 def predicates(query="", status="all", zoneId=None, mrId=None, startYear=None, endYear=None):

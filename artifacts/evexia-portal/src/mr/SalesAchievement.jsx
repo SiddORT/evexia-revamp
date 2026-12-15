@@ -63,6 +63,7 @@ export function SalesSummary({ report, percentageTestId = 'text-target-percentag
         <div className="mrw-meter__fill" style={{ width: `${fill}%` }} />
       </div>}
       {TARGET_NOTICE[data.targetState] && <p className="mrw-notice">{TARGET_NOTICE[data.targetState]}</p>}
+      {data.targetState === 'active' && data.directReportCount > 0 && <p className="mrw-notice" data-testid="status-target-rollup-notice">Combined target includes active targets from {data.directReportCount} direct reporting {data.directReportCount === 1 ? 'MR' : 'MRs'}.</p>}
       {data.target === '0.00' && <p className="mrw-notice">The active saved target is zero. Achievement and order contribution percentages are unavailable.</p>}
       {!data.complete && <p className="mrw-alert" role="status">{data.unavailableOrders} contributing order(s) have unavailable saved achievement amounts.
         The known sales sum below is incomplete. Definitive achievement and remaining amount are unavailable.</p>}
@@ -70,7 +71,12 @@ export function SalesSummary({ report, percentageTestId = 'text-target-percentag
     </section>
     <AchievementBreakdown a={data} testId="target-achievement-breakdown" />
     <div className="mrw-grid mrw-sales-summary">
-      {[['Saved target', data.target], [data.complete ? 'Achievement (portal + history net)' : 'Known achievement (incomplete)', data.knownSales], ['Remaining', data.remaining]].map(([label, value]) =>
+      <div className="mrw-card mrw-stat">
+        <span>{data.directReportCount > 0 ? 'Combined target' : 'Saved target'}</span>
+        <strong data-testid="text-target-amount">{salesMoney(data.target)}</strong>
+        {data.directReportCount > 0 && <small className="mrw-target-breakdown" data-testid="text-target-rollup-breakdown">Own {salesMoney(data.ownTarget)} + {data.directReportCount} reporting {data.directReportCount === 1 ? 'MR' : 'MRs'} {salesMoney(data.directReportTarget)}</small>}
+      </div>
+      {[[data.complete ? 'Achievement (portal + history net)' : 'Known achievement (incomplete)', data.knownSales], ['Remaining', data.remaining]].map(([label, value]) =>
         <div className="mrw-card mrw-stat" key={label}><span>{label}</span><strong>{salesMoney(value)}</strong></div>)}
     </div>
   </>;

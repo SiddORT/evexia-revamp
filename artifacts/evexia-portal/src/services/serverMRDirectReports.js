@@ -44,7 +44,9 @@ export async function getDirectReports({ year = null, period = 'all', offset = 0
     return { mrId: row.mrId, name: row.name.trim(), accountId: row.accountId.trim(), status: row.status,
       sales: { amount: row.sales.amount, complete: row.sales.complete },
       achievement: { knownSales: a.knownSales, complete: a.complete, unavailableOrders: a.unavailableOrders,
-        targetState: a.targetState, target: a.target, remaining: a.remaining, percentage: a.percentage } };
+        targetState: a.targetState, target: a.target, ownTarget: a.ownTarget,
+        directReportTarget: a.directReportTarget, directReportCount: a.directReportCount,
+        remaining: a.remaining, percentage: a.percentage } };
   });
   return { startYear: data.startYear, period, dateFrom: data.dateFrom, dateTo: data.dateTo,
     total: data.total, offset, limit: REPORT_LIMIT, items };

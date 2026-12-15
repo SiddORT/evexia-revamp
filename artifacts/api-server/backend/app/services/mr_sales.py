@@ -68,15 +68,26 @@ def achievement_amount(kind, saved):
     return saved_total(kind, saved)
 
 
-def achievement_summary(year, period, target_row, target_state, history, known, unavailable, total):
+def achievement_summary(year, period, target_row, target_state, history, known, unavailable, total, rollup=None):
     """Internal aggregate projection, independent of actor/record access."""
-    target = (target_row.annual_target if period == "all" else getattr(target_row, period.lower())) \
-        if target_state == "active" else None
+    if target_state == "active":
+        own_target = target_row.annual_target if period == "all" else getattr(target_row, period.lower())
+        direct_report_count = rollup["count"] if rollup else 0
+        direct_report_target = (rollup["annual"] if period == "all" else rollup[period.lower()]) if rollup else ZERO
+        target = own_target + direct_report_target
+    else:
+        own_target = None
+        direct_report_count = 0
+        direct_report_target = None
+        target = None
     start, end = bounds(year, period)
     components = achievement_history.components(history, period, known)
     combined = Decimal(components["knownSales"])
     return dict(period=period, dateFrom=start.isoformat(), dateTo=end.isoformat(),
                 targetState=target_state, target=fmt(target) if target is not None else None,
+                ownTarget=fmt(own_target) if own_target is not None else None,
+                directReportTarget=fmt(direct_report_target) if direct_report_target is not None else None,
+                directReportCount=direct_report_count,
                 **components, complete=unavailable == 0, unavailableOrders=unavailable, total=total,
                 remaining=fmt(max(ZERO, target - combined))
                 if unavailable == 0 and target is not None else None,
@@ -141,9 +152,17 @@ def reporting(db, actor, start_year=None, period="all", offset=0, limit=25):
         start, end = bounds(year, period)
         # Active/inactive live records take precedence over retained deletions.
         target_row, target_state = target_for_year(db, current.mr.id, year)
+        own_target = None
+        direct_report_target = None
+        direct_report_count = 0
         target = None
         if target_state == "active":
-            target = target_row.annual_target if period == "all" else getattr(target_row, period.lower())
+            from app.services.sales_targets import direct_report_rollups
+            rollup = direct_report_rollups(db, [(current.mr.id, year)])[(current.mr.id, year)]
+            own_target = target_row.annual_target if period == "all" else getattr(target_row, period.lower())
+            direct_report_target = rollup["annual"] if period == "all" else rollup[period.lower()]
+            direct_report_count = rollup["count"]
+            target = own_target + direct_report_target
         from app.services.order_reporting import project, achievement_rows
         projection = project(db, start, end, mr_ids=[current.mr.id])
         items, known, unavailable = achievement_rows(projection, start, end)
@@ -156,7 +175,10 @@ def reporting(db, actor, start_year=None, period="all", offset=0, limit=25):
         combined = Decimal(components["knownSales"])
         return dict(mrId=str(current.mr.id), startYear=year, currentYear=current_year(), period=period,
                     dateFrom=start.isoformat(), dateTo=end.isoformat(), targetState=target_state,
-                    target=fmt(target) if target is not None else None, **components,
+                    target=fmt(target) if target is not None else None,
+                    ownTarget=fmt(own_target) if own_target is not None else None,
+                    directReportTarget=fmt(direct_report_target) if direct_report_target is not None else None,
+                    directReportCount=direct_report_count, **components,
                     complete=complete, unavailableOrders=unavailable,
                     remaining=fmt(max(ZERO, target - combined)) if complete and target is not None else None,
                     percentage=percentage(combined, target) if complete else None,

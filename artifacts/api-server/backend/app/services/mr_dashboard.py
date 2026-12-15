@@ -102,6 +102,8 @@ def report(db, actor, start_year=None, period="all"):
         recent.sort(key=lambda row: (row["date"], row["key"]), reverse=True)
 
         target_row, target_state = mr_sales.target_for_year(db, mr_id, year)
+        from app.services.sales_targets import direct_report_rollups
+        target_rollup = direct_report_rollups(db, [(mr_id, year)])[(mr_id, year)] if target_state == "active" else None
         months = [dict(month=f"{year + (i >= 9):04d}-{(i + 3) % 12 + 1:02d}",
                        known=mr_sales.ZERO, unavailable=0, total=0) for i in range(12)]
         by_month = {row["month"]: row for row in months}
@@ -127,7 +129,7 @@ def report(db, actor, start_year=None, period="all"):
             unavailable = len({e["key"] for p in projection.values() for e in p["events"]
                                if e["date"][:7] in selected_months and e["amount"] is None})
             return mr_sales.achievement_summary(year, name, target_row, target_state, history,
-                known, unavailable, len(order_keys))
+                known, unavailable, len(order_keys), rollup=target_rollup)
 
         history = mr_sales.achievement_history.latest(db, mr_id, year)
         from app.services.mr_dashboard_financials import financial_cards

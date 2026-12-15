@@ -35,11 +35,13 @@ def availability(db, actor):
 def aggregates(db, ids, year, period, budget):
     """One bounded page projection; never a report request per MR or month."""
     from app.services.order_reporting import project, achievement_rows
+    from app.services.sales_targets import direct_report_rollups
     start, end = mr_sales.bounds(year, period)
     targets = {row.mrId: row for row in db.scalars(select(SalesTarget).where(
         SalesTarget.mrId.in_(ids), SalesTarget.startYear == year)
         .distinct(SalesTarget.mrId).order_by(SalesTarget.mrId,
             SalesTarget.deleted_at.asc().nulls_first(), SalesTarget.updated_at.desc(), SalesTarget.id))}
+    rollups = direct_report_rollups(db, [(identity, year) for identity in ids])
     histories = {row.mr_id: row for row in db.scalars(select(SalesAchievementHistory).where(
         SalesAchievementHistory.mr_id.in_(ids), SalesAchievementHistory.start_year == year)
         .distinct(SalesAchievementHistory.mr_id).order_by(
@@ -52,7 +54,7 @@ def aggregates(db, ids, year, period, budget):
         row = targets.get(identity)
         state = "missing" if row is None else "deleted" if row.deleted_at else row.status
         achievement = mr_sales.achievement_summary(year, period, row, state, histories.get(identity),
-            known, unavailable, len(rows))
+            known, unavailable, len(rows), rollup=rollups[(identity, year)])
         # Sales uses Total Sales (including its independently unavailable base),
         # not achievement or receipts. Owner-local values are retained by the
         # projector so an unreadable colleague never becomes another MR's zero.

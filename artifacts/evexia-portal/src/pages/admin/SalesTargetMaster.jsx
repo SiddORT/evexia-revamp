@@ -118,14 +118,24 @@ function TargetWorkspace() {
       <button type="button" disabled={!can.edit} className={cls} aria-label={`${toggle} target for ${who}`} title={toggle} onClick={(event) => requestAction(record, toggle.toLowerCase(), event)} data-testid={`button-toggle-sales-target-${t}${record.id}`}><CirclePower size={16} aria-hidden="true" />{mobile && <span>{toggle}</span>}</button>
     </fieldset>;
   }
+  function targetCell(r, key, bold = false) {
+    const own = r[key];
+    if (!(r.directReportCount > 0)) return bold ? <strong>{formatAmount(own)}</strong> : formatAmount(own);
+    const effective = r.effectiveTargets?.[key] ?? own;
+    const team = r.directReportTargets?.[key] ?? '0.00';
+    return <span className="admin-target-rollup-cell">
+      {bold ? <strong data-testid={`text-sales-target-effective-annual-${r.id}`}>{formatAmount(effective)}</strong> : <span className="admin-target-rollup-cell__effective">{formatAmount(effective)}</span>}
+      <small className="admin-target-rollup-cell__breakdown">Own {formatAmount(own)} + Team {formatAmount(team)}</small>
+    </span>;
+  }
   const columns = [
     { key: 'serial', label: 'Sr No.', render: (_, i) => <span className="admin-table__serial">{i + 1}</span> },
-    { key: 'mr', label: 'MR', render: (r) => <><strong data-testid={`text-sales-target-mr-${r.id}`}>{r.mrName}</strong><br /><small>{r.employeeCode}</small></> },
+    { key: 'mr', label: 'MR', render: (r) => <><strong data-testid={`text-sales-target-mr-${r.id}`}>{r.mrName}</strong><br /><small>{r.employeeCode}</small>{r.directReportCount > 0 && <><br /><small className="admin-target-rollup-tag" data-testid={`text-sales-target-team-count-${r.id}`}>+{r.directReportCount} reporting {r.directReportCount === 1 ? 'MR' : 'MRs'}</small></>}</> },
     { key: 'zone', label: 'Zone', render: (r) => r.zoneName || '—' },
     { key: 'hq', label: 'Headquarter', render: (r) => r.headquarterName || '—' },
     { key: 'period', label: 'Financial year', render: (r) => period(r) },
-    ...QUARTERS.map((k) => ({ key: k, label: k.toUpperCase(), render: (r) => formatAmount(r[k]) })),
-    { key: 'annual', label: 'Annual', render: (r) => <strong>{formatAmount(r.annualTotal)}</strong> },
+    ...QUARTERS.map((k) => ({ key: k, label: k.toUpperCase(), render: (r) => targetCell(r, k) })),
+    { key: 'annual', label: 'Annual', render: (r) => targetCell(r, 'annualTotal', true) },
     { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.id} kind="sales-target" /> },
     { key: 'created', label: 'Created', render: (r) => <Audit by={r.createdBy} at={r.createdAt} /> },
     { key: 'updated', label: 'Updated', render: (r) => updatedDetails(r, (by, at) => <Audit by={by} at={at} />) },
@@ -174,15 +184,15 @@ function TargetWorkspace() {
         {records.length ? <>
           <div className="admin-vendor-desktop admin-target-table"><DataTable columns={columns} rows={records} rowOffset={startIndex} rowKey={(r) => r.id} label="Sales target records" testIdPrefix="sales-target" /></div>
           <div className="admin-vendor-mobile" role="list" aria-label="Sales target records">{records.map((r, index) => <article className="admin-vendor-card" role="listitem" key={r.id} data-testid={`card-sales-target-${r.id}`}>
-            <div className="admin-vendor-card__head"><div><small>#{startIndex + index + 1} · {r.employeeCode} · {period(r)}</small><h2>{r.mrName}</h2></div><StatusBadge status={r.status} id={`mobile-${r.id}`} kind="sales-target" /></div>
-            <dl className="admin-vendor-card__meta"><div><dt>Zone</dt><dd>{r.zoneName || '—'}</dd></div><div><dt>Headquarter</dt><dd>{r.headquarterName || '—'}</dd></div>{QUARTERS.map((k) => <div key={k}><dt>{k.toUpperCase()}</dt><dd>{formatAmount(r[k])}</dd></div>)}<div><dt>Annual</dt><dd><strong>{formatAmount(r.annualTotal)}</strong></dd></div><div><dt>Created</dt><dd><Audit by={r.createdBy} at={r.createdAt} /></dd></div><div><dt>Updated</dt><dd>{updatedDetails(r, (by, at) => <Audit by={by} at={at} />)}</dd></div></dl>
+            <div className="admin-vendor-card__head"><div><small>#{startIndex + index + 1} · {r.employeeCode} · {period(r)}{r.directReportCount > 0 ? ` · +${r.directReportCount} reporting ${r.directReportCount === 1 ? 'MR' : 'MRs'}` : ''}</small><h2>{r.mrName}</h2></div><StatusBadge status={r.status} id={`mobile-${r.id}`} kind="sales-target" /></div>
+            <dl className="admin-vendor-card__meta"><div><dt>Zone</dt><dd>{r.zoneName || '—'}</dd></div><div><dt>Headquarter</dt><dd>{r.headquarterName || '—'}</dd></div>{QUARTERS.map((k) => <div key={k}><dt>{k.toUpperCase()}</dt><dd>{targetCell(r, k)}</dd></div>)}<div><dt>Annual</dt><dd>{targetCell(r, 'annualTotal', true)}</dd></div><div><dt>Created</dt><dd><Audit by={r.createdBy} at={r.createdAt} /></dd></div><div><dt>Updated</dt><dd>{updatedDetails(r, (by, at) => <Audit by={by} at={at} />)}</dd></div></dl>
             {actions(r, true)}
           </article>)}</div>
         </> : <div className="admin-empty" data-testid="status-sales-target-empty"><span className="admin-empty__icon"><FolderOpen size={21} aria-hidden="true" /></span><strong>{total ? 'No matching targets' : 'No sales targets yet'}</strong><p>{total ? 'Try another financial year, zone, MR, status or name.' : 'Add a target or import a CSV or Excel file to start quarterly MR budgets.'}</p></div>}
         {partial ? <DirectorySearchStatus count={records.length} scanned={scanned} nextCursor={nextCursor} loading={loading} onNext={continueSearch} onRestart={restartSearch} /> : <TablePagination page={page} pageSize={pageSize} pageCount={pageCount} pageRows={records} startIndex={startIndex} filtered={filtered} total={total} label={total === 1 ? 'target' : 'targets'} onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} testId="text-sales-target-count" />}
       </>}
     </section>
-    {summary && <Dialog className="admin-target-summary-dialog" eyebrow="Sales Target Master" title="Target Summary" description={partial ? 'Quarterly totals for this search section only—not all matching targets. Export includes every match or fails clearly.' : `Quarterly totals for all ${filtered} ${filtered === 1 ? 'target' : 'targets'} matching the applied filters, not just this page.`} onClose={() => setSummary(false)} footer={<button type="button" className="admin-button admin-button--secondary" onClick={() => setSummary(false)} data-testid="button-close-target-summary">Close</button>}>
+    {summary && <Dialog className="admin-target-summary-dialog" eyebrow="Sales Target Master" title="Target Summary" description={partial ? 'Quarterly own-target totals for this search section only—not all matching targets. Sums each MR’s own stored target to avoid double-counting direct reports.' : `Quarterly own-target totals for all ${filtered} ${filtered === 1 ? 'target' : 'targets'} matching the applied filters, not just this page. Sums each MR’s own stored target to avoid double-counting direct reports.`} onClose={() => setSummary(false)} footer={<button type="button" className="admin-button admin-button--secondary" onClick={() => setSummary(false)} data-testid="button-close-target-summary">Close</button>}>
       {loading || error ? <p className="admin-empty" role="status" data-testid="status-summary-loading">{error || 'Refreshing totals for the current filters…'}</p> : <div className="admin-target-summary-dialog__rows"><div className="admin-target-summary-dialog__heading"><span>Type</span><span>Amount (in Rs)</span></div>{summaryRows.map((k) => <div key={k}><span>{k === 'total' ? 'Total' : `${k.toUpperCase()} target`}</span><strong data-testid={`text-summary-${k}`}>{formatAmount(totals[k])}</strong></div>)}</div>}</Dialog>}
     {history && <SalesTargetHistoryForm key={history.id} record={history} canEdit={Boolean(can.edit)} onClose={(changed) => { setReturnFocus(dialogTrigger.current); setHistory(null); if (changed) retry(); }} />}
     {editing && <SalesTargetForm key={editing === 'new' ? 'new' : editing.id} record={editing === 'new' ? null : editing} onSave={save} onClose={() => { setReturnFocus(dialogTrigger.current); setEditing(null); retry(); }} />}

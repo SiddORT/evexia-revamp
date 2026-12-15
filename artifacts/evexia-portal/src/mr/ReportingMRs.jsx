@@ -25,7 +25,7 @@ function Row({ r }) {
     <dl className="mrr-dl">
       <div><dt>Sales</dt><dd>{r.sales.complete ? salesMoney(r.sales.amount) : 'Unavailable'}{!r.sales.complete && <small>Incomplete saved evidence</small>}</dd></div>
       <div><dt>{a.complete ? 'Achievement' : 'Achievement (known, incomplete)'}</dt><dd>{salesMoney(a.knownSales)}</dd></div>
-      <div><dt>Target</dt><dd>{a.target == null ? '—' : salesMoney(a.target)}</dd></div>
+      <div><dt>{a.directReportCount > 0 ? 'Combined target' : 'Target'}</dt><dd>{a.target == null ? '—' : salesMoney(a.target)}{a.directReportCount > 0 && <small data-testid={`text-report-target-breakdown-${r.mrId}`}>Own {salesMoney(a.ownTarget)} + {a.directReportCount} reporting {a.directReportCount === 1 ? 'MR' : 'MRs'} {salesMoney(a.directReportTarget)}</small>}</dd></div>
       <div><dt>Achieved</dt><dd data-testid={`text-report-percent-${r.mrId}`}>{p == null ? 'Unavailable' : `${p}%`}</dd></div>
     </dl>
     {p == null ? <div className="mrd-meter mrd-meter--off" aria-hidden="true" /> :

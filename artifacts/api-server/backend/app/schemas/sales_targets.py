@@ -50,6 +50,21 @@ class SalesTargetStatus(SalesTargetVersion):
     status: Literal["active", "inactive"]
 
 
+class SalesTargetQuarterBreakdown(BaseModel):
+    q1: str
+    q2: str
+    q3: str
+    q4: str
+    annualTotal: str
+
+
+class SalesTargetRollupPreview(BaseModel):
+    mrId: uuid.UUID
+    startYear: int
+    directReportCount: int
+    directReportTargets: SalesTargetQuarterBreakdown
+
+
 class SalesTargetResponse(SalesTargetFields):
     hasHistory: bool = False
     mrUserId: str
@@ -62,6 +77,9 @@ class SalesTargetResponse(SalesTargetFields):
     headquarterId: uuid.UUID | None
     headquarterName: str
     annualTotal: str
+    directReportCount: int = 0
+    directReportTargets: SalesTargetQuarterBreakdown
+    effectiveTargets: SalesTargetQuarterBreakdown
     createdBy: str
     updatedBy: str
     createdAt: datetime

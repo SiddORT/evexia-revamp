@@ -72,6 +72,8 @@
 .mrd-ach__dl > div { min-width: 0; }
 .mrd-ach__dl dt { font-size: 13px; line-height: 1.5; font-weight: 700; color: var(--admin-text-soft); }
 .mrd-ach__dl dd { margin: 4px 0 0; font-size: 16px; line-height: 1.5; color: var(--admin-text); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mrd-ach__sub { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--admin-text-soft); }
+.mrd-annual__sub { font-size: 11px; color: var(--admin-text-soft); }
 .mrd-ach__notes { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px; }
 .mrd-ach__notes li { min-width: 0; max-width: 100%; box-sizing: border-box; font-size: 13px; line-height: 1.5; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: var(--admin-state-warm); color: var(--admin-danger); }
 

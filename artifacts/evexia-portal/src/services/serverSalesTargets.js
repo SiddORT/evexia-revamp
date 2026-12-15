@@ -5,6 +5,7 @@ const clean = (params = {}) => Object.fromEntries(Object.entries(params).filter(
 
 export const listSalesTargets = (params, signal) => salesTargetRequest('', { params: clean(params), signal });
 export const salesTargetChoices = (params, signal) => salesTargetRequest('/choices', { params: clean(params), signal });
+export const getSalesTargetRollupPreview = (params, signal) => salesTargetRequest('/rollup-preview', { params: clean(params), signal });
 export const createSalesTarget = (body) => salesTargetRequest('', { body });
 export const getSalesTarget = (id, signal) => salesTargetRequest(`/${id}`, { signal });
 export const editSalesTarget = (record, values) => salesTargetRequest(`/${record.id}/edit`, { body: { ...values, expected_version: record.version } });

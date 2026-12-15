@@ -18,6 +18,16 @@ export const ratio = (amount, target) => {
   // Match server ROUND_HALF_UP, including a negative percentage rounding to -0.00.
   return `${negative ? '-' : ''}${decimal((magnitude * 10000n + divisor / 2n) / divisor)}`;
 };
+export function targetBreakdownValid(row) {
+  if (!row || !validCount(row.directReportCount)) return false;
+  if (row.targetState !== 'active') {
+    return row.ownTarget === null && row.directReportTarget === null && row.directReportCount === 0;
+  }
+  if (typeof row.ownTarget !== 'string' || !MONEY.test(row.ownTarget)
+    || typeof row.directReportTarget !== 'string' || !MONEY.test(row.directReportTarget)) return false;
+  if (row.directReportCount === 0 && cents(row.directReportTarget) !== 0n) return false;
+  return cents(row.ownTarget) + cents(row.directReportTarget) === cents(row.target);
+}
 export function achievementComponentsValid(row) {
   if (!row || typeof row.hasHistory !== 'boolean'
     || ['historicalSales', 'historicalReturns'].some((key) =>
@@ -50,6 +60,7 @@ export async function getMRSales({ year, period, offset, limit, mrId, signal }) 
     || !Array.isArray(page.items) || page.items.length !== Math.min(limit, Math.max(0, page.total - offset))
     || !['active', 'missing', 'inactive', 'deleted'].includes(page.targetState)
     || (page.targetState === 'active' ? typeof page.target !== 'string' || !MONEY.test(page.target) : page.target !== null)
+    || !targetBreakdownValid(page)
     || !achievementComponentsValid(page) || typeof page.complete !== 'boolean'
     || !validCount(page.unavailableOrders) || page.unavailableOrders > page.total
     || page.complete !== (page.unavailableOrders === 0)) fail();

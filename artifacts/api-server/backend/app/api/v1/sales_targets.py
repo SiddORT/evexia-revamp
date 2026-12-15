@@ -8,7 +8,7 @@ from app.api.v1.vendors import read_file as read_vendor_file
 from app.db.session import get_db
 from app.schemas.sales_targets import (SalesTargetFields, SalesTargetEdit, SalesTargetStatus, SalesTargetVersion,
                                       SalesTargetResponse, SalesTargetPage, SalesTargetReview,
-                                      SalesTargetImportResult, SalesTargetChoices)
+                                      SalesTargetImportResult, SalesTargetChoices, SalesTargetRollupPreview)
 from app.services.auth import Identity
 from app.services import sales_targets, sales_target_transfer
 from app.services.vendors import VendorError
@@ -98,6 +98,12 @@ async def commit(request: Request, filename: str = Query(min_length=1, max_lengt
     if not confirm:
         raise sales_targets.SalesTargetError("Explicit confirmation is required.", 422, "sales_target_confirmation_required")
     return sales_target_transfer.transfer(db, actor, await read_file(request), filename, confirm, digest)
+
+
+@router.get("/rollup-preview", response_model=SalesTargetRollupPreview, operation_id="getSalesTargetRollupPreview")
+def rollup_preview(mrId: uuid.UUID = Query(...), startYear: int = Query(..., ge=1, le=9998),
+                   actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return sales_targets.rollup_preview(db, actor, mrId, startYear)
 
 
 @router.get("/{target_id}", response_model=SalesTargetResponse, operation_id="getSalesTarget")

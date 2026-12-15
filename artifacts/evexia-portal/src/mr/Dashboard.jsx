@@ -53,7 +53,7 @@ function Achievement({ a, date, title, big, testId }) {
       {over100(a.percentage) && <span className="mrw-pill mrw-pill--ok">Over target</span>}</p>
     <Progress a={a} label={`${title} achievement`} />
     <dl className="mrd-ach__dl">
-      <div><dt>Saved target</dt><dd>{a.target == null ? '—' : salesMoney(a.target)}</dd></div>
+      <div><dt>{a.directReportCount > 0 ? 'Combined target' : 'Saved target'}</dt><dd>{a.target == null ? '—' : salesMoney(a.target)}{a.directReportCount > 0 && <small className="mrd-ach__sub" data-testid={`${testId}-target-breakdown`}>Own {salesMoney(a.ownTarget)} + {a.directReportCount} reporting {a.directReportCount === 1 ? 'MR' : 'MRs'} {salesMoney(a.directReportTarget)}</small>}</dd></div>
       <div><dt>{a.complete ? 'Achievement' : 'Known (incomplete)'}</dt><dd>{salesMoney(a.knownSales)}</dd></div>
       <div><dt>Remaining</dt><dd>{a.remaining == null ? 'Unavailable' : salesMoney(a.remaining)}</dd></div>
       <div><dt>Approved portal orders</dt><dd>{a.total}</dd></div>
@@ -205,7 +205,8 @@ export default function Dashboard() {
             <p className="mrd-ach__pct"><strong>{d.annual.percentage == null ? 'Unavailable' : `${d.annual.percentage}%`}</strong>
               {over100(d.annual.percentage) && <span className="mrw-pill mrw-pill--ok">Over target</span>}</p>
             <p className="mrd-annual__line"><span>{d.annual.complete ? 'Achieved' : 'Known (incomplete)'} {salesMoney(d.annual.knownSales)}</span>
-              <span>Target {d.annual.target == null ? '—' : salesMoney(d.annual.target)}</span></p>
+              <span>{d.annual.directReportCount > 0 ? 'Combined target' : 'Target'} {d.annual.target == null ? '—' : salesMoney(d.annual.target)}</span>
+              {d.annual.directReportCount > 0 && <span className="mrd-annual__sub" data-testid="text-annual-compact-breakdown">Own {salesMoney(d.annual.ownTarget)} + {d.annual.directReportCount} reporting {d.annual.directReportCount === 1 ? 'MR' : 'MRs'} {salesMoney(d.annual.directReportTarget)}</span>}</p>
             </div>
             <Progress a={d.annual} label={`Annual ${fy} achievement`} />
           </section>
