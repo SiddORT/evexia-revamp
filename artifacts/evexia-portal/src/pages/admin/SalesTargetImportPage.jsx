@@ -132,7 +132,7 @@ export default function SalesTargetImportPage() {
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/sales-targets')}><ArrowLeft size={16} aria-hidden="true" /> Back to Sales Target Master</button>
       <div className="admin-page-head">
         <div><h1>Import Sales Target data</h1>
-          <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new targets and skip invalid rows—existing records are never overwritten.</p>
+          <p className="admin-page-head__description">Review checks your file without saving. Confirm to add valid new targets and skip invalid rows—existing targets are never overwritten.</p>
         </div>
       </div>
       <MasterImportTabs kind="sales-target" />
@@ -141,19 +141,19 @@ export default function SalesTargetImportPage() {
           <span className="excel-import__number">01</span>
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample</h2>
-          <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
+          <p>Pre-filled with all system MRs for the current financial year. Keep the headers, column order, and a single worksheet for Excel.</p>
           <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
             <div className="excel-import__help-body">
               <div className="excel-import__columns">
                 <div className="excel-import__column-group"><strong>Import columns (exact order)</strong><span>{SALES_TARGET_HEADERS.join(' · ')}</span></div>
-                <div className="excel-import__column-group"><strong>Exports &amp; older backups</strong><span>7-column files without Status default to Active. Current exports add Created By · Created At · Updated By · Updated At, which are ignored on import.</span></div>
+                <div className="excel-import__column-group"><strong>Exports &amp; older backups</strong><span>7-column backups without Status default to Active. 12-column exports ignore audit columns on import.</span></div>
               </div>
               <ul className="excel-import__rules">
                 <li><strong>Employee Code:</strong> Must match a saved server MR.</li>
-                <li><strong>Financial year:</strong> Start Year must be 1–9998; End Year must equal Start Year + 1.</li>
-                <li><strong>Quarterly amounts:</strong> Non-negative, up to 999,999,999,999.99 with at most 2 decimals.</li>
-                <li><strong>Status &amp; uniqueness:</strong> Status accepts Active or Inactive. Duplicate MR and financial-year pairs (including inactive targets) are rejected.</li>
-                <li><strong>Blocked content:</strong> No .xls, .xlsm, formulas, macros, external links, or encrypted archives. Split files above 1,000 rows.</li>
+                <li><strong>Financial year:</strong> Start Year 1–9998; End Year must be Start Year + 1.</li>
+                <li><strong>Quarterly amounts:</strong> Non-negative, up to 999,999,999,999.99 (max 2 decimals).</li>
+                <li><strong>Status &amp; duplicates:</strong> Active or Inactive. Duplicate MR and financial-year pairs (including inactive) are rejected.</li>
+                <li><strong>File safety:</strong> No .xls, .xlsm, formulas, macros, external links, or encrypted files. Split above 1,000 rows.</li>
               </ul>
             </div>
           </details>
@@ -168,7 +168,7 @@ export default function SalesTargetImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
+          <p>Upload a UTF-8 CSV or Excel (.xlsx) file (max 2 MiB, 1,000 rows).</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Sales Target CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

@@ -108,7 +108,6 @@ def test_all_static_master_samples_clean_csv_and_xlsx():
         ("allergen", allergen_transfer.sample),
         ("allergen_category", product_category_transfer.sample),
         ("opening_balance", opening_balance_transfer.sample),
-        ("sales_target", sales_target_transfer.sample),
     ]
     for name, fn in static_samples:
         csv_rows = parse_csv_bytes(fn("csv"))
@@ -130,6 +129,7 @@ def test_db_backed_master_samples_clean_csv_and_xlsx(client):
         ("opening_stock", opening_stock_transfer.sample),
         ("pricing_rules", pricing_transfer.sample),
         ("stellergo", stellergo_transfer.sample),
+        ("sales_target", sales_target_transfer.sample),
     ]:
         for fmt in ("csv", "xlsx"):
             raw = fn(db, actor, fmt)
@@ -140,6 +140,90 @@ def test_db_backed_master_samples_clean_csv_and_xlsx(client):
                 rows, comments = parse_xlsx_bytes(raw)
                 assert_clean_rows(rows, f"{name} XLSX sample", expect_single_example=True)
                 assert comments == [], f"{name} XLSX sample must have zero Excel comments"
+
+
+def test_sales_target_sample_populates_all_mrs_and_roundtrips(client):
+    api, db, settings = client
+    headers, actor = admin_actor(api, db, settings)
+    now = sales_targets.datetime.now(sales_targets.timezone.utc)
+    expected_start = str(now.year - (now.month < 4))
+    expected_end = str(int(expected_start) + 1)
+
+    # Empty system falls back to a single example row
+    for fmt in ("csv", "xlsx"):
+        res = api.get(f"/api/v1/admin/sales-targets/sample?format={fmt}", headers=headers)
+        assert res.status_code == 200, res.text
+        rows = parse_csv_bytes(res.content) if fmt == "csv" else parse_xlsx_bytes(res.content)[0]
+        assert rows == [
+            sales_target_transfer.HEADERS[:8],
+            ["MR-001", expected_start, expected_end, "0.00", "0.00", "0.00", "0.00", "active"],
+        ]
+
+    # Seed Zone, HQ, Designation, and MRs (out-of-order codes, inactive MR, formula-prefixed code, deleted MR)
+    zone = Zone(id=uuid.uuid4(), name="West Zone", status="active", created_by=actor.user.id, updated_by=actor.user.id)
+    db.add(zone)
+    db.commit()
+    res = api.post("/api/v1/admin/designations", headers=headers, json={
+        "name": "Medical Representative", "shortName": "MR", "status": "active",
+    })
+    assert res.status_code == 201, res.text
+    hq = headquarters.insert(db, actor, HeadquarterFields(name="North Mumbai", state_code="NM", status="active"))
+    headquarters.assign_zone(db, hq, zone.id)
+    headquarters.save_areas(db, actor, hq, [HeadquarterAreaInput(name="Central", code="NM1")])
+    db.commit()
+
+    def make_mr_row(code, name, phone, user_id, email, status="active"):
+        row = {
+            "employeeCode": code, "name": name, "phone": phone, "userId": user_id,
+            "email": email, "hq": "North Mumbai", "zoneId": "West Zone", "entryAreas": "Central",
+            "dateOfJoining": "2026-01-10", "designation_id": "Medical Representative", "reportingManagerId": "",
+            "paymentLimit": "50000.00", "doctorDaysLimit": "30", "status": status,
+            "addressLine1": "12 MG Road", "addressLine2": "", "landmark": "Park",
+            "pincode": "110001", "city": "Delhi", "state": "Delhi", "country": "India", "dialCountry": "IN",
+        }
+        return [row[k] for k, _ in mr_transfer.SIMPLE_COLUMNS]
+
+    mr_csv = mr_transfer.encode([
+        make_mr_row("EMP-200", "Zara Khan", "9876543220", "MR-2001", "zara@example.com", "active"),
+        make_mr_row("emp-050", "Aarav Patel", "9876543221", "MR-2002", "aarav@example.com", "inactive"),
+        make_mr_row("EMP-DEL", "Deleted MR", "9876543222", "MR-2003", "deleted@example.com", "active"),
+        make_mr_row("EMP-SAFE", "Formula MR", "9876543223", "MR-2004", "formula@example.com", "active"),
+    ], "csv", simple=True)
+    mr_rev = mr_transfer.transfer(db, actor, mr_csv, "mrs.csv", confirm=False)
+    assert mr_rev["valid"] and len(mr_rev["rows"]) == 4 and all(not r["errors"] for r in mr_rev["rows"]), mr_rev
+    mr_transfer.transfer(db, actor, mr_csv, "mrs.csv", confirm=True, digest=mr_rev["digest"])
+
+    actor_id = actor.user.id
+    deleted_mr = db.query(MRDirectory).filter_by(employeeCode="EMP-DEL").one()
+    deleted_mr.deleted_at = utcnow()
+    deleted_mr.deleted_by = actor_id
+    formula_mr = db.query(MRDirectory).filter_by(employeeCode="EMP-SAFE").one()
+    formula_mr.employeeCode = "+EMP-010"
+    db.commit()
+
+    expected_rows = [
+        sales_target_transfer.HEADERS[:8],
+        ["'+EMP-010", expected_start, expected_end, "0.00", "0.00", "0.00", "0.00", "active"],
+        ["emp-050", expected_start, expected_end, "0.00", "0.00", "0.00", "0.00", "active"],
+        ["EMP-200", expected_start, expected_end, "0.00", "0.00", "0.00", "0.00", "active"],
+    ]
+
+    for fmt in ("csv", "xlsx"):
+        res = api.get(f"/api/v1/admin/sales-targets/sample?format={fmt}", headers=headers)
+        assert res.status_code == 200, res.text
+        rows = parse_csv_bytes(res.content) if fmt == "csv" else parse_xlsx_bytes(res.content)[0]
+        assert rows == expected_rows
+
+    # Edited sample file reviews and imports cleanly through existing flow
+    edited_rows = [expected_rows[0]] + [
+        [r[0], r[1], r[2], "25000.00", "30000.00", "35000.00", "40000.00", r[7]]
+        for r in expected_rows[1:]
+    ]
+    edited_xlsx = sales_target_transfer.encode(edited_rows, "xlsx")
+    rev = sales_target_transfer.transfer(db, actor, edited_xlsx, "edited-sample.xlsx", confirm=False)
+    assert rev["valid"] and rev["validCount"] == 3 and rev["invalidCount"] == 0, rev
+    out = sales_target_transfer.transfer(db, actor, edited_xlsx, "edited-sample.xlsx", confirm=True, digest=rev["digest"])
+    assert out["imported"] == 3
 
 
 def test_headquarter_simplified_export_roundtrip_and_legacy_import(client):

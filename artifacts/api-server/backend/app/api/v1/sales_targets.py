@@ -71,8 +71,7 @@ def export(filters: dict = Depends(filters), format: Literal["csv", "xlsx"] = "c
 @router.get("/sample", operation_id="downloadSalesTargetSample", responses=BINARY_RESPONSES)
 def sample(format: Literal["csv", "xlsx"] = "csv", actor: Identity = Depends(manager), db: Session = Depends(get_db),
            initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
-    sales_targets.transaction(db, lambda: sales_targets.authorize(db, actor, "import"))
-    data = sales_target_transfer.sample(format)
+    data = sales_target_transfer.sample(db, actor, format)
     evidence = server_record(db, actor, initiation_id, "sales_target", "template", format.upper())
     return release(data, format, evidence, "evexia-sales-target-template")
 

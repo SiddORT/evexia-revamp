@@ -208,11 +208,28 @@ def encode(rows, format):
         book.close()
 
 
-def sample(format):
-    now = sales_targets.datetime.now(sales_targets.timezone.utc)
-    year = now.year - (now.month < 4)
-    return encode([HEADERS[:8], ["MR-001", str(year), str(year + 1),
-                                 "100000.00", "100000.00", "100000.00", "100000.00", "active"]], format)
+def sample(db, actor, format):
+    def work():
+        sales_targets.authorize(db, actor, "import")
+        now = sales_targets.datetime.now(sales_targets.timezone.utc)
+        year = now.year - (now.month < 4)
+        start_year, end_year = str(year), str(year + 1)
+        codes = list(db.scalars(
+            select(MRDirectory.employeeCode)
+            .where(MRDirectory.deleted_at.is_(None))
+            .order_by(func.lower(MRDirectory.employeeCode), MRDirectory.employeeCode, MRDirectory.id)
+        ))
+        db.commit()
+        rows = [HEADERS[:8]]
+        if codes:
+            for code in codes:
+                rows.append([safe_text(code), start_year, end_year,
+                             "0.00", "0.00", "0.00", "0.00", "active"])
+        else:
+            rows.append(["MR-001", start_year, end_year,
+                         "0.00", "0.00", "0.00", "0.00", "active"])
+        return rows
+    return encode(sales_targets.transaction(db, work), format)
 
 
 @present_export
