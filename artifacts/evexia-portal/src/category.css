@@ -41,7 +41,7 @@
 .category-tags__chips button:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .category-tags__suggestions { max-height: 240px; overflow-y: auto; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); padding: 5px; }
 .category-tags__help { margin: 0; color: var(--admin-text-soft); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
-.category-tags-filter { position: relative; flex: 1 1 220px; max-width: 300px; min-width: 180px; }
+.category-tags-filter { position: relative; flex: 1 1 220px; max-width: 300px; min-width: 180px; gap: 0; }
 .category-tags-filter__control { position: relative; }
 .category-tags-filter__control .searchable-control__control { height: 40px; }
 .category-tags-filter__control .searchable-control__control input { padding: 0 11px; }

@@ -150,7 +150,7 @@ export default function CategoryTagsFilter({ value, onChange, disabled = false }
         }
       }}
     >
-      <label htmlFor="category-tags-filter">Tags</label>
+      <label htmlFor="category-tags-filter" className="sr-only">Tags</label>
       <div className="searchable-control category-tags-filter__control">
         <div className="searchable-control__control">
           <input
