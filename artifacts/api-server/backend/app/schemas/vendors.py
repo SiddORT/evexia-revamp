@@ -169,6 +169,13 @@ class VendorPage(BaseModel):
     offset: int
 
 
+class VendorFilterChoices(BaseModel):
+    states: list[str] = Field(default_factory=list)
+    cities: list[str] = Field(default_factory=list)
+    citiesByState: dict[str, list[str]] = Field(default_factory=dict)
+    limit: int
+
+
 class VendorImportRow(BaseModel):
     row: int
     values: dict[str, str]

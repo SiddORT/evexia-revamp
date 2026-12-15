@@ -108,10 +108,10 @@ export default function VendorForm({ vendor, onSave, onClose }) {
     const id = `vendor-${field}`;
     return <div className="admin-vendor-field">
       <GeographyLabel field={field} id={id} label={label} required className="admin-vendor-field__label"
-        catalogue={catalogue} address={address} compactHelp />
+        catalogue={catalogue} address={address} compactHelp iconRetry />
       <GeographyControl address={address} catalogue={catalogue} field={field} id={id} label={label}
         required invalid={Boolean(errors[field])} describedBy={errors[field] ? `vendor-error-${field}` : undefined}
-        compactHelp />
+        compactHelp iconRetry hideEmptyHint />
       {errors[field] && <span id={`vendor-error-${field}`} className="admin-vendor-field__error" role="alert">{errors[field]}</span>}
     </div>;
   };

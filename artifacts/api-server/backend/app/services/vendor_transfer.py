@@ -211,10 +211,11 @@ def sample(format):
 
 
 @present_export
-def export(db, actor, query, status, format):
+def export(db, actor, query, status, format, state="", city=""):
     def work():
         vendors.authorize(db, actor, "export")
-        records = (vendors.search_records(db, query, status) if query.strip() else
+        records = (vendors.search_records(db, query, status, state=state, city=city)
+                   if vendors.has_encrypted_filters(query, state, city) else
                    list(db.scalars(select(Vendor).where(*vendors.predicates("", status))
                         .order_by(Vendor.created_at.desc(), Vendor.id.desc()).limit(EXPORT_LIMIT + 1))))
         if len(records) > EXPORT_LIMIT:

@@ -83,29 +83,84 @@ def predicates(query="", status="all"):
     return result
 
 
-def search_records(db, query, status):
+FILTER_CHOICE_LIMIT = 10000
+
+
+def has_encrypted_filters(query="", state="", city=""):
+    return bool(query.strip() or state.strip() or city.strip())
+
+
+def search_records(db, query="", status="all", state="", city=""):
+    q = " ".join(query.split())
+    st = state.strip().casefold()
+    ct = city.strip().casefold()
+
+    def matches(row):
+        if q and not encrypted.match(q, *(getattr(row, field) for field in SEARCH_FIELDS)):
+            return False
+        if st and (row.state or "").strip().casefold() != st:
+            return False
+        if ct and (row.city or "").strip().casefold() != ct:
+            return False
+        return True
+
     try:
         rows = encrypted.complete(db, Vendor, predicates("", status),
-            lambda row: encrypted.match(" ".join(query.split()),
-                                        *(getattr(row, field) for field in SEARCH_FIELDS)),
-            result_limit=encrypted.EXPORT_SCAN_LIMIT)
+            matches, result_limit=encrypted.EXPORT_SCAN_LIMIT)
     except encrypted.ExportLimitError:
         raise VendorError("Search exceeds the secure scan limit. Narrow status filters; no partial results returned.",
                           409, "vendor_search_limit") from None
     return sorted(rows, key=lambda row: (row.created_at, row.id), reverse=True)
 
 
-def listing(db, actor, query, status, limit, offset):
+def filters(db, actor):
+    def work():
+        authorize(db, actor)
+        rows = list(db.execute(select(
+            Vendor.id, Vendor.state_ciphertext, Vendor.city_ciphertext,
+        ).where(Vendor.deleted_at.is_(None))
+            .order_by(Vendor.id).limit(FILTER_CHOICE_LIMIT + 1)))
+        if len(rows) > FILTER_CHOICE_LIMIT:
+            raise VendorError("Vendor filters exceed 10,000 vendor records. No partial choices were loaded.",
+                              409, "vendor_filter_limit")
+        states_set, cities_set = set(), set()
+        state_cities = {}
+        with encrypted.crypto_scope(db) as crypto:
+            for row in rows:
+                st = (crypto.decrypt("vendors", row.id, "state", row.state_ciphertext) or "").strip()
+                ct = (crypto.decrypt("vendors", row.id, "city", row.city_ciphertext) or "").strip()
+                if st:
+                    states_set.add(st)
+                if ct:
+                    cities_set.add(ct)
+                if st and ct:
+                    state_cities.setdefault(st, set()).add(ct)
+        key_sort = lambda v: (v.casefold(), v)
+        result = dict(
+            states=sorted(states_set, key=key_sort),
+            cities=sorted(cities_set, key=key_sort),
+            citiesByState={
+                st: sorted(cts, key=key_sort)
+                for st, cts in sorted(state_cities.items(), key=lambda pair: key_sort(pair[0]))
+            },
+            limit=FILTER_CHOICE_LIMIT,
+        )
+        db.commit()
+        return result
+    return transaction(db, work)
+
+
+def listing(db, actor, query, status, limit, offset, state="", city=""):
     def work():
         authorize(db, actor)
         total = db.scalar(select(func.count()).select_from(Vendor).where(Vendor.deleted_at.is_(None)))
-        if query.strip():
-            matches = search_records(db, query, status)
+        if has_encrypted_filters(query, state, city):
+            matches = search_records(db, query, status, state=state, city=city)
             filtered, rows = len(matches), matches[offset:offset + limit]
         else:
-            filters = predicates("", status)
-            filtered = db.scalar(select(func.count()).select_from(Vendor).where(*filters))
-            rows = db.scalars(select(Vendor).where(*filters).order_by(
+            clauses = predicates("", status)
+            filtered = db.scalar(select(func.count()).select_from(Vendor).where(*clauses))
+            rows = db.scalars(select(Vendor).where(*clauses).order_by(
                 Vendor.created_at.desc(), Vendor.id.desc()).limit(limit).offset(offset))
         result = dict(items=[projection(db, row) for row in rows], total=total, filtered=filtered,
                       limit=limit, offset=offset)

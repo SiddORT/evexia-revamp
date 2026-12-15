@@ -1599,6 +1599,7 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
       && !(resource === 'doctors' && /^\/[0-9a-f-]{36}\/orders$/.test(path) && body === undefined && file === undefined && !download)
       && !(resource === 'headquarters' && path === '/zone-choices' && body === undefined && file === undefined)
       && !(resource === 'storage-locations' && /^\/postal\/[1-9][0-9]{5}$/.test(path))
+      && !(resource === 'vendors' && path === '/filters' && body === undefined && file === undefined && !download)
       && !(['vendors', 'designations', 'headquarters', 'product-categories', 'opening-balances'].includes(resource) && path === '/sample') && !(resource === 'opening-balances' && path === '/references')) {
     throw new SessionError(`Unsupported ${label} operation.`);
   }

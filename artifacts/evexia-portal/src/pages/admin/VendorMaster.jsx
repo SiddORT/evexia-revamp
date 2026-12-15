@@ -31,10 +31,16 @@ function VendorWorkspace() {
   const { theme, appearance } = useAdminPreferences();
   const [, navigate] = useLocation();
   const [search, setSearch] = useState('');
+  const [stateFilter, setStateFilter] = useState('all');
+  const [cityFilter, setCityFilter] = useState('all');
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const { records, total, filtered, loading, pending, error, feedback, clearFeedback, retry, add, edit, changeStatus } = useVendors(search, filter, page, pageSize);
+  const {
+    records, total, filtered, states, cities, citiesByState, filterError,
+    loading, pending, error, feedback, clearFeedback, retry, add, edit, changeStatus,
+  } = useVendors(search, filter, page, pageSize, stateFilter, cityFilter);
+  const availableCities = stateFilter !== 'all' ? (citiesByState[stateFilter] || []) : cities;
   const [exporting, setExporting] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportBusy = useRef(false);
@@ -60,6 +66,13 @@ function VendorWorkspace() {
     if (result.success) { setConfirming(null); setActionError(''); }
     else { setActionError(result.error); setBlocked(/_stale$/.test(result.code || '') || Boolean(result.ambiguous)); }
   }
+  function changeState(nextState) {
+    setStateFilter(nextState);
+    if (cityFilter !== 'all' && nextState !== 'all' && !(citiesByState[nextState] || []).includes(cityFilter)) {
+      setCityFilter('all');
+    }
+    pagination.resetPage();
+  }
   async function exportVisible(format) {
     if (error || loading || exportBusy.current) return;
     exportBusy.current = true;
@@ -67,7 +80,7 @@ function VendorWorkspace() {
     setExporting(true);
     const guard = reportingIdentityGuard();
     try {
-      const blob = await exportVendors({ query: search, status: filter }, format);
+      const blob = await exportVendors({ query: search, status: filter, state: stateFilter, city: cityFilter }, format);
       guard();
       if (mounted.current) downloadVendorFile(blob, format);
     } catch (cause) {
@@ -119,10 +132,13 @@ function VendorWorkspace() {
     </div>
     {feedback && <div className="admin-feedback" role="status" data-testid="status-vendor-feedback">{feedback}</div>}
     {actionError && !confirming && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-vendor-action-error">{actionError}</div>}
+    {filterError && !error && !actionError && !confirming && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-vendor-filter-error">{filterError}</div>}
     <section className="admin-panel" aria-label="Vendor list">
       <div className="admin-toolbar master-filter-toolbar"><button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={retry} data-testid="button-refresh-vendors">Refresh records</button><div className="admin-toolbar__fields">
         <label className="admin-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search vendors</span><input maxLength={200} value={search} onChange={(event) => { setSearch(event.target.value); pagination.resetPage(); }} placeholder="Search vendor, GST, address, contact, email or phone" data-testid="input-search-vendors" /></label>
-        <div className="admin-filter"><label htmlFor="vendor-filter">Status</label><select id="vendor-filter" className="admin-select" value={filter} onChange={(event) => { setFilter(event.target.value); pagination.resetPage(); }} data-testid="select-filter-vendors"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+        <div className="admin-filter"><label htmlFor="vendor-state-filter" className="sr-only">State</label><select id="vendor-state-filter" className="admin-select" value={stateFilter} onChange={(event) => changeState(event.target.value)} data-testid="select-filter-vendor-state"><option value="all">All states</option>{states.map((item) => <option key={item} value={item}>{item}</option>)}</select></div>
+        <div className="admin-filter"><label htmlFor="vendor-city-filter" className="sr-only">City</label><select id="vendor-city-filter" className="admin-select" value={cityFilter} onChange={(event) => { setCityFilter(event.target.value); pagination.resetPage(); }} data-testid="select-filter-vendor-city"><option value="all">All cities</option>{availableCities.map((item) => <option key={item} value={item}>{item}</option>)}</select></div>
+        <div className="admin-filter"><label htmlFor="vendor-filter" className="sr-only">Status</label><select id="vendor-filter" className="admin-select" value={filter} onChange={(event) => { setFilter(event.target.value); pagination.resetPage(); }} data-testid="select-filter-vendors"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
       </div></div>
       {loading ? <p className="admin-empty" role="status">Loading shared vendors…</p> : error ? <div className="admin-empty" role="alert"><span className="admin-empty__icon"><UsersRound size={21} aria-hidden="true" /></span><strong>Vendors could not be loaded</strong><p>{error}</p><button type="button" className="admin-button" style={{ marginTop: 16 }} onClick={retry} data-testid="button-retry-vendors">Try again</button></div> : <>
         {records.length ? <>
@@ -132,7 +148,7 @@ function VendorWorkspace() {
             <dl className="admin-vendor-card__meta">{VENDOR_COLUMNS.slice(2).map(([key, label]) => <div key={key}><dt>{label}</dt><dd className={key === 'registeredAddress' ? 'admin-vendor-address' : undefined}>{key === 'emailId' ? email(record, 'mobile-') : key === 'phoneNo' ? phone(record, 'mobile-') : record[key]}</dd></div>)}<div><dt>Created details</dt><dd>{audit(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated details</dt><dd>{updatedDetails(record, audit)}</dd></div></dl>
             {actions(record, true)}
           </article>)}</div>
-        </> : <div className="admin-empty" data-testid="status-vendors-empty"><span className="admin-empty__icon"><UsersRound size={21} aria-hidden="true" /></span><strong>{total ? 'No matching vendors' : 'No vendors yet'}</strong><p>{total ? 'Try a different search term or status filter.' : 'Add a vendor or import a CSV or Excel file to start the shared vendor list.'}</p></div>}
+        </> : <div className="admin-empty" data-testid="status-vendors-empty"><span className="admin-empty__icon"><UsersRound size={21} aria-hidden="true" /></span><strong>{total ? 'No matching vendors' : 'No vendors yet'}</strong><p>{total ? 'Try a different search term or filter.' : 'Add a vendor or import a CSV or Excel file to start the shared vendor list.'}</p></div>}
         <TablePagination {...pagination} filtered={filtered} total={total} label={total === 1 ? 'vendor' : 'vendors'} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} testId="text-vendor-count" />
       </>}
     </section>

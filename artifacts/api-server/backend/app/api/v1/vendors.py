@@ -9,7 +9,7 @@ from app.api.deps import current_identity, master_router
 from app.db.session import get_db
 from app.schemas.mrs import PostalResponse
 from app.schemas.vendors import (VendorFields, VendorEdit, VendorStatus, VendorVersion,
-                                VendorResponse, VendorPage, VendorReview, VendorImportResult)
+                                VendorResponse, VendorPage, VendorFilterChoices, VendorReview, VendorImportResult)
 from app.services.auth import Identity
 from app.services import mr_postal, vendors, vendor_transfer
 from app.services.downloads import server_record
@@ -34,9 +34,15 @@ BINARY_RESPONSES = {200: {"content": {
 
 @router.get("", response_model=VendorPage, operation_id="listVendors")
 def listing(query: str = Query("", max_length=200), status: Literal["all", "active", "inactive"] = "all",
+            state: str = Query("", max_length=100), city: str = Query("", max_length=100),
             limit: int = Query(10, ge=1, le=100), offset: int = Query(0, ge=0, le=1000000),
             actor: Identity = Depends(manager), db: Session = Depends(get_db)):
-    return vendors.listing(db, actor, query, status, limit, offset)
+    return vendors.listing(db, actor, query, status, limit, offset, state=state, city=city)
+
+
+@router.get("/filters", response_model=VendorFilterChoices, operation_id="getVendorFilterChoices")
+def filters(actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return vendors.filters(db, actor)
 
 
 @router.post("", response_model=VendorResponse, status_code=201, operation_id="createVendor")
@@ -53,9 +59,10 @@ def release(data, format, evidence, filename):
 
 @router.get("/export", operation_id="exportVendors", responses=BINARY_RESPONSES)
 def export(query: str = Query("", max_length=200), status: Literal["all", "active", "inactive"] = "all",
+           state: str = Query("", max_length=100), city: str = Query("", max_length=100),
            format: Literal["csv", "xlsx"] = "csv", actor: Identity = Depends(manager), db: Session = Depends(get_db),
            initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
-    data = vendor_transfer.export(db, actor, query, status, format)
+    data = vendor_transfer.export(db, actor, query, status, format, state=state, city=city)
     evidence = server_record(db, actor, initiation_id, "vendor", "export", format.upper())
     return release(data, format, evidence, "evexia-vendor-master")
 
