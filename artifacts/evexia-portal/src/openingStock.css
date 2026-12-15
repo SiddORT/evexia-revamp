@@ -67,14 +67,97 @@
   .opening-stock-master .admin-search { max-width: none; }
 }
 
-/* Keep reviewed tables inside their own horizontal scrollers, not the grid's
-   intrinsic minimum width. Other inventory workflows retain their styling. */
+/* Keep reviewed tables and location guide inside their own horizontal scrollers,
+   not the grid's intrinsic minimum width. Other inventory workflows retain their styling. */
 .opening-stock-import,
-.opening-stock-import .admin-panel,
-.opening-stock-import .ms-form-body,
-.opening-stock-import .ms-form-body > * { min-width: 0; }
-.opening-stock-import .admin-button { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }
-.opening-stock-import .mr-form__control { min-height: 42px; height: auto; padding-block: 8px; }
+.opening-stock-import :is(.excel-import__card, .excel-import__report, .excel-import__report-head > div, .opening-stock-import__table-block, .inv-scroll) {
+  min-width: 0;
+  max-width: 100%;
+}
+.opening-stock-import svg { flex-shrink: 0; }
+.opening-stock-import :is(button, summary):focus-visible,
+.opening-stock-import .excel-import__picker:has(input:focus-visible) {
+  outline: 2px solid var(--admin-focus);
+  outline-offset: 2px;
+}
+.opening-stock-import .excel-import__picker span {
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.opening-stock-import .excel-import__neutral {
+  color: var(--admin-text-soft);
+  background: var(--admin-state-soft);
+}
+.opening-stock-import .opening-stock-import__table-block {
+  display: grid;
+  gap: 8px;
+}
+.opening-stock-import .inv-lines caption {
+  margin-bottom: 8px;
+  color: var(--admin-text-soft);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.opening-stock-import .inv-lines th {
+  color: var(--admin-text-soft);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.opening-stock-import .inv-lines td {
+  color: var(--admin-text);
+  overflow-wrap: anywhere;
+}
+.opening-stock-import .opening-stock-import__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
+.opening-stock-import .opening-stock-import__result {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.opening-stock-import .opening-stock-import__result-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.opening-stock-import .opening-stock-import__result-body p { margin: 0; }
+.opening-stock-import .opening-stock-import__guide-search {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+}
+.opening-stock-import .opening-stock-import__guide-search label {
+  color: var(--admin-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.opening-stock-import .mr-form__control {
+  min-height: 40px;
+  height: auto;
+  padding: 8px 12px;
+}
+.opening-stock-import .opening-stock-import__guide-table td {
+  vertical-align: middle;
+}
+.opening-stock-import .opening-stock-import__guide-table :is(th, td):last-child {
+  width: 140px;
+  text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .opening-stock-import .opening-stock-import__guide-search { max-width: none; }
+  .opening-stock-import .opening-stock-import__guide-table :is(th, td):last-child { width: auto; }
+}
 
 /* Let inline menus escape only this entry card; retain its border and radius. */
 .opening-stock-form .admin-panel.opening-stock-form__panel { overflow: visible; }
