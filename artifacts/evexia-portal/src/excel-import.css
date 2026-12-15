@@ -13,7 +13,7 @@
 .excel-import__card { display: flex; flex-direction: column; align-items: flex-start; gap: 13px; min-height: 340px; }
 .excel-import__number { position: absolute; top: 25px; right: 25px; color: var(--admin-muted); font-size: 12px; font-weight: 700; }
 .excel-import__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--admin-focus-shadow); color: var(--accent); }
-.excel-import h2 { margin: 0; font-family: var(--font-display); font-size: 23px; font-weight: 500; }
+.excel-import h2 { margin: 0; font-family: var(--font-display); font-size: 23px; font-weight: 600; letter-spacing: -.015em; }
 .excel-import__card p, .excel-import__report p { margin: 0; color: var(--admin-text-soft); font-size: 12px; line-height: 1.6; }
 .excel-import__columns { display: grid; gap: 5px; color: var(--admin-text-soft); font-size: 11px; line-height: 1.5; }
 .excel-import__columns strong { color: var(--admin-text); }

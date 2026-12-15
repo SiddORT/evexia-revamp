@@ -17,7 +17,7 @@
   --shadow-soft: 0 10px 26px rgba(37, 40, 43, 0.07);
   --radius: 18px;
   --font-sans: 'DM Sans', sans-serif;
-  --font-display: 'Fraunces', Georgia, serif;
+  --font-display: var(--font-sans);
 }
 
 * { box-sizing: border-box; }
@@ -140,9 +140,9 @@ a { color: inherit; }
 .portal-hero h1 {
   font-family: var(--font-display);
   font-size: clamp(3rem, 7vw, 6.35rem);
-  font-weight: 500;
-  line-height: 0.98;
-  letter-spacing: -0.065em;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
   margin: 22px 0 22px;
   max-width: 700px;
 }
@@ -299,7 +299,7 @@ a { color: inherit; }
   letter-spacing: 0.11em;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
 }
-.auth-visual__content h2 { font-family: var(--font-display); font-size: clamp(2.6rem, 4.5vw, 5rem); font-weight: 500; line-height: 1; letter-spacing: -0.06em; margin: 19px 0 16px; }
+.auth-visual__content h2 { font-family: var(--font-display); font-size: clamp(2.6rem, 4.5vw, 5rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; margin: 19px 0 16px; }
 .auth-visual__content p { line-height: 1.65; max-width: 310px; margin: 0; font-size: 0.93rem; }
 .auth-visual__note { display: flex; align-items: center; gap: 11px; font-size: 0.72rem; letter-spacing: 0.04em; }
 .auth-visual__note::before { content: ''; width: 7px; height: 7px; background: #f49a78; border-radius: 50%; }
@@ -315,7 +315,7 @@ a { color: inherit; }
 
 .auth-form-wrap { width: min(100%, 430px); margin: 0 auto; }
 .auth-form-wrap .brand-mark { margin-bottom: 30px; }
-.auth-form-wrap h1 { margin: 0 0 10px; font-size: clamp(1.8rem, 3vw, 2.28rem); letter-spacing: -0.045em; line-height: 1.1; }
+.auth-form-wrap h1 { margin: 0 0 10px; font-size: clamp(1.8rem, 3vw, 2.28rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.12; }
 .auth-form-wrap__intro { color: var(--ink-soft); font-size: 0.9rem; margin: 0 0 35px; line-height: 1.6; }
 .auth-form { display: grid; gap: 20px; }
 .field { display: grid; gap: 8px; }

@@ -2,7 +2,7 @@
    the Immunotherapy reference deliberately keep their existing styling. */
 /* Repeat the scope where legacy rules have equal specificity: lazy route
    stylesheet insertion order must not change the entry baseline. */
-.order-entry.order-entry { display: grid; gap: 16px; min-width: 0; font-family: var(--font-body); font-size: 13px; color: var(--admin-text); }
+.order-entry.order-entry { display: grid; gap: 16px; min-width: 0; font-family: var(--font-sans); font-size: 13px; color: var(--admin-text); }
 .order-entry, .order-entry *, .order-entry *::before, .order-entry *::after { box-sizing: border-box; }
 .order-entry .admin-page-head { margin-bottom: 0; flex-wrap: wrap; }
 .order-entry .admin-page-head > div { min-width: 0; }
@@ -11,9 +11,9 @@
 .order-entry :is(.lupin-notice, .kits-boundary, .spt-boundary) { margin: 0; padding: 9px 13px; border: 1px solid var(--admin-border); border-left: 3px solid var(--admin-secondary); border-radius: 8px; background: var(--admin-state-link); color: var(--admin-text-soft); font-size: 12px; line-height: 1.5; }
 .order-entry :is(.lupin-section, .kits-panel, .spt-card) { position: relative; padding: 18px; display: grid; gap: 14px; min-width: 0; overflow: visible; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-surface); box-shadow: 0 6px 24px rgba(37,40,43,.035); }
 .order-entry :is(.lupin-section, .kits-panel, .spt-card):has(.searchable-select--open) { z-index: 40; }
-.order-entry :is(.lupin-section, .kits-panel, .spt-card) > h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 500; color: var(--admin-text); }
+.order-entry :is(.lupin-section, .kits-panel, .spt-card) > h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--admin-text); }
 .order-entry :is(.lupin-field, .kits-field, .spt-field) { display: grid; align-content: start; gap: 5px; min-width: 0; font-size: 11px; font-weight: 700; color: var(--admin-text-soft); }
-.order-entry.order-entry :is(.lupin-field, .kits-field, .spt-field) :is(input, select, textarea), .order-entry .spt-input { width: 100%; max-width: 100%; min-width: 0; min-height: 40px; height: auto; padding: 9px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font-family: var(--font-body); font-size: 13px; font-weight: 400; line-height: 1.4; }
+.order-entry.order-entry :is(.lupin-field, .kits-field, .spt-field) :is(input, select, textarea), .order-entry .spt-input { width: 100%; max-width: 100%; min-width: 0; min-height: 40px; height: auto; padding: 9px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font-family: var(--font-sans); font-size: 13px; font-weight: 400; line-height: 1.4; }
 .order-entry.order-entry :is(.lupin-field, .kits-field, .spt-field) textarea { min-height: 84px; padding: 10px 12px; resize: vertical; }
 .order-entry.order-entry :is(.lupin-field, .kits-field) input[type="file"] { padding: 8px 10px; }
 .order-entry input[type="file"]::file-selector-button { max-width: 100%; white-space: normal; font: inherit; }

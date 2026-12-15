@@ -1,6 +1,6 @@
 .shipment-drawer { width: min(740px, 100vw); max-width: 100vw; }
 .shipment-drawer .shipment-na { font-style: italic; opacity: .6; font-size: .85rem; }
-.shipment-drawer .shipment-mono { font-family: 'Spline Sans Mono', 'Space Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.shipment-drawer .shipment-mono { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .shipment-drawer__nested { margin: 0; display: grid; gap: 8px; }
 .shipment-drawer__nested > div { display: grid; grid-template-columns: minmax(0, 30%) minmax(0, 1fr); gap: 12px; min-width: 0; padding-block: 5px; }
 .shipment-drawer__nested dt { font-size: .78rem; color: var(--admin-text-soft); padding-top: 2px; overflow-wrap: anywhere; }

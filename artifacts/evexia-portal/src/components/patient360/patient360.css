@@ -2,7 +2,7 @@
 .p360-stack { display: grid; gap: 16px; }
 .p360-id { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .p360-eyebrow { margin: 0 0 6px; color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-.p360-id h1 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.035em; line-height: 1.1; outline: none; }
+.p360-id h1 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.02em; line-height: 1.12; outline: none; }
 .p360-id__meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; color: var(--ink-soft); font-size: 12px; }
 .p360-id__since { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 18px; margin: 0; font-size: 12px; }
 .p360-id__since dt, .p360-facts dt, .p360-times dt { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }

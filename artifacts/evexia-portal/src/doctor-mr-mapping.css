@@ -21,30 +21,31 @@
 .doctor-mapping:not(.patient-mapping) .doctor-mapping__filter-grid :is(.searchable-control__control, .searchable-select__control) { box-sizing: border-box; height: 40px; min-height: 40px; }
 .doctor-mapping:not(.patient-mapping) .doctor-mapping__filter-grid :is(.searchable-control__control, .searchable-select__control) input { min-height: 38px; }
 .doctor-mapping__inline { display: inline-flex; gap: 6px; align-items: center; font-size: 0.8rem; color: var(--admin-text-soft); margin-top: 6px; cursor: pointer; }
-.doctor-mapping__tabs { display: flex; gap: 4px; padding: 10px 16px 0; border-bottom: 1px solid var(--admin-border); overflow-x: auto; }
-.doctor-mapping__tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; font: inherit; font-weight: 600; color: var(--admin-text-soft); cursor: pointer; white-space: nowrap; }
+.doctor-mapping__tabs { display: flex; gap: 4px; padding: 8px 16px 0; border-bottom: 1px solid var(--admin-border); overflow-x: auto; }
+.doctor-mapping__tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--admin-text-soft); cursor: pointer; white-space: nowrap; }
 .doctor-mapping__tab--active { color: var(--admin-text); border-bottom-color: var(--admin-accent); }
 .doctor-mapping__tab:focus-visible, .doctor-mapping__panel:focus-visible, .doctor-mapping__review:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .doctor-mapping summary:focus-visible, .doctor-mapping button:focus-visible, .doctor-mapping input:focus-visible, .doctor-mapping select:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .doctor-mapping__panel { padding: 12px 16px; min-width: 0; }
 .doctor-mapping__rows, .doctor-mapping__group-list, .doctor-mapping__timeline { list-style: none; margin: 0; padding: 0; }
-.doctor-mapping__row { display: grid; grid-template-columns: 28px minmax(140px, 1.2fr) minmax(120px, 1fr) minmax(120px, 1fr) minmax(140px, 1.1fr) 100px minmax(200px, auto); gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--admin-border); }
-.doctor-mapping__row--head { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--admin-text-soft); background: var(--admin-table-head); padding: 8px 0; }
+.doctor-mapping__row { display: grid; grid-template-columns: 28px minmax(140px, 1.2fr) minmax(120px, 1fr) minmax(120px, 1fr) minmax(140px, 1.1fr) 100px minmax(200px, auto); gap: 12px; align-items: start; padding: 11px 0; border-bottom: 1px solid var(--admin-border); color: var(--ink); font-size: 12px; line-height: 1.45; }
+.doctor-mapping__row--head { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); background: var(--admin-table-head); padding: 10px 0; }
 .doctor-mapping__row > span { min-width: 0; overflow-wrap: anywhere; }
 .doctor-mapping__stack { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
-.doctor-mapping__stack small, .doctor-mapping__row small { color: var(--admin-text-soft); display: block; }
+.doctor-mapping__stack strong { font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.doctor-mapping__stack small, .doctor-mapping__row small { color: var(--admin-text-soft); font-size: 11px; line-height: 1.4; display: block; }
 .doctor-mapping__actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.doctor-mapping__small { padding: 5px 9px; font-size: 0.78rem; min-height: 0; }
+.doctor-mapping__small { padding: 5px 9px; font-size: 12px; min-height: 0; }
 .doctor-mapping__groups { display: grid; gap: 14px; }
 .doctor-mapping__group { border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface); overflow: hidden; }
 .doctor-mapping__group-head { background: var(--admin-table-head); }
-.doctor-mapping__group-head h2 { font-size: 1rem; margin: 0; }
+.doctor-mapping__group-head h2 { font-size: 13px; font-weight: 700; margin: 0; }
 .doctor-mapping__group-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 14px; border: 0; background: none; color: var(--admin-text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .doctor-mapping .doctor-mapping__group-toggle:focus-visible { outline-offset: -3px; }
 .doctor-mapping__group-toggle > span { min-width: 0; overflow-wrap: anywhere; }
 .doctor-mapping__group-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .doctor-mapping__group-summary > span { min-width: 0; overflow-wrap: anywhere; }
-.doctor-mapping__group-count { color: var(--admin-text-soft); font-size: 0.8rem; font-weight: 400; }
+.doctor-mapping__group-count { color: var(--admin-text-soft); font-size: 11px; font-weight: 400; }
 .doctor-mapping__group-toggle > svg { flex: none; margin-left: auto; }
 .doctor-mapping__group-toggle[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .doctor-mapping__group-details { display: grid; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--admin-border); }
@@ -52,7 +53,7 @@
 .doctor-mapping__group-details > .doctor-mapping__inline { justify-self: start; min-height: 32px; }
 .doctor-mapping__group-details input { flex: none; }
 .doctor-mapping__group-row > * { min-width: 0; overflow-wrap: anywhere; }
-.doctor-mapping__group-row { display: grid; grid-template-columns: 28px minmax(140px, 1fr) minmax(120px, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--admin-border); }
+.doctor-mapping__group-row { display: grid; grid-template-columns: 28px minmax(140px, 1fr) minmax(120px, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--admin-border); color: var(--ink); font-size: 12px; line-height: 1.45; }
 .doctor-mapping__skeleton { display: grid; gap: 10px; padding: 8px 0; }
 .doctor-mapping__skeleton span { height: 42px; border-radius: 8px; background: var(--admin-state-soft); animation: doctor-mapping-pulse 1.4s ease-in-out infinite; }
 @keyframes doctor-mapping-pulse { 50% { opacity: 0.45; } }
@@ -61,9 +62,9 @@
 .doctor-mapping__field { display: grid; gap: 2px; }
 .doctor-mapping__textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--admin-border); border-radius: 8px; padding: 8px 10px; font: inherit; background: var(--admin-surface); color: var(--admin-text); resize: vertical; }
 .doctor-mapping__review { max-height: 220px; overflow: auto; border: 1px solid var(--admin-border); border-radius: 8px; }
-.doctor-mapping__review-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.82rem; }
+.doctor-mapping__review-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; line-height: 1.45; }
 .doctor-mapping__review-table th, .doctor-mapping__review-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--admin-border); overflow-wrap: anywhere; vertical-align: top; }
-.doctor-mapping__review-table th { position: sticky; top: 0; background: var(--admin-table-head); }
+.doctor-mapping__review-table th { position: sticky; top: 0; background: var(--admin-table-head); color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
 .doctor-mapping__effects { margin: 0; padding: 10px 10px 10px 28px; border-left: 3px solid var(--admin-accent); background: var(--admin-state-soft); border-radius: 6px; font-size: 0.82rem; display: grid; gap: 4px; }
 .doctor-mapping__confirm { display: flex; gap: 8px; align-items: flex-start; font-size: 0.85rem; }
 .doctor-mapping__confirm input { margin-top: 3px; }
@@ -104,7 +105,7 @@
   .doctor-mapping__row { grid-template-columns: 28px 1fr 1fr; }
   .doctor-mapping__row--head { display: none; }
   .doctor-mapping__row > span:nth-child(n+2) { grid-column: 2 / -1; }
-  .doctor-mapping__row > span[data-label]::before { content: attr(data-label); display: block; font-size: 0.72rem; color: var(--admin-text-soft); font-weight: 600; }
+  .doctor-mapping__row > span[data-label]::before { content: attr(data-label); display: block; font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
   .doctor-mapping__row > span:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 767px) {

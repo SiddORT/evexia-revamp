@@ -52,7 +52,7 @@
 .settle-table td > strong, .settle-table td > span { display: block; }
 .settle-table tr[data-selected] td, .settle-card[data-selected] { background: var(--admin-sidebar-active-bg); }
 .settle-check { width: 18px; height: 18px; accent-color: var(--settle-accent); }
-.settle-mono { font-family: ui-monospace, 'Spline Sans Mono', monospace; font-variant-numeric: tabular-nums; }
+.settle-mono { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .settle-sub { display: block; font-size: 12px; color: var(--settle-soft); }
 .settle-na { color: var(--settle-soft); font-style: italic; }
 .settle-kind { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--settle-line); }

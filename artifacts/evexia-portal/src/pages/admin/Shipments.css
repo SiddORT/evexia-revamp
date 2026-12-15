@@ -3,7 +3,7 @@
 .shipments-table { max-width: 100%; overflow-x: auto; }
 .shipment-sub { display: block; font-size: .78rem; opacity: .72; margin-top: 2px; }
 .shipment-na { font-style: italic; opacity: .6; font-size: .85rem; }
-.shipment-mono { font-family: 'Spline Sans Mono', 'Space Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.shipment-mono { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .shipment-address { max-width: 240px; white-space: normal; overflow-wrap: anywhere; font-size: .86rem; }
 .shipment-address strong { display: block; }
 .shipment-dates { margin: 0; display: grid; gap: 2px; font-size: .82rem; white-space: nowrap; }

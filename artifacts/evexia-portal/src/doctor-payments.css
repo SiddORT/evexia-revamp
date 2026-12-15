@@ -10,7 +10,7 @@
 .doctor-payments__totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 .doctor-payments__total { min-width: 0; padding: 17px 19px; }
 .doctor-payments__total span { display: block; color: var(--admin-text-soft); font-size: 11px; font-weight: 700; }
-.doctor-payments__total strong { display: block; margin-top: 8px; color: var(--admin-text); font-family: var(--font-display); font-size: clamp(20px, 2.4vw, 28px); font-weight: 600; letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.doctor-payments__total strong { display: block; margin-top: 8px; color: var(--admin-text); font-family: var(--font-display); font-size: clamp(20px, 2.4vw, 28px); font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .doctor-payments__total--outstanding { border-left: 3px solid var(--admin-primary); }
 .doctor-payments__filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 11px; padding: 16px; border-bottom: 1px solid var(--admin-border); }
 .doctor-payments__filters .admin-filter { min-width: 155px; }

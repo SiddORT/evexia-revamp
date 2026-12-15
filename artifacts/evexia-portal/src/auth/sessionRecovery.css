@@ -41,7 +41,7 @@
   font-family: var(--font-display);
   font-size: clamp(1.75rem, 5vw, 2.1rem);
   font-weight: 600;
-  letter-spacing: -.035em;
+  letter-spacing: -.02em;
   line-height: 1.2;
 }
 .session-recovery-page[data-admin-theme="modern"] h1 { font-family: var(--font-sans); }

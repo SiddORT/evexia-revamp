@@ -5,7 +5,7 @@
 .admin-docs__badge { width: 44px; height: 44px; display: grid; place-items: center; flex: none; border-radius: 10px; background: var(--orange-soft); color: var(--accent); }
 .admin-shell[data-admin-theme="modern"] .admin-docs__badge { background: var(--admin-info-soft); color: var(--admin-success); }
 .admin-docs__titles { flex: 1; min-width: 0; }
-.admin-docs__titles h2 { margin: 0; color: var(--ink); font-family: var(--font-display); font-weight: 500; font-size: 22px; letter-spacing: -.03em; line-height: 1.2; overflow-wrap: anywhere; }
+.admin-docs__titles h2 { margin: 0; color: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: 22px; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
 .admin-docs__rev { margin: 6px 0 0; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .admin-docs__description { margin: 18px 0 12px; color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
 .admin-docs__hint { margin: auto 0 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }

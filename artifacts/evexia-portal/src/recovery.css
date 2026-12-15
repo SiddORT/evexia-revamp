@@ -71,7 +71,7 @@
 }
 .recovery-card { position: relative; z-index: 1; width: min(100%, 464px); background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 14px; box-shadow: var(--shadow); padding: clamp(24px, 5vw, 40px); }
 .recovery-card .brand-mark { width: 148px; margin-bottom: 22px; }
-.recovery-card h1 { margin: 0 0 10px; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.7rem, 5vw, 2.1rem); letter-spacing: -0.03em; line-height: 1.12; overflow-wrap: anywhere; }
+.recovery-card h1 { margin: 0 0 10px; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.7rem, 5vw, 2.1rem); letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
 .recovery-card .auth-form-wrap__intro { font-size: 0.95rem; margin-bottom: 24px; }
 .recovery-card .submit-button { min-height: 52px; height: auto; padding: 14px 12px; font-size: 0.9rem; width: 100%; }
 .recovery-card { min-width: 0; overflow-wrap: anywhere; }

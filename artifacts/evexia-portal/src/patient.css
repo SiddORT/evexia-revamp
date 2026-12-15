@@ -147,7 +147,7 @@
 .patient-dosage__head { margin-bottom: 24px; }
 .patient-dosage__head .admin-button { flex: none; }
 .patient-dosage__notice { display: flex; align-items: flex-start; gap: 13px; padding: 15px 18px; margin-bottom: 20px; border: 1px solid var(--admin-border); border-left: 3px solid var(--admin-primary); border-radius: 9px; background: var(--admin-info-soft); font-size: 12px; line-height: 1.55; }
-.patient-dosage__notice-mark { flex: none; display: grid; place-items: center; width: 21px; height: 21px; margin-top: 1px; border-radius: 50%; background: var(--admin-primary); color: var(--admin-primary-ink); font-family: Georgia, serif; font-size: 14px; font-weight: 700; }
+.patient-dosage__notice-mark { flex: none; display: grid; place-items: center; width: 21px; height: 21px; margin-top: 1px; border-radius: 50%; background: var(--admin-primary); color: var(--admin-primary-ink); font-family: var(--font-sans); font-size: 14px; font-weight: 700; }
 .patient-dosage__notice strong { display: block; margin-bottom: 2px; font-size: 13px; }
 .patient-dosage__notice p { margin: 0; color: var(--admin-text-soft); }
 .patient-dosage__context { margin-bottom: 30px; }
@@ -162,7 +162,7 @@
 .patient-dosage__reference-detail--missing { color: var(--admin-danger); }
 .patient-dosage__section-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 17px; }
 .patient-dosage__eyebrow { margin: 0 0 7px; }
-.patient-dosage__section-heading h2 { margin: 0; font-family: var(--font-display); font-size: clamp(23px, 3vw, 30px); font-weight: 500; letter-spacing: -.035em; line-height: 1.2; }
+.patient-dosage__section-heading h2 { margin: 0; font-family: var(--font-display); font-size: clamp(23px, 3vw, 30px); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
 .patient-dosage__section-aside { padding-bottom: 3px; color: var(--admin-muted); font-size: 11px; }
 .patient-dosage__spotlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 23px; }
 .patient-dosage__spotlight { min-height: 152px; padding: 20px 22px; display: flex; flex-direction: column; align-items: flex-start; }
@@ -194,7 +194,7 @@
 .patient-dosage__no-history p { margin: 0; color: var(--admin-text-soft); font-size: 12px; line-height: 1.55; }
 .patient-dosage__footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 25px; padding-top: 16px; border-top: 1px solid var(--admin-border); color: var(--admin-muted); font-size: 11px; }
 .patient-dosage__recovery { padding: 32px; }
-.patient-dosage__recovery h2 { margin: 17px 0 7px; font-family: var(--font-display); font-size: 24px; font-weight: 500; }
+.patient-dosage__recovery h2 { margin: 17px 0 7px; font-family: var(--font-display); font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
 .patient-dosage__recovery p { max-width: 600px; margin: 0; color: var(--admin-text-soft); font-size: 13px; line-height: 1.6; }
 .patient-dosage__recovery-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 22px; }
 @media (max-width: 760px) {
