@@ -39,11 +39,21 @@
 .admin-allergen-audit time { color: var(--admin-text-soft); white-space: nowrap; }
 .admin-allergen-mobile { display: none; }
 .admin-allergen-form { color: var(--admin-text); container-type: inline-size; }
-.admin-allergen-form__intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 24px 32px 0; }
-.admin-allergen-form__intro h2 { margin: 0 0 5px; font-size: 16px; font-weight: 700; }
-.admin-allergen-form__intro p { margin: 0; color: var(--admin-text-soft); font-size: 12px; line-height: 1.5; }
-.admin-allergen-form__intro svg { flex: none; color: var(--admin-accent); }
+.admin-allergen-form__intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 32px 0; }
+.admin-allergen-form__intro h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.admin-allergen-form__intro .admin-info__row { display: flex; align-items: center; }
+.admin-allergen-form__intro > svg { flex: none; color: var(--admin-accent); }
 .admin-allergen-form .mr-form__body { min-height: 0; }
+.admin-allergen-form .mr-form__field > .admin-info > .admin-info__row { display: flex; align-items: center; min-height: 28px; }
+.admin-allergen-form .mr-form__field > .admin-info > .admin-info__row .mr-form__label { min-width: 0; overflow-wrap: anywhere; }
+.admin-allergen-form .mr-form__field > .admin-info .admin-info__button { flex: none; }
+.admin-allergen-dilution { max-width: 1050px; margin-top: 22px; padding: 12px 14px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-table-head); }
+.admin-allergen-dilution .admin-info__row { display: flex; align-items: center; gap: 4px; }
+.admin-allergen-dilution .admin-info__row > .admin-allergen-dilution__label { display: inline-flex; align-items: center; gap: 9px; color: var(--admin-text); font-size: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; }
+.admin-allergen-dilution__label input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--admin-accent); cursor: pointer; }
+.admin-allergen-dilution__label input:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.admin-allergen-dilution__label:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+.admin-allergen-dilution .admin-info__button { flex: none; }
 .admin-allergen-form .mr-form__grid { max-width: 1050px; min-inline-size: 0; grid-template-columns: minmax(0, 1fr); }
 @container (min-width: 600px) {
   .admin-allergen-form .mr-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
