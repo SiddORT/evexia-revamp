@@ -22,6 +22,8 @@ export default function CategoryTagsInput({ value, onChange, query, onQueryChang
   const exact = items.find((tag) => localKey(tag) === localKey(normalized));
   const addError = categoryTagError(query);
   const canAdd = !disabled && value.length < 20 && !addError && !value.some((tag) => localKey(tag) === localKey(normalized));
+  const showListbox = open && !disabled && items.length > 0;
+  const showSuggestions = showListbox || (open && !disabled && lookup.state === 'error');
 
   function invalidate() { sequence.current += 1; controller.current?.abort(); }
   useEffect(() => {
@@ -94,9 +96,9 @@ export default function CategoryTagsInput({ value, onChange, query, onQueryChang
     <div className="category-tags__entry">
       <div className="searchable-control">
         <div className="searchable-control__control"><input ref={input} id="category-tags" role="combobox"
-          aria-autocomplete="list" aria-expanded={open && !disabled} aria-haspopup="listbox"
-          aria-controls={open && !disabled ? 'category-tags-options' : undefined}
-          aria-activedescendant={open && !disabled && active >= 0 && items[active] ? `category-tags-option-${active}` : undefined}
+          aria-autocomplete="list" aria-expanded={showListbox} aria-haspopup="listbox"
+          aria-controls={showListbox ? 'category-tags-options' : undefined}
+          aria-activedescendant={showListbox && active >= 0 && items[active] ? `category-tags-option-${active}` : undefined}
           aria-describedby={`category-tags-feedback${error ? ' category-tags-error' : ''}`}
           aria-invalid={Boolean(error)} aria-busy={lookup.state === 'loading'} disabled={disabled}
           maxLength={320} autoComplete="off" value={query} placeholder="Search saved tags or enter a new tag"
@@ -105,13 +107,13 @@ export default function CategoryTagsInput({ value, onChange, query, onQueryChang
       <button type="button" className="admin-button admin-button--secondary" disabled={!canAdd}
         onClick={() => choose(exact || normalized)}>{exact ? 'Add existing tag' : 'Add tag'}</button>
     </div>
-    {open && !disabled && <div className="category-tags__suggestions">
-      <div id="category-tags-options" role="listbox" aria-label="Saved category tag suggestions" aria-busy={lookup.state === 'loading'}>
+    {showSuggestions && <div className="category-tags__suggestions">
+      {showListbox && <div id="category-tags-options" role="listbox" aria-label="Saved category tag suggestions">
         {items.map((tag, index) => <div key={tag} id={`category-tags-option-${index}`} role="option" aria-selected={active === index}
           aria-disabled={value.length >= 20}
           className={`searchable-control__option${active === index ? ' searchable-control__option--active' : ''}`}
           onPointerDown={(event) => event.preventDefault()} onClick={() => choose(tag)}><span>{tag}</span></div>)}
-      </div>
+      </div>}
       {lookup.state === 'error' && <button type="button" className="admin-button admin-button--secondary"
         onClick={() => setRetry((current) => current + 1)}>Retry tag lookup</button>}
     </div>}
