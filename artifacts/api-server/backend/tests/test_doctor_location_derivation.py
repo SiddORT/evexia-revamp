@@ -4,10 +4,11 @@ import io
 import uuid
 from pydantic import SecretStr
 from sqlalchemy import select
+from datetime import datetime, timezone
 from app.core.security import hash_password
 from app.db.doctor_models import DoctorDirectory
 from app.db.models import User
-from app.db.mr_models import MRDirectory
+from app.db.mr_models import MRDirectory, MRZoneAssignment
 from app.services import doctor_transfer, territories
 from app.bootstrap import bootstrap_super_admin
 from test_sessions import PASSWORD, client, login  # noqa: F401
@@ -71,6 +72,7 @@ def _make_mr(api, headers, hq_id, zone_id, code, email, phone, **territory):
 def test_single_location_helper_and_mr_choices(client):
     api, db, _ = client
     headers, _actor, hq_id, hq_name, zone_id, zone_name, areas, s = _setup(api, db, ("North Area", "South Area"))
+    actor_id = _actor.id
     hq_uuid = uuid.UUID(hq_id)
     zone_uuid = uuid.UUID(zone_id)
     area1, area2 = areas[0], areas[1]
@@ -113,6 +115,66 @@ def test_single_location_helper_and_mr_choices(client):
     }
     for ambiguous_id in (mr_multi["id"], mr_hq["id"], mr_zone["id"], mr_legacy["id"]):
         assert fetch_choice(ambiguous_id)["singleLocation"] is None
+
+    # defaultLocation resolves every unambiguous active level for zone, hq, multi-area, and single-area MRs
+    assert fetch_choice(mr_single["id"])["defaultLocation"] == {
+        "zoneId": zone_id, "zoneName": zone_name,
+        "hqId": hq_id, "hqName": hq_name,
+        "areaId": area1["id"], "areaName": "North Area",
+    }
+    assert fetch_choice(mr_multi["id"])["defaultLocation"] == {
+        "zoneId": zone_id, "zoneName": zone_name,
+        "hqId": hq_id, "hqName": hq_name,
+        "areaId": None, "areaName": None,
+    }
+    assert fetch_choice(mr_hq["id"])["defaultLocation"] == {
+        "zoneId": zone_id, "zoneName": zone_name,
+        "hqId": hq_id, "hqName": hq_name,
+        "areaId": None, "areaName": None,
+    }
+    assert fetch_choice(mr_zone["id"])["defaultLocation"] == {
+        "zoneId": zone_id, "zoneName": zone_name,
+        "hqId": None, "hqName": None,
+        "areaId": None, "areaName": None,
+    }
+    assert fetch_choice(mr_legacy["id"])["defaultLocation"] is None
+
+    # Inactive, deleted, and multi-Zone MRs never expose defaultLocation
+    mr_inactive = _make_mr(api, headers, hq_id, zone_id, f"MR-IN-{s}", f"inact.{s}@example.com", "9111111116",
+                           coverageScope="hq", hqIds=[hq_id], areaIds=[])
+    inact_row = db.get(MRDirectory, uuid.UUID(mr_inactive["id"]))
+    inact_row.status = "inactive"
+    db.commit()
+    assert territories.default_location_detail(db, inact_row) is None
+    assert fetch_choice(mr_inactive["id"])["defaultLocation"] is None
+
+    mr_deleted = _make_mr(api, headers, hq_id, zone_id, f"MR-DL-{s}", f"del.{s}@example.com", "9111111117",
+                          coverageScope="hq", hqIds=[hq_id], areaIds=[])
+    del_row = db.get(MRDirectory, uuid.UUID(mr_deleted["id"]))
+    del_row.deleted_by = actor_id
+    del_row.deleted_at = datetime.now(timezone.utc)
+    db.commit()
+    assert territories.default_location_detail(db, del_row) is None
+    del_resp = api.get(BASE + "/references", headers=headers, params={"limit": 1, "include_saved": mr_deleted["id"]})
+    assert del_resp.status_code == 200, del_resp.text
+    del_match = next((item for item in del_resp.json()["items"] if item["id"] == mr_deleted["id"]), None)
+    assert del_match is None or del_match["defaultLocation"] is None
+
+    zone2 = api.post("/api/v1/admin/zones", headers=headers,
+                     json=dict(name=f"Derive Zone Two {s}", status="active"))
+    assert zone2.status_code == 201, zone2.text
+    mr_multizone = _make_mr(api, headers, hq_id, zone_id, f"MR-MZ-{s}", f"mz.{s}@example.com", "9111111118",
+                            coverageScope="zone", hqIds=[], areaIds=[])
+    db.add(MRZoneAssignment(
+        mr_id=uuid.UUID(mr_multizone["id"]),
+        zone_id=uuid.UUID(zone2.json()["id"]),
+        position=1,
+        zone_name=zone2.json()["name"],
+    ))
+    db.commit()
+    mz_row = db.get(MRDirectory, uuid.UUID(mr_multizone["id"]))
+    assert territories.default_location_detail(db, mz_row) is None
+    assert fetch_choice(mr_multizone["id"])["defaultLocation"] is None
 
 
 def test_doctor_import_derives_only_from_single_location_mr(client):

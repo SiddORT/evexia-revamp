@@ -100,6 +100,40 @@ def single_location_detail(db, mr, *, lock=False):
     return dict(zoneId=zone.id, zoneName=zone.name, hqId=hq.id, hqName=hq.name, areaId=area.id, areaName=area.name)
 
 
+def default_location_detail(db, mr):
+    """Resolve every unambiguous active territory level for an active MR with explicit single-Zone coverage."""
+    if not mr or mr.deleted_at or mr.status != "active" or mr.coverageScope not in ("zone", "hq", "area"):
+        return None
+    if not mr.zoneId:
+        return None
+    from app.db.mr_models import MRZoneAssignment
+    zone_ids = list(db.scalars(select(MRZoneAssignment.zone_id).where(MRZoneAssignment.mr_id == mr.id)))
+    if zone_ids and zone_ids != [mr.zoneId]:
+        return None
+    zone = db.get(Zone, mr.zoneId)
+    if not zone or zone.deleted_at or zone.status != "active":
+        return None
+    detail = dict(zoneId=zone.id, zoneName=zone.name, hqId=None, hqName=None, areaId=None, areaName=None)
+    if mr.coverageScope == "zone":
+        return detail
+    hqs = list(mr.hqIds or [])
+    if len(hqs) != 1:
+        return detail
+    hq = db.get(HQ, hqs[0])
+    if not hq or hq.deleted_at or hq.status != "active" or hq.zone_id != zone.id:
+        return detail
+    detail.update(hqId=hq.id, hqName=hq.name)
+    if mr.coverageScope != "area":
+        return detail
+    areas = list(mr.areaIds or [])
+    if len(areas) != 1:
+        return detail
+    area = db.get(Area, areas[0])
+    if area and not area.deleted_at and area.headquarter_id == hq.id:
+        detail.update(areaId=area.id, areaName=area.name)
+    return detail
+
+
 def eligibility(zone_id, hq_id, area_id):
     if not all((zone_id, hq_id, area_id)):
         return false()

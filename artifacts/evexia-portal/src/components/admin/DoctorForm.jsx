@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import DoctorMRSelect from './DoctorMRSelect.jsx';
+import { defaultLocationPatch, derivedLocationOf, resolveDoctorLocationState } from './doctorLocationDefaults.js';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import MRReferenceSelect from './MRReferenceSelect.jsx';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
@@ -126,18 +127,21 @@ function validate(values) {
 
 const LOCATION = ['zoneId', 'hqId', 'areaId'];
 const territoryDisabled = (item, saved) => item.deleted || (item.status !== 'active' && item.id !== saved);
-function singleLocationPatch(mr) {
-  const loc = mr?.singleLocation;
-  return loc ? { zoneId: String(loc.zoneId), hqId: String(loc.hqId), areaId: String(loc.areaId) } : null;
-}
 
 export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = null, onDraftChange, blocked = false, onSave, onClose, onRefresh }) {
   const mappingAccess = useResourceActions('doctor_mapping');
   const canAutoFillLocation = !doctor || mappingAccess.area;
   const hasSavedLocation = Boolean(doctor?.zoneId || doctor?.hqId || doctor?.areaId);
+  const initialMRId = String(fixedMR?.id ?? doctor?.mrId ?? '');
   const initialMR = fixedMR || (doctor?.mrId ? mrs.find((mr) => String(mr.id) === String(doctor.mrId)) : null);
-  const initialLocation = canAutoFillLocation && !hasSavedLocation ? singleLocationPatch(initialMR) : null;
+  const initialLocation = canAutoFillLocation && !hasSavedLocation ? defaultLocationPatch(initialMR) : null;
+  const locationTouched = useRef(false);
   const [values, setValues] = useState(() => ({
+    ...initialValues(doctor),
+    ...(fixedMR ? { mrId: String(fixedMR.id) } : {}),
+    ...(initialLocation || {}),
+  }));
+  const [baseline, setBaseline] = useState(() => ({
     ...initialValues(doctor),
     ...(fixedMR ? { mrId: String(fixedMR.id) } : {}),
     ...(initialLocation || {}),
@@ -156,16 +160,21 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
       setInheritedPolicy({ mrId: values.mrId, days: selected?.doctorDaysLimit });
       if (selected) {
         setHydratedMRs((old) => [selected, ...old.filter((row) => row.id !== selected.id)]);
-        const derived = canAutoFillLocation ? singleLocationPatch(selected) : null;
+        const derived = canAutoFillLocation && !locationTouched.current ? defaultLocationPatch(selected) : null;
         if (derived) {
           setValues((current) => (current.mrId === selected.id && !current.zoneId && !current.hqId && !current.areaId)
             ? { ...current, ...derived }
             : current);
+          if (!hasSavedLocation && String(selected.id) === initialMRId) {
+            setBaseline((current) => (!current.zoneId && !current.hqId && !current.areaId)
+              ? { ...current, ...derived }
+              : current);
+          }
         }
       }
     }).catch(() => { if (!controller.signal.aborted) setInheritedPolicy({ mrId: values.mrId, days: null }); });
     return () => controller.abort();
-  }, [values.mrId, policyRevision, canAutoFillLocation]);
+  }, [values.mrId, policyRevision, canAutoFillLocation, hasSavedLocation, initialMRId]);
   useEffect(() => {
     const refresh = () => { if (!document.hidden) setPolicyRevision((n) => n + 1); };
     const timer = window.setInterval(refresh, 45000);
@@ -173,10 +182,9 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, []);
   const confirm = usePlatformConfirm();
-  const savedLocation = LOCATION.map((key) => String(doctor?.[key] ?? ''));
-  const locationChanged = LOCATION.some((key, index) => values[key] !== savedLocation[index]);
-  const locationRequired = !doctor || locationChanged || (!fixedMR && values.mrId !== String(doctor?.mrId ?? ''));
-  const locationComplete = LOCATION.every((key) => values[key]);
+  const { locationChanged, locationRequired, locationComplete, submittedLocation } = resolveDoctorLocationState({
+    doctor, fixedMR, values, baseline,
+  });
   async function changeLevel(key, next) {
     if (next === values[key]) return;
     const descendants = LOCATION.slice(LOCATION.indexOf(key) + 1).filter((child) => values[child]);
@@ -186,6 +194,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
       const ok = await confirm(`Changing the ${key === 'zoneId' ? 'Zone' : key === 'hqId' ? 'HQ' : 'Area'} clears the selected ${parts.join(', ')} because ${parts.length === 1 ? 'it' : 'they'} may no longer match this location. Cancel keeps every current selection.`, { actionLabel: 'Change and clear' });
       if (!ok) return;
     }
+    locationTouched.current = true;
     const patch = { [key]: next };
     for (const child of LOCATION.slice(LOCATION.indexOf(key) + 1)) patch[child] = '';
     if (owner) patch.mrId = '';
@@ -211,9 +220,8 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
   const [mrReview, setMrReview] = useState(null);
   const [reconcileBlocked, setReconcileBlocked] = useState(false);
   useEffect(() => {
-    const baseline = { ...initialValues(doctor), ...(fixedMR ? { mrId: String(fixedMR.id) } : {}), ...(initialLocation || {}) };
     onDraftChange?.({ dirty: JSON.stringify(values) !== JSON.stringify(baseline), busy: saving });
-  }, [values, saving, doctor, fixedMR, onDraftChange]);
+  }, [values, baseline, saving, onDraftChange]);
   const [activeTab, setActiveTab] = useState('identity');
   const savedEmail = String(doctor?.email ?? '').trim().toLowerCase();
   const [emailCheck, setEmailCheck] = useState({ status: 'idle', candidate: '' });
@@ -404,7 +412,7 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
       }
       const payload = {
         ...cleaned,
-        zoneId: cleaned.zoneId || null, hqId: cleaned.hqId || null, areaId: cleaned.areaId || null,
+        ...submittedLocation,
         phone: cleaned.phone ? normalizePhone(cleaned.phone, cleaned.dialCountry) : '',
         alternatePhone: cleaned.alternatePhone ? normalizePhone(cleaned.alternatePhone, cleaned.dialCountry) : '',
         orderDiscount: cleaned.orderDiscount === '' ? '0.00' : discountRate(cleaned.orderDiscount),
@@ -469,10 +477,10 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
         <div className="doctor-form__grid doctor-form__grid--clinic" data-testid="doctor-location">
           {renderField('clinicName', 'Clinic Name', { placeholder: 'Clinic name' })}
           {(() => {
-            const derivedLoc = selectedMR?.singleLocation;
+            const derivedLoc = derivedLocationOf(selectedMR);
             const savedLevelName = (key, nameKey) =>
-              values[key] === String(doctor?.[key] ?? '') ? doctor?.[nameKey]
-                : values[key] === String(derivedLoc?.[key] ?? '') ? derivedLoc?.[nameKey]
+              values[key] && values[key] === String(doctor?.[key] ?? '') ? doctor?.[nameKey]
+                : values[key] && values[key] === String(derivedLoc?.[key] ?? '') ? derivedLoc?.[nameKey]
                   : undefined;
             return <>
               {renderLevel('zoneId', 'Zone', 'zones', zoneReq, true, savedLevelName('zoneId', 'zoneName'), '')}
@@ -484,13 +492,14 @@ export default function DoctorForm({ doctor, records = [], mrs = [], fixedMR = n
             location={{ zoneId: values.zoneId, hqId: values.hqId, areaId: values.areaId }} disabled={saving || blocked || (Boolean(doctor) && !mappingAccess.reassign)}
             onHydrate={(items) => setHydratedMRs((old) => [...items, ...old.filter((row) => !items.some((item) => item.id === row.id))])}
              onChange={(value, item) => {
+               locationTouched.current = true;
                const chosen = item || [...hydratedMRs, ...mrs].find((mr) => String(mr.id) === String(value));
                if (chosen) setHydratedMRs((old) => [chosen, ...old.filter((row) => row.id !== chosen.id)]);
-               const derived = canAutoFillLocation ? singleLocationPatch(chosen) : null;
+               const derived = canAutoFillLocation ? defaultLocationPatch(chosen, values) : null;
                patchAddress({ mrId: value, ...(derived || {}) });
              }} error={errors.mrId} />}
             {errors.mrId && <p className="doctor-form__error" role="alert">{errors.mrId}</p>}
-            {!fixedMR && !locationComplete && <p className="doctor-form__hint">Choose Zone, HQ and Area to filter eligible MRs, or select a single-location MR to fill Zone, HQ and Area automatically.</p>}
+            {!fixedMR && !locationComplete && <p className="doctor-form__hint">Choose Zone, HQ and Area to filter eligible MRs, or select an MR to fill its Zone, HQ and Area automatically when unambiguous.</p>}
             {!fixedMR && locationComplete && <p className="doctor-form__hint">Eligible: MRs covering the entire Zone, the entire HQ, or this Area explicitly. No MR is chosen for you.</p>}
           </div>
           {renderField('status', 'Status', { selectOptions: [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }] })}

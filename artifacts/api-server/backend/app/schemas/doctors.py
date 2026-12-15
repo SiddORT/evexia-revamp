@@ -357,6 +357,15 @@ class SingleLocation(BaseModel):
     areaName: str
 
 
+class DefaultLocation(BaseModel):
+    zoneId: uuid.UUID
+    zoneName: str
+    hqId: uuid.UUID | None = None
+    hqName: str | None = None
+    areaId: uuid.UUID | None = None
+    areaName: str | None = None
+
+
 class DoctorChoice(BaseModel):
     id: uuid.UUID
     doctorDaysLimit: int
@@ -369,6 +378,7 @@ class DoctorChoice(BaseModel):
     usable: bool
     deleted: bool
     singleLocation: SingleLocation | None = None
+    defaultLocation: DefaultLocation | None = None
 
 
 class DoctorChoices(SearchSection):

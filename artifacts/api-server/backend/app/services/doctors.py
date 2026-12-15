@@ -260,7 +260,8 @@ def choices(db, actor, query="", limit=100, offset=0, include_saved=None, cursor
                               zoneName=zone.name if zone and not zone.deleted_at else "",
                               zoneStatus=zone.status if zone and not zone.deleted_at else None,
                               usable=not row.deleted_at and row.status == "active" and bool(zone and not zone.deleted_at and zone.status == "active"),
-                              singleLocation=territories.single_location_detail(db, row)))
+                              singleLocation=territories.single_location_detail(db, row),
+                              defaultLocation=territories.default_location_detail(db, row)))
         db.commit()
         return dict(items=items, total=total, limit=limit, offset=offset, **meta)
     return transaction(db, work)
