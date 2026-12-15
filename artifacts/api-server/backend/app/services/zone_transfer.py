@@ -55,7 +55,7 @@ def header_failure(headers):
 
 
 def inert_worksheet_hyperlink(archive, member, root, node, max_columns, context):
-    """MR opt-in only: validate metadata without following or returning its target."""
+    """MR and Patient opt-in only: validate metadata without following or returning its target."""
     relationships = "http://schemas.openxmlformats.org/package/2006/relationships"
     document = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
     spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -161,7 +161,7 @@ def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False):
                                     archive, item.filename, root, node, max_columns, hyperlink_context)):
                                 if node.attrib.get("Type", "").rsplit("/", 1)[-1] in ("externalLink", "externalLinkPath"):
                                     invalid("External workbook references are not supported. Paste values and remove workbook links before uploading.")
-                                invalid("Unsupported external link. Remove unsupported links and upload again; MR imports only ignore standard worksheet email or HTTP/HTTPS hyperlinks.")
+                                invalid("Unsupported external link. Remove unsupported links and upload again; MR and Patient imports only ignore standard worksheet email or HTTP/HTTPS hyperlinks.")
                         if tag == "Override" and "macroEnabled" in node.attrib.get("ContentType", ""):
                             invalid("Macro-enabled workbooks are not supported. Save a macro-free .xlsx workbook.")
                         if tag == "c":

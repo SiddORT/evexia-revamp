@@ -38,6 +38,8 @@ CURRENT = HEADERS + [title for _, title in READABLE]
 SIMPLE_COLUMNS = [col for col in COLUMNS if col[0] != "doctorId"]
 SIMPLE_HEADERS = [title for _, title in SIMPLE_COLUMNS]
 SIMPLE_CURRENT = SIMPLE_HEADERS + [title for _, title in READABLE]
+SAMPLE_COLUMNS = [col for col in SIMPLE_COLUMNS if col[0] != "code"]
+SAMPLE_HEADERS = [title for _, title in SAMPLE_COLUMNS]
 from app.schemas.phone import DIAL
 
 
@@ -59,13 +61,13 @@ def parse(data, filename):
             invalid("Use well-formed UTF-8 CSV.")
     elif filename.lower().endswith(".xlsx"):
         try:
-            rows = workbook_rows(data, max_columns=len(CURRENT))
+            rows = workbook_rows(data, max_columns=len(CURRENT), allow_worksheet_hyperlinks=True)
         except ZoneError as exc:
             invalid(exc.message)
     else:
         invalid("Only UTF-8 CSV and genuine XLSX are supported.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    if not rows or rows[0] not in (SIMPLE_HEADERS, SIMPLE_CURRENT, LEGACY, HEADERS, OLD_CURRENT, CURRENT):
+    if not rows or rows[0] not in (SAMPLE_HEADERS, SIMPLE_HEADERS, SIMPLE_CURRENT, LEGACY, HEADERS, OLD_CURRENT, CURRENT):
         invalid("Use the exact legacy 17-column or current Patient sample/export schema; unknown columns are rejected.")
     if len(rows) < 2:
         invalid("At least one patient is required.")
@@ -181,9 +183,9 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     return patients.transaction(db, work)
 
 
-def encode(rows, format, readable=False, simple=False):
-    cols = SIMPLE_COLUMNS if simple else COLUMNS
-    headers = (SIMPLE_CURRENT if simple else CURRENT) if readable else (SIMPLE_HEADERS if simple else HEADERS)
+def encode(rows, format, readable=False, simple=False, entry=False):
+    cols = SAMPLE_COLUMNS if entry else (SIMPLE_COLUMNS if simple else COLUMNS)
+    headers = SAMPLE_HEADERS if entry else ((SIMPLE_CURRENT if simple else CURRENT) if readable else (SIMPLE_HEADERS if simple else HEADERS))
     if format == "csv":
         stream = io.StringIO()
         writer = csv.writer(stream, lineterminator="\r\n")
@@ -207,12 +209,12 @@ def encode(rows, format, readable=False, simple=False):
 
 
 def sample(format):
-    values = {key: "" for key, _ in SIMPLE_COLUMNS}
+    values = {key: "" for key, _ in SAMPLE_COLUMNS}
     values.update(name="Aarav Mehta", gender="male", phone="9876543210", email="aarav.mehta@example.com", dialCountry="IN",
                   dateOfBirth="1995-04-15", doctorRegistrationNumber="MCI-2026-001",
                   instructionsLanguage="English", status="active", addressLine1="12 Park Street", landmark="Near City Park",
                   pincode="110001", city="Delhi", state="Delhi", country="India")
-    return encode([[values[key] for key, _ in SIMPLE_COLUMNS]], format, simple=True)
+    return encode([[values[key] for key, _ in SAMPLE_COLUMNS]], format, entry=True)
 
 
 @present_export

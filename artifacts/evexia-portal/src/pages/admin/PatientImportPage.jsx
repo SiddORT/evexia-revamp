@@ -94,10 +94,10 @@ export default function PatientImportPage() {
       <section className="excel-import__card" aria-labelledby="patient-sample-title"><span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} /></div><h2 id="patient-sample-title">Download sample</h2>
         <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
         <details className="excel-import__help"><summary>Column guide &amp; older backups</summary>
-        <div className="excel-import__columns"><strong>Import columns</strong><span>Patient ID · Patient Name · Gender · Phone No. · Email ID · Date of Birth · Doctor Registration Number · Instructions Language · Status · Address Line 1 · Address Line 2 · Landmark · Pincode · City · State · Country · Dial Country</span></div>
-        <ul><li>Format Patient ID, Phone No., Date of Birth, and Pincode as text cells. Leave Patient ID blank to auto-generate a PAT- ID.</li>
+        <div className="excel-import__columns"><strong>Import columns</strong><span>Patient Name · Gender · Phone No. · Email ID · Date of Birth · Doctor Registration Number · Instructions Language · Status · Address Line 1 · Address Line 2 · Landmark · Pincode · City · State · Country · Dial Country</span></div>
+        <ul><li>Patient IDs (PAT-...) are automatically generated on import. Format Phone No., Date of Birth, and Pincode as text cells.</li>
           <li>Doctor Registration Number must match one existing Doctor. Gender accepts Male, Female, or Other in any letter case.</li>
-          <li>Older backups with a Doctor ID column are still supported; backups without Dial Country default national phone numbers to India.</li>
+          <li>Older exports and backups with a Patient ID or Doctor ID column remain supported (blank Patient IDs auto-generate, and valid PAT-... codes are preserved); backups without Dial Country default national phone numbers to India.</li>
           <li>Extra export and audit columns are ignored on import.</li></ul>
         </details>
         <p className="excel-import__sample-note">Use the Excel (.xlsx) sample in Microsoft Excel so columns stay separated.</p>
