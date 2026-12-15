@@ -36,11 +36,37 @@ class SymptomRecord(SymptomFields):
     updatedAt: datetime
 
 
+from app.schemas.import_outcome import ImportOutcome
+
+
 class SymptomPage(Strict):
     items: list[SymptomRecord]
     total: int
     limit: int
     offset: int
+
+
+class SymptomReviewValues(Strict):
+    name: str
+    status: str
+
+
+class SymptomReviewRow(Strict):
+    row: int
+    values: SymptomReviewValues
+    errors: list[str]
+
+
+class SymptomReview(Strict):
+    rows: list[SymptomReviewRow]
+    valid: bool
+    digest: str
+    validCount: int
+    invalidCount: int
+
+
+class SymptomImportResult(ImportOutcome):
+    imported: int
 
 
 class EpisodeSymptom(Strict):

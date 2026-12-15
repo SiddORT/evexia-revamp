@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Activity, CirclePower, Pencil, Plus, Search } from 'lucide-react';
+import { useLocation } from 'wouter';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { Activity, CirclePower, Download, Pencil, Plus, Search, Upload } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import AccessDenied from '../../components/admin/AccessDenied.jsx';
 import '../../components/admin/masterFilters.css';
 import AllergenSearchableSelect from '../../components/admin/AllergenSearchableSelect.jsx';
-import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
+import { useAdminDateFormatters, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
@@ -12,14 +14,14 @@ import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
-import { reportingIdentityGuard, symptomRequest } from '../../auth/adminSession.js';
+import { reportingIdentityGuard } from '../../auth/adminSession.js';
+import {
+  createSymptom, downloadSymptomFile, editSymptom, exportSymptoms, listSymptoms,
+} from '../../services/serverSymptoms.js';
 import '../../mr.css';
 import '../../allergen.css';
 
 const newId = () => globalThis.crypto.randomUUID();
-const listSymptoms = (params, signal) => symptomRequest('', { params, signal });
-const createSymptom = (values, requestId) => symptomRequest('', { body: { requestId, name: values.name.trim(), status: values.status } });
-const editSymptom = (record, values) => symptomRequest(`/${record.id}/edit`, { body: { name: values.name.trim(), status: values.status, expectedVersion: record.version } });
 const isBlocking = (c) => c?.status === 409 || Boolean(c?.ambiguous) || c?.status === 404;
 function explain(c) {
   const msg = c?.message || 'Request failed.';
@@ -37,8 +39,10 @@ export default function SymptomMaster() {
 }
 
 function Workspace() {
+  const [, navigate] = useLocation();
   const can = useResourceActions('symptom');
   const fmt = useAdminDateFormatters();
+  const { theme, appearance } = useAdminPreferences();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All');
   const [page, setPage] = useState(1);
@@ -53,7 +57,15 @@ function Workspace() {
   const [actionError, setActionError] = useState('');
   const [blocked, setBlocked] = useState(false);
   const [pending, setPending] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const mounted = useRef(true);
+  const exportBusy = useRef(false);
+  const exportController = useRef(null);
   const retry = useCallback(() => setRevision((v) => v + 1), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; exportController.current?.abort(); };
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     const guard = reportingIdentityGuard();
@@ -75,6 +87,23 @@ function Workspace() {
   }, [search, status, page, pageSize, revision]);
   const pageCount = Math.max(1, Math.ceil((data.total || 0) / pageSize));
   useEffect(() => { if (!loading && !error && page > pageCount) setPage(pageCount); }, [loading, error, page, pageCount]);
+
+  async function exportFile(format) {
+    if (error || loading || exportBusy.current || !can.export) return;
+    exportBusy.current = true; setExporting(true); setActionError('');
+    const guard = reportingIdentityGuard();
+    const controller = new AbortController();
+    exportController.current = controller;
+    try {
+      const blob = await exportSymptoms({ query: search.trim(), status }, format, controller.signal);
+      guard();
+      if (mounted.current && !controller.signal.aborted) downloadSymptomFile(blob, format);
+    } catch (cause) {
+      if (controller.signal.aborted) return;
+      try { guard(); } catch { return; }
+      if (mounted.current) setActionError(`Export failed (${format === 'xlsx' ? 'Excel' : 'CSV'}). ${cause.message || 'Try again.'}`);
+    } finally { exportBusy.current = false; if (mounted.current) setExporting(false); }
+  }
 
   async function confirmAction() {
     if (pending || blocked || !can.edit) return;
@@ -109,13 +138,25 @@ function Workspace() {
   ];
   const actionName = confirming?.status === 'Active' ? 'Inactivate' : 'Activate';
   return <AdminLayout title="Symptom Master">
-    <div className="admin-page-head"><div><h1>Symptom Master</h1></div>
-      <div className="admin-mr-head-actions"><button type="button" disabled={!can.add} className="admin-button" onClick={() => { setFeedback(''); setEditing('new'); }} data-testid="button-add-symptom"><Plus size={16} aria-hidden="true" /> Add symptom</button></div>
+    <div className="admin-page-head">
+      <div><h1>Symptom Master</h1></div>
+      <div className="admin-mr-head-actions">
+        {can.import && <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate('/admin/masters/import/symptom')} data-testid="button-import-symptoms"><Upload size={16} aria-hidden="true" /> Import data</button>}
+        {can.export && <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild><button type="button" className="admin-button admin-button--secondary" disabled={Boolean(error) || loading} aria-disabled={exporting || undefined} data-testid="button-export-symptoms"><Download size={16} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export data'}</button></DropdownMenu.Trigger>
+          <DropdownMenu.Portal><DropdownMenu.Content className="admin-dropdown__menu admin-zone-export__menu admin-mr-export__menu" data-admin-theme={theme} data-admin-appearance={appearance} align="end" sideOffset={6} collisionPadding={12} aria-label="Symptom export format">
+            <DropdownMenu.Item className="admin-dropdown__item" disabled={exporting} onSelect={() => void exportFile('csv')}>CSV</DropdownMenu.Item>
+            <DropdownMenu.Item className="admin-dropdown__item" disabled={exporting} onSelect={() => void exportFile('xlsx')}>Excel (.xlsx)</DropdownMenu.Item>
+          </DropdownMenu.Content></DropdownMenu.Portal>
+        </DropdownMenu.Root>}
+        {can.add && <button type="button" className="admin-button" disabled={Boolean(error)} onClick={() => { setFeedback(''); setEditing('new'); }} data-testid="button-add-symptom"><Plus size={16} aria-hidden="true" /> Add symptom</button>}
+      </div>
     </div>
     {feedback && <div className="admin-feedback" role="status" data-testid="status-symptom-feedback">{feedback}</div>}
+    {actionError && !confirming && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-symptom-error">{actionError}</div>}
     <section className="admin-panel admin-allergen-panel" aria-label="Symptom list">
       <div className="admin-toolbar master-filter-toolbar">
-        <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={retry} data-testid="button-refresh-symptoms">Refresh</button>
+        <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={() => { retry(); setActionError(''); }} data-testid="button-refresh-symptoms">Refresh</button>
         <div className="admin-toolbar__fields">
           <label className="admin-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search symptoms</span>
             <input maxLength={100} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Symptom name" data-testid="input-search-symptoms" /></label>

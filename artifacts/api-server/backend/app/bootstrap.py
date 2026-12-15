@@ -78,6 +78,8 @@ def bootstrap_super_admin(db: Session, initial_password: SecretStr | None) -> Bo
         db.add(user)
         db.flush()
         _audit(db, user.id, "created")
+        from app.services.symptoms import seed_default_symptoms
+        seed_default_symptoms(db, user.id)
         db.commit()
         return BootstrapResult(user.id, created=True)
     except BootstrapConfigurationError:

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "target": "0145_doctor_invoice_detailed",
+  "target": "0146_symptom_transfer_permissions",
   "policy_sha256": "9597d63f2e4733cf566b98dabc6b1153f844b31f4c5731d8c95d0dde37f3f004",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
@@ -169,7 +169,8 @@
     "0142_spotlight_deletions": "162e6ab22700525e45916df411f6c850640501ea0bf362d722d0ecf10113d407",
     "0143_spotlight_deletions_source_merge": "3c5a4a955eb6ade1eb9760c757f7e5aca306b8db0eaf2b3efd0ed2117aa4fe7e",
     "0144_doctor_follow_ups": "c5c2f8cd9440f09779d2bc5275a415732095183fd3214254d25335d9c5e5bb32",
-    "0145_doctor_invoice_detailed": "74ed1d535749587caf43469ac77de83b5b3d0637bf06d1ea69c097118085a905"
+    "0145_doctor_invoice_detailed": "74ed1d535749587caf43469ac77de83b5b3d0637bf06d1ea69c097118085a905",
+    "0146_symptom_transfer_permissions": "b5c879b905b27f1d93774b1dbbcc34b48ff27d880174abb0a7e04b2296045ddb"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",

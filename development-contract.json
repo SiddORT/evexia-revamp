@@ -1,5 +1,5 @@
 {
   "format": 1,
   "contract": "evexia-preview-2026-10",
-  "schema": "0145_doctor_invoice_detailed"
+  "schema": "0146_symptom_transfer_permissions"
 }

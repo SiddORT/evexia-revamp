@@ -21,6 +21,7 @@ MODULES = {
     "lupin_orders": "Lupin",
     "product": "Product Master",
     "opening_stock": "Opening Stock",
+    "symptom": "Symptom Master",
     "language": "Language Master",
     "zone": "Zone Master", "courier": "Courier Partner Master",
     "storage_location": "Storage Location Master", "mr": "MR Master",
@@ -64,6 +65,7 @@ BROWSER = {
 SERVER = {s: {"export": {"CSV", "XLSX"}} for s in ("zone", "courier", "storage_location", "designation", "headquarter", "product_category")}
 SERVER["designation"]["template"] = {"CSV", "XLSX"}
 SERVER["language"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
+SERVER["symptom"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
 SERVER["product"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
 SERVER["opening_stock"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
 SERVER["vendor"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}

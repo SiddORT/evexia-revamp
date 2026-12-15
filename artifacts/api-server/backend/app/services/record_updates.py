@@ -31,6 +31,7 @@ POLICIES = {
     "sales_target": ("sales_target", "sales_target", ("edit", "status", "delete")),
     "opening_balance": ("opening_balance", "opening_balance", ("edit", "status", "delete")),
     "hsn": ("hsn", "hsn", ("edit", "status")),
+    "symptom": ("symptom", "symptom", ("edit",)),
     "language": ("language", "language", ("edit", "status", "delete")),
     "staff": ("staff", "staff", ("update", "status", "access", "delete")),
     "role": ("custom_role", "role", ("update", "permissions", "delete")),

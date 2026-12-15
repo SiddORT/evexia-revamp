@@ -90,3 +90,84 @@ def save(db, actor, body, identity=None):
     result = projection(row)
     db.commit()
     return result
+
+
+DEFAULT_SYMPTOMS = (
+    "Sneezing",
+    "Nasal congestion",
+    "Runny nose (rhinorrhea)",
+    "Itchy nose",
+    "Post-nasal drip",
+    "Itchy eyes",
+    "Watery eyes",
+    "Red or swollen eyes",
+    "Wheezing",
+    "Shortness of breath",
+    "Chest tightness",
+    "Chronic cough",
+    "Itchy throat or palate",
+    "Sore throat",
+    "Ear itching or fullness",
+    "Sinus headache or facial pressure",
+    "Hives (urticaria)",
+    "Skin itching (pruritus)",
+    "Skin rash or eczema flare",
+    "Swelling of lips, face, or eyelids (angioedema)",
+    "Loss or reduced sense of smell",
+    "Fatigue or poor sleep",
+)
+
+
+def seed_default_symptoms(db, actor_id):
+    """Populate default active allergy symptoms once during first-deployment bootstrap.
+
+    Caller owns the enclosing transaction. Never re-seeds or overwrites existing rows.
+    """
+    if not db.scalar(text("SELECT to_regclass('public.symptoms') IS NOT NULL")):
+        return 0
+    if db.scalar(text("SELECT EXISTS(SELECT 1 FROM public.symptoms)")):
+        return 0
+    now = utcnow()
+    for name in DEFAULT_SYMPTOMS:
+        req_id = uuid.uuid4()
+        payload = json.dumps(
+            {"name": name, "requestId": str(req_id), "status": "Active"},
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        row = Symptom(
+            id=uuid.uuid4(),
+            request_id=req_id,
+            name=name,
+            status="Active",
+            version=1,
+            creation_payload=payload,
+            created_by=actor_id,
+            updated_by=actor_id,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(row)
+        db.flush()
+        db.add(AuditEvent(
+            actor_id=actor_id,
+            session_id=None,
+            action="symptom_create",
+            resource_type="symptom",
+            resource_id=row.id,
+            outcome="success",
+            request_id=None,
+            created_at=now,
+        ))
+    db.add(AuditEvent(
+        actor_id=actor_id,
+        session_id=None,
+        action="symptom_seed",
+        resource_type="symptom",
+        resource_id=None,
+        outcome="success",
+        request_id=None,
+        created_at=now,
+    ))
+    db.flush()
+    return len(DEFAULT_SYMPTOMS)
