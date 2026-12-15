@@ -1,6 +1,7 @@
 import { updatedDetails } from '../../services/recordUpdate.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import InviteAccountButton from '../../components/admin/InviteAccountButton.jsx';
+import SendDoctorResetLinkButton from '../../components/admin/SendDoctorResetLinkButton.jsx';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
 import { ChevronDown, CirclePower, Download, Filter, Pencil, Plus, ReceiptText, Search, ShieldCheck, ShieldX, Upload, UsersRound } from 'lucide-react';
@@ -126,14 +127,18 @@ export default function DoctorMaster() {
     const disabled = pending || loading || Boolean(error);
     const verification = record.verification === 'verified' ? 'Unverify' : 'Verify';
     const toggle = record.status === 'active' ? 'Inactivate' : 'Activate';
-    const render = (invite) => <RowActions recordLabel={record.name} disabled={disabled} className="doctor-master__actions" actions={[
+    const render = (invite, resetLink) => <RowActions recordLabel={record.name} disabled={disabled} className="doctor-master__actions" actions={[
       invite,
+      resetLink,
       can.protected && { key: 'payments', label: `Payment history for ${record.name}`, icon: ReceiptText, inlineIconSize: 15, className: 'doctor-master__payment-action', inlineText: ' Payment history', disabled, onSelect: () => navigate(`/admin/masters/doctors/${encodeURIComponent(record.id)}/payments`), testId: `button-payments-doctor-${suffix}` },
       can.edit && { key: 'edit', label: `Edit ${record.name}`, title: 'Edit doctor', icon: Pencil, disabled, onSelect: () => { clearFeedback(); navigate(`/admin/masters/doctors/${encodeURIComponent(record.id)}`); }, testId: `button-edit-doctor-${suffix}` },
       can.edit && { key: 'verification', label: `${verification} ${record.name}`, title: verification, icon: record.verification === 'verified' ? ShieldX : ShieldCheck, disabled, onSelect: () => openConfirmation({ type: 'verification', ids: [record.id], value: record.verification === 'verified' ? 'unverified' : 'verified' }), testId: `button-verification-doctor-${suffix}` },
       can.edit && { key: 'status', label: `${toggle} ${record.name}`, title: toggle, icon: CirclePower, disabled, onSelect: () => openConfirmation({ type: 'status', id: record.id, name: record.name, value: record.status === 'active' ? 'inactive' : 'active' }), testId: `button-toggle-doctor-${suffix}` },
     ]} />;
-    return can.protected ? <InviteAccountButton kind="doctor" record={record} disabled={disabled} renderAction={render} /> : render(null);
+    return can.protected
+      ? <InviteAccountButton kind="doctor" record={record} disabled={disabled} renderAction={(invite) =>
+          <SendDoctorResetLinkButton record={record} disabled={disabled} compact={compact} renderAction={(resetLink) => render(invite, resetLink)} />} />
+      : render(null, null);
   }
   function identity(record, mobile = false) {
     const suffix = `${mobile ? 'mobile-' : ''}${record.id}`;

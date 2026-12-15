@@ -1,28 +1,32 @@
 import uuid
 from typing import Literal
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
-from app.api.deps import master_router, current_identity
+from app.api.deps import master_router, current_identity, require_permissions
 from fastapi import HTTPException
+from app.core.config import Settings, get_settings
 from app.services.master_policy import master_allowed
 from app.api.v1.designations import read_file, UPLOAD
 from app.api.v1.mrs import BINARY
 from app.db.session import get_db
+from app.schemas.email_delivery import InvitationResult
 from app.schemas.doctors import (
     DoctorFields, DoctorEdit, DoctorStatus, DoctorContact, DoctorBulk, DoctorResponse, DoctorDeletion,
-    DoctorPage, DoctorChoices, DoctorFilters, DoctorReview, DoctorImportResult,
+    DoctorVersion, DoctorPage, DoctorChoices, DoctorFilters, DoctorReview, DoctorImportResult,
     MRDoctorRead, MRDoctorReadPage, MRDoctorOrderPage,
     DoctorAreaCorrection, DoctorAssignmentHistoryPage, DoctorMappingReferences,
     DoctorEmailCandidate, DoctorEmailAvailability,
 )
-from app.services import doctors, doctor_transfer, mrs
+from app.services import doctors, doctor_transfer, invitations, mrs
 from app.services.designations import DesignationError
 from app.services.downloads import server_record
 from app.schemas.mrs import PostalResponse, MRChoices
 from app.services import mr_postal
 
 router = APIRouter(prefix="/admin/doctors", tags=["Doctor Master"])
+provisioner = require_permissions("admin.access", "domain.provision")
 def mapping_manager(request: Request, identity=Depends(current_identity)):
     from app.services.capability_policy import readable, allowed
     name = request.scope["endpoint"].__name__
@@ -261,3 +265,18 @@ def contact(doctor_id: uuid.UUID, body: DoctorContact, actor=Depends(manager), d
 @router.post("/{doctor_id}/delete", response_model=DoctorResponse, operation_id="deleteDoctorDirectory")
 def delete(doctor_id: uuid.UUID, body: DoctorDeletion, actor=Depends(manager), db: Session = Depends(get_db)):
     return doctors.mutate(db, actor, doctor_id, body, "delete")
+
+
+@router.post("/{doctor_id}/reset-link", response_model=InvitationResult, operation_id="sendDoctorPasswordResetLink")
+def send_reset_link(doctor_id: uuid.UUID, body: DoctorVersion, response: Response,
+                    actor=Depends(provisioner), db: Session = Depends(get_db),
+                    settings: Settings = Depends(get_settings)):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return invitations.send_doctor_reset_link(db, actor, settings, doctor_id, body.expected_version)
+    except HTTPException:
+        db.rollback()
+        raise
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(503, "Reset password link outcome could not be confirmed. Check Email Logs before explicitly sending again.") from None

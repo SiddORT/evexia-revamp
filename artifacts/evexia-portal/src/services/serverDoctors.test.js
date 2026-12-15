@@ -23,6 +23,7 @@ test('Doctor transport guards identity, downloads, full MR choices and ambiguous
       if (mode === 'uncertain') throw new TypeError('Synthetic lost response');
       if (mode === 'late') return { ok: true, status: 200, json: () => { arrived(); return new Promise((r) => { release = () => r({ items: [] }); }); } };
       if (url.includes('/sample') || url.includes('/export')) return new Response('prepared workbook', { headers: { 'X-Download-Log': saved.id } });
+      if (url.includes('/reset-link')) return Response.json({ id: saved.id, status: 'smtp_accepted', message: 'Reset password link sent. The link expires in 15 minutes.' });
       if (url.includes('/references')) {
         const offset = Number(new URL(url, 'http://test').searchParams.get('offset'));
         return Response.json({ items: [...Array.from({ length: offset ? 5 : 100 }, (_, index) => ({ id: `mr-${index + offset}` })), { id: 'saved-deleted', deleted: true }], total: 105, limit: 100 });
@@ -42,6 +43,9 @@ test('Doctor transport guards identity, downloads, full MR choices and ambiguous
     await service.editDoctor(saved, { name: 'Edited', paymentLimit: '9999999999999.99' });
     await service.deleteDoctor(saved);
     assert.deepEqual(JSON.parse(calls.find((c) => c.url.includes('/delete')).options.body), { expected_version: 7 });
+    const resetLinkResult = await service.sendDoctorResetPasswordLink(saved);
+    assert.equal(resetLinkResult.status, 'smtp_accepted');
+    assert.deepEqual(JSON.parse(calls.find((c) => c.url.includes('/reset-link')).options.body), { expected_version: 7 });
     await service.bulkDoctors([saved], 'verification', 'verified');
     await service.lookupDoctorPIN('110001');
     const edit = calls.find((c) => c.url.includes('/edit'));

@@ -33,6 +33,14 @@ export const editDoctor = (record, body) => {
 export const statusDoctor = (record, status) => doctorRequest(`/${record.id}/status`, { body: { status, expected_version: record.version } });
 export const deleteDoctor = (record) => doctorRequest(`/${record.id}/delete`, { body: { expected_version: record.version } });
 export const contactDoctor = (record, contactRequirement) => doctorRequest(`/${record.id}/contact`, { body: { contactRequirement, expected_version: record.version } });
+export async function sendDoctorResetPasswordLink(record) {
+  const data = await doctorRequest(`/${record.id}/reset-link`, { body: { expected_version: record.version } });
+  if (!data?.id || !['pending', 'sending', 'smtp_accepted', 'failed', 'unknown'].includes(data.status)
+      || typeof data.message !== 'string') {
+    throw new Error('Reset password link outcome is unknown. Check Email Logs before sending again.');
+  }
+  return data;
+}
 export const bulkDoctors = (records, operation, value, reason) => doctorRequest('/bulk', { body: {
   selected: records.map((record) => ({ id: record.id, expected_version: record.version })), operation,
   ...(operation === 'shift' ? { mrId: value, ...(reason ? { reason } : {}) } : { verification: value }),
