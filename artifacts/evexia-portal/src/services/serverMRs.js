@@ -53,6 +53,14 @@ export const statusMR = (record, status) => mrRequest(`/${record.id}/status`, { 
 export const contactMR = (record, contactRequirement) => mrRequest(`/${record.id}/contact`, { body: { contactRequirement, expected_version: record.version } });
 export const deleteMR = (record) => mrRequest(`/${record.id}/delete`, { body: { expected_version: record.version } });
 export const resetMRPassword = (record) => mrRequest(`/${record.id}/reset`, { body: { expected_version: record.version } });
+export async function sendMRResetPasswordLink(record) {
+  const data = await mrRequest(`/${record.id}/reset-link`, { body: { expected_version: record.version } });
+  if (!data?.id || !['pending', 'sending', 'smtp_accepted', 'failed', 'unknown'].includes(data.status)
+      || typeof data.message !== 'string') {
+    throw new Error('Reset password link outcome is unknown. Check Email Logs before sending again.');
+  }
+  return data;
+}
 export const reviewMRs = (file) => mrRequest('/import/review', { file, params: { filename: file.name } });
 export const importMRs = (file, digest) => mrRequest('/import/commit', { file, params: { filename: file.name, digest, confirm: true } });
 export const exportMRs = (params, format, signal) => mrRequest('/export', { params: clean({ ...params, format }), download: true, signal });

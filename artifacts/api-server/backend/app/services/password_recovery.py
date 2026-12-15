@@ -129,7 +129,7 @@ def send_identity(db, settings, identity, recipient, purpose, attempt_id):
     # non-secret hints only. Signed claims are the authority.
     login_id = recipient if identity.staff is not None or identity.doctor is not None else user.username
     if purpose == "password_recovery":
-        suffix = "?portal=doctor" if identity_kind == "doctor" else ""
+        suffix = "?portal=" + identity_kind if identity_kind in ("doctor", "mr") else ""
     else:
         suffix = "?invitation=1&portal=" + identity_kind
     url = settings.password_recovery_url.rstrip("/") + suffix + "#token=" + token

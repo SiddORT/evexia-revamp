@@ -1,19 +1,22 @@
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, Response
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from app.api.deps import require_permissions, master_router, require_master
 from app.api.v1.designations import read_file as read_master_file, UPLOAD
+from app.core.config import Settings, get_settings
 from app.db.session import get_db
+from app.schemas.email_delivery import InvitationResult
 from app.schemas.mrs import (
     MRCreate, MREdit, MRVersion, MRStatus, MRContact, MRDirectoryResponse, MRCreated, MRPage,
     MRChoices, MRUsername, MRReview, MRImportResult, PostalResponse,
     MRDoctorPage, MREmailCandidate, MREmailAvailability, MRManagerChoices,
     MRReportingFilterChoices,
 )
-from app.services import mrs, mr_transfer, mr_postal
+from app.services import invitations, mrs, mr_transfer, mr_postal
 from app.services.designations import DesignationError
 from app.services.downloads import server_record
 
@@ -241,3 +244,18 @@ def delete(mr_id: uuid.UUID, body: MRVersion, actor=Depends(manager), db: Sessio
 @router.post("/{mr_id}/reset", response_model=MRCreated, operation_id="resetMRPassword")
 def reset(mr_id: uuid.UUID, body: MRVersion, actor=Depends(provisioner), db: Session = Depends(get_db)):
     return mrs.mutate(db, actor, mr_id, body, "reset")
+
+
+@router.post("/{mr_id}/reset-link", response_model=InvitationResult, operation_id="sendMRPasswordResetLink")
+def send_reset_link(mr_id: uuid.UUID, body: MRVersion, response: Response,
+                    actor=Depends(provisioner), db: Session = Depends(get_db),
+                    settings: Settings = Depends(get_settings)):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return invitations.send_mr_reset_link(db, actor, settings, mr_id, body.expected_version)
+    except HTTPException:
+        db.rollback()
+        raise
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(503, "Reset password link outcome could not be confirmed. Check Email Logs before explicitly sending again.") from None

@@ -77,3 +77,62 @@ def invite(db, actor, settings, kind, record_id, version, confirmation=None):
     if confirmation is not None:
         message = "Email ownership release was saved; the former Staff account remains disabled. " + message
     return dict(id=attempt_id, status=row.status, message=message)
+
+
+def send_mr_reset_link(db, actor, settings, mr_id, version):
+    # Match Staff/directory writers: policy -> actor -> graph -> target User.
+    from app.services.zone_policy import lock_policy
+    lock_policy(db)
+    current = auth.revalidate_identity(db, actor, lock=True)
+    if current.role != "super_admin" or "admin.access" not in current.permissions:
+        raise HTTPException(403, "Password reset links are restricted to Super Admin.")
+    saved = db.get(MRDirectory, mr_id)
+    if not saved or saved.deleted_at:
+        raise HTTPException(404, "Record is missing or deleted. Refresh the directory.")
+    profile = db.get(MRProfile, mr_id)
+    if not profile:
+        raise HTTPException(404, "Record is missing or deleted. Refresh the directory.")
+    user = lock_user(db, profile.user_id)
+    saved = db.get(MRDirectory, mr_id, populate_existing=True, with_for_update=True)
+    if saved.version != version:
+        raise HTTPException(409, "Record changed. Refresh before sending a reset password link.")
+    if saved.deleted_at or saved.status != "active" or not user or not user.is_active:
+        raise HTTPException(409, "Activate the saved MR account before sending a reset password link.")
+    try:
+        identity = auth._load_identity(db, user, lock=True, allow_password_setup=True)
+        if (not password_recovery._eligible(identity, purpose="password_recovery")
+                or identity.mr is None
+                or identity.mr.id != mr_id):
+            raise auth.AuthError()
+        recipient = password_recovery._recipient(identity, settings)
+    except auth.AuthError:
+        raise HTTPException(409, "This MR account is not eligible for a password reset link. Check its saved email and active status.") from None
+    recent = list(db.scalars(select(EmailAttempt).where(
+        EmailAttempt.user_id == user.id, EmailAttempt.purpose == "password_recovery",
+        EmailAttempt.created_at > utcnow() - timedelta(minutes=15))))
+    if any(row.status in ("pending", "sending") and row.updated_at > utcnow() - timedelta(minutes=2) for row in recent):
+        raise HTTPException(409, "A password reset link is pending. Check Email Logs before sending again.")
+    if len(recent) >= 5:
+        raise HTTPException(429, "Password reset link limit reached. Retry after 15 minutes.")
+    db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id,
+        action="mr_password_reset_link", resource_type="mr", resource_id=mr_id,
+        outcome="success", request_id=db.info.get("request_id")))
+    attempt_id = email_delivery.record(db, settings, "password_recovery",
+        "mr", user_id=user.id, actor_id=current.user.id, recipient=recipient)
+    try:
+        password_recovery.send_identity(db, settings, identity, recipient, "password_recovery", attempt_id)
+    except Exception:
+        # Could include a failure recording the SMTP result. Never call that a
+        # definite pre-send failure or erase already committed acceptance.
+        email_delivery.preparation_interrupted(db, attempt_id)
+    row = db.get(EmailAttempt, attempt_id)
+    messages = {
+        "smtp_accepted": "Reset password link sent. The link expires in 15 minutes.",
+        "failed": "Reset password link was not sent. Check Email Logs, the default Email SMTP configuration in Settings → Communication, and password recovery template/link configuration before explicitly sending again.",
+        "unknown": "Submission outcome is uncertain. Do not automatically send again. Check Email Logs and request a new link only when needed.",
+    }
+    guidance = (template_test_mail.CONFIGURATION_GUIDANCE.get(row.failure_category)
+                if row.status == "failed" else None)
+    message = (guidance + " Check Email Logs before explicitly sending again."
+               if guidance else messages.get(row.status, "Reset password link recorded. Check Email Logs."))
+    return dict(id=attempt_id, status=row.status, message=message)

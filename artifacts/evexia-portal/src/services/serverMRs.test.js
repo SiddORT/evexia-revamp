@@ -48,6 +48,7 @@ test('MR transport is no-store, versioned, ledger-backed and never replays ambig
       if (mode === 'uncertain') throw new TypeError('Synthetic uncertain transport');
       if (mode === 'decode') return { ok: true, status: 200, json: () => { arrived(); return new Promise((resolve) => { release = () => resolve(values); }); } };
       if (url.includes('/sample') || url.includes('/export')) return new Response('synthetic workbook', { headers: { 'X-Download-Log': values.hq } });
+      if (url.includes('/reset-link')) return new Response(JSON.stringify({ id: values.hq, status: 'smtp_accepted', message: 'Reset password link sent. The link expires in 15 minutes.' }));
       return new Response(JSON.stringify({ items: [values], total: 1, filtered: 1 }));
     }
     return new Response(url.endsWith('/logout') ? null : JSON.stringify(url.endsWith('/me') ? identity
@@ -71,9 +72,13 @@ test('MR transport is no-store, versioned, ledger-backed and never replays ambig
     await service.createMR(payloadFromValues(values), 'Synthetic manual initial password');
     await service.editMR({ id: values.hq, version: 7 }, payloadFromValues(values));
     await service.resetMRPassword({ id: values.hq, version: 7 });
+    const resetLinkResult = await service.sendMRResetPasswordLink({ id: values.hq, version: 7 });
+    assert.equal(resetLinkResult.status, 'smtp_accepted');
     await service.resolveMRAccount(values.userId);
     const reset = calls.find((c) => c.url.includes('/reset?'));
     assert.deepEqual(JSON.parse(reset.options.body), { expected_version: 7 });
+    const resetLink = calls.find((c) => c.url.includes('/reset-link'));
+    assert.deepEqual(JSON.parse(resetLink.options.body), { expected_version: 7 });
     const edit = calls.find((c) => c.url.includes('/edit?'));
     assert.equal(JSON.parse(edit.options.body).initialPassword, undefined);
     const blob = await service.exportMRs({ query: 'name', zone_id: values.zoneId }, 'xlsx');
