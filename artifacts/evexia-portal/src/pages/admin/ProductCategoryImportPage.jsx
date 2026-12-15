@@ -107,12 +107,23 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
       <section className="excel-import__card" aria-labelledby="excel-sample-title">
         <span className="excel-import__number">01</span>
         <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
-        <h2 id="excel-sample-title">Download sample Excel</h2><p>Keep the sample headers and column order. Use one worksheet for Excel files.</p>
-        <details className="excel-import__help"><summary>{title} fields &amp; backup formats</summary>
-        <div className="excel-import__columns"><strong>Sample columns</strong><span>{openingBalance ? 'Financial Start Year · Financial End Year · Doctor Registration Number · Opening Balance · Status' : 'Allergen Category Name · Description · Unit Price (optional) · Status'}</span><strong>Current record export (CSV or Excel)</strong><span>{openingBalance ? 'The five columns above' : 'Allergen Category Name · Description · Status'} · Created By · Created At · Updated By · Updated At</span>{!openingBalance && <span>Earlier samples and exports using the legacy category-name header are still accepted, with or without optional Unit Price. Keep their original column order.</span>}</div>
-        <p>{openingBalance ? 'Start year 1900–9998; end year exactly the following year. Doctor Registration Number must identify one active shared Doctor. Signed amounts within ±9999999999999.99 accept up to two decimals, including zero, and are never rounded.' : 'Name is required (up to 200 characters); Description is optional (up to 2,000). Unit Price is optional: blank cells or an omitted column use zero. Supplied non-negative prices accept 12 integer and 6 source fractional digits, rounding half-up to two places; maximum rounded value 999999999999.99.'} Keep long monetary values as Excel text. Audit columns are ignored.</p>
-        <p>Use unique non-deleted {openingBalance ? 'Doctor/year pairs' : 'names'}, including inactive records. No .xls, formulas, macros, external links or ID/version/deletion columns. Split files above 1,000 rows.</p>
-        </details>
+        <h2 id="excel-sample-title">Download sample Excel</h2>
+        <p>{openingBalance ? 'Keep the sample headers and column order. Use one worksheet for Excel files.' : 'Use the sample headers and one worksheet. UTF-8 CSV and genuine .xlsx workbooks are supported.'}</p>
+        {openingBalance ? (
+          <details className="excel-import__help"><summary>{title} fields &amp; backup formats</summary>
+            <div className="excel-import__columns"><strong>Sample columns</strong><span>Financial Start Year · Financial End Year · Doctor Registration Number · Opening Balance · Status</span><strong>Current record export (CSV or Excel)</strong><span>The five columns above · Created By · Created At · Updated By · Updated At</span></div>
+            <p>Start year 1900–9998; end year exactly the following year. Doctor Registration Number must identify one active shared Doctor. Signed amounts within ±9999999999999.99 accept up to two decimals, including zero, and are never rounded. Keep long monetary values as Excel text. Audit columns are ignored.</p>
+            <p>Use unique non-deleted Doctor/year pairs, including inactive records. No .xls, formulas, macros, external links or ID/version/deletion columns. Split files above 1,000 rows.</p>
+          </details>
+        ) : (
+          <details className="excel-import__help"><summary>Allergen Category fields &amp; backup format</summary>
+            <div className="excel-import__columns"><strong>Expected columns</strong><span>Allergen Category Name · Description · Unit Price (optional) · Status</span>
+              <strong>Compatible backup schema (CSV or Excel)</strong><span>Allergen Category Name · Description · Status · Created By · Created At · Updated By · Updated At</span>
+            </div>
+            <p>Description and Unit Price are optional.</p>
+            <p>Names must be unique among non-deleted allergen categories, including inactive records.</p>
+          </details>
+        )}
         <p className="excel-import__sample-note">Use the Excel (.xlsx) sample when opening in Microsoft Excel so columns stay separated.</p>
         <div className="excel-import__sample-actions">
           <button type="button" className="admin-button" disabled={Boolean(pending)} onClick={() => run('sample', 'xlsx')}><Download size={16} aria-hidden="true" /> Download Excel sample</button>
