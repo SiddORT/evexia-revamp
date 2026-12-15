@@ -27177,16 +27177,19 @@
             "title": "Status",
             "type": "string"
           },
-          "unit_price": {
-            "title": "Unit Price",
-            "type": "string"
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
           }
         },
         "required": [
           "row",
           "name",
           "description",
-          "unit_price",
+          "tags",
           "status",
           "errors"
         ],

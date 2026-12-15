@@ -99,7 +99,7 @@ def test_duplicate_create_and_stale_status_delete_race(migration_db):
 
 def test_concurrent_imports_and_transactional_rollback(migration_db, monkeypatch):
     engine, _, actor_id, session_id = prepare(migration_db)
-    data = b"Product Category Name,Description,Unit Price,Status\nRace one,,0,active\nRace two,CUSTOM,125.5,inactive"
+    data = b'Allergen Category Name,Description,Tags,Status\nRace one,,Seasonal,active\nRace two,CUSTOM,"Seasonal, Respiratory",inactive'
     barrier = Barrier(2)
     def run(_):
         with Session(engine, expire_on_commit=False) as db:
@@ -115,7 +115,7 @@ def test_concurrent_imports_and_transactional_rollback(migration_db, monkeypatch
     assert sum(isinstance(result, dict) for result in results) == 1
     assert "product_category_import_conflict" in results or "product_category_duplicate" in results
     original = product_categories.insert
-    data = b"Product Category Name,Description,Unit Price,Status\nFirst,,0,active\nSecond,,0,inactive"
+    data = b"Allergen Category Name,Description,Tags,Status\nFirst,,,active\nSecond,,,inactive"
     with Session(engine, expire_on_commit=False) as db:
         actor = identity(db, actor_id, session_id)
         review = product_category_transfer.transfer(db, actor, data, "batch.csv")
@@ -134,7 +134,7 @@ def test_concurrent_imports_and_transactional_rollback(migration_db, monkeypatch
 
 def test_service_commit_and_export_revalidate_revoked_session(migration_db):
     engine, _, actor_id, session_id = prepare(migration_db)
-    data = b"Product Category Name,Description,Unit Price,Status\nBound,,0,active"
+    data = b"Allergen Category Name,Description,Tags,Status\nBound,,Seasonal,active"
     with Session(engine, expire_on_commit=False) as db:
         actor = identity(db, actor_id, session_id)
         report = product_category_transfer.transfer(db, actor, data, "hq.csv")

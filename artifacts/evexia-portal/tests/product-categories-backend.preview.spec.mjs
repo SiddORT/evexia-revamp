@@ -8,7 +8,7 @@ const path = '/admin/masters/product-categories';
 const key = 'evexia.admin.product-categories.v1';
 const legacy = '[{"id":"legacy-category","name":"Unused local category","unitPrice":125.5,"status":"active"}]';
 const importPath = '/admin/masters/import/product-category';
-const categoryFile = (name, rows) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(`Product Category Name,Description,Unit Price,Status\n${rows}`) });
+const categoryFile = (name, rows) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(`Allergen Category Name,Description,Tags,Status\n${rows}`) });
 function workbookRows(bytes) {
   return JSON.parse(execFileSync('python3', ['-c', 'import io,json,sys,openpyxl;print(json.dumps(list(openpyxl.load_workbook(io.BytesIO(sys.stdin.buffer.read()),read_only=True).active.values)))'], { input: bytes, encoding: 'utf8' }));
 }
@@ -123,17 +123,17 @@ test('Category CSV/XLSX review, explicit atomic confirmation, filtered exports a
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: format === 'csv' ? 'Download CSV sample' : 'Download Excel sample' }).click();
     const file = await download;
-    expect(file.suggestedFilename()).toBe(`evexia-product-category-template.${format}`);
+    expect(file.suggestedFilename()).toBe(`evexia-allergen-category-template.${format}`);
     const bytes = await readFile(await file.path());
-    if (format === 'xlsx') { expect(workbookRows(bytes)[0]).toEqual(['Product Category Name', 'Description', 'Unit Price', 'Status']); excel = bytes; }
-    else expect(bytes.toString()).toContain('Product Category Name,Description,Unit Price,Status');
+    if (format === 'xlsx') { expect(workbookRows(bytes)[0]).toEqual(['Allergen Category Name', 'Description', 'Tags', 'Status']); excel = bytes; }
+    else expect(bytes.toString()).toContain('Allergen Category Name,Description,Tags,Status');
   }
   await page.getByTestId('input-category-import').setInputFiles({ name: 'sample.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: excel });
   await page.getByRole('button', { name: 'Upload & review' }).click();
   await expect(page.getByTestId('category-excel-report').locator('.excel-import__valid')).toHaveText('1 valid');
   await page.getByRole('button', { name: 'Confirm import of 1 categories' }).click();
   await expect(page.getByRole('status')).toContainText('1 allergen category imported.');
-  const bytes = Buffer.from('Product Category Name,Description,Unit Price,Status\nTransfer North,,0,active\nTransfer South,Exact,125.500001,inactive\nTransfer Extra,,1,active');
+  const bytes = Buffer.from('Allergen Category Name,Description,Tags,Status\nTransfer North,,Seasonal,active\nTransfer South,Exact,"Seasonal, Respiratory",inactive\nTransfer Extra,,,active');
   await page.getByTestId('input-category-import').setInputFiles({ name: 'categories.csv', mimeType: 'text/csv', buffer: bytes });
   await page.getByRole('button', { name: 'Upload & review' }).click();
   await expect(page.getByRole('heading', { name: 'categories.csv' })).toBeVisible();
@@ -154,26 +154,26 @@ test('Category CSV/XLSX review, explicit atomic confirmation, filtered exports a
     await page.getByRole('button', { name: 'Export data', exact: true }).click();
     await page.getByRole('menuitem', { name: format === 'csv' ? 'CSV' : 'Excel (.xlsx)', exact: true }).click();
     const file = await download;
-    expect(file.suggestedFilename()).toBe(`evexia-product-category-master.${format}`);
+    expect(file.suggestedFilename()).toBe(`evexia-allergen-category-master.${format}`);
     const bytes = await readFile(await file.path());
     if (format === 'csv') {
-      expect(bytes.toString()).toContain('Created By,Created At,Updated By,Updated At');
-      expect(bytes.toString()).toContain('Transfer North,,0.000000,active,Super Admin');
-      expect(bytes.toString()).toContain('Transfer South,Exact,125.500001,inactive,Super Admin');
-      expect(bytes.toString()).toContain('Transfer Extra,,1.000000,active,Super Admin');
+      expect(bytes.toString()).toContain('Allergen Category Name,Description,Tags,Status,Created By,Created At,Updated By,Updated At');
+      expect(bytes.toString()).toContain('Transfer North,,Seasonal,active,Super Admin');
+      expect(bytes.toString()).toContain('Transfer South,Exact,"Seasonal, Respiratory",inactive,Super Admin');
+      expect(bytes.toString()).toContain('Transfer Extra,,,active,Super Admin');
     } else {
       const rows = workbookRows(bytes);
       expect(rows).toHaveLength(4);
       expect(rows.slice(1).map((row) => row.slice(0, 4))).toEqual(expect.arrayContaining([
-        ['Transfer North', null, '0.000000', 'active'],
-        ['Transfer South', 'Exact', '125.500001', 'inactive'],
-        ['Transfer Extra', null, '1.000000', 'active'],
+        ['Transfer North', null, 'Seasonal', 'active'],
+        ['Transfer South', 'Exact', 'Seasonal, Respiratory', 'inactive'],
+        ['Transfer Extra', null, null, 'active'],
       ]));
     }
   }
-  for (const { price, status, name } of [
-    { price: '0', status: 'active', name: 'Transfer North' },
-    { price: '125.500001', status: 'inactive', name: 'Transfer South' },
+  for (const { tags, status, name } of [
+    { tags: 'Seasonal', status: 'active', name: 'Transfer North' },
+    { tags: 'Seasonal, Respiratory', status: 'inactive', name: 'Transfer South' },
   ]) {
     await page.getByPlaceholder('Search category, description or price').fill(name);
     await page.getByLabel('Status', { exact: true }).selectOption(status);
@@ -191,7 +191,7 @@ test('Category CSV/XLSX review, explicit atomic confirmation, filtered exports a
         const rows = workbookRows(bytes);
         expect(rows).toHaveLength(2);
         expect(rows[1][0]).toBe(name);
-        expect(rows[1][2]).toBe(price === '0' ? '0.000000' : price);
+        expect(rows[1][2]).toBe(tags);
         expect(rows[1][3]).toBe(status);
       }
     }
@@ -200,10 +200,10 @@ test('Category CSV/XLSX review, explicit atomic confirmation, filtered exports a
   await expect(page.getByRole('heading', { name: 'Download Logs', exact: true })).toBeVisible();
   await expect(page.locator('main')).toContainText('Product Category Master');
   await page.goto(`${base()}/admin/masters/import/product-category`);
-  await page.getByTestId('input-category-import').setInputFiles({ name: 'invalid.csv', mimeType: 'text/csv', buffer: Buffer.from('Product Category Name,Description,Unit Price,Status\nInvalid,,0.0000001,active') });
+  await page.getByTestId('input-category-import').setInputFiles({ name: 'invalid.csv', mimeType: 'text/csv', buffer: Buffer.from('Allergen Category Name,Description,Tags,Status\nInvalid,,+++,active') });
   await page.getByRole('button', { name: 'Upload & review' }).click();
   await expect(page.getByRole('button', { name: 'Confirm import of 1 categories' })).toBeDisabled();
-  await expect(page.getByTestId('category-excel-report')).toContainText('6 fractional digits');
+  await expect(page.getByTestId('category-excel-report')).toContainText('Tags require letters or numbers');
   await page.screenshot({ path: info.outputPath('category-import-review.png'), fullPage: true });
 });
 
@@ -211,7 +211,7 @@ test('Category uncertain import requires authoritative reconciliation and new re
   await open(page);
   await page.getByRole('button', { name: 'Import data' }).click();
   await expect(page.getByRole('heading', { name: 'Import Product Category data', exact: true })).toBeVisible();
-  await page.getByTestId('input-category-import').setInputFiles({ name: 'uncertain.csv', mimeType: 'text/csv', buffer: Buffer.from('Product Category Name,Description,Unit Price,Status\nUncertain Import,,0,active') });
+  await page.getByTestId('input-category-import').setInputFiles({ name: 'uncertain.csv', mimeType: 'text/csv', buffer: Buffer.from('Allergen Category Name,Description,Tags,Status\nUncertain Import,,Seasonal,active') });
   await page.getByRole('button', { name: 'Upload & review' }).click();
   await expect(page.getByRole('button', { name: 'Confirm import of 1 categories' })).toBeEnabled();
   // Commit really succeeds, then replace its acknowledgment with unreadable
@@ -224,7 +224,7 @@ test('Category uncertain import requires authoritative reconciliation and new re
   await expect(page.getByRole('alert').filter({ hasText: 'response could not be read' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Upload & review' })).toBeDisabled();
   await page.unroute('**/api/v1/admin/product-categories/import/commit?*');
-  await page.getByTestId('input-category-import').setInputFiles(categoryFile('uncertain-replacement.csv', 'Uncertain Import,,0,active'));
+  await page.getByTestId('input-category-import').setInputFiles(categoryFile('uncertain-replacement.csv', 'Uncertain Import,,Seasonal,active'));
   await expect(page.getByRole('button', { name: 'Upload & review' })).toBeDisabled();
   await page.route('**/api/v1/admin/product-categories?*', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'unavailable', message: 'Synthetic authoritative read unavailable.' } }) }));
   await page.getByRole('button', { name: 'Refresh authoritative state' }).click();
@@ -247,12 +247,12 @@ test('Category direct import, replacement, renewal and failed confirmation consu
   const report = page.getByTestId('category-excel-report');
   await expect(page.getByRole('button', { name: 'Product Category Master', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.excel-import__number')).toHaveText(['01', '02']);
-  await picker.setInputFiles(categoryFile('mixed.csv', 'Review Good,,0,active\nReview Bad,,0.0000001,unknown'));
+  await picker.setInputFiles(categoryFile('mixed.csv', 'Review Good,,Seasonal,active\nReview Bad,,+++,unknown'));
   await page.getByRole('button', { name: 'Upload & review' }).click();
   await expect(report.locator('.excel-import__valid')).toHaveText('1 valid');
   await expect(report.locator('.excel-import__invalid')).toHaveText('1 invalid');
-  await expect(report.locator('.excel-import__row--invalid')).toContainText('6 fractional digits');
-  await expect(page.getByRole('button', { name: /Confirm import/ })).toBeDisabled();
+  await expect(report.locator('.excel-import__row--invalid')).toContainText('Tags require letters or numbers');
+  await expect(page.getByRole('button', { name: /Confirm import/ })).toBeEnabled();
   let arrived, release, complete;
   const started = new Promise((resolve) => { arrived = resolve; });
   const held = new Promise((resolve) => { release = resolve; });
@@ -266,13 +266,13 @@ test('Category direct import, replacement, renewal and failed confirmation consu
     await route.fulfill({ response });
     complete();
   });
-  await picker.setInputFiles(categoryFile('old.csv', 'Obsolete Review,,0,active'));
+  await picker.setInputFiles(categoryFile('old.csv', 'Obsolete Review,,Seasonal,active'));
   await expect(report).toHaveCount(0);
   await page.getByRole('button', { name: 'Upload & review' }).click();
   await started;
   await page.getByRole('button', { name: 'Reviewing…', exact: true }).dispatchEvent('click');
   expect(reviews).toBe(1);
-  await picker.setInputFiles(categoryFile('replacement.csv', 'Replacement Category,,999999999999.999999,active'));
+  await picker.setInputFiles(categoryFile('replacement.csv', 'Replacement Category,,"Seasonal, Respiratory",active'));
   release();
   await finished;
   await page.unroute('**/api/v1/admin/product-categories/import/review?*');
@@ -283,7 +283,7 @@ test('Category direct import, replacement, renewal and failed confirmation consu
   await page.getByRole('button', { name: 'Upload & review' }).click();
   await expect(report).toContainText('replacement.csv');
   await report.locator('summary').click();
-  await expect(report).toContainText('999999999999.999999');
+  await expect(report).toContainText('Seasonal, Respiratory');
   await page.evaluate(async () => (await import('/src/auth/adminSession.js')).verifySession(true));
   await expect(report).toBeVisible();
   await page.route('**/api/v1/admin/product-categories/import/commit?*', (route) => route.fulfill({
@@ -436,7 +436,7 @@ test('Category samples fail closed, replacement discards delayed download and du
   await started;
   await button.dispatchEvent('click');
   expect(requests).toBe(1);
-  await page.getByTestId('input-category-import').setInputFiles(categoryFile('sample-replacement.csv', 'Replaced During Sample,,0,active'));
+  await page.getByTestId('input-category-import').setInputFiles(categoryFile('sample-replacement.csv', 'Replaced During Sample,,Seasonal,active'));
   release();
   await page.unrouteAll({ behavior: 'wait' });
   expect(downloads).toBe(0);
@@ -454,7 +454,7 @@ test('Category review cannot return after logout', async ({ page }) => {
     await held;
     await route.fulfill({ response });
   });
-  await page.getByTestId('input-category-import').setInputFiles(categoryFile('logout.csv', 'Discard Draft,,0,active'));
+  await page.getByTestId('input-category-import').setInputFiles(categoryFile('logout.csv', 'Discard Draft,,Seasonal,active'));
   await page.getByRole('button', { name: 'Upload & review' }).click();
   await started;
   await page.evaluate(async () => (await import('/src/auth/adminSession.js')).logoutAdmin());

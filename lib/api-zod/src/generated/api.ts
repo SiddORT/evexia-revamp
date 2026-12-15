@@ -36640,7 +36640,7 @@ export const ReviewProductCategoryImportResponse = zod.object({
       name: zod.string(),
       row: zod.number().int(),
       status: zod.string(),
-      unit_price: zod.string(),
+      tags: zod.array(zod.string()),
     }),
   ),
   valid: zod.boolean(),

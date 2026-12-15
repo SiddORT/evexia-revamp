@@ -125,7 +125,7 @@ class ProductCategoryImportRow(BaseModel):
     row: int
     name: str
     description: str
-    unit_price: str
+    tags: list[str]
     status: str
     errors: list[str]
 

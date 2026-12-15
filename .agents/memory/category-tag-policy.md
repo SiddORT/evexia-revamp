@@ -12,5 +12,7 @@ remains explicitly allowed without fuzzy correction.
 tag-management authority.
 
 **How to apply:** Preserve omission-versus-clear edit semantics and concurrent
-normalized uniqueness. Do not add tag columns to existing CSV/Excel transfers
-or infer permission to activate prepared migrations.
+normalized uniqueness. Allergen Category CSV/Excel samples, exports and imports
+now carry an optional comma-separated `Tags` column in place of `Unit Price`,
+while prior price-free backups without `Tags` remain importable. Do not infer
+permission to activate prepared migrations.

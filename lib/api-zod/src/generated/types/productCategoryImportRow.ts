@@ -12,5 +12,5 @@ export interface ProductCategoryImportRow {
   name: string;
   row: number;
   status: string;
-  unit_price: string;
+  tags: string[];
 }

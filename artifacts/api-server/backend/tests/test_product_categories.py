@@ -17,9 +17,11 @@ from test_zone_permissions import setup, staff_login, bearer
 BASE = "/api/v1/admin/product-categories"
 
 
-def add(api, headers, name="Diagnostic reagents", price="125.5", status="active", description=""):
-    response = api.post(BASE, headers=headers, json={
-        "name": name, "description": description, "unit_price": price, "status": status})
+def add(api, headers, name="Diagnostic reagents", price="125.5", status="active", description="", tags=None):
+    body = {"name": name, "description": description, "unit_price": price, "status": status}
+    if tags is not None:
+        body["tags"] = tags
+    response = api.post(BASE, headers=headers, json=body)
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -167,27 +169,29 @@ def test_permission_denials_at_routes_and_service_boundaries(client):
 def test_import_bytes_session_audit_ownership_and_atomic_conflicts(client):
     api, db, _ = client
     headers, actor = admin_headers(api, db)
-    data = b"Product Category Name,Description,Unit Price,Status,Created By,Created At,Updated By,Updated At\nImport A,,999999999999.99,Active,Forged,1900,Forged,1900\nImport B,Description,0,Inactive,Forged,1900,Forged,1900"
+    data = b'Allergen Category Name,Description,Tags,Status,Created By,Created At,Updated By,Updated At\nImport A,,"Seasonal, Respiratory",Active,Forged,1900,Forged,1900\nImport B,Description,,Inactive,Forged,1900,Forged,1900'
     result = review(api, headers, data).json()
     assert result["valid"] and db.scalar(select(func.count()).select_from(ProductCategory)) == 0
+    assert result["rows"][0]["tags"] == ["Seasonal", "Respiratory"] and result["rows"][1]["tags"] == []
     assert commit(api, headers, data + b"\n", result["digest"]).status_code == 409
     assert commit(api, headers, data, "0" * 64).status_code == 409
     assert commit(api, headers, data, result["digest"]).json()["imported"] == 2
     for row in db.scalars(select(ProductCategory)):
         assert row.created_by == row.updated_by == actor.id and row.created_at.year > 1900
     assert commit(api, headers, data, result["digest"]).status_code == 409
-    data = b"Product Category Name,Description,Unit Price,Status\nFresh A,,0,active\nFresh B,,0,active"
+    data = b"Allergen Category Name,Description,Tags,Status\nFresh A,,,active\nFresh B,,,active"
     result = review(api, headers, data).json()
     add(api, headers, "FRESH B")
     assert commit(api, headers, data, result["digest"]).status_code == 409
     assert api.get(BASE, headers=headers, params={"query": "Fresh A"}).json()["filtered"] == 0
-    duplicate = b"Product Category Name,Description,Unit Price,Status\nNew,,0,active\n new ,,0,inactive"
-    assert not review(api, headers, duplicate).json()["valid"]
-    invalid = b"Product Category Name,Description,Unit Price,Status\nValid,,0,active\nBad,,0.0000001,active"
+    duplicate = b"Allergen Category Name,Description,Tags,Status\nNew,,,active\n new ,,,inactive"
+    dup_report = review(api, headers, duplicate).json()
+    assert dup_report["rows"][1]["errors"]
+    invalid = b"Allergen Category Name,Description,Tags,Status\nBad,,+++,active"
     report = review(api, headers, invalid).json()
-    assert not report["valid"] and report["rows"][1]["errors"]
+    assert not report["valid"] and report["rows"][0]["errors"]
     assert commit(api, headers, invalid, report["digest"]).status_code == 409
-    bound = b"Product Category Name,Description,Unit Price,Status\nBound,,0,active"
+    bound = b"Allergen Category Name,Description,Tags,Status\nBound,,Seasonal,active"
     digest = review(api, headers, bound).json()["digest"]
     refreshed = api.post("/api/v1/auth/refresh", headers={"Origin": "http://testserver"}).json()["access_token"]
     same = {"Authorization": "Bearer " + refreshed}
@@ -198,17 +202,17 @@ def test_import_bytes_session_audit_ownership_and_atomic_conflicts(client):
     assert commit(api, headers, bound, digest).status_code == 409
 
 
-def test_csv_xlsx_old_current_roundtrips_exact_prices_and_download_ledger(client, monkeypatch):
+def test_csv_xlsx_old_current_roundtrips_tags_and_download_ledger(client, monkeypatch):
     api, db, _ = client
     headers, _ = admin_headers(api, db)
     for fmt in ("csv", "xlsx"):
-        row = add(api, headers, "=Literal", "999999999999.99", description="'=authored")
+        row = add(api, headers, "=Literal", "0", description="'=authored", tags=["+1 Positive", "Respiratory"])
         response = api.get(BASE + "/export", headers=headers, params={"format": fmt})
         assert response.status_code == 200 and response.headers["x-download-log"]
-        assert f'evexia-product-category-master.{fmt}' in response.headers["content-disposition"]
+        assert f'evexia-allergen-category-master.{fmt}' in response.headers["content-disposition"]
         parsed = transfer.parse(response.content, "backup." + fmt)
         assert parsed[0]["name"] == "=Literal" and parsed[0]["description"] == "'=authored"
-        assert parsed[0]["unit_price"] == "999999999999.99"
+        assert parsed[0]["tags"] == ["+1 Positive", "Respiratory"]
         if fmt == "xlsx":
             book = load_workbook(io.BytesIO(response.content), data_only=False)
             assert all(c.data_type == "s" for c in book.active[2])
@@ -218,35 +222,34 @@ def test_csv_xlsx_old_current_roundtrips_exact_prices_and_download_ledger(client
         assert report["valid"]
         assert commit(api, headers, response.content, report["digest"], "backup." + fmt).json()["imported"] == 1
         restored = api.get(BASE, headers=headers).json()["items"][0]
-        assert restored["createdAt"] != row["createdAt"]
+        assert restored["createdAt"] != row["createdAt"] and restored["tags"] == ["+1 Positive", "Respiratory"]
         api.post(f"{BASE}/{restored['id']}/delete", headers=headers, json={"expected_version": 1})
-        old = transfer.encode([transfer.HEADERS[:4], ["Legacy " + fmt, "", "125.5", "active"]], fmt)
-        report = review(api, headers, old, "old." + fmt).json()
-        assert commit(api, headers, old, report["digest"], "old." + fmt).json()["imported"] == 1
+        prior = transfer.encode([transfer.PRIOR_EXPORT_HEADERS[:3], ["Prior " + fmt, "", "active"]], fmt)
+        report = review(api, headers, prior, "prior." + fmt).json()
+        assert commit(api, headers, prior, report["digest"], "prior." + fmt).json()["imported"] == 1
         current = api.get(BASE, headers=headers).json()["items"][0]
-        assert current["unit_price"] == "125.50"
+        assert current["tags"] == []
         api.post(f"{BASE}/{current['id']}/delete", headers=headers, json={"expected_version": 1})
         sample = api.get(BASE + "/sample", headers=headers, params={"format": fmt})
         assert sample.status_code == 200 and sample.headers["x-download-log"]
-        assert transfer.parse(sample.content, "sample." + fmt)[0]["unit_price"] == "125.50"
+        assert transfer.parse(sample.content, "sample." + fmt)[0]["tags"] == ["Seasonal", "Respiratory"]
     def fail(*args, **kwargs):
         raise service.ProductCategoryError("Ledger unavailable")
     monkeypatch.setattr("app.api.v1.product_categories.server_record", fail)
     assert api.get(BASE + "/sample", headers=headers).status_code == 503
 
 
-def test_numeric_workbook_prices_use_original_xml_not_binary_floats():
-    from test_zones import replace_zip
-    data = workbook([transfer.HEADERS[:4], ["Numeric", "", 125.5, "active"]])
-    assert transfer.parse(data, "numeric.xlsx")[0]["unit_price"] == "125.50"
-    for lexeme, expected in [("999999999999.994999", "999999999999.99"),
-                             ("1e-06", "0.00"), ("125.500001", "125.50"), ("1.005", "1.01"),
-                             ("125.505001", "125.51")]:
-        changed = replace_zip(data, "xl/worksheets/sheet1.xml", lambda content: content.replace(b"<v>125.5</v>", f"<v>{lexeme}</v>".encode()))
-        assert transfer.parse(changed, "numeric.xlsx")[0]["unit_price"] == expected
-    for lexeme in ("125.5000001", "1000000000000", "999999999999.999999", "999999999999.995", "-1", "NaN"):
-        changed = replace_zip(data, "xl/worksheets/sheet1.xml", lambda content: content.replace(b"<v>125.5</v>", f"<v>{lexeme}</v>".encode()))
-        try:
-            assert transfer.parse(changed, "numeric.xlsx")[0]["errors"]
-        except service.ProductCategoryError:
-            pass  # An invalid numeric producer can also fail the workbook parser.
+def test_tags_import_validation_deduplication_and_unit_price_rejection():
+    dedup = transfer.parse(b'Allergen Category Name,Description,Tags,Status\nPollens,Desc,"  Grass  , grass, Tree ",active\n', "tags.csv")
+    assert dedup[0]["tags"] == ["Grass", "Tree"] and not dedup[0]["errors"]
+    too_many = ", ".join(f"Tag {index}" for index in range(21))
+    over_limit = transfer.parse(f'Allergen Category Name,Description,Tags,Status\nPollens,Desc,"{too_many}",active\n'.encode(), "tags.csv")
+    assert over_limit[0]["errors"]
+    bad_tag = transfer.parse(b'Allergen Category Name,Description,Tags,Status\nPollens,Desc,"Grass, +++",active\n', "tags.csv")
+    assert bad_tag[0]["errors"]
+    legacy = transfer.parse(b"Product Category Name,Description,Status\nLegacy,,active\n", "legacy.csv")
+    assert legacy[0]["tags"] == [] and not legacy[0]["errors"]
+    for header in ("Allergen Category Name,Description,Unit Price,Status", "Product Category Name,Description,Unit Price,Status"):
+        with pytest.raises(service.ProductCategoryError) as rejected:
+            transfer.parse(f"{header}\nLegacy,,10,active\n".encode(), "legacy.csv")
+        assert rejected.value.status == 422 and "Unit Price" in rejected.value.message

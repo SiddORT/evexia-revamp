@@ -96,7 +96,7 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
   const invalid = review?.rows.filter((row) => row.errors.length) || [];
   function rowValues(row) {
     if (openingBalance) return <dl>{[['startYear', 'Financial Start Year'], ['endYear', 'Financial End Year'], ['registrationNumber', 'Doctor Registration Number'], ['amount', 'Opening Balance'], ['status', 'Status']].map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{row[key] || '—'}</dd></div>)}</dl>;
-    return <dl><div><dt>Allergen Category Name</dt><dd>{row.name || '—'}</dd></div><div><dt>Description</dt><dd>{row.description || '—'}</dd></div><div><dt>Unit Price</dt><dd>{row.unit_price ?? '—'}</dd></div><div><dt>Status</dt><dd>{row.status || '—'}</dd></div></dl>;
+    return <dl><div><dt>Allergen Category Name</dt><dd>{row.name || '—'}</dd></div><div><dt>Description</dt><dd>{row.description || '—'}</dd></div><div><dt>Tags</dt><dd>{row.tags?.length ? row.tags.join(', ') : '—'}</dd></div><div><dt>Status</dt><dd>{row.status || '—'}</dd></div></dl>;
   }
   return <AdminLayout title={`Import ${title} Master`}>
     <div className={`excel-import excel-import--${kind}`}>
@@ -117,10 +117,10 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
           </details>
         ) : (
           <details className="excel-import__help"><summary>Allergen Category fields &amp; backup format</summary>
-            <div className="excel-import__columns"><strong>Expected columns</strong><span>Allergen Category Name · Description · Unit Price (optional) · Status</span>
-              <strong>Compatible backup schema (CSV or Excel)</strong><span>Allergen Category Name · Description · Status · Created By · Created At · Updated By · Updated At</span>
+            <div className="excel-import__columns"><strong>Expected columns</strong><span>Allergen Category Name · Description · Tags (optional) · Status</span>
+              <strong>Compatible backup schema (CSV or Excel)</strong><span>Allergen Category Name · Description · Tags · Status · Created By · Created At · Updated By · Updated At</span>
             </div>
-            <p>Description and Unit Price are optional.</p>
+            <p>Description and Tags are optional. Enter multiple tags separated by commas (up to 20 tags, 1–80 characters each). Prior price-free backups without a Tags column remain importable.</p>
             <p>Names must be unique among non-deleted allergen categories, including inactive records.</p>
           </details>
         )}
