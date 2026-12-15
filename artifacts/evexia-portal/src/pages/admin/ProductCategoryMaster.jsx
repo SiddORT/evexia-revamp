@@ -2,10 +2,11 @@ import { updatedDetails } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useLocation } from 'wouter';
-import { CirclePower, Download, Pencil, Plus, Search, Upload } from 'lucide-react';
+import { CirclePower, Download, Pencil, Plus, Search, Upload, X } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import '../../components/admin/masterFilters.css';
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
+import CategoryTagsFilter from '../../components/admin/CategoryTagsFilter.jsx';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
@@ -28,9 +29,10 @@ export default function ProductCategoryMaster() {
   const [, navigate] = useLocation();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
+  const [selectedTags, setSelectedTags] = useState([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const { records, total, filtered, loading, pending, error, feedback, clearFeedback, retry, changeStatus } = useServerProductCategories(search, filter, page, pageSize);
+  const { records, total, filtered, loading, pending, error, feedback, clearFeedback, retry, changeStatus } = useServerProductCategories(search, filter, page, pageSize, selectedTags);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const busy = useRef(false);
@@ -61,13 +63,17 @@ export default function ProductCategoryMaster() {
     if (result.success) { setConfirming(null); setActionError(''); }
     else { setActionError(result.error); setBlocked(result.code === 'product_category_stale' || Boolean(result.ambiguous) || result.code === 'not_found'); }
   }
+  function updateTags(next) {
+    setSelectedTags(next);
+    setPage(1);
+  }
   async function exportVisible(format) {
     if (error || loading || busy.current) return;
     busy.current = true; setActionError(''); setExporting(true);
     const guard = reportingIdentityGuard();
     controller.current = new AbortController();
     try {
-      const blob = await exportProductCategories({ query: search, status: filter }, format, controller.current.signal);
+      const blob = await exportProductCategories({ query: search, status: filter, tags: selectedTags }, format, controller.current.signal);
       guard();
       if (alive.current) downloadProductCategoryFile(blob, format);
     } catch (cause) {
@@ -118,13 +124,20 @@ export default function ProductCategoryMaster() {
     <section className="admin-panel" aria-label="Allergen category list">
       <div className="admin-toolbar master-filter-toolbar"><button className="admin-button admin-button--secondary" disabled={loading} onClick={retry}>Refresh records</button><div className="admin-toolbar__fields">
         <label className="admin-search"><Search size={16} /><span className="sr-only">Search categories by name or description</span><input maxLength={200} value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search category or description" /></label>
+        <CategoryTagsFilter value={selectedTags} onChange={updateTags} />
         <div className="admin-filter"><label htmlFor="hq-filter">Status</label><select id="hq-filter" className="admin-select" value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
       </div></div>
+      {selectedTags.length > 0 && <div className="category-tags-filter__bar" data-testid="active-category-tag-filters">
+        <ul className="category-tags__chips" aria-label="Selected tag filters">
+          {selectedTags.map((tag, index) => <li key={tag}><span>{tag}</span><button type="button" aria-label={`Remove tag filter ${tag}`} onClick={() => updateTags(selectedTags.filter((_, at) => at !== index))}><X size={14} aria-hidden="true" /></button></li>)}
+        </ul>
+        <button type="button" className="category-tags-filter__clear" onClick={() => updateTags([])}>Clear tags</button>
+      </div>}
       {loading ? <p className="admin-empty" role="status">Loading shared categories…</p> : error ? <div className="admin-empty" role="alert"><strong>Allergen categories could not be loaded</strong><p>{error}</p><button className="admin-button" onClick={retry}>Try again</button></div> : <>
         {records.length ? cardView ? <div className="admin-zone-cards" role="list" aria-label="Allergen category records">{records.map((record, index) => <article className="admin-zone-card" role="listitem" key={record.id}>
           <div className="admin-zone-card__heading"><div className="admin-zone-card__title"><span className="admin-zone-card__serial">#{(page - 1) * pageSize + index + 1}</span><h2>{record.name}</h2></div><StatusBadge status={record.status} id={record.id} /></div>
           <p>{record.description || 'No description'}</p><dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{details(record.createdBy, record.createdAt)}</dd></div><div><dt>Updated</dt><dd>{updatedDetails(record, details)}</dd></div></dl>{actions(record, true)}
-        </article>)}</div> : <div className="admin-category-desktop"><DataTable columns={columns} rows={records} rowOffset={(page - 1) * pageSize} rowKey={(record) => record.id} /></div> : <div className="admin-empty"><strong>{total ? 'No matching categories' : 'No categories yet'}</strong><p>{total ? 'Try another name, description or status filter.' : 'Add your first shared category.'}</p></div>}
+        </article>)}</div> : <div className="admin-category-desktop"><DataTable columns={columns} rows={records} rowOffset={(page - 1) * pageSize} rowKey={(record) => record.id} /></div> : <div className="admin-empty"><strong>{total ? 'No matching categories' : 'No categories yet'}</strong><p>{total ? 'Try another name, description, status or tag filter.' : 'Add your first shared category.'}</p></div>}
         <TablePagination page={page} pageSize={pageSize} pageCount={pageCount} filtered={filtered} total={total} label="categories" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} testId="text-category-count" />
       </>}
     </section>

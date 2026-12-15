@@ -156,13 +156,13 @@ def sample(format):
 
 
 @present_export
-def export(db, actor, query, status, format, min_price=None, max_price=None):
+def export(db, actor, query, status, format, min_price=None, max_price=None, tags=None):
     def work():
         product_categories.authorize(db, actor, "export")
-        records = list(db.scalars(select(ProductCategory).where(*product_categories.predicates(query, status, min_price, max_price))
+        records = list(db.scalars(select(ProductCategory).where(*product_categories.predicates(query, status, min_price, max_price, tags))
                                   .order_by(ProductCategory.created_at.desc(), ProductCategory.id.desc()).limit(EXPORT_LIMIT + 1)))
         if len(records) > EXPORT_LIMIT:
-            raise product_categories.ProductCategoryError("Export exceeds 5,000 matching records. Narrow name/description/status filters.", 422, "product_category_export_limit")
+            raise product_categories.ProductCategoryError("Export exceeds 5,000 matching records. Narrow name/description/status/tag filters.", 422, "product_category_export_limit")
         rows = [EXPORT_HEADERS]
         for row in records:
             record = product_categories.projection(db, row)

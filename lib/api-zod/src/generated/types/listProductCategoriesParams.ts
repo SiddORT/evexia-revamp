@@ -16,6 +16,10 @@ export type ListProductCategoriesParams = {
   min_price?: string | null;
   max_price?: string | null;
   /**
+   * @maxItems 20
+   */
+  tags?: string[];
+  /**
    * @minimum 1
    * @maximum 100
    */

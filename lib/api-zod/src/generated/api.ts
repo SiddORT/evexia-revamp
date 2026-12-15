@@ -2289,6 +2289,8 @@ export const setPatientDirectoryStatusResponseStateMax = 100;
 export const listProductCategoriesQueryQueryMax = 200;
 export const listProductCategoriesQueryMinPriceOneMax = 64;
 export const listProductCategoriesQueryMaxPriceOneMax = 64;
+export const listProductCategoriesQueryTagsItemMax = 320;
+export const listProductCategoriesQueryTagsMax = 20;
 export const listProductCategoriesQueryLimitDefault = 10;
 export const listProductCategoriesQueryLimitMax = 100;
 export const listProductCategoriesQueryOffsetDefault = 0;
@@ -2306,6 +2308,8 @@ export const createProductCategoryResponseUnitPriceMax = 64;
 export const exportProductCategoriesQueryQueryMax = 200;
 export const exportProductCategoriesQueryMinPriceOneMax = 64;
 export const exportProductCategoriesQueryMaxPriceOneMax = 64;
+export const exportProductCategoriesQueryTagsItemMax = 320;
+export const exportProductCategoriesQueryTagsMax = 20;
 export const commitProductCategoryImportQueryFilenameMax = 200;
 export const reviewProductCategoryImportQueryFilenameMax = 200;
 export const getProductCategoryResponseDescriptionMax = 2000;
@@ -36447,6 +36451,10 @@ export const ListProductCategoriesQueryParams = zod.object({
       zod.null(),
     ])
     .optional(),
+  tags: zod
+    .array(zod.coerce.string().max(listProductCategoriesQueryTagsItemMax))
+    .max(listProductCategoriesQueryTagsMax)
+    .optional(),
   limit: zod.coerce
     .number()
     .int()
@@ -36572,6 +36580,10 @@ export const ExportProductCategoriesQueryParams = zod.object({
       zod.coerce.string().max(exportProductCategoriesQueryMaxPriceOneMax),
       zod.null(),
     ])
+    .optional(),
+  tags: zod
+    .array(zod.coerce.string().max(exportProductCategoriesQueryTagsItemMax))
+    .max(exportProductCategoriesQueryTagsMax)
     .optional(),
   format: zod
     .enum(["csv", "xlsx"])

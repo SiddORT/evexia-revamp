@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.core.security import utcnow
 from app.db.models import AuditEvent
 from app.db.product_category_models import ProductCategory, ProductCategoryTag, ProductCategoryTagAssignment, normalized_name
-from app.schemas.product_categories import exact_price
+from app.schemas.product_categories import exact_price, normalize_category_tag
 from app.schemas.rates import display_rate
 from app.services.zones import label
 from app.services.master_policy import authorize_master
@@ -49,7 +49,24 @@ def projection(db, row):
                 createdAt=row.created_at, updatedAt=row.updated_at, **record_update(db, row, "product_category"))
 
 
-def predicates(query="", status="all", min_price=None, max_price=None):
+def normalize_filter_tags(tags):
+    if not tags:
+        return []
+    if len(tags) > 20:
+        raise ProductCategoryError("Filter by at most 20 tags.", 422, "product_category_invalid_tags")
+    keys, seen = [], set()
+    for raw in tags:
+        try:
+            key = normalize_category_tag(raw).casefold()
+        except ValueError as exc:
+            raise ProductCategoryError(str(exc), 422, "product_category_invalid_tags") from None
+        if key not in seen:
+            keys.append(key)
+            seen.add(key)
+    return keys
+
+
+def predicates(query="", status="all", min_price=None, max_price=None, tags=None):
     try:
         low = Decimal(exact_price(min_price)) if min_price not in (None, "") else None
         high = Decimal(exact_price(max_price)) if max_price not in (None, "") else None
@@ -69,14 +86,25 @@ def predicates(query="", status="all", min_price=None, max_price=None):
         result.append(ProductCategory.unit_price >= low)
     if high is not None:
         result.append(ProductCategory.unit_price <= high)
+    tag_keys = normalize_filter_tags(tags)
+    if tag_keys:
+        result.append(
+            select(ProductCategoryTagAssignment.category_id)
+            .join(ProductCategoryTag, ProductCategoryTag.id == ProductCategoryTagAssignment.tag_id)
+            .where(
+                ProductCategoryTagAssignment.category_id == ProductCategory.id,
+                ProductCategoryTag.normalized_key.in_(tag_keys),
+            )
+            .exists()
+        )
     return result
 
 
-def listing(db, actor, query, status, limit, offset, min_price=None, max_price=None):
+def listing(db, actor, query, status, limit, offset, min_price=None, max_price=None, tags=None):
     def work():
         authorize(db, actor)
         total = db.scalar(select(func.count()).select_from(ProductCategory).where(ProductCategory.deleted_at.is_(None)))
-        filters = predicates(query, status, min_price, max_price)
+        filters = predicates(query, status, min_price, max_price, tags)
         filtered = db.scalar(select(func.count()).select_from(ProductCategory).where(*filters))
         rows = db.scalars(select(ProductCategory).where(*filters).order_by(
             ProductCategory.created_at.desc(), ProductCategory.id.desc()).limit(limit).offset(offset))

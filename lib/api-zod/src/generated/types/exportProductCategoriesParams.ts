@@ -16,5 +16,9 @@ export type ExportProductCategoriesParams = {
   status?: ExportProductCategoriesStatus;
   min_price?: string | null;
   max_price?: string | null;
+  /**
+   * @maxItems 20
+   */
+  tags?: string[];
   format?: ExportProductCategoriesFormat;
 };

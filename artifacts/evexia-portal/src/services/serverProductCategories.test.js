@@ -34,8 +34,8 @@ test('Category authenticated transport versions, transfers, uncertain writes and
   t.after(() => session.logoutAdmin());
   const service = await import('./serverProductCategories.js');
   await session.loginAdmin(user.email, 'synthetic-password', false);
-  assert.equal((await service.listProductCategories({ query: 'CI', status: 'inactive', min_price: '0', max_price: '125.5', limit: 2, offset: 2 })).filtered, 2);
-  assert.match(calls[0].url, /query=CI&status=inactive&min_price=0&max_price=125.5&limit=2&offset=2/);
+  assert.equal((await service.listProductCategories({ query: 'CI', status: 'inactive', min_price: '0', max_price: '125.5', tags: ['Seasonal', 'Pollen'], limit: 2, offset: 2 })).filtered, 2);
+  assert.match(calls[0].url, /query=CI&status=inactive&min_price=0&max_price=125.5&tags=Seasonal&tags=Pollen&limit=2&offset=2/);
   await service.createProductCategory({ name: 'New', unit_price: '1.005', status: 'active' });
   assert.deepEqual(JSON.parse(calls[1].options.body), { name: 'New', unit_price: '1.01', status: 'active' });
   await service.getProductCategory(record.id);
@@ -51,9 +51,9 @@ test('Category authenticated transport versions, transfers, uncertain writes and
   assert.deepEqual(await service.importProductCategories(file, 'confirmation'), { imported: 2 });
   assert.match(calls[7].url, /digest=confirmation&confirm=true/);
   const controller = new AbortController();
-  const blob = await service.exportProductCategories({ query: 'CI', status: 'inactive' }, 'xlsx', controller.signal);
+  const blob = await service.exportProductCategories({ query: 'CI', status: 'inactive', tags: ['Seasonal', 'Pollen'] }, 'xlsx', controller.signal);
   assert.equal(await blob.text(), 'file bytes');
-  assert.match(calls[8].url, /query=CI&status=inactive&format=xlsx/);
+  assert.match(calls[8].url, /query=CI&status=inactive&tags=Seasonal&tags=Pollen&format=xlsx/);
   assert.match(calls[8].options.headers['X-Download-Initiation'], /^[0-9a-f-]{36}$/i);
   assert.equal(await (await service.sampleProductCategories('csv')).text(), 'file bytes');
   assert.match(calls[9].url, /\/sample\?format=csv/);

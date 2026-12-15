@@ -116926,6 +116926,23 @@
             }
           },
           {
+            "explode": true,
+            "in": "query",
+            "name": "tags",
+            "required": false,
+            "schema": {
+              "default": [],
+              "items": {
+                "maxLength": 320,
+                "type": "string"
+              },
+              "maxItems": 20,
+              "title": "Tags",
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
             "in": "query",
             "name": "limit",
             "required": false,
@@ -117561,6 +117578,23 @@
               ],
               "title": "Max Price"
             }
+          },
+          {
+            "explode": true,
+            "in": "query",
+            "name": "tags",
+            "required": false,
+            "schema": {
+              "default": [],
+              "items": {
+                "maxLength": 320,
+                "type": "string"
+              },
+              "maxItems": 20,
+              "title": "Tags",
+              "type": "array"
+            },
+            "style": "form"
           },
           {
             "in": "query",

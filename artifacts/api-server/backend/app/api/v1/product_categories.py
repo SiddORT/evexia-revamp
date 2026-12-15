@@ -25,9 +25,10 @@ DOWNLOAD = {200: {"content": {
 @router.get("", response_model=ProductCategoryPage, operation_id="listProductCategories")
 def listing(query: str = Query("", max_length=200), status: Literal["all", "active", "inactive"] = "all",
             min_price: str | None = Query(None, max_length=64), max_price: str | None = Query(None, max_length=64),
+            tags: Annotated[list[str], Query(max_length=20)] = [],
             limit: int = Query(10, ge=1, le=100), offset: int = Query(0, ge=0, le=1000000),
             actor: Identity = Depends(manager), db: Session = Depends(get_db)):
-    return product_categories.listing(db, actor, query, status, limit, offset, min_price, max_price)
+    return product_categories.listing(db, actor, query, status, limit, offset, min_price, max_price, tags)
 
 
 @router.post("", response_model=ProductCategoryResponse, status_code=201, operation_id="createProductCategory")
@@ -57,9 +58,10 @@ def release(db, actor, initiation_id, format, operation, data):
 @router.get("/export", operation_id="exportProductCategories", responses=DOWNLOAD)
 def export(query: str = Query("", max_length=200), status: Literal["all", "active", "inactive"] = "all",
            min_price: str | None = Query(None, max_length=64), max_price: str | None = Query(None, max_length=64),
+           tags: Annotated[list[str], Query(max_length=20)] = [],
            format: Literal["csv", "xlsx"] = "csv", actor: Identity = Depends(manager), db: Session = Depends(get_db),
            initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
-    return release(db, actor, initiation_id, format, "export", product_category_transfer.export(db, actor, query, status, format, min_price, max_price))
+    return release(db, actor, initiation_id, format, "export", product_category_transfer.export(db, actor, query, status, format, min_price, max_price, tags))
 
 
 @router.get("/sample", operation_id="downloadProductCategorySample", responses=DOWNLOAD)

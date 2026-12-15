@@ -1627,7 +1627,7 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true);
   check();
-  const downloadKey = `${resource}/${path}/${params.format || 'csv'}`;
+  const downloadKey = `${resource}/${path}/${params instanceof URLSearchParams ? (params.get('format') || 'csv') : (params.format || 'csv')}`;
   const initiation = download ? (serverInitiations.get(downloadKey) || crypto.randomUUID()) : null;
   if (download) serverInitiations.set(downloadKey, initiation);
   const downloadGuard = reportingIdentityGuard();
