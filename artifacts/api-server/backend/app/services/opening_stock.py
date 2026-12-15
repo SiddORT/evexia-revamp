@@ -1,12 +1,13 @@
 """Reviewed physical stock initialization in the one authoritative ledger."""
 import uuid
 from decimal import Decimal
-from sqlalchemy import select
+from sqlalchemy import func, select
 from app.core.security import utcnow
 from app.db.models import AuditEvent
 from app.db.opening_stock_models import OpeningStock as Opening, OpeningStockRequest as Retry, OpeningStockRevision as Revision
 from app.db.inventory_models import InventoryLot as Lot
 from app.db.allergen_models import AllergenProduct
+from app.db.product_category_models import ProductCategory
 from app.db.product_models import ComboProduct
 from app.db.location_models import StorageLocation
 from app.services import inventory as inv
@@ -222,17 +223,58 @@ def reconcile(db, actor, key):
     return inv.transaction(db, actor, work, capability=("opening_stock", ("add", "import", "edit")))
 
 
-def matching(db, crypto, query=""):
+def filter_references(db, actor, kind, query="", offset=0, limit=25):
+    def work(_, crypto):
+        model = ProductCategory if kind == "categories" else AllergenProduct
+        conditions = [model.deleted_at.is_(None)]
+        if kind == "categories":
+            from app.services.allergen_choices import category_choice
+            conditions.append(category_choice())
+        if query.strip():
+            term = query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            searchable = model.name if kind == "categories" else model.name + " · " + model.concentration
+            conditions.append(searchable.ilike("%" + term + "%", escape="\\"))
+        count = db.scalar(select(func.count()).select_from(model).where(*conditions))
+        rows = db.scalars(select(model).where(*conditions).order_by(model.name, model.id).offset(offset).limit(limit))
+        data = [dict(id=str(row.id),
+                     name=row.name if kind == "categories" else f"{row.name} · {row.concentration}",
+                     version=row.version, unit="") for row in rows]
+        return dict(items=data, filtered=count, offset=offset, limit=limit)
+    return inv.transaction(db, actor, work, capability=("opening_stock", None))
+
+
+def matching(db, crypto, query="", category_id=None, allergen_ids=None):
     rows = inv.bounded(db, select(Opening).order_by(Opening.created_at.desc(), Opening.id))
     data = [projection(db, crypto, r) for r in rows]
     term = query.strip().casefold()
-    return [r for r in data if term in " ".join((r["productName"], r["itemKind"], r["itemId"],
-            r["location"]["name"], r["actor"], r["recordedDate"], r["id"])).casefold()], len(data)
+    selected = {str(key) for key in (allergen_ids or [])}
+    candidates = [
+        r for r in data
+        if term in " ".join((r["productName"], r["itemKind"], r["itemId"],
+                             r["location"]["name"], r["actor"], r["recordedDate"], r["id"])).casefold()
+        and (not selected or (r["itemKind"] == "allergen" and r["itemId"] in selected))
+    ]
+    if category_id:
+        # Match only allergen openings by their saved itemId; do not attribute
+        # allergen or category membership to finished-product (combo) openings.
+        allergen_map = {}
+        ids = sorted({uuid.UUID(r["itemId"]) for r in candidates if r["itemKind"] == "allergen"})
+        for start in range(0, len(ids), 500):
+            for row in inv.bounded(db, select(AllergenProduct).where(AllergenProduct.id.in_(ids[start:start + 500]))
+                                   .order_by(AllergenProduct.id)):
+                allergen_map[str(row.id)] = row
+        candidates = [
+            r for r in candidates
+            if r["itemKind"] == "allergen"
+            and (member := allergen_map.get(r["itemId"])) is not None
+            and member.category_id == category_id
+        ]
+    return candidates, len(data)
 
 
-def listing(db, actor, query="", offset=0, limit=25):
+def listing(db, actor, query="", offset=0, limit=25, category_id=None, allergen_ids=None):
     def work(_, crypto):
-        rows, total = matching(db, crypto, query)
+        rows, total = matching(db, crypto, query, category_id, allergen_ids)
         return dict(items=rows[offset:offset + limit], filtered=len(rows), total=total,
                     offset=offset, limit=limit, summary=summary(rows))
     return inv.transaction(db, actor, work, capability=("opening_stock", None))

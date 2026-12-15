@@ -196,9 +196,9 @@ def sample(db, actor, format):
 
 
 @present_export
-def export(db, actor, query, format):
+def export(db, actor, query, format, category_id=None, allergen_ids=None):
     def work(_, crypto):
-        rows, _ = service.matching(db, crypto, query)
+        rows, _ = service.matching(db, crypto, query, category_id, allergen_ids)
         if len(rows) > MAX_ROWS:
             raise PRError("More than 1000 matching openings; narrow the search. No partial export returned.", 422, "opening_export_limit")
         return encoded([SIMPLE_HEADERS] + [[r["itemKind"], r["productName"],

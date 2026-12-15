@@ -48,10 +48,17 @@
 .opening-stock-master .admin-page-head { flex-wrap: wrap; }
 .opening-stock-master .admin-page-head > :first-child { flex: 1 1 300px; min-width: 0; }
 .opening-stock-master .admin-mr-head-actions { flex: 0 0 auto; max-width: 100%; }
-.opening-stock-master .admin-toolbar { justify-content: flex-start; align-items: center; gap: 12px; }
-.opening-stock-master .admin-toolbar > .admin-button { max-width: 100%; white-space: normal; }
-.opening-stock-master .admin-search { display: block; flex: 1 1 270px; min-width: 0; max-width: 460px; }
-.opening-stock-master .admin-search input { min-width: 0; }
+.opening-stock-master .opening-stock-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: start;
+}
+.opening-stock-master .opening-stock-filters > .admin-filter { min-width: 0; }
+.opening-stock-master .product-filter-selections { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.opening-stock-master .product-filter-selections > span { flex-basis: 100%; }
+.opening-stock-master .product-filter-selections button { max-width: 100%; white-space: normal; text-align: start; overflow-wrap: anywhere; }
+.opening-stock-master .product-filter-selections button span { min-width: 0; }
+.opening-stock-master .product-filter-selections button svg { flex: none; }
 .opening-stock-master .admin-table { table-layout: fixed; min-width: 1000px; }
 .opening-stock-master .admin-table :is(th, td) { padding: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
 .opening-stock-master .admin-table :is(th, td)[data-col="sr"] { width: 5%; text-align: center; }
@@ -63,8 +70,8 @@
 .opening-stock-master .admin-table :is(th, td)[data-col="expiry"] { width: 10%; }
 .opening-stock-master .admin-table :is(th, td)[data-col="date"] { width: 12%; }
 .opening-stock-master .admin-table :is(th, td)[data-col="act"] { width: 9%; }
-@media (max-width: 600px) {
-  .opening-stock-master .admin-search { max-width: none; }
+@media (max-width: 700px) {
+  .opening-stock-master .opening-stock-filters { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Keep reviewed tables and location guide inside their own horizontal scrollers,

@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Download, Eye, FileUp, Plus, Search, Pencil } from 'lucide-react';
+import { ChevronDown, Download, Eye, FileUp, Filter, Plus, Search, Pencil } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import DataTable from '../../components/admin/DataTable.jsx';
+import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import ReferenceSelect from '../../components/admin/ReferenceSelect.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import OpeningDrawer from '../../components/admin/OpeningDrawer.jsx';
 import OpeningPendingBanner from '../../components/admin/OpeningPendingBanner.jsx';
 import { useAdminDateFormatters, useAdminPreferences } from '../../components/admin/adminPreferences.js';
-import { downloadExport, listOpenings, money, valueMoney, locationLabel } from '../../services/openingStock.js';
+import { downloadExport, listOpeningFilterReferences, listOpenings, money, valueMoney, locationLabel } from '../../services/openingStock.js';
 import { recordLocalAction } from '../../services/localActivity.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import '../../mr.css';
 import '../../inventoryServer.css';
+import '../../allergen.css';
 import '../../openingStock.css';
 
 const BASE = '/admin/masters/opening-stock';
@@ -25,6 +28,10 @@ export default function OpeningStockMaster() {
   const { theme, appearance } = useAdminPreferences();
   const [search, setSearch] = useState('');
   const [applied, setApplied] = useState('');
+  const [category, setCategory] = useState(null);
+  const [allergens, setAllergens] = useState([]);
+  const activeFilters = Number(Boolean(category)) + Number(allergens.length > 0);
+  const filterParams = { query: applied, category_id: category?.value, allergen_ids: allergens.map((o) => o.value) };
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [data, setData] = useState(null);
@@ -50,11 +57,11 @@ export default function OpeningStockMaster() {
   useEffect(() => {
     const id = ++seq.current; const c = new AbortController();
     setLoading(true); setError('');
-    listOpenings({ query: applied, offset: (page - 1) * pageSize, limit: pageSize }, c.signal)
+    listOpenings({ query: applied, category_id: category?.value, allergen_ids: allergens.map((o) => o.value), offset: (page - 1) * pageSize, limit: pageSize }, c.signal)
       .then((d) => { if (id === seq.current) { setData(d); setLoading(false); } })
       .catch((e) => { if (id === seq.current && !c.signal.aborted) { setError(e.message || 'Opening stock could not be loaded.'); setLoading(false); } });
     return () => c.abort();
-  }, [applied, page, pageSize, tick]);
+  }, [applied, category, allergens, page, pageSize, tick]);
   const items = data?.items || [];
   const filtered = data?.filtered ?? 0;
   const pageCount = Math.max(1, Math.ceil(filtered / pageSize));
@@ -64,7 +71,7 @@ export default function OpeningStockMaster() {
     if (exportBusy.current || loading || error || search.trim() !== applied || !filtered) return;
     exportBusy.current = true;
     setExporting(format); setExportMsg('');
-    try { const blob = await downloadExport(applied, format); downloadServerBlob(blob, `opening-stock.${format}`); recordLocalAction('opening_stock', 'exported'); setExportMsg(`Opening stock ${format.toUpperCase()} export prepared for all ${filtered} matching records.`); }
+    try { const blob = await downloadExport(filterParams, format); downloadServerBlob(blob, `opening-stock.${format}`); recordLocalAction('opening_stock', 'exported'); setExportMsg(`Opening stock ${format.toUpperCase()} export prepared for all ${filtered} matching records.`); }
     catch (e) { setExportMsg(e.message || 'Export failed. Retry.'); }
     finally { exportBusy.current = false; setExporting(''); }
   }
@@ -95,14 +102,28 @@ export default function OpeningStockMaster() {
         <button type="button" disabled={!can.add} className="admin-button" onClick={() => navigate(`${BASE}/new`)} data-testid="button-add-opening"><Plus size={16} /> Add opening stock</button></div></div>
     <OpeningPendingBanner onResolved={() => load()} />
     {exportMsg && <div className="admin-feedback" role="status">{exportMsg}</div>}
-    <section className="admin-panel" aria-label="Opening stock list">
-      <div className="admin-toolbar">
-        <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={load}>Refresh</button>
-        <label className="admin-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search opening stock by item name</span><input id="opening-search" type="search" maxLength={200} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search item name" data-testid="input-search-opening" /></label>
+    <section className="admin-panel admin-allergen-panel" aria-label="Opening stock list">
+      <div className="admin-allergen-toolbar">
+        <div className="admin-allergen-toolbar__top master-filter-toolbar">
+          <div className="admin-allergen-toolbar__search-group">
+            <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={load}>Refresh</button>
+            <div className="admin-filter admin-allergen-filters__search">
+              <label className="admin-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search opening stock by item name</span><input id="opening-search" type="search" maxLength={200} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search item name" data-testid="input-search-opening" /></label>
+            </div>
+          </div>
+          <MasterFilterReset disabled={!search && !activeFilters} onClick={() => { setSearch(''); setApplied(''); setCategory(null); setAllergens([]); setPage(1); }} testId="button-reset-opening-filters" />
+        </div>
+        <details className="admin-allergen-filter-disclosure">
+          <summary><Filter size={15} aria-hidden="true" /> Filter records{activeFilters > 0 && ` · ${activeFilters} active`}<ChevronDown size={15} aria-hidden="true" /></summary>
+          <div className="admin-allergen-filters opening-stock-filters">
+            <div className="admin-filter"><label htmlFor="opening-category">Allergen Category</label><ReferenceSelect id="opening-category" label="Allergen Category" kind="categories" fetchPage={listOpeningFilterReferences} value={category?.value || ''} selected={category} onChange={(_v, option) => { setCategory(option || null); setPage(1); }} placeholder="All categories" /></div>
+            <div className="admin-filter"><label htmlFor="opening-allergens">Allergens</label><ReferenceSelect id="opening-allergens" label="Allergens" kind="allergens" fetchPage={listOpeningFilterReferences} multiple selections={allergens} onChange={(options) => { setAllergens(options); setPage(1); }} placeholder="All allergens — search to select" /></div>
+          </div>
+        </details>
       </div>
       {error ? <div className="admin-empty" role="alert"><strong>Opening stock could not be loaded</strong><p>{error}</p><button type="button" className="admin-button" onClick={load}>Try again</button></div> : <>
         <DataTable columns={columns} rows={items} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="Opening stock" testIdPrefix="opening" loading={loading}
-          empty={<div className="admin-empty"><strong>{applied ? 'No opening stock matches' : 'No opening stock yet'}</strong><p>{applied ? 'Clear the search.' : 'Add opening stock for an existing allergen or product, or import a filled sample.'}</p></div>} />
+          empty={<div className="admin-empty"><strong>{applied || activeFilters ? 'No opening stock matches' : 'No opening stock yet'}</strong><p>{applied || activeFilters ? 'Clear or reset the search, allergen category, or selected allergens filter. All filters apply together.' : 'Add opening stock for an existing allergen or product, or import a filled sample.'}</p></div>} />
         <TablePagination page={page} pageSize={pageSize} pageCount={pageCount} filtered={filtered} total={data?.total ?? 0} label="opening stock records" onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(n); setPage(1); }} testId="text-opening-count" /></>}
     </section>
     {viewing && <OpeningDrawer id={viewing} returnFocusTo={viewTrigger.current} onClose={() => setViewing(null)} />}

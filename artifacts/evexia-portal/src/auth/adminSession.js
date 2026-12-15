@@ -1863,7 +1863,7 @@ export async function openingStockEditAvailability(signal) {
 export async function openingStockRequest(path = '', { body, params = {}, signal, method, file, download } = {}) {
   const exportDisplay = download && path === '/export' ? exportPreferenceHeader(captureExportPreferences()) : null;
   const uid = '[0-9a-f-]{36}';
-  const ok = new RegExp(`^(?:|/references/items|/preview|/sample|/export|/import/review|/requests/${uid}|/${uid}(?:/(?:activity|analytics|edit(?:/preview)?))?)$`, 'i');
+  const ok = new RegExp(`^(?:|/references/items|/filter-references/(?:categories|allergens)|/preview|/sample|/export|/import/review|/requests/${uid}|/${uid}(?:/(?:activity|analytics|edit(?:/preview)?))?)$`, 'i');
   if (!ok.test(path)) throw new SessionError('Unsupported opening stock operation.');
   const writing = body !== undefined || file !== undefined;
   const mutation = writing && !path.endsWith('/preview') && path !== '/import/review';
@@ -1878,12 +1878,16 @@ export async function openingStockRequest(path = '', { body, params = {}, signal
   if (pending) await pending;
   else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
   check();
-  const downloadKey = `opening-stock/${path}/${params.format || 'csv'}/${params.query || ''}`;
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (k === 'allergen_ids' && Array.isArray(v)) {
+      v.forEach((id) => { if (id !== '' && id != null) search.append(k, String(id)); });
+    } else if (v !== '' && v != null) search.set(k, String(v));
+  });
+  const downloadKey = `opening-stock/${path}/${search}`;
   const initiation = download ? (serverInitiations.get(downloadKey) || crypto.randomUUID()) : null;
   if (download) serverInitiations.set(downloadKey, initiation);
   const downloadGuard = reportingIdentityGuard();
-  const search = new URLSearchParams();
-  Object.entries(params).forEach(([k, v]) => { if (v !== '' && v != null) search.set(k, String(v)); });
   let form;
   if (file !== undefined) { form = new FormData(); form.append('file', file); }
   let response, data;

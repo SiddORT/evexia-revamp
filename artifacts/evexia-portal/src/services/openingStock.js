@@ -1,10 +1,14 @@
 import { getSession, openingStockEditAvailability, openingStockRequest as request } from '../auth/adminSession.js';
 
-const clean = (params) => Object.fromEntries(Object.entries(params || {}).filter(([, v]) => v !== '' && v != null));
+const clean = (params) => Object.fromEntries(Object.entries(params || {}).filter(([, v]) => v !== '' && v != null && (!Array.isArray(v) || v.length > 0)));
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const listOpenings = (params, signal) => request('', { params: clean(params), signal });
 export const listItemReferences = (_kind, params, signal) => request('/references/items', { params: clean(params), signal });
+export const listOpeningFilterReferences = (kind, params, signal) => {
+  if (!['categories', 'allergens'].includes(kind)) throw new Error('Unsupported opening stock filter directory.');
+  return request(`/filter-references/${kind}`, { params: clean(params), signal });
+};
 export const getOpening = (id, signal) => request(`/${id}`, { signal });
 export const getOpeningForEdit = async (id, signal) => {
   await openingStockEditAvailability(signal);
@@ -21,7 +25,10 @@ export const previewOpeningEdit = async (id, body) => {
 export const commitOpeningEdit = (id, body) => request(`/${id}/edit`, { body });
 export const reviewImport = (file, signal) => request('/import/review', { file, params: { filename: file.name }, signal });
 export const downloadSample = (format) => request('/sample', { params: { format }, download: true });
-export const downloadExport = (query, format) => request('/export', { params: clean({ query, format }), download: true });
+export const downloadExport = (paramsOrQuery, format) => {
+  const filters = typeof paramsOrQuery === 'object' && paramsOrQuery !== null ? paramsOrQuery : { query: paramsOrQuery };
+  return request('/export', { params: clean({ ...filters, format }), download: true });
+};
 export const reconcileOpeningRequest = (key) => request(`/requests/${key}`);
 
 export const newId = () => globalThis.crypto.randomUUID();

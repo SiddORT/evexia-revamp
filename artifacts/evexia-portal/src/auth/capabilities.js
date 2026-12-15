@@ -233,7 +233,7 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
     if (path === '/export') return grant('export');
     if ((path === '' && writing) || path === '/preview') return grant(body?.mode === 'import' ? 'import' : 'add');
     if (/^\/requests\/[0-9a-f-]{36}$/i.test(path)) return grant(['add', 'import', 'edit']);
-    return !writing && (path === '' || path === '/references/items' || uuid.test(path) || /^\/[0-9a-f-]{36}\/(?:activity|analytics)$/i.test(path)) && grant(null);
+    return !writing && (path === '' || path === '/references/items' || /^\/filter-references\/(?:categories|allergens)$/.test(path) || uuid.test(path) || /^\/[0-9a-f-]{36}\/(?:activity|analytics)$/i.test(path)) && grant(null);
   }
   if (resource === 'products') {
     if (['/sample', '/import/review', '/import/commit'].includes(path)) return grant('import');

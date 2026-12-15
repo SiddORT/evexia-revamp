@@ -171,6 +171,20 @@ class OpeningReferencePage(BaseModel):
     limit: int
 
 
+class OpeningFilterReference(BaseModel):
+    id: uuid.UUID
+    name: str
+    version: int
+    unit: str
+
+
+class OpeningFilterReferencePage(BaseModel):
+    items: list[OpeningFilterReference]
+    filtered: int
+    offset: int
+    limit: int
+
+
 class OpeningImportRow(BaseModel):
     row: int
     values: OpeningRow | None

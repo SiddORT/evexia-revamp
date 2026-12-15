@@ -9,7 +9,8 @@ from app.services.auth import Identity
 from app.schemas.opening_stock import (
     OpeningInput, OpeningCreate, OpeningReview, OpeningResult, OpeningPage,
     OpeningSaved, OpeningSummary, OpeningActivityPage, OpeningReferencePage,
-    OpeningReconciliation, OpeningImportReview, OpeningEditInput, OpeningEditCreate, OpeningEditReview,
+    OpeningFilterReferencePage, OpeningReconciliation, OpeningImportReview,
+    OpeningEditInput, OpeningEditCreate, OpeningEditReview,
 )
 from app.services import opening_stock as service, opening_stock_transfer as transfer
 from app.services import opening_stock_corrections as corrections
@@ -22,7 +23,7 @@ from app.services.languages import LanguageError
 router = APIRouter(prefix="/admin/opening-stock", tags=["Opening Stock"])
 manager = operation_router("opening_stock", {
     "sample": "import", "export": "export", "import_review": "import", "listing": None,
-    "detail": None, "references": None, "reconcile": ("add", "import", "edit"),
+    "detail": None, "references": None, "filter_references": None, "reconcile": ("add", "import", "edit"),
     "preview": ("add", "import"), "create": ("add", "import"),
     "edit_preview": "edit", "edit_commit": "edit",
 })
@@ -43,10 +44,13 @@ def sample(format: Literal["csv", "xlsx"] = "csv", actor: Identity = Depends(man
 
 
 @router.get("/export", operation_id="exportOpeningStock", responses=FILE_RESPONSES, response_class=Response)
-def export(query: str = Query("", max_length=200), format: Literal["csv", "xlsx"] = "csv",
+def export(query: str = Query("", max_length=200),
+           category_id: uuid.UUID | None = Query(None),
+           allergen_ids: list[uuid.UUID] | None = Query(None, max_length=100),
+           format: Literal["csv", "xlsx"] = "csv",
            actor: Identity = Depends(manager), db: Session = Depends(get_db),
            initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
-    return download_response(db, actor, transfer.export(db, actor, query, format), format, initiation_id, "export")
+    return download_response(db, actor, transfer.export(db, actor, query, format, category_id, allergen_ids), format, initiation_id, "export")
 
 
 @router.post("/import/review", operation_id="reviewOpeningStockImport", response_model=OpeningImportReview, openapi_extra=UPLOAD)
@@ -65,6 +69,13 @@ def references(query: str = Query("", max_length=200), offset: int = Query(0, ge
     return service.references(db, actor, query, offset, limit)
 
 
+@router.get("/filter-references/{kind}", response_model=OpeningFilterReferencePage, operation_id="getOpeningStockFilterReferences")
+def filter_references(kind: Literal["categories", "allergens"], query: str = Query("", max_length=200),
+                      offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=100),
+                      actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return service.filter_references(db, actor, kind, query, offset, limit)
+
+
 @router.get("/requests/{key}", response_model=OpeningReconciliation, operation_id="reconcileOpeningStockRequest")
 def reconcile(key: uuid.UUID, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
     return service.reconcile(db, actor, key)
@@ -81,9 +92,12 @@ def create(body: OpeningCreate, actor: Identity = Depends(manager), db: Session 
 
 
 @router.get("", response_model=OpeningPage, operation_id="listOpeningStock")
-def listing(query: str = Query("", max_length=200), offset: int = Query(0, ge=0, le=1000000),
+def listing(query: str = Query("", max_length=200),
+            category_id: uuid.UUID | None = Query(None),
+            allergen_ids: list[uuid.UUID] | None = Query(None, max_length=100),
+            offset: int = Query(0, ge=0, le=1000000),
             limit: int = Query(25, ge=1, le=100), actor: Identity = Depends(manager), db: Session = Depends(get_db)):
-    return service.listing(db, actor, query, offset, limit)
+    return service.listing(db, actor, query, offset, limit, category_id, allergen_ids)
 
 
 @router.get("/{record_id}", response_model=OpeningSaved, operation_id="getOpeningStock")
