@@ -7,6 +7,7 @@ import { useAdminPreferences } from '../components/admin/adminPreferences.js';
 import MasterRecordAccess from './MasterRecordAccess.jsx';
 import DraftSignIn from './DraftSignIn.jsx';
 import SessionRecoveryCard from './SessionRecoveryCard.jsx';
+import { AdminShell } from '../components/admin/AdminLayout.jsx';
 
 export function useAdminSession() {
   return useSyncExternalStore(subscribeSession, getSession, getSession);
@@ -29,13 +30,18 @@ export default function AdminBoundary({ children }) {
   const [verifiedPath, setVerifiedPath] = useState(null);
   const staffBlocked = Boolean(isStaffIdentity(session.user) && !staffPathAllowed(path, session.user));
   const mountedAccess = useRef(null);
-  if (verifiedPath === path && session.status === 'authenticated' && !staffBlocked) {
+  if (!protectedPath) {
+    mountedAccess.current = null;
+  } else if (verifiedPath === path && session.status === 'authenticated' && !staffBlocked) {
     mountedAccess.current = { path, owner: session.user?.id, user: session.user };
   }
   const preservingDraft = mountedAccess.current?.path === path
     && (!session.user || mountedAccess.current?.owner === session.user.id);
   useEffect(() => {
-    if (!protectedPath) return;
+    if (!protectedPath) {
+      setVerifiedPath(null);
+      return;
+    }
     let active = true;
     void verifySession(false, 'admin').then(() => { if (active) setVerifiedPath(path); });
     return () => { active = false; };
@@ -53,12 +59,28 @@ export default function AdminBoundary({ children }) {
     || ['authenticated', 'renewing', 'renewal-error'].includes(session.status));
   const mountedUser = session.user || mountedAccess.current?.user;
   const failed = session.status === 'error' || session.status === 'renewal-error';
+  const routeTransitioning = !authorized && !preservingDraft && !staffBlocked
+    && Boolean(session.user?.id)
+    && (session.status === 'authenticated'
+      || (session.status === 'renewing' && mountedAccess.current?.owner === session.user.id));
+  const shellUser = (((authorized && !staffBlocked) || routeTransitioning) && session.user?.id)
+    ? session.user
+    : (keepMounted && (!staffBlocked || preservingDraft) && mountedUser?.id ? mountedUser : null);
+  const shellLocked = (!authorized && !routeTransitioning) || staffBlocked;
   return (
     <>
       {/* Same-route renewal hides and disables the already-verified subtree
           without discarding drafts. Initial/denied routes never mount it. */}
-      <div hidden={!authorized || staffBlocked} inert={!authorized || staffBlocked ? true : undefined} data-testid="admin-session-content">
-         {keepMounted && (!staffBlocked || preservingDraft) ? <MasterRecordAccess key={`${path}/${mountedUser?.id}`} path={path} user={mountedUser}>{children}</MasterRecordAccess> : null}
+      <div hidden={shellLocked} inert={shellLocked ? true : undefined} data-testid="admin-session-content">
+        {shellUser ? (
+          <AdminShell key={shellUser.id} user={shellUser} active={authorized && !staffBlocked}>
+            {keepMounted && (!staffBlocked || preservingDraft)
+              ? <MasterRecordAccess key={`${path}/${mountedUser?.id}`} path={path} user={mountedUser}>{children}</MasterRecordAccess>
+              : routeTransitioning
+                ? <div className="portal-loading-page portal-loading-page--inline" data-admin-theme={theme} data-admin-appearance={appearance}><PortalLoader label="Checking Admin access…" /></div>
+                : null}
+          </AdminShell>
+        ) : null}
       </div>
       {authorized && staffBlocked && (
         <main className="entry-theme session-recovery-page" data-admin-theme={theme} data-admin-appearance={appearance}>
@@ -71,7 +93,7 @@ export default function AdminBoundary({ children }) {
           </SessionRecoveryCard>
         </main>
       )}
-      {!authorized && (
+      {!authorized && !routeTransitioning && (
         <main className="entry-theme session-recovery-page" data-admin-theme={theme} data-admin-appearance={appearance}>
           {preservingDraft && ['anonymous', 'checking'].includes(session.status) ? <DraftSignIn session={session} /> : failed ? (
             <SessionRecoveryCard title="Unable to verify access" message={session.message || 'Session verification is temporarily unavailable. Please try again.'}>

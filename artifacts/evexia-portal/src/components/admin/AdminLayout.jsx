@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Activity, Boxes, BriefcaseBusiness, Building2, ChevronDown, ClipboardList, FlaskConical, Hash, HeartPulse, Layers, Landmark, Languages, LayoutDashboard, LayoutGrid, LogOut, Mail, MapPinned, FileDown, FileMinus, ScrollText, Menu, BadgeIndianRupee, PackageCheck, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, Search, Settings, ShieldCheck, Stethoscope, Waypoints, Target, Truck, Wallet, Archive, UsersRound, Warehouse, X } from 'lucide-react';
@@ -51,11 +51,66 @@ const MASTER_GROUPS = [
   ] },
 ];
 
+const AdminPageMetaContext = createContext(null);
+
+export function useIsInsideAdminShell() {
+  return useContext(AdminPageMetaContext) !== null;
+}
+
+function sameBreadcrumb(a, b) {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every((key) => Object.prototype.hasOwnProperty.call(b, key) && Object.is(a[key], b[key]));
+}
+
+function AdminLayoutBridge({ setPageMeta, title, breadcrumb, children }) {
+  const [location] = useLocation();
+  const entryRef = useRef(null);
+  useLayoutEffect(() => {
+    const next = { path: location, title, breadcrumb };
+    setPageMeta((current) => {
+      if (
+        current
+        && current.path === next.path
+        && current.title === next.title
+        && sameBreadcrumb(current.breadcrumb, next.breadcrumb)
+      ) {
+        entryRef.current = current;
+        return current;
+      }
+      entryRef.current = next;
+      return next;
+    });
+  }, [setPageMeta, location, title, breadcrumb]);
+  useLayoutEffect(() => () => {
+    setPageMeta((current) => (current === entryRef.current ? null : current));
+  }, [setPageMeta]);
+  return children;
+}
+
 export default function AdminLayout({ title, children, breadcrumb }) {
+  const setPageMeta = useContext(AdminPageMetaContext);
+  if (setPageMeta) {
+    return <AdminLayoutBridge setPageMeta={setPageMeta} title={title} breadcrumb={breadcrumb}>{children}</AdminLayoutBridge>;
+  }
+  return <AdminShell title={title} breadcrumb={breadcrumb}>{children}</AdminShell>;
+}
+
+export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrumb, user: shellUser, active = true, children }) {
   const [location, navigate] = useLocation();
-  const { user } = useAdminSession();
+  const { user: sessionUser } = useAdminSession();
+  const user = sessionUser || shellUser;
+  const [pageMeta, setPageMeta] = useState(null);
+  const currentMeta = pageMeta?.path === location ? pageMeta : null;
+  const title = currentMeta ? currentMeta.title : fallbackTitle;
+  const breadcrumb = currentMeta ? currentMeta.breadcrumb : fallbackBreadcrumb;
   const staff = isStaffIdentity(user);
-  useEffect(() => { recordPageVisit(location); }, [location, user?.id]);
+  useEffect(() => {
+    if (active) recordPageVisit(location);
+  }, [active, location, user?.id]);
   const profileName = staff ? user?.staff_name || 'Staff name not available' : user?.display_name || 'Super Admin';
   const profileAccount = user?.username || 'Account ID not available';
   const profileDesignation = user?.staff_designation || 'Designation not available';
@@ -86,9 +141,11 @@ export default function AdminLayout({ title, children, breadcrumb }) {
   const { theme, appearance } = useAdminPreferences();
   const menuRef = useRef(null);
   const sidebarRef = useRef(null);
+  const navRef = useRef(null);
   const searchRef = useRef(null);
   const searchButtonRef = useRef(null);
   const restoreMenuFocusRef = useRef(false);
+  const pendingScrollRef = useRef(true);
   const isCollapsed = sidebarCollapsed && !compact && !searchExpanded;
   const query = search.trim().toLocaleLowerCase();
   const searching = query.length > 0;
@@ -175,6 +232,7 @@ export default function AdminLayout({ title, children, breadcrumb }) {
 
   useEffect(() => {
     restoreMenuFocusRef.current = false;
+    pendingScrollRef.current = true;
     setDrawerOpen(false);
     setSearch('');
     setSearchExpanded(false);
@@ -184,6 +242,25 @@ export default function AdminLayout({ title, children, breadcrumb }) {
     if (location.startsWith('/admin/accounts/')) setAccountsOpen(true);
     if (isUserManagementPath(location)) setUserManagementOpen(true);
   }, [location]);
+
+  useEffect(() => {
+    if (compact && drawerOpen) pendingScrollRef.current = true;
+  }, [compact, drawerOpen]);
+
+  useEffect(() => {
+    if (!pendingScrollRef.current || searching || (compact && !drawerOpen)) return;
+    const nav = navRef.current;
+    const activeLink = nav?.querySelector('a.admin-nav__item--active');
+    if (!nav || !activeLink || activeLink.getClientRects().length === 0) return;
+    pendingScrollRef.current = false;
+    const navRect = nav.getBoundingClientRect();
+    const itemRect = activeLink.getBoundingClientRect();
+    if (itemRect.top < navRect.top || itemRect.bottom > navRect.bottom) {
+      const itemTopInNav = itemRect.top - navRect.top + nav.scrollTop;
+      const targetTop = itemTopInNav - (nav.clientHeight - itemRect.height) / 2;
+      nav.scrollTop = Math.max(0, Math.min(targetTop, nav.scrollHeight - nav.clientHeight));
+    }
+  }, [location, compact, drawerOpen, isCollapsed, searching, showSubnav, showInventorySubnav, showOrdersSubnav, showAccountsSubnav, showUserSubnav]);
 
   useEffect(() => {
     if (searchExpanded) searchRef.current?.focus();
@@ -249,7 +326,7 @@ export default function AdminLayout({ title, children, breadcrumb }) {
             </div>
           )}
         </div>
-        <nav className="admin-nav" aria-label="Primary">
+        <nav ref={navRef} className="admin-nav" aria-label="Primary">
           {showDashboard && <Link href="/admin" className={`admin-nav__item${location === '/admin' ? ' admin-nav__item--active' : ''}`} aria-label="Dashboard" title={isCollapsed ? 'Dashboard' : undefined} aria-current={location === '/admin' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-dashboard">
             <LayoutDashboard size={17} aria-hidden="true" /><span className="admin-nav__label">Dashboard</span>
           </Link>}
@@ -382,7 +459,9 @@ export default function AdminLayout({ title, children, breadcrumb }) {
         <main className="admin-content">
           <PortalBreadcrumbs user={user} data={breadcrumb} />
           <ActivityRecordingStatus />
-          {children}
+          <AdminPageMetaContext.Provider value={setPageMeta}>
+            {children}
+          </AdminPageMetaContext.Provider>
         </main>
       </div>
     </div>

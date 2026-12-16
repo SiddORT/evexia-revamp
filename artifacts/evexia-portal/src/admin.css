@@ -246,6 +246,7 @@
 .admin-settings__preview { margin-top: 24px; display: grid; gap: 7px; padding: 16px; border: 1px solid var(--admin-border); border-radius: 9px; background: var(--admin-state-link); color: var(--admin-text); font-size: 13px; }
 .admin-settings__preview strong { font-size: 12px; color: var(--admin-accent); }
 .admin-content { min-width: 0; padding: clamp(18px, 2.6vw, 32px); }
+.admin-content .portal-loading-page--inline { min-height: min(60dvh, 420px); background: transparent; padding: 32px 16px; }
 .admin-preview-notice { margin: 0 0 18px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-soft); background: var(--admin-chrome); font-size: 12px; line-height: 1.5; }
 .admin-page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 18px; }
 .admin-page-head__eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: .16em; font-size: 10px; font-weight: 700; margin: 0 0 7px; }
