@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { ArrowLeft, FlaskConical, RefreshCw } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
+import AllergenGstPicker from '../../components/admin/AllergenGstPicker.jsx';
 import AllergenHsnPicker from '../../components/admin/AllergenHsnPicker.jsx';
 import AllergenRefPicker from '../../components/admin/AllergenRefPicker.jsx';
 import AllergenSearchableSelect from '../../components/admin/AllergenSearchableSelect.jsx';
@@ -46,6 +47,19 @@ function AllergenForm({ record, onSave, onCancel, onRefresh }) {
   function update(field, value) {
     setValues((c) => ({ ...c, [field]: value }));
     setErrors((c) => ({ ...c, [field]: undefined }));
+    if (!blocked) setServerError('');
+  }
+  function applyTaxPair(item) {
+    gstSyncSeq.current += 1;
+    gstSyncCtl.current?.abort();
+    if (item) {
+      setMatchedHsn(item.status === 'active' ? item : null);
+      setValues((v) => ({ ...v, hsn_code: item.code ?? '', gst: String(item.gst ?? '') }));
+    } else {
+      setMatchedHsn(null);
+      setValues((v) => ({ ...v, hsn_code: '', gst: '' }));
+    }
+    setErrors((e) => ({ ...e, hsn_code: undefined, gst: undefined }));
     if (!blocked) setServerError('');
   }
   const pairChanged = (v) => !record || String(v.hsn_code).trim() !== String(record.hsn_code ?? '') || String(v.gst).trim() !== String(record.gst ?? '');
@@ -146,29 +160,28 @@ function AllergenForm({ record, onSave, onCancel, onRefresh }) {
             retained={record ? { id: record.storage_location_id, name: record.storage_location_name, status: record.storage_location_status } : null} onChange={(id) => update('storage_location_id', id)} />
           {err('storage_location_id')}</div>
         <div className="mr-form__field">
-          <InfoDisclosure id="allergen-gst-help" title="GST (%)" text="0 to 100, rounded half-up to two places. Fills the matching active HSN code." testId="button-allergen-gst-info">
+          <InfoDisclosure id="allergen-gst-help" title="GST (%)" text={dilutionMaterial
+            ? '0 to 100, rounded half-up to two places. Fills the matching active HSN code when available; HSN is optional for Dilution.'
+            : record && !pairChanged(values)
+              ? 'Saved GST/HSN pair retained unchanged. Selecting another active GST rate updates both GST and HSN code; clearing clears both.'
+              : 'Select an active GST rate from HSN Master. Selecting a GST rate fills its matching HSN code; clearing clears both.'} testId="button-allergen-gst-info">
             <label className="mr-form__label" htmlFor="allergen-gst">GST (%) <span className="mr-form__required">*</span></label>
           </InfoDisclosure>
-          <input id="allergen-gst" className="mr-form__control" inputMode="decimal" value={values.gst} onChange={(e) => { gstSyncSeq.current += 1; gstSyncCtl.current?.abort(); update('gst', e.target.value); }} onBlur={() => { const n = normalGst(values.gst); if (n !== null && n !== values.gst) update('gst', n); void gstBlur(n); }} aria-invalid={Boolean(errors.gst)} aria-describedby={errors.gst ? 'allergen-gst-error' : undefined} data-testid="input-allergen-gst" />
+          {dilutionMaterial ? (
+            <input id="allergen-gst" className="mr-form__control" inputMode="decimal" value={values.gst} onChange={(e) => { gstSyncSeq.current += 1; gstSyncCtl.current?.abort(); setMatchedHsn(null); update('gst', e.target.value); }} onBlur={() => { const n = normalGst(values.gst); if (n !== null && n !== values.gst) update('gst', n); void gstBlur(n); }} aria-invalid={Boolean(errors.gst)} aria-describedby={errors.gst ? 'allergen-gst-error' : undefined} data-testid="input-allergen-gst" />
+          ) : (
+            <AllergenGstPicker id="allergen-gst" label="GST (%)" value={values.gst} disabled={pending} describedBy={errors.gst ? 'allergen-gst-error' : undefined} invalid={Boolean(errors.gst)} testId="select-allergen-gst"
+              retained={record && !pairChanged(values) && String(record.gst ?? '').trim() !== '' ? { gst: String(record.gst), code: record.hsn_code ?? '' } : null} matched={matchedHsn}
+              onChange={(gst, item) => applyTaxPair(gst && item ? item : null)} />
+          )}
           {err('gst')}</div>
         <div className="mr-form__field">
-          <InfoDisclosure id="allergen-hsn_code-help" title="HSN code" text={record && !pairChanged(values) ? 'Saved HSN/GST pair retained unchanged. Selecting another active HSN mapping updates both HSN code and GST.' : 'Must match an active HSN mapping for this GST. Selecting an active HSN mapping fills its matching GST rate.'} testId="button-allergen-hsn_code-info">
+          <InfoDisclosure id="allergen-hsn_code-help" title="HSN code" text={record && !pairChanged(values) ? 'Saved HSN/GST pair retained unchanged. Selecting another active HSN mapping updates both HSN code and GST; clearing clears both.' : 'Must match an active HSN mapping for this GST. Selecting an active HSN mapping fills its matching GST rate; clearing clears both.'} testId="button-allergen-hsn_code-info">
             <label className="mr-form__label" htmlFor="allergen-hsn_code">HSN code {dilutionMaterial ? <span className="mr-form__hint">(optional)</span> : <span className="mr-form__required">*</span>}</label>
           </InfoDisclosure>
           <AllergenHsnPicker id="allergen-hsn_code" label="HSN code" value={values.hsn_code} disabled={pending} describedBy={errors.hsn_code ? 'allergen-hsn_code-error' : undefined} invalid={Boolean(errors.hsn_code)} testId="select-allergen-hsn_code"
             retained={record?.hsn_code && !pairChanged(values) ? { code: record.hsn_code, gst: record.gst } : null} matched={matchedHsn}
-            onChange={(code, item) => {
-              gstSyncSeq.current += 1; gstSyncCtl.current?.abort();
-              if (code && item) {
-                setMatchedHsn(item);
-                setValues((v) => ({ ...v, hsn_code: item.code, gst: String(item.gst) }));
-                setErrors((e) => ({ ...e, hsn_code: undefined, gst: undefined }));
-                if (!blocked) setServerError('');
-              } else {
-                setMatchedHsn(null);
-                update('hsn_code', '');
-              }
-            }} />
+            onChange={(code, item) => applyTaxPair(code && item ? item : null)} />
           {err('hsn_code')}</div>
         {dilutionSetup ? text('concentration', 'Required master description', { max: 200, info: 'Enter the supplied description. This material is not a clinical formulation; no concentration or ratio is assumed.' }) : <div className="mr-form__field">
           <label className="mr-form__label" htmlFor="allergen-concentration">Concentration <span className="mr-form__required">*</span></label>
