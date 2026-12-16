@@ -28,18 +28,12 @@ MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 1000
 EXPORT_LIMIT = 5000
 REVIEW_SECONDS = 15 * 60
-PREVIOUS_HEADERS = ["Product Name", "Category", "Selling Price", "GST", "Storage Location",
-           "Concentration", "Threshold limit", "Status", "Mix / No Mix",
+HEADERS = ["Product Name", "Category", "GST", "Storage Location",
+           "Concentration", "Threshold limit", "Status", "Mix / No Mix", "HSN code",
            "Created By", "Created At", "Updated By", "Updated At"]
-HEADERS = PREVIOUS_HEADERS[:9] + ["HSN code"] + PREVIOUS_HEADERS[9:]
-EXPORT_HEADERS = [header for header in HEADERS if header != "Selling Price"]
-LEGACY = PREVIOUS_HEADERS[:7] + ["HSN code", "Status", "Allergens / No Mix"]
-LEGACY_PRICE_FREE = [header for header in LEGACY if header != "Selling Price"]
-IMPORT_LAYOUTS = (HEADERS[:10], HEADERS, PREVIOUS_HEADERS[:9], PREVIOUS_HEADERS, LEGACY,
-                  EXPORT_HEADERS[:9], EXPORT_HEADERS,
-                  [header for header in PREVIOUS_HEADERS[:9] if header != "Selling Price"],
-                  [header for header in PREVIOUS_HEADERS if header != "Selling Price"], LEGACY_PRICE_FREE)
-ROW_FIELDS = ("name", "category_name", "selling_price", "gst", "storage_location_name",
+EXPORT_HEADERS = HEADERS
+IMPORT_LAYOUTS = (HEADERS[:9], HEADERS)
+ROW_FIELDS = ("name", "category_name", "gst", "storage_location_name",
               "concentration", "threshold_limit", "status", "mix", "hsn_code")
 
 
@@ -97,7 +91,7 @@ def exact_workbook_rows(data, *, max_columns=14, numeric_columns=None, hsn_error
             headers = normalized_import_dates([list(rows[0])], invalid)[0] if rows else []
             columns = numeric_columns if numeric_columns is not None else {
                 chr(65 + index): index for index, header in enumerate(headers)
-                if header in ("Selling Price", "GST", "Threshold limit")
+                if header in ("GST", "Threshold limit")
             }
             hsn_index = headers.index("HSN code") if "HSN code" in headers else None
             for cell in root.iter():
@@ -107,8 +101,7 @@ def exact_workbook_rows(data, *, max_columns=14, numeric_columns=None, hsn_error
                 cell_type = cell.attrib.get("t", "n")
                 if (numeric_columns is None and hsn_index is not None
                         and coordinate[:1] == chr(65 + hsn_index) and coordinate[1:].isdigit()
-                        and int(coordinate[1:]) > 1 and headers in IMPORT_LAYOUTS
-                        and headers not in (LEGACY, LEGACY_PRICE_FREE)):
+                        and int(coordinate[1:]) > 1 and headers in IMPORT_LAYOUTS):
                     index = int(coordinate[1:]) - 1
                     if index < len(rows) and len(rows[index]) > hsn_index:
                         if cell_type == "n":
@@ -176,29 +169,19 @@ def parse(data, filename):
         invalid("Only UTF-8 .csv and genuine .xlsx are supported.")
     rows = normalized_import_dates(rows, invalid)
     if not rows or rows[0] not in IMPORT_LAYOUTS:
-        invalid("Use the sample or export headers, with optional Selling Price, or an exact previously supported header layout.")
-    legacy = rows[0] in (LEGACY, LEGACY_PRICE_FREE)
-    if legacy and not csv_file:
-        invalid("The obsolete HSN / Allergens layout is supported only for legacy CSV backups.")
+        if rows and "Selling Price" in rows[0]:
+            invalid("Selling Price is no longer supported in Allergen imports. Use the 9-column sample headers or 13-column export headers.")
+        invalid("Use the exact 9-column sample headers or 13-column export headers.")
     width = len(rows[0])
     reviewed = []
     for number, cells in enumerate(rows[1:], 2):
         errors = [] if len(cells) == width else ["Row must match the header column count."]
         values = [(cells[index].strip() if index < len(cells) else "") for index in range(width)]
         by_header = dict(zip(rows[0], values))
-        # Legacy HSN is only a candidate; resolve() still validates its mapping.
-        # Header mapping also keeps Status/GST/HSN correct without a price column.
-        values = [by_header.get("Allergens / No Mix" if legacy and header == "Mix / No Mix" else header, "")
-                  for header in HEADERS[:10]]
-        values = values[:10]
-        values.extend([""] * (10 - len(values)))
-        for index in (0, 1, 4, 5):
-            value = values[index]
-            # Local CSV exports escaped formula prefixes, but did NOT escape
-            # leading apostrophes. Do not silently rewrite literal legacy text.
-            values[index] = (value[1:] if value.startswith("'") and UNSAFE.match(value[1:]) else value) if legacy else unsafed(value)
+        values = [by_header.get(header, "") for header in HEADERS[:9]]
+        for index in (0, 1, 3, 4):
+            values[index] = unsafed(values[index])
         row = dict(zip(ROW_FIELDS, values))
-        row["selling_price"] = row["selling_price"] or None
         row["threshold_limit"] = row["threshold_limit"] or None
         row["hsn_code"] = row["hsn_code"] or None
         hsn_error = hsn_errors.get(number)
@@ -214,17 +197,16 @@ def parse(data, filename):
             errors.append("Threshold limit (ml) is required for every imported new product; zero is valid.")
         row["status"] = row["status"].lower()
         raw_mix = row["mix"]
-        accepted = ("Allergens", "No Mix") if legacy else ("Mix", "No Mix")
-        if raw_mix not in accepted:
-            errors.append("Mix / No Mix must be Mix or No Mix." if not legacy else "Legacy Allergens / No Mix must be Allergens or No Mix.")
-        row["mix"] = "Mix" if raw_mix == ("Allergens" if legacy else "Mix") else "No Mix"
+        if raw_mix not in ("Mix", "No Mix"):
+            errors.append("Mix / No Mix must be Mix or No Mix.")
+        row["mix"] = "Mix" if raw_mix == "Mix" else "No Mix"
         # Reference resolution is authoritative SQL, never browser-local IDs.
         try:
             body = AllergenFields(**business(row, "00000000-0000-0000-0000-000000000000", "00000000-0000-0000-0000-000000000000"))
-            for field in ("name", "selling_price", "gst", "hsn_code", "concentration", "threshold_limit", "status"):
+            for field in ("name", "gst", "hsn_code", "concentration", "threshold_limit", "status"):
                 row[field] = getattr(body, field)
         except ValidationError as exc:
-            labels = {"name": "Product Name", "selling_price": "Selling Price", "gst": "GST",
+            labels = {"name": "Product Name", "gst": "GST",
                       "hsn_code": "HSN code", "concentration": "Concentration", "threshold_limit": "Threshold limit", "status": "Status"}
             for issue in exc.errors():
                 field = issue["loc"][0]
@@ -241,7 +223,7 @@ def parse(data, filename):
 
 def business(row, category_id, storage_location_id):
     return dict(name=row["name"], category_id=category_id, storage_location_id=storage_location_id,
-                selling_price=row["selling_price"], gst=row["gst"], concentration=row["concentration"],
+                selling_price=None, gst=row["gst"], concentration=row["concentration"],
                 hsn_code=row["hsn_code"], threshold_limit=row["threshold_limit"], status=row["status"], mix=row["mix"] == "Mix")
 
 
@@ -349,7 +331,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
 
 
 def sample(format):
-    return encode([HEADERS[:10], ["Dust Mite Extract", "Pollens", "", "12.00",
+    return encode([HEADERS[:9], ["Dust Mite Extract", "Pollens", "12.00",
                                  "Main Store", "10 mg/mL", "5.00", "active", "Mix",
                                  "30029090"]], format)
 

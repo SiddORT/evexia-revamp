@@ -116,7 +116,6 @@ class AllergenImportRow(BaseModel):
     name: str
     category_name: str
     storage_location_name: str
-    selling_price: str | None
     gst: str
     hsn_code: str | None
     concentration: str
