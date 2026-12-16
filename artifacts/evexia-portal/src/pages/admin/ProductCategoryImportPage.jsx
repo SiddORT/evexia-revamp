@@ -125,7 +125,7 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
             </div>
           </details>
         ) : (
-          <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+          <details className="excel-import__help"><summary>Column guide, rules &amp; export format</summary>
             <div className="excel-import__help-body">
               <div className="excel-import__columns">
                 <div className="excel-import__column-group"><strong>Import columns</strong><span>Allergen Category Name · Description · Tags (optional) · Status</span></div>
@@ -134,7 +134,6 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
               <ul className="excel-import__rules">
                 <li><strong>Optional fields &amp; Tags:</strong> Description and Tags are optional. Separate multiple tags with commas (up to 20 tags, 1–80 characters each).</li>
                 <li><strong>Uniqueness:</strong> Names must be unique among non-deleted allergen categories, including inactive records.</li>
-                <li><strong>Older backups:</strong> Prior price-free backups without a Tags column remain supported.</li>
               </ul>
             </div>
           </details>

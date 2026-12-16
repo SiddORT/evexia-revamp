@@ -142,11 +142,11 @@ export default function SalesTargetImportPage() {
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample</h2>
           <p>Pre-filled with all system MRs for the current financial year. Keep the headers, column order, and a single worksheet for Excel.</p>
-          <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+          <details className="excel-import__help"><summary>Column guide, rules &amp; export format</summary>
             <div className="excel-import__help-body">
               <div className="excel-import__columns">
                 <div className="excel-import__column-group"><strong>Import columns (exact order)</strong><span>{SALES_TARGET_HEADERS.join(' · ')}</span></div>
-                <div className="excel-import__column-group"><strong>Exports &amp; older backups</strong><span>7-column backups without Status default to Active. 12-column exports ignore audit columns on import.</span></div>
+                <div className="excel-import__column-group"><strong>Export format</strong><span>12-column exports ignore audit columns on import.</span></div>
               </div>
               <ul className="excel-import__rules">
                 <li><strong>Employee Code:</strong> Must match a saved server MR.</li>

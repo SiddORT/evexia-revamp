@@ -102,11 +102,10 @@ export default function ProductImportPage() {
         <span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
         <h2 id="product-sample-title">Download sample</h2>
         <p>Add one row per recipe member with the sample headers unchanged. Use a single worksheet for Excel files; no stock is created.</p>
-        <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+        <details className="excel-import__help"><summary>Column guide &amp; rules</summary>
           <div className="excel-import__help-body">
             <div className="excel-import__columns">
               <div className="excel-import__column-group"><strong>Sample &amp; export columns</strong><span>Product Name · MRP · Selling Price · Status · Allergen Name · Quantity</span></div>
-              <div className="excel-import__column-group"><strong>Older backups</strong><span>Previously exported 7- and 8-column files with Allergen ID and Recipe Format remain supported.</span></div>
             </div>
             <ul className="excel-import__rules">
               <li><strong>Grouping:</strong> Repeat Product Name, MRP, Selling Price, and Status on every member row. Names group case- and whitespace-insensitively; inconsistent repeated fields are rejected.</li>

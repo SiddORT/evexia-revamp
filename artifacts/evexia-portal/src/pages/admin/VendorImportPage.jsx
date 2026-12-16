@@ -152,11 +152,10 @@ export default function VendorImportPage() {
           <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
           <h2 id="excel-sample-title">Download sample</h2>
           <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
-          <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+          <details className="excel-import__help"><summary>Column guide &amp; rules</summary>
             <div className="excel-import__help-body">
               <div className="excel-import__columns">
                 <div className="excel-import__column-group"><strong>Import columns</strong><span>{COLUMNS}</span></div>
-                <div className="excel-import__column-group"><strong>Older backups</strong><span>6-, 8-, and 12-column vendor exports and backups remain supported (6-column files default to IN and Active).</span></div>
               </div>
               <ul className="excel-import__rules">
                 <li><strong>Addresses:</strong> Address Line 2 is optional; Registered Address is composed automatically on import.</li>

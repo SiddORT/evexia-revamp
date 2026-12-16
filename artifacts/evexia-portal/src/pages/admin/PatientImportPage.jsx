@@ -93,7 +93,7 @@ export default function PatientImportPage() {
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="patient-sample-title"><span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} /></div><h2 id="patient-sample-title">Download sample</h2>
         <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
-        <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+        <details className="excel-import__help"><summary>Column guide &amp; rules</summary>
           <div className="excel-import__help-body">
             <div className="excel-import__columns">
               <div className="excel-import__column-group"><strong>Import columns</strong><span>Patient Name · Gender · Phone No. · Email ID · Date of Birth · Doctor Registration Number · Instructions Language · Status · Address Line 1 · Address Line 2 · Pincode · City · State · Country · Dial Country</span></div>
@@ -102,7 +102,6 @@ export default function PatientImportPage() {
               <li><strong>Patient IDs:</strong> Generated automatically (PAT-...) on import.</li>
               <li><strong>Text cells:</strong> Format Phone No., Date of Birth, and Pincode as text in Excel.</li>
               <li><strong>Doctor &amp; Gender:</strong> Doctor Registration Number must match one existing Doctor. Gender accepts Male, Female, or Other (any case).</li>
-              <li><strong>Older backups:</strong> Files with Patient ID, Doctor ID, or Landmark columns remain supported (blank Patient IDs auto-generate; valid PAT-... codes are preserved). Without Dial Country, national phone numbers default to India. Extra export and audit columns are ignored.</li>
             </ul>
           </div>
         </details>

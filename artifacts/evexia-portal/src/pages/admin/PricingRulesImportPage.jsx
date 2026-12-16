@@ -136,11 +136,10 @@ function PricingImport() {
         <span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
         <h2 id="pricing-sample-title">Download sample</h2>
         <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
-        <details className="excel-import__help"><summary>Column guide, rules &amp; older backups</summary>
+        <details className="excel-import__help"><summary>Column guide, rules &amp; export format</summary>
           <div className="excel-import__help-body">
             <div className="excel-import__columns">
               <div className="excel-import__column-group"><strong>Sample &amp; export columns</strong><span>{displayFields.map(([name]) => name).join(' · ')}</span></div>
-              <div className="excel-import__column-group"><strong>Older backups</strong><span>Earlier samples and exports with Category/Allergen IDs and revision columns remain accepted.</span></div>
             </div>
             <ul className="excel-import__rules">
               <li><strong>Catalogue names:</strong> Allergen Category and Allergen 1–3 must match unambiguous active catalogue names.</li>

@@ -211,11 +211,10 @@ export default function OpeningStockImportPage() {
             <h2 id="excel-sample-title">Download sample Excel</h2>
             <p>Fill quantity, unit rate, optional storage location and optional expiry date without changing the sample headers.</p>
             <details className="excel-import__help">
-              <summary>Column guide, rules &amp; older backups</summary>
+              <summary>Column guide &amp; rules</summary>
               <div className="excel-import__help-body">
                 <div className="excel-import__columns">
                   <div className="excel-import__column-group"><strong>Sample &amp; export columns</strong><span>Item type · Item name · Unit · Quantity · Unit rate · Storage location · Recorded date · Expiry date</span></div>
-                  <div className="excel-import__column-group"><strong>Older backups</strong><span>Keep the sample headers unchanged. Earlier 12- and 13-column backups with Source/Row/Item/Location IDs remain supported.</span></div>
                 </div>
                 <ul className="excel-import__rules">
                   <li><strong>Required fields:</strong> Fill Item type (allergen or combo), Item name, Quantity, and Unit rate for the rows you need.</li>

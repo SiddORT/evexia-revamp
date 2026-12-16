@@ -143,17 +143,16 @@ export default function AllergenImportPage() {
           <h2 id="excel-sample-title">Download sample</h2>
           <p>Keep the sample headers and column order. Use a single worksheet for Excel files.</p>
           <details className="excel-import__help">
-            <summary>Column guide, rules &amp; older backups</summary>
+            <summary>Column guide, rules &amp; export format</summary>
             <div className="excel-import__help-body">
               <div className="excel-import__columns">
                 <div className="excel-import__column-group"><strong>Sample columns (exact order)</strong><span>{ALLERGEN_COLUMNS.map(([, label]) => label).join(' · ')}</span></div>
                 <div className="excel-import__column-group"><strong>Current exports</strong><span>Sample columns without Selling Price, plus Created By · Created At · Updated By · Updated At. Price-free files with or without audit columns are accepted.</span></div>
-                <div className="excel-import__column-group"><strong>Older backups</strong><span>Prior 9-column samples and 13-column backups without HSN can be reviewed, but new products still require explicit HSN and threshold values.</span></div>
               </div>
               <ul className="excel-import__rules">
                 <li><strong>HSN code:</strong> Required (1–16 ASCII digits) matching an active HSN mapping for the row’s GST. Excel whole numbers work up to 15 digits; use text cells for leading zeros or 16-digit codes. Fractions and precision-risk numbers are rejected; missing zeros are never guessed.</li>
                 <li><strong>Threshold limit:</strong> Required in ml; 0 is valid.</li>
-                <li><strong>Selling Price:</strong> Optional—leave blank or omit the column. Older files with supplied prices remain accepted.</li>
+                <li><strong>Selling Price:</strong> Optional—leave blank or omit the column.</li>
                 <li><strong>GST &amp; rounding:</strong> GST must be 0–100. Prices and GST accept up to 6 decimals and round half-up to 2 places (max rounded price: 999999999999.99). Keep long prices as Excel text; review shows saved values.</li>
                 <li><strong>Uniqueness &amp; lookups:</strong> Product Name must be unique, with an active Category and Storage Location. Mix accepts Mix (true) or No Mix (false).</li>
                 <li><strong>Blocked content:</strong> No ID, version, or deletion columns; no .xls, .xlsm, formulas, macros, external links, or encrypted archives. Split files above 1,000 rows.</li>
