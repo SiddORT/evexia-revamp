@@ -96,9 +96,18 @@ export default function AllergenMaster() {
     </fieldset>;
   }
   const columns = [
-    { key: 'code', label: 'Allergen ID', render: (record) => record.code || 'Not assigned' },
     { key: 'serial', label: 'Sr No', render: (_r, index) => index + 1 },
-    { key: 'name', label: 'Product name', render: (r) => <><strong className="admin-allergen-name" data-testid={`text-allergen-name-${r.id}`}>{r.name}</strong>{r.inventoryOnly && <span className="imm-cell-sub">Dilution material · inventory/pricing only</span>}</> },
+    {
+      key: 'name',
+      label: 'Allergen',
+      render: (r) => (
+        <div className="admin-allergen-identity">
+          <strong className="admin-allergen-name" data-testid={`text-allergen-name-${r.id}`}>{r.name}</strong>
+          <span className="admin-allergen-code" data-testid={`text-allergen-code-${r.id}`}>{r.code || 'Not assigned'}</span>
+          {r.inventoryOnly && <span className="imm-cell-sub">Dilution material · inventory/pricing only</span>}
+        </div>
+      ),
+    },
     { key: 'category', label: 'Category', render: (r) => refName(r.category_name, r.category_status) },
     { key: 'gst', label: 'GST (%)', render: (r) => <span className="admin-allergen-number">{r.gst}</span> },
     { key: 'hsn', label: 'HSN code', render: (r) => <span className="admin-allergen-number" data-testid={`text-allergen-hsn-${r.id}`}>{dash(r.hsn_code)}</span> },
@@ -155,7 +164,7 @@ export default function AllergenMaster() {
       {loading ? <p className="admin-empty" role="status">Loading shared allergen products…</p>
         : error ? <div className="admin-empty" role="alert"><strong>Allergen products could not be loaded</strong><p>{error}</p><button type="button" className="admin-button" onClick={retry}>Try again</button></div> : <>
           {records.length ? <>
-            <div className="admin-allergen-desktop"><DataTable columns={columns} rows={records} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="Allergen records" /></div>
+            <div className="admin-allergen-desktop"><DataTable columns={columns} rows={records} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="Allergen records" tableClassName="admin-allergen-table" /></div>
             <div className="admin-allergen-mobile" role="list" aria-label="Allergen records">{records.map((r, index) => <article className="admin-zone-card" role="listitem" key={r.id} data-testid={`card-allergen-${r.id}`}>
               <div className="admin-zone-card__heading"><div className="admin-zone-card__title"><span className="admin-zone-card__serial">#{(page - 1) * pageSize + index + 1}</span><h2 data-testid={`text-allergen-name-${r.id}`}>{r.name}</h2></div><StatusBadge status={r.status} id={`m-${r.id}`} kind="allergen" /></div>
               <p>{r.code || 'Not assigned'} · {refName(r.category_name, r.category_status)} · {refName(r.storage_location_name, r.storage_location_status)}</p>
