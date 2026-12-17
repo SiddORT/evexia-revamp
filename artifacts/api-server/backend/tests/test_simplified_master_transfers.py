@@ -501,3 +501,122 @@ def test_product_opening_stock_pricing_stellergo_simplified_and_legacy(client):
     ], "csv")
     leg_stg_rev = stellergo_transfer.transfer(db, actor, leg_stg_csv, "legacy_stg.csv", uuid.uuid4())
     assert leg_stg_rev["valid"] == 1 and leg_stg_rev["rows"][0]["errors"] == [], leg_stg_rev
+
+
+def test_opening_stock_sample_populates_active_allergens_and_roundtrips(client, monkeypatch):
+    api, db, settings = client
+    headers, actor = admin_actor(api, db, settings)
+
+    # 1. Empty catalogue falls back to the single example row in CSV and XLSX
+    fallback_expected = [
+        opening_stock_transfer.SIMPLE_HEADERS,
+        ["allergen", "Dust Mite Extract", "procurement quantity units", "10.00", "25.00", "Main Store", "2026-04-01", "2027-04-01"],
+    ]
+    for fmt in ("csv", "xlsx"):
+        res = api.get(f"/api/v1/admin/opening-stock/sample?format={fmt}", headers=headers)
+        assert res.status_code == 200, res.text
+        rows = parse_csv_bytes(res.content) if fmt == "csv" else parse_xlsx_bytes(res.content)[0]
+        assert rows == fallback_expected
+
+    # 2. Seed storage location, category, HSN, and allergens (out of order, case variants, formula-prefixed, inactive, deleted)
+    loc = StorageLocation(
+        id=uuid.uuid4(), name="Main Store", address="Room 1", status="active",
+        created_by=actor.user.id, updated_by=actor.user.id,
+    )
+    cat = product_categories.insert(
+        db, actor, ProductCategoryFields(name="Pollens", description="", unit_price="", status="active")
+    )
+    db.add(loc)
+    db.commit()
+
+    from app.db.hsn_models import HsnMapping
+    now = utcnow()
+    db.add(HsnMapping(
+        id=uuid.uuid4(), code="30029090", gst="12.00", status="active",
+        created_by=actor.user.id, updated_by=actor.user.id, created_at=now, updated_at=now,
+    ))
+    db.commit()
+
+    def seed_allergen(name, concentration, status="active"):
+        return allergens.insert(db, actor, AllergenFields(
+            name=name, category_id=cat.id, storage_location_id=loc.id, selling_price=None,
+            gst="12.00", concentration=concentration, hsn_code="30029090",
+            threshold_limit="5.00", status=status, mix=True,
+        ))
+
+    seed_allergen("Zebra Pollen", "10 mg/mL", status="active")
+    seed_allergen("apple pollen", "5 mg/mL", status="active")
+    seed_allergen("Birch Pollen", "20 mg/mL", status="active")
+    seed_allergen("Inactive Pollen", "10 mg/mL", status="inactive")
+    deleted = seed_allergen("Deleted Pollen", "10 mg/mL", status="active")
+    formula = seed_allergen("AA Formula Mite", "15 mg/mL", status="active")
+    db.commit()
+
+    actor_id = actor.user.id
+    deleted_row = db.get(AllergenProduct, deleted.id)
+    deleted_row.deleted_at = utcnow()
+    deleted_row.deleted_by = actor_id
+    formula_row = db.get(AllergenProduct, formula.id)
+    formula_row.name = "+AA Formula Mite"
+    db.commit()
+
+    expected_rows = [
+        opening_stock_transfer.SIMPLE_HEADERS,
+        ["allergen", "'+AA Formula Mite · 15 mg/mL", "procurement quantity units", "", "", "", "", ""],
+        ["allergen", "apple pollen · 5 mg/mL", "procurement quantity units", "", "", "", "", ""],
+        ["allergen", "Birch Pollen · 20 mg/mL", "procurement quantity units", "", "", "", "", ""],
+        ["allergen", "Zebra Pollen · 10 mg/mL", "procurement quantity units", "", "", "", "", ""],
+    ]
+
+    downloaded = {}
+    for fmt in ("csv", "xlsx"):
+        res = api.get(f"/api/v1/admin/opening-stock/sample?format={fmt}", headers=headers)
+        assert res.status_code == 200, res.text
+        downloaded[fmt] = res.content
+        if fmt == "csv":
+            rows = parse_csv_bytes(res.content)
+        else:
+            rows, comments = parse_xlsx_bytes(res.content)
+            assert comments == []
+        assert rows == expected_rows
+
+    # 3. Round-trip XLSX upload: fill 2 rows (including formula-escaped allergen), leave 2 untouched -> 2 ready, 2 skipped
+    wb = load_workbook(io.BytesIO(downloaded["xlsx"]))
+    ws = wb.active
+    for row_idx, qty, rate, expiry in [(2, "12.50", "40.00", "2027-06-30"), (4, "5.00", "30.00", "")]:
+        ws.cell(row=row_idx, column=4, value=qty)
+        ws.cell(row=row_idx, column=5, value=rate)
+        ws.cell(row=row_idx, column=6, value="Main Store")
+        ws.cell(row=row_idx, column=7, value="2026-04-01")
+        ws.cell(row=row_idx, column=8, value=expiry)
+    buf = io.BytesIO()
+    wb.save(buf)
+    wb.close()
+
+    rev_res = api.post(
+        "/api/v1/admin/opening-stock/import/review?filename=opening-sample.xlsx",
+        headers={**headers, "Content-Type": "application/octet-stream"},
+        content=buf.getvalue(),
+    )
+    assert rev_res.status_code == 200, rev_res.text
+    rev = rev_res.json()
+    assert rev["valid"] is True
+    assert rev["validCount"] == 2
+    assert rev["invalidCount"] == 0
+    assert rev["skippedCount"] == 2
+    assert [r["state"] for r in rev["rows"]] == ["ready", "skipped", "ready", "skipped"]
+
+    # Confirm reviewed command imports cleanly
+    created = opening_stock.create(
+        db, actor,
+        OpeningCreate(idempotencyKey=str(uuid.uuid4()), reviewToken=rev["reviewToken"], **rev["command"]),
+    )
+    assert created["postedCount"] == 2
+
+    # 4. Reject clearly when active allergens exceed the 1,000-row import limit (no partial file)
+    monkeypatch.setattr(opening_stock_transfer, "MAX_ROWS", 2)
+    for fmt in ("csv", "xlsx"):
+        limit_res = api.get(f"/api/v1/admin/opening-stock/sample?format={fmt}", headers=headers)
+        assert limit_res.status_code == 422, limit_res.text
+        assert "partial" in limit_res.text.lower() or "active allergens" in limit_res.text.lower()
+

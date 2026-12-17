@@ -7,9 +7,10 @@ import uuid
 from datetime import date
 from decimal import Decimal
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from app.core.security import utcnow
 from app.schemas.opening_stock import OpeningRow, OpeningInput
+from app.db.allergen_models import AllergenProduct
 from app.db.location_models import StorageLocation
 from app.services import inventory as inv, opening_stock as service
 from app.services.allergen_transfer import exact_workbook_rows, unsafed
@@ -190,8 +191,49 @@ def encoded(rows, format):
 
 def sample(db, actor, format):
     def work(_, crypto):
-        return encoded([SIMPLE_HEADERS,
-            ["allergen", "Dust Mite Extract", "procurement quantity units", "10.00", "25.00", "Main Store", "2026-04-01", "2027-04-01"]], format)
+        allergens = list(db.scalars(
+            select(AllergenProduct)
+            .where(AllergenProduct.deleted_at.is_(None), AllergenProduct.status == "active")
+            .order_by(
+                func.lower(AllergenProduct.name),
+                AllergenProduct.name,
+                func.lower(AllergenProduct.concentration),
+                AllergenProduct.concentration,
+                AllergenProduct.id,
+            )
+            .limit(MAX_ROWS + 1)
+        ))
+        if len(allergens) > MAX_ROWS:
+            raise PRError(
+                f"More than {MAX_ROWS} active allergens; cannot generate a partial opening stock sample.",
+                422,
+                "opening_sample_limit",
+            )
+        rows = [SIMPLE_HEADERS]
+        if allergens:
+            for item in allergens:
+                rows.append([
+                    "allergen",
+                    f"{item.name} · {item.concentration}",
+                    "procurement quantity units",
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                ])
+        else:
+            rows.append([
+                "allergen",
+                "Dust Mite Extract",
+                "procurement quantity units",
+                "10.00",
+                "25.00",
+                "Main Store",
+                "2026-04-01",
+                "2027-04-01",
+            ])
+        return encoded(rows, format)
     return inv.transaction(db, actor, work, capability=("opening_stock", "import"))
 
 
