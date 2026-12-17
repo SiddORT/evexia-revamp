@@ -48,17 +48,27 @@ export function formatCalendarDate(value, preferences = DISPLAY_DEFAULTS) {
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) return '—';
   return dateText(date, displayPreferences(preferences), true);
 }
-export function formatTimestamp(value, preferences = DISPLAY_DEFAULTS, seconds = false) {
+function parseTimestamp(value) {
   // Date-only and offset-free strings are not unambiguous instants.
   if (!(value instanceof Date) && (typeof value !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value))) return '—';
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value))) return null;
   const date = value instanceof Date ? value : new Date(value);
-  if (!Number.isFinite(date.getTime())) return '—';
-  if (typeof value === 'string' && formatCalendarDate(value.slice(0, 10)) === '—') return '—';
+  if (!Number.isFinite(date.getTime())) return null;
+  if (typeof value === 'string' && formatCalendarDate(value.slice(0, 10)) === '—') return null;
   if (typeof value === 'string') {
     const [hour, minute, second = '0'] = value.slice(11).split(/[:Z+-]/i);
-    if (+hour > 23 || +minute > 59 || +second >= 60) return '—';
+    if (+hour > 23 || +minute > 59 || +second >= 60) return null;
   }
+  return date;
+}
+export function formatTimestampDate(value, preferences = DISPLAY_DEFAULTS) {
+  const date = parseTimestamp(value);
+  if (!date) return '—';
+  return dateText(date, displayPreferences(preferences), false);
+}
+export function formatTimestamp(value, preferences = DISPLAY_DEFAULTS, seconds = false) {
+  const date = parseTimestamp(value);
+  if (!date) return '—';
   const p = displayPreferences(preferences);
   const time = new Intl.DateTimeFormat('en-US', {
     hour: '2-digit', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}),

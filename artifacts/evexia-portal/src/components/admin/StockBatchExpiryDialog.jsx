@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import Dialog from './Dialog.jsx';
 import { useAdminDateFormatters } from './adminPreferences.js';
-import { remainingBatchExpiries } from '../../services/stockLotPresentation.js';
+import { batchRecordedDateInfo, batchSourceInfo, remainingBatchExpiries } from '../../services/stockLotPresentation.js';
 
 export default function StockBatchExpiryDialog({ row, onClose, returnFocusRef }) {
-  const { date: displayDate } = useAdminDateFormatters();
+  const { date: displayDate, timestampDate } = useAdminDateFormatters();
   const batches = useMemo(() => remainingBatchExpiries(row?.physicalLots), [row?.physicalLots]);
   const productLabel = [row?.name, row?.concentration].filter(Boolean).join(' · ');
 
@@ -28,6 +28,8 @@ export default function StockBatchExpiryDialog({ row, onClose, returnFocusRef })
             <thead>
               <tr>
                 <th scope="col">Batch number</th>
+                <th scope="col">Source</th>
+                <th scope="col">Recorded date</th>
                 <th scope="col">Expiry date</th>
                 <th scope="col">Remaining quantity</th>
               </tr>
@@ -36,12 +38,20 @@ export default function StockBatchExpiryDialog({ row, onClose, returnFocusRef })
               {batches.map((group) => {
                 const { lot } = group;
                 const batchLabel = lot.batchNo || (lot.source === 'opening' ? 'Opening stock lot' : 'Batch unavailable');
+                const source = batchSourceInfo(lot);
+                const recorded = batchRecordedDateInfo(lot, { date: displayDate, timestampDate });
                 const unit = lot.unit || row?.unit || '';
                 const quantityLabel = group.complete && unit ? `${group.quantity} ${unit}` : group.quantity;
                 return (
                   <tr key={group.key} data-testid={`row-batch-expiry-${group.key}`}>
-                    <td>{batchLabel}</td>
-                    <td className={lot.expiryDate ? undefined : 'stock-batch-expiry__undated'}>
+                    <td className="stock-batch-expiry__batch">{batchLabel}</td>
+                    <td className={source.available ? 'stock-batch-expiry__source' : 'stock-batch-expiry__source stock-batch-expiry__undated'}>
+                      {source.label}
+                    </td>
+                    <td className={recorded.available ? 'stock-batch-expiry__date' : 'stock-batch-expiry__date stock-batch-expiry__undated'}>
+                      {recorded.label}
+                    </td>
+                    <td className={lot.expiryDate ? 'stock-batch-expiry__date' : 'stock-batch-expiry__date stock-batch-expiry__undated'}>
                       {lot.expiryDate ? displayDate(lot.expiryDate) : 'No saved expiry'}
                     </td>
                     <td className="inv-mono">{quantityLabel}</td>

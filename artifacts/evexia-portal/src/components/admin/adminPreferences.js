@@ -1,6 +1,6 @@
 import { recordLocalAction } from '../../services/localActivity.js';
 import { useSyncExternalStore } from 'react';
-import { DATE_FORMATS, CLOCK_FORMATS, TIME_ZONES, DISPLAY_DEFAULTS, formatCalendarDate, formatTimestamp } from '../../services/datePresentation.js';
+import { DATE_FORMATS, CLOCK_FORMATS, TIME_ZONES, DISPLAY_DEFAULTS, formatCalendarDate, formatTimestamp, formatTimestampDate } from '../../services/datePresentation.js';
 import { captureExportPreferences, setUnsavedExportPreference } from '../../services/exportPreferences.js';
 export { DATE_FORMATS, CLOCK_FORMATS, TIME_ZONES, DISPLAY_DEFAULTS } from '../../services/datePresentation.js';
 import { ADMIN_APPEARANCES, ADMIN_THEMES, readAdminAppearance, readAdminTheme, saveAdminAppearance, saveAdminTheme } from './adminTheme.js';
@@ -73,6 +73,7 @@ export function useAdminDateFormatters() {
   return {
     date: (value) => formatCalendarDate(value, preferences),
     timestamp: (value, seconds = false) => formatTimestamp(value, preferences, seconds),
+    timestampDate: (value) => formatTimestampDate(value, preferences),
   };
 }
 export function formatAdminDate(value, preferences = snapshot()) {
@@ -80,4 +81,7 @@ export function formatAdminDate(value, preferences = snapshot()) {
 }
 export function formatAdminTimestamp(value, preferences = snapshot(), seconds = false) {
   return formatTimestamp(value, preferences, seconds);
+}
+export function formatAdminTimestampDate(value, preferences = snapshot()) {
+  return formatTimestampDate(value, preferences);
 }

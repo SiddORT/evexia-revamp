@@ -307,11 +307,13 @@
 }
 
 .stock-source-link { color: var(--admin-accent); }
-.stock-batch-expiry-dialog { width: min(100%, 560px); }
+.admin-dialog.stock-batch-expiry-dialog { width: min(100%, 780px); box-sizing: border-box; }
 .stock-batch-expiry__scroll { width: 100%; overflow-x: auto; max-height: 55vh; overflow-y: auto; }
 .stock-batch-expiry__scroll:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
-.stock-batch-expiry__table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.stock-batch-expiry__table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px; }
 .stock-batch-expiry__table :is(th, td) { padding: 9px 10px; border-bottom: 1px solid var(--admin-border); text-align: left; vertical-align: top; }
-.stock-batch-expiry__table th { font-size: 11px; font-weight: 700; color: var(--admin-text-soft); background: var(--admin-table-head); position: sticky; top: 0; }
+.stock-batch-expiry__table th { font-size: 11px; font-weight: 700; color: var(--admin-text-soft); background: var(--admin-table-head); position: sticky; top: 0; white-space: nowrap; }
+.stock-batch-expiry__batch, .stock-batch-expiry__source { overflow-wrap: anywhere; }
+.stock-batch-expiry__date { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .stock-batch-expiry__table :is(th, td):last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .stock-batch-expiry__undated { color: var(--admin-text-soft); }
