@@ -6,7 +6,7 @@ import { csvCell } from './reportingCSV.js';
 export const PO_CSV_HEADERS = [
   'PO number', 'PO date', 'Expected date', 'Vendor', 'Storage location', 'Status',
   'Taxable subtotal (paise)', 'GST (paise)', 'Total (paise)',
-  'Product ID', 'Product name', 'Concentration', 'Quantity',
+  'Product ID', 'Product name', 'Product category', 'Concentration', 'Quantity',
   'Unit price (INR)', 'GST (%)',
   'Line taxable subtotal (paise)', 'Line GST (paise)', 'Line total (paise)',
 ];
@@ -31,6 +31,7 @@ export function buildPurchaseOrdersCSV(items) {
         ...base,
         String(line.productCode || line.productId || ''),
         String(line.productName ?? ''),
+        String(line.productCategory ?? ''),
         String(line.concentration ?? ''),
         String(line.quantity ?? ''),
         String(line.unitPrice ?? ''),
@@ -40,7 +41,7 @@ export function buildPurchaseOrdersCSV(items) {
         line.total != null ? String(line.total) : '',
       ] : [
         ...base,
-        '', '', '', '', '', '', '', '', '',
+        '', '', '', '', '', '', '', '', '', '',
       ]);
     }
   }

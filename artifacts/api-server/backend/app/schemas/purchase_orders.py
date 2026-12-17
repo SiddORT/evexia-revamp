@@ -98,6 +98,7 @@ class POLineResponse(BaseModel):
     productId: uuid.UUID
     productCode: str | None = None
     productName: str
+    productCategory: str | None = None
     concentration: str | None = None
     quantity: str
     unitPrice: str

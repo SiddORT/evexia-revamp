@@ -260,3 +260,46 @@ def test_selected_helpers_paging_stale_references_and_line_replacement(client):
     assert api.post(BASE + "/preview", headers=headers, json=values).status_code == 409
     assert get(api, headers, "/references/vendors", selected_id=values["vendorId"])["filtered"] == 0
     assert get(api, headers, f"/{order['id']}")["vendorName"] == order["vendorName"]
+
+
+def test_export_includes_product_category_and_edit_no_change_ignores_it(client):
+    api, db, _ = client
+    headers, _ = admin_headers(api, db)
+    category, location = references(api, headers)
+    hsn = api.post("/api/v1/admin/hsn", headers=headers, json={"code": "3002", "gst": "18", "status": "active"})
+    assert hsn.status_code == 201, hsn.text
+    vendor = api.post("/api/v1/admin/vendors", headers=headers, json=FIELDS)
+    assert vendor.status_code == 201, vendor.text
+    product = add(api, headers, category, location, selling_price="12.35", gst="18",
+                  threshold_limit="0", hsn_code="3002")
+    values = dict(
+        documentContext=dict(
+            templateId="classic",
+            presentation=dict(dateFormat="dd-mmm-yyyy", clock="24", timeZone="Asia/Kolkata", resolvedTimeZone="Asia/Kolkata"),
+        ),
+        poDate="2026-10-15",
+        expectedDate="2026-10-16",
+        vendorId=vendor.json()["id"],
+        locationId=location["id"],
+        placeOfSupplyCode="27",
+        lines=[dict(productId=product["id"], quantity="2", unitPrice="12.35", gst="18")],
+    )
+    order, _, _ = save(api, headers, values)
+    product_row = db.get(AllergenProduct, uuid.UUID(product["id"]))
+    assert order["lines"][0]["productCategory"] == product_row.category_name == category["name"]
+
+    exported = get(api, headers, "/export")
+    assert exported["filtered"] == 1
+    assert exported["items"][0]["lines"][0]["productCategory"] == category["name"]
+
+    reviewed = api.post(BASE + f"/{order['id']}/preview", headers=headers, json=values)
+    assert reviewed.status_code == 200, reviewed.text
+    no_change = api.post(BASE + f"/{order['id']}/edit", headers=headers, json={
+        **values,
+        "expected_version": order["version"],
+        "reviewToken": reviewed.json()["reviewToken"],
+        "idempotencyKey": str(uuid.uuid4()),
+    })
+    assert no_change.status_code == 422
+    assert no_change.json()["error"]["code"] == "po_no_change"
+

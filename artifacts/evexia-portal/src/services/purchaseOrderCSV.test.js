@@ -19,6 +19,7 @@ test('buildPurchaseOrdersCSV emits readable tabular rows per product line with n
           productId: '11111111-1111-4111-8111-111111111111',
           productCode: 'ALG-000001',
           productName: 'House Dust Mite',
+          productCategory: 'Mites',
           concentration: '1:10',
           quantity: '2',
           unitPrice: '100.00',
@@ -31,6 +32,7 @@ test('buildPurchaseOrdersCSV emits readable tabular rows per product line with n
           productId: '22222222-2222-4222-8222-222222222222',
           productCode: null,
           productName: '+Pollen Mix',
+          productCategory: null,
           concentration: null,
           quantity: '1.5',
           unitPrice: '100.00',
@@ -62,8 +64,10 @@ test('buildPurchaseOrdersCSV emits readable tabular rows per product line with n
   const lines = csv.slice(1).split('\r\n');
   assert.equal(lines.length, 4, 'header + 2 product lines + 1 fallback empty-order row');
   assert.equal(lines[0], PO_CSV_HEADERS.map((h) => `"${h}"`).join(','));
+  assert.equal(PO_CSV_HEADERS[10], 'Product name');
+  assert.equal(PO_CSV_HEADERS[11], 'Product category');
   assert.ok(lines[1].includes('"\'=Vendor ""Alpha"""'), 'formula-escapes vendor name and doubles quotes');
-  assert.ok(lines[1].includes('"ALG-000001","House Dust Mite","1:10","2","100.00","18","20000","3600","23600"'));
-  assert.ok(lines[2].includes('"22222222-2222-4222-8222-222222222222","\'+Pollen Mix","","1.5","100.00","18","15000","2700","17700"'));
-  assert.equal(lines[3], '"PO-20261217-00000002","2026-12-17","2026-12-25","Beta Labs","Pune Store","deleted","0","0","0","","","","","","","","",""');
+  assert.ok(lines[1].includes('"ALG-000001","House Dust Mite","Mites","1:10","2","100.00","18","20000","3600","23600"'));
+  assert.ok(lines[2].includes('"22222222-2222-4222-8222-222222222222","\'+Pollen Mix","","","1.5","100.00","18","15000","2700","17700"'));
+  assert.equal(lines[3], '"PO-20261217-00000002","2026-12-17","2026-12-25","Beta Labs","Pune Store","deleted","0","0","0","","","","","","","","","",""');
 });
