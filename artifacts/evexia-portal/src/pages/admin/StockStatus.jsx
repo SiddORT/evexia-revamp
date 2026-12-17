@@ -16,7 +16,7 @@ import StockLedger from '../../components/admin/StockLedger.jsx';
 import StockAdjustment from '../../components/admin/StockAdjustment.jsx';
 import StockStatusReport from '../../components/admin/StockStatusReport.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
-import { exportStockCSV, isSuperAdmin, listStock, STOCK_STATUSES, STOCK_QUANTITY_SCOPE } from '../../services/serverInventory.js';
+import { exportStockCSV, isSuperAdmin, listStock, STOCK_STATUSES } from '../../services/serverInventory.js';
 import { STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
 import { hasRemainingQuantity, stockExpiryPresentation } from '../../services/stockLotPresentation.js';
 import { isDilutionCategory } from '../../services/allergenChoices.js';
@@ -153,7 +153,7 @@ export default function StockStatus() {
   const filtersCurrent = Boolean(snap) && search.trim() === appliedSearch && snap.filters === filters;
   const disabled = loading || silent || Boolean(loadError) || !snap || unavailable || !filtersCurrent;
   return <AdminLayout title="Stock Status"><div className="stock-page">
-    <div className="admin-page-head"><div><h1>Stock status</h1><p className="admin-page-head__description">Current stock from accepted receipts, assemblies, opening stock and committed transfers. Unallocated opening stock is shown separately.</p></div>
+    <div className="admin-page-head"><div><h1>Stock status</h1></div>
     </div>
     {notice && <div className="admin-feedback" role="status" data-testid="status-stock-notice">{notice}</div>}
     {error && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-stock-error">{error}</div>}
@@ -193,8 +193,7 @@ export default function StockStatus() {
       </div>
       {snap && !unavailable && <div className="stock-scope" id="stock-snapshot-context" data-testid="text-stock-scope">
         <p><strong>Server snapshot</strong> · As of {timestamp(snap.asOf)}</p>
-        <p>Current lifetime stock. Filters and the history period never change on-hand quantity; exports and reports use this same snapshot.</p>
-        <p>{STOCK_QUANTITY_SCOPE}</p>
+        <p>Includes usable stock, Unallocated stock, and non-usable unknown-expiry openings. Allergens expire at 00:00 IST on their expiry date.</p>
       </div>}
       {loading ? <div role="status" aria-live="polite" className="admin-empty"><strong>Loading stock snapshot…</strong></div>
         : unavailable || loadError ? null
