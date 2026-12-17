@@ -183,23 +183,27 @@ export default function StockStatus() {
     {loadError && <div className="admin-feedback admin-feedback--error inv-banner" role="alert"><p>{loadError}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => load()}>Retry</button></div>}
     {unavailable && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-stock-unavailable"><strong>Inventory unavailable.</strong> {snap.coverage.pendingReceipts} server receipt{snap.coverage.pendingReceipts === 1 ? ' has' : 's have'} not been initialized into inventory. No quantity is shown, because zero would be misleading.</div>}
     <section className="admin-panel stock-panel">
-      <div className="stock-toolbar stock-toolbar--listing">
-        <div className="master-filter-toolbar">
+      <div className="stock-toolbar stock-toolbar--status">
+        <div className="stock-status-toolbar__actions">
+          {(disposal.read || can.consumption || isSuperAdmin()) && <div className="stock-status-toolbar__links">
+            {disposal.read && <><Link href="/admin/inventory/expiring" className="admin-button admin-button--secondary" data-testid="link-expiring-stock"><CalendarClock size={15} /> Expiring soon</Link>
+            <Link href="/admin/inventory/disposal?product_type=allergens" state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-expired-stock"><AlertTriangle size={15} /> Disposal</Link></>}
+            {can.consumption && <Link href={CONSUMPTION_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
+            {isSuperAdmin() && <Link href={MANUAL_ADJUSTMENTS_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-manual-adjustments"><SlidersHorizontal size={15} /> Manual Adjustment</Link>}
+          </div>}
+          <div className="stock-status-toolbar__exports">
+            <button type="button" className="admin-button admin-button--secondary" onClick={exportCsv} disabled={!can.export || disabled} data-testid="button-export-stock"><FileDown size={15} /> Export</button>
+            <button type="button" className="admin-button" onClick={openReport} disabled={!can.export || disabled} data-testid="button-inventory-report"><FileText size={15} /> Inventory Report</button>
+          </div>
+        </div>
+        <div className="master-filter-toolbar stock-status-toolbar__search-row">
           <div className="stock-search-group">
             <button type="button" className="admin-button admin-button--secondary" onClick={refresh} disabled={loading || silent} data-testid="button-refresh-stock"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
             <div className="admin-filter stock-search"><div className="admin-search"><Search size={16} aria-hidden="true" />
               <input id="stock-search" type="search" aria-label="Search stock" maxLength={200} value={search} placeholder="Name, concentration, ID or category"
                 onChange={(event) => changeFilter(setSearch, event.target.value)} /></div></div>
           </div>
-          <div className="stock-toolbar-actions">
-            {disposal.read && <><Link href="/admin/inventory/expiring" className="admin-button admin-button--secondary" data-testid="link-expiring-stock"><CalendarClock size={15} /> Expiring soon</Link>
-            <Link href="/admin/inventory/disposal?product_type=allergens" state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-expired-stock"><AlertTriangle size={15} /> Disposal</Link></>}
-            {can.consumption && <Link href={CONSUMPTION_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
-            {isSuperAdmin() && <Link href={MANUAL_ADJUSTMENTS_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-manual-adjustments"><SlidersHorizontal size={15} /> Manual Adjustment</Link>}
-            <button type="button" className="admin-button admin-button--secondary" onClick={exportCsv} disabled={!can.export || disabled} data-testid="button-export-stock"><FileDown size={15} /> Export</button>
-            <button type="button" className="admin-button" onClick={openReport} disabled={!can.export || disabled} data-testid="button-inventory-report"><FileText size={15} /> Inventory Report</button>
-            <MasterFilterReset disabled={!hasFilters} onClick={resetFilters} testId="button-reset-stock-filters" />
-          </div>
+          <MasterFilterReset disabled={!hasFilters} onClick={resetFilters} testId="button-reset-stock-filters" />
         </div>
         <details className="stock-filter-disclosure">
           <summary><Filter size={15} aria-hidden="true" /> Filter records{activeFilters.length > 0 && ` · ${activeFilters.length} active`}<ChevronDown size={15} aria-hidden="true" /></summary>

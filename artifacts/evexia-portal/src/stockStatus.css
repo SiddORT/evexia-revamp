@@ -4,7 +4,20 @@
 .stock-actions { display: flex; gap: 9px; flex-wrap: wrap; padding-top: 4px; }
 .stock-panel { overflow: visible; }
 .stock-toolbar { display: grid; gap: 16px; padding: 16px; min-width: 0; }
-/* Stock Status only: keep each wrapped action row against the right edge.
+/* Stock Status only: two-row toolbar separating page actions from search/reset. */
+.stock-toolbar--status { gap: 12px; }
+.stock-toolbar--status .stock-status-toolbar__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px 12px; padding-bottom: 12px; border-bottom: 1px solid var(--admin-border); min-width: 0; max-width: 100%; }
+.stock-toolbar--status .stock-status-toolbar__links { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.stock-toolbar--status .stock-status-toolbar__exports { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; flex: 0 1 auto; margin-left: auto; min-width: 0; max-width: 100%; }
+.stock-toolbar--status .stock-status-toolbar__actions .admin-button { flex: 0 1 auto; max-width: 100%; min-width: 0; min-height: 40px; height: auto; padding: 9px 12px; white-space: normal; overflow-wrap: anywhere; }
+.stock-toolbar--status .stock-status-toolbar__actions .admin-button > svg { flex: none; }
+.stock-toolbar--status .stock-status-toolbar__search-row { align-items: center; }
+.stock-toolbar--status .stock-status-toolbar__search-row .stock-search-group { align-items: center; }
+.stock-toolbar--status .stock-status-toolbar__search-row .stock-search-group > .admin-button { height: auto; padding: 9px 12px; overflow-wrap: anywhere; }
+.stock-toolbar--status .stock-status-toolbar__search-row .stock-search-group > .admin-button > svg { flex: none; }
+.stock-toolbar--status .stock-status-toolbar__search-row .master-filter-actions { align-self: center; }
+.stock-toolbar--status .stock-status-toolbar__search-row .master-filter-reset { height: auto; padding: 9px 15px; overflow-wrap: anywhere; }
+/* Inventory listing pages (Order Consumption, Manual Adjustments): keep each wrapped action row against the right edge.
    Do not reuse heading actions, whose mobile buttons grow to fill the row. */
 .stock-toolbar--listing .stock-toolbar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 9px; flex: 1 1 640px; margin-left: auto; min-width: 0; max-width: 100%; }
 .stock-toolbar--listing .stock-toolbar-actions .master-filter-actions { margin-left: 0; flex: 0 1 auto; }
@@ -266,6 +279,9 @@
 }
 @media (max-width: 640px) {
   .stock-toolbar { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .stock-toolbar--status .stock-status-toolbar__links,
+  .stock-toolbar--status .stock-status-toolbar__exports { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; }
+  .stock-toolbar--status .stock-search-group { flex: 1 1 100%; max-width: none; }
   .stock-scope { padding: 12px; }
   .stock-actions { width: 100%; padding-top: 0; }
   .stock-actions .admin-button { flex: 1 1 auto; justify-content: center; }
