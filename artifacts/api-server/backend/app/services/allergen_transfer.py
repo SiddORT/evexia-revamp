@@ -47,24 +47,18 @@ def invalid(message):
 
 HSN_DIGITS = re.compile(r"[0-9]{1,16}")
 WORKBOOK_NUMBER = re.compile(r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
-ALLOWED_CONCENTRATIONS = ("0.2", "0.5", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10")
-ALLOWED_CONCENTRATION_DECIMALS = {Decimal(value): value for value in ALLOWED_CONCENTRATIONS}
-CONCENTRATION_NUMBER = re.compile(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)")
+ALLOWED_CONCENTRATIONS = allergens.ALLOWED_CONCENTRATIONS
 CONCENTRATION_ERROR = (
     "Concentration must be one of: "
     + ", ".join(ALLOWED_CONCENTRATIONS)
-    + " (without units)."
+    + " (bare or with mg/mL)."
 )
 
 
 def normalize_concentration(value):
-    if value and len(value) <= 32 and CONCENTRATION_NUMBER.fullmatch(value):
-        try:
-            canonical = ALLOWED_CONCENTRATION_DECIMALS.get(Decimal(value))
-            if canonical is not None:
-                return canonical, None
-        except InvalidOperation:
-            pass
+    canonical = allergens.canonical_concentration(value)
+    if canonical is not None:
+        return canonical, None
     return value, CONCENTRATION_ERROR
 
 

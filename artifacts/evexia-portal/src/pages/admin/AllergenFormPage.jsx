@@ -10,16 +10,16 @@ import InfoDisclosure from '../../components/admin/InfoDisclosure.jsx';
 import { allergenPayload, createAllergen, editAllergen, getAllergen, listAllergens, validateAllergen, setupDilutionMaterial } from '../../services/serverAllergens.js';
 import { isDilutionCategory } from '../../services/allergenChoices.js';
 import { findHsnMappings, normalGst } from '../../services/serverHsn.js';
-import { ALLERGEN_CONCENTRATIONS } from '../../services/allergenConcentrations.js';
+import { ALLERGEN_CONCENTRATIONS, formatAllergenConcentration, normalizeAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import '../../mr.css';
 import '../../allergen.css';
 
 const LIST = '/admin/masters/allergens';
 const empty = () => ({ name: '', category_id: '', storage_location_id: '', gst: '', concentration: '', threshold_limit: '', hsn_code: '', status: 'active', mix: false });
-const fromRecord = (r) => ({ name: r.name, category_id: r.category_id, storage_location_id: r.storage_location_id, gst: r.gst, concentration: r.concentration, threshold_limit: r.threshold_limit ?? '', hsn_code: r.hsn_code ?? '', status: r.status, mix: r.inventoryOnly === true || r.mix === true });
+const fromRecord = (r) => ({ name: r.name, category_id: r.category_id, storage_location_id: r.storage_location_id, gst: r.gst, concentration: r.inventoryOnly === true ? r.concentration : normalizeAllergenConcentration(r.concentration), threshold_limit: r.threshold_limit ?? '', hsn_code: r.hsn_code ?? '', status: r.status, mix: r.inventoryOnly === true || r.mix === true });
 const norm = (v) => v.trim().replace(/\s+/g, ' ').toLowerCase();
-const summary = (r) => `${r.name}; ${r.category_name}; ${r.storage_location_name}; GST ${r.gst}; HSN ${r.hsn_code ?? 'none'}; ${r.concentration}; low stock alert ${r.threshold_limit ?? 'none'}; ${r.mix ? 'Mix' : 'No Mix'}; ${r.status}`;
+const summary = (r) => `${r.name}; ${r.category_name}; ${r.storage_location_name}; GST ${r.gst}; HSN ${r.hsn_code ?? 'none'}; ${r.inventoryOnly ? r.concentration : formatAllergenConcentration(r.concentration)}; low stock alert ${r.threshold_limit ?? 'none'}; ${r.mix ? 'Mix' : 'No Mix'}; ${r.status}`;
 
 function AllergenForm({ record, onSave, onCancel, onRefresh }) {
   const [dilutionSetup, setDilutionSetup] = useState(false);

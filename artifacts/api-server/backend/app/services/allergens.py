@@ -1,5 +1,6 @@
 """Protected singleton catalogue, optimistic writes and transaction-held references."""
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+import re
 from sqlalchemy import func, select, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.core.security import utcnow
@@ -15,6 +16,23 @@ from app.services.auth import revalidate_identity
 from app.services.allergen_choices import category_choice, is_dilution_category
 
 REFERENCE_MODELS = {"categories": ProductCategory, "locations": StorageLocation}
+ALLOWED_CONCENTRATIONS = ("0.2", "0.5", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10")
+ALLOWED_CONCENTRATION_DECIMALS = {Decimal(value): value for value in ALLOWED_CONCENTRATIONS}
+CONCENTRATION_VALUE = re.compile(r"([0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:\s*mg/ml)?", re.IGNORECASE)
+
+
+def canonical_concentration(value):
+    if value is None:
+        return None
+    trimmed = " ".join(str(value).split())
+    if trimmed and len(trimmed) <= 32:
+        match = CONCENTRATION_VALUE.fullmatch(trimmed)
+        if match:
+            try:
+                return ALLOWED_CONCENTRATION_DECIMALS.get(Decimal(match.group(1)))
+            except InvalidOperation:
+                pass
+    return None
 
 
 class AllergenError(Exception):
@@ -89,11 +107,18 @@ def predicates(query="", status="all", min_price=None, max_price=None, category_
     term = literal_term(query)
     if term:
         pattern = "%" + term + "%"
-        result.append(or_(AllergenProduct.code.ilike(pattern, escape="\\"),
-                          AllergenProduct.name.ilike(pattern, escape="\\"),
-                          AllergenProduct.concentration.ilike(pattern, escape="\\"),
-                          AllergenProduct.category_name.ilike(pattern, escape="\\"),
-                          AllergenProduct.storage_location_name.ilike(pattern, escape="\\")))
+        search_terms = [
+            AllergenProduct.code.ilike(pattern, escape="\\"),
+            AllergenProduct.name.ilike(pattern, escape="\\"),
+            AllergenProduct.concentration.ilike(pattern, escape="\\"),
+            AllergenProduct.category_name.ilike(pattern, escape="\\"),
+            AllergenProduct.storage_location_name.ilike(pattern, escape="\\"),
+        ]
+        canonical = canonical_concentration(query)
+        if canonical is not None:
+            search_terms.append(AllergenProduct.concentration == canonical)
+            search_terms.append(func.lower(AllergenProduct.concentration) == f"{canonical} mg/ml")
+        result.append(or_(*search_terms))
     if status != "all":
         result.append(AllergenProduct.status == status)
     if category_id:
