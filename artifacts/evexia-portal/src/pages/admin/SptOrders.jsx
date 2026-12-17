@@ -61,9 +61,9 @@ export default function SptOrders() {
   };
 
   const rowActions = (o) => [
-    { key: 'view', label: `View ${o.number}`, icon: Eye, href: `${BASE}/${o.id}`, className: 'admin-icon-button order-view-action', testId: `link-spt-open-${o.id}` },
+    { key: 'view', label: `View ${o.number}`, menuLabel: 'View', icon: Eye, href: `${BASE}/${o.id}`, className: 'admin-icon-button order-view-action', testId: `link-spt-open-${o.id}` },
     can.edit && (portal === 'mr' ? o.mrEditable : can.canEditRecord(o)) && {
-      key: 'edit', label: `${o.status === 'Draft' ? 'Resume draft' : 'Edit'} ${o.number}`, icon: Pencil, href: `${BASE}/${o.id}/edit`,
+      key: 'edit', label: `${o.status === 'Draft' ? 'Resume draft' : 'Edit'} ${o.number}`, menuLabel: o.status === 'Draft' ? 'Resume draft' : 'Edit', icon: Pencil, href: `${BASE}/${o.id}/edit`,
       className: o.status === 'Draft' ? 'admin-button admin-button--secondary' : 'admin-icon-button order-view-action', inlineText: o.status === 'Draft' && 'Resume draft',
     },
     irn.describeAction(o),

@@ -79,9 +79,9 @@ export default function KitsOrders() {
   };
   const { portal } = useOrderPortal();
   const rowActions = (o) => [
-    { key: 'view', label: `View ${o.number}`, icon: Eye, href: `${BASE}/${o.id}`, className: 'admin-icon-button order-view-action' },
+    { key: 'view', label: `View ${o.number}`, menuLabel: 'View', icon: Eye, href: `${BASE}/${o.id}`, className: 'admin-icon-button order-view-action' },
     !o.freeKit && can.edit && (portal === 'mr' ? o.mrEditable : can.canEditRecord(o)) &&
-      { key: 'edit', label: `Edit ${o.number}`, icon: Pencil, href: `${BASE}/${o.id}/edit`, className: 'admin-icon-button order-view-action' },
+      { key: 'edit', label: `Edit ${o.number}`, menuLabel: 'Edit', icon: Pencil, href: `${BASE}/${o.id}/edit`, className: 'admin-icon-button order-view-action' },
     irn.describeAction(o),
     can.cancel && cancellation.describeAction(o),
   ].filter(Boolean);

@@ -81,7 +81,7 @@ export default function PurchaseReceived() {
   }
   const actions = (r) => <ProcurementDocumentActions key={r.id} kind="pr" record={r} iconOnly
     renderActions={(documents) => <RowActions recordLabel={r.number} className="po-actions po-listing-actions" actions={[
-      { key: 'view', label: `View record for ${r.number}`, icon: ArrowUpRight, className: 'po-icon-action', onSelect: () => open(r) },
+      { key: 'view', label: `View record for ${r.number}`, menuLabel: 'View record', icon: ArrowUpRight, className: 'po-icon-action', onSelect: () => open(r) },
       ...documents,
     ]} />} />;
   const columns = [

@@ -541,11 +541,11 @@ export default function ProcurementDocumentActions({ kind, record, iconOnly = fa
   const Preview = kind === 'po' ? POInvoicePreview : PRDocumentPreview;
   const actionClass = iconOnly ? 'po-icon-action' : 'po-link';
   const actions = [
-    { key: 'document', icon: iconOnly && busy && busyKind === 'document' ? Loader2 : FileSearch, label: `View document for ${record.number}`, inlineText: !iconOnly && 'View document', className: actionClass,
+    { key: 'document', icon: iconOnly && busy && busyKind === 'document' ? Loader2 : FileSearch, label: `View document for ${record.number}`, menuLabel: 'View document', inlineText: !iconOnly && 'View document', className: actionClass,
       disabled: busy || !can.print, onSelect: (e) => open(undefined, false, e.currentTarget) },
-    { key: 'pdf', icon: iconOnly && busy && busyKind === 'pdf' ? Loader2 : FileDown, label: `Download PDF for ${record.number}`, inlineText: !iconOnly && 'Download PDF', className: actionClass,
+    { key: 'pdf', icon: iconOnly && busy && busyKind === 'pdf' ? Loader2 : FileDown, label: `Download PDF for ${record.number}`, menuLabel: 'Download PDF', inlineText: !iconOnly && 'Download PDF', className: actionClass,
       disabled: busy || !can.print, onSelect: (e) => open(undefined, true, e.currentTarget) },
-    { key: 'history', icon: History, label: `Changes history for ${record.number}`, inlineText: !iconOnly && 'Changes history', className: actionClass,
+    { key: 'history', icon: History, label: `Changes history for ${record.number}`, menuLabel: 'Changes history', inlineText: !iconOnly && 'Changes history', className: actionClass,
       disabled: !can.history, onSelect: () => setHistory(true) },
   ];
   return <span className={`po-document-actions${iconOnly ? ' po-document-actions--icons' : ''}`}>

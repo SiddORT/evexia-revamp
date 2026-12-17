@@ -176,10 +176,10 @@ export default function MRMaster() {
       className={compact ? 'admin-mr-card__actions' : 'admin-table__actions'} actions={[
         invite,
         resetLink,
-        { key: 'doctors', label: `View doctors for ${record.name}`, title: 'View doctors', icon: UsersRound, className: cls, disabled: pending, inlineText: compact && 'Doctors', onSelect: () => setDoctorView(record), testId: `button-doctors-mr-${record.id}` },
-        can.edit && { key: 'edit', label: `Edit ${record.name}`, title: 'Edit', icon: Pencil, className: cls, disabled: pending, inlineText: compact && 'Edit', onSelect: () => { setFeedback(''); navigate(`/admin/masters/mrs/${encodeURIComponent(record.id)}`); }, testId: `button-edit-mr-${record.id}` },
-        can.edit && { key: 'status', label: `${toggle} ${record.name}`, title: toggle, icon: CirclePower, className: cls, disabled: pending, inlineText: compact && toggle, onSelect: () => request(record, 'status'), testId: `button-toggle-mr-${record.id}` },
-        can.protected && { key: 'reset', label: `Reset password for ${record.name}`, title: 'Reset password', icon: KeyRound, className: cls, disabled: pending, inlineText: compact && 'Reset password', onSelect: () => request(record, 'reset'), testId: `button-reset-mr-${record.id}` },
+        { key: 'doctors', label: `View doctors for ${record.name}`, menuLabel: 'View doctors', title: 'View doctors', icon: UsersRound, className: cls, disabled: pending, inlineText: compact && 'Doctors', onSelect: () => setDoctorView(record), testId: `button-doctors-mr-${record.id}` },
+        can.edit && { key: 'edit', label: `Edit ${record.name}`, menuLabel: 'Edit', title: 'Edit', icon: Pencil, className: cls, disabled: pending, inlineText: compact && 'Edit', onSelect: () => { setFeedback(''); navigate(`/admin/masters/mrs/${encodeURIComponent(record.id)}`); }, testId: `button-edit-mr-${record.id}` },
+        can.edit && { key: 'status', label: `${toggle} ${record.name}`, menuLabel: toggle, title: toggle, icon: CirclePower, className: cls, disabled: pending, inlineText: compact && toggle, onSelect: () => request(record, 'status'), testId: `button-toggle-mr-${record.id}` },
+        can.protected && { key: 'reset', label: `Reset password for ${record.name}`, menuLabel: 'Reset password', title: 'Reset password', icon: KeyRound, className: cls, disabled: pending, inlineText: compact && 'Reset password', onSelect: () => request(record, 'reset'), testId: `button-reset-mr-${record.id}` },
       ]} />;
     return can.protected
       ? <InviteAccountButton kind="mr" record={record} disabled={pending} className={cls} renderAction={(invite) =>

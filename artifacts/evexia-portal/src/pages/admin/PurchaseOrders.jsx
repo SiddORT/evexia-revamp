@@ -136,13 +136,13 @@ export default function PurchaseOrders() {
   const actions = (order) => <ProcurementDocumentActions key={order.id} kind="po" record={order} iconOnly
     renderActions={(documents) => <RowActions recordLabel={order.number} className="po-actions po-listing-actions" actions={[
       ...documents,
-      { key: 'view', label: `View record for ${order.number}`, icon: Eye, href: `${BASE}/${order.id}`, className: 'po-icon-action' },
+      { key: 'view', label: `View record for ${order.number}`, menuLabel: 'View record', icon: Eye, href: `${BASE}/${order.id}`, className: 'po-icon-action' },
       receivingAccess.add && order.status === 'open' && receivingEligibility.status === 'ready' && receivingEligibility.data.has(order.id) &&
-        { key: 'receive', label: `Create PR for ${order.number}`, icon: ClipboardPlus, href: `/admin/inventory/purchase-received/new?poId=${encodeURIComponent(order.id)}`, className: 'po-icon-action' },
+        { key: 'receive', label: `Create PR for ${order.number}`, menuLabel: 'Create PR', icon: ClipboardPlus, href: `/admin/inventory/purchase-received/new?poId=${encodeURIComponent(order.id)}`, className: 'po-icon-action' },
       can.edit && order.status === 'open' && !order.activeReceiptCount &&
-        { key: 'edit', label: `Edit ${order.number}`, icon: Pencil, href: `${BASE}/${order.id}?edit=1`, className: 'po-icon-action' },
+        { key: 'edit', label: `Edit ${order.number}`, menuLabel: 'Edit', icon: Pencil, href: `${BASE}/${order.id}?edit=1`, className: 'po-icon-action' },
       receivingAccess.read && !!order.activeReceiptCount &&
-        { key: 'receipts', label: `View ${order.activeReceiptCount} active ${order.activeReceiptCount === 1 ? 'receipt' : 'receipts'} for ${order.number}; active receipts prevent PO editing`, icon: ClipboardCheck, href: `/admin/inventory/purchase-received?poId=${order.id}`, className: 'po-icon-action' },
+        { key: 'receipts', label: `View ${order.activeReceiptCount} active ${order.activeReceiptCount === 1 ? 'receipt' : 'receipts'} for ${order.number}; active receipts prevent PO editing`, menuLabel: `Active receipts (${order.activeReceiptCount})`, menuTitle: 'Active receipts prevent PO editing', icon: ClipboardCheck, href: `/admin/inventory/purchase-received?poId=${order.id}`, className: 'po-icon-action' },
     ]} />} />;
   const columns = [
     { key: 'serial', label: 'Sr. no.', render: (_order, index) => (page - 1) * pageSize + index + 1 },

@@ -42,6 +42,7 @@ export default function SendMRResetLinkButton({ record, disabled = false, classN
   const action = {
     key: 'reset-link', ref: triggerRef, className, disabled: disabled || busy, icon: Send,
     label: `Send reset password link to ${record.name}`,
+    menuLabel: 'Send reset link',
     title: 'Send reset password link',
     inlineText: compact && 'Send reset link',
     testId: `button-send-reset-link-mr-${record.id}`,

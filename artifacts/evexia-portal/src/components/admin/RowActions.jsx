@@ -30,13 +30,15 @@ export default function RowActions({ actions, recordLabel, className = 'admin-ta
   };
   function item(action) {
     const Icon = action.icon;
-    const content = <><Icon size={16} aria-hidden="true" /><span>{action.label}</span></>;
+    const text = action.menuLabel || action.label;
+    const content = <><Icon size={16} aria-hidden="true" /><span>{text}</span></>;
     if (action.items) return <DropdownMenu.Sub key={action.key || action.label}>
-      <DropdownMenu.SubTrigger className="admin-dropdown__item" disabled={disabled || action.disabled}>{content}<ChevronRight size={14} aria-hidden="true" /></DropdownMenu.SubTrigger>
+      <DropdownMenu.SubTrigger className="admin-dropdown__item" disabled={disabled || action.disabled} textValue={text} title={action.menuTitle}>{content}<ChevronRight size={14} aria-hidden="true" /></DropdownMenu.SubTrigger>
       <DropdownMenu.Portal><DropdownMenu.SubContent {...menuProps}>{action.items.map(item)}</DropdownMenu.SubContent></DropdownMenu.Portal>
     </DropdownMenu.Sub>;
     return <DropdownMenu.Item key={action.key || action.label} asChild={Boolean(action.href)}
-      className="admin-dropdown__item" disabled={disabled || action.disabled} textValue={action.label}
+      className="admin-dropdown__item" disabled={disabled || action.disabled} textValue={text}
+      title={action.menuTitle}
       data-testid={action.testId}
       onSelect={action.href ? undefined : () => { pending.current = action; }}>
       {action.href ? <Link href={action.href} state={action.state}>{content}</Link> : content}

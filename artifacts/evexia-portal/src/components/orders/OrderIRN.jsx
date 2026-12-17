@@ -27,7 +27,7 @@ export function useOrderIRN(kind, request, onSaved) {
   const focus = useRef(null), fallback = useRef(null);
   const permitted = portal !== 'mr' && (['kits', 'lupin'].includes(kind) ? can.protected : can.edit);
   const describeAction = (order) => permitted && (order.irn || order.irnCanRecord === true) ? {
-    key: 'irn', label: `${order.irn ? 'View IRN' : 'Add IRN number'} for ${order.number}`, icon: FileKey,
+    key: 'irn', label: `${order.irn ? 'View IRN' : 'Add IRN number'} for ${order.number}`, menuLabel: order.irn ? 'View IRN' : 'Add IRN', icon: FileKey,
     title: order.irn ? 'View IRN' : 'Add IRN number', className: 'admin-icon-button order-view-action',
     testId: `button-order-irn-${kind}-${order.id}`,
     onSelect: (event) => {

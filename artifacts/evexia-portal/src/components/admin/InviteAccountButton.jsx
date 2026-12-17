@@ -53,6 +53,7 @@ export default function InviteAccountButton({ kind, record, disabled = false, cl
   const action = {
     key: 'invite', ref: triggerRef, className, disabled: disabled || busy, icon: Mail,
     label: `Invite ${record.name} to ${kind === 'doctor' ? 'Doctor portal' : 'portal'} by email`,
+    menuLabel: 'Invite to portal',
     title: 'Invite to portal', testId: `button-invite-${kind}-${record.id}`,
     onSelect: (event) => {
       triggerRef.current = event.currentTarget;

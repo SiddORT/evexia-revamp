@@ -11,7 +11,7 @@ export default function ImmDocumentActions({ order, onChoose, labelsOnly = false
 
   const choices = IMMUNOTHERAPY_DOCUMENT_ACTIONS.filter(action => !labelsOnly || ['box-labels', 'bottle-labels'].includes(action.key));
   if (renderAction) return renderAction({
-    key: 'documents', label: `Documents for ${order.number}`, icon: Files,
+    key: 'documents', label: `Documents for ${order.number}`, menuLabel: 'Documents', icon: Files,
     // The existing menu remains the inline control at the <=3 boundary.
     inline: <ImmDocumentActions key="documents" order={order} onChoose={onChoose} labelsOnly={labelsOnly} />,
     items: choices.map(action => ({

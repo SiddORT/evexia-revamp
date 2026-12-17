@@ -109,10 +109,10 @@ export default function ProductMaster() {
     { key: 'sp', label: 'Selling price', render: (r) => formatPrice(r.sellingPrice) },
     { key: 'st', label: 'Status', render: (r) => <StatusBadge status={r.status} id={r.id} kind="product" /> },
     { key: 'act', label: 'Actions', render: (r) => { const t = r.status === 'active' ? 'Inactivate' : 'Activate'; return <RowActions recordLabel={r.name} actions={[
-      { key: 'view', label: `View details, ${r.name}`, title: 'Details, activity and analytics', icon: Eye, onSelect: () => setViewing(r.id), testId: `button-view-product-${r.id}` },
-      { key: 'edit', label: `Edit ${r.name}`, icon: Pencil, disabled: !can.edit, onSelect: () => navigate(`${BASE}/${r.id}`), testId: `button-edit-product-${r.id}` },
-      can.protected && { key: 'assemble', label: `Assemble ${r.name}`, title: 'Assemble combos', icon: Layers, disabled: r.status !== 'active', onSelect: () => navigate(`${BASE}/assemble?product=${r.id}`), testId: `button-assemble-product-${r.id}` },
-      { key: 'status', label: `${t} ${r.name}`, icon: CirclePower, disabled: !can.edit, onSelect: () => request(r, t.toLowerCase()), testId: `button-status-product-${r.id}` },
+      { key: 'view', label: `View details, ${r.name}`, menuLabel: 'View details', title: 'Details, activity and analytics', icon: Eye, onSelect: () => setViewing(r.id), testId: `button-view-product-${r.id}` },
+      { key: 'edit', label: `Edit ${r.name}`, menuLabel: 'Edit', icon: Pencil, disabled: !can.edit, onSelect: () => navigate(`${BASE}/${r.id}`), testId: `button-edit-product-${r.id}` },
+      can.protected && { key: 'assemble', label: `Assemble ${r.name}`, menuLabel: 'Assemble', title: 'Assemble combos', icon: Layers, disabled: r.status !== 'active', onSelect: () => navigate(`${BASE}/assemble?product=${r.id}`), testId: `button-assemble-product-${r.id}` },
+      { key: 'status', label: `${t} ${r.name}`, menuLabel: t, icon: CirclePower, disabled: !can.edit, onSelect: () => request(r, t.toLowerCase()), testId: `button-status-product-${r.id}` },
     ]} />; } },
   ];
   const name = confirming?.type === 'activate' ? 'Activate' : 'Inactivate';

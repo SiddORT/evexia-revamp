@@ -130,7 +130,7 @@ export function useOrderCancellation(kind, onDone, { blocked = false, onLockChan
     });
   } };
   const describeAction = (saved) => permitted && eligibleStatus(saved) ? {
-    key: 'cancel', label: `Cancel order ${saved.number}`, icon: Ban, disabled: blocked || locked,
+    key: 'cancel', label: `Cancel order ${saved.number}`, menuLabel: 'Cancel order', icon: Ban, disabled: blocked || locked,
     onSelect: event => {
       trigger.current = event.currentTarget; setDisposition(''); setOrder(saved); setOutcome(null); setError('');
     },

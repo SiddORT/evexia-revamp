@@ -45,6 +45,7 @@ export default function SendDoctorResetLinkButton({ record, disabled = false, cl
   const action = {
     key: 'reset-link', ref: triggerRef, className, disabled: disabled || busy, icon: Send,
     label: `Send reset password link to ${record.name}`,
+    menuLabel: 'Send reset link',
     title: 'Send reset password link',
     inlineText: compact && 'Send reset link',
     testId: `button-send-reset-link-doctor-${suffix}`,
