@@ -70,7 +70,7 @@ def commit(api, headers, data, digest, filename):
 def make_csv(category_name, location_name, rows_data):
     table = [transfer.HEADERS[:9]]
     for name, gst, hsn_code in rows_data:
-        table.append([name, category_name, gst, location_name, "10 mg/mL", "5.00", "active", "Mix", hsn_code])
+        table.append([name, category_name, gst, location_name, "10", "5.00", "active", "Mix", hsn_code])
     return transfer.encode(table, "csv")
 
 
@@ -79,7 +79,7 @@ def make_numeric_hsn_xlsx(category_name, location_name, rows_data):
     sheet = book.active
     sheet.append(transfer.HEADERS[:9])
     for name, gst, hsn_value in rows_data:
-        sheet.append([name, category_name, gst, location_name, "10 mg/mL", "5.00", "active", "Mix", hsn_value])
+        sheet.append([name, category_name, gst, location_name, "10", "5.00", "active", "Mix", hsn_value])
     output = io.BytesIO()
     book.save(output)
     book.close()

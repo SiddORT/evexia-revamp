@@ -150,6 +150,7 @@ export default function AllergenImportPage() {
                 <div className="excel-import__column-group"><strong>Current exports</strong><span>The 9 sample columns plus Created By · Created At · Updated By · Updated At.</span></div>
               </div>
               <ul className="excel-import__rules">
+                <li><strong>Concentration:</strong> Required without units: 0.2, 0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, or 10.</li>
                 <li><strong>HSN code:</strong> Required (1–16 ASCII digits) matching an active HSN mapping for the row’s GST. Use text cells for leading zeros or 16-digit codes.</li>
                 <li><strong>Threshold limit:</strong> Required in ml; 0 is valid.</li>
                 <li><strong>GST:</strong> Required percentage from 0 to 100 (up to 6 decimals, rounded half-up to 2 places).</li>

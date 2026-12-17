@@ -47,6 +47,25 @@ def invalid(message):
 
 HSN_DIGITS = re.compile(r"[0-9]{1,16}")
 WORKBOOK_NUMBER = re.compile(r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+ALLOWED_CONCENTRATIONS = ("0.2", "0.5", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10")
+ALLOWED_CONCENTRATION_DECIMALS = {Decimal(value): value for value in ALLOWED_CONCENTRATIONS}
+CONCENTRATION_NUMBER = re.compile(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)")
+CONCENTRATION_ERROR = (
+    "Concentration must be one of: "
+    + ", ".join(ALLOWED_CONCENTRATIONS)
+    + " (without units)."
+)
+
+
+def normalize_concentration(value):
+    if value and len(value) <= 32 and CONCENTRATION_NUMBER.fullmatch(value):
+        try:
+            canonical = ALLOWED_CONCENTRATION_DECIMALS.get(Decimal(value))
+            if canonical is not None:
+                return canonical, None
+        except InvalidOperation:
+            pass
+    return value, CONCENTRATION_ERROR
 
 
 def numeric_hsn(value):
@@ -184,6 +203,9 @@ def parse(data, filename):
         row = dict(zip(ROW_FIELDS, values))
         row["threshold_limit"] = row["threshold_limit"] or None
         row["hsn_code"] = row["hsn_code"] or None
+        row["concentration"], concentration_error = normalize_concentration(row["concentration"])
+        if concentration_error:
+            errors.append(concentration_error)
         hsn_error = hsn_errors.get(number)
         if hsn_error:
             errors.append(hsn_error)
@@ -213,6 +235,10 @@ def parse(data, filename):
                 if field == "hsn_code":
                     if not hsn_error:
                         errors.append("HSN code: Use 1–16 ASCII digits only; preserve leading zeros as text.")
+                    continue
+                if field == "concentration":
+                    if not concentration_error:
+                        errors.append(CONCENTRATION_ERROR)
                     continue
                 errors.append(f"{labels.get(field, 'Product')}: {issue['msg']}.")
         reviewed.append(dict(row=number, **row, errors=errors))
@@ -366,7 +392,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
 
 def sample(format):
     return encode([HEADERS[:9], ["Dust Mite Extract", "Pollens", "12.00",
-                                 "Main Store", "10 mg/mL", "5.00", "active", "Mix",
+                                 "Main Store", "10", "5.00", "active", "Mix",
                                  "30029090"]], format)
 
 
