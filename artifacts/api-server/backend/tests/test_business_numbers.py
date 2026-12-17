@@ -17,6 +17,7 @@ class BusinessNumberTests(unittest.TestCase):
             "spt": "spt-0000001", "lupin": "lup-000001",
             "staff": "ST-001", "allergen": "ALG-001",
             "patient": "PAT-001", "doctor": "DR-001", "mr": "MR-001",
+            "purchase_order": "PO-0001", "purchase_receipt": "PR-0001",
         }
         for kind, label in expected.items():
             with self.subTest(kind=kind):
@@ -27,6 +28,8 @@ class BusinessNumberTests(unittest.TestCase):
         self.assertEqual(format_number("allergen", 1000), "ALG-1000")
         self.assertEqual(format_number("staff", 1000), "ST-1000")
         self.assertEqual(format_number("kits", 1000000), "kit-1000000")
+        self.assertEqual(format_number("purchase_order", 10000), "PO-10000")
+        self.assertEqual(format_number("purchase_receipt", 10000), "PR-10000")
 
     def test_nonpositive_and_noninteger_values_fail(self):
         for value in (0, -1, True, 1.5, "1", None):

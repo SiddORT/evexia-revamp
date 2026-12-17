@@ -259,8 +259,9 @@ def mutation(db, actor, body, record_id=None, operation="created"):
                               409, "po_review_stale")
             data = review["order"]
             if not row:
+                from app.services.business_numbers import format_number
                 sequence = db.scalar(text("SELECT nextval('purchase_order_number_seq')"))
-                row = PO(id=uuid.uuid4(), number=f"PO-{body.poDate:%Y%m%d}-{sequence:08d}",
+                row = PO(id=uuid.uuid4(), number=format_number("purchase_order", sequence),
                          created_by=current.user.id, version=1, status="open")
                 db.add(row)
             row.vendor_id, row.location_id = body.vendorId, body.locationId

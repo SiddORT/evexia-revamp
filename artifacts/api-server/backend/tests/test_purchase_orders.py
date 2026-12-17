@@ -1,4 +1,5 @@
 """Focused PO functionality in the disposable PostgreSQL harness only."""
+import re
 import uuid
 from decimal import Decimal
 import pytest
@@ -53,7 +54,7 @@ def test_crud_exact_snapshots_versions_activity_and_global_analytics(client):
     assert (order["subtotal"], order["gstAmount"], order["total"]) == (1236, 224, 1460)
     assert order["lines"][0]["unitPrice"] == "12.345678"
     assert order["total"] == review["order"]["total"]
-    assert order["number"].startswith("PO-20261015-")
+    assert re.fullmatch(r"PO-\d{4,}", order["number"])
     uuid.UUID(order["id"])
     line_id = order["lines"][0]["id"]
     assert get(api, headers, "/" + order["id"]) == order

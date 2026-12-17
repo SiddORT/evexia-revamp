@@ -412,7 +412,7 @@ export function createPO(snapshot, refs, values) {
   const fields = validated(values, refs);
   const now = timestamp(snapshot.record.events.at(-1)?.at);
   const id = crypto.randomUUID();
-  const number = `PO-${fields.poDate.replaceAll('-', '')}-${String(snapshot.record.revision + 1).padStart(5, '0')}`;
+  const number = `PO-${String(snapshot.record.revision + 1).padStart(4, '0')}`;
   const order = { ...fields, id, number, status: 'open', createdAt: now, updatedAt: now, deletedAt: null };
   return append(snapshot, [order, ...snapshot.record.orders], order, 'created',
     `Created with ${order.lines.length} item${order.lines.length === 1 ? '' : 's'} · ${money(order.total)}`, refs);

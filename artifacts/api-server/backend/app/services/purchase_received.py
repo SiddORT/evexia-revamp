@@ -192,8 +192,9 @@ def mutation(db, actor, body, record_id=None, operation="created"):
                 raise PRError("Source, staff or available quantities changed. Your draft is kept; review again.", 409, "pr_review_stale")
             data = reviewed["receipt"]
             if not row:
+                from app.services.business_numbers import format_number
                 sequence = db.scalar(text("SELECT nextval('purchase_receipt_number_seq')"))
-                row = PR(id=uuid.uuid4(), number=f"PR-{body.receivedDate:%Y%m%d}-{sequence:08d}", po_id=body.poId,
+                row = PR(id=uuid.uuid4(), number=format_number("purchase_receipt", sequence), po_id=body.poId,
                          vendor_id=uuid.UUID(data["vendorId"]), location_id=uuid.UUID(data["locationId"]), version=0)
                 db.add(row)
             row.staff_id, row.receiver_mode, row.received_date = body.staffId, body.receiverMode, body.receivedDate

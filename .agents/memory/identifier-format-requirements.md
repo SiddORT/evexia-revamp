@@ -11,6 +11,7 @@ The user requests these business-number patterns:
 - Immunotherapy suborders: `IT-000001A`, `IT-000001B`.
 - MR: `MR-001`; Doctor: `DR-001`; Staff: `ST-001`; Patient: `PAT-001`.
 - Allergens: `ALG-001`.
+- Purchase Orders: `PO-0001`; Purchase Receipts: `PR-0001` (4-digit minimum, expanding naturally past `9999`, without renumbering existing saved records).
 
 The user confirmed that `ST-001` applies to Employee Code only, not the separate
 EVX account label or protected Super Admin account.

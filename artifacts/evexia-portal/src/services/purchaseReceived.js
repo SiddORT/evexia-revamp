@@ -442,7 +442,7 @@ export async function createPR(snapshot, values) {
     const fields = validated(values, snapshot);
     const now = timestamp(snapshot.record.events.at(-1)?.at);
     const receipt = { ...fields, id: crypto.randomUUID(),
-      number: `PR-${fields.receivedDate.replaceAll('-', '')}-${String(snapshot.record.revision + 1).padStart(5, '0')}`,
+      number: `PR-${String(snapshot.record.revision + 1).padStart(4, '0')}`,
       status: 'active', createdAt: now, updatedAt: now, deletedAt: null };
     const receipts = [receipt, ...snapshot.record.receipts];
     appendEvent(snapshot, receipts, receipt, 'created', receiptSummary(receipt, 'Created'));

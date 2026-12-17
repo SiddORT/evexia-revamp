@@ -86,7 +86,7 @@ test('persists creation, change summaries and soft deletion atomically across re
   const snapshot = loadPOSnapshot();
   const created = createPO(snapshot, snapshot.refs, draft(snapshot.refs));
   const first = created.orders[0];
-  assert.equal(first.number.startsWith('PO-20260930-'), true);
+  assert.equal(first.number, 'PO-0001');
   assert.equal(first.total, 11201);
   assert.deepEqual(created.events.map((e) => e.action), ['created']);
   const edited = updatePO({ ...snapshot, record: created }, snapshot.refs, first.id,
@@ -242,6 +242,7 @@ test('PO edits and deletes guard active PR links, and guarded wrappers use Web L
     lines: [{ lineId: order.lines[0].id, receivedQty: '1', acceptedQty: '1',
       batchNo: 'B-1', expiryDate: '2027-09-30' }],
   });
+  assert.match(active.record.receipts[0].number, /^PR-\d{4,}$/);
   assert.throws(() => updatePO({ record: loadPOs() }, before.refs, order.id,
     draft(before.refs, { expectedDate: '2026-10-06' })), /active Purchase Received/);
   assert.throws(() => deletePO({ record: loadPOs() }, order.id), /active Purchase Received/);

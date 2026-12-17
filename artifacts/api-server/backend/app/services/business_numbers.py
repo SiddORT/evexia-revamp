@@ -15,6 +15,8 @@ FORMATS = {
     "patient": ("PAT", 3),
     "doctor": ("DR", 3),
     "mr": ("MR", 3),
+    "purchase_order": ("PO", 4),
+    "purchase_receipt": ("PR", 4),
 }
 
 
