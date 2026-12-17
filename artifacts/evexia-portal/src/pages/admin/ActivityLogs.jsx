@@ -210,7 +210,7 @@ function State({ r, empty, children, cols }) {
   );
   if (!r.loading && !r.data) return null;
   if (!r.loading && !r.data.items?.length) return <div className="admin-empty"><div className="admin-empty__icon"><Activity size={20} /></div><strong>{empty}</strong><p>Adjust filters or date range.</p></div>;
-  const widths = cols === 'sessions' ? [55, 200, 260, 155, 185, 185, 185, 185, 210, 210] : [55, 185, 200, 180, 110, 160, 210, 260, 260];
+  const widths = cols === 'sessions' ? [55, 200, 155, 185, 185, 185, 185, 210, 210] : [55, 185, 200, 180, 110, 160, 210];
   const skeletonColumns = widths.map((width, index) => ({
     key: index, skeletonWidth: index === 0 ? '22px' : `${Math.round(width * .65)}px`,
     skeletonLines: cols === 'sessions' && index === 1 ? 2 : 1,
@@ -394,7 +394,7 @@ function ActivityLogsReport({ session, identity }) {
         ))}
       </div>
       <div className="alog-toolbar__controls">
-        <div className="alog-search admin-search"><Search size={16} aria-hidden="true" /><input type="search" aria-label={view === 'sessions' ? 'Search sessions' : 'Search activity events'} placeholder={view === 'sessions' ? 'Search user name, email or session reference' : 'Search user, action, outcome or reference'} maxLength={100} value={view === 'sessions' ? search : eventSearch} onChange={(e) => { cancelExport(); if (view === 'sessions') setSearch(e.target.value); else setEventSearch(e.target.value); }} data-testid={`input-activity-${view === 'sessions' ? 'session' : 'event'}-search`} /></div>
+        <div className="alog-search admin-search"><Search size={16} aria-hidden="true" /><input type="search" aria-label={view === 'sessions' ? 'Search sessions' : 'Search activity events'} placeholder={view === 'sessions' ? 'Search user name or email' : 'Search user, action or outcome'} maxLength={100} value={view === 'sessions' ? search : eventSearch} onChange={(e) => { cancelExport(); if (view === 'sessions') setSearch(e.target.value); else setEventSearch(e.target.value); }} data-testid={`input-activity-${view === 'sessions' ? 'session' : 'event'}-search`} /></div>
         <button type="button" className="admin-button admin-button--secondary" onClick={exportCSV} disabled={!can.export || exportState.busy || !enabled || !!checked.error || searchPending} data-testid={`button-activity-export-${view}`}>
           <Download size={14} aria-hidden="true" />{exportState.busy ? 'Exporting…' : `Export ${view === 'sessions' ? 'sessions' : 'activity'} CSV`}
         </button>
@@ -411,10 +411,9 @@ function ActivityLogsReport({ session, identity }) {
         {view === 'sessions' ? (
            <>
           <State r={sessions} empty="No sessions found" cols="sessions">
-             <thead><tr><th scope="col">Sr No</th><th>User</th><th>Session reference</th><th>State</th><th>Why session ended</th><th>Session created / login</th><th>Last refreshed</th><th>Expires</th><th>Revoked</th><th className="alog-persistence">Remember me / persistent</th></tr></thead>
+             <thead><tr><th scope="col">Sr No</th><th>User</th><th>State</th><th>Why session ended</th><th>Session created / login</th><th>Last refreshed</th><th>Expires</th><th>Revoked</th><th className="alog-persistence">Remember me / persistent</th></tr></thead>
              <tbody>{sessions.data?.items?.map((s, index) => (
                <tr key={s.id}><td>{sessions.offset + index + 1}</td><td><span className="admin-table__name">{who(s.user)}</span><br /><small>{dash(s.user?.role)} · {dash(s.user?.account_state)}</small></td>
-                <td className="alog-mono">{s.id}</td>
                 <td><span className={`admin-badge${s.state === 'ACTIVE' ? '' : ' admin-badge--inactive'}`}>{s.state}</span>{s.is_current && <small className="alog-current"> Current</small>}</td>
                 <td data-testid="text-session-ending-reason">{endingReason(s)}</td>
                 <td>{fmt(s.created_at)}</td><td>{fmt(s.last_refreshed_at)}</td><td>{fmt(s.expires_at)}</td><td>{fmt(s.revoked_at)}</td><td className="alog-persistence">{s.persistent ? 'Yes' : 'No'}</td></tr>
@@ -423,12 +422,11 @@ function ActivityLogsReport({ session, identity }) {
            </>
         ) : (
           <State r={events} empty="No events found" cols="events">
-            <thead><tr><th scope="col">Sr No</th><th>Event occurred</th><th>User</th><th>Action</th><th>Outcome</th><th>Reason</th><th>Resource</th><th>Session</th><th>Request</th></tr></thead>
+            <thead><tr><th scope="col">Sr No</th><th>Event occurred</th><th>User</th><th>Action</th><th>Outcome</th><th>Reason</th><th>Resource</th></tr></thead>
             <tbody>{events.data?.items?.map((ev, index) => (
               <tr key={ev.id}><td>{events.offset + index + 1}</td><td>{fmt(ev.created_at)}</td><td>{who(ev.user)}</td><td>{browserActions[ev.action] || dash(ev.action)}</td>
                 <td><span className={`admin-badge${['success', 'reported'].includes(String(ev.outcome).toLowerCase()) ? '' : ' admin-badge--inactive'}`}>{dash(ev.outcome)}</span></td>
-                <td>{ev.reason === 'browser_reported' ? 'Browser-reported' : dash(ev.reason)}</td><td>{resourceNames[ev.resource_type] || dash(ev.resource_type)}{ev.resource_id ? ` / ${ev.resource_id}` : ''}</td>
-                <td className="alog-mono">{dash(ev.session_id)}</td><td className="alog-mono">{dash(ev.request_id)}</td></tr>
+                <td>{ev.reason === 'browser_reported' ? 'Browser-reported' : dash(ev.reason)}</td><td>{resourceNames[ev.resource_type] || dash(ev.resource_type)}</td></tr>
             ))}</tbody>
           </State>
         )}

@@ -159,12 +159,11 @@ const MAIN_COLUMNS = [
 ];
 
 const SUPPLEMENT_COLUMNS = [
-  { label: ['S.No.'], width: 34 },
-  { label: ['Source', 'Line ID'], width: 112 },
-  { label: ['Product', 'Description'], width: 190 },
-  { label: ['Location'], width: 108 },
-  { label: ['Batch No.'], width: 140 },
-  { label: ['Expiry Date'], width: 122 },
+  { label: ['S.No.'], width: 42 },
+  { label: ['Product', 'Description'], width: 244 },
+  { label: ['Location'], width: 138 },
+  { label: ['Batch No.'], width: 158 },
+  { label: ['Expiry Date'], width: 124 },
 ];
 
 const TABLE_HEADER_HEIGHT = 38;
@@ -701,12 +700,11 @@ function makeSupplementUnits(model, geometry, theme) {
   }
   return rowFragments(model.lines, geometry, (line, index) => [
     String(index + 1),
-    line.lineId,
     line.productName,
     model.locationName,
     line.batchNo,
     line.expiryDate,
-  ], 2, theme).map((unit) => ({ ...unit, type: 'supplement' }));
+  ], 1, theme).map((unit) => ({ ...unit, type: 'supplement' }));
 }
 
 function sectionHeaderHeight(type, hasLegacyBalance, theme) {
@@ -926,7 +924,7 @@ function drawRows(unit, y, indexWithinPage, theme, layout) {
   }
   unit.cells.forEach((lines, column) => {
     if (!lines.length) return;
-    const centered = column === 0 || (!isSupplement && column > 1) || (isSupplement && column === 1);
+    const centered = column === 0 || (!isSupplement && column > 1);
     const x = centered
       ? geometry.starts[column] + columns[column].width / 2
       : geometry.starts[column] + (theme.id === 'classic' ? 5 : 6);

@@ -72,8 +72,8 @@ export default function DoctorPaymentHistory({ id }) {
   const doctorPayments = doctor && !error ? snapshot.payments.filter((payment) => String(payment.doctorId) === String(doctor.id)).length : 0;
   const columns = [
     { key: 'date', label: 'Date', render: (payment) => <time dateTime={payment.date} className="doctor-payments__date">{formatAdminDate(payment.date)}</time> },
-    { key: 'reference', label: 'Reference', render: (payment) => <span className="doctor-payments__reference"><strong>{display(payment.reference)}</strong><small>ID {payment.id}</small></span> },
-    { key: 'mr', label: 'MR at recording', render: (payment) => <span className="doctor-payments__mr"><span>{payment.mrName ? payment.mrName : 'MR name not recorded'}</span><small>{payment.mrId ? `ID ${payment.mrId}` : 'No MR ID recorded'}</small></span> },
+    { key: 'reference', label: 'Reference', render: (payment) => <span className="doctor-payments__reference"><strong>{display(payment.reference)}</strong></span> },
+    { key: 'mr', label: 'MR at recording', render: (payment) => <span className="doctor-payments__mr"><span>{payment.mrName ? payment.mrName : 'MR name not recorded'}</span></span> },
     { key: 'billed', label: 'Billed', render: (payment) => <span className="doctor-payments__amount">{formatMoney(payment.billedPaise)}</span> },
     { key: 'received', label: 'Received', render: (payment) => <span className="doctor-payments__amount">{formatMoney(payment.receivedPaise)}</span> },
     { key: 'outstanding', label: 'Outstanding', render: (payment) => <span className="doctor-payments__amount">{formatMoney(payment.billedPaise - payment.receivedPaise)}</span> },
@@ -113,7 +113,7 @@ export default function DoctorPaymentHistory({ id }) {
           <div>
             <p className="doctor-payments__context-label">Doctor record</p>
             <h2 data-testid="text-payment-doctor-name">{doctor.name}</h2>
-            <p data-testid="text-payment-doctor-details">{[doctor.registrationNumber && `Reg. ${doctor.registrationNumber}`, doctor.qualification, doctor.clinicName].filter(Boolean).join(' · ') || `ID ${doctor.id}`}</p>
+            <p data-testid="text-payment-doctor-details">{[doctor.registrationNumber && `Reg. ${doctor.registrationNumber}`, doctor.qualification, doctor.clinicName].filter(Boolean).join(' · ') || 'No additional details recorded'}</p>
           </div>
           <span className="doctor-payments__context-note">MR names below are snapshots saved with each payment, not the doctor’s current assignment.</span>
         </section>
@@ -136,12 +136,12 @@ export default function DoctorPaymentHistory({ id }) {
               <div className="doctor-payments__table"><DataTable columns={columns} rows={result.rows} rowKey={(payment) => payment.id} label="Doctor payment records" testIdPrefix="doctor-payment" /></div>
               <div className="doctor-payments__card-list" role="list" aria-label="Doctor payment records">
                 {result.rows.map((payment) => <article className="doctor-payments__card" role="listitem" key={payment.id} data-testid={`card-doctor-payment-${payment.id}`}>
-                   <div className="doctor-payments__card-head"><div><strong>{display(payment.reference)}</strong><small><time dateTime={payment.date}>{formatAdminDate(payment.date)}</time> · ID {payment.id}</small></div><span className="doctor-payments__status">{display(payment.status)}</span></div>
+                   <div className="doctor-payments__card-head"><div><strong>{display(payment.reference)}</strong><small><time dateTime={payment.date}>{formatAdminDate(payment.date)}</time></small></div><span className="doctor-payments__status">{display(payment.status)}</span></div>
                   <dl>
                     <div><dt>Billed</dt><dd>{formatMoney(payment.billedPaise)}</dd></div>
                     <div><dt>Received</dt><dd>{formatMoney(payment.receivedPaise)}</dd></div>
                     <div><dt>Outstanding</dt><dd>{formatMoney(payment.billedPaise - payment.receivedPaise)}</dd></div>
-                    <div><dt>MR at recording</dt><dd>{payment.mrName || 'MR name not recorded'}<br /><small>{payment.mrId ? `ID ${payment.mrId}` : 'No MR ID recorded'}</small></dd></div>
+                    <div><dt>MR at recording</dt><dd>{payment.mrName || 'MR name not recorded'}</dd></div>
                   </dl>
                 </article>)}
               </div>

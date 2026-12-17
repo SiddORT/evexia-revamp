@@ -24,34 +24,34 @@ export default function MaterialPricingEvidence({ order, mr = false }) {
           {' '}{group.standardAmount == null ? 'Manual; no matching active standard.' : `Standard at quotation: ₹${group.standardAmount}. ${group.standardAmount === group.amount ? 'Standard retained.' : 'Order-specific override.'}`}
           {' '}Original source evidence remains retained; quantities below are the effective saved requirements.</p>}
         {countPrice && <p>Total Suborder MRP: ₹{group.amount}. {group.categoryName}; {group.tariff.allergenCount} clinical allergens.
-          {' '}Effective from {group.tariff.effectiveFrom}; revision {group.tariff.id}, version {group.tariff.version}.
-          {' '}Saved by {group.tariff.actorId} at {group.tariff.recordedAt}.</p>}
+          {' '}Effective from {group.tariff.effectiveFrom}; version {group.tariff.version}.
+          {' '}Saved at {group.tariff.recordedAt}.</p>}
         {combinationPrice && group.tariff && (group.tariff.kind === 'individual_sum' ? <>
           <p>Individual-rate sum — {group.categoryName}; dosage {group.tariff.dosage}.
             {' '}{group.tariff.individuals.map((source) => `${source.members[0].name}: ₹${source.totalMrp}`).join(' + ')}
             {' '}= ₹{group.tariff.totalMrp} standard Total Suborder MRP.</p>
           <ul>{group.tariff.individuals.map((source) => <li key={source.id}>
             {source.members[0].name}: ₹{source.totalMrp}; category {source.categoryName}; dosage {source.dosage}.
-            {' '}Effective from {source.effectiveFrom}; revision {source.id}, version {source.version}.
+            {' '}Effective from {source.effectiveFrom}; version {source.version}.
             {' '}Active at quotation, status version {source.statusVersion}.
-            {' '}Saved by {source.actorId} at {source.recordedAt}.
+            {' '}Saved at {source.recordedAt}.
           </li>)}</ul>
         </> : <p>Exact configured combination standard: ₹{group.tariff.totalMrp}. {group.categoryName}; dosage {group.tariff.dosage}.
           {' '}{group.tariff.members.map((member) => member.name).join(' + ')}.
-          {' '}Effective from {group.tariff.effectiveFrom}; revision {group.tariff.id}, version {group.tariff.version}.
+          {' '}Effective from {group.tariff.effectiveFrom}; version {group.tariff.version}.
           {' '}Active at quotation, status version {group.tariff.statusVersion}.
-          {' '}Saved by {group.tariff.actorId} at {group.tariff.recordedAt}.</p>)}
+          {' '}Saved at {group.tariff.recordedAt}.</p>)}
         <ul>{group.components.map((component, position) => <li key={position}>
           {totalPrice ? <>{component.name}: {qty(component.quantityMl)} ml ({component.kind === 'dilution' ? 'separate Dilution material' : 'Extract'}; no separate charge).</> : <>
           {component.name} ({component.kind === 'dilution' ? 'separate Dilution material' : 'Extract'}): {qty(component.quantityMl)} ml × ₹{qty(component.ratePerMl)}/ml = ₹{qty(component.amount)}.
-          {' '}Category: {component.categoryName}. Rule {component.ruleId}, version {component.ruleVersion};
+          {' '}Category: {component.categoryName}. Rule version {component.ruleVersion};
           {' '}{component.branch === 'before' ? 'before' : 'on/after'} cutoff {component.cutoff}.
           </>}
         </li>)}</ul>
       </div>)}
       {!mr && totalPrice && evidence.quantityCorrections?.length > 0 && <details>
         <summary>Explicit quantity corrections ({evidence.quantityCorrections.length})</summary>
-        <ul>{evidence.quantityCorrections.map((revision, i) => <li key={i}>Actor {revision.actorId} at {revision.recordedAt}.
+        <ul>{evidence.quantityCorrections.map((revision, i) => <li key={i}>Recorded at {revision.recordedAt}.
           Original ranked assignment evidence is retained; the dated Total Suborder MRP was not changed.</li>)}</ul>
       </details>}
       {!mr && totalPrice && evidence.previousQuote && <p>Previous confirmed quote evidence is retained with this explicit refresh. Saved assignment values were not reapplied from current settings.</p>}
@@ -61,8 +61,8 @@ export default function MaterialPricingEvidence({ order, mr = false }) {
         : 'No order-linked consumption recorded. Historical In process orders are not retrospectively deducted.'}</p>
     {consumption && <ul>{consumption.materials.map((material) => <li key={material.materialId}>{material.name}: {qty(material.quantityMl)} ml consumed</li>)}</ul>}
     {!mr && consumption && <>
-      <p>Ledger source: {consumption.source}. Approval version: {consumption.transitionVersion}. Actor: {consumption.actorId}.</p>
-      <ul>{consumption.allocations.map((allocation, index) => <li key={index}>{allocation.name}: {qty(allocation.quantityMl)} ml from lot {allocation.lotId},
+      <p>Approval version: {consumption.transitionVersion}.</p>
+      <ul>{consumption.allocations.map((allocation, index) => <li key={index}>{allocation.name}: {qty(allocation.quantityMl)} ml from
         {' '}{allocation.locationName}; batch {allocation.batchNo || 'Unavailable'}; expiry {allocation.expiryDate}; balance {qty(allocation.before)} → {qty(allocation.after)} ml.</li>)}</ul>
     </>}
   </section>;

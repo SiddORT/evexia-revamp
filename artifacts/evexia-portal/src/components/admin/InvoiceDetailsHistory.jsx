@@ -50,7 +50,7 @@ export default function InvoiceDetailsHistory({ refreshKey, owner }) {
       <button type="button" className="admin-button admin-button--secondary" disabled={busy} data-testid="button-retry-history" onClick={() => load(cursors[pageIndex], pageIndex)}>Retry history</button></div>}
     {!busy && !error && loaded && items.length === 0 && <p data-testid="text-history-empty">No saved versions yet. The first save will appear here with every field, including blanks.</p>}
     <ol>{items.map((item) => <li key={item.version} className="invd-rev" data-testid={`row-history-${item.version}`}>
-      <div className="invd-rev__head"><strong>Version {item.version}</strong><time dateTime={item.changed_at}>{formatWhen(item.changed_at)}</time><span>by {item.actor.label}</span><small>Authenticated account: {item.actor.id}</small></div>
+      <div className="invd-rev__head"><strong>Version {item.version}</strong><time dateTime={item.changed_at}>{formatWhen(item.changed_at)}</time><span>by {item.actor.label}</span></div>
       {item.changes.length === 0 && <p className="invd-blank">No field values changed.</p>}
       {item.changes.length > 0 && <div className="invd-scroll" tabIndex={0} role="region" aria-label={`Changed fields for version ${item.version}`}><table className="invd-compare">
         <thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>

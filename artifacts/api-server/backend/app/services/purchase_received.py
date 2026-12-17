@@ -59,8 +59,43 @@ def projection(row, crypto):
     return crypto.open(row.id, "receipt", row.payload_ciphertext)
 
 
+def enrich_product_codes(db, payload):
+    from app.db.allergen_models import AllergenProduct
+    single = isinstance(payload, dict)
+    items = [payload] if single else list(payload)
+    product_ids = set()
+    for receipt in items:
+        if not isinstance(receipt, dict):
+            continue
+        for line in receipt.get("lines") or ():
+            pid = line.get("productId")
+            if pid:
+                try:
+                    product_ids.add(uuid.UUID(str(pid)))
+                except ValueError:
+                    pass
+    codes = {
+        str(pid): code
+        for pid, code in db.execute(
+            select(AllergenProduct.id, AllergenProduct.code).where(AllergenProduct.id.in_(product_ids))
+        ).all()
+    } if product_ids else {}
+    enriched = [
+        {
+            **receipt,
+            "lines": [
+                {**line, "productCode": codes.get(str(line.get("productId")))}
+                for line in (receipt.get("lines") or ())
+            ],
+        }
+        if isinstance(receipt, dict) else receipt
+        for receipt in items
+    ]
+    return enriched[0] if single else enriched
+
+
 def source_receipts(db, po_id, crypto):
-    return [projection(row, crypto) for row in bounded(db, select(PR).where(PR.po_id == po_id).order_by(PR.id))]
+    return enrich_product_codes(db, [projection(row, crypto) for row in bounded(db, select(PR).where(PR.po_id == po_id).order_by(PR.id))])
 
 
 def balances(po, receipts, exclude=None):
@@ -154,8 +189,10 @@ def review_data(db, crypto, body, existing=None):
 
 
 def preview(db, actor, body, record_id=None):
-    return transaction(db, actor, lambda _, c: review_data(db, c, body, get_row(db, record_id) if record_id else None),
-                       capability=("purchase_received", "edit" if record_id else "add"))
+    def work(_, crypto):
+        reviewed = review_data(db, crypto, body, get_row(db, record_id) if record_id else None)
+        return {**reviewed, "receipt": enrich_product_codes(db, reviewed["receipt"])}
+    return transaction(db, actor, work, capability=("purchase_received", "edit" if record_id else "add"))
 
 
 def mutation(db, actor, body, record_id=None, operation="created"):
@@ -177,7 +214,7 @@ def mutation(db, actor, body, record_id=None, operation="created"):
                 raise PRError("This request was reconciled as not committed and closed. Review again with a new request identity.", 409, "pr_request_closed")
             if retry.actor_id != current.user.id or retry.digest not in hashes.values():
                 raise PRError("Retry identity conflicts with another request.", 409, "pr_retry_conflict")
-            return retry_response(current, "purchase_received", crypto.open(retry.key, "retry", retry.payload_ciphertext))
+            return enrich_product_codes(db, retry_response(current, "purchase_received", crypto.open(retry.key, "retry", retry.payload_ciphertext)))
         row = get_row(db, record_id) if record_id else None
         orders.find(db, row.po_id if row else body.poId)
         if row and (row.version != body.expected_version or row.status != "active"):
@@ -225,7 +262,7 @@ def mutation(db, actor, body, record_id=None, operation="created"):
         db.add(ReceiptRetry(key=body.idempotencyKey, actor_id=current.user.id, digest=hashes[crypto.active],
                            payload_ciphertext=crypto.seal(body.idempotencyKey, "retry", envelope("purchase_received",
                                "delete" if operation == "deleted" else "edit" if record_id else "add", data))))
-        return data
+        return enrich_product_codes(db, data)
     return transaction(db, actor, work, capability=("purchase_received",
         "delete" if operation == "deleted" else "edit" if record_id else "add"))
 
@@ -271,7 +308,8 @@ def listing(db, actor, params, export=False):
     def work(_, crypto):
         data, total, sources = query_data(db, crypto, params)
         offset, limit = params.get("offset", 0), params.get("limit", 10)
-        return dict(items=data if export else data[offset:offset + limit], filtered=len(data), total=total,
+        page_items = data if export else data[offset:offset + limit]
+        return dict(items=enrich_product_codes(db, page_items), filtered=len(data), total=total,
                     limit=len(data) if export else limit, offset=0 if export else offset)
     return transaction(db, actor, work, capability=("purchase_received", "export" if export else None))
 
@@ -342,6 +380,7 @@ def reconcile(db, actor, key):
             return dict(state="not_committed", receipt=None)
         if row.actor_id != current.user.id:
             raise PRError("Retry identity belongs to a different account.", 403, "pr_retry_owner")
+        receipt = result(current, "purchase_received", crypto.open(key, "retry", row.payload_ciphertext))
         return dict(state="not_committed" if row.digest == "cancelled" else "committed",
-                    receipt=result(current, "purchase_received", crypto.open(key, "retry", row.payload_ciphertext)))
+                    receipt=enrich_product_codes(db, receipt) if receipt else None)
     return transaction(db, actor, work, capability=("purchase_received", ("add", "edit", "delete")))

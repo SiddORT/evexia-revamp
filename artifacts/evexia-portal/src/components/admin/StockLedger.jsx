@@ -181,6 +181,7 @@ export default function StockLedger({ row, onClose, returnFocusRef }) {
   }, [row.productId, from, to, location, type, page, pageSize, tick, badRange]);
 
   const unit = data?.product?.unit || row.unit || '—';
+  const allergenCode = data?.product?.allergenCode || row.allergenCode;
   const s = state.loading || state.error || badRange ? null : data?.summary;
   const items = state.loading || state.error ? [] : data?.items || [];
   const filtered = Number(data?.filtered || 0);
@@ -197,7 +198,7 @@ export default function StockLedger({ row, onClose, returnFocusRef }) {
     returnFocusRef={returnFocusRef}
     description={<>
       <strong>{[row.name, formatAllergenConcentration(row.concentration)].filter(Boolean).join(' · ')}</strong>
-      <span>Unit: {unit}{data?.asOf ? ` · Updated ${timestamp(data.asOf)}` : ''}</span>
+      <span>{allergenCode ? `Allergen ID: ${allergenCode} · ` : ''}Unit: {unit}{data?.asOf ? ` · Updated ${timestamp(data.asOf)}` : ''}</span>
     </>}
   >
     <div className="stock-ledger__body" role="region" aria-label="Stock ledger content" tabIndex={0}>

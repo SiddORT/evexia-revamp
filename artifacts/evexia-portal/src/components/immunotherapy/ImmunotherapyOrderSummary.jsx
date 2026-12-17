@@ -86,11 +86,10 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
           {displayGroups.length ? displayGroups.map((group, index) => <section className={mrPortal ? undefined : 'imm-saved-order__bottle'} key={group.id || index} aria-label={mrPortal ? 'Saved allergens' : `Saved group ${index + 1}`}>
             {!mrPortal && <h3>{canonical ? `Suborder ${group.id}` : `Saved group ${index + 1}`}</h3>}
             {!mrPortal && group.compositionPolicy === MR_GROUPING_POLICY && <p className="kits-hint">Saved MR category/Mix grouping. This membership and SUB identity do not change when masters change.</p>}
-            {!mrPortal && <Facts rows={[['Internal group', group.id], ...(legacy ? [['Legacy bottle MRP', money(parseAmount(group.mrp))]] : canonical ? [[order.pricingPolicy === 'category_count_total_mrp_v1' ? 'Total Suborder MRP' : 'MRP', money(parseAmount(group.mrp))]] : [])]} />}
+            {!mrPortal && (legacy || canonical) && <Facts rows={legacy ? [['Legacy bottle MRP', money(parseAmount(group.mrp))]] : [[order.pricingPolicy === 'category_count_total_mrp_v1' ? 'Total Suborder MRP' : 'MRP', money(parseAmount(group.mrp))]]} />}
             {group.items?.length ? <ul className="imm-saved-order__allergens">{group.items.map((item, itemIndex) => <li key={`${item.allergenId}-${itemIndex}`}>
               <Facts compact rows={[
                 ...(!mrPortal && !canonical ? [['Suborder ID', item.suborderId || 'Not assigned']] : []), ['Allergen', item.allergen?.name],
-                ...(!mrPortal ? [['Allergen identity', item.allergenId]] : []),
                 ['Concentration', formatAllergenConcentration(item.allergen?.concentration)], ['Skin test result (mm)', item.result],
                 ...(canonical ? [['Extract (ml)', item.extract == null ? 'Not recorded' : displayQuantity(item.extract)], ['Dilution (ml)', item.dilution == null ? 'Not recorded' : displayQuantity(item.dilution)]]
                   : !mrPortal ? [['Rate (INR)', money(parseAmount(item.rate))]] : []),
@@ -100,7 +99,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
           </section>) : <p className="kits-unavailable">Historical bottle composition not recorded.</p>}
           {canonical && !mrPortal && order.historicalGroups?.length > 0 && <details className="imm-history"><summary>Original grouping and pricing provenance (read-only)</summary>
             <p>Original pricing basis: {order.historicalPricingBasis || 'Not recorded'}. Original total: {money(order.historicalTotalMinor == null ? null : BigInt(order.historicalTotalMinor))}.</p>
-            {order.historicalGroups.map((g) => <section key={g.id}><h3>Original group {g.id}</h3><p>Original bottle MRP: {g.mrp ?? 'Not recorded'}</p><ul>{g.items.map((i, n) => <li key={n}>{i.suborderId || 'Not assigned'} — {i.allergen?.name || 'Not recorded'}; original result {i.result ?? 'Not recorded'} mm; original rate INR {i.rate ?? 'Not recorded'}</li>)}</ul></section>)}
+            {order.historicalGroups.map((g, gi) => <section key={g.id}><h3>Original group {gi + 1}</h3><p>Original bottle MRP: {g.mrp ?? 'Not recorded'}</p><ul>{g.items.map((i, n) => <li key={n}>{i.suborderId || 'Not assigned'} — {i.allergen?.name || 'Not recorded'}; original result {i.result ?? 'Not recorded'} mm; original rate INR {i.rate ?? 'Not recorded'}</li>)}</ul></section>)}
           </details>}
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="imm-s-more"><h2 id="imm-s-more">Remarks and prescriptions</h2>

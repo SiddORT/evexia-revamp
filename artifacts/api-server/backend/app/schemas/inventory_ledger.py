@@ -37,6 +37,7 @@ class AdjustmentCreate(AdjustmentInput):
 
 class LedgerProduct(BaseModel):
     productId: uuid.UUID
+    allergenCode: str | None = None
     name: str
     concentration: str
     unit: str

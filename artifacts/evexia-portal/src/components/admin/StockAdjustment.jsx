@@ -102,7 +102,7 @@ export default function StockAdjustment({ row, correctionOf = null, onClose, onC
     {message && <div className="admin-feedback" role="status" data-testid="status-adjust-message">{message}</div>}
     {error && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-adjust-error">{error}</div>}
     {pending && !done && !review && <div className="admin-feedback" role="alert" data-testid="status-adjust-pending"><p>A previous adjustment save has an unconfirmed outcome. Check it before making another.</p></div>}
-    {done ? <div className="admin-feedback" role="status" data-testid="status-adjust-done">Adjustment recorded: {a?.id}. {a?.direction === 'add' ? 'Added' : 'Reduced'} {a?.quantity} {a?.unit || row.unit}. Affected lot/location balance now {a?.after}.</div>
+    {done ? <div className="admin-feedback" role="status" data-testid="status-adjust-done">Adjustment recorded. {a?.direction === 'add' ? 'Added' : 'Reduced'} {a?.quantity} {a?.unit || row.unit}. Affected lot/location balance now {a?.after}.</div>
     : !choices && !loadError ? <div className="admin-empty" role="status"><strong>Loading adjustment choices…</strong></div>
     : choices && <div className="adjust-form">
       <fieldset className="adjust-field sa-direction" disabled={busy || Boolean(pending)}><legend>Direction <em>(required)</em></legend>
@@ -110,7 +110,7 @@ export default function StockAdjustment({ row, correctionOf = null, onClose, onC
         <label className="sa-radio"><input type="radio" name="adj-dir" checked={direction === 'reduce'} onChange={() => { setDirection('reduce'); setReview(null); }} data-testid="radio-adjust-reduce" /> <span>Reduce</span></label></fieldset>
       {direction === 'reduce' ? <label className="adjust-field"><span className="sa-label">Lot and location <em>(required)</em></span>
         <select className="admin-select" value={lotKey} onChange={edit(setLotKey)} disabled={busy || Boolean(pending)} data-testid="select-adjust-lot"><option value="">Choose lot</option>
-          {lots.map((l) => <option key={`${l.lotId}|${l.locationId || ''}`} value={`${l.lotId}|${l.locationId || ''}`}>Lot {l.lotId} · {l.source} · {l.batchNo || 'No batch'} · {l.locationId ? l.locationName : 'Unallocated'} · available {l.available}</option>)}</select>
+          {lots.map((l) => <option key={`${l.lotId}|${l.locationId || ''}`} value={`${l.lotId}|${l.locationId || ''}`}>{l.batchNo || 'No batch'} · {l.source} · {l.locationId ? l.locationName : 'Unallocated'} · available {l.available}</option>)}</select>
         {errors.lot && <small className="adjust-error">{errors.lot}</small>}</label>
       : <><label className="adjust-field"><span className="sa-label">Location <em>(required)</em></span>
         <select className="admin-select" value={locationId} onChange={edit(setLocationId)} disabled={busy || Boolean(pending)} data-testid="select-adjust-location"><option value="">Choose location</option>

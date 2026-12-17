@@ -65,11 +65,11 @@ function Floor() {
     { key: 'source', label: 'Returned order', render: (r) => <>{r.orderNumber}<span className="stock-sub">{timestamp(r.returnedAt)}</span></> },
     { key: 'evidence', label: 'Reconciliation required', render: (r) => r.bottles.filter((b) => b.state === 'unavailable').map((b) => <p key={b.suborderId}><strong>{b.suborderId}</strong> — {b.reason}</p>) },
   ] : [
-    { key: 'source', label: 'Original bottle', render: (r) => <>{r.sourceOrderNumber}<span className="stock-sub">{r.sourceSuborder}</span><span className="stock-sub">{r.id}</span></> },
+    { key: 'source', label: 'Original bottle', render: (r) => <>{r.sourceOrderNumber}<span className="stock-sub">{r.sourceSuborder}</span></> },
     { key: 'return', label: 'Source event', render: (r) => <>{r.origin === 'cancellation' ? 'Prepared cancellation' : 'Return'}<span className="stock-sub">{timestamp(r.registeredAt || r.returnedAt)}</span></> },
     { key: 'expiry', label: 'Eligibility cutoff', render: (r) => <>{date(r.expiryDate)}<span className="stock-sub">{r.expired ? 'Expired / unusable' : 'Earliest supplying allergen / explicit earlier expiry'}</span></> },
     { key: 'status', label: 'State', render: (r) => r.expired && r.status === 'available' ? 'Expired — not available' : r.status },
-    { key: 'destination', label: 'Last committed destination', render: (r) => r.destinationSuborder ? <>{r.destinationSuborder}<span className="stock-sub">{r.destinationOrderId}</span></> : 'Not used' },
+    { key: 'destination', label: 'Last committed destination', render: (r) => r.destinationSuborder ? <>{r.destinationSuborder}{r.destinationOrderNumber && <span className="stock-sub">{r.destinationOrderNumber}</span>}</> : 'Not used' },
     { key: 'cost', label: 'Actual cost', render: (r) => <>{inr(r.actualValue)}<span className="stock-sub">{r.costState}</span></> },
     { key: 'actions', label: 'Actions', render: (r) => <div className="stock-row-actions">
       <button type="button" className="admin-button admin-button--secondary" onClick={() => setDetail({ id: r.id })}>Provenance & history</button>
@@ -102,9 +102,9 @@ function Floor() {
       {!detail.data ? <><p role={detail.error ? 'alert' : 'status'}>{detail.error || 'Loading saved provenance…'}</p>{detail.error && <button type="button" className="admin-button" onClick={() => setDetail((r) => ({ ...r, retry: (r.retry || 0) + 1 }))}>Retry</button>}</>
         : <><p>{detail.data.notice}</p><p>Source: {detail.data.sourceOrderNumber} / {detail.data.sourceSuborder}</p>
           <p>Volume: {detail.data.original.formulation.bottleVolumeMl} ml · Actual cost: {inr(detail.data.actualValue)} ({detail.data.costState})</p>
-          <h3>Saved allergen descriptions</h3>{detail.data.original.group.items.map((i) => <p key={i.allergenId}>{i.allergen?.name || i.allergenId} · {formatAllergenConcentration(i.allergen?.concentration)} · Extract {i.extract} ml · Dilution {i.dilution} ml</p>)}
-          <h3>Actual supplying batches</h3>{detail.data.original.sources.map((s, i) => <p key={i}>{s.name} · {s.quantityMl} ml · Batch {s.batchNo || 'Unavailable'} · {s.locationName} · Expiry {date(s.expiryDate)} · Cost {inr(s.actualValue)}<span className="stock-sub">Lot {s.lotId} · Location {s.locationId}</span></p>)}
-          <h3>Lifecycle</h3>{detail.data.history.map((e) => <p key={e.version}>{timestamp(e.at)} · {e.operation} · {e.destinationOrderNumber || e.returnOrderNumber || ''} / {e.destinationSuborder || e.returnSuborder || ''} · Actor {e.actorId}</p>)}</>}
+          <h3>Saved allergen descriptions</h3>{detail.data.original.group.items.map((i) => <p key={i.allergenId}>{i.allergen?.name || 'Saved allergen'} · {formatAllergenConcentration(i.allergen?.concentration)} · Extract {i.extract} ml · Dilution {i.dilution} ml</p>)}
+          <h3>Actual supplying batches</h3>{detail.data.original.sources.map((s, i) => <p key={i}>{s.name} · {s.quantityMl} ml · Batch {s.batchNo || 'Unavailable'} · {s.locationName} · Expiry {date(s.expiryDate)} · Cost {inr(s.actualValue)}</p>)}
+          <h3>Lifecycle</h3>{detail.data.history.map((e) => <p key={e.version}>{timestamp(e.at)} · {e.operation} · {e.destinationOrderNumber || e.returnOrderNumber || ''} / {e.destinationSuborder || e.returnSuborder || ''}</p>)}</>}
     </Dialog>}
   </div></AdminLayout>;
 }

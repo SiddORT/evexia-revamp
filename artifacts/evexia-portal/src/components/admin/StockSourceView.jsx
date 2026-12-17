@@ -58,7 +58,7 @@ export default function StockSourceView({ kind, id, available, reference, testId
           <p>{record.direction === 'add' ? 'Add' : 'Reduce'} {record.quantity} {record.unit} at {record.locationName}.</p>
           <p>Affected lot/location: {record.before} → {record.after} (change {record.delta}).</p>
           <p>Reason: {record.reason}</p>
-          {record.correctionOf && <p>Correction of {record.correctionOf}</p>}
+          {record.correctionOf && <p>Compensating adjustment for an earlier record.</p>}
           <p>Append-only. To correct this record, create a new compensating adjustment with this reference and a reason.</p>
         </>}
       </>}

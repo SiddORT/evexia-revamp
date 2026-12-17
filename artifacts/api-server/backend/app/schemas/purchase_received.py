@@ -65,6 +65,7 @@ class PRLineSnapshot(BaseModel):
     costProvenance: str | None = None
     lineId: uuid.UUID
     productId: uuid.UUID
+    productCode: str | None = None
     productName: str
     orderedQty: str
     receivedQty: str

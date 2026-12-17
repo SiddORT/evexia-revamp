@@ -26,7 +26,7 @@ def normalize_adjustment(data):
 
 
 def identity(row):
-    return dict(productId=str(row.id), name=row.name, concentration=row.concentration,
+    return dict(productId=str(row.id), allergenCode=row.code, name=row.name, concentration=row.concentration,
                 unit=inv.ALLERGEN_UNIT)
 
 

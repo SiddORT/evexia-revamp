@@ -260,7 +260,7 @@ function Episodes({ id, role, fmt }) {
                 <div><dt>Saved</dt><dd>{fmt.timestamp(e.createdAt)}</dd></div>
                 <div><dt>Severity</dt><dd>{e.severity}</dd></div>
                 <div><dt>Symptoms</dt><dd>{e.symptoms.map((x) => x.name).join(', ')}</dd></div>
-                <div><dt>IT reference</dt><dd>{e.itSuborder ? `${e.itSuborder.orderNumber ?? e.itSuborder.orderId} · ${e.itSuborder.suborderId}` : 'None'}</dd></div>
+                <div><dt>IT reference</dt><dd>{e.itSuborder ? [e.itSuborder.orderNumber, e.itSuborder.suborderId].filter(Boolean).join(' · ') || 'Saved order' : 'None'}</dd></div>
                 <div><dt>Notes</dt><dd className={e.notes ? '' : 'is-missing'}>{e.notes || 'None'}</dd></div>
                 <div><dt>Triggers</dt><dd className="is-missing">Not recorded</dd></div>
                 {e.imageIds?.length > 0 && <div><dt>Photos</dt><dd>{e.imageIds.length} private {e.imageIds.length === 1 ? 'photo' : 'photos'}, viewable in Episodes</dd></div>}

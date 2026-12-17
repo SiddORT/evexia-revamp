@@ -122,7 +122,7 @@ def create(body: PRCreate, actor: Identity = Depends(manager), db: Session = Dep
 
 @router.get("/{record_id}", response_model=PRSaved, operation_id="getPurchaseReceived")
 def detail(record_id: uuid.UUID, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
-    return service.transaction(db, actor, lambda _, c: service.projection(service.get_row(db, record_id), c),
+    return service.transaction(db, actor, lambda _, c: service.enrich_product_codes(db, service.projection(service.get_row(db, record_id), c)),
                                capability=("purchase_received", None))
 
 

@@ -19,7 +19,7 @@ import '../../mr.css';
 import '../../staff.css';
 
 const EMPTY = { query: '', suborder: '', allergen: '', batch: '', location: '', from_date: '', to_date: '' };
-const TEXT = [['query', 'Order reference'], ['suborder', 'Suborder'], ['allergen', 'Allergen (name or ID)'], ['batch', 'Batch or lot ID'], ['location', 'Location (name or ID)']];
+const TEXT = [['query', 'Order reference'], ['suborder', 'Suborder'], ['allergen', 'Allergen (name or ID)'], ['batch', 'Batch'], ['location', 'Location']];
 
 function urlAllergenId() {
   return new URLSearchParams(window.location.search).get('allergen_id') || '';
@@ -152,7 +152,7 @@ function OrderConsumptionInner() {
     },
     { key: 'suborder', label: 'Suborder', render: (r) => <>{r.suborder || 'Unavailable'}{r.attribution === 'unique_historical' && <span className="stock-sub">Unique historical</span>}</> },
     { key: 'allergen', label: 'Allergen', render: (r) => <strong className="admin-table__name">{r.allergenName}</strong> },
-    { key: 'batch', label: 'Batch', render: (r) => <>{r.batchNo || 'Batch unavailable'}<span className="stock-sub inv-mono">{r.lotId}</span></> },
+    { key: 'batch', label: 'Batch', render: (r) => r.batchNo || 'Batch unavailable' },
     { key: 'location', label: 'Storage location', render: (r) => r.locationName },
     { key: 'qty', label: 'Consumed quantity', render: (r) => <span className="inv-mono" data-testid={`text-consumption-qty-${r.id}`}>{displayQuantity(r.quantity)} {r.unit}</span> },
   ];
@@ -219,8 +219,7 @@ function OrderConsumptionInner() {
             </div>
             {allergenId && (
               <p className="stock-sub" data-testid="text-consumption-allergen-id">
-                Filtered allergen: {activeAllergenName ? <strong>{activeAllergenName}</strong> : null}{' '}
-                <span className="inv-mono">{allergenId}</span>{' '}
+                Filtered allergen{activeAllergenName ? <>: <strong>{activeAllergenName}</strong></> : ''}{' '}
                 <button type="button" className="admin-icon-button" aria-label="Clear allergen filter" onClick={() => { setAllergenId(''); setPage(1); }} data-testid="button-clear-consumption-allergen">
                   <X size={14} />
                 </button>

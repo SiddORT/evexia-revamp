@@ -170,8 +170,8 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                 if (not original or original.source_key != f"it-approval:{sid}" or first.delta != -original.delta
                         or original.lot_id != first.lot_id or original.location_id != first.location_id):
                     fail("A cancellation compensation does not match its original deduction.")
-                reference = f"Cancellation of Immunotherapy order {sid}"
-                reason = f"Exact compensation of immutable posting {original_id}; original cost and expiry retained."
+                reference = "Cancellation of Immunotherapy order"
+                reason = "Exact compensation of original immutable posting; original cost and expiry retained."
             elif first.source_key.startswith("dilution:"):
                 movement = db.get(inv.Movement, first.movement_id)
                 if not movement:
@@ -186,7 +186,7 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                         fail("A dilution has inconsistent conversion evidence.")
                 tx, kind, sid, available = "dilution", "movement", str(movement.id), True
                 at, business, actor_name = movement.created_at, data.get("date"), data.get("actor", actor_name)
-                reference, reason = f"In-house dilution {str(movement.id)[:8]}", "Explicit reviewed reserve conversion; source reserve is a separate balance."
+                reference, reason = "In-house dilution", "Explicit reviewed reserve conversion; source reserve is a separate balance."
             elif first.movement_id:
                 movement = db.get(inv.Movement, first.movement_id)
                 if not movement:
@@ -200,7 +200,7 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                 at, business, actor_name = movement.created_at, data.get("date"), data.get("actor", actor_name)
                 tx = "allocation" if movement.source_id is None else "transfer"
                 kind, sid, available = "movement", str(movement.id), True
-                reference = f"{tx.title()} {str(movement.id)[:8]}"
+                reference = tx.title()
                 reason = f"Reason unavailable; delivery metadata: {data.get('deliveredBy', 'unavailable')}"
             elif first.source_key.startswith("adjustment:"):
                 sid = first.source_key.split(":")[1]
@@ -210,7 +210,7 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                 data = crypto.open(record.id, "adjustment", record.payload_ciphertext)
                 tx, kind, available = "adjustment", "adjustment", True
                 actor_name, reason = data["actor"], data["reason"]
-                reference = f"Adjustment {sid[:8]}" + (f" · correction of {data['correctionOf']}" if data.get("correctionOf") else "")
+                reference = "Manual adjustment" + (" · correction" if data.get("correctionOf") else "")
             elif first.source_key.startswith(("opening:", "opening-reversal:")):
                 record = db.get(OpeningStock, lot.opening_id) if lot.opening_id else None
                 data = crypto.open(record.id, "opening", record.payload_ciphertext) if record else {}
@@ -230,7 +230,7 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                 actor_name = correction["activity"]["actor"] if correction else data.get("actor", actor_name)
                 reason = ("Audited correction: reversal of prior revision" if reversal else
                           "Audited correction: replacement opening" if correction else "Original opening stock initialization")
-                reference = f"Opening stock {sid[:8]}" if sid else "Opening stock · source unavailable"
+                reference = "Opening stock" if sid else "Opening stock · source unavailable"
                 reference += f" · revision {version}" + (" · reversal" if reversal else "")
             elif first.source_key.startswith("disposal:"):
                 from app.db.expiry_models import ExpiryDisposal
@@ -242,7 +242,7 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                 tx, kind, available = "disposal", "disposal", True
                 actor_name, reason = data["actor"], data["reason"]
                 business = data["expiryDate"]
-                reference = f"Expired-stock disposal {sid}"
+                reference = "Expired-stock disposal"
             elif first.source_key.startswith("assembly:"):
                 sid = first.source_key.split(":")[1]
                 record = db.get(ProductAssembly, uuid.UUID(sid))
@@ -250,7 +250,7 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                 tx, kind, available = "assembly_consumption", "assembly", bool(record)
                 actor_name = data.get("actor", actor_name)
                 business, reason = data.get("date"), data.get("remarks") or reason
-                reference = f"Assembly {sid[:8]} · retained recipe"
+                reference = "Assembly · retained recipe"
             elif first.source_key.startswith("receipt:"):
                 _, receipt_id, version = first.source_key.split(":")
                 h = versions.get((uuid.UUID(receipt_id), int(version)))

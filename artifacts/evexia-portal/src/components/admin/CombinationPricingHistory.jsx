@@ -32,8 +32,7 @@ export default function CombinationPricingHistory({ categoryId, dosage, memberKe
       <RecordedTime value={r.recordedAt} prefs={prefs} />
       <details className="pricing-history-details">
         <summary>Details<span className="pricing-history-sr-only"> for version {r.version}</span></summary>
-        <dl><dt>Revision ID</dt><dd>{r.id}</dd><dt>Actor ID</dt><dd>{r.actorId}</dd>
-          <dt>Recorded</dt><dd>{r.recordedAt}</dd>
+        <dl><dt>Recorded</dt><dd>{r.recordedAt}</dd>
           <dt>Category</dt><dd>{r.categoryName}</dd><dt>Dosage</dt><dd>{r.dosage}</dd>
           <dt>Rule</dt><dd><SavedMembers revision={r} evidence /></dd></dl>
       </details></> },
@@ -73,7 +72,7 @@ function SavedMembers({ revision, evidence = false }) {
   }
   return <ul className="pricing-history-members">{revision.members.map((m) => <li key={m.id}>
     <span>{m.name} <span className="pricing-history-mix">{m.mix ? 'Mix' : 'No Mix'}</span></span>
-    {evidence && <><small>ID: {m.id}</small><small>v{m.version}</small></>}
+    {evidence && <small>v{m.version}</small>}
   </li>)}</ul>;
 }
 
@@ -114,8 +113,7 @@ function StatusHistory({ ruleId, prefs }) {
           <span>v{e.version}</span>{e.version === 1 && <span>Initial</span>}</div>
         <div className="pricing-history-event-time"><RecordedTime value={e.recordedAt} prefs={prefs} /></div>
         <details className="pricing-history-details"><summary>Details<span className="pricing-history-sr-only"> for status version {e.version}</span></summary>
-          <dl><dt>Event ID</dt><dd>{e.id}</dd><dt>Actor ID</dt><dd>{e.actorId}</dd>
-            <dt>Revision ID</dt><dd>{e.revisionId}</dd><dt>Recorded</dt><dd>{e.recordedAt}</dd></dl>
+          <dl><dt>Recorded</dt><dd>{e.recordedAt}</dd></dl>
         </details>
       </li>)}</ol>
         : <p>No status events.</p>}

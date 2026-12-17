@@ -123,7 +123,7 @@ export default function PRDocumentPreview({ document: sourceDocument, onClose, r
         {lines.some((line) => line.balanceAfterQty == null) && <p>Historical post-receipt balance was not recorded for this older receipt. It is not inferred from current receipts.</p>}
         <table>
           <caption>Received product and batch details</caption>
-          <thead><tr>{['Sr. no.', 'Product', 'Ordered quantity', 'Received quantity', 'Accepted quantity', 'Balance quantity after this receipt', 'Rejected quantity', 'Batch number', 'Expiry date', 'Source line'].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+          <thead><tr>{['Sr. no.', 'Product', 'Ordered quantity', 'Received quantity', 'Accepted quantity', 'Balance quantity after this receipt', 'Rejected quantity', 'Batch number', 'Expiry date'].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
           <tbody>{lines.map((line, index) => <tr key={`${line.lineId}-${index}`}>
             <td>{index + 1}</td>
             <th scope="row">{line.productName}</th>
@@ -134,7 +134,6 @@ export default function PRDocumentPreview({ document: sourceDocument, onClose, r
             <td>{line.rejectedQty}</td>
             <td>{line.batchNo}</td>
             <td>{date(line.expiryDate)}</td>
-            <td>{line.lineId}</td>
           </tr>)}</tbody>
         </table>
       </section>
