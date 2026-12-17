@@ -31,3 +31,16 @@ export function groupStockLots(allocations = []) {
     quantity: group.complete ? renderHundredths(total) : 'Quantity unavailable',
   }));
 }
+
+/** Remaining physical lots grouped by lot identity, earliest expiry date first. */
+export function remainingBatchExpiries(allocations = []) {
+  const remaining = (allocations || []).filter((lot) => hasRemainingQuantity(lot?.quantity));
+  return groupStockLots(remaining).sort((a, b) => {
+    const aDate = a.lot.expiryDate || '';
+    const bDate = b.lot.expiryDate || '';
+    if (aDate && bDate && aDate !== bDate) return aDate.localeCompare(bDate);
+    if (aDate && !bDate) return -1;
+    if (!aDate && bDate) return 1;
+    return String(a.lot.batchNo || '').localeCompare(String(b.lot.batchNo || ''), undefined, { numeric: true, sensitivity: 'base' });
+  });
+}

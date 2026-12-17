@@ -4,7 +4,7 @@ import { useAdminDateFormatters } from '../../components/admin/adminPreferences.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOrderListFreshness } from '../../services/orderFreshness.js';
 import { Link } from 'wouter';
-import { AlertTriangle, CalendarClock, BookOpen, SlidersHorizontal, ChevronDown, Eye, FileDown, FileText, Filter, History, RefreshCw, Search } from 'lucide-react';
+import { AlertTriangle, Calendar, CalendarClock, BookOpen, SlidersHorizontal, ChevronDown, Eye, FileDown, FileText, Filter, History, RefreshCw, Search } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
@@ -12,13 +12,14 @@ import DataTable from '../../components/admin/DataTable.jsx';
 import RowActions from '../../components/admin/RowActions.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import StockAllergenSelect from '../../components/admin/StockAllergenSelect.jsx';
+import StockBatchExpiryDialog from '../../components/admin/StockBatchExpiryDialog.jsx';
 import StockLedger from '../../components/admin/StockLedger.jsx';
 import StockAdjustment from '../../components/admin/StockAdjustment.jsx';
 import StockStatusReport from '../../components/admin/StockStatusReport.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { exportStockCSV, isSuperAdmin, listStock, STOCK_STATUSES } from '../../services/serverInventory.js';
 import { STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
-import { hasRemainingQuantity, stockExpiryPresentation } from '../../services/stockLotPresentation.js';
+import { hasRemainingQuantity, remainingBatchExpiries } from '../../services/stockLotPresentation.js';
 import { isDilutionCategory } from '../../services/allergenChoices.js';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import '../../stockStatus.css';
@@ -31,7 +32,7 @@ export default function StockStatus() {
   const disposal = useResourceActions('disposal');
   const { user } = useAdminSession();
   const [initial] = useState(() => stockListContext(window.history.state, user?.id));
-  const { date: displayDate, timestamp } = useAdminDateFormatters();
+  const { timestamp } = useAdminDateFormatters();
   const [search, setSearch] = useState(initial?.search || '');
   const [category, setCategory] = useState(initial?.category || '');
   const [stockStatus, setStockStatus] = useState(initial?.stockStatus || 'all');
@@ -44,6 +45,7 @@ export default function StockStatus() {
   const [loading, setLoading] = useState(true);
   const [silent, setSilent] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [batchExpiry, setBatchExpiry] = useState(null);
   const [ledger, setLedger] = useState(null);
   const [adjust, setAdjust] = useState(null);
   const [report, setReport] = useState(null);
@@ -136,20 +138,22 @@ export default function StockStatus() {
   }
   const columns = [
     { key: 'sr', label: 'Sr No', render: (_row, index) => index + 1 },
-    { key: 'p', label: 'Product', render: (r) => <><strong className="admin-table__name">{r.name}</strong><span className="stock-sub">{r.itemKind === 'combo' ? 'Assembled combo' : 'Allergen'} · {r.productId}</span></> },
+    { key: 'p', label: 'Product', render: (r) => <><strong className="admin-table__name">{r.name}</strong><span className="stock-sub">{r.itemKind === 'combo' ? 'Assembled combo' : 'Allergen'}</span></> },
     { key: 'c', label: 'Concentration', render: (r) => formatAllergenConcentration(r.concentration) },
     { key: 'k', label: 'Category', render: (r) => r.category },
     { key: 'q', label: 'Displayed physical quantity', render: (r) => <><strong className="inv-mono stock-quantity"><span className="stock-quantity__number">{r.physicalQuantity}</span> {r.unit}</strong><span className="stock-sub">Usable: {r.quantity} {r.unit}</span>{hasRemainingQuantity(r.unknownExpiryOpeningQuantity) && <span className="stock-sub">Unknown-expiry opening (not usable): {r.unknownExpiryOpeningQuantity} {r.unit}</span>}{r.state === 'catalogue_zero' && <span className="stock-sub">No displayed physical stock</span>}{Number(r.physicalUnallocatedQuantity) > 0 && <span className="stock-sub">Unallocated (included above): {r.physicalUnallocatedQuantity} {r.unit}</span>}{r.state === 'retained_product' && <span className="stock-sub">Retained product</span>}</> },
-    { key: 'expiry', label: 'Expiry', render: (r) => {
-      const { dates, hasUndated } = stockExpiryPresentation(r.physicalLots);
-      return <>{dates.length ? <ul className="stock-expiry-dates" aria-label="Saved lot expiry dates">{dates.map((date) => <li key={date}>{displayDate(date)}</li>)}</ul> : '—'}{dates.length > 0 && hasUndated && <span className="stock-sub">Some lots have no saved expiry</span>}</>;
+    { key: 'v', label: 'Actions', render: (r) => {
+      const conc = formatAllergenConcentration(r.concentration);
+      const batchCount = remainingBatchExpiries(r.physicalLots).length;
+      const batchExpiryLabel = batchCount >= 2 ? `Batch expiry (${batchCount})` : 'Batch expiry';
+      return <RowActions recordLabel={`${r.name} ${conc}`} className="stock-row-actions" inlineIconSize={14} actions={[
+        { key: 'view', label: `View ${r.name} ${conc}`, menuLabel: 'View', icon: Eye, className: 'admin-button admin-button--secondary stock-view', inlineText: ' View', href: `${STOCK_STATUS_PATH}/${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `button-view-stock-${r.productId}` },
+        batchCount > 0 && { key: 'batch-expiry', label: `${batchExpiryLabel} for ${r.name} ${conc}`, menuLabel: batchExpiryLabel, icon: Calendar, className: 'admin-button admin-button--secondary stock-view', inlineText: ` ${batchExpiryLabel}`, onSelect: (event, triggerRef) => setBatchExpiry({ row: r, returnFocusRef: triggerRef || (event?.currentTarget ? { current: event.currentTarget } : undefined) }), testId: `button-batch-expiry-stock-${r.productId}` },
+        can.ledger && r.itemKind !== 'combo' && { key: 'ledger', label: `Ledger for ${r.name} ${conc}`, menuLabel: 'Ledger', icon: BookOpen, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Ledger', onSelect: () => setLedger(r), testId: `button-ledger-stock-${r.productId}` },
+        can.consumption && r.itemKind !== 'combo' && { key: 'consumption', label: `Consumption for ${r.name} ${conc}`, menuLabel: 'Consumption', icon: History, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Consumption', href: `${STOCK_STATUS_PATH}/consumption?allergen_id=${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `link-consumption-stock-${r.productId}` },
+        r.itemKind !== 'combo' && isSuperAdmin() && { key: 'adjust', label: `Manual adjustment for ${r.name} ${conc}`, menuLabel: 'Manual adjustment', icon: SlidersHorizontal, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Manual adjustment', onSelect: () => setAdjust(r), testId: `button-adjust-stock-${r.productId}` },
+      ]} />;
     } },
-    { key: 'v', label: 'Actions', render: (r) => { const conc = formatAllergenConcentration(r.concentration); return <RowActions recordLabel={`${r.name} ${conc}`} className="stock-row-actions" inlineIconSize={14} actions={[
-      { key: 'view', label: `View ${r.name} ${conc}`, menuLabel: 'View', icon: Eye, className: 'admin-button admin-button--secondary stock-view', inlineText: ' View', href: `${STOCK_STATUS_PATH}/${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `button-view-stock-${r.productId}` },
-      can.ledger && r.itemKind !== 'combo' && { key: 'ledger', label: `Ledger for ${r.name} ${conc}`, menuLabel: 'Ledger', icon: BookOpen, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Ledger', onSelect: () => setLedger(r), testId: `button-ledger-stock-${r.productId}` },
-      can.consumption && r.itemKind !== 'combo' && { key: 'consumption', label: `Consumption for ${r.name} ${conc}`, menuLabel: 'Consumption', icon: History, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Consumption', href: `${STOCK_STATUS_PATH}/consumption?allergen_id=${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `link-consumption-stock-${r.productId}` },
-      r.itemKind !== 'combo' && isSuperAdmin() && { key: 'adjust', label: `Manual adjustment for ${r.name} ${conc}`, menuLabel: 'Manual adjustment', icon: SlidersHorizontal, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Manual adjustment', onSelect: () => setAdjust(r), testId: `button-adjust-stock-${r.productId}` },
-    ]} />; } },
   ];
   const filtersCurrent = Boolean(snap) && search.trim() === appliedSearch && snap.filters === filters;
   const disabled = loading || silent || Boolean(loadError) || !snap || unavailable || !filtersCurrent;
@@ -203,6 +207,7 @@ export default function StockStatus() {
           <button type="button" className="admin-button admin-button--secondary" onClick={resetFilters}>Reset filters</button></div>}
       {!unavailable && !loadError && snap && <TablePagination {...pg} filtered={rows.length} total={snap.total ?? rows.length} label={rows.length === 1 ? 'product' : 'products'} onPageChange={pg.setPage} onPageSizeChange={pg.setPageSize} testId="text-stock-count" />}
     </section>
+    {batchExpiry && <StockBatchExpiryDialog row={rows.find((r) => r.productId === batchExpiry.row.productId) || batchExpiry.row} returnFocusRef={batchExpiry.returnFocusRef} onClose={() => setBatchExpiry(null)} />}
     {ledger && <StockLedger row={ledger} onClose={() => setLedger(null)} />}
     {adjust && <StockAdjustment row={adjust} onClose={() => setAdjust(null)} onCommitted={() => { setLedger(null); setNotice('Adjustment recorded. Reloading current stock.'); load(); }} />}
     {report && <StockStatusReport {...report} onClose={() => setReport(null)} />}

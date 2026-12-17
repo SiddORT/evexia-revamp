@@ -91,7 +91,7 @@ export default function StockAdjustment({ row, correctionOf = null, onClose, onC
   const close = () => { if (!busyRef.current) onClose(); };
   const a = done;
   return <Dialog className="stock-adjust" eyebrow="Super Admin only" title="Manual adjustment" onClose={close}
-    description={<><span className="sa-product">{row.name} {formatAllergenConcentration(row.concentration)}</span><span className="sa-id">Product ID {row.productId}</span><span className="sa-note">Adjustments are append-only and take effect when committed.{correctionOf ? ' This compensates an earlier adjustment.' : ''}</span></>} footer={done ? <button type="button" className="admin-button" onClick={onClose} data-testid="button-adjust-done">Close</button> : <>
+    description={<><span className="sa-product">{row.name} {formatAllergenConcentration(row.concentration)}</span><span className="sa-note">Adjustments are append-only and take effect when committed.{correctionOf ? ' This compensates an earlier adjustment.' : ''}</span></>} footer={done ? <button type="button" className="admin-button" onClick={onClose} data-testid="button-adjust-done">Close</button> : <>
       <button type="button" className="admin-button admin-button--secondary" onClick={close} disabled={busy} data-testid="button-adjust-cancel">Cancel</button>
       {pending && <button type="button" className="admin-button admin-button--secondary" onClick={check} disabled={busy} data-testid="button-adjust-check">Check outcome</button>}
       {pending && review ? <button type="button" className="admin-button" onClick={commit} disabled={busy} data-testid="button-adjust-retry">Retry same adjustment</button>

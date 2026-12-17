@@ -10,9 +10,10 @@ import './rowActions.css';
 export function inlineRowAction(action) {
   if (!action) return null;
   if (action.inline) return action.inline;
-  const { key, label, icon: Icon, href, state, onSelect, disabled, className, testId, title, inlineText, inlineIconSize = 16, ref } = action;
+  const { key, label, ariaLabel, icon: Icon, href, state, onSelect, disabled, className, testId, title, inlineText, inlineIconSize = 16, ref } = action;
   const content = <><Icon size={inlineIconSize} aria-hidden="true" />{inlineText}</>;
-  const props = { className: className || 'admin-icon-button', 'aria-label': label, title: title || label, 'data-testid': testId, ref };
+  const accessibleLabel = ariaLabel || label;
+  const props = { className: className || 'admin-icon-button', 'aria-label': accessibleLabel, title: title || accessibleLabel, 'data-testid': testId, ref };
   return href
     ? <Link key={key || label} {...props} href={href} state={state}>{content}</Link>
     : <button key={key || label} {...props} type="button" disabled={disabled} onClick={onSelect}>{content}</button>;

@@ -40,7 +40,7 @@ export default function LowStockAlerts() {
   }, [can.read, query, page, pageSize, refresh]);
   const columns = [
     { key: 'sr', label: 'Sr No', render: (_row, index) => index + 1 },
-    { key: 'name', label: 'Material', render: (r) => <><strong>{r.name}</strong><span className="stock-sub">{r.productId}</span></> },
+    { key: 'name', label: 'Material', render: (r) => <strong>{r.name}</strong> },
     { key: 'category', label: 'Category', render: (r) => r.category },
     { key: 'quantity', label: 'Usable stock', render: (r) => <>{Number(r.quantity).toFixed(2)} {r.unit}</> },
     { key: 'thresholdLimit', label: 'Configured threshold', render: (r) => r.thresholdLimit === null ? 'Not set' : `${Number(r.thresholdLimit).toFixed(2)} ${r.unit}` },
