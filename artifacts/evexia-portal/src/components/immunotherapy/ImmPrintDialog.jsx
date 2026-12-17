@@ -6,6 +6,7 @@ import { Printer } from 'lucide-react';
 import ImmDialog from './ImmDialog.jsx';
 import { useOrderPortal } from '../orders/OrderPortalContext.jsx';
 import { money, shippingRecipient, orderTotalMinor } from '../../services/serverImmunotherapy.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 
 export const PRINT_KINDS = [
   { key: 'bottle', label: 'Bottle labels' },
@@ -40,7 +41,7 @@ export default function ImmPrintDialog({ kind, orders, snap, onClose, returnFocu
         <b key="a">{o.number} - {o.pricingBasis === 'suborder_mrp_v1' ? `Suborder ${g.id}` : `Bottle ${i + 1}`} of {o.groups.length}</b>,
         <span key="b">{patient?.name}</span>, <br key="br1" />,
         <span key="c">Dosage {o.dosage}</span>, <br key="br2" />,
-        <span key="d">{g.items.map((it) => `${it.allergen.name} (${it.allergen.concentration})`).join(', ') || 'No allergens'}</span>, <br key="br3" />,
+        <span key="d">{g.items.map((it) => `${it.allergen.name} (${formatAllergenConcentration(it.allergen.concentration)})`).join(', ') || 'No allergens'}</span>, <br key="br3" />,
         <span key="id">{o.pricingBasis === 'suborder_mrp_v1' ? `Suborder: ${g.id}` : <>{portal !== 'mr' && <>Internal group {g.id} | </>}Suborders: {g.items.map((it) => it.suborderId || 'Not assigned').join(', ')}</>}</span>, <br key="br4" />,
          <span key="e">{o.pricingBasis === 'suborder_mrp_v1' ? (g.mrp == null || g.mrp === '' ? 'MRP not recorded' : `MRP INR ${g.mrp}`) : (o.pricingBasis || 'legacy_bottle_mrp') === 'legacy_bottle_mrp' ? (g.mrp == null || g.mrp === '' ? 'Legacy bottle MRP awaiting pricing' : `Legacy bottle MRP INR ${g.mrp}`) : 'Priced by allergen rates'}</span>,
          <span key="po">PO: {o.poNumber || 'Not recorded'} | Admin: {o.reviewDecision || 'Not recorded'}</span>,

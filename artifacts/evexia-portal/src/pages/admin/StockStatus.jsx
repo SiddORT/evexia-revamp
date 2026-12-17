@@ -20,6 +20,7 @@ import { exportStockCSV, isSuperAdmin, listStock, STOCK_STATUSES } from '../../s
 import { STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
 import { hasRemainingQuantity, stockExpiryPresentation } from '../../services/stockLotPresentation.js';
 import { isDilutionCategory } from '../../services/allergenChoices.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import '../../stockStatus.css';
 import '../../inventoryServer.css';
 
@@ -92,7 +93,7 @@ export default function StockStatus() {
     const cats = new Map(); const allergens = [];
     (base || []).forEach((r) => {
       if (r.categoryId && !isDilutionCategory(r.category)) cats.set(r.categoryId, r.category);
-      allergens.push({ value: r.productId, label: `${r.name} - ${r.concentration}` });
+      allergens.push({ value: r.productId, label: `${r.name} - ${formatAllergenConcentration(r.concentration)}` });
     });
     return { categories: [...cats].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)), allergens };
   }, [base]);
@@ -136,19 +137,19 @@ export default function StockStatus() {
   const columns = [
     { key: 'sr', label: 'Sr No', render: (_row, index) => index + 1 },
     { key: 'p', label: 'Product', render: (r) => <><strong className="admin-table__name">{r.name}</strong><span className="stock-sub">{r.itemKind === 'combo' ? 'Assembled combo' : 'Allergen'} · {r.productId}</span></> },
-    { key: 'c', label: 'Concentration', render: (r) => r.concentration },
+    { key: 'c', label: 'Concentration', render: (r) => formatAllergenConcentration(r.concentration) },
     { key: 'k', label: 'Category', render: (r) => r.category },
     { key: 'q', label: 'Displayed physical quantity', render: (r) => <><strong className="inv-mono stock-quantity"><span className="stock-quantity__number">{r.physicalQuantity}</span> {r.unit}</strong><span className="stock-sub">Usable: {r.quantity} {r.unit}</span>{hasRemainingQuantity(r.unknownExpiryOpeningQuantity) && <span className="stock-sub">Unknown-expiry opening (not usable): {r.unknownExpiryOpeningQuantity} {r.unit}</span>}{r.state === 'catalogue_zero' && <span className="stock-sub">No displayed physical stock</span>}{Number(r.physicalUnallocatedQuantity) > 0 && <span className="stock-sub">Unallocated (included above): {r.physicalUnallocatedQuantity} {r.unit}</span>}{r.state === 'retained_product' && <span className="stock-sub">Retained product</span>}</> },
     { key: 'expiry', label: 'Expiry', render: (r) => {
       const { dates, hasUndated } = stockExpiryPresentation(r.physicalLots);
       return <>{dates.length ? <ul className="stock-expiry-dates" aria-label="Saved lot expiry dates">{dates.map((date) => <li key={date}>{displayDate(date)}</li>)}</ul> : '—'}{dates.length > 0 && hasUndated && <span className="stock-sub">Some lots have no saved expiry</span>}</>;
     } },
-    { key: 'v', label: 'Actions', render: (r) => <RowActions recordLabel={`${r.name} ${r.concentration}`} className="stock-row-actions" inlineIconSize={14} actions={[
-      { key: 'view', label: `View ${r.name} ${r.concentration}`, icon: Eye, className: 'admin-button admin-button--secondary stock-view', inlineText: ' View', href: `${STOCK_STATUS_PATH}/${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `button-view-stock-${r.productId}` },
-      can.ledger && r.itemKind !== 'combo' && { key: 'ledger', label: `Ledger for ${r.name} ${r.concentration}`, icon: BookOpen, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Ledger', onSelect: () => setLedger(r), testId: `button-ledger-stock-${r.productId}` },
-      can.consumption && r.itemKind !== 'combo' && { key: 'consumption', label: `Consumption for ${r.name} ${r.concentration}`, icon: History, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Consumption', href: `${STOCK_STATUS_PATH}/consumption?allergen_id=${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `link-consumption-stock-${r.productId}` },
-      r.itemKind !== 'combo' && isSuperAdmin() && { key: 'adjust', label: `Manual adjustment for ${r.name} ${r.concentration}`, icon: SlidersHorizontal, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Manual adjustment', onSelect: () => setAdjust(r), testId: `button-adjust-stock-${r.productId}` },
-    ]} /> },
+    { key: 'v', label: 'Actions', render: (r) => { const conc = formatAllergenConcentration(r.concentration); return <RowActions recordLabel={`${r.name} ${conc}`} className="stock-row-actions" inlineIconSize={14} actions={[
+      { key: 'view', label: `View ${r.name} ${conc}`, icon: Eye, className: 'admin-button admin-button--secondary stock-view', inlineText: ' View', href: `${STOCK_STATUS_PATH}/${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `button-view-stock-${r.productId}` },
+      can.ledger && r.itemKind !== 'combo' && { key: 'ledger', label: `Ledger for ${r.name} ${conc}`, icon: BookOpen, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Ledger', onSelect: () => setLedger(r), testId: `button-ledger-stock-${r.productId}` },
+      can.consumption && r.itemKind !== 'combo' && { key: 'consumption', label: `Consumption for ${r.name} ${conc}`, icon: History, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Consumption', href: `${STOCK_STATUS_PATH}/consumption?allergen_id=${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `link-consumption-stock-${r.productId}` },
+      r.itemKind !== 'combo' && isSuperAdmin() && { key: 'adjust', label: `Manual adjustment for ${r.name} ${conc}`, icon: SlidersHorizontal, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Manual adjustment', onSelect: () => setAdjust(r), testId: `button-adjust-stock-${r.productId}` },
+    ]} />; } },
   ];
   const filtersCurrent = Boolean(snap) && search.trim() === appliedSearch && snap.filters === filters;
   const disabled = loading || silent || Boolean(loadError) || !snap || unavailable || !filtersCurrent;

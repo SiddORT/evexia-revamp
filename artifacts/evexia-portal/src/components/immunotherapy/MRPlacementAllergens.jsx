@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import SearchableSelect from '../admin/SearchableSelect.jsx';
 import { request, skinResultError } from '../../services/serverImmunotherapy.js';
 import { arrangeMRSelections, hasGroupingMetadata } from '../../services/immunotherapyGrouping.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 
 export default function MRPlacementAllergens({ groups, onChange, entries, setEntries, allergens, disabled, dosage, errors }) {
   const [message, setMessage] = useState('');
@@ -100,7 +101,7 @@ export default function MRPlacementAllergens({ groups, onChange, entries, setEnt
             const ek = `result-${g.id}-${item.allergenId}`;
             return <div className="imm-mr-item" key={`${item.allergenId}-${ii}`}>
               <div className="imm-item__name">{item.allergen?.name || 'Saved allergen'}
-                {item.allergen?.concentration?.trim() && <span className="imm-cell-sub">{item.allergen.concentration}</span>}
+                {item.allergen?.concentration?.trim() && <span className="imm-cell-sub">{formatAllergenConcentration(item.allergen.concentration)}</span>}
                 {!hasGroupingMetadata(item.allergen) && <span className="imm-cell-sub">Grouping metadata pending</span>}</div>
               <div className="imm-field"><label htmlFor={`imm-r-${gi}-${ii}`}>Skin Test (mm)</label>
                 <input id={`imm-r-${gi}-${ii}`} inputMode="decimal" required value={item.result} disabled={disabled || loading}

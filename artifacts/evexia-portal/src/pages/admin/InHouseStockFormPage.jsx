@@ -14,7 +14,7 @@ import { useResourceActions } from '../../auth/useMasterActions.js';
 import useProductDraftNavigation from '../../hooks/useProductDraftNavigation.js';
 import { commitInHouseStock, journaled, listAllergenReferences, listLocationReferences, newId, PENDING_EVENT, pendingInHouse, previewInHouseStock, RESERVE_NOTE, validDay, validQuantity } from '../../services/inHouseStock.js';
 import InHouseAccessDenied from './InHouseAccessDenied.jsx';
-import { ALLERGEN_CONCENTRATIONS } from '../../services/allergenConcentrations.js';
+import { ALLERGEN_CONCENTRATIONS, formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { expiryYearsFromToday } from '../../services/calendarExpiry.js';
 import '../../mr.css';
 import '../../moveStocks.css';
@@ -145,7 +145,7 @@ function InHouseStockForm() {
           <div className="ms-field"><label htmlFor="ih-concentration">Concentration <span className="mr-form__required">*</span></label>
             <AllergenSearchableSelect id="ih-concentration" label="Concentration" value={draft.concentration} disabled={locked} placeholder="Select concentration"
               invalid={Boolean(errors.concentration)} describedBy={desc('concentration')} testId="select-in-house-concentration"
-              options={ALLERGEN_CONCENTRATIONS.map((value) => ({ value, label: value }))}
+              options={ALLERGEN_CONCENTRATIONS.map((value) => ({ value, label: formatAllergenConcentration(value) }))}
               onChange={(value) => set('concentration', value)} />
             {err('concentration')}</div>
           {text('quantity', 'Quantity (ml)', 12, { required: true, inputMode: 'decimal' })}

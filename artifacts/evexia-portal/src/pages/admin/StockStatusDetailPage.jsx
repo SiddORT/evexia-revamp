@@ -8,6 +8,7 @@ import StockLedger from '../../components/admin/StockLedger.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { listStock } from '../../services/serverInventory.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { STOCK_PRODUCT_ID, STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
 import '../../stockStatus.css';
 import '../../inventoryServer.css';
@@ -55,7 +56,7 @@ export default function StockStatusDetailPage({ id }) {
     <div className="admin-page-head">
       <div>
         <h1 ref={heading} tabIndex={-1}>{row?.name || 'Stock details'}</h1>
-        {row && <p className="admin-page-head__description">{[row.itemKind === 'combo' ? 'Assembled combo' : 'Individual allergen', row.concentration, row.category].filter(Boolean).join(' · ')}</p>}
+        {row && <p className="admin-page-head__description">{[row.itemKind === 'combo' ? 'Assembled combo' : 'Individual allergen', formatAllergenConcentration(row.concentration), row.category].filter(Boolean).join(' · ')}</p>}
       </div>
       <div className="stock-actions">
         <Link href={STOCK_STATUS_PATH} state={context ? { stockStatusList: context } : null} className="admin-button admin-button--secondary" data-testid="link-back-stock-status"><ArrowLeft size={15} aria-hidden="true" /> Back to Stock Status</Link>

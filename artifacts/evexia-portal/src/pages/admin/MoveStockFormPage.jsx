@@ -11,6 +11,7 @@ import { reserveConfiguration } from '../../services/reserveDilution.js';
 import { resolveReserveShortcut } from '../../services/reserveShortcut.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { concentrationLabel, isReserveLine, forgetMove, INVENTORY_INITIALIZATION_GUIDANCE, listReference, lotOriginLabel, newKey, pendingMove, previewMovement, reconcileMovement, rememberMove, saveMovement, validateLines } from '../../services/serverInventory.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { businessTextError } from '../../services/masterValidation.js';
 import '../../mr.css';
 import '../../moveStocks.css';
@@ -314,7 +315,7 @@ export default function MoveStockFormPage() {
                 <td>{on && isReserveLine(l) ? <div className="ms-reserve-compact">
                   <div><strong>{picked[l.id].quantity || 'Not configured'} {picked[l.id].quantity ? l.unit || 'ml' : ''}</strong>
                     <span className="stock-sub">{picked[l.id].dilute === true ? `${picked[l.id].factor}-fold dilution` : picked[l.id].dilute === false ? 'No dilution · reserve only' : 'Choose dilution in configuration'}</span>
-                    {reserveConfiguration(l, picked[l.id]).output && <span className="stock-sub">Output {reserveConfiguration(l, picked[l.id]).output.quantity} {l.unit || 'ml'} · concentration {reserveConfiguration(l, picked[l.id]).output.concentration}</span>}
+                    {reserveConfiguration(l, picked[l.id]).output && <span className="stock-sub">Output {reserveConfiguration(l, picked[l.id]).output.quantity} {l.unit || 'ml'} · concentration {formatAllergenConcentration(reserveConfiguration(l, picked[l.id]).output.concentration) || 'unavailable'}</span>}
                   </div><button type="button" className="admin-icon-button" disabled={gone || locked || initializationBlocked || !fresh} aria-label={`Configure reserve, ${l.productName}, batch ${l.batchNo || 'unavailable'}`}
                     onClick={(e) => { configurationTrigger.current = e.currentTarget; setConfiguration(l); }}><Settings2 size={17} aria-hidden="true" /></button>
                   {err(l.id)}{err(`${l.id}:dilute`)}

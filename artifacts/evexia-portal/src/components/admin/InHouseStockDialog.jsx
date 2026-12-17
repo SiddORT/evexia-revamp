@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import Dialog from './Dialog.jsx';
 import { useAdminDateFormatters } from './adminPreferences.js';
 import { getInHouseStock, RESERVE_NOTE } from '../../services/inHouseStock.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 
 export function InHouseFacts({ record, date, timestamp }) {
   const rows = [
     ['Allergen', record.allergenName], ['Category', record.categoryName || 'Uncategorised'],
-    ['Concentration', record.concentration || 'Unavailable'], ['Original recorded quantity', `${record.quantity} ${record.unit || 'ml'}`],
+    ['Concentration', formatAllergenConcentration(record.concentration) || 'Unavailable'], ['Original recorded quantity', `${record.quantity} ${record.unit || 'ml'}`],
     ...(record.availableQuantity != null ? [
       ['Remaining reserve', `${record.availableQuantity} ${record.unit || 'ml'}`],
       ['Current reserve locations', record.locationBalances?.length

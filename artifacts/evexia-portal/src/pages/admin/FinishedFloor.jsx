@@ -10,6 +10,7 @@ import { useOrderListFreshness } from '../../services/orderFreshness.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import InHouseAccessDenied from './InHouseAccessDenied.jsx';
 import { EXPIRY_PENDING_EVENT, listFinished, getFinished, pendingExpiry, expiryRequestOutcome, forgetExpiry, inr } from '../../services/serverInventory.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import '../../inventoryServer.css';
 import '../../stockStatus.css';
 import './FinishedFloor.css';
@@ -101,7 +102,7 @@ function Floor() {
       {!detail.data ? <><p role={detail.error ? 'alert' : 'status'}>{detail.error || 'Loading saved provenance…'}</p>{detail.error && <button type="button" className="admin-button" onClick={() => setDetail((r) => ({ ...r, retry: (r.retry || 0) + 1 }))}>Retry</button>}</>
         : <><p>{detail.data.notice}</p><p>Source: {detail.data.sourceOrderNumber} / {detail.data.sourceSuborder}</p>
           <p>Volume: {detail.data.original.formulation.bottleVolumeMl} ml · Actual cost: {inr(detail.data.actualValue)} ({detail.data.costState})</p>
-          <h3>Saved allergen descriptions</h3>{detail.data.original.group.items.map((i) => <p key={i.allergenId}>{i.allergen?.name || i.allergenId} · {i.allergen?.concentration} · Extract {i.extract} ml · Dilution {i.dilution} ml</p>)}
+          <h3>Saved allergen descriptions</h3>{detail.data.original.group.items.map((i) => <p key={i.allergenId}>{i.allergen?.name || i.allergenId} · {formatAllergenConcentration(i.allergen?.concentration)} · Extract {i.extract} ml · Dilution {i.dilution} ml</p>)}
           <h3>Actual supplying batches</h3>{detail.data.original.sources.map((s, i) => <p key={i}>{s.name} · {s.quantityMl} ml · Batch {s.batchNo || 'Unavailable'} · {s.locationName} · Expiry {date(s.expiryDate)} · Cost {inr(s.actualValue)}<span className="stock-sub">Lot {s.lotId} · Location {s.locationId}</span></p>)}
           <h3>Lifecycle</h3>{detail.data.history.map((e) => <p key={e.version}>{timestamp(e.at)} · {e.operation} · {e.destinationOrderNumber || e.returnOrderNumber || ''} / {e.destinationSuborder || e.returnSuborder || ''} · Actor {e.actorId}</p>)}</>}
     </Dialog>}

@@ -191,8 +191,8 @@ function AllergenForm({ record, onSave, onCancel, onRefresh }) {
           <AllergenSearchableSelect id="allergen-concentration" label="Concentration" value={values.concentration} disabled={pending} placeholder="Select concentration"
             invalid={Boolean(errors.concentration)} describedBy={errors.concentration ? 'allergen-concentration-error' : undefined} testId="select-allergen-concentration"
             options={[
-              ...(values.concentration && !ALLERGEN_CONCENTRATIONS.includes(values.concentration) ? [{ value: values.concentration, label: `${values.concentration} (saved)` }] : []),
-              ...ALLERGEN_CONCENTRATIONS.map((value) => ({ value, label: value })),
+              ...(values.concentration && !ALLERGEN_CONCENTRATIONS.includes(values.concentration) ? [{ value: values.concentration, label: `${formatAllergenConcentration(values.concentration)} (saved)` }] : []),
+              ...ALLERGEN_CONCENTRATIONS.map((value) => ({ value, label: formatAllergenConcentration(value) })),
             ]} onChange={(value) => update('concentration', value)} />
           {err('concentration')}
         </div>

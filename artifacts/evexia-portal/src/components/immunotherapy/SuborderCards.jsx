@@ -4,6 +4,7 @@ import SearchableSelect from '../admin/SearchableSelect.jsx';
 import { DOSES, skinResultError, parseAmount } from '../../services/serverImmunotherapy.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { MR_GROUPING_POLICY, mrCompositionError } from '../../services/immunotherapyGrouping.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import ClinicalAssignment from './ClinicalAssignment.jsx';
 import AvailableStock from './AvailableStock.jsx';
 
@@ -73,11 +74,11 @@ export default function SuborderCards({ groups, savedGroups = [], standards = []
             <div className={`imm-sub__row imm-sub__row--head${hideSuborders && gi > 0 ? ' imm-sub__row--continuation' : ''}`} role="row">{['Sr. No.', 'Allergen Name', 'Skin Test Result (mm)', ...(showStockCol ? ['Available quantity'] : []), 'Extract (ml)', 'Dilution (ml)', 'Action'].map((h) => <span role="columnheader" key={h}>{h}</span>)}</div>
             {g.items.map((it, ii) => { const k = `${g.id}-${it.allergenId}`; const rk = `result-${k}`;
               const a = allergenList.find((a) => a.id === it.allergenId);
-              const concentration = it.allergen?.concentration || a?.concentration || '';
+              const concentration = formatAllergenConcentration(it.allergen?.concentration || a?.concentration || '');
               return <div className="imm-sub__row" role="row" key={it.allergenId}>
                 <span role="cell" data-label="Sr. No.">{ii + 1 + (hideSuborders ? groups.slice(0, gi).reduce((count, group) => count + group.items.length, 0) : 0)}</span>
                 <span role="cell" data-label="Allergen" className="imm-sub__name">{it.allergen?.name || a?.name || 'Saved allergen'}
-                  {concentration.trim() && <span className="imm-cell-sub">{isNew ? concentration : `Concentration: ${concentration}`}</span>}
+                  {concentration && <span className="imm-cell-sub">{isNew ? concentration : `Concentration: ${concentration}`}</span>}
                   {admin && !compactAdminEdit && !isNew && <ClinicalAssignment item={it} />}</span>
                 <span role={compactAdminEdit || isNew ? 'cell' : undefined} data-label="Skin Test Result (mm)">{disabled || readOnly ? it.result : <input inputMode="decimal" id={`imm-r-${gi}-${ii}`} aria-label={`Skin test result in mm for ${it.allergen?.name || 'allergen'} in ${g.id}`} value={it.result} aria-invalid={Boolean(errors[rk])} onChange={(ev) => updItem(g.id, it.allergenId, { result: ev.target.value })} />}{errors[rk] && <em className="imm-error" role="alert">{errors[rk]}</em>}</span>
                 {showStockCol && <span role={compactAdminEdit ? 'cell' : undefined} data-label="Available quantity">{stock ? <AvailableStock stock={stock} materialId={it.allergenId} /> : 'Unavailable'}</span>}

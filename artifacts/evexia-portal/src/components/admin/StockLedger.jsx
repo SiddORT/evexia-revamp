@@ -3,6 +3,7 @@ import Dialog from './Dialog.jsx';
 import TablePagination from './TablePagination.jsx';
 import StockSourceView from './StockSourceView.jsx';
 import { dayEndExclusiveISO, dayStartISO, LEDGER_TYPES, stockLedger, typeLabel } from '../../services/serverInventory.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { useAdminDateFormatters } from './adminPreferences.js';
 import '../../stockLedger.css';
 
@@ -122,7 +123,7 @@ export default function StockLedger({ row, onClose, returnFocusRef }) {
   const reset = (fn) => (e) => { fn(e.target.value); setPage(1); };
   const proc = state.loading || state.error || badRange ? [] : data?.procurement?.items || [];
   return <Dialog className="stock-ledger" eyebrow="Individual allergen stock" title="Stock ledger" onClose={onClose} returnFocusRef={returnFocusRef}
-    description={<><strong>{[row.name, row.concentration].filter(Boolean).join(' · ')}</strong><span>Unit: {unit}{data ? ` · As of ${timestamp(data.asOf)}` : ''}</span></>}>
+    description={<><strong>{[row.name, formatAllergenConcentration(row.concentration)].filter(Boolean).join(' · ')}</strong><span>Unit: {unit}{data ? ` · As of ${timestamp(data.asOf)}` : ''}</span></>}>
     <div className="stock-ledger__body" role="region" aria-label="Stock ledger content" tabIndex={0}>
     <details className="stock-ledger__more stock-ledger__reference"><summary>Product reference</summary><p>{row.productId}</p></details>
     {!state.loading && !state.error && data?.coverage && <div className={`admin-feedback stock-ledger__coverage${data.coverage.complete ? '' : ' is-incomplete'}`} role={data.coverage.complete ? 'note' : 'alert'} data-testid="text-ledger-coverage">

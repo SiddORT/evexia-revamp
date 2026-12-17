@@ -1,5 +1,6 @@
 import { presentExportTable } from './exportDatePresentation.js';
 import { quantityHundredths, displayQuantity } from './quantities.js';
+import { formatAllergenConcentration } from './allergenConcentrations.js';
 import { getSession, inventoryRequest as request } from '../auth/adminSession.js';
 import { orderConsumptionSchemas } from '@workspace/api-zod';
 
@@ -40,7 +41,7 @@ export const getAdjustment = (id, signal) => request(`/adjustments/${id}`, { sig
 export const isReserveLine = (lot) => lot?.sourceKind === 'reserve' || lot?.source === 'in_house_reserve' || lot?.reserveOnly === true;
 export const isDilutedLot = (lot) => Boolean(lot?.reserveId) && lot?.sourceKind !== 'reserve' && lot?.source !== 'in_house_reserve' && !lot?.reserveOnly;
 /** Actual batch concentration only; never derived from the current catalogue. */
-export const concentrationLabel = (value) => (value == null || String(value).trim() === '' ? 'Concentration unavailable' : String(value));
+export const concentrationLabel = (value) => (value == null || String(value).trim() === '' ? 'Concentration unavailable' : formatAllergenConcentration(value));
 export const DILUTION_FACTORS = [2, 5, 10];
 export const lotOriginLabel = (lot) => isReserveLine(lot)
   ? `In-house reserve${lot.reserveId ? ` ${lot.reserveId}` : ''} (reserve only, not inventory)`

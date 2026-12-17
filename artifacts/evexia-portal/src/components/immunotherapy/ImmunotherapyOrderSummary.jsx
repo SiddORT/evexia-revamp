@@ -11,6 +11,7 @@ import { MR_GROUPING_POLICY } from '../../services/immunotherapyGrouping.js';
 import ClinicalAssignment from './ClinicalAssignment.jsx';
 import MaterialPricingEvidence from './MaterialPricingEvidence.jsx';
 import { displayQuantity } from '../../services/quantities.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import AdminSavedSuborders from './AdminSavedSuborders.jsx';
 import { SavedFinancialBreakdown } from './FinancialBreakdown.jsx';
 import '../../kitsOrders.css';
@@ -90,7 +91,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
               <Facts compact rows={[
                 ...(!mrPortal && !canonical ? [['Suborder ID', item.suborderId || 'Not assigned']] : []), ['Allergen', item.allergen?.name],
                 ...(!mrPortal ? [['Allergen identity', item.allergenId]] : []),
-                ['Concentration', item.allergen?.concentration], ['Skin test result (mm)', item.result],
+                ['Concentration', formatAllergenConcentration(item.allergen?.concentration)], ['Skin test result (mm)', item.result],
                 ...(canonical ? [['Extract (ml)', item.extract == null ? 'Not recorded' : displayQuantity(item.extract)], ['Dilution (ml)', item.dilution == null ? 'Not recorded' : displayQuantity(item.dilution)]]
                   : !mrPortal ? [['Rate (INR)', money(parseAmount(item.rate))]] : []),
               ]} />

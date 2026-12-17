@@ -10,7 +10,7 @@ import {
 } from './purchaseOrderConcentration.js';
 import { validConcentration } from './serverPurchaseOrders.js';
 
-test('lists the shared Allergen Master concentration choices without invented units', () => {
+test('lists the shared Allergen Master concentration choices with mg/mL labels and bare values', () => {
   assert.equal(DEFAULT_PO_CONCENTRATION, '1');
   assert.deepEqual(
     PO_CONCENTRATION_CHOICES.map((option) => option.value),
@@ -18,7 +18,7 @@ test('lists the shared Allergen Master concentration choices without invented un
   );
   assert.deepEqual(
     PO_CONCENTRATION_CHOICES.map((option) => option.label),
-    ALLERGEN_CONCENTRATIONS,
+    ALLERGEN_CONCENTRATIONS.map((value) => `${value} mg/mL`),
   );
 });
 

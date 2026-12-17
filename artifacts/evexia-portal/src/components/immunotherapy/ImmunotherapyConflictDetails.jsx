@@ -1,3 +1,5 @@
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
+
 const recorded = (value) => value === null || value === undefined || value === '' ? 'Not recorded' : value;
 
 // Explicit MR presentation, never a serialization of the underlying record.
@@ -18,7 +20,7 @@ export default function ImmunotherapyConflictDetails({ order, patient, doctor, m
         <strong>{item.allergen?.name || 'Allergen name unavailable'}</strong>
         <dl className="imm-facts">
           <div><dt>Suborder ID</dt><dd>{order.pricingBasis === 'suborder_mrp_v1' ? group.id : item.suborderId || 'Not assigned'}</dd></div>
-          <div><dt>Concentration</dt><dd>{recorded(item.allergen?.concentration)}</dd></div>
+          <div><dt>Concentration</dt><dd>{recorded(formatAllergenConcentration(item.allergen?.concentration))}</dd></div>
           <div><dt>Skin test result (mm)</dt><dd>{recorded(item.result)}</dd></div>
           {order.pricingBasis === 'suborder_mrp_v1' && <><div><dt>Extract (ml)</dt><dd>{recorded(item.extract)}</dd></div><div><dt>Dilution (ml)</dt><dd>{recorded(item.dilution)}</dd></div></>}
         </dl>

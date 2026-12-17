@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Dialog from './Dialog.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { reserveConfiguration } from '../../services/reserveDilution.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 
 export default function ReserveMovementDialog({ lot, sourceName, applied, onApply, onClose, returnFocusRef, displayDate }) {
   const can = useResourceActions('in_house_stock');
@@ -27,7 +28,7 @@ export default function ReserveMovementDialog({ lot, sourceName, applied, onAppl
           <div><dt>Source</dt><dd>{sourceName}</dd></div>
           <div><dt>Batch</dt><dd>{lot.batchNo || 'unavailable'}</dd></div>
           <div className="ms-config-meta__identifier"><dt>Reserve identifier</dt><dd>{lot.reserveId || lot.id}</dd></div>
-          <div><dt>Concentration</dt><dd>{lot.concentration || 'unavailable'}</dd></div>
+          <div><dt>Concentration</dt><dd>{formatAllergenConcentration(lot.concentration) || 'unavailable'}</dd></div>
           <div><dt>Available quantity</dt><dd>{lot.available} {lot.unit || 'ml'}</dd></div>
           <div><dt>Expiry</dt><dd>{lot.expiryDate ? displayDate(lot.expiryDate) : 'unavailable'}</dd></div>
         </dl>
@@ -60,7 +61,7 @@ export default function ReserveMovementDialog({ lot, sourceName, applied, onAppl
         {calculated.output
           ? <><dl className="ms-config-output">
               <div><dt>Output quantity</dt><dd>{calculated.output.quantity} <span>{lot.unit || 'ml'}</span></dd></div>
-              <div><dt>Output concentration</dt><dd>{calculated.output.concentration}</dd></div>
+              <div><dt>Output concentration</dt><dd>{formatAllergenConcentration(calculated.output.concentration) || 'unavailable'}</dd></div>
             </dl>
             <div className="ms-config-policy">
               {draft.dilute

@@ -30,6 +30,11 @@ export function normalizeAllergenConcentration(value) {
 export function formatAllergenConcentration(value) {
   if (value === null || value === undefined) return '';
   const raw = String(value);
-  const canonical = canonicalAllergenConcentration(raw);
-  return canonical ? `${canonical} mg/mL` : raw;
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.length > 32) return raw;
+  const match = CONCENTRATION_VARIANT_RE.exec(trimmed);
+  if (!match) return raw;
+  const key = exactDecimalKey(match[1]);
+  return key !== '0' ? `${key} mg/mL` : raw;
 }

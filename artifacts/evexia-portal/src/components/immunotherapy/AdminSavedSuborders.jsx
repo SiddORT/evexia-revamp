@@ -3,6 +3,7 @@ import { getSession } from '../../auth/adminSession.js';
 import { loadGSTReference } from '../../services/serverGSTSettings.js';
 import { money } from '../../services/serverImmunotherapy.js';
 import { displayQuantity } from '../../services/quantities.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import InfoDisclosure from '../admin/InfoDisclosure.jsx';
 import { projectOrder } from './immunotherapyOrderDisplay.js';
 import useOrderMaterialStock from './useOrderMaterialStock.js';
@@ -90,8 +91,8 @@ export function SavedSubordersView({ order, gst, stock }) {
           <thead><tr><th scope="col">Allergen</th><th scope="col" className="r">Result (mm)</th><th scope="col" className="r">Rate</th><th scope="col" className="r">Extract</th><th scope="col" className="r">Dilution</th><th scope="col" className="r">Available</th></tr></thead>
           <tbody>{g.rows.map((row) => <tr key={`${row.item.allergenId}-${row.originalIndex}`}>
             <td data-label="Allergen"><strong>{row.item.allergen?.name || 'Not recorded'}</strong>
-              {(row.item.allergen?.concentration || (g.rows.length && row.item.suborderId && row.item.suborderId !== g.id)) && <span className="imm-muted imm-sub-line">
-                {[row.item.allergen?.concentration, row.item.suborderId && row.item.suborderId !== g.id ? row.item.suborderId : null].filter(Boolean).join(' · ')}</span>}</td>
+              {(formatAllergenConcentration(row.item.allergen?.concentration) || (g.rows.length && row.item.suborderId && row.item.suborderId !== g.id)) && <span className="imm-muted imm-sub-line">
+                {[formatAllergenConcentration(row.item.allergen?.concentration), row.item.suborderId && row.item.suborderId !== g.id ? row.item.suborderId : null].filter(Boolean).join(' · ')}</span>}</td>
             <td data-label="Result (mm)" className="r imm-num">{row.item.result ?? <span className="imm-na">Not recorded</span>}</td>
             <td data-label="Rate" className="r"><Rate rate={row.rate} /></td>
             <td data-label="Extract" className="r">{qty(row.extract)}</td>

@@ -17,6 +17,7 @@ import {
   purchaseOrderConcentrationOptions,
   purchaseOrderConcentrationPlaceholder,
 } from '../../services/purchaseOrderConcentration.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { TaxAmounts, TaxBasis, LineTax, formatTaxTreatment } from '../../components/admin/PurchaseOrderTaxSummary.jsx';
 import { interceptNavigation } from '../../auth/navigationGuard.js';
 import {
@@ -78,7 +79,7 @@ export function LineTable({ lines, figures }) {
     <table>
       <thead><tr><th scope="col">Sr. no.</th><th scope="col">Product name</th><th scope="col">Concentration</th><th scope="col">Quantity</th><th scope="col">Unit price</th><th scope="col">Gross total</th><th scope="col">GST %</th><th scope="col">GST amount</th><th scope="col">Final total</th></tr></thead>
       <tbody>{lines.map((line, index) => <tr key={line.id || index}>
-        <td>{index + 1}</td><td><strong>{line.productName}</strong></td><td className="po-line-concentration">{line.concentration ?? 'Not captured'}</td><td>{trimDecimal(line.quantity, 0)}</td>
+        <td>{index + 1}</td><td><strong>{line.productName}</strong></td><td className="po-line-concentration">{formatAllergenConcentration(line.concentration) || 'Not captured'}</td><td>{trimDecimal(line.quantity, 0)}</td>
         <td>₹{formatRate(line.unitPrice)}</td><td>{formatPaise(line.subtotal)}</td><td>{formatRate(line.gst)}%</td><td>{formatPaise(line.gstAmount)}<LineTax line={line} /></td><td className="po-amount">{formatPaise(line.total)}</td>
       </tr>)}</tbody>
       <tfoot>
