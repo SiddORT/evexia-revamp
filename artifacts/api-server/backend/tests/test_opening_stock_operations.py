@@ -354,3 +354,372 @@ def test_opening_schema_catalog_observation(client):
     assert observation["revision"] == "0050_opening_stock"
     (directory / "catalog-observation.json").write_text(json.dumps(observation, indent=2) + "\n")
     (directory / "catalog-projection.json").write_text(json.dumps(projection(connection), default=str, indent=2) + "\n")
+
+
+def _opening_date_fixture(api, db, settings):
+    from app.core.security import utcnow
+    from app.db.hsn_models import HsnMapping
+    from app.db.location_models import StorageLocation
+    from app.schemas.allergens import AllergenFields
+    from app.schemas.product_categories import ProductCategoryFields
+    from app.services import allergens as allergen_service, product_categories
+    from test_reporting import admin_headers
+
+    headers, actor = admin_headers(api, db)
+    location = StorageLocation(
+        id=uuid.uuid4(),
+        name="Main Store",
+        address="Room 1",
+        status="active",
+        created_by=actor.id,
+        updated_by=actor.id,
+    )
+    db.add(location)
+    db.flush()
+    actor_identity = identity_from_token(db, headers["Authorization"].split()[1], settings)
+    category = product_categories.insert(
+        db,
+        actor_identity,
+        ProductCategoryFields(name="Pollens", description="", unit_price="", status="active"),
+    )
+    now = utcnow()
+    db.add(
+        HsnMapping(
+            id=uuid.uuid4(),
+            code="30029090",
+            gst="12.00",
+            status="active",
+            created_by=actor.id,
+            updated_by=actor.id,
+            created_at=now,
+            updated_at=now,
+        )
+    )
+    db.flush()
+    allergen = allergen_service.insert(
+        db,
+        actor_identity,
+        AllergenFields(
+            name="Dust Mite Extract",
+            category_id=category.id,
+            storage_location_id=location.id,
+            selling_price=None,
+            gst="12.00",
+            concentration="10 mg/mL",
+            hsn_code="30029090",
+            threshold_limit="5.00",
+            status="active",
+            mix=True,
+        ),
+    )
+    db.commit()
+    return headers, location, allergen
+
+
+def _xlsx_bytes(headers, rows, number_formats=None):
+    from openpyxl import Workbook
+
+    book = Workbook()
+    sheet = book.active
+    sheet.append(headers)
+    for row in rows:
+        sheet.append(row)
+    for coord, fmt in (number_formats or {}).items():
+        sheet[coord].number_format = fmt
+    buf = io.BytesIO()
+    book.save(buf)
+    book.close()
+    return buf.getvalue()
+
+
+def test_opening_stock_xlsx_sample_and_export_format_date_columns_as_text(client):
+    from openpyxl import load_workbook
+    from openpyxl.utils import get_column_letter
+
+    api, db, settings = client
+    from test_reporting import admin_headers
+
+    # Empty catalogue fallback sample pre-formats Recorded date and Expiry date as '@'
+    headers, _ = admin_headers(api, db)
+    empty_sample = api.get(BASE + "/sample", headers=headers, params={"format": "xlsx"})
+    assert empty_sample.status_code == 200, empty_sample.text
+    book = load_workbook(io.BytesIO(empty_sample.content))
+    sheet = book.active
+    header_row = [cell.value for cell in sheet[1]]
+    for title in ("Recorded date", "Expiry date"):
+        col_idx = header_row.index(title) + 1
+        col_letter = get_column_letter(col_idx)
+        assert sheet.column_dimensions[col_letter].number_format == "@"
+        for row_idx in range(1, sheet.max_row + 1):
+            assert sheet.cell(row=row_idx, column=col_idx).number_format == "@"
+    book.close()
+
+    # Populated catalogue sample also pre-formats date columns as '@'
+    headers, location, allergen = _opening_date_fixture(api, db, settings)
+    populated_sample = api.get(BASE + "/sample", headers=headers, params={"format": "xlsx"})
+    assert populated_sample.status_code == 200, populated_sample.text
+    book = load_workbook(io.BytesIO(populated_sample.content))
+    sheet = book.active
+    header_row = [cell.value for cell in sheet[1]]
+    for title in ("Recorded date", "Expiry date"):
+        col_idx = header_row.index(title) + 1
+        col_letter = get_column_letter(col_idx)
+        assert sheet.column_dimensions[col_letter].number_format == "@"
+        for row_idx in range(1, sheet.max_row + 1):
+            assert sheet.cell(row=row_idx, column=col_idx).number_format == "@"
+    book.close()
+
+    # Exported XLSX (both canonical and with X-EVEXIA-Export-Display) retains '@' on date columns
+    save(api, headers, dict(
+        recordedDate="2026-04-01",
+        mode="manual",
+        rows=[dict(
+            sourceId=str(uuid.uuid4()),
+            rowId=str(uuid.uuid4()),
+            itemKind="allergen",
+            itemId=str(allergen.id),
+            quantity="5.00",
+            unitRate="10.00",
+            locationId=str(location.id),
+            expiryDate="2027-12-31",
+        )],
+    ))
+    display_header = json.dumps({"dateFormat": "dd-mmm-yyyy", "timeZone": "Asia/Kolkata", "clock": "24"})
+    for extra_headers, expected_prefix in (({}, ""), ({"X-EVEXIA-Export-Display": display_header}, " [EVEXIA date=dd-mmm-yyyy]")):
+        exported = api.get(BASE + "/export", headers={**headers, **extra_headers}, params={"format": "xlsx"})
+        assert exported.status_code == 200, exported.text
+        book = load_workbook(io.BytesIO(exported.content))
+        sheet = book.active
+        header_row = [cell.value for cell in sheet[1]]
+        for title in ("Recorded date", "Expiry date"):
+            col_idx = header_row.index(title + expected_prefix) + 1
+            col_letter = get_column_letter(col_idx)
+            assert sheet.column_dimensions[col_letter].number_format == "@"
+            for row_idx in range(1, sheet.max_row + 1):
+                assert sheet.cell(row=row_idx, column=col_idx).number_format == "@"
+        book.close()
+
+
+def test_opening_stock_xlsx_accepts_native_excel_date_cells_and_commits(client):
+    from datetime import date, datetime
+
+    api, db, settings = client
+    headers, location, allergen = _opening_date_fixture(api, db, settings)
+
+    # Native Excel date serial cells (numFmtId=14 short date & custom yyyy-mm-dd)
+    xlsx = _xlsx_bytes(
+        transfer.SIMPLE_HEADERS,
+        [[
+            "allergen",
+            f"{allergen.name} · {allergen.concentration}",
+            "ml",
+            "10.00",
+            "25.00",
+            location.name,
+            "BATCH-EXCEL-01",
+            date(2026, 4, 1),
+            datetime(2027, 12, 31, 0, 0, 0),
+        ]],
+        number_formats={"H2": "mm-dd-yy", "I2": "yyyy-mm-dd"},
+    )
+    review_res = api.post(
+        BASE + "/import/review",
+        headers=headers,
+        params={"filename": "excel-dates.xlsx"},
+        files={"file": ("excel-dates.xlsx", xlsx)},
+    )
+    assert review_res.status_code == 200, review_res.text
+    review = review_res.json()
+    assert review["valid"] is True, review
+    assert review["validCount"] == 1
+    assert review["invalidCount"] == 0
+    assert review["command"]["recordedDate"] == "2026-04-01"
+    assert review["rows"][0]["values"]["expiryDate"] == "2027-12-31"
+
+    result, _ = confirm_import(api, headers, review)
+    assert result["postedCount"] == 1
+    assert result["records"][0]["recordedDate"] == "2026-04-01"
+    assert result["records"][0]["expiryDate"] == "2027-12-31"
+
+    # Legacy 8-column and full 13-column XLSX layouts also convert native Excel dates
+    legacy_simple_xlsx = _xlsx_bytes(
+        transfer.LEGACY_SIMPLE_HEADERS,
+        [[
+            "allergen",
+            f"{allergen.name} · {allergen.concentration}",
+            "ml",
+            "5.00",
+            "10.00",
+            location.name,
+            date(2026, 5, 2),
+            datetime(2028, 1, 15, 0, 0, 0),
+        ]],
+        number_formats={"G2": "mm-dd-yy", "H2": "yyyy-mm-dd"},
+    )
+    parsed_legacy_simple, is_simple = transfer.parse(legacy_simple_xlsx, "legacy-simple.xlsx")
+    assert is_simple is True
+    assert parsed_legacy_simple[0][7] == "2026-05-02"
+    assert parsed_legacy_simple[0][8] == "2028-01-15"
+
+    full_xlsx = _xlsx_bytes(
+        transfer.HEADERS,
+        [[
+            str(uuid.uuid4()),
+            str(uuid.uuid4()),
+            "allergen",
+            str(allergen.id),
+            f"{allergen.name} · {allergen.concentration}",
+            "ml",
+            "5.00",
+            "10.00",
+            str(location.id),
+            location.name,
+            date(2026, 6, 3),
+            "",
+            datetime(2028, 2, 20, 0, 0, 0),
+        ]],
+        number_formats={"K2": "mm-dd-yy", "M2": "yyyy-mm-dd"},
+    )
+    parsed_full, is_simple_full = transfer.parse(full_xlsx, "full.xlsx")
+    assert is_simple_full is False
+    assert parsed_full[0][10] == "2026-06-03"
+    assert parsed_full[0][12] == "2028-02-20"
+
+
+def test_opening_stock_rejects_non_midnight_excel_timestamps_invalid_dates_csv_and_json_timestamps(client):
+    from datetime import date, datetime
+    from app.services.zone_transfer import workbook_rows
+
+    api, db, settings = client
+    headers, location, allergen = _opening_date_fixture(api, db, settings)
+    item_label = f"{allergen.name} · {allergen.concentration}"
+
+    # 1. Non-midnight Excel timestamp in Expiry date is rejected
+    non_midnight_expiry = _xlsx_bytes(
+        transfer.SIMPLE_HEADERS,
+        [[
+            "allergen", item_label, "ml", "10.00", "25.00", location.name, "B-1",
+            date(2026, 4, 1),
+            datetime(2027, 12, 31, 14, 30, 0),
+        ]],
+        number_formats={"H2": "yyyy-mm-dd", "I2": "yyyy-mm-dd hh:mm:ss"},
+    )
+    res = api.post(
+        BASE + "/import/review",
+        headers=headers,
+        params={"filename": "bad-expiry-time.xlsx"},
+        files={"file": ("bad-expiry-time.xlsx", non_midnight_expiry)},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["valid"] is False and body["invalidCount"] == 1
+    assert any("YYYY-MM-DD" in err for err in body["rows"][0]["errors"])
+
+    # 2. Non-midnight Excel timestamp in Recorded date is rejected
+    non_midnight_recorded = _xlsx_bytes(
+        transfer.SIMPLE_HEADERS,
+        [[
+            "allergen", item_label, "ml", "10.00", "25.00", location.name, "B-2",
+            datetime(2026, 4, 1, 9, 15, 0),
+            date(2027, 12, 31),
+        ]],
+        number_formats={"H2": "yyyy-mm-dd hh:mm:ss", "I2": "yyyy-mm-dd"},
+    )
+    res = api.post(
+        BASE + "/import/review",
+        headers=headers,
+        params={"filename": "bad-recorded-time.xlsx"},
+        files={"file": ("bad-recorded-time.xlsx", non_midnight_recorded)},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["valid"] is False and body["invalidCount"] == 1
+    assert body["rows"][0]["errors"]
+
+    # 3. Text cell containing "YYYY-MM-DD 00:00:00" is NOT a native Excel date and stays rejected
+    text_timestamp_xlsx = _xlsx_bytes(
+        transfer.SIMPLE_HEADERS,
+        [[
+            "allergen", item_label, "ml", "10.00", "25.00", location.name, "B-3",
+            "2026-04-01",
+            "2027-12-31 00:00:00",
+        ]],
+    )
+    res = api.post(
+        BASE + "/import/review",
+        headers=headers,
+        params={"filename": "text-timestamp.xlsx"},
+        files={"file": ("text-timestamp.xlsx", text_timestamp_xlsx)},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["valid"] is False and body["invalidCount"] == 1
+    assert any("YYYY-MM-DD" in err for err in body["rows"][0]["errors"])
+
+    # 4. Invalid calendar dates in XLSX are rejected
+    for recorded_val, expiry_val in (("2026-02-30", "2027-12-31"), ("2026-04-01", "2027-02-30")):
+        invalid_date_xlsx = _xlsx_bytes(
+            transfer.SIMPLE_HEADERS,
+            [[
+                "allergen", item_label, "ml", "10.00", "25.00", location.name, "B-4",
+                recorded_val,
+                expiry_val,
+            ]],
+        )
+        res = api.post(
+            BASE + "/import/review",
+            headers=headers,
+            params={"filename": "invalid-date.xlsx"},
+            files={"file": ("invalid-date.xlsx", invalid_date_xlsx)},
+        )
+        assert res.status_code == 200, res.text
+        body = res.json()
+        assert body["valid"] is False and body["invalidCount"] == 1
+
+    # 5. Malformed CSV date strings (including 00:00:00 suffix) stay rejected
+    for bad_recorded, bad_expiry in (
+        ("2026-04-01 00:00:00", "2027-12-31"),
+        ("2026-04-01", "2027-12-31 00:00:00"),
+        ("01-04-2026", "31-12-2027"),
+    ):
+        csv_data = transfer.encoded(
+            [
+                transfer.SIMPLE_HEADERS,
+                ["allergen", item_label, "ml", "10.00", "25.00", location.name, "B-5", bad_recorded, bad_expiry],
+            ],
+            "csv",
+        )
+        res = api.post(
+            BASE + "/import/review",
+            headers=headers,
+            params={"filename": "bad-dates.csv"},
+            files={"file": ("bad-dates.csv", csv_data)},
+        )
+        assert res.status_code == 200, res.text
+        body = res.json()
+        assert body["valid"] is False and body["invalidCount"] == 1
+
+    # 6. JSON API timestamp payloads continue to be rejected with 422
+    base_row = dict(
+        sourceId=str(uuid.uuid4()),
+        rowId=str(uuid.uuid4()),
+        itemKind="allergen",
+        itemId=str(allergen.id),
+        quantity="10.00",
+        unitRate="25.00",
+        locationId=str(location.id),
+    )
+    for payload in (
+        dict(recordedDate="2026-04-01T00:00:00", mode="manual", rows=[base_row]),
+        dict(recordedDate="2026-04-01 00:00:00", mode="manual", rows=[base_row]),
+        dict(recordedDate="2026-04-01", mode="manual", rows=[{**base_row, "expiryDate": "2027-12-31T00:00:00"}]),
+        dict(recordedDate="2026-04-01", mode="manual", rows=[{**base_row, "expiryDate": "2027-12-31 00:00:00"}]),
+    ):
+        res = api.post(BASE + "/preview", headers=headers, json=payload)
+        assert res.status_code == 422, res.text
+
+    # 7. Unrelated workbook_rows callers without date_columns remain unchanged
+    other_xlsx = _xlsx_bytes(["Zone Name", "Status"], [[date(2027, 12, 31), "active"]], number_formats={"A2": "yyyy-mm-dd"})
+    plain_rows = workbook_rows(other_xlsx, max_columns=2)
+    assert plain_rows[1][0] == "2027-12-31 00:00:00"
+

@@ -8,6 +8,7 @@ import io
 import json
 import re
 import zipfile
+from datetime import date, datetime
 from urllib.parse import urlsplit
 
 from defusedxml import ElementTree
@@ -120,7 +121,7 @@ def inert_worksheet_hyperlink(archive, member, root, node, max_columns, context)
     return True
 
 
-def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False):
+def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False, date_columns=()):
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             members = archive.infolist()
@@ -192,15 +193,33 @@ def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False):
             # Do not trust an understated producer-controlled dimension to hide
             # rows/cells. Coordinates were bounded independently above.
             sheet.reset_dimensions()
+            date_column_set = set(date_columns)
             rows = []
-            for row in sheet.iter_rows():
+            for row_index, row in enumerate(sheet.iter_rows()):
                 if len(rows) >= MAX_ROWS + 1:
                     invalid("Import is limited to 1,000 records.")
                 values = []
-                for cell in row:
+                for col_index, cell in enumerate(row):
                     if cell.data_type == "f":
                         invalid("Formula cells are not supported. Paste values instead of formulas and upload again.")
-                    value = "" if cell.value is None else str(cell.value)
+                    raw = cell.value
+                    if (
+                        row_index > 0
+                        and col_index in date_column_set
+                        and isinstance(raw, date)
+                    ):
+                        if isinstance(raw, datetime):
+                            if (
+                                raw.tzinfo is None
+                                and (raw.hour, raw.minute, raw.second, raw.microsecond) == (0, 0, 0, 0)
+                            ):
+                                value = raw.date().isoformat()
+                            else:
+                                value = str(raw)
+                        else:
+                            value = raw.isoformat()
+                    else:
+                        value = "" if raw is None else str(raw)
                     if len(value) > 10000:
                         invalid("A cell exceeds the limit.")
                     values.append(value)

@@ -27,6 +27,7 @@ LEGACY_HEADERS = ["Source ID", "Row ID", "Item type", "Item ID", "Item name", "U
 HEADERS = LEGACY_HEADERS + ["Expiry date"]
 LEGACY_SIMPLE_HEADERS = ["Item type", "Item name", "Unit", "Quantity", "Unit rate", "Storage location", "Recorded date", "Expiry date"]
 SIMPLE_HEADERS = ["Item type", "Item name", "Unit", "Quantity", "Unit rate", "Storage location", "Batch number", "Recorded date", "Expiry date"]
+DATE_COLUMNS = ("Recorded date", "Expiry date")
 
 
 def invalid(message):
@@ -50,7 +51,8 @@ def parse(data, filename):
             raw_rows = workbook_rows(data, max_columns=len(HEADERS))
             header = normalized_import_dates([list(raw_rows[0])], invalid, entry_errors=True)[0] if raw_rows else []
             num_cols = {"D": 3, "E": 4} if header in (SIMPLE_HEADERS, LEGACY_SIMPLE_HEADERS) else {"G": 6, "H": 7}
-            rows = exact_workbook_rows(data, max_columns=len(HEADERS), numeric_columns=num_cols)
+            date_cols = {index for index, name in enumerate(header) if name in DATE_COLUMNS}
+            rows = exact_workbook_rows(data, max_columns=len(HEADERS), numeric_columns=num_cols, date_columns=date_cols)
         except (ZoneError, AllergenError) as exc:
             invalid(exc.message)
     else:
@@ -192,7 +194,12 @@ def review(db, actor, data, filename):
 def encoded(rows, format):
     # ALL cells are text in XLSX. CSV escaping is reversible and prevents formula
     # execution; quantities/rates are plain exact nonnegative decimal strings.
-    data = encode([[safe_text(v) for v in row] for row in rows], format, sheet_title="Opening Stock")
+    data = encode(
+        [[safe_text(v) for v in row] for row in rows],
+        format,
+        sheet_title="Opening Stock",
+        text_columns=DATE_COLUMNS,
+    )
     if len(data) > MAX_BYTES:
         raise PRError("Transfer exceeds the 2 MiB portable limit; narrow the export. No partial file returned.", 422, "opening_export_limit")
     return data

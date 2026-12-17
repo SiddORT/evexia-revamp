@@ -81,8 +81,8 @@ def numeric_hsn(value):
         return value, malformed
 
 
-def exact_workbook_rows(data, *, max_columns=14, numeric_columns=None, hsn_errors=None):
-    rows = workbook_rows(data, max_columns=max_columns)
+def exact_workbook_rows(data, *, max_columns=14, numeric_columns=None, hsn_errors=None, date_columns=()):
+    rows = workbook_rows(data, max_columns=max_columns, date_columns=date_columns)
     if hsn_errors is None:
         hsn_errors = {}
     # Retain original numeric XML lexemes for all decimal columns. Excel numeric
