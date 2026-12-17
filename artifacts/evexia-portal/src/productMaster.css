@@ -19,6 +19,9 @@
 .product-master-page .product-filter-selections button { max-width: 100%; white-space: normal; text-align: start; overflow-wrap: anywhere; }
 .product-master-page .product-filter-selections button span { min-width: 0; }
 .product-master-page .product-filter-selections button svg { flex: none; }
+/* Allow open allergen menus to escape only the Product Master form card while
+   keeping its border/radius and staying below header (20) and dialog (80) layers. */
+.product-form-page .admin-panel.product-form__panel { overflow: visible; }
 .product-form-page .product-members__heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
 .product-form-page .product-members__heading h2 { margin: 0; }
 .product-form-page .product-member-row {
@@ -26,6 +29,14 @@
   grid-template-columns: minmax(0, 1fr) minmax(140px, 190px) 40px;
   gap: 10px 14px;
   align-items: start;
+}
+.product-form-page .product-member-row:has(.searchable-select--open) {
+  position: relative;
+  z-index: 10;
+}
+.product-form-page .product-member-row .searchable-select.searchable-select--open,
+.product-form-page .product-member-row .searchable-select--open .searchable-select__menu {
+  z-index: 10;
 }
 .product-form-page .product-member-remove {
   width: 40px;

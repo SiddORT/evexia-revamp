@@ -138,7 +138,7 @@ export default function ProductFormPage({ id }) {
         <ul>{currentSaved.members.map((m) => <li key={m.allergenId}>{m.name}: {m.quantity} {m.unit}</li>)}</ul>
         <button type="button" className="admin-button admin-button--secondary" disabled={busy || blocked || Boolean(currentSaved.deletedAt)} onClick={acceptVersion}>Keep draft for this saved version</button></div>}
     </div>}
-    {loading ? <p className="admin-empty" role="status">Loading product…</p> : !loadError && <section className="admin-panel"><form onSubmit={submit} noValidate>
+    {loading ? <p className="admin-empty" role="status">Loading product…</p> : !loadError && <section className="admin-panel product-form__panel"><form onSubmit={submit} noValidate>
       <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}><div className="ms-form-body">
         <div className="ms-fields">
           <div className="ms-field"><label htmlFor="pf-name">Combo name <span className="mr-form__required">*</span></label><input id="pf-name" className="mr-form__control" maxLength={200} value={name} onChange={(e) => { setName(e.target.value); clear('name'); }} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'pf-name-error' : undefined} data-testid="input-product-name" />{err('name')}</div>
