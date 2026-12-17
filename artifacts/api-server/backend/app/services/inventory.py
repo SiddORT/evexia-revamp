@@ -474,8 +474,68 @@ def stock_snapshot(db, crypto, params):
             item["physicalUnallocatedQuantity"] = q(sum((Decimal(l["quantity"]) for l in physical if l["locationId"] is None), Decimal(0)))
             item["unallocatedQuantity"] = q(sum((Decimal(l["quantity"]) for l in item["lots"] if l["locationId"] is None), Decimal(0)))
         rows = list(result.values())
+        # Inventory-then-reserve lock ordering matches mixed reserve movements.
+        from app.db.in_house_stock_models import InHouseStock as Reserve
+        from app.services.in_house_stock import LOCK as RESERVE_LOCK
+        from app.services.reserve_movements import balances as reserve_balances, metadata as reserve_metadata
+        db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": RESERVE_LOCK})
+        allergens_by_id = {str(product.id): product for product in products}
+        for reserve_row in bounded(db, select(Reserve).order_by(Reserve.created_at.desc(), Reserve.id)):
+            record = crypto.open(reserve_row.id, "in_house_reserve", reserve_row.payload_ciphertext)
+            if not usable(record):
+                continue
+            positive_balances = [
+                (lid, amount)
+                for lid, amount in sorted(reserve_balances(db, record).items())
+                if amount > 0
+            ]
+            if not positive_balances:
+                continue
+            meta = reserve_metadata(record)
+            meta["unit"] = normalize_unit(meta.get("unit"), default=ALLERGEN_UNIT)
+            physical_lots = []
+            for lid, amount in positive_balances:
+                if lid not in locations:
+                    location = db.get(StorageLocation, uuid.UUID(lid)) if lid else None
+                    locations[lid] = location.name if location else "Unallocated"
+                physical_lots.append(dict(
+                    **meta,
+                    lotId=str(reserve_row.id),
+                    locationId=lid,
+                    locationName=locations[lid],
+                    quantity=q(amount),
+                ))
+            allergen_id = str(record["allergenId"])
+            allergen = allergens_by_id.get(allergen_id)
+            if allergen is None:
+                allergen = db.get(AllergenProduct, uuid.UUID(allergen_id))
+                if allergen is not None:
+                    allergens_by_id[allergen_id] = allergen
+            physical_quantity = q(sum((Decimal(l["quantity"]) for l in physical_lots), Decimal(0)))
+            physical_unallocated = q(sum((Decimal(l["quantity"]) for l in physical_lots if l["locationId"] is None), Decimal(0)))
+            rows.append(dict(
+                itemKind="in_house_reserve",
+                productId=str(reserve_row.id),
+                code=allergen.code if allergen else None,
+                name=allergen.name if allergen else record["allergenName"],
+                category=allergen.category_name if allergen else record["categoryName"],
+                categoryId=str(allergen.category_id) if allergen else record.get("categoryId"),
+                concentration=record.get("concentration") or "",
+                sellingPrice=None,
+                thresholdLimit=None,
+                quantity="0.00",
+                physicalQuantity=physical_quantity,
+                unknownExpiryOpeningQuantity="0.00",
+                physicalUnallocatedQuantity=physical_unallocated,
+                unallocatedQuantity="0.00",
+                unit=meta["unit"],
+                lots=[],
+                physicalLots=physical_lots,
+                history=[],
+                state="in_house_reserve",
+            ))
         total = len(rows)
-        choices = [{key: row[key] for key in ("productId", "name", "concentration", "category", "categoryId")}
+        choices = [{key: row[key] for key in ("itemKind", "productId", "name", "concentration", "category", "categoryId")}
                    for row in rows]
         status = params.get("stock_status", "all")
         if status not in {"all", "in_stock", "out_of_stock", "stock_alert"}:
@@ -497,7 +557,14 @@ def stock_snapshot(db, crypto, params):
         term = params.get("query", "").strip().casefold()
         ids = params.get("product_ids", "")
         selected = set(ids.split(",")) if ids else set()
-        rows = [r for r in rows if (not term or term in " ".join([r["name"], r.get("code") or "", r["concentration"], r["category"], r["productId"]]).casefold())
+        rows = [r for r in rows if (not term or term in " ".join([
+                    r["name"],
+                    r.get("code") or "",
+                    r["concentration"],
+                    r["category"],
+                    r["productId"],
+                    "In-house reserve" if r["itemKind"] == "in_house_reserve" else "",
+                ]).casefold())
                 and (not params.get("category_id") or r["categoryId"] == str(params["category_id"]))
                 and (not selected or r["productId"] in selected) and matches_status(r)]
         if len(rows) > LIMIT:

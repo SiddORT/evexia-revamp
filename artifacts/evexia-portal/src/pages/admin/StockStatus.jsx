@@ -95,7 +95,9 @@ export default function StockStatus() {
     const cats = new Map(); const allergens = [];
     (base || []).forEach((r) => {
       if (r.categoryId && !isDilutionCategory(r.category)) cats.set(r.categoryId, r.category);
-      allergens.push({ value: r.productId, label: `${r.name} - ${formatAllergenConcentration(r.concentration)}` });
+      const conc = formatAllergenConcentration(r.concentration);
+      const reserveSuffix = r.itemKind === 'in_house_reserve' ? ' · In-house reserve' : '';
+      allergens.push({ value: r.productId, label: `${r.name}${conc ? ` - ${conc}` : ''}${reserveSuffix}` });
     });
     return { categories: [...cats].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)), allergens };
   }, [base]);
@@ -146,6 +148,11 @@ export default function StockStatus() {
           <strong className="admin-table__name">{r.name}</strong>
           {r.itemKind === 'combo' ? (
             <span className="stock-sub">Assembled combo</span>
+          ) : r.itemKind === 'in_house_reserve' ? (
+            <>
+              <span className="stock-pill stock-pill--reserve" data-testid={`badge-stock-reserve-${r.productId}`}>In-house reserve</span>
+              {r.code && <span className="stock-allergen-code" data-testid={`text-stock-allergen-code-${r.productId}`}>{r.code}</span>}
+            </>
           ) : (
             <span className="stock-allergen-code" data-testid={`text-stock-allergen-code-${r.productId}`}>{r.code || 'Not assigned'}</span>
           )}
@@ -154,7 +161,7 @@ export default function StockStatus() {
     },
     { key: 'c', label: 'Concentration', render: (r) => formatAllergenConcentration(r.concentration) },
     { key: 'k', label: 'Category', render: (r) => r.category },
-    { key: 'q', label: 'Displayed physical quantity', render: (r) => <><strong className="inv-mono stock-quantity"><span className="stock-quantity__number">{r.physicalQuantity}</span> {r.unit}</strong><span className="stock-sub">Usable: {r.quantity} {r.unit}</span>{hasRemainingQuantity(r.unknownExpiryOpeningQuantity) && <span className="stock-sub">Unknown-expiry opening (not usable): {r.unknownExpiryOpeningQuantity} {r.unit}</span>}{r.state === 'catalogue_zero' && <span className="stock-sub">No displayed physical stock</span>}{Number(r.physicalUnallocatedQuantity) > 0 && <span className="stock-sub">Unallocated (included above): {r.physicalUnallocatedQuantity} {r.unit}</span>}{r.state === 'retained_product' && <span className="stock-sub">Retained product</span>}</> },
+    { key: 'q', label: 'Displayed physical quantity', render: (r) => <><strong className="inv-mono stock-quantity"><span className="stock-quantity__number">{r.physicalQuantity}</span> {r.unit}</strong><span className="stock-sub">Usable: {r.quantity} {r.unit}{r.itemKind === 'in_house_reserve' ? ' (reserve only)' : ''}</span>{hasRemainingQuantity(r.unknownExpiryOpeningQuantity) && <span className="stock-sub">Unknown-expiry opening (not usable): {r.unknownExpiryOpeningQuantity} {r.unit}</span>}{r.state === 'catalogue_zero' && <span className="stock-sub">No displayed physical stock</span>}{Number(r.physicalUnallocatedQuantity) > 0 && <span className="stock-sub">Unallocated (included above): {r.physicalUnallocatedQuantity} {r.unit}</span>}{r.state === 'retained_product' && <span className="stock-sub">Retained product</span>}</> },
     { key: 'v', label: 'Actions', render: (r) => {
       const conc = formatAllergenConcentration(r.concentration);
       const batchCount = remainingBatchExpiries(r.physicalLots).length;
@@ -162,9 +169,9 @@ export default function StockStatus() {
       return <RowActions recordLabel={`${r.name} ${conc}`} className="stock-row-actions" inlineIconSize={14} actions={[
         { key: 'view', label: `View ${r.name} ${conc}`, menuLabel: 'View', icon: Eye, className: 'admin-button admin-button--secondary stock-view', inlineText: ' View', href: `${STOCK_STATUS_PATH}/${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `button-view-stock-${r.productId}` },
         batchCount > 0 && { key: 'batch-expiry', label: `${batchExpiryLabel} for ${r.name} ${conc}`, menuLabel: batchExpiryLabel, icon: Calendar, className: 'admin-button admin-button--secondary stock-view', inlineText: ` ${batchExpiryLabel}`, onSelect: (event, triggerRef) => setBatchExpiry({ row: r, returnFocusRef: triggerRef || (event?.currentTarget ? { current: event.currentTarget } : undefined) }), testId: `button-batch-expiry-stock-${r.productId}` },
-        can.ledger && r.itemKind !== 'combo' && { key: 'ledger', label: `Ledger for ${r.name} ${conc}`, menuLabel: 'Ledger', icon: BookOpen, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Ledger', onSelect: () => setLedger(r), testId: `button-ledger-stock-${r.productId}` },
-        can.consumption && r.itemKind !== 'combo' && { key: 'consumption', label: `Consumption for ${r.name} ${conc}`, menuLabel: 'Consumption', icon: History, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Consumption', href: `${STOCK_STATUS_PATH}/consumption?allergen_id=${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `link-consumption-stock-${r.productId}` },
-        r.itemKind !== 'combo' && isSuperAdmin() && { key: 'adjust', label: `Manual adjustment for ${r.name} ${conc}`, menuLabel: 'Manual adjustment', icon: SlidersHorizontal, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Manual adjustment', onSelect: () => setAdjust(r), testId: `button-adjust-stock-${r.productId}` },
+        can.ledger && r.itemKind === 'allergen' && { key: 'ledger', label: `Ledger for ${r.name} ${conc}`, menuLabel: 'Ledger', icon: BookOpen, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Ledger', onSelect: () => setLedger(r), testId: `button-ledger-stock-${r.productId}` },
+        can.consumption && r.itemKind === 'allergen' && { key: 'consumption', label: `Consumption for ${r.name} ${conc}`, menuLabel: 'Consumption', icon: History, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Consumption', href: `${STOCK_STATUS_PATH}/consumption?allergen_id=${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `link-consumption-stock-${r.productId}` },
+        r.itemKind === 'allergen' && isSuperAdmin() && { key: 'adjust', label: `Manual adjustment for ${r.name} ${conc}`, menuLabel: 'Manual adjustment', icon: SlidersHorizontal, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Manual adjustment', onSelect: () => setAdjust(r), testId: `button-adjust-stock-${r.productId}` },
       ]} />;
     } },
   ];
@@ -211,7 +218,7 @@ export default function StockStatus() {
       </div>
       {snap && !unavailable && <div className="stock-scope" id="stock-snapshot-context" data-testid="text-stock-scope">
         <p><strong>Server snapshot</strong> · As of {timestamp(snap.asOf)}</p>
-        <p>Includes usable stock, Unallocated stock, and non-usable unknown-expiry openings. Allergens expire at 00:00 IST on their expiry date.</p>
+        <p>Includes usable stock, Unallocated stock, non-usable unknown-expiry openings, and unexpired in-house reserves (reserve only; 0.00 usable). Allergens expire at 00:00 IST on their expiry date.</p>
       </div>}
       {loading ? <div role="status" aria-live="polite" className="admin-empty"><strong>Loading stock snapshot…</strong></div>
         : unavailable || loadError ? null

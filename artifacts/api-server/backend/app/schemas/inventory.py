@@ -165,7 +165,7 @@ class InventoryStockRow(BaseModel):
         return None if value is None else display_quantity(value)
     thresholdLimit: str | None = None
     unallocatedQuantity: str = "0.00"
-    itemKind: Literal["allergen", "combo"] = "allergen"
+    itemKind: Literal["allergen", "combo", "in_house_reserve"] = "allergen"
     productId: uuid.UUID
     code: str | None = None
     name: str
@@ -174,7 +174,7 @@ class InventoryStockRow(BaseModel):
     concentration: str
     sellingPrice: str | None
     quantity: str
-    physicalQuantity: str = Field(description="Stock Status quantity: usable stock plus remaining unknown-expiry openings; excludes other unusable stock.")
+    physicalQuantity: str = Field(description="Stock Status quantity: usable stock plus remaining unknown-expiry openings and unexpired in-house reserves; excludes other unusable stock.")
     unknownExpiryOpeningQuantity: str = Field(description="Remaining physical allergen openings with unknown expiry; not usable.")
     physicalUnallocatedQuantity: str = Field(description="Unallocated portion of the Stock Status physical quantity.")
     physicalLots: list[InventoryLotView] = Field(description="Live lot/location balances underlying physicalQuantity; not a usable-lot selector.")
@@ -184,6 +184,7 @@ class InventoryStockRow(BaseModel):
 
 
 class InventoryStockChoice(BaseModel):
+    itemKind: Literal["allergen", "combo", "in_house_reserve"] = "allergen"
     productId: uuid.UUID
     name: str
     concentration: str

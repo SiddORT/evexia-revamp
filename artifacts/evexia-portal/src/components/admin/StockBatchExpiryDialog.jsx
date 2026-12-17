@@ -1,17 +1,18 @@
 import { useMemo } from 'react';
 import Dialog from './Dialog.jsx';
 import { useAdminDateFormatters } from './adminPreferences.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { batchRecordedDateInfo, batchSourceInfo, remainingBatchExpiries } from '../../services/stockLotPresentation.js';
 
 export default function StockBatchExpiryDialog({ row, onClose, returnFocusRef }) {
   const { date: displayDate, timestampDate } = useAdminDateFormatters();
   const batches = useMemo(() => remainingBatchExpiries(row?.physicalLots), [row?.physicalLots]);
-  const productLabel = [row?.name, row?.concentration].filter(Boolean).join(' · ');
+  const productLabel = [row?.name, formatAllergenConcentration(row?.concentration)].filter(Boolean).join(' · ');
 
   return (
     <Dialog
       className="stock-batch-expiry-dialog"
-      eyebrow={row?.itemKind === 'combo' ? 'Assembled combo' : 'Allergen'}
+      eyebrow={row?.itemKind === 'combo' ? 'Assembled combo' : row?.itemKind === 'in_house_reserve' ? 'In-house reserve' : 'Allergen'}
       title="Batch expiry"
       description={productLabel || undefined}
       onClose={onClose}

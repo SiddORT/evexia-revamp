@@ -90,6 +90,7 @@
 .admin-table.consumption-table :is(th, td)[data-col="location"] { width: 12%; }
 .admin-table.consumption-table :is(th, td)[data-col="qty"] { width: 12%; text-align: right; font-variant-numeric: tabular-nums; }
 .stock-list-table .stock-product-identity { display: grid; gap: 3px; min-width: 0; }
+.stock-list-table .stock-product-identity .stock-pill { justify-self: start; }
 .stock-list-table .admin-table__name { display: block; }
 .stock-list-table .stock-allergen-code { display: block; color: var(--admin-text-soft); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1.35; overflow-wrap: anywhere; }
 .stock-list-table .stock-sub { overflow-wrap: anywhere; }
@@ -113,6 +114,7 @@
 .stock-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.4; border: 1px solid var(--admin-border); background: var(--admin-state-link); color: var(--admin-text-soft); max-width: 100%; overflow-wrap: anywhere; }
 .stock-pill--kind { background: var(--admin-badge-success-bg); color: var(--admin-badge-success-text); border-color: transparent; }
 .stock-pill--combo { background: var(--admin-badge-dilution-bg); color: var(--admin-badge-dilution-text); border-color: transparent; }
+.stock-pill--reserve { background: var(--admin-info-soft); color: var(--admin-info); border-color: transparent; }
 .stock-pill--neutral { background: var(--admin-state-link); color: var(--admin-text-soft); border-color: var(--admin-border); }
 .stock-pill--warning { background: var(--admin-state-warm); color: var(--admin-danger); border-color: transparent; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 

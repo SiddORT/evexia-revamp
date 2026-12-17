@@ -57,8 +57,8 @@ export default function StockStatusDetailPage({ id }) {
       <div className="stock-detail-header__identity">
         <h1 ref={heading} tabIndex={-1}>{row?.name || 'Stock details'}</h1>
         {row && <ul className="stock-detail-header__badges" aria-label="Product metadata">
-          <li className={`stock-pill ${row.itemKind === 'combo' ? 'stock-pill--combo' : 'stock-pill--kind'}`}>
-            {row.itemKind === 'combo' ? 'Assembled combo' : 'Individual allergen'}
+          <li className={`stock-pill ${row.itemKind === 'combo' ? 'stock-pill--combo' : row.itemKind === 'in_house_reserve' ? 'stock-pill--reserve' : 'stock-pill--kind'}`}>
+            {row.itemKind === 'combo' ? 'Assembled combo' : row.itemKind === 'in_house_reserve' ? 'In-house reserve' : 'Individual allergen'}
           </li>
           {formatAllergenConcentration(row.concentration) && <li className="stock-pill stock-pill--neutral">{formatAllergenConcentration(row.concentration)}</li>}
           {row.category && <li className="stock-pill stock-pill--neutral">{row.category}</li>}

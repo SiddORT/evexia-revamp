@@ -11,7 +11,12 @@ export const STOCK_STATUSES = [
   { value: 'out_of_stock', label: 'No displayed physical stock' },
   { value: 'stock_alert', label: 'Physical stock at/below threshold' },
 ];
-export const STOCK_QUANTITY_SCOPE = 'Displayed physical stock includes usable stock and remaining unknown-expiry opening stock, including Unallocated balances. Other unusable stock is excluded. Unknown-expiry allergen openings cannot be issued or consumed. Usable quantity does not authorize use of Unallocated stock. Filters compare displayed physical quantity; operational low-stock alerts remain based on usable stock. Allergen stock becomes unusable at 00:00 Asia/Kolkata on its expiry date.';
+export const STOCK_QUANTITY_SCOPE = 'Displayed physical stock includes usable stock, remaining unknown-expiry opening stock (including Unallocated balances), and unexpired in-house reserves (reserve only; 0.00 usable). Other unusable stock is excluded. Unknown-expiry allergen openings and in-house reserves cannot be issued or consumed directly. Usable quantity does not authorize use of Unallocated stock. Filters compare displayed physical quantity; operational low-stock alerts remain based on usable stock. Allergen stock becomes unusable at 00:00 Asia/Kolkata on its expiry date.';
+export const stockItemTypeLabel = (itemKind) => (
+  itemKind === 'combo' ? 'Assembled combo'
+    : itemKind === 'in_house_reserve' ? 'In-house reserve'
+      : 'Individual allergen'
+);
 const clean = (params) => Object.fromEntries(Object.entries(params || {}).filter(([, v]) => v !== '' && v != null && !(Array.isArray(v) && !v.length)));
 
 export const listStock = (params, signal) => request('/stock', { params: clean({ ...params, product_ids: params?.product_ids?.join?.(',') ?? params?.product_ids }), signal });
@@ -131,7 +136,7 @@ const cell = (value) => {
 };
 export function exportStockCSV(rows, { asOf, coverage }, preferences) {
   const header = ['Product ID', 'Item type', 'Product', 'Concentration', 'Category', 'Displayed physical quantity', 'Unit', 'State', 'As of (UTC)', 'Sales', 'Openings', 'Usable quantity', 'Unknown-expiry opening quantity (not usable)', 'Displayed physical Unallocated quantity', 'Quantity scope'];
-  const records = rows.map((r) => [r.productId, r.itemKind === 'combo' ? 'Assembled combo' : 'Individual allergen', r.name, r.concentration, r.category, r.physicalQuantity, r.unit, r.state, asOf,
+  const records = rows.map((r) => [r.productId, stockItemTypeLabel(r.itemKind), r.name, formatAllergenConcentration(r.concentration), r.category, r.physicalQuantity, r.unit, r.state, asOf,
     coverage?.sales || 'unavailable', coverage?.openings || 'outside coverage', r.quantity, r.unknownExpiryOpeningQuantity, r.physicalUnallocatedQuantity, STOCK_QUANTITY_SCOPE]);
   return '\uFEFF' + presentExportTable(header, records, { timestampColumns: [8] }, preferences)
     .map((c) => c.map(cell).join(',')).join('\r\n') + '\r\n';

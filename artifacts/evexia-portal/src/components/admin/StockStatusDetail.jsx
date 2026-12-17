@@ -69,6 +69,7 @@ export default function StockStatusDetail({ row, asOf }) {
   const [tick, setTick] = useState(0);
   const lotsTabRef = useRef(null);
   const historyTabRef = useRef(null);
+  const isReserve = row.itemKind === 'in_house_reserve';
   const badRange = Boolean(from && to && from > to);
 
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function StockStatusDetail({ row, asOf }) {
   }, [historyQuery]);
 
   useEffect(() => {
-    if (badRange || !can.history) return undefined;
+    if (badRange || !can.history || isReserve) return undefined;
     const controller = new AbortController();
     let current = true;
     setState((s) => ({ ...s, loading: true, error: '' }));
@@ -101,7 +102,7 @@ export default function StockStatusDetail({ row, asOf }) {
         }
       });
     return () => { current = false; controller.abort(); };
-  }, [row.productId, from, to, appliedHistoryQuery, page, pageSize, tick, badRange, can.history]);
+  }, [row.productId, from, to, appliedHistoryQuery, page, pageSize, tick, badRange, can.history, isReserve]);
 
   const lots = useMemo(
     () => sortStockLotsByRecordedDate(groupStockLots(row.physicalLots), preferences),
@@ -158,7 +159,7 @@ export default function StockStatusDetail({ row, asOf }) {
   };
 
   const handleTabKeyDown = (event) => {
-    const tabs = ['lots', 'history'];
+    const tabs = isReserve ? ['lots'] : ['lots', 'history'];
     const currentIndex = tabs.indexOf(activeTab);
     let nextIndex = -1;
     if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
@@ -328,11 +329,16 @@ export default function StockStatusDetail({ row, asOf }) {
           </article>
 
           <article className="stock-metric-card stock-metric-card--usable">
-            <span className="stock-metric-card__label">Usable Stock</span>
+            <div className="stock-metric-card__label-row">
+              <span className="stock-metric-card__label">Usable Stock</span>
+              {isReserve && <span className="stock-pill stock-pill--reserve">Reserve only</span>}
+            </div>
             <strong className="stock-metric-card__value inv-mono">
               {row.quantity} <span className="stock-metric-card__unit">{unit}</span>
             </strong>
-            <span className="stock-metric-card__sub">Available for allocation and issue</span>
+            <span className="stock-metric-card__sub">
+              {isReserve ? 'Reserve only; not usable for orders or direct issue' : 'Available for allocation and issue'}
+            </span>
           </article>
 
           <article className="stock-metric-card stock-metric-card--unallocated">
@@ -359,11 +365,13 @@ export default function StockStatusDetail({ row, asOf }) {
 
         <p className="stock-overview__note">
           <Info size={14} aria-hidden="true" />
-          <span>Physical stock includes usable stock and any unallocated or unknown-expiry opening balances. Allergen stock becomes unusable on its expiry date (Asia/Kolkata).</span>
+          <span>{isReserve
+            ? 'In-house concentrate reserves are physical stock only and cannot be allocated to orders or counted as usable inventory until diluted through Move Stocks. Concentrates become unusable on their expiry date (Asia/Kolkata).'
+            : 'Physical stock includes usable stock and any unallocated or unknown-expiry opening balances. Allergen stock becomes unusable on its expiry date (Asia/Kolkata).'}</span>
         </p>
       </section>
 
-      <section className="admin-panel stock-detail stock-workspace" aria-label="Lots and posting history">
+      <section className="admin-panel stock-detail stock-workspace" aria-label={isReserve ? 'Reserve lots on hand' : 'Lots and posting history'}>
         <div className="stock-detail__bar">
           <div className="stock-tabs" role="tablist" aria-label="Stock detail views" onKeyDown={handleTabKeyDown}>
             <button
@@ -382,21 +390,23 @@ export default function StockStatusDetail({ row, asOf }) {
               <span>Lots on hand</span>
               <span className="stock-tab__count">{lots.length}</span>
             </button>
-            <button
-              ref={historyTabRef}
-              id="stock-tab-history"
-              type="button"
-              role="tab"
-              className="stock-tab"
-              aria-selected={activeTab === 'history'}
-              aria-controls="stock-panel-history"
-              tabIndex={activeTab === 'history' ? 0 : -1}
-              onClick={() => setActiveTab('history')}
-              data-testid="tab-stock-history"
-            >
-              <History size={15} aria-hidden="true" />
-              <span>Posting history</span>
-            </button>
+            {!isReserve && (
+              <button
+                ref={historyTabRef}
+                id="stock-tab-history"
+                type="button"
+                role="tab"
+                className="stock-tab"
+                aria-selected={activeTab === 'history'}
+                aria-controls="stock-panel-history"
+                tabIndex={activeTab === 'history' ? 0 : -1}
+                onClick={() => setActiveTab('history')}
+                data-testid="tab-stock-history"
+              >
+                <History size={15} aria-hidden="true" />
+                <span>Posting history</span>
+              </button>
+            )}
           </div>
         </div>
 

@@ -26,8 +26,8 @@ def snapshot(db, crypto):
             threshold = Decimal(row["thresholdLimit"]) if row["thresholdLimit"] is not None else None
             if not amount.is_finite() or (threshold is not None and (not threshold.is_finite() or threshold < 0)):
                 raise ValueError()
-            # Reserve-only stock never appears in stock_snapshot. Allergen lots
-            # normalize legacy procurement quantity units to ml;
+            # In-house reserve rows are excluded above (itemKind != "allergen").
+            # Allergen lots normalize legacy procurement quantity units to ml;
             # reject unknown or unrepresentable quantity units.
             units = {inv.normalize_unit(lot["unit"]) for lot in row["lots"]}
             if any(u != inv.ALLERGEN_UNIT for u in units):
