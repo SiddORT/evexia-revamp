@@ -18,8 +18,10 @@
 .move-stocks-page .product-filter-selections button span { min-width: 0; }
 .move-stocks-page .product-filter-selections button svg { flex: none; }
 .move-stocks-page .admin-info__row { display: flex; align-items: center; min-width: 0; }
+.move-stocks-page .admin-info__row h1 { min-width: 0; }
 .move-stocks-page .admin-info__row label { min-width: 0; overflow-wrap: anywhere; }
 .move-stocks-page .admin-info__button { flex: none; height: 16px; }
+.move-stocks-page .admin-page-head .admin-info__button { height: 28px; }
 .move-stocks-page .ms-form-body { display: grid; gap: 20px; padding: clamp(16px, 2.4vw, 26px); }
 .move-stocks-page .ms-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
 .move-stocks-page .ms-field { display: grid; gap: 6px; align-content: start; min-width: 0; }

@@ -7,6 +7,7 @@ import ReferenceSelect from '../../components/admin/ReferenceSelect.jsx';
 import AllergenSearchableSelect from '../../components/admin/AllergenSearchableSelect.jsx';
 import InHousePendingBanner from '../../components/admin/InHousePendingBanner.jsx';
 import InHouseStockDialog, { InHouseFacts } from '../../components/admin/InHouseStockDialog.jsx';
+import InfoDisclosure from '../../components/admin/InfoDisclosure.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
@@ -132,7 +133,15 @@ function InHouseStockForm() {
       aria-invalid={Boolean(errors[k])} aria-describedby={desc(k)} data-testid={`input-in-house-${k}`} />{err(k)}</div>;
 
   return <AdminLayout title="Add in-house stock"><div className="move-stocks-page opening-stock-form">
-    <div className="admin-page-head"><div><h1>Add in-house stock</h1><p className="admin-page-head__description">{RESERVE_NOTE} Review the canonical values before committing.</p></div>
+    <div className="admin-page-head">
+      <InfoDisclosure
+        id="add-in-house-stock-info"
+        title="Add in-house stock"
+        testId="button-add-in-house-stock-info"
+        text="In-house stock is reserve-only and is never allocated to orders. You will review the final values before the entry is saved."
+      >
+        <h1>Add in-house stock</h1>
+      </InfoDisclosure>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={leave} disabled={busy === 'save'} data-testid="button-back-in-house"><ArrowLeft size={16} /> All in-house stock</button></div></div>
     {!review && <InHousePendingBanner refreshSignal={tick} onResolved={resolvePending} />}
     {!review && message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
@@ -157,9 +166,16 @@ function InHouseStockForm() {
               onChange={(_v, o) => set('location', o ? { value: o.value, label: o.label } : null)} />{err('location')}</div>
           {text('batch', 'Batch', 100)}
           {text('actualUnitCost', 'Actual unit cost (INR per ml, optional)', 16, { inputMode: 'decimal' })}
-          <div className="ms-field"><label htmlFor="ih-costProvenance">Cost source{draft.actualUnitCost.trim() && <> <span className="mr-form__required">*</span></>}</label>
-            <input id="ih-costProvenance" className="mr-form__control" maxLength={1000} autoComplete="off" value={draft.costProvenance} onChange={(e) => set('costProvenance', e.target.value)} placeholder="Manufacturing worksheet reference" aria-invalid={Boolean(errors.costProvenance)} aria-describedby={desc('costProvenance')} data-testid="input-in-house-costProvenance" />{err('costProvenance')}
-            <p className="mr-form__hint">Recorded as actual manufacturing cost. Leave both blank if unknown; it is shown as cost unavailable. Selling price is never used as cost.</p></div>
+          <div className="ms-field">
+            <InfoDisclosure
+              id="ih-costProvenance-info"
+              title="Cost source"
+              testId="button-in-house-costProvenance-info"
+              text="Records the actual manufacturing cost. Leave both unit cost and cost source blank if unknown; the entry will show cost unavailable. Selling price is never used as cost."
+            >
+              <label htmlFor="ih-costProvenance">Cost source{draft.actualUnitCost.trim() && <> <span className="mr-form__required">*</span></>}</label>
+            </InfoDisclosure>
+            <input id="ih-costProvenance" className="mr-form__control" maxLength={1000} autoComplete="off" value={draft.costProvenance} onChange={(e) => set('costProvenance', e.target.value)} placeholder="Manufacturing worksheet reference" aria-invalid={Boolean(errors.costProvenance)} aria-describedby={desc('costProvenance')} data-testid="input-in-house-costProvenance" />{err('costProvenance')}</div>
         </div>
         <div className="ms-field"><label htmlFor="ih-notes">Notes</label>
           <textarea id="ih-notes" className="mr-form__control" rows={3} maxLength={2000} value={draft.notes} onChange={(e) => set('notes', e.target.value)} aria-invalid={Boolean(errors.notes)} aria-describedby={desc('notes')} data-testid="input-in-house-notes" />

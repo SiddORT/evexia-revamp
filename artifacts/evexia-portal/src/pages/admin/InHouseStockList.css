@@ -1,3 +1,6 @@
+.in-house-stock-head .admin-info__row { display: flex; align-items: center; min-width: 0; }
+.in-house-stock-head .admin-info__row h1 { min-width: 0; }
+.in-house-stock-head .admin-info__button { flex: none; }
 .in-house-filter-toolbar { display: grid; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--admin-border); min-width: 0; }
 .in-house-filter-toolbar__top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .in-house-filter-toolbar__search { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; flex: 1 1 420px; max-width: 620px; min-width: 0; }

@@ -7,12 +7,13 @@ import DataTable from '../../components/admin/DataTable.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import InHousePendingBanner from '../../components/admin/InHousePendingBanner.jsx';
 import InHouseStockDialog from '../../components/admin/InHouseStockDialog.jsx';
+import InfoDisclosure from '../../components/admin/InfoDisclosure.jsx';
 import ReferenceSelect from '../../components/admin/ReferenceSelect.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { useAdminDateFormatters, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
-import { exportInHouseStock, listFilterAllergens, listInHouseStock, RESERVE_NOTE } from '../../services/inHouseStock.js';
+import { exportInHouseStock, listFilterAllergens, listInHouseStock } from '../../services/inHouseStock.js';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import InHouseAccessDenied from './InHouseAccessDenied.jsx';
 import '../../mr.css';
@@ -94,7 +95,15 @@ function InHouseStockListInner() {
       <button type="button" className="admin-icon-button" aria-label={`View details, ${r.allergenName}`} title="Details" onClick={() => setViewing(r)} data-testid={`button-view-in-house-${r.id}`}><Eye size={16} /></button></div> },
   ];
   return <AdminLayout title="In-house stock"><div className="opening-stock-master">
-    <div className="admin-page-head"><div><h1>In-house stock</h1><p className="admin-page-head__description">{RESERVE_NOTE} Entries are append-only; no pricing, vendors or dilution.</p></div>
+    <div className="admin-page-head in-house-stock-head">
+      <InfoDisclosure
+        id="in-house-stock-info"
+        title="In-house stock"
+        testId="button-in-house-stock-info"
+        text="In-house stock is reserve-only and is never allocated to orders. Entries are append-only and do not include selling prices, vendors, or dilution."
+      >
+        <h1>In-house stock</h1>
+      </InfoDisclosure>
       <div className="admin-mr-head-actions">
         {can.export && <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild><button type="button" className="admin-button admin-button--secondary" disabled={Boolean(exporting) || loading || Boolean(error) || Boolean(dateError) || applied !== search.trim()} data-testid="button-export-in-house">
