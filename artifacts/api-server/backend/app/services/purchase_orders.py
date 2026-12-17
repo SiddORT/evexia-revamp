@@ -63,6 +63,8 @@ def locked_reference(db, kind, record_id):
 
 def projection(db, row):
     lines = db.scalars(select(Line).where(Line.order_id == row.id, Line.position >= 0).order_by(Line.position)).all()
+    product_ids = {line.product_id for line in lines}
+    codes = dict(db.execute(select(AllergenProduct.id, AllergenProduct.code).where(AllergenProduct.id.in_(product_ids))).all()) if product_ids else {}
     installed = db.scalar(text("SELECT to_regclass('purchase_receipts') IS NOT NULL"))
     receipt_count = db.scalar(text("SELECT count(*) FROM purchase_receipts WHERE po_id=:id AND status='active'"), {"id": row.id}) if installed else 0
     current_document = documents.latest_row(db, "po", row.id)
@@ -73,7 +75,7 @@ def projection(db, row):
                 subtotal=row.subtotal, gstAmount=row.gst_amount, total=row.total,
                 taxBasis=row.tax_basis, taxComponents=row.tax_components,
                 createdAt=row.created_at.isoformat(), updatedAt=row.updated_at.isoformat(), deletedAt=row.deleted_at,
-                lines=[dict(**operational_line(db, line), id=str(line.id)) for line in lines])
+                lines=[{**operational_line(db, line), "id": str(line.id), "productCode": codes.get(line.product_id)} for line in lines])
 
 
 def operational_line(db, line):
@@ -271,8 +273,8 @@ def mutation(db, actor, body, record_id=None, operation="created"):
             if before:
                 changed = [name for key, name in (("poDate", "PO date"), ("expectedDate", "expected delivery"),
                            ("vendorId", "vendor"), ("locationId", "storage location"), ("taxBasis", "tax basis / place of supply"), ("lines", "product lines"))
-                           if (before[key] if key != "lines" else [{k: v for k, v in l.items() if k != "id"} for l in before[key]]) !=
-                           (data[key] if key != "lines" else [{k: v for k, v in l.items() if k != "id"} for l in data[key]])]
+                           if (before[key] if key != "lines" else [{k: v for k, v in l.items() if k not in ("id", "productCode")} for l in before[key]]) !=
+                           (data[key] if key != "lines" else [{k: v for k, v in l.items() if k not in ("id", "productCode")} for l in data[key]])]
                 if not changed:
                     raise POError("No changes to save.", 422, "po_no_change")
                 summary = f"Updated {', '.join(changed)}; total INR {Decimal(before['total']) / 100:.2f} → {Decimal(row.total) / 100:.2f}"

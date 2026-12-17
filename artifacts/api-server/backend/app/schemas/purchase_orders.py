@@ -96,6 +96,7 @@ class POTaxRates(BaseModel):
 class POLineResponse(BaseModel):
     id: uuid.UUID | None = None
     productId: uuid.UUID
+    productCode: str | None = None
     productName: str
     concentration: str | None = None
     quantity: str

@@ -3,10 +3,9 @@ import { Link, useLocation } from 'wouter';
 import { Activity, BarChart3, ChevronDown, ClipboardCheck, ClipboardList, ClipboardPlus, Plus, RefreshCw, Search, SlidersHorizontal, Eye, Pencil } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
-import { exportPurchaseOrders } from '../../services/serverPurchaseOrders.js';
+import { buildPurchaseOrdersCSV, exportPurchaseOrders } from '../../services/serverPurchaseOrders.js';
 import { referencePR } from '../../services/serverPurchaseReceived.js';
 import { downloadCSV } from '../../services/downloads.js';
-import { csvCell } from '../../services/reportingCSV.js';
 import ProcurementDocumentActions from '../../components/admin/ProcurementDocumentActions.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import DataTable from '../../components/admin/DataTable.jsx';
@@ -96,11 +95,7 @@ export default function PurchaseOrders() {
       const result = await exportPurchaseOrders({ query: debounced, status: filters.status,
         vendor_id: filters.vendor?.id, product_id: filters.product?.id, from_date: from, to_date: to, sort: filters.sort });
       if (result.items.length !== result.filtered) throw new Error('A complete result was not returned. No partial file was downloaded.');
-      const rows = [['PO number', 'PO date', 'Expected date', 'Vendor', 'Storage location', 'Status',
-        'Taxable subtotal (paise)', 'GST (paise)', 'Total (paise)', 'Saved product line snapshots (JSON; original field units)'],
-      ...result.items.map((order) => [order.number, order.poDate, order.expectedDate, order.vendorName,
-        order.locationName, order.status, String(order.subtotal), String(order.gstAmount), String(order.total), JSON.stringify(order.lines)])];
-      await downloadCSV(String.fromCharCode(0xfeff) + rows.map((row) => row.map(csvCell).join(',')).join(String.fromCharCode(13, 10)), 'purchase-orders.csv', 'purchase_order');
+      await downloadCSV(buildPurchaseOrdersCSV(result.items), 'purchase-orders.csv', 'purchase_order');
     } catch (error) { setExportError(error.message); }
     finally { setExporting(false); }
   }

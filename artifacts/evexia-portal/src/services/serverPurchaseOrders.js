@@ -1,6 +1,51 @@
 import { getSession, purchaseOrderRequest } from '../auth/adminSession.js';
 import states from '../../../api-server/backend/app/services/gst_states.json' with { type: 'json' };
 import { catalogueRate, compareRate } from './rates.js';
+import { csvCell } from './reportingCSV.js';
+
+export const PO_CSV_HEADERS = [
+  'PO number', 'PO date', 'Expected date', 'Vendor', 'Storage location', 'Status',
+  'Taxable subtotal (paise)', 'GST (paise)', 'Total (paise)',
+  'Product ID', 'Product name', 'Concentration', 'Quantity',
+  'Unit price (INR)', 'GST (%)',
+  'Line taxable subtotal (paise)', 'Line GST (paise)', 'Line total (paise)',
+];
+
+export function buildPurchaseOrdersCSV(items) {
+  const rows = [PO_CSV_HEADERS];
+  for (const order of items || []) {
+    const base = [
+      String(order.number ?? ''),
+      String(order.poDate ?? ''),
+      String(order.expectedDate ?? ''),
+      String(order.vendorName ?? ''),
+      String(order.locationName ?? ''),
+      String(order.status ?? ''),
+      String(order.subtotal ?? ''),
+      String(order.gstAmount ?? ''),
+      String(order.total ?? ''),
+    ];
+    const lines = Array.isArray(order.lines) && order.lines.length > 0 ? order.lines : [null];
+    for (const line of lines) {
+      rows.push(line ? [
+        ...base,
+        String(line.productCode || line.productId || ''),
+        String(line.productName ?? ''),
+        String(line.concentration ?? ''),
+        String(line.quantity ?? ''),
+        String(line.unitPrice ?? ''),
+        String(line.gst ?? ''),
+        line.subtotal != null ? String(line.subtotal) : '',
+        line.gstAmount != null ? String(line.gstAmount) : '',
+        line.total != null ? String(line.total) : '',
+      ] : [
+        ...base,
+        '', '', '', '', '', '', '', '', '',
+      ]);
+    }
+  }
+  return String.fromCharCode(0xfeff) + rows.map((row) => row.map(csvCell).join(',')).join(String.fromCharCode(13, 10));
+}
 
 export const GST_STATES = states;
 export const TAX_COMPONENTS = ['cgst', 'sgst', 'utgst', 'igst'];
