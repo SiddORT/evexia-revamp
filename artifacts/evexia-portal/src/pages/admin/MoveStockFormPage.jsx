@@ -377,7 +377,6 @@ export default function MoveStockFormPage() {
                 />
               </label>
               <div className="ms-lots-toolbar__meta">
-                <span>{pickedList.length} of {MAX_LOTS} lots selected</span>
                 <button
                   type="button"
                   className="admin-icon-button ms-refresh-button"
