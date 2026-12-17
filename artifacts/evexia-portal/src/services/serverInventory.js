@@ -4,7 +4,7 @@ import { formatAllergenConcentration } from './allergenConcentrations.js';
 import { getSession, inventoryRequest as request } from '../auth/adminSession.js';
 import { orderConsumptionSchemas } from '@workspace/api-zod';
 
-export const UNIT = 'procurement quantity units';
+export const UNIT = 'ml';
 export const STOCK_STATUSES = [
   { value: 'all', label: 'All statuses' },
   { value: 'in_stock', label: 'Physical stock present' },

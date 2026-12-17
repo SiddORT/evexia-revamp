@@ -14,8 +14,26 @@ from app.services import inventory as inv
 from app.services.purchase_received_crypto import PRError
 from app.services.zones import label
 
-UNIT = "procurement quantity units"
+UNIT = inv.ALLERGEN_UNIT
 COMBO_UNIT = "whole combos"
+
+
+def normalize_members(members):
+    return [{**m, "unit": inv.normalize_unit(m.get("unit"))} for m in members]
+
+
+def normalize_assembly(data):
+    if not isinstance(data, dict):
+        return data
+    updated = dict(data)
+    if isinstance(updated.get("members"), list):
+        updated["members"] = normalize_members(updated["members"])
+    if isinstance(updated.get("components"), list):
+        updated["components"] = [
+            {**c, "unit": inv.normalize_unit(c.get("unit"))} if isinstance(c, dict) else c
+            for c in updated["components"]
+        ]
+    return updated
 
 
 def normalized(value):
@@ -32,6 +50,7 @@ def current_row(db, record_id, live=False):
 def projection(db, crypto, row, refresh=True):
     from app.services.record_updates import record_update
     data = crypto.open(row.id, "product", row.payload_ciphertext)
+    data["members"] = normalize_members(data["members"])
     data.update(record_update(db, row, "product"))
     if refresh:
         for member in data["members"]:
@@ -247,7 +266,7 @@ def detail(db, actor, record_id, section=None, offset=0, limit=25):
                         filtered=len(rows), offset=offset, limit=limit)
         if section == "assemblies":
             rows = inv.bounded(db, select(Assembly).where(Assembly.product_id == row.id).order_by(Assembly.created_at.desc(), Assembly.id))
-            return dict(items=[crypto.open(r.id, "assembly", r.payload_ciphertext) for r in rows[offset:offset + limit]],
+            return dict(items=[normalize_assembly(crypto.open(r.id, "assembly", r.payload_ciphertext)) for r in rows[offset:offset + limit]],
                         filtered=len(rows), offset=offset, limit=limit)
         return data
     return inv.transaction(db, actor, work, capability=("product", None) if section is None else None)
@@ -324,6 +343,7 @@ def review_assembly(db, crypto, body):
         if not balance or balance.quantity < amount:
             raise PRError("Insufficient component stock at the selected location. Review your retained draft.", 409, "assembly_insufficient")
         meta = crypto.open(lot.id, "lot", lot.payload_ciphertext)
+        meta = {**meta, "unit": inv.normalize_unit(meta.get("unit"))}
         inv.require_usable(meta)
         # Explicit output identity is separate from component identity. Never
         # extend a known source expiry or silently derive an invented batch.
@@ -396,5 +416,5 @@ def assembly_detail(db, actor, record_id):
         row = db.get(Assembly, record_id)
         if not row:
             raise PRError("Assembly not found.", 404, "assembly_not_found")
-        return crypto.open(row.id, "assembly", row.payload_ciphertext)
+        return normalize_assembly(crypto.open(row.id, "assembly", row.payload_ciphertext))
     return inv.transaction(db, actor, work)

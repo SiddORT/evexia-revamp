@@ -143,7 +143,7 @@ def review(db, actor, data, filename):
                 # labels must not lead the operator to confirm the wrong UUID.
                 if name and name.casefold() != candidate["productName"].casefold():
                     raise ValueError("Item name changed or does not match its stable ID. Download a current sample.")
-                allowed_units = {"ml", "procurement quantity units"} if kind == "allergen" else {candidate["unit"].casefold()}
+                allowed_units = {inv.ALLERGEN_UNIT, inv.LEGACY_ALLERGEN_UNIT} if kind == "allergen" else {candidate["unit"].casefold()}
                 if unit and unit.casefold() not in allowed_units:
                     raise ValueError("Item unit does not match the established item contract.")
                 state = candidate["state"]

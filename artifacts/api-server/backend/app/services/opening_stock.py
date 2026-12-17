@@ -106,6 +106,8 @@ def retained_versions(db, crypto, opening):
 def projection(db, crypto, opening):
     original, history = retained_versions(db, crypto, opening)
     current = dict(history[-1]["after"] if history else original)
+    if current.get("itemKind") != "combo":
+        current["unit"] = inv.normalize_unit(current.get("unit"))
     current.update(version=len(history) + 1, revisions=history,
         activity=original["activity"] + [h["activity"] for h in history])
     return current
@@ -120,6 +122,7 @@ def review_row(db, crypto, row, recorded_date, *, correction=False):
             raise PRError("This source/row identity is already posted with different values. It cannot be reused.", 409, "opening_source_conflict")
         # Backups retain their recorded date; re-upload cannot relabel it.
         fields = {k: saved[k] for k in ("productName", "unit", "location", "itemVersion", "openingValue")}
+        fields["unit"] = inv.normalize_unit(fields.get("unit"), default="whole combos" if row.itemKind == "combo" else inv.ALLERGEN_UNIT)
         return {**row.model_dump(mode="json"), **fields,
                 "quantity": inv.q(Decimal(row.quantity)), "state": "already_imported"}
     model = ComboProduct if row.itemKind == "combo" else AllergenProduct

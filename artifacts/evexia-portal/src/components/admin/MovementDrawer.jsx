@@ -108,7 +108,7 @@ export default function MovementDrawer({ id, onClose, returnFocusTo }) {
             </dl>}
             {l.itemKind === 'combo' && l.source !== 'opening' && <div className="movement-supporting"><ComboProvenance item={l} /></div>}
           </article>)}</div>
-          <p className="mr-form__hint">Allergens use procurement quantity units; finished products use whole combos. Quantities are not summed across products. Opening value describes the original opening quantity, not the transferred quantity or current valuation.</p>
+          <p className="mr-form__hint">Allergens use ml; finished products use whole combos. Quantities are not summed across products. Opening value describes the original opening quantity, not the transferred quantity or current valuation.</p>
         </section>
         {can.activity && <section className="inv-drawer-section"><h3>Server activity</h3>
           {m.activity?.length ? <div className="po-activity">{m.activity.map((a, i) => <article className="po-event" key={`${a.at}-${i}`}><div><strong className="po-activity-drawer__action">{a.action}</strong><p>{timestamp(a.at)} · {a.actor}{a.requestId ? ` · request ${a.requestId}` : ''}</p></div></article>)}</div>

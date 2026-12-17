@@ -29,12 +29,47 @@ from app.schemas.quantities import quantity_string, display_quantity, rounded_qu
 
 LIMIT = 2000
 LOCK = 145573
-COVERAGE = ("Operational stock is exact to 0.01 procurement quantity units. Original thousandth evidence is retained across the explicit precision boundary. "
+ALLERGEN_UNIT = "ml"
+LEGACY_ALLERGEN_UNIT = "procurement quantity units"
+COVERAGE = ("Operational stock is exact to 0.01 ml. Original thousandth evidence is retained across the explicit precision boundary. "
             "Reviewed assemblies consume those components and create separate whole-combo lots in this same ledger. "
             "Reasoned manual adjustments add distinct adjustment-origin stock or reduce an existing lot/location. "
             "Opening finished products do not consume components. Unallocated stock needs explicit allocation. No pack conversions. Stock carries across financial years. "
             "Supported configured-price MR IT approval consumes saved Extract/Dilution ml with order-linked postings. "
             "browser/demo data, unrelated sales, reservations and in-transit shipping are outside coverage.")
+
+
+def normalize_unit(value, *, default=ALLERGEN_UNIT):
+    if value is None or value == "":
+        return default
+    if isinstance(value, str) and value.strip().casefold() == LEGACY_ALLERGEN_UNIT:
+        return ALLERGEN_UNIT
+    return value
+
+
+def normalize_movement(data):
+    if not isinstance(data, dict):
+        return data
+    lines = []
+    for line in data.get("lines") or []:
+        item = dict(line)
+        is_combo = item.get("itemKind") == "combo" or bool(item.get("comboProductId"))
+        item["unit"] = normalize_unit(item.get("unit"), default="whole combos" if is_combo else ALLERGEN_UNIT)
+        if isinstance(item.get("sourceComponents"), list):
+            item["sourceComponents"] = [
+                {**c, "unit": normalize_unit(c.get("unit"))} if isinstance(c, dict) else c
+                for c in item["sourceComponents"]
+            ]
+        if isinstance(item.get("recipe"), dict) and isinstance(item["recipe"].get("members"), list):
+            item["recipe"] = {
+                **item["recipe"],
+                "members": [
+                    {**m, "unit": normalize_unit(m.get("unit"))} if isinstance(m, dict) else m
+                    for m in item["recipe"]["members"]
+                ],
+            }
+        lines.append(item)
+    return {**data, "lines": lines}
 
 
 class InventoryCrypto(ReceiptCrypto):
@@ -139,7 +174,7 @@ def selected_allergen_advice(db, identities):
                            f"Stock present: {q(amount)}.")
                 result.append(dict(allergenId=str(identity), name=product.name, state=state,
                     quantity=q(amount), threshold=str(threshold) if threshold is not None else None,
-                    message=message + " Procurement quantity units; no demand conversion or reservation. Advisory only."))
+                    message=message + " Quantities in ml; no demand conversion or reservation. Advisory only."))
             return result
     except (SQLAlchemyError, PRError):
         return unknown
@@ -190,7 +225,7 @@ def reconcile_receipt(db, actor, data, initializing=False):
             receiptId=data["id"], receiptNumber=data["number"], lineId=line_id,
             productId=line["productId"], productName=line["productName"], batchNo=line["batchNo"],
             expiryDate=line["expiryDate"], receivedDate=data["receivedDate"],
-            originalCreatedAt=data["createdAt"], unit="procurement quantity units",
+            originalCreatedAt=data["createdAt"], unit=ALLERGEN_UNIT,
             originLocationId=data["locationId"], originLocationName=data["locationName"],
         ) if line else None
         if not lot:
@@ -381,7 +416,7 @@ def stock_snapshot(db, crypto, params):
                 category=product.category_name, categoryId=str(product.category_id), concentration=product.concentration,
                 sellingPrice=str(product.selling_price) if product.selling_price is not None else None,
                 thresholdLimit=str(product.threshold_limit) if product.threshold_limit is not None else None,
-                quantity="0.00", unit="procurement quantity units", lots=[], history=[], state="catalogue_zero")
+                quantity="0.00", unit=ALLERGEN_UNIT, lots=[], history=[], state="catalogue_zero")
         for product in combos:
             meta = crypto.open(product.id, "product", product.payload_ciphertext)
             result[str(product.id)] = dict(itemKind="combo", productId=str(product.id), name=meta["name"],
@@ -390,6 +425,7 @@ def stock_snapshot(db, crypto, params):
                 quantity="0.00", unit="whole combos", lots=[], history=[], state="catalogue_zero")
         for lot in lots:
             meta = crypto.open(lot.id, "lot", lot.payload_ciphertext)
+            meta = {**meta, "unit": normalize_unit(meta.get("unit"), default="whole combos" if lot.combo_id else ALLERGEN_UNIT)}
             # Retained stock remains visible even after catalogue soft deletion.
             pid = str(lot.combo_id or lot.product_id)
             if pid not in result:
@@ -427,6 +463,7 @@ def stock_snapshot(db, crypto, params):
         for item in result.values():
             if any(l.get("source") == "in_house_dilution" for l in item["lots"]):
                 item["concentration"] = "Batch-specific — see lots"
+            if len({l["unit"] for l in item["lots"]}) > 1:
                 item["unit"] = "Batch-specific — see lots"
         for item in result.values():
             physical = item.setdefault("physicalLots", [])
@@ -551,6 +588,7 @@ def references(db, actor, kind, query="", offset=0, limit=25, source_id=None, un
             for balance in balances:
                 lot = db.get(Lot, balance.lot_id)
                 meta = crypto.open(lot.id, "lot", lot.payload_ciphertext)
+                meta = {**meta, "unit": normalize_unit(meta.get("unit"), default="whole combos" if lot.combo_id else ALLERGEN_UNIT)}
                 if not lot.combo_id and not usable(meta):
                     continue
                 meta.setdefault("itemKind", "combo" if lot.combo_id else "allergen")
@@ -618,6 +656,7 @@ def review_move(db, crypto, body, actor=None):
         destination = balance_at(db, lot.id, body.destinationId)
         src, dst, amount = balance.quantity, destination.quantity if destination else Decimal(0), quantity(line.quantity)
         metadata = crypto.open(lot.id, "lot", lot.payload_ciphertext)
+        metadata["unit"] = normalize_unit(metadata.get("unit"), default="whole combos" if lot.combo_id else ALLERGEN_UNIT)
         if not lot.combo_id:
             require_usable(metadata)
         # A later unchanged transfer is not another dilution.
@@ -689,9 +728,10 @@ def public_movement(actor, data):
     from app.services.capability_policy import allowed
     if data is None:
         return None
-    return {**data,
-            "activity": data["activity"] if allowed(actor, "stock_movement", "activity") else [],
-            "summary": data["summary"] if allowed(actor, "stock_movement", "analytics") else None}
+    normalized = normalize_movement(data)
+    return {**normalized,
+            "activity": normalized["activity"] if allowed(actor, "stock_movement", "activity") else [],
+            "summary": normalized["summary"] if allowed(actor, "stock_movement", "analytics") else None}
 
 
 def reserve_visible(actor, data):
@@ -740,7 +780,7 @@ def movements(db, actor, query="", offset=0, limit=10, record_id=None, section=N
         if record_id:
             statement = statement.where(Movement.id == record_id)
         rows = bounded(db, statement.order_by(Movement.created_at.desc(), Movement.id))
-        data = [crypto.open(r.id, "movement", r.payload_ciphertext) for r in rows]
+        data = [normalize_movement(crypto.open(r.id, "movement", r.payload_ciphertext)) for r in rows]
         data = [r for r in data if reserve_visible(current, r)]
         if section is None:
             for item in data:

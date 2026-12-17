@@ -5,7 +5,7 @@ test('Product member transport distinguishes failures, validates pages and prese
   globalThis.BroadcastChannel = undefined;
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { locks: { request: async (_key, work) => work() } } });
   const user = { id: 'synthetic-product-admin', email: 'product@example.test', system_role: 'super_admin', permissions: ['admin.access'] };
-  const item = { id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa', name: 'Saved pollen · 1:100', version: 1, unit: 'procurement quantity units' };
+  const item = { id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa', name: 'Saved pollen · 1:100', version: 1, unit: 'ml' };
   let mode = 'ok';
   const calls = [];
   globalThis.fetch = async (url, options) => {

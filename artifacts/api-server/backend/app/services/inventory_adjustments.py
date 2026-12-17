@@ -18,9 +18,15 @@ def product(db, key):
     return row
 
 
+def normalize_adjustment(data):
+    if isinstance(data, dict) and "unit" in data:
+        return {**data, "unit": inv.normalize_unit(data.get("unit"))}
+    return data
+
+
 def identity(row):
     return dict(productId=str(row.id), name=row.name, concentration=row.concentration,
-                unit="procurement quantity units")
+                unit=inv.ALLERGEN_UNIT)
 
 
 def choices(db, actor, key):
@@ -79,7 +85,7 @@ def review(db, crypto, body):
     data = dict(**{**body.model_dump(mode="json"), "quantity": inv.q(amount)}, productName=item.name, concentration=item.concentration,
         productVersion=item.version, locationVersion=location.version if location else None,
         locationName=location.name if location else "Unallocated", before=inv.q(before),
-        delta=inv.q(delta), after=inv.q(before + delta), unit="procurement quantity units",
+        delta=inv.q(delta), after=inv.q(before + delta), unit=inv.ALLERGEN_UNIT,
         scope="New adjustment lot" if body.direction == "add" else "Selected existing lot/location")
     return dict(adjustment=data, reviewToken=crypto.digests(data)[crypto.active])
 
@@ -95,7 +101,7 @@ def create(db, actor, body):
         if old:
             if old.actor_id != current.user.id or old.digest not in hashes.values():
                 raise inv.PRError("Request identity conflicts or is closed. Check its outcome.", 409, "inventory_retry")
-            return crypto.open(old.key, "adjustment_retry", old.payload_ciphertext)
+            return normalize_adjustment(crypto.open(old.key, "adjustment_retry", old.payload_ciphertext))
         # Never include commit-only fields in the preview digest.
         from app.schemas.inventory_ledger import AdjustmentInput
         checked = review(db, crypto, AdjustmentInput.model_validate(body.model_dump(exclude={"idempotencyKey", "reviewToken"})))
@@ -145,7 +151,7 @@ def reconcile(db, actor, key):
             db.add(Retry(key=key, actor_id=current.user.id, digest="cancelled",
                 payload_ciphertext=crypto.seal(key, "adjustment_retry", None)))
         return dict(state="committed" if row and row.digest != "cancelled" else "not_committed",
-            adjustment=crypto.open(key, "adjustment_retry", row.payload_ciphertext) if row else None)
+            adjustment=normalize_adjustment(crypto.open(key, "adjustment_retry", row.payload_ciphertext)) if row else None)
     return inv.transaction(db, actor, work)
 
 
@@ -154,5 +160,5 @@ def detail(db, actor, key):
         row = db.get(Adjustment, key)
         if not row:
             raise inv.PRError("Adjustment is unavailable.", 404, "inventory_adjustment")
-        return crypto.open(row.id, "adjustment", row.payload_ciphertext)
+        return normalize_adjustment(crypto.open(row.id, "adjustment", row.payload_ciphertext))
     return inv.transaction(db, actor, work)

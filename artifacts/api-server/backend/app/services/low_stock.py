@@ -27,12 +27,12 @@ def snapshot(db, crypto):
             if not amount.is_finite() or (threshold is not None and (not threshold.is_finite() or threshold < 0)):
                 raise ValueError()
             # Reserve-only stock never appears in stock_snapshot. Allergen lots
-            # may hold legacy procurement quantity units alongside ml lots;
+            # normalize legacy procurement quantity units to ml;
             # reject unknown or unrepresentable quantity units.
-            units = {lot["unit"] for lot in row["lots"]}
-            if any(u not in {"ml", "procurement quantity units"} for u in units):
+            units = {inv.normalize_unit(lot["unit"]) for lot in row["lots"]}
+            if any(u != inv.ALLERGEN_UNIT for u in units):
                 raise ValueError()
-            unit = "ml" if "ml" in units else (next(iter(units)) if units else "procurement quantity units")
+            unit = inv.ALLERGEN_UNIT
         except (InvalidOperation, ValueError, KeyError):
             raise inv.PRError("A material's usable inventory cannot be represented completely. Ask an administrator to review inventory.",
                               503, "low_stock_unrepresentable") from None

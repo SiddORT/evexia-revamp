@@ -80,7 +80,7 @@ def test_product_crud_exact_independent_prices_versions_history_and_retry(client
     before = [r.quantity for r in db.scalars(select(InventoryBalance).order_by(InventoryBalance.lot_id))]
     product, body = create(api, headers, fields)
     assert (product["mrp"], product["sellingPrice"]) == ("100.01", "87.56")
-    assert product["members"][0]["unit"] == "procurement quantity units"
+    assert product["members"][0]["unit"] == "ml"
     assert api.post(BASE, headers=headers, json=body).json() == product
     assert get(api, headers, "/requests/" + body["idempotencyKey"])["result"] == product
     assert [r.quantity for r in db.scalars(select(InventoryBalance).order_by(InventoryBalance.lot_id))] == before

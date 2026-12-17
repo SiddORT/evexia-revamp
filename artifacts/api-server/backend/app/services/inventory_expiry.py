@@ -69,24 +69,36 @@ def batch(db, crypto, kind, key):
     return row, meta
 
 
+def normalize_disposal(data):
+    if not isinstance(data, dict):
+        return data
+    updated = dict(data)
+    if "unit" in updated:
+        updated["unit"] = inv.normalize_unit(updated.get("unit"))
+    if "costTargetUnit" in updated and updated["costTargetUnit"] != "source reserve unit":
+        updated["costTargetUnit"] = inv.normalize_unit(updated.get("costTargetUnit"))
+    return updated
+
+
 def projection(db, crypto, kind, row, meta, location_id, amount, day):
     product = db.get(AllergenProduct, row.product_id if kind == "lot" else uuid.UUID(meta["allergenId"]))
     location = db.get(StorageLocation, location_id) if location_id else None
     evidence = cost_basis(db, crypto, kind, row.id, meta)
     rate = evidence["unitCost"] if evidence else None
     derived = kind == "lot" and meta.get("source") == "in_house_dilution"
+    unit = inv.normalize_unit(meta.get("unit"))
     return dict(sourceKind=kind, batchId=str(row.id),
         locationId=str(location_id) if location_id else None, locationName=location.name if location else "Unallocated",
         productName=meta.get("productName") or meta.get("allergenName"),
         category=meta.get("categoryName") or (product.category_name if product else "Category unavailable"),
         batchNo=meta.get("batchNo") or meta.get("batch") or "Batch unavailable",
         expiryDate=meta.get("expiryDate"), status=state(meta.get("expiryDate"), day),
-        quantity=inv.q(amount), unit=meta.get("unit") or ("ml" if kind == "reserve" else "procurement quantity units"),
+        quantity=inv.q(amount), unit=unit,
         unitCost=decimal_text(Decimal(rate)) if rate is not None else None, expiredValue=decimal_text(amount * Decimal(rate)) if rate is not None else None,
         costProvenance=evidence["provenance"] if evidence else None,
         costTargetKind="reserve" if derived else kind,
         costTargetId=meta["reserveId"] if derived else str(row.id),
-        costTargetUnit="source reserve unit" if derived else (meta.get("unit") or "ml"),
+        costTargetUnit="source reserve unit" if derived else unit,
         costSnapshot=evidence)
 
 
@@ -153,7 +165,7 @@ def listing(db, actor, view="expired", group="all", query="", offset=0, limit=25
         finished_loss = [r for r in disposal_rows(db, crypto, include_available=True) if matches(r, term)] if view != "soon" and product_type != "allergens" else []
         if product_type == "finished":
             rows = []
-        history = [crypto.open(r.id, "expiry_disposal", r.payload_ciphertext) for r in inv.bounded(
+        history = [normalize_disposal(crypto.open(r.id, "expiry_disposal", r.payload_ciphertext)) for r in inv.bounded(
             db, select(ExpiryDisposal).order_by(ExpiryDisposal.created_at.desc(), ExpiryDisposal.id))]
         history = [r for r in history if matches(r, term)]
         history = [r for r in history if product_type == "all" or
@@ -227,11 +239,11 @@ def retry_result(crypto, actor, row):
         if not allowed(actor, resource, action):
             raise inv.PRError("The saved operation's permission is no longer granted. Your draft is preserved.",
                               403, "access_denied")
-        return saved["result"]
+        return normalize_disposal(saved["result"])
     if not is_super_admin(actor):
         raise inv.PRError("This legacy inventory request needs protected administrator review; its outcome has not been changed.",
                           409, "expiry_legacy_review")
-    return saved
+    return normalize_disposal(saved)
 
 
 def remember(db, crypto, actor, key, hashes, data, *, capability):
