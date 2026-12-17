@@ -31,6 +31,7 @@ MODULES = {
     "headquarter": "Headquarter Master", "product_category": "Allergen Category Master",
     "sales_target": "Sales Target Master", "staff": "Staff Management",
     "stock_status": "Stock Status", "purchase_received": "Purchase Received",
+    "order_consumption": "Consumption", "manual_adjustment": "Manual Adjustment",
     "purchase_order": "Purchase Orders",
     "po_invoice": "Purchase Orders", "pr_receipt": "Purchase Received",
     "documents": "Documents",
@@ -80,6 +81,8 @@ SERVER["hsn"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
 SERVER["opening_balance"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLSX"}}
 SERVER["private_attachment"] = {"attachment": {"PDF"}, "issuance": {"PDF"}}
 SERVER["pricing_rules"] = {"export": {"CSV"}, "template": {"CSV", "XLSX"}}
+SERVER["order_consumption"] = {"export": {"XLSX"}}
+SERVER["manual_adjustment"] = {"export": {"XLSX"}, "template": {"XLSX"}}
 
 
 def label(source, kind):
@@ -109,9 +112,14 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
     except AuthError:
         db.rollback()
         raise HTTPException(401, "Authentication required") from None
-    if source == "stellergo":
+    if source in ("stellergo", "manual_adjustment"):
         from app.services.capability_policy import is_super_admin
         if not is_super_admin(verified):
+            db.rollback()
+            raise HTTPException(403, "Download access denied")
+    if source == "order_consumption":
+        from app.services.capability_policy import allowed as capability
+        if not capability(verified, "stock_status", "consumption"):
             db.rollback()
             raise HTTPException(403, "Download access denied")
     if source in ("shipments", "in_house_stock", "pricing_rules"):
@@ -147,6 +155,8 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
                      "stock_status": "stock_status", "purchase_received": "purchase_received", "purchase_order": "purchase_order"}
         if source == "documents":
             staff_download = capability(verified, "document", "download")
+        elif source == "order_consumption":
+            staff_download = kind == "export" and capability(verified, "stock_status", "consumption")
         elif source in transfers:
             action = "import" if kind in ("sample", "template") else "export" if kind == "export" else None
             staff_download = bool(action and capability(verified, transfers[source], action))

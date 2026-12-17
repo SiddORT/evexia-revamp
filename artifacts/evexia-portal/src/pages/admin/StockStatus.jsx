@@ -14,11 +14,10 @@ import TablePagination from '../../components/admin/TablePagination.jsx';
 import StockAllergenSelect from '../../components/admin/StockAllergenSelect.jsx';
 import StockBatchExpiryDialog from '../../components/admin/StockBatchExpiryDialog.jsx';
 import StockLedger from '../../components/admin/StockLedger.jsx';
-import StockAdjustment from '../../components/admin/StockAdjustment.jsx';
 import StockStatusReport from '../../components/admin/StockStatusReport.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { exportStockCSV, isSuperAdmin, listStock, STOCK_STATUSES } from '../../services/serverInventory.js';
-import { STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
+import { CONSUMPTION_PATH, MANUAL_ADJUSTMENTS_PATH, STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
 import { hasRemainingQuantity, remainingBatchExpiries } from '../../services/stockLotPresentation.js';
 import { isDilutionCategory } from '../../services/allergenChoices.js';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
@@ -47,7 +46,6 @@ export default function StockStatus() {
   const [loadError, setLoadError] = useState('');
   const [batchExpiry, setBatchExpiry] = useState(null);
   const [ledger, setLedger] = useState(null);
-  const [adjust, setAdjust] = useState(null);
   const [report, setReport] = useState(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -170,8 +168,8 @@ export default function StockStatus() {
         { key: 'view', label: `View ${r.name} ${conc}`, menuLabel: 'View', icon: Eye, className: 'admin-button admin-button--secondary stock-view', inlineText: ' View', href: `${STOCK_STATUS_PATH}/${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `button-view-stock-${r.productId}` },
         batchCount > 0 && { key: 'batch-expiry', label: `${batchExpiryLabel} for ${r.name} ${conc}`, menuLabel: batchExpiryLabel, icon: Calendar, className: 'admin-button admin-button--secondary stock-view', inlineText: ` ${batchExpiryLabel}`, onSelect: (event, triggerRef) => setBatchExpiry({ row: r, returnFocusRef: triggerRef || (event?.currentTarget ? { current: event.currentTarget } : undefined) }), testId: `button-batch-expiry-stock-${r.productId}` },
         can.ledger && r.itemKind === 'allergen' && { key: 'ledger', label: `Ledger for ${r.name} ${conc}`, menuLabel: 'Ledger', icon: BookOpen, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Ledger', onSelect: () => setLedger(r), testId: `button-ledger-stock-${r.productId}` },
-        can.consumption && r.itemKind === 'allergen' && { key: 'consumption', label: `Consumption for ${r.name} ${conc}`, menuLabel: 'Consumption', icon: History, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Consumption', href: `${STOCK_STATUS_PATH}/consumption?allergen_id=${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `link-consumption-stock-${r.productId}` },
-        r.itemKind === 'allergen' && isSuperAdmin() && { key: 'adjust', label: `Manual adjustment for ${r.name} ${conc}`, menuLabel: 'Manual adjustment', icon: SlidersHorizontal, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Manual adjustment', onSelect: () => setAdjust(r), testId: `button-adjust-stock-${r.productId}` },
+        can.consumption && r.itemKind === 'allergen' && { key: 'consumption', label: `Consumption for ${r.name} ${conc}`, menuLabel: 'Consumption', icon: History, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Consumption', href: `${CONSUMPTION_PATH}?allergen_id=${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `link-consumption-stock-${r.productId}` },
+        r.itemKind === 'allergen' && isSuperAdmin() && { key: 'adjust', label: `Manual adjustment for ${r.name} ${conc}`, menuLabel: 'Manual adjustment', icon: SlidersHorizontal, className: 'admin-button admin-button--secondary stock-view', inlineText: ' Manual adjustment', href: `${MANUAL_ADJUSTMENTS_PATH}?allergen_id=${encodeURIComponent(r.productId)}`, state: { stockStatusList: listContext }, testId: `link-adjust-stock-${r.productId}` },
       ]} />;
     } },
   ];
@@ -196,7 +194,8 @@ export default function StockStatus() {
           <div className="stock-toolbar-actions">
             {disposal.read && <><Link href="/admin/inventory/expiring" className="admin-button admin-button--secondary" data-testid="link-expiring-stock"><CalendarClock size={15} /> Expiring soon</Link>
             <Link href="/admin/inventory/disposal?product_type=allergens" state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-expired-stock"><AlertTriangle size={15} /> Disposal</Link></>}
-            {can.consumption && <Link href={`${STOCK_STATUS_PATH}/consumption`} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
+            {can.consumption && <Link href={CONSUMPTION_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
+            {isSuperAdmin() && <Link href={MANUAL_ADJUSTMENTS_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-manual-adjustments"><SlidersHorizontal size={15} /> Manual Adjustment</Link>}
             <button type="button" className="admin-button admin-button--secondary" onClick={exportCsv} disabled={!can.export || disabled} data-testid="button-export-stock"><FileDown size={15} /> Export</button>
             <button type="button" className="admin-button" onClick={openReport} disabled={!can.export || disabled} data-testid="button-inventory-report"><FileText size={15} /> Inventory Report</button>
             <MasterFilterReset disabled={!hasFilters} onClick={resetFilters} testId="button-reset-stock-filters" />
@@ -229,7 +228,6 @@ export default function StockStatus() {
     </section>
     {batchExpiry && <StockBatchExpiryDialog row={rows.find((r) => r.productId === batchExpiry.row.productId) || batchExpiry.row} returnFocusRef={batchExpiry.returnFocusRef} onClose={() => setBatchExpiry(null)} />}
     {ledger && <StockLedger row={ledger} onClose={() => setLedger(null)} />}
-    {adjust && <StockAdjustment row={adjust} onClose={() => setAdjust(null)} onCommitted={() => { setLedger(null); setNotice('Adjustment recorded. Reloading current stock.'); load(); }} />}
     {report && <StockStatusReport {...report} onClose={() => setReport(null)} />}
   </div></AdminLayout>;
 }

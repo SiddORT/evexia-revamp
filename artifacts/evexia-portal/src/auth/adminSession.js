@@ -2016,7 +2016,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     : resource === 'products'
     ? /^(?:|\/sample|\/export|\/import\/(?:review|commit)|\/references|\/filter-references\/(?:categories|allergens)|\/assemblies(?:\/preview|\/[0-9a-f-]{36})?|\/requests\/[0-9a-f-]{36}|\/[0-9a-f-]{36}(?:\/(?:status|activity|analytics|assemblies))?)$/i
     : resource === 'inventory'
-    ? /^\/(?:consumption|low-stock-alerts|stock(?:\/[0-9a-f-]{36}\/(?:history|ledger|adjustment-choices))?|adjustments(?:\/preview|\/[0-9a-f-]{36})?|adjustment-requests\/[0-9a-f-]{36}|initialization|references\/(?:locations|staff|lots)|requests\/[0-9a-f-]{36}|expiry(?:\/(?:reconcile|review|disposals|costs)|\/requests\/[0-9a-f-]{36}|\/early-flush(?:\/review)?|\/finished(?:\/(?:review|disposals|[0-9a-f-]{36}))?)?|movements(?:\/preview|\/[0-9a-f-]{36}(?:\/(?:activity|analytics))?)?)$/i
+    ? /^\/(?:low-stock-alerts|consumption(?:\/export)?|stock(?:\/[0-9a-f-]{36}\/(?:history|ledger|adjustment-choices))?|adjustments(?:\/(?:preview|export|sample|import\/(?:review|commit))|\/[0-9a-f-]{36})?|adjustment-requests\/[0-9a-f-]{36}|initialization|references\/(?:locations|staff|lots)|requests\/[0-9a-f-]{36}|expiry(?:\/(?:reconcile|review|disposals|costs)|\/requests\/[0-9a-f-]{36}|\/early-flush(?:\/review)?|\/finished(?:\/(?:review|disposals|[0-9a-f-]{36}))?)?|movements(?:\/preview|\/[0-9a-f-]{36}(?:\/(?:activity|analytics))?)?)$/i
     : resource === 'purchase-received'
     ? /^(?:|\/(?:export|activity|analytics|preview|filter-options|batch-settings|batch-allocations)|\/references\/(?:staff|orders)|\/(?:sources|requests)\/[0-9a-f-]{36}|\/[0-9a-f-]{36}(?:\/(?:preview|edit|delete|documents|history))?)$/i
     : /^(?:|\/(?:export|overview|activity|analytics|preview)|\/(?:references|filter-options)\/(?:vendors|locations|products)|\/[0-9a-f-]{36}(?:\/(?:preview|edit|delete|documents|history))?)$/i;
@@ -2051,8 +2051,10 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     throw new SessionError(resource === 'pricing-rules'
       ? 'Unsupported Pricing Rules configuration operation.' : 'Unsupported purchase order operation.');
   }
-  if ((file !== undefined && !pricingTransferFile && (resource !== 'products' || !['/import/review', '/import/commit'].includes(path)))
-      || (download && !pricingTransferDownload && (resource !== 'products' || !['/sample', '/export'].includes(path)))) {
+  const inventoryTransferFile = resource === 'inventory' && ['/adjustments/import/review', '/adjustments/import/commit'].includes(path);
+  const inventoryTransferDownload = resource === 'inventory' && ['/consumption/export', '/adjustments/export', '/adjustments/sample'].includes(path);
+  if ((file !== undefined && !pricingTransferFile && !inventoryTransferFile && (resource !== 'products' || !['/import/review', '/import/commit'].includes(path)))
+      || (download && !pricingTransferDownload && !inventoryTransferDownload && (resource !== 'products' || !['/sample', '/export'].includes(path)))) {
     throw new SessionError('Unsupported product transfer operation.');
   }
   const uid = '[0-9a-f-]{36}';
@@ -2098,7 +2100,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const finishedMatchRead = resource === 'immunotherapy-orders' && path === '/finished-matches';
   const mutation = writing && !eligibilityPreview && !finishedMatchRead && !(combinationOperation && ['/combinations/generate', '/combinations/bulk-generate'].includes(path))
     && !(resource === 'immunotherapy-extract-settings' && path === '/bulk/snapshot')
-    && !path.endsWith('/preview') && path !== '/import/review' && path !== '/combinations/import/review';
+    && !path.endsWith('/preview') && path !== '/import/review' && path !== '/combinations/import/review' && path !== '/adjustments/import/review';
   const gstSettingsOperation = resource === 'gst-settings';
   const invoiceSettingsOperation = ['invoice-settings', 'low-stock-settings'].includes(resource);
   const sharedSettingsLabel = resource === 'low-stock-settings' ? 'Cron Jobs' : 'Invoice Details';
@@ -2188,12 +2190,15 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       value.forEach((id) => search.append(key, String(id)));
     } else if (value !== '' && value != null) search.set(key, String(value));
   });
+  const exportDisplay = download && ['/consumption/export', '/adjustments/export'].includes(path)
+    ? exportPreferenceHeader(captureExportPreferences()) : null;
   let response, data;
   const expectedExtractRows = mutation && extractSettingsOperation ? expectedExtractSaveRows(body.rows) : null;
   try {
     response = await fetch(`/api/v1/admin/${resource}${path}${search.size ? `?${search}` : ''}`, {
       method: httpMethod, credentials: 'same-origin', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, ...(download ? { 'X-Download-Initiation': initiation, 'X-Evexia-Export-Theme': readAdminTheme() } : {}),
+        ...(exportDisplay ? { 'X-Evexia-Export-Display': exportDisplay } : {}),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(form ? { body: form } : body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(file ? 60000 : 20000)]) : AbortSignal.timeout(file ? 60000 : 20000),
@@ -2219,7 +2224,14 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       error.ambiguous = mutation;
       throw error;
     }
-    if (resource === 'inventory' && !mutation) throw uncertain('service');
+    if (resource === 'inventory' && !mutation) {
+      if ((inventoryTransferFile || inventoryTransferDownload) && response.status >= 400 && response.status < 500 && typeof data?.error?.message === 'string') {
+        const failure = new SessionError(data.error.message, response.status);
+        failure.code = data.error.code;
+        throw failure;
+      }
+      throw uncertain('service');
+    }
     if (resource === 'products' && path === '/references' && !writing) throw uncertain('service');
     // Only the generic router 404 means endpoint availability is in question.
     // Preserve imm_not_found, authorization, stale-order and other domain errors.
@@ -2422,6 +2434,8 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
           || !Number.isSafeInteger(data.imported) || data.imported < 1 || data.imported > 500
           || !Number.isSafeInteger(data.memberRows) || data.memberRows < data.imported * 2 || data.memberRows > 1000) throw uncertain();
     } else if (method !== 'DELETE' && !data?.id) throw uncertain();
+  } else if (mutation && resource === 'inventory' && path === '/adjustments/import/commit') {
+    if (!Number.isSafeInteger(data?.imported) || !Number.isSafeInteger(data?.skipped) || !Array.isArray(data?.items)) throw uncertain();
   } else if (mutation && resource === 'inventory' && path.startsWith('/expiry/')) {
     if (path === '/expiry/review' ? (typeof data?.reviewToken !== 'string' || !data.reviewToken || !data.batch) : (!data || typeof data !== 'object')) throw uncertain();
     if (path === '/expiry/disposals' && !data.id) throw uncertain();

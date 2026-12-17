@@ -14,9 +14,14 @@ from app.services.directory_runtime import crypto_scope
 from app.services.directory_inventory import DirectoryCryptoError
 from app.services.immunotherapy import unseal
 from app.services.order_consumption_evidence import amount, attributed, MAX_PARTS
+from app.services.export_presentation import build_uniform_xlsx, present_export
 from app.schemas.order_consumption import OrderConsumptionPage
 
 PREFIX = "it-approval:"
+EXPORT_HEADERS = [
+    "Sr No", "Consumed At", "Order Number", "Suborder", "Allergen", "Allergen ID",
+    "Batch Number", "Lot ID", "Storage Location", "Quantity", "Unit",
+]
 
 
 def fail():
@@ -96,59 +101,108 @@ def order_rows(order, snapshot, postings, lots):
     return result
 
 
+def _collect_filtered(db, *, query="", suborder="", allergen="", allergen_id=None,
+                      batch="", location="", from_date=None, to_date=None):
+    statement = select(Posting).where(Posting.source_key.startswith(PREFIX, autoescape=True))
+    if from_date:
+        statement = statement.where(Posting.created_at >= datetime.combine(from_date, time.min, timezone.utc))
+    if to_date:
+        statement = statement.where(Posting.created_at <= datetime.combine(to_date, time.max, timezone.utc))
+    discovered = bounded(db, statement.order_by(Posting.created_at.desc(), Posting.id))
+    if not discovered:
+        return [], 0
+    sources = {p.source_key for p in discovered}
+    identities = {uuid.UUID(source.removeprefix(PREFIX)) for source in sources}
+    # Fetch entire orders' postings, not just the requested material or date.
+    postings = bounded(db, select(Posting).where(Posting.source_key.in_(sources)).order_by(Posting.id))
+    orders = bounded(db, select(Order).where(Order.id.in_(identities)).order_by(Order.id))
+    if {o.id for o in orders} != identities:
+        fail()
+    lots = {lot.id: lot for lot in bounded(db, select(Lot).where(
+        Lot.id.in_({p.lot_id for p in postings})).order_by(Lot.id))}
+    by_source = {source: [] for source in sources}
+    for posting in postings:
+        by_source[posting.source_key].append(posting)
+    rows = []
+    with crypto_scope(db) as keys:
+        for order in orders:
+            snapshot = unseal(keys, "orders", order.id, order.snapshot_ciphertext)
+            rows.extend(order_rows(order, snapshot, by_source[PREFIX + str(order.id)], lots))
+            if len(rows) > MAX_PARTS:
+                scope_error()
+    # Compare dates and exact saved identities, never present catalogue names.
+    # The total is all portions in the requested UTC date scope; text/identity
+    # filters affect filtered and page rows together.
+    rows = [r for r in rows if (not from_date or r["consumedAt"].astimezone(timezone.utc).date() >= from_date)
+            and (not to_date or r["consumedAt"].astimezone(timezone.utc).date() <= to_date)]
+    total = len(rows)
+
+    def matches(needle, *values):
+        return not needle.strip() or any(needle.strip().casefold() in str(v).casefold() for v in values if v is not None)
+
+    rows = [r for r in rows if matches(query, r["orderNumber"], r["suborder"])
+            and (not suborder.strip() or (r["suborder"] is not None and matches(suborder, r["suborder"])))
+            and (allergen_id is None or r["allergenId"] == str(allergen_id))
+            and matches(allergen, r["allergenName"], r["allergenId"])
+            and matches(batch, r["batchNo"], r["lotId"])
+            and matches(location, r["locationName"], r["locationId"])]
+    rows.sort(key=lambda r: r["id"])
+    rows.sort(key=lambda r: r["consumedAt"], reverse=True)
+    return rows, total
+
+
 def listing(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
             batch="", location="", from_date=None, to_date=None, offset=0, limit=25):
     if from_date and to_date and from_date > to_date:
         raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
 
     def work(_, _receipt_crypto):
-        statement = select(Posting).where(Posting.source_key.startswith(PREFIX, autoescape=True))
-        if from_date:
-            statement = statement.where(Posting.created_at >= datetime.combine(from_date, time.min, timezone.utc))
-        if to_date:
-            statement = statement.where(Posting.created_at <= datetime.combine(to_date, time.max, timezone.utc))
-        discovered = bounded(db, statement.order_by(Posting.created_at.desc(), Posting.id))
-        if not discovered:
-            return OrderConsumptionPage(items=[], filtered=0, total=0, offset=offset, limit=limit).model_dump(mode="json")
-        sources = {p.source_key for p in discovered}
-        identities = {uuid.UUID(source.removeprefix(PREFIX)) for source in sources}
-        # Fetch entire orders' postings, not just the requested material or date.
-        postings = bounded(db, select(Posting).where(Posting.source_key.in_(sources)).order_by(Posting.id))
-        orders = bounded(db, select(Order).where(Order.id.in_(identities)).order_by(Order.id))
-        if {o.id for o in orders} != identities:
-            fail()
-        lots = {lot.id: lot for lot in bounded(db, select(Lot).where(
-            Lot.id.in_({p.lot_id for p in postings})).order_by(Lot.id))}
-        by_source = {source: [] for source in sources}
-        for posting in postings:
-            by_source[posting.source_key].append(posting)
-        rows = []
-        with crypto_scope(db) as keys:
-            for order in orders:
-                snapshot = unseal(keys, "orders", order.id, order.snapshot_ciphertext)
-                rows.extend(order_rows(order, snapshot, by_source[PREFIX + str(order.id)], lots))
-                if len(rows) > MAX_PARTS:
-                    scope_error()
-        # Compare dates and exact saved identities, never present catalogue names.
-        # The total is all portions in the requested UTC date scope; text/identity
-        # filters affect filtered and page rows together.
-        rows = [r for r in rows if (not from_date or r["consumedAt"].astimezone(timezone.utc).date() >= from_date)
-                and (not to_date or r["consumedAt"].astimezone(timezone.utc).date() <= to_date)]
-        total = len(rows)
-        def matches(needle, *values):
-            return not needle.strip() or any(needle.strip().casefold() in str(v).casefold() for v in values if v is not None)
-        rows = [r for r in rows if matches(query, r["orderNumber"], r["suborder"])
-                and (not suborder.strip() or (r["suborder"] is not None and matches(suborder, r["suborder"])))
-                and (allergen_id is None or r["allergenId"] == str(allergen_id))
-                and matches(allergen, r["allergenName"], r["allergenId"])
-                and matches(batch, r["batchNo"], r["lotId"])
-                and matches(location, r["locationName"], r["locationId"])]
-        rows.sort(key=lambda r: r["id"])
-        rows.sort(key=lambda r: r["consumedAt"], reverse=True)
+        rows, total = _collect_filtered(
+            db, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
+            batch=batch, location=location, from_date=from_date, to_date=to_date,
+        )
         return OrderConsumptionPage(items=rows[offset:offset + limit], filtered=len(rows), total=total,
                                     offset=offset, limit=limit).model_dump(mode="json")
     try:
         # Read only committed evidence; no inventory initialization or repair.
+        return receipts.transaction(db, actor, work, capability=("stock_status", "consumption"))
+    except (ValueError, KeyError, TypeError, ArithmeticError, AttributeError, IndexError):
+        fail()
+    except DirectoryCryptoError:
+        raise inv.PRError("Encrypted consumption evidence is unavailable. No partial result is shown.",
+                          503, "inventory_consumption_unavailable") from None
+
+
+@present_export
+def export_xlsx(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
+                batch="", location="", from_date=None, to_date=None):
+    if from_date and to_date and from_date > to_date:
+        raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
+
+    def work(_, _receipt_crypto):
+        rows, _ = _collect_filtered(
+            db, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
+            batch=batch, location=location, from_date=from_date, to_date=to_date,
+        )
+        table = [
+            [
+                str(index),
+                r["consumedAt"].isoformat(),
+                r["orderNumber"],
+                r["suborder"] or "Unavailable",
+                r["allergenName"],
+                r["allergenId"],
+                r["batchNo"] or "",
+                r["lotId"],
+                r["locationName"],
+                r["quantity"],
+                r["unit"],
+            ]
+            for index, r in enumerate(rows, 1)
+        ]
+        return build_uniform_xlsx("Consumption", EXPORT_HEADERS, table)
+
+    try:
         return receipts.transaction(db, actor, work, capability=("stock_status", "consumption"))
     except (ValueError, KeyError, TypeError, ArithmeticError, AttributeError, IndexError):
         fail()

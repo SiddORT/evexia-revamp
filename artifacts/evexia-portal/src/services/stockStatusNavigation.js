@@ -1,4 +1,6 @@
 export const STOCK_STATUS_PATH = '/admin/inventory/stock-status';
+export const CONSUMPTION_PATH = '/admin/inventory/consumption';
+export const MANUAL_ADJUSTMENTS_PATH = '/admin/inventory/manual-adjustments';
 export const STOCK_PRODUCT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Navigation context only. Never put stock responses, lots or balances here.

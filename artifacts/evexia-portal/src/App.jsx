@@ -83,6 +83,8 @@ const PurchaseReceived = lazyRoute(() => import('./pages/admin/PurchaseReceived.
 const StockStatus = lazyRoute(() => import('./pages/admin/StockStatus.jsx'));
 const LowStockAlerts = lazyRoute(() => import('./pages/admin/LowStockAlerts.jsx'));
 const OrderConsumption = lazyRoute(() => import('./pages/admin/OrderConsumption.jsx'));
+const ManualAdjustments = lazyRoute(() => import('./pages/admin/ManualAdjustments.jsx'));
+const ManualAdjustmentImport = lazyRoute(() => import('./pages/admin/ManualAdjustmentImport.jsx'));
 const StockStatusDetailPage = lazyRoute(() => import('./pages/admin/StockStatusDetailPage.jsx'));
 const PurchaseReceivedFormPage = lazyRoute(() => import('./pages/admin/PurchaseReceivedFormPage.jsx'));
 const MoveStocks = lazyRoute(() => import('./pages/admin/MoveStocks.jsx'));
@@ -145,6 +147,9 @@ function App() {
       <Route path="/admin/inventory/purchase-orders/:id">{(params) => <PurchaseOrderDetail key={params.id} id={params.id} />}</Route>
       <Route path="/admin/inventory/purchase-received" component={PurchaseReceived} />
       <Route path="/admin/inventory/stock-status" component={StockStatus} />
+      <Route path="/admin/inventory/consumption" component={OrderConsumption} />
+      <Route path="/admin/inventory/manual-adjustments" component={ManualAdjustments} />
+      <Route path="/admin/inventory/manual-adjustments/import" component={ManualAdjustmentImport} />
       <Route path="/admin/inventory/low-stock-alerts" component={LowStockAlerts} />
       <Route path="/admin/inventory/stock-status/consumption" component={OrderConsumption} />
       <Route path="/admin/inventory/stock-status/:id">{(params) => <StockStatusDetailPage key={params.id} id={params.id} />}</Route>

@@ -1,9 +1,11 @@
 import uuid
 from datetime import date, datetime
 from typing import Literal
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 from app.api.deps import require_permissions, operation_router, current_identity
+from app.api.v1.languages import read_file as read_upload_file, FILE_RESPONSES, UPLOAD
 from app.db.session import get_db
 from app.schemas.inventory import (
     MoveInput, MoveCreate, InventoryStockPage, InventoryHistoryPage,
@@ -12,12 +14,15 @@ from app.schemas.inventory import (
 )
 from app.services.auth import Identity
 from app.services import inventory as service
-from app.services import inventory_ledger, inventory_adjustments
+from app.services import inventory_ledger, inventory_adjustments, inventory_adjustments_transfer
+from app.services.downloads import server_record
+from app.services.languages import LanguageError
 from app.schemas.low_stock import LowStockAlertPage
 from app.schemas.order_consumption import OrderConsumptionPage
 from app.schemas.inventory_ledger import (
     AdjustmentInput, AdjustmentCreate, AdjustmentReview, AdjustmentSaved,
-    AdjustmentChoices, AdjustmentReconciliation, LedgerPage,
+    AdjustmentChoices, AdjustmentReconciliation, AdjustmentPage,
+    AdjustmentImportReview, AdjustmentImportResult, LedgerPage,
 )
 
 router = APIRouter(prefix="/admin/inventory", tags=["Inventory"])
@@ -27,6 +32,20 @@ movement_reader = operation_router("stock_movement", {
     "listing": None, "detail": None, "references": None, "preview": "create", "create": "create",
     "reconcile": "create", "activity": "activity", "analytics": "analytics",
 })
+
+
+def _xlsx_download_response(db, actor, data, initiation_id, source, kind, filename):
+    evidence = server_record(db, actor, initiation_id, source, kind, "XLSX")
+    return Response(
+        data,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Download-Log": str(evidence["id"]),
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.get("/consumption", response_model=OrderConsumptionPage, operation_id="listOrderConsumption")
@@ -40,6 +59,19 @@ def consumption(response: Response, query: str = Query("", max_length=200),
     response.headers["Cache-Control"] = "no-store, private"
     return listing(db, actor, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
                    batch=batch, location=location, from_date=from_date, to_date=to_date, offset=offset, limit=limit)
+
+
+@router.get("/consumption/export", operation_id="exportOrderConsumption", responses=FILE_RESPONSES, response_class=Response)
+def consumption_export(query: str = Query("", max_length=200),
+                       suborder: str = Query("", max_length=100), allergen: str = Query("", max_length=200),
+                       allergen_id: uuid.UUID | None = None, batch: str = Query("", max_length=200),
+                       location: str = Query("", max_length=200), from_date: date | None = None, to_date: date | None = None,
+                       actor: Identity = Depends(current_identity), db: Session = Depends(get_db),
+                       initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
+    from app.services.order_consumption import export_xlsx
+    data = export_xlsx(db, actor, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
+                       batch=batch, location=location, from_date=from_date, to_date=to_date)
+    return _xlsx_download_response(db, actor, data, initiation_id, "order_consumption", "export", "evexia-consumption.xlsx")
 
 
 @router.get("/low-stock-alerts", response_model=LowStockAlertPage, operation_id="listLowStockAlerts")
@@ -62,6 +94,68 @@ def ledger(product_id: uuid.UUID, from_date: datetime | None = None, to_date: da
 @router.get("/stock/{product_id}/adjustment-choices", response_model=AdjustmentChoices, operation_id="getInventoryAdjustmentChoices")
 def adjustment_choices(product_id: uuid.UUID, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
     return inventory_adjustments.choices(db, actor, product_id)
+
+
+@router.get("/adjustments", response_model=AdjustmentPage, operation_id="listInventoryAdjustments")
+def adjustment_listing(response: Response, query: str = Query("", max_length=200),
+                       allergen_id: uuid.UUID | None = None, allergen: str = Query("", max_length=200),
+                       direction: Literal["all", "add", "reduce"] = "all",
+                       location: str = Query("", max_length=200), batch: str = Query("", max_length=200),
+                       from_date: date | None = None, to_date: date | None = None,
+                       offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=100),
+                       actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store, private"
+    return inventory_adjustments.listing(
+        db, actor, query=query, allergen_id=allergen_id, allergen=allergen,
+        direction=direction, location=location, batch=batch,
+        from_date=from_date, to_date=to_date, offset=offset, limit=limit,
+    )
+
+
+@router.get("/adjustments/export", operation_id="exportInventoryAdjustments", responses=FILE_RESPONSES, response_class=Response)
+def adjustment_export(query: str = Query("", max_length=200),
+                      allergen_id: uuid.UUID | None = None, allergen: str = Query("", max_length=200),
+                      direction: Literal["all", "add", "reduce"] = "all",
+                      location: str = Query("", max_length=200), batch: str = Query("", max_length=200),
+                      from_date: date | None = None, to_date: date | None = None,
+                      actor: Identity = Depends(manager), db: Session = Depends(get_db),
+                      initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
+    data = inventory_adjustments_transfer.export_xlsx(
+        db, actor, query=query, allergen_id=allergen_id, allergen=allergen,
+        direction=direction, location=location, batch=batch,
+        from_date=from_date, to_date=to_date,
+    )
+    return _xlsx_download_response(db, actor, data, initiation_id, "manual_adjustment", "export", "evexia-manual-adjustments.xlsx")
+
+
+@router.get("/adjustments/sample", operation_id="downloadInventoryAdjustmentSample", responses=FILE_RESPONSES, response_class=Response)
+def adjustment_sample(actor: Identity = Depends(manager), db: Session = Depends(get_db),
+                      initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
+    data = inventory_adjustments_transfer.sample_xlsx()
+    return _xlsx_download_response(db, actor, data, initiation_id, "manual_adjustment", "template", "evexia-manual-adjustments-sample.xlsx")
+
+
+@router.post("/adjustments/import/review", response_model=AdjustmentImportReview, operation_id="reviewInventoryAdjustmentImport", openapi_extra=UPLOAD)
+async def adjustment_import_review(request: Request, filename: str = Query(min_length=1, max_length=200),
+                                   actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    try:
+        data = await read_upload_file(request)
+    except LanguageError as exc:
+        raise service.PRError(exc.message, exc.status, "adjustment_upload") from None
+    return await run_in_threadpool(inventory_adjustments_transfer.review_import, db, actor, data, filename)
+
+
+@router.post("/adjustments/import/commit", response_model=AdjustmentImportResult, operation_id="commitInventoryAdjustmentImport", openapi_extra=UPLOAD)
+async def adjustment_import_commit(request: Request, filename: str = Query(min_length=1, max_length=200),
+                                   digest: str = Query(pattern=r"^[0-9a-f]{64}$"), confirm: bool = Query(),
+                                   actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    if not confirm:
+        raise service.PRError("Explicit confirmation is required.", 422, "adjustment_confirmation_required")
+    try:
+        data = await read_upload_file(request)
+    except LanguageError as exc:
+        raise service.PRError(exc.message, exc.status, "adjustment_upload") from None
+    return await run_in_threadpool(inventory_adjustments_transfer.commit_import, db, actor, data, filename, digest)
 
 
 @router.post("/adjustments/preview", response_model=AdjustmentReview, operation_id="previewInventoryAdjustment")

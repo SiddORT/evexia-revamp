@@ -1,5 +1,6 @@
 """Reviewed, actor-bound adjustments; no parallel balances or backdated posting."""
 import uuid
+from datetime import datetime, time, timezone
 from decimal import Decimal
 from sqlalchemy import select
 from app.core.security import utcnow
@@ -161,4 +162,52 @@ def detail(db, actor, key):
         if not row:
             raise inv.PRError("Adjustment is unavailable.", 404, "inventory_adjustment")
         return normalize_adjustment(crypto.open(row.id, "adjustment", row.payload_ciphertext))
+    return inv.transaction(db, actor, work)
+
+
+def collect_filtered(db, crypto, *, query="", allergen_id=None, allergen="", direction="all",
+                     location="", batch="", from_date=None, to_date=None):
+    statement = select(Adjustment)
+    if from_date:
+        statement = statement.where(Adjustment.created_at >= datetime.combine(from_date, time.min, timezone.utc))
+    if to_date:
+        statement = statement.where(Adjustment.created_at <= datetime.combine(to_date, time.max, timezone.utc))
+    records = inv.bounded(db, statement.order_by(Adjustment.created_at.desc(), Adjustment.id))
+    rows = []
+    for record in records:
+        data = normalize_adjustment(crypto.open(record.id, "adjustment", record.payload_ciphertext))
+        rows.append(data)
+    total = len(rows)
+
+    def matches(needle, *values):
+        cleaned = (needle or "").strip()
+        return not cleaned or any(cleaned.casefold() in str(v).casefold() for v in values if v is not None)
+
+    filtered_rows = [
+        r for r in rows
+        if (allergen_id is None or str(r.get("productId") or "") == str(allergen_id))
+        and (direction == "all" or r.get("direction") == direction)
+        and matches(query, r.get("productName"), r.get("productId"), r.get("concentration"),
+                    r.get("locationName"), r.get("batchNo"), r.get("lotId"), r.get("reason"), r.get("actor"), r.get("id"))
+        and matches(allergen, r.get("productName"), r.get("productId"), r.get("concentration"))
+        and matches(location, r.get("locationName"), r.get("locationId"))
+        and matches(batch, r.get("batchNo"), r.get("lotId"))
+    ]
+    return filtered_rows, total
+
+
+def listing(db, actor, *, query="", allergen_id=None, allergen="", direction="all",
+            location="", batch="", from_date=None, to_date=None, offset=0, limit=25):
+    if from_date and to_date and from_date > to_date:
+        raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
+
+    def work(_, crypto):
+        rows, total = collect_filtered(
+            db, crypto, query=query, allergen_id=allergen_id, allergen=allergen,
+            direction=direction, location=location, batch=batch,
+            from_date=from_date, to_date=to_date,
+        )
+        return dict(items=rows[offset:offset + limit], filtered=len(rows), total=total,
+                    offset=offset, limit=limit)
+
     return inv.transaction(db, actor, work)

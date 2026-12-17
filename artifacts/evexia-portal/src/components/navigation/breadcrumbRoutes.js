@@ -35,6 +35,8 @@ const destinations = [
     ['purchase-orders', 'Purchase Orders', 'Purchase Order'],
     ['purchase-received', 'Purchase Received', 'Receipt'],
     ['stock-status', 'Stock Status'],
+    ['consumption', 'Consumption'],
+    ['manual-adjustments', 'Manual Adjustment'],
     ['low-stock-alerts', 'Low Stock Alerts'],
     ['in-house-stock', 'In-house Stock', 'In-house Stock'],
     ['move-stocks', 'Move Stocks', 'Stock Movement'],

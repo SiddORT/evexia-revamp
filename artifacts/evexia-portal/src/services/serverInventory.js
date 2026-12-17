@@ -42,6 +42,12 @@ export async function listOrderConsumption(params, signal) {
     throw new Error('Consumption returned unreadable information. No partial result is shown. Retry or ask the operator to reconcile the saved evidence.');
   }
 }
+export const exportOrderConsumption = (params, signal) => request('/consumption/export', { params: clean(params), download: true, signal });
+export const listAdjustments = (params, signal) => request('/adjustments', { params: clean(params), signal });
+export const exportAdjustments = (params, signal) => request('/adjustments/export', { params: clean(params), download: true, signal });
+export const downloadAdjustmentSample = (signal) => request('/adjustments/sample', { download: true, signal });
+export const reviewAdjustmentImport = (file, signal) => request('/adjustments/import/review', { file, params: { filename: file.name }, signal });
+export const commitAdjustmentImport = (file, digest, signal) => request('/adjustments/import/commit', { file, params: { filename: file.name, digest, confirm: true }, signal });
 export const getAdjustment = (id, signal) => request(`/adjustments/${id}`, { signal });
 export const isReserveLine = (lot) => lot?.sourceKind === 'reserve' || lot?.source === 'in_house_reserve' || lot?.reserveOnly === true;
 export const isDilutedLot = (lot) => Boolean(lot?.reserveId) && lot?.sourceKind !== 'reserve' && lot?.source !== 'in_house_reserve' && !lot?.reserveOnly;

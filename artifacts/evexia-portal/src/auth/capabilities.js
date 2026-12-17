@@ -247,7 +247,7 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
   }
   if (resource === 'inventory') {
     if (path === '/low-stock-alerts') return !writing && canReadResource(user, 'low_stock');
-    if (path === '/consumption') return !writing && hasCapability(user, 'stock_status', 'consumption');
+    if (path === '/consumption' || path === '/consumption/export') return !writing && hasCapability(user, 'stock_status', 'consumption');
     if (/^\/expiry(?:\/|$)/.test(path)) return isSuperAdminIdentity(user);
     if (!writing && path === '/references/locations' && params.purpose === 'opening_stock') return canReadResource(user, 'opening_stock');
     if (!writing && ['/references/staff', '/references/lots'].includes(path)) return hasCapability(user, 'stock_movement', 'create');
@@ -324,12 +324,13 @@ export const staffPathAllowed = (path, user) => {
   if (workflow) {
     const resource = ({
       'purchase-orders': 'purchase_order', 'purchase-received': 'purchase_received',
-      'stock-status': 'stock_status', 'low-stock-alerts': 'stock_status', 'move-stocks': 'stock_movement',
+      'stock-status': 'stock_status', 'consumption': 'stock_status', 'low-stock-alerts': 'stock_status', 'move-stocks': 'stock_movement',
       immunotherapy: 'immunotherapy', spt: 'spt', 'kits-consumables': 'kits', lupin: 'lupin',
     })[workflow[2]];
     if (!resource) return false;
     // Stock details are read-only and use the same grants as the listing.
     // Let the page explain malformed identities without granting a write path.
+    if (workflow[2] === 'consumption') return !workflow[3] && !workflow[4] && hasCapability(user, 'stock_status', 'consumption');
     if (workflow[2] === 'stock-status' && workflow[3] === 'consumption') return hasCapability(user, 'stock_status', 'consumption');
     if (workflow[2] === 'stock-status') return !workflow[4] && canReadResource(user, 'stock_status');
     if (!workflow[3]) return canReadResource(user, resource);

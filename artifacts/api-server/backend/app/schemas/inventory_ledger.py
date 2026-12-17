@@ -95,6 +95,61 @@ class AdjustmentReconciliation(BaseModel):
     adjustment: AdjustmentSaved | None
 
 
+class AdjustmentPage(BaseModel):
+    items: list[AdjustmentSaved]
+    filtered: int
+    total: int
+    offset: int
+    limit: int
+
+
+class AdjustmentImportRow(BaseModel):
+    row: int
+    allergen: str
+    direction: str
+    quantity: str
+    location: str
+    batchNo: str
+    expiryDate: str
+    reason: str
+    before: str | None = None
+    delta: str | None = None
+    after: str | None = None
+    errors: list[str]
+
+
+class AdjustmentImportReview(BaseModel):
+    filename: str
+    digest: str
+    total: int
+    valid: int
+    invalid: int
+    rows: list[AdjustmentImportRow]
+
+
+class AdjustmentImportSavedItem(BaseModel):
+    row: int
+    id: uuid.UUID
+    allergen: str
+    direction: Literal["add", "reduce"]
+    quantity: str
+    unit: str
+    location: str
+    after: str
+
+
+class AdjustmentImportSkippedRow(BaseModel):
+    row: int
+    errors: list[str]
+
+
+class AdjustmentImportResult(BaseModel):
+    imported: int
+    skipped: int
+    skippedRows: list[AdjustmentImportSkippedRow]
+    items: list[AdjustmentImportSavedItem]
+
+
 class LedgerLeg(BaseModel):
     location: str
     delta: str

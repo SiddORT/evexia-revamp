@@ -12,7 +12,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from defusedxml import ElementTree as SafeXML
 from fastapi import HTTPException
+from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
+from openpyxl.utils import get_column_letter
 from starlette.responses import JSONResponse
 from xml.etree import ElementTree as XML
 
@@ -22,9 +24,12 @@ EXPORT_THEMES = {
     "modern": "187368",
 }
 DEFAULT_EXPORT_THEME = "classic"
+UNIFORM_COLUMN_WIDTH = 24
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 CALENDAR_HEADERS = {"Date of Joining", "Date of Birth", "Recorded date", "Expiry date"}
-INSTANT_HEADERS = {"Created At", "Updated At"}
+INSTANT_HEADERS = {"Created At", "Updated At", "Consumed At"}
+UNSAFE_CELL = re.compile(r"^[\s\x00-\x1f]*[=+\-@]")
+SIGNED_NUMBER = re.compile(r"^[+-]?(?:0|[1-9]\d*)(?:\.\d+)?$")
 MARKER = re.compile(r"^(.*?) \[EVEXIA date=(dd-mmm-yyyy|mm-dd-yyyy|dd-mm-yyyy|yyyy-mm-dd)\]$")
 AUDIT_ZONE = re.compile(r"^(Created At|Updated At) \(([^()]{1,100})\)$")
 NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -73,6 +78,43 @@ def style_header_cells(cells, theme=None):
         cell.fill = fill
         cell.font = font
     return cells
+
+
+def _plain_tabular_cell(value):
+    if value is None:
+        return ""
+    if isinstance(value, (dict, list, tuple, set)):
+        raise ValueError("Excel cells must contain plain tabular values, not JSON structures.")
+    text = str(value)
+    if SIGNED_NUMBER.fullmatch(text):
+        return text
+    return "'" + text if UNSAFE_CELL.match(text) or text.startswith("'") else text
+
+
+def build_uniform_xlsx(title, headers, rows, *, theme=None, column_width=UNIFORM_COLUMN_WIDTH):
+    """Build a single-sheet XLSX with theme header, plain text cells, and uniform column widths."""
+    output = io.BytesIO()
+    book = Workbook()
+    try:
+        sheet = book.active
+        sheet.title = (title or "Sheet1")[:31]
+        header_row = [_plain_tabular_cell(h) for h in headers]
+        sheet.append(header_row)
+        for cell in sheet[1]:
+            cell.data_type = "s"
+            cell.number_format = "@"
+        for record in rows:
+            sheet.append([_plain_tabular_cell(v) for v in record])
+            for cell in sheet[sheet.max_row]:
+                cell.data_type = "s"
+                cell.number_format = "@"
+        style_header_row(sheet, theme=theme)
+        for index in range(1, len(header_row) + 1):
+            sheet.column_dimensions[get_column_letter(index)].width = column_width
+        book.save(output)
+        return output.getvalue()
+    finally:
+        book.close()
 
 
 def calendar(value, preferences):
