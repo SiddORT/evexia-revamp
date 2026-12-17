@@ -1,46 +1,329 @@
-.platform-confirm-backdrop { position: fixed; inset: 0; z-index: 2147483000; background: #07121c99; display: grid; place-items: center; padding: 16px; overscroll-behavior: contain; }
-.platform-confirm { box-sizing: border-box; width: min(100%, 470px); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 16px; padding: 24px; background: var(--admin-surface, #fff); color: var(--admin-text, #172b3a); box-shadow: 0 24px 80px #0005; border: 1px solid var(--admin-border, #d8e2e7); overflow-wrap: anywhere; }
-.platform-confirm h2 { font-size: 1.25rem; margin: 8px 0 12px; color: inherit; }
-.platform-confirm p { line-height: 1.6; color: inherit; }
-.platform-confirm__eyebrow { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
-.platform-confirm__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
-.platform-confirm button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--admin-border, #c7d5dd); background: var(--admin-surface, #fff); color: inherit; padding: 10px 16px; min-height: 44px; }
-.platform-confirm button.platform-confirm__danger { background: #b42332; border-color: #b42332; color: #fff; }
-.platform-confirm button:focus-visible { outline: 3px solid var(--admin-accent, #2685ba); outline-offset: 3px; }
-.platform-confirm button:disabled { opacity: .5; cursor: not-allowed; }
+@keyframes platform-confirm-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes platform-confirm-enter {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.platform-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: var(--admin-backdrop, rgba(29, 33, 35, .48));
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overscroll-behavior: contain;
+  animation: platform-confirm-fade 140ms ease-out;
+}
+
+.platform-confirm {
+  box-sizing: border-box;
+  width: min(100%, 468px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--admin-surface, var(--surface, #ffffff));
+  color: var(--admin-text, var(--ink, #25282b));
+  font-family: var(--font-sans, inherit);
+  box-shadow: var(--shadow, 0 22px 48px rgba(37, 40, 43, .16));
+  border: 1px solid var(--admin-border, var(--line, #e1e4e5));
+  overflow-wrap: anywhere;
+  animation: platform-confirm-enter 160ms cubic-bezier(.16, 1, .3, 1);
+}
+
+.platform-confirm__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 22px 0 24px;
+}
+
+.platform-confirm__head-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.platform-confirm__icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  margin-top: 2px;
+}
+
+.platform-confirm__icon--danger {
+  color: var(--admin-danger, var(--accent-deep, #a93c2c));
+  background: var(--red-soft, #f9e9e6);
+  background: color-mix(in srgb, var(--admin-danger, var(--accent-deep, #a93c2c)) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--admin-danger, var(--accent-deep, #a93c2c)) 24%, transparent);
+}
+
+.platform-confirm__icon--info {
+  color: var(--admin-primary, var(--accent, #c94a36));
+  background: var(--admin-info-soft, var(--orange-soft, #fbede4));
+  background: color-mix(in srgb, var(--admin-primary, var(--accent, #c94a36)) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--admin-primary, var(--accent, #c94a36)) 24%, transparent);
+}
+
+.platform-confirm__heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.platform-confirm__eyebrow {
+  margin: 0 0 4px;
+  font-size: .6875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: var(--admin-primary, var(--accent, #c94a36));
+}
+
+.platform-confirm--destructive .platform-confirm__eyebrow {
+  color: var(--admin-danger, var(--accent-deep, #a93c2c));
+}
+
+.platform-confirm h2 {
+  margin: 0;
+  font-family: var(--font-display, var(--font-sans, inherit));
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -.015em;
+  line-height: 1.25;
+  color: inherit;
+}
+
+.platform-confirm__close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: -4px -6px 0 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--admin-text-soft, var(--ink-soft, #5e6367));
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.platform-confirm__close:hover {
+  background: var(--admin-state-hover, var(--canvas, #f4f5f4));
+  color: var(--admin-text, var(--ink, #25282b));
+}
+
+.platform-confirm__close:focus-visible {
+  outline: 2px solid var(--admin-focus, var(--accent, #e67d38));
+  outline-offset: 2px;
+}
+
+.platform-confirm__body {
+  padding: 14px 24px 22px 78px;
+}
+
+.platform-confirm__description {
+  margin: 0;
+  font-size: .875rem;
+  line-height: 1.6;
+  color: var(--admin-text-soft, var(--ink-soft, #5e6367));
+}
+
+.platform-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--admin-border, var(--line, #e1e4e5));
+  background: var(--admin-table-head, var(--canvas, #f9faf9));
+}
+
+.platform-confirm__actions button {
+  font: inherit;
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border, var(--line, #e1e4e5));
+  background: var(--admin-surface, var(--surface, #ffffff));
+  color: var(--admin-text, var(--ink, #25282b));
+  padding: 10px 16px;
+  min-height: 40px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+.platform-confirm__actions button:hover:not(:disabled) {
+  background: var(--admin-state-hover, var(--canvas, #f4f5f4));
+  border-color: var(--admin-muted, var(--muted, #8c9296));
+}
+
+.platform-confirm__actions button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.platform-confirm__actions button:focus-visible {
+  outline: 2px solid var(--admin-focus, var(--accent, #e67d38));
+  outline-offset: 2px;
+}
+
+.platform-confirm__actions button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.platform-confirm__actions button.platform-confirm__primary {
+  background: var(--admin-primary, var(--accent, #c94a36));
+  border-color: var(--admin-primary, var(--accent, #c94a36));
+  color: var(--admin-primary-ink, #ffffff);
+  font-weight: 700;
+}
+
+.platform-confirm__actions button.platform-confirm__primary:hover:not(:disabled) {
+  background: var(--admin-primary-hover, var(--accent-deep, #a93c2c));
+  border-color: var(--admin-primary-hover, var(--accent-deep, #a93c2c));
+}
+
+.platform-confirm__actions button.platform-confirm__primary:disabled {
+  opacity: 1;
+  background: var(--admin-state-hover, var(--canvas, #eef3f5));
+  border-color: var(--admin-border, var(--line, #c7d5dd));
+  color: var(--admin-text-soft, var(--ink-soft, #5e6367));
+}
+
+.platform-confirm__actions button.platform-confirm__danger {
+  background: var(--admin-danger, var(--accent-deep, #a93c2c));
+  border-color: var(--admin-danger, var(--accent-deep, #a93c2c));
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.platform-confirm__actions button.platform-confirm__danger:hover:not(:disabled) {
+  background: #842e23;
+  border-color: #842e23;
+}
+
+[data-admin-appearance="dark"] .platform-confirm__actions button.platform-confirm__danger {
+  color: #271a1a;
+}
+
+[data-admin-appearance="dark"] .platform-confirm__actions button.platform-confirm__danger:hover:not(:disabled) {
+  background: #ffae9f;
+  border-color: #ffae9f;
+}
 
 /* Only the financial review uses the wider, independently scrolling layout. */
-.platform-confirm--financial { width: min(100%, 800px); padding: 0; display: flex; flex-direction: column; overflow: hidden; }
-.platform-confirm--financial .platform-confirm__header { padding: 20px 24px 16px; flex: none; border-bottom: 1px solid var(--admin-border, #d8e2e7); }
-.platform-confirm--financial .platform-confirm__header p { margin: 0; }
-.platform-confirm--financial h2 { margin: 6px 0 8px; line-height: 1.3; }
-.platform-confirm--financial .platform-confirm__header > p:last-child { font-size: .8125rem; line-height: 1.5; color: var(--admin-text-soft, #526775); }
-.platform-confirm__review { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px; scrollbar-gutter: stable; }
-.platform-confirm__review:focus-visible { outline: 3px solid var(--admin-accent, #2685ba); outline-offset: -4px; }
-.platform-confirm--financial .platform-confirm__actions { flex: none; margin: 0; padding: 14px 24px; border-top: 1px solid var(--admin-border, #d8e2e7); }
-.platform-confirm--financial button { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.platform-confirm--financial button.platform-confirm__primary { background: var(--admin-primary, #176b73); border-color: var(--admin-primary, #176b73); color: var(--admin-primary-ink, #fff); font-weight: 600; }
-.platform-confirm--financial button.platform-confirm__primary:disabled { opacity: 1; background: var(--admin-state-hover, #eef3f5); border-color: var(--admin-border, #c7d5dd); color: var(--admin-text-soft, #526775); }
+.platform-confirm--financial {
+  width: min(100%, 800px);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.platform-confirm--financial .platform-confirm__header {
+  display: block;
+  padding: 20px 22px 16px 24px;
+  flex: none;
+  border-bottom: 1px solid var(--admin-border, var(--line, #e1e4e5));
+}
+
+.platform-confirm--financial .platform-confirm__header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.platform-confirm--financial h2 {
+  line-height: 1.3;
+}
+
+.platform-confirm--financial .platform-confirm__description {
+  margin-top: 10px;
+  padding-left: 54px;
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+
+.platform-confirm__review {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 24px;
+  scrollbar-gutter: stable;
+}
+
+.platform-confirm__review:focus-visible {
+  outline: 2px solid var(--admin-focus, var(--accent, #e67d38));
+  outline-offset: -3px;
+}
+
+.platform-confirm--financial .platform-confirm__actions {
+  flex: none;
+  margin: 0;
+  padding: 14px 24px;
+}
+
 .financial-review { display: grid; gap: 16px; font-size: .875rem; line-height: 1.5; }
 .financial-review h3 { margin: 0 0 10px; font-size: .9375rem; font-weight: 700; color: inherit; }
 .financial-review p { margin: 8px 0 0; line-height: 1.5; }
 .financial-review dl { margin: 0; display: grid; gap: 12px; }
-.financial-review dt { color: var(--admin-text-soft, #526775); font-size: .8125rem; }
+.financial-review dt { color: var(--admin-text-soft, var(--ink-soft, #5e6367)); font-size: .8125rem; }
 .financial-review dd { margin: 3px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .financial-review__groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.financial-review__groups > section { border: 1px solid var(--admin-border, #d8e2e7); border-radius: 10px; padding: 16px; min-width: 0; }
-.financial-review__notice { padding: 14px 16px; border: 1px solid var(--admin-border, #d8e2e7); border-left: 4px solid var(--admin-accent, #176b73); border-radius: 8px; }
-.financial-review__notice--blocked { border-left-color: var(--admin-danger, #b42332); background: var(--admin-highlight-soft, #fff0f1); }
-.financial-review__notice--blocked h3 { color: var(--admin-danger, #b42332); }
-.financial-review p.financial-review__stock-warning { margin: 0; padding: 8px 12px; border-left: 3px solid var(--admin-warning, #a56b0a); border-radius: 4px; background: var(--admin-state-warm, #fff7e5); font-size: .8125rem; }
+.financial-review__groups > section { border: 1px solid var(--admin-border, var(--line, #e1e4e5)); border-radius: 10px; padding: 16px; min-width: 0; }
+.financial-review__notice { padding: 14px 16px; border: 1px solid var(--admin-border, var(--line, #e1e4e5)); border-left: 4px solid var(--admin-accent, var(--accent, #c94a36)); border-radius: 8px; }
+.financial-review__notice--blocked { border-left-color: var(--admin-danger, var(--accent-deep, #a93c2c)); background: var(--admin-highlight-soft, var(--red-soft, #f9e9e6)); }
+.financial-review__notice--blocked h3 { color: var(--admin-danger, var(--accent-deep, #a93c2c)); }
+.financial-review p.financial-review__stock-warning { margin: 0; padding: 8px 12px; border-left: 3px solid var(--admin-warning, var(--orange, #e67d38)); border-radius: 4px; background: var(--admin-state-warm, var(--orange-soft, #fbede4)); font-size: .8125rem; }
 .financial-review__notice ul { padding-left: 20px; margin: 8px 0 0; }
 .financial-review__notice li + li { margin-top: 8px; }
 .financial-review__approval { padding: 0 2px; font-size: .8125rem; }
 .financial-review__approval h3 { margin-bottom: 6px; }
+
 @media (max-width: 560px) {
+  .platform-confirm__header { padding: 18px 16px 0; }
+  .platform-confirm__body { padding: 12px 16px 18px; }
+  .platform-confirm__actions { padding: 12px 16px; gap: 8px; }
+  .platform-confirm__actions button { flex: 1 1 100%; min-height: 44px; }
+  .platform-confirm__close { width: 40px; height: 40px; margin: -6px -6px 0 0; }
   .platform-confirm--financial .platform-confirm__header { padding: 16px; }
+  .platform-confirm--financial .platform-confirm__description { padding-left: 0; }
   .platform-confirm__review { padding: 16px; }
   .platform-confirm--financial .platform-confirm__actions { padding: 12px 16px; gap: 8px; }
-  .platform-confirm--financial .platform-confirm__actions button { flex: 1 1 100%; }
   .financial-review__groups { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .platform-confirm-backdrop,
+  .platform-confirm {
+    animation: none;
+  }
+  .platform-confirm__close,
+  .platform-confirm__actions button {
+    transition: none;
+    transform: none;
+  }
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AlertTriangle, Info, X } from 'lucide-react';
 import './platformConfirmation.css';
 import { enterModal } from './modalLayers.js';
 import ImmunotherapyFinancialReview from './ImmunotherapyFinancialReview.jsx';
@@ -78,28 +79,70 @@ function Choice({ choice }) {
       if (target?.isConnected) target.focus();
     };
   }, [choice]);
+  const isDestructive = Boolean(choice.destructive);
+  const toneIcon = (
+    <span className={`platform-confirm__icon ${isDestructive ? 'platform-confirm__icon--danger' : 'platform-confirm__icon--info'}`} aria-hidden="true">
+      {isDestructive ? <AlertTriangle size={20} strokeWidth={2} /> : <Info size={20} strokeWidth={2} />}
+    </span>
+  );
+  const closeButton = (
+    <button
+      type="button"
+      className="platform-confirm__close"
+      aria-label="Close confirmation"
+      data-testid="confirmation-close"
+      onClick={() => settle(false)}
+    >
+      <X size={18} aria-hidden="true" />
+    </button>
+  );
   return createPortal(<div className="platform-confirm-backdrop" data-platform-confirmation onMouseDown={(e) => {
     if (e.target === e.currentTarget) settle(false);
   }}>
-    <section ref={ref} className={`platform-confirm${choice.financialReview ? ' platform-confirm--financial' : ''}`} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}>
+    <section
+      ref={ref}
+      className={`platform-confirm${choice.financialReview ? ' platform-confirm--financial' : ''}${isDestructive ? ' platform-confirm--destructive' : ''}`}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-description`}
+    >
       {choice.financialReview ? <>
         <header className="platform-confirm__header">
-          <p className="platform-confirm__eyebrow">Please confirm</p>
-          <h2 id={`${id}-title`}>{choice.title}</h2>
-          <p id={`${id}-description`}>{choice.description}</p>
+          <div className="platform-confirm__header-top">
+            <div className="platform-confirm__head-main">
+              {toneIcon}
+              <div className="platform-confirm__heading">
+                <p className="platform-confirm__eyebrow">Please confirm</p>
+                <h2 id={`${id}-title`}>{choice.title}</h2>
+              </div>
+            </div>
+            {closeButton}
+          </div>
+          <p id={`${id}-description`} className="platform-confirm__description">{choice.description}</p>
         </header>
         <div className="platform-confirm__review" role="region" aria-label="Financial review details" tabIndex={0} data-testid="financial-review-details">
           <ImmunotherapyFinancialReview review={choice.financialReview} ineligible={Boolean(choice.actionDisabled)} />
         </div>
       </> : <>
-        <p className="platform-confirm__eyebrow">Please confirm</p>
-        <h2 id={`${id}-title`}>{choice.title}</h2>
-        <p id={`${id}-description`} style={choice.preserveLines ? { whiteSpace: 'pre-line' } : undefined}>{choice.description}</p>
+        <header className="platform-confirm__header">
+          <div className="platform-confirm__head-main">
+            {toneIcon}
+            <div className="platform-confirm__heading">
+              <p className="platform-confirm__eyebrow">Please confirm</p>
+              <h2 id={`${id}-title`}>{choice.title}</h2>
+            </div>
+          </div>
+          {closeButton}
+        </header>
+        <div className="platform-confirm__body">
+          <p id={`${id}-description`} className="platform-confirm__description" style={choice.preserveLines ? { whiteSpace: 'pre-line' } : undefined}>{choice.description}</p>
+        </div>
       </>}
-      <div className="platform-confirm__actions">
-        <button ref={cancel} data-testid="confirmation-cancel" type="button" onClick={() => settle(false)}>{choice.cancelLabel || 'Cancel'}</button>
-        <button data-testid="confirmation-accept" type="button" disabled={Boolean(choice.actionDisabled)} className={choice.destructive ? 'platform-confirm__danger' : choice.financialReview ? 'platform-confirm__primary' : ''} onClick={() => { if (!choice.actionDisabled) settle(true); }}>{choice.actionLabel}</button>
-      </div>
+      <footer className="platform-confirm__actions">
+        <button ref={cancel} className="platform-confirm__cancel" data-testid="confirmation-cancel" type="button" onClick={() => settle(false)}>{choice.cancelLabel || 'Cancel'}</button>
+        <button data-testid="confirmation-accept" type="button" disabled={Boolean(choice.actionDisabled)} className={isDestructive ? 'platform-confirm__danger' : 'platform-confirm__primary'} onClick={() => { if (!choice.actionDisabled) settle(true); }}>{choice.actionLabel}</button>
+      </footer>
     </section>
   </div>, choice.target);
 }
