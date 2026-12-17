@@ -11,6 +11,12 @@ import Dialog from '../../components/admin/Dialog.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
 import { locationSuggestion } from '../../services/locationGeography.js';
+import {
+  DEFAULT_PO_CONCENTRATION,
+  PO_CONCENTRATION_ERROR,
+  purchaseOrderConcentrationOptions,
+  purchaseOrderConcentrationPlaceholder,
+} from '../../services/purchaseOrderConcentration.js';
 import { TaxAmounts, TaxBasis, LineTax, formatTaxTreatment } from '../../components/admin/PurchaseOrderTaxSummary.jsx';
 import { interceptNavigation } from '../../auth/navigationGuard.js';
 import {
@@ -26,7 +32,7 @@ import DocumentPreferenceRecovery from '../../components/admin/DocumentPreferenc
 
 const BASE = '/admin/inventory/purchase-orders';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const blankLine = () => ({ key: Math.random().toString(36).slice(2), product: null, concentration: '1', quantity: '1', unitPrice: '', gst: '' });
+const blankLine = () => ({ key: Math.random().toString(36).slice(2), product: null, concentration: DEFAULT_PO_CONCENTRATION, quantity: '1', unitPrice: '', gst: '' });
 const toInput = (values) => ({
   poDate: values.poDate, expectedDate: values.expectedDate, vendorId: values.vendor?.id || '', locationId: values.location?.id || '',
   ...(values.placeOfSupplyCode ? { placeOfSupplyCode: values.placeOfSupplyCode } : {}),
@@ -50,7 +56,7 @@ function validate(values) {
   else if (validDate(values.poDate) && values.expectedDate < values.poDate) errors.expectedDate = 'Expected delivery cannot be before the PO date.';
   values.lines.forEach((line, index) => {
     if (!line.product) errors[`lines.${index}.productId`] = 'Select a product.';
-    if (line.concentration !== undefined && !validConcentration(line.concentration)) errors[`lines.${index}.concentration`] = 'Enter concentration as 1–200 characters of descriptive text without control characters.';
+    if (line.concentration !== undefined && !validConcentration(line.concentration)) errors[`lines.${index}.concentration`] = PO_CONCENTRATION_ERROR;
     if (parseQuantity(line.quantity) === null) errors[`lines.${index}.quantity`] = 'Enter a positive quantity up to 1,000,000; up to six source decimals round half-up to two places.';
     if (parsePORate(line.unitPrice, false, line.savedRates?.unitPrice) === null) errors[`lines.${index}.unitPrice`] = 'Enter a unit price from 0 to 999,999,999,999.99, with at most 6 decimals.';
     if (parsePORate(line.gst, true, line.savedRates?.gst) === null) errors[`lines.${index}.gst`] = 'Enter GST from 0 to 100, with at most 6 decimals.';
@@ -91,7 +97,7 @@ const fromSaved = (order) => ({
   vendor: { id: order.vendorId, name: order.vendorName, gstin: order.taxBasis?.supplierGstin }, location: { id: order.locationId, name: order.locationName },
   lines: order.lines.map((line) => ({
     key: line.id || newKey(), lineId: line.id, quantity: line.quantity, unitPrice: line.unitPrice, gst: line.gst,
-    ...(line.concentration != null ? { concentration: line.concentration } : {}),
+    ...(line.concentration != null ? { concentration: line.concentration, savedConcentration: line.concentration } : {}),
     savedRates: { unitPrice: line.unitPrice, gst: line.gst },
     product: { id: line.productId, name: line.productName, unitPrice: line.unitPrice, gst: line.gst },
   })),
@@ -389,7 +395,19 @@ export function Editor({ order, onCancel, onSaved, onReload }) {
                         unitPrice: item?.unitPrice ?? '', gst: item?.gst ?? '' }, ['productId', 'unitPrice', 'gst']);
                     }} />
                   </Field>{productHint(line, index) && !errors[`lines.${index}.productId`] ? productHint(line, index) : null}</div>
-                  <Field id={`po-concentration-${index}`} label="Concentration" required={line.concentration !== undefined} error={errors[`lines.${index}.concentration`]}><input id={`po-concentration-${index}`} className="mr-form__control" type="text" maxLength={200} value={line.concentration ?? ''} placeholder={line.concentration === undefined ? 'Not captured' : undefined} onChange={(e) => editLine(index, { concentration: e.target.value }, ['concentration'])} aria-invalid={Boolean(errors[`lines.${index}.concentration`])} aria-describedby={errors[`lines.${index}.concentration`] ? `po-concentration-${index}-error` : undefined} data-testid={`input-po-concentration-${index}`} /></Field>
+                  <Field id={`po-concentration-${index}`} label="Concentration" required={line.concentration !== undefined} error={errors[`lines.${index}.concentration`]}>
+                    <SearchableSelect
+                      id={`po-concentration-${index}`}
+                      label="Concentration"
+                      value={line.concentration ?? ''}
+                      options={purchaseOrderConcentrationOptions(line)}
+                      onChange={(value) => editLine(index, { concentration: value }, ['concentration'])}
+                      placeholder={purchaseOrderConcentrationPlaceholder(line)}
+                      invalid={Boolean(errors[`lines.${index}.concentration`])}
+                      describedBy={errors[`lines.${index}.concentration`] ? `po-concentration-${index}-error` : undefined}
+                      disabled={locked}
+                    />
+                  </Field>
                   <Field id={`po-quantity-${index}`} label="Quantity" error={errors[`lines.${index}.quantity`]}><input id={`po-quantity-${index}`} className="mr-form__control" type="text" inputMode="decimal" placeholder="1" value={line.quantity} onChange={(e) => editLine(index, { quantity: e.target.value }, ['quantity'])} aria-invalid={Boolean(errors[`lines.${index}.quantity`])} aria-describedby={errors[`lines.${index}.quantity`] ? `po-quantity-${index}-error` : undefined} data-testid={`input-po-quantity-${index}`} /></Field>
                   <Field id={`po-price-${index}`} label="Unit price (₹)" error={errors[`lines.${index}.unitPrice`]}><input id={`po-price-${index}`} className="mr-form__control" type="text" inputMode="decimal" maxLength={64} value={line.unitPrice} onChange={(e) => editLine(index, { unitPrice: e.target.value }, ['unitPrice'])} placeholder="Enter agreed price" aria-invalid={Boolean(errors[`lines.${index}.unitPrice`])} aria-describedby={errors[`lines.${index}.unitPrice`] ? `po-price-${index}-error` : undefined} data-testid={`input-po-price-${index}`} /></Field>
                   <Field id={`po-gst-${index}`} label="GST (%)" error={errors[`lines.${index}.gst`]}><input id={`po-gst-${index}`} className="mr-form__control" type="text" inputMode="decimal" maxLength={64} value={line.gst} onChange={(e) => editLine(index, { gst: e.target.value }, ['gst'])} placeholder="Enter GST %" aria-invalid={Boolean(errors[`lines.${index}.gst`])} aria-describedby={errors[`lines.${index}.gst`] ? `po-gst-${index}-error` : undefined} data-testid={`input-po-gst-${index}`} /></Field>
