@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useResourceActions } from '../../auth/useMasterActions.js';
-import { FileDown, FileSearch, History } from 'lucide-react';
+import { ArrowRight, FileDown, FileSearch, History, X } from 'lucide-react';
 import { getDocumentHistory, getSavedDocument, downloadSavedDocument } from '../../services/savedProcurementDocuments.js';
 import { useAdminDateFormatters } from './adminPreferences.js';
 import POInvoicePreview from './POInvoicePreview.jsx';
@@ -8,74 +8,349 @@ import PRDocumentPreview from './PRDocumentPreview.jsx';
 import '../../poActivityDrawer.css';
 import '../../procurementHistory.css';
 
-const labels = {
-  poDate: 'PO date', expectedDate: 'Expected delivery', receivedDate: 'Received date',
-  vendorName: 'Vendor', locationName: 'Storage location', receivedBy: 'Recorded receiver (not editor)',
-  receiverMode: 'Receiver type', status: 'Record status', subtotal: 'Taxable subtotal',
-  gstAmount: 'GST amount', total: 'Total', productName: 'Product', quantity: 'Quantity',
-  unitPrice: 'Unit price', gst: 'GST %', orderedQty: 'Ordered quantity', receivedQty: 'Received quantity',
-  acceptedQty: 'Accepted quantity', rejectedQty: 'Rejected quantity', balanceAfterQty: 'Historical balance after receipt',
-  batchNo: 'Batch', expiryDate: 'Expiry', placeOfSupplyName: 'Place of supply',
-  supplierGstin: 'Supplier GSTIN', treatment: 'Tax treatment', cgst: 'CGST', sgst: 'SGST', igst: 'IGST', utgst: 'UTGST',
-  vendorId: 'Vendor reference', locationId: 'Storage location reference', productId: 'Product reference', staffId: 'Recorded receiver staff reference',
+const LABELS = {
+  poNumber: 'Purchase order',
+  poDate: 'PO date',
+  expectedDate: 'Expected delivery',
+  receivedDate: 'Received date',
+  vendorName: 'Vendor',
+  vendorPhone: 'Vendor phone',
+  vendorAddress: 'Vendor address',
+  vendorGstNo: 'Vendor GSTIN',
+  locationName: 'Storage location',
+  receivedBy: 'Recorded receiver (not editor)',
+  receiverMode: 'Receiver type',
+  status: 'Status',
+  subtotal: 'Taxable subtotal',
+  gstAmount: 'GST amount',
+  total: 'Total',
+  productName: 'Product',
+  concentration: 'Concentration',
+  quantity: 'Quantity',
+  unitPrice: 'Unit price',
+  actualUnitCost: 'Actual unit cost',
+  gst: 'GST',
+  orderedQty: 'Ordered quantity',
+  receivedQty: 'Received quantity',
+  acceptedQty: 'Accepted quantity',
+  rejectedQty: 'Rejected quantity',
+  balanceAfterQty: 'Historical balance after receipt',
+  batchNo: 'Batch',
+  expiryDate: 'Expiry',
+  placeOfSupplyName: 'Place of supply',
+  supplierGstin: 'Supplier GSTIN',
+  treatment: 'Tax treatment',
+  cgst: 'CGST',
+  sgst: 'SGST',
+  igst: 'IGST',
+  utgst: 'UTGST',
 };
-const omit = new Set(['id', 'version', 'createdAt', 'updatedAt', 'recordUpdate', 'deletedAt', 'activeReceiptCount', 'source',
-  'fulfillment', 'lineId', 'poId', 'documentRevision',
-  'supplierStateCode', 'placeOfSupplyCode', 'supplierStateName', 'componentRates']);
-function FieldChange({ name, before, after }) {
-  return <li className="procurement-history__change">
-    <strong>{name}</strong>
-    <dl className="procurement-history__values">
-      <div><dt>Before</dt><dd>{before}</dd></div>
-      <div><dt>After</dt><dd>{after}</dd></div>
-    </dl>
+
+const OMIT_FIELDS = new Set([
+  'id', 'version', 'createdAt', 'updatedAt', 'recordUpdate', 'deletedAt',
+  'activeReceiptCount', 'source', 'fulfillment', 'lineId', 'poId', 'documentRevision',
+  'supplierStateCode', 'placeOfSupplyCode', 'supplierStateName', 'componentRates',
+  'vendorId', 'locationId', 'productId', 'staffId', 'number', 'costProvenance',
+]);
+
+const FLATTENED_OBJECTS = new Set(['taxBasis', 'taxComponents']);
+const TAX_COMPONENT_KEYS = new Set(['cgst', 'sgst', 'utgst', 'igst']);
+const PAISE_FIELDS = new Set(['subtotal', 'gstAmount', 'total', 'cgst', 'sgst', 'utgst', 'igst']);
+const RUPEE_FIELDS = new Set(['unitPrice', 'actualUnitCost']);
+const DATE_FIELDS = new Set(['poDate', 'expectedDate', 'receivedDate', 'expiryDate']);
+
+const SUMMARY_FIELD_ORDER = [
+  'poNumber', 'poDate', 'expectedDate', 'receivedDate',
+  'vendorName', 'locationName', 'receivedBy', 'receiverMode', 'status',
+  'supplierGstin', 'vendorGstNo', 'placeOfSupplyName', 'treatment',
+  'vendorPhone', 'vendorAddress',
+  'subtotal', 'cgst', 'sgst', 'utgst', 'igst', 'gstAmount', 'total',
+];
+
+const LINE_FIELD_ORDER = [
+  'concentration', 'quantity', 'unitPrice', 'gst', 'subtotal', 'cgst', 'sgst', 'utgst', 'igst', 'gstAmount', 'total',
+  'orderedQty', 'receivedQty', 'acceptedQty', 'rejectedQty', 'batchNo', 'expiryDate', 'actualUnitCost', 'balanceAfterQty',
+];
+
+const paiseFormatter = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+function formatPaiseValue(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 'Not recorded';
+  return paiseFormatter.format(value / 100);
+}
+
+function formatRupeeValue(value) {
+  const text = String(value ?? '').trim();
+  if (!text) return 'Not recorded';
+  if (!/^-?\d+(?:\.\d+)?$/.test(text)) return text;
+  const num = Number(text);
+  if (!Number.isFinite(num)) return text;
+  const frac = text.includes('.') ? text.split('.')[1].replace(/0+$/, '') : '';
+  const decimals = Math.min(6, Math.max(2, frac.length));
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(num);
+}
+
+function formatPercent(value) {
+  const text = String(value ?? '').trim();
+  if (!text) return 'Not recorded';
+  if (!/^-?\d+(?:\.\d+)?$/.test(text)) return text.endsWith('%') ? text : `${text}%`;
+  const [whole, frac = ''] = text.split('.');
+  const cleanFrac = frac.replace(/0+$/, '');
+  return `${cleanFrac ? `${whole}.${cleanFrac}` : whole}%`;
+}
+
+function formatTreatment(value) {
+  if (value === 'igst') return 'IGST';
+  if (value === 'cgst_sgst') return 'CGST + SGST';
+  if (value === 'cgst_utgst') return 'CGST + UTGST';
+  return value ? String(value).replaceAll('_', ' + ').toUpperCase() : 'Not recorded';
+}
+
+function formatEnum(key, value) {
+  const raw = String(value);
+  if (key === 'treatment') return formatTreatment(raw);
+  if (key === 'receiverMode') {
+    if (raw === 'staff') return 'Staff';
+    if (raw === 'other') return 'Others';
+  }
+  return raw.replaceAll('_', ' ').replace(/^\w/, (c) => c.toUpperCase());
+}
+
+function formatSummaryText(summary) {
+  if (!summary) return '';
+  return String(summary)
+    .replace(/\bINR\s+(\d+(?:\.\d+)?)\s*→\s*(?:INR\s+)?(\d+(?:\.\d+)?)\b/g, (_, a, b) => `${formatRupeeValue(a)} → ${formatRupeeValue(b)}`)
+    .replace(/\bINR\s+(\d+(?:\.\d+)?)\b/g, (_, a) => formatRupeeValue(a));
+}
+
+function fieldLabel(key, prefix = '') {
+  const base = LABELS[key] || key.replace(/([A-Z])/g, ' $1').replace(/^\w/, (c) => c.toUpperCase());
+  return prefix ? `${prefix}${base}` : base;
+}
+
+function flattenSnapshot(obj, prefix = '', keyPrefix = '') {
+  const entries = [];
+  if (!obj || typeof obj !== 'object') return entries;
+  for (const key of Object.keys(obj)) {
+    if (OMIT_FIELDS.has(key) || key === 'lines') continue;
+    const value = obj[key];
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const nextPrefix = FLATTENED_OBJECTS.has(key) ? prefix : `${fieldLabel(key, prefix)} / `;
+      entries.push(...flattenSnapshot(value, nextPrefix, `${keyPrefix}${key}/`));
+    } else {
+      entries.push({ key, id: `${keyPrefix}${key}`, label: fieldLabel(key, prefix), value });
+    }
+  }
+  return entries;
+}
+
+function sortEntries(entries, order) {
+  const rank = new Map(order.map((k, i) => [k, i]));
+  return [...entries].sort((a, b) => (rank.get(a.key) ?? 999) - (rank.get(b.key) ?? 999));
+}
+
+function collectDiffs(oldObj, nextObj, prefix = '', keyPrefix = '') {
+  const diffs = [];
+  const keys = new Set([...Object.keys(oldObj || {}), ...Object.keys(nextObj || {})]);
+  for (const key of keys) {
+    if (OMIT_FIELDS.has(key) || key === 'lines') continue;
+    const a = oldObj?.[key];
+    const b = nextObj?.[key];
+    if (JSON.stringify(a) === JSON.stringify(b)) continue;
+    if ((a && typeof a === 'object' && !Array.isArray(a)) || (b && typeof b === 'object' && !Array.isArray(b))) {
+      const nextPrefix = FLATTENED_OBJECTS.has(key) ? prefix : `${fieldLabel(key, prefix)} / `;
+      diffs.push(...collectDiffs(a || {}, b || {}, nextPrefix, `${keyPrefix}${key}/`));
+    } else if (!(TAX_COMPONENT_KEYS.has(key) && a == null && Number(b) === 0)) {
+      diffs.push({ key, id: `${keyPrefix}${key}`, label: fieldLabel(key, prefix), before: a, after: b });
+    }
+  }
+  return diffs;
+}
+
+function filterSummaryEntries(entries, { isLine = false } = {}) {
+  return entries.filter(({ key, value }) => {
+    if (isLine && key === 'productName') return false;
+    if (TAX_COMPONENT_KEYS.has(key) && Number(value) === 0) return false;
+    if (key === 'balanceAfterQty') return true;
+    if (value == null || value === '') return false;
+    return true;
+  });
+}
+
+function formatActionLabel(action) {
+  if (!action) return 'Event';
+  return String(action).replaceAll('_', ' ').replace(/^\w/, (c) => c.toUpperCase());
+}
+
+function actionTone(action) {
+  const normalized = String(action || '').toLowerCase();
+  if (normalized === 'created') return 'created';
+  if (normalized === 'updated') return 'updated';
+  if (normalized === 'deleted') return 'deleted';
+  return 'neutral';
+}
+
+function DiffRow({ label, before, after }) {
+  return <li className="procurement-history__diff-row">
+    <span className="procurement-history__diff-label">{label}</span>
+    <span className="procurement-history__diff-values">
+      <span className="procurement-history__diff-before">{before}</span>
+      <ArrowRight size={13} className="procurement-history__diff-arrow" aria-hidden="true" />
+      <span className="procurement-history__diff-after">{after}</span>
+    </span>
   </li>;
+}
+
+function SnapshotSummary({ snapshot, formatValue }) {
+  const headerEntries = sortEntries(
+    filterSummaryEntries(flattenSnapshot(snapshot)),
+    SUMMARY_FIELD_ORDER,
+  );
+  const lines = Array.isArray(snapshot.lines) ? snapshot.lines : [];
+  return <div className="procurement-history__snapshot">
+    {headerEntries.length > 0 && <dl className="procurement-history__grid">
+      {headerEntries.map((entry) => <div key={entry.id} className="procurement-history__kv">
+        <dt>{entry.label}</dt>
+        <dd>{formatValue(entry.key, entry.value)}</dd>
+      </div>)}
+    </dl>}
+    {lines.length > 0 && <div className="procurement-history__items">
+      <p className="procurement-history__items-title">Items ({lines.length})</p>
+      <ul className="procurement-history__item-list">
+        {lines.map((line, index) => {
+          const lineEntries = sortEntries(
+            filterSummaryEntries(flattenSnapshot(line), { isLine: true }),
+            LINE_FIELD_ORDER,
+          );
+          return <li key={line.lineId || line.id || index} className="procurement-history__item">
+            <div className="procurement-history__item-head">
+              <strong>{line.productName || `Item ${index + 1}`}</strong>
+            </div>
+            {lineEntries.length > 0 && <dl className="procurement-history__item-meta">
+              {lineEntries.map((entry) => <div key={entry.id}>
+                <dt>{entry.label}</dt>
+                <dd>{formatValue(entry.key, entry.value)}</dd>
+              </div>)}
+            </dl>}
+          </li>;
+        })}
+      </ul>
+    </div>}
+  </div>;
 }
 
 function Changes({ before, after, action }) {
   const { date } = useAdminDateFormatters();
-  if (!after) return <p>Previous and current values unavailable for this legacy event.</p>;
-  const text = (key, value) => {
-    if (value == null) return 'Unavailable / not recorded';
-    if (['poDate', 'expectedDate', 'receivedDate', 'expiryDate'].includes(key)) return date(value);
-    if (['subtotal', 'gstAmount', 'total', 'cgst', 'sgst', 'utgst', 'igst'].includes(key) && typeof value === 'number') {
-      return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value / 100);
-    }
+  if (!after) return <p className="procurement-history__empty">Previous and current values are unavailable for this legacy event.</p>;
+
+  const formatValue = (key, value) => {
+    if (value == null || value === '') return 'Not recorded';
+    if (DATE_FIELDS.has(key)) return date(value);
+    if (PAISE_FIELDS.has(key) && typeof value === 'number') return formatPaiseValue(value);
+    if (RUPEE_FIELDS.has(key)) return formatRupeeValue(value);
+    if (key === 'gst') return formatPercent(value);
+    if (key === 'status' || key === 'treatment' || key === 'receiverMode') return formatEnum(key, value);
     return String(value);
   };
-  const changes = [];
-  function fields(old, next, prefix = '', keyPrefix = '') {
-    for (const key of new Set([...Object.keys(old || {}), ...Object.keys(next || {})])) {
-      if (omit.has(key) || key === 'lines') continue;
-      const a = old?.[key], b = next?.[key];
-      if (JSON.stringify(a) === JSON.stringify(b)) continue;
-      const name = `${prefix}${labels[key] || key.replace(/([A-Z])/g, ' $1')}`;
-      if ((a && typeof a === 'object') || (b && typeof b === 'object')) fields(a, b, `${name} / `, `${keyPrefix}${key}/`);
-      else changes.push(<FieldChange key={`${keyPrefix}${prefix}${key}`} name={name} before={text(key, a)} after={text(key, b)} />);
-    }
+
+  if (!before || action === 'created') {
+    return <>
+      {!before && action !== 'created' && <p className="procurement-history__legacy-note">Prior values were not reliably saved. The following are known current values, not proof of every historical change.</p>}
+      <SnapshotSummary snapshot={after} formatValue={formatValue} />
+    </>;
   }
-  fields(before, after);
-  const oldLines = before?.lines || [], nextLines = after.lines || [];
+
+  const headerDiffs = sortEntries(collectDiffs(before, after), SUMMARY_FIELD_ORDER);
+  const oldLines = before.lines || [];
+  const nextLines = after.lines || [];
   const identity = (line) => line.lineId || line.id;
+  const lineGroups = [];
+
   for (const line of oldLines) {
-    const next = nextLines.find((item) => identity(item) === identity(line));
+    const lineKey = identity(line);
+    const next = nextLines.find((item) => identity(item) === lineKey);
     if (!next) {
-      changes.push(<li className="procurement-history__line procurement-history__line--removed" key={`removed-${identity(line)}`}><strong>− Removed line: {line.productName}</strong></li>);
-      fields(line, {}, `Removed ${line.productName} / `, `${identity(line)}/`);
+      const removedFields = sortEntries(
+        filterSummaryEntries(flattenSnapshot(line), { isLine: true }),
+        LINE_FIELD_ORDER,
+      );
+      lineGroups.push({ type: 'removed', key: `removed-${lineKey}`, name: line.productName, fields: removedFields });
     } else {
-      fields(line, next, `${line.productName} / `, `${identity(line)}/`);
-      const oldPosition = oldLines.indexOf(line) + 1, newPosition = nextLines.indexOf(next) + 1;
-      if (oldPosition !== newPosition) changes.push(<FieldChange key={`position-${identity(line)}`} name={`${line.productName} / Line position`} before={oldPosition} after={newPosition} />);
+      const diffs = sortEntries(collectDiffs(line, next), LINE_FIELD_ORDER);
+      const oldPosition = oldLines.indexOf(line) + 1;
+      const newPosition = nextLines.indexOf(next) + 1;
+      if (oldPosition !== newPosition) {
+        diffs.push({ key: 'position', id: 'position', label: 'Line position', before: oldPosition, after: newPosition });
+      }
+      if (diffs.length) {
+        lineGroups.push({ type: 'edited', key: `edited-${lineKey}`, name: next.productName || line.productName, diffs });
+      }
     }
   }
+
   for (const line of nextLines) {
-    if (!oldLines.some((item) => identity(item) === identity(line))) {
-      changes.push(<li className="procurement-history__line procurement-history__line--added" key={`added-${identity(line)}`}><strong>+ Added line: {line.productName}</strong></li>);
-      fields({}, line, `${line.productName} / `, `${identity(line)}/`);
+    const lineKey = identity(line);
+    if (!oldLines.some((item) => identity(item) === lineKey)) {
+      const addedFields = sortEntries(
+        filterSummaryEntries(flattenSnapshot(line), { isLine: true }),
+        LINE_FIELD_ORDER,
+      );
+      lineGroups.push({ type: 'added', key: `added-${lineKey}`, name: line.productName, fields: addedFields });
     }
   }
-  return <>{!before && action !== 'created' && <p className="procurement-history__notice">Prior values were not reliably saved. The following are known current values, not proof of every historical change.</p>}
-    {changes.length ? <ul className="procurement-history__changes">{changes}</ul> : <p>No business-field differences recorded.</p>}</>;
+
+  if (!headerDiffs.length && !lineGroups.length) {
+    return <p className="procurement-history__empty">No business-field differences recorded.</p>;
+  }
+
+  return <div className="procurement-history__diff-container">
+    {headerDiffs.length > 0 && <ul className="procurement-history__diff-list">
+      {headerDiffs.map((diff) => <DiffRow
+        key={diff.id}
+        label={diff.label}
+        before={formatValue(diff.key, diff.before)}
+        after={formatValue(diff.key, diff.after)}
+      />)}
+    </ul>}
+    {lineGroups.length > 0 && <div className="procurement-history__line-groups">
+      {lineGroups.map((group) => <div
+        key={group.key}
+        className={`procurement-history__line-group procurement-history__line-group--${group.type}`}
+      >
+        <div className="procurement-history__line-group-head">
+          <span className={`procurement-history__line-tag procurement-history__line-tag--${group.type}`}>
+            {group.type === 'added' ? '+ Added' : group.type === 'removed' ? '− Removed' : 'Updated'}
+          </span>
+          <strong>{group.name}</strong>
+        </div>
+        {group.type === 'edited'
+          ? <ul className="procurement-history__diff-list procurement-history__diff-list--nested">
+              {group.diffs.map((diff) => <DiffRow
+                key={diff.id}
+                label={diff.label}
+                before={formatValue(diff.key, diff.before)}
+                after={formatValue(diff.key, diff.after)}
+              />)}
+            </ul>
+          : group.fields.length > 0 && <dl className="procurement-history__item-meta">
+              {group.fields.map((entry) => <div key={entry.id}>
+                <dt>{entry.label}</dt>
+                <dd>{formatValue(entry.key, entry.value)}</dd>
+              </div>)}
+            </dl>}
+      </div>)}
+    </div>}
+  </div>;
 }
 
 function ChangesDrawer({ kind, record, onClose, openDocument, actionError, actionBusy }) {
@@ -101,39 +376,118 @@ function ChangesDrawer({ kind, record, onClose, openDocument, actionError, actio
       .catch((cause) => { if (!controller.signal.aborted) setError(cause.message); });
     return () => controller.abort();
   }, [kind, record.id, offset, nonce]);
+
+  const caption = kind === 'pr'
+    ? 'Oldest first. The recorded receiver is separate from the staff member who saved the change. Older saved documents may be unavailable.'
+    : 'Oldest first. Older saved documents may be unavailable.';
+
   return <dialog ref={dialog} className="po-activity-drawer procurement-history" aria-labelledby="saved-changes-title"
     onCancel={(event) => { event.preventDefault(); onClose(); }}>
-    <header className="po-activity-drawer__header"><div><p className="po-activity-drawer__number">{record.number}</p><h2 id="saved-changes-title">Changes history</h2></div>
-      <button type="button" className="admin-button admin-button--secondary" onClick={onClose} autoFocus aria-label="Close changes history" data-testid="button-close-procurement-history">Close</button></header>
+    <header className="po-activity-drawer__header">
+      <div>
+        <p className="po-activity-drawer__number">{record.number}</p>
+        <h2 id="saved-changes-title">Changes history</h2>
+      </div>
+      <button
+        type="button"
+        className="admin-button admin-button--secondary procurement-history__close"
+        onClick={onClose}
+        autoFocus
+        aria-label="Close changes history"
+        data-testid="button-close-procurement-history"
+      >
+        <X size={15} aria-hidden="true" />
+        <span>Close</span>
+      </button>
+    </header>
     <div className="po-activity-drawer__body">
-      <p className="procurement-history__notice">Server audit history · oldest first. Editors are authenticated accounts; the PR receiver is a separate recorded person. Older documents may be unavailable.</p>
-      {actionBusy && <p role="status">Loading saved document…</p>}
-      {actionError && <p role="alert">{actionError} Use the same document link to retry.</p>}
-      {error ? <p role="alert">{error} <button type="button" className="admin-button admin-button--secondary" data-testid="button-retry-procurement-history" onClick={() => setNonce((n) => n + 1)}>Retry history</button></p>
-        : !page ? <p role="status">Loading changes…</p>
-          : <>{page.items.map((event) => <article className="procurement-history__event" key={event.id} data-testid={`card-procurement-history-${event.id}`}>
-            <header className="procurement-history__event-header">
-              <h3><span className="procurement-history__action">{event.action}</span><span className="procurement-history__revision">{event.revision ? `Revision ${event.revision}` : 'Legacy / lifecycle event'}</span></h3>
-              <p className="procurement-history__metadata"><time dateTime={event.at}>{timestamp(event.at, true)}</time><span>Authenticated editor: <strong>{event.actor || 'Unavailable'}</strong></span></p>
-            </header>
-            <p className="procurement-history__summary">{event.summary}</p>
-            <section className="procurement-history__details" aria-label="Recorded field changes">
-              <h4>Field changes</h4><Changes before={event.before} after={event.after} action={event.action} />
-            </section>
-            <div className="procurement-history__documents">
-              <div role="group" aria-label="Previous document"><h4>Previous document</h4>
-                {event.previousRevision ? <><button type="button" disabled={!can.print} className="po-link" data-testid={`button-view-previous-${event.id}`} onClick={(e) => openDocument(event.previousRevision, false, e.currentTarget)}>View previous document</button>
-                  <button type="button" disabled={!can.print} className="po-link" data-testid={`button-download-previous-${event.id}`} onClick={(e) => openDocument(event.previousRevision, true, e.currentTarget)}>Download previous PDF</button></> : <p>Previous document unavailable</p>}
-              </div>
-              <div role="group" aria-label="Saved document"><h4>Saved document</h4>
-                {event.revision ? <><button type="button" disabled={!can.print} className="po-link" data-testid={`button-view-saved-${event.id}`} onClick={(e) => openDocument(event.revision, false, e.currentTarget)}>View saved document</button>
-                  <button type="button" disabled={!can.print} className="po-link" data-testid={`button-download-saved-${event.id}`} onClick={(e) => openDocument(event.revision, true, e.currentTarget)}>Download saved PDF</button></> : <p>Document unavailable; no historical layout was saved</p>}
-              </div>
-            </div>
-          </article>)}
-            {!page.items.length && <p>No changes recorded.</p>}
-            <nav className="procurement-history__pagination" aria-label="Changes history pages"><button type="button" className="admin-button admin-button--secondary" data-testid="button-previous-procurement-history" disabled={!offset} onClick={() => setOffset((n) => Math.max(0, n - 10))}>Previous changes</button>
-              <span data-testid="text-procurement-history-count">{page.total} events</span><button type="button" className="admin-button admin-button--secondary" data-testid="button-next-procurement-history" disabled={offset + page.items.length >= page.total} onClick={() => setOffset((n) => n + 10)}>Next changes</button></nav></>}
+      <p className="procurement-history__caption">{caption}</p>
+      {actionBusy && <p className="procurement-history__status" role="status">Loading saved document…</p>}
+      {actionError && <p className="procurement-history__alert" role="alert">{actionError} Use the same document button to retry.</p>}
+      {error ? <p className="procurement-history__alert" role="alert">{error} <button type="button" className="admin-button admin-button--secondary" data-testid="button-retry-procurement-history" onClick={() => setNonce((n) => n + 1)}>Retry history</button></p>
+        : !page ? <p className="procurement-history__status" role="status">Loading changes…</p>
+          : <>{page.items.map((event) => {
+            const tone = actionTone(event.action);
+            const isCreated = tone === 'created';
+            const formattedSummary = formatSummaryText(event.summary);
+            return <article className="procurement-history__event" key={event.id} data-testid={`card-procurement-history-${event.id}`}>
+              <header className="procurement-history__event-header">
+                <div className="procurement-history__event-title">
+                  <h3>
+                    <span className={`procurement-history__action procurement-history__action--${tone}`}>
+                      {formatActionLabel(event.action)}
+                    </span>
+                    <span className="procurement-history__revision">
+                      {event.revision ? `Revision ${event.revision}` : 'Legacy event'}
+                    </span>
+                  </h3>
+                </div>
+                <p className="procurement-history__metadata">
+                  <span>By <strong>{event.actor || 'Unavailable'}</strong></span>
+                  <span className="procurement-history__dot" aria-hidden="true">·</span>
+                  <time dateTime={event.at}>{timestamp(event.at, true)}</time>
+                </p>
+              </header>
+              {formattedSummary && <p className="procurement-history__summary">{formattedSummary}</p>}
+              <section className="procurement-history__details" aria-label={isCreated ? 'Recorded details' : 'Recorded field changes'}>
+                <Changes before={event.before} after={event.after} action={event.action} />
+              </section>
+              <footer className="procurement-history__documents">
+                <div className="procurement-history__doc-actions" role="group" aria-label="Saved document actions">
+                  {event.revision ? <>
+                    <button
+                      type="button"
+                      disabled={!can.print}
+                      className="procurement-history__doc-btn"
+                      data-testid={`button-view-saved-${event.id}`}
+                      onClick={(e) => openDocument(event.revision, false, e.currentTarget)}
+                    >
+                      <FileSearch size={14} aria-hidden="true" />
+                      <span>View document</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!can.print}
+                      className="procurement-history__doc-btn"
+                      data-testid={`button-download-saved-${event.id}`}
+                      onClick={(e) => openDocument(event.revision, true, e.currentTarget)}
+                    >
+                      <FileDown size={14} aria-hidden="true" />
+                      <span>Download PDF</span>
+                    </button>
+                  </> : <span className="procurement-history__doc-unavailable">Document unavailable — no historical layout was saved</span>}
+                  {event.previousRevision ? <>
+                    <button
+                      type="button"
+                      disabled={!can.print}
+                      className="procurement-history__doc-btn procurement-history__doc-btn--subtle"
+                      data-testid={`button-view-previous-${event.id}`}
+                      onClick={(e) => openDocument(event.previousRevision, false, e.currentTarget)}
+                    >
+                      <FileSearch size={14} aria-hidden="true" />
+                      <span>Previous document</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!can.print}
+                      className="procurement-history__doc-btn procurement-history__doc-btn--subtle"
+                      data-testid={`button-download-previous-${event.id}`}
+                      onClick={(e) => openDocument(event.previousRevision, true, e.currentTarget)}
+                    >
+                      <FileDown size={14} aria-hidden="true" />
+                      <span>Previous PDF</span>
+                    </button>
+                  </> : !isCreated && <span className="procurement-history__doc-unavailable">Previous document unavailable</span>}
+                </div>
+              </footer>
+            </article>;
+          })}
+            {!page.items.length && <p className="procurement-history__empty">No changes recorded.</p>}
+            <nav className="procurement-history__pagination" aria-label="Changes history pages">
+              <button type="button" className="admin-button admin-button--secondary" data-testid="button-previous-procurement-history" disabled={!offset} onClick={() => setOffset((n) => Math.max(0, n - 10))}>Previous changes</button>
+              <span data-testid="text-procurement-history-count">{page.total} {page.total === 1 ? 'event' : 'events'}</span>
+              <button type="button" className="admin-button admin-button--secondary" data-testid="button-next-procurement-history" disabled={offset + page.items.length >= page.total} onClick={() => setOffset((n) => n + 10)}>Next changes</button>
+            </nav></>}
     </div>
   </dialog>;
 }
