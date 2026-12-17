@@ -124,15 +124,15 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
           <details className="excel-import__help"><summary>Column guide, rules &amp; export format</summary>
             <div className="excel-import__help-body">
               <div className="excel-import__columns">
-                <div className="excel-import__column-group"><strong>Sample columns (pre-filled with active doctors)</strong><span>Financial Start Year · Financial End Year · Doctor ID · Doctor Name · Doctor Registration Number · Opening Balance · Status</span></div>
-                <div className="excel-import__column-group"><strong>Legacy &amp; export files</strong><span>5-column legacy files and 9-column server exports (without Doctor ID and Doctor Name; audit columns are ignored on import) remain supported.</span></div>
+                <div className="excel-import__column-group"><strong>Sample columns</strong><span>Financial Start Year · Financial End Year · Doctor ID · Doctor Name · Doctor Registration Number · Opening Balance · Status</span></div>
+                <div className="excel-import__column-group"><strong>Legacy &amp; export files</strong><span>Supports 5-column legacy files and 9-column exports without Doctor ID or Doctor Name; audit columns are ignored.</span></div>
               </div>
               <ul className="excel-import__rules">
-                <li><strong>Active-doctor sample:</strong> The downloaded sample pre-fills all active, non-deleted doctors (up to 1,000) with the current April–March financial year, 0.00 balance, and active status.</li>
-                <li><strong>Financial year:</strong> Start year 1900–9998; end year must be the exact following year.</li>
-                <li><strong>Doctor &amp; uniqueness:</strong> Provide Doctor ID, Doctor Registration Number, or both (both must match the same active shared Doctor; Doctor Name is for reference only). Doctor/year pairs must be unique among non-deleted records, including inactive ones.</li>
-                <li><strong>Opening Balance:</strong> Signed amounts within ±9999999999999.99 with up to 2 decimals (including 0), never rounded. Keep long amounts as Excel text.</li>
-                <li><strong>Blocked content:</strong> No .xls, formulas, macros, external links, or internal UUID/version/deletion columns. Split files above 1,000 rows.</li>
+                <li><strong>Sample pre-fill:</strong> Active doctors for the current April–March financial year with 0.00 balance and Active status.</li>
+                <li><strong>Financial year:</strong> Start year 1900–9998; end year must be the next consecutive year.</li>
+                <li><strong>Doctor &amp; uniqueness:</strong> Use Doctor ID, Registration Number, or both for the same active Doctor; Doctor Name is reference-only. Doctor/year pairs must be unique, including inactive records.</li>
+                <li><strong>Opening Balance:</strong> Exact signed amount up to 2 decimals within ±9999999999999.99, including 0, never rounded; format long values as Excel text.</li>
+                <li><strong>Blocked content:</strong> No .xls, formulas, macros, external links, or internal UUID/version/deletion columns; max 1,000 rows per file.</li>
               </ul>
             </div>
           </details>
