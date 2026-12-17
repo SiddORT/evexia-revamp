@@ -11,7 +11,7 @@ import Dialog from '../../components/admin/Dialog.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import useConfirmedNavigation from '../../auth/useConfirmedNavigation.js';
 import { locationSuggestion } from '../../services/locationGeography.js';
-import { TaxAmounts, TaxBasis, LineTax } from '../../components/admin/PurchaseOrderTaxSummary.jsx';
+import { TaxAmounts, TaxBasis, LineTax, formatTaxTreatment } from '../../components/admin/PurchaseOrderTaxSummary.jsx';
 import { interceptNavigation } from '../../auth/navigationGuard.js';
 import {
   MAX_LINES, MAX_TOTAL_PAISE, clearPending, computeDraftLine, computeDraftTotals, createPurchaseOrder, describeError, formatPaise, isStaleReview,
@@ -222,13 +222,22 @@ export function Editor({ order, onCancel, onSaved, onReload }) {
     }
     edit({ location: item, placeOfSupplyCode: code, supplySource: 'location' }, ['locationId', 'placeOfSupplyCode']);
   }
+  const taxTypeLabel = formatTaxTreatment(tax.treatment);
+  const taxPendingHint = !values.vendor
+    ? 'Select vendor and place of supply to calculate GST.'
+    : !tax.supplier
+      ? 'Vendor GSTIN missing or unsupported.'
+      : !values.placeOfSupplyCode
+        ? 'Select place of supply to calculate GST.'
+        : '';
   const supplyHelp = <div id="po-supply-help" className="po-tax-context">
-    <p>Supplier GSTIN: <strong>{values.vendor?.gstin || 'Not captured'}</strong> · Registration state: <strong>{tax.supplier ? `${tax.supplier.name} (${tax.supplier.code})` : 'Unavailable'}</strong></p>
-    <p>{tax.error || (tax.treatment === 'igst' ? 'Different state codes: the entered GST rate applies as IGST.' : `Matching state codes: equal CGST and ${tax.treatment === 'cgst_utgst' ? 'UTGST' : 'SGST'} rates apply.`)}</p>
-    <p>Storage location State/UT fills Place of supply for Indian addresses. You may override it for an exceptional delivery destination. Changing location asks before replacing a manual or saved destination.</p>
-    <p>{values.supplySource === 'location' ? (values.placeOfSupplyCode ? 'Destination suggested by the selected storage location.' : 'This location has missing or non-Indian geography. Select the applicable Indian destination explicitly; no previous suggestion is retained.') : values.placeOfSupplyCode ? (values.supplySource === 'manual' ? 'Manually selected destination.' : 'Saved destination retained; current master address changes are not applied.') : 'Select a storage location or choose Place of supply explicitly.'}</p>
-    <p>Ordinary domestic goods only. This calculator does not determine special supply, reverse-charge, composition, SEZ or import/export rules. A foreign storage address does not establish Indian tax treatment.</p>
-    {editing && !order.taxBasis && values.vendor?.id === order.vendorId && <><button type="button" className="po-link" disabled={locked} onClick={loadLegacyTax}>Load current vendor tax basis for this edit</button><p role="status">{legacyTaxStatus}</p></>}
+    <dl className="po-tax-meta">
+      <div><dt>Supplier GSTIN</dt><dd>{values.vendor?.gstin || '—'}</dd></div>
+      <div><dt>Registration state</dt><dd>{tax.supplier ? `${tax.supplier.name} (${tax.supplier.code})` : '—'}</dd></div>
+      <div><dt>Tax type</dt><dd>{taxTypeLabel || 'Pending'}</dd></div>
+    </dl>
+    {taxPendingHint && <div className="po-totals-status">{taxPendingHint}</div>}
+    {editing && !order.taxBasis && values.vendor?.id === order.vendorId && <div className="po-tax-legacy"><button type="button" className="po-link" disabled={locked} onClick={loadLegacyTax}>Load current vendor tax basis for this edit</button>{legacyTaxStatus && <p role="status">{legacyTaxStatus}</p>}</div>}
   </div>;
   const editLine = (index, patch, clear) => {
     if (locked) return;
@@ -301,15 +310,15 @@ export function Editor({ order, onCancel, onSaved, onReload }) {
   const productHint = (line, index) => {
     if (!line.product) return null;
     return line.product.unitPrice == null
-      ? <p id={`po-product-${index}-price`}>No catalogue price is available. Enter the agreed unit price below.</p>
+      ? <p id={`po-product-${index}-price`} className="mr-form__hint">No catalogue price — enter agreed unit price.</p>
       : null;
   };
 
   return <section className="admin-panel po-new" aria-label={editing ? 'Edit purchase order' : 'New purchase order'}>
-    <div className="po-form-intro"><div><h2>{review ? 'Review before saving' : 'Order details'}</h2><p>{review ? 'Nothing has been saved yet. Amounts below are calculated by the server.' : 'Required fields are marked *. Catalogue prices and GST are starting defaults. Enter the agreed rates for this PO.'}</p></div><ClipboardList size={21} color="var(--admin-accent)" aria-hidden="true" /></div>
-    {notice && <div className="admin-feedback" role="status" style={{ margin: 18 }}>{notice}</div>}
-    {alertLoading && <p role="status" style={{ margin: 18 }}>Resolving current purchasable material…</p>}
-    {alertError && <div className="admin-feedback admin-feedback--error" role="alert" style={{ margin: 18 }}><p>{alertError}</p>
+    <div className="po-form-intro"><h2>{review ? 'Review before saving' : 'Order details'}</h2><ClipboardList size={19} color="var(--admin-accent)" aria-hidden="true" /></div>
+    {notice && <div className="admin-feedback" role="status" style={{ margin: 16 }}>{notice}</div>}
+    {alertLoading && <p role="status" style={{ margin: 16 }}>Resolving current purchasable material…</p>}
+    {alertError && <div className="admin-feedback admin-feedback--error" role="alert" style={{ margin: 16 }}><p>{alertError}</p>
       {loaded.status === 'none' && <button type="button" className="admin-button admin-button--secondary" disabled={alertLoading || locked} onClick={() => setAlertRetry((n) => n + 1)}>Retry material lookup</button>}
       <button type="button" className="admin-button admin-button--secondary" onClick={async () => {
         if (busyRef.current) return;
@@ -319,31 +328,29 @@ export function Editor({ order, onCancel, onSaved, onReload }) {
           window.history.pushState(null, '', '/admin/inventory/low-stock-alerts');
         }
       }}>Return to Low Stock Alerts</button></div>}
-    {alertSelection && <div className="admin-feedback" role="status" style={{ margin: 18 }}><p>Selected alert material: <strong>{alertSelection.name}</strong>. Your current PO draft has not been replaced.</p>
+    {alertSelection && <div className="admin-feedback" role="status" style={{ margin: 16 }}><p>Selected alert material: <strong>{alertSelection.name}</strong>. Your current PO draft has not been replaced.</p>
       <button type="button" className="admin-button" disabled={locked || Boolean(review) || values.lines.length >= MAX_LINES} onClick={applyAlertMaterial}>Use selected material</button>
       <button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={() => setAlertSelection(null)}>Continue without this material</button></div>}
-    {blocked && <div className="admin-feedback admin-feedback--error" role="alert" style={{ margin: 18 }}>{blocked}</div>}
-    {saveError && <div className="admin-feedback admin-feedback--error" role="alert" style={{ margin: 18 }}>{saveError}</div>}
+    {blocked && <div className="admin-feedback admin-feedback--error" role="alert" style={{ margin: 16 }}>{blocked}</div>}
+    {saveError && <div className="admin-feedback admin-feedback--error" role="alert" style={{ margin: 16 }}>{saveError}</div>}
     {documentPreferenceError && <DocumentPreferenceRecovery kind="po" message={documentPreferenceError} onRecovered={() => { setDocumentPreferenceError(''); setSaveError(''); }} />}
-    {editing && <p className="po-review__note" style={{ margin: 18 }}>Retained products start with their saved names, prices and GST, even if their master records are no longer available. You may change rates for this PO only; earlier history and document revisions remain unchanged.</p>}
+    {editing && <p className="po-review__note" style={{ margin: 16 }}>Retained products start with their saved names, prices and GST, even if their master records are no longer available. You may change rates for this PO only; earlier history and document revisions remain unchanged.</p>}
     {conflict && <button type="button" className="admin-button" onClick={async () => { if (await confirm('Discard this draft and reload the latest saved order?', { actionLabel: 'Discard and reload' }) && !busyRef.current) { navigation.current = {}; onReload(); } }}>Reload latest order</button>}
     {review ? <>
-      <div className="po-review"><p className="po-review__note">Confirming saves this order and its document on the server. It does not send an order to a supplier. Captured template: {review.input?.documentContext?.templateId || restored?.input?.documentContext?.templateId || 'Legacy retry; original request retained'}.</p>
+      <div className="po-review">
         <dl className="po-detail-grid"><div><dt>Vendor</dt><dd>{review.order.vendorName}</dd></div><div><dt>Storage location</dt><dd>{review.order.locationName}</dd></div><div><dt>PO date</dt><dd>{displayDate(review.order.poDate)}</dd></div><div><dt>Expected delivery</dt><dd>{displayDate(review.order.expectedDate)}</dd></div></dl>
         <TaxBasis basis={review.order.taxBasis} />
         <h3 className="po-section-title">Items <span>{review.order.lines.length} product {review.order.lines.length === 1 ? 'line' : 'lines'}</span></h3></div>
       <div className="po-new-summary po-new-summary--review"><TaxAmounts figures={{ ...review.order, treatment: review.order.taxBasis?.treatment }} /></div>
       <LineTable lines={review.order.lines} figures={review.order} />
-      <div className="po-form-footer"><span>{uncertain ? 'Editing is locked until this exact request is confirmed.' : 'The order is saved only after the server confirms it.'}</span><div className="po-actions">
+      <div className="po-form-footer">{uncertain && <span>Editing is locked until this exact request is confirmed.</span>}<div className="po-actions">
         {!uncertain && <button type="button" disabled={busy} className="admin-button admin-button--secondary" onClick={() => { setReview(null); setSaveError(''); }} data-testid="button-back-po-draft">Back to draft</button>}
         <button type="button" disabled={!(editing ? can.edit : can.add) || busy || Boolean(blocked) || conflict} className="admin-button" onClick={save} data-testid="button-confirm-po">{busy ? 'Saving…' : uncertain ? 'Retry and confirm' : editing ? 'Save changes' : 'Create purchase order'}</button></div></div>
     </> : <form onSubmit={runReview} noValidate className="po-new-form">
       <div className="po-new-layout">
         <aside className="po-new-summary" aria-label="Order totals" aria-live="polite" aria-atomic="true"><h3>Order totals</h3>
           <TaxAmounts figures={{ ...figures, treatment: tax.treatment }} />
-          {figures.taxPending && <div className="po-totals-status">Tax pending — select a valid vendor tax basis and place of supply. This is not zero-rated GST.</div>}
-          {figures.overflow && <div className="po-totals-status" role="alert">Order exceeds {formatPaise(MAX_TOTAL_PAISE)}. Reduce quantities or remove lines.</div>}
-          <p>Draft estimate in INR, excluding unfinished or invalid lines. The server recalculates complete valid lines at review.</p>
+          {figures.overflow && <div className="po-totals-status po-totals-status--error" role="alert">Order exceeds {formatPaise(MAX_TOTAL_PAISE)}. Reduce quantities or remove lines.</div>}
           {supplyHelp}</aside>
         <div className="po-new-main">
           {(errors.lines || hasErrors) && <div id="po-form-errors" className="admin-feedback admin-feedback--error" role="alert">{errors.lines || 'Check the highlighted fields before continuing.'}</div>}
@@ -369,8 +376,6 @@ export function Editor({ order, onCancel, onSaved, onReload }) {
             </div>
           </fieldset>
           <fieldset className="po-group" disabled={locked}><legend>Products <span>{values.lines.length} {values.lines.length === 1 ? 'line' : 'lines'}</span></legend>
-            <p id="po-rate-help">Enter non-negative plain decimals with up to 6 decimal places. New or changed rates round half-up to 2 decimals at review and save. GST cannot exceed 100%. Unchanged historical rates retain their saved precision. Changing rates does not update the product master or other POs.</p>
-            <p id="po-concentration-help">Concentration is descriptive text, up to 200 characters. New lines start at 1, independently of catalogue values. Historical concentrations not captured remain blank unless explicitly entered.</p>
             <div className="po-new-lines">{values.lines.map((line, index) => {
               const product = line.product;
               return <div className="po-new-line" key={line.key}>
@@ -384,10 +389,10 @@ export function Editor({ order, onCancel, onSaved, onReload }) {
                         unitPrice: item?.unitPrice ?? '', gst: item?.gst ?? '' }, ['productId', 'unitPrice', 'gst']);
                     }} />
                   </Field>{productHint(line, index) && !errors[`lines.${index}.productId`] ? productHint(line, index) : null}</div>
-                  <Field id={`po-concentration-${index}`} label="Concentration" required={line.concentration !== undefined} error={errors[`lines.${index}.concentration`]}><input id={`po-concentration-${index}`} className="mr-form__control" type="text" maxLength={200} value={line.concentration ?? ''} placeholder={line.concentration === undefined ? 'Not captured' : undefined} onChange={(e) => editLine(index, { concentration: e.target.value }, ['concentration'])} aria-invalid={Boolean(errors[`lines.${index}.concentration`])} aria-describedby={`po-concentration-help${errors[`lines.${index}.concentration`] ? ` po-concentration-${index}-error` : ''}`} data-testid={`input-po-concentration-${index}`} /></Field>
+                  <Field id={`po-concentration-${index}`} label="Concentration" required={line.concentration !== undefined} error={errors[`lines.${index}.concentration`]}><input id={`po-concentration-${index}`} className="mr-form__control" type="text" maxLength={200} value={line.concentration ?? ''} placeholder={line.concentration === undefined ? 'Not captured' : undefined} onChange={(e) => editLine(index, { concentration: e.target.value }, ['concentration'])} aria-invalid={Boolean(errors[`lines.${index}.concentration`])} aria-describedby={errors[`lines.${index}.concentration`] ? `po-concentration-${index}-error` : undefined} data-testid={`input-po-concentration-${index}`} /></Field>
                   <Field id={`po-quantity-${index}`} label="Quantity" error={errors[`lines.${index}.quantity`]}><input id={`po-quantity-${index}`} className="mr-form__control" type="text" inputMode="decimal" placeholder="1" value={line.quantity} onChange={(e) => editLine(index, { quantity: e.target.value }, ['quantity'])} aria-invalid={Boolean(errors[`lines.${index}.quantity`])} aria-describedby={errors[`lines.${index}.quantity`] ? `po-quantity-${index}-error` : undefined} data-testid={`input-po-quantity-${index}`} /></Field>
-                  <Field id={`po-price-${index}`} label="Unit price (₹)" error={errors[`lines.${index}.unitPrice`]}><input id={`po-price-${index}`} className="mr-form__control" type="text" inputMode="decimal" maxLength={64} value={line.unitPrice} onChange={(e) => editLine(index, { unitPrice: e.target.value }, ['unitPrice'])} placeholder="Enter agreed price" aria-invalid={Boolean(errors[`lines.${index}.unitPrice`])} aria-describedby={`po-rate-help${errors[`lines.${index}.unitPrice`] ? ` po-price-${index}-error` : ''}`} data-testid={`input-po-price-${index}`} /></Field>
-                  <Field id={`po-gst-${index}`} label="GST (%)" error={errors[`lines.${index}.gst`]}><input id={`po-gst-${index}`} className="mr-form__control" type="text" inputMode="decimal" maxLength={64} value={line.gst} onChange={(e) => editLine(index, { gst: e.target.value }, ['gst'])} placeholder="Enter GST %" aria-invalid={Boolean(errors[`lines.${index}.gst`])} aria-describedby={`po-rate-help${errors[`lines.${index}.gst`] ? ` po-gst-${index}-error` : ''}`} data-testid={`input-po-gst-${index}`} /></Field>
+                  <Field id={`po-price-${index}`} label="Unit price (₹)" error={errors[`lines.${index}.unitPrice`]}><input id={`po-price-${index}`} className="mr-form__control" type="text" inputMode="decimal" maxLength={64} value={line.unitPrice} onChange={(e) => editLine(index, { unitPrice: e.target.value }, ['unitPrice'])} placeholder="Enter agreed price" aria-invalid={Boolean(errors[`lines.${index}.unitPrice`])} aria-describedby={errors[`lines.${index}.unitPrice`] ? `po-price-${index}-error` : undefined} data-testid={`input-po-price-${index}`} /></Field>
+                  <Field id={`po-gst-${index}`} label="GST (%)" error={errors[`lines.${index}.gst`]}><input id={`po-gst-${index}`} className="mr-form__control" type="text" inputMode="decimal" maxLength={64} value={line.gst} onChange={(e) => editLine(index, { gst: e.target.value }, ['gst'])} placeholder="Enter GST %" aria-invalid={Boolean(errors[`lines.${index}.gst`])} aria-describedby={errors[`lines.${index}.gst`] ? `po-gst-${index}-error` : undefined} data-testid={`input-po-gst-${index}`} /></Field>
                 </div>
                 <div className="po-new-line__totals"><span>Taxable <b>{draft[index] && !draft[index].overflow ? formatPaise(draft[index].subtotal) : '—'}</b></span><LineTax line={draft[index]} /><span>GST <b>{draft[index]?.taxPending ? 'Tax pending' : draft[index] && !draft[index].overflow ? formatPaise(draft[index].gstAmount) : '—'}</b></span><span className="po-new-line__final">Line total <b>{draft[index]?.taxPending ? 'Tax pending' : draft[index] && !draft[index].overflow ? formatPaise(draft[index].total) : '—'}</b></span></div>
                 {errors[`lines.${index}.total`] && <p className="mr-form__error" role="alert">{errors[`lines.${index}.total`]}</p>}
@@ -397,7 +402,7 @@ export function Editor({ order, onCancel, onSaved, onReload }) {
           </fieldset>
         </div>
       </div>
-      <div className="po-form-footer"><span>The server reviews the order before anything is saved.</span><div className="po-actions"><button type="button" disabled={busy} className="admin-button admin-button--secondary" onClick={cancel} data-testid="button-cancel-po">Cancel</button><button type="submit" disabled={locked || conflict} className="admin-button" data-testid="button-review-po">{busy ? 'Reviewing…' : 'Review order'}</button></div></div>
+      <div className="po-form-footer"><div className="po-actions"><button type="button" disabled={busy} className="admin-button admin-button--secondary" onClick={cancel} data-testid="button-cancel-po">Cancel</button><button type="submit" disabled={locked || conflict} className="admin-button" data-testid="button-review-po">{busy ? 'Reviewing…' : 'Review order'}</button></div></div>
     </form>}
     {locationChoice && <Dialog title="Review delivery destination" eyebrow="Storage location changed" description={`Changing to ${locationChoice.item?.name || 'no location'} suggests ${GST_STATES.find((state) => state.code === locationChoice.code)?.name || 'no usable Indian State/UT'}. Your current destination has not been replaced.`} onClose={() => setLocationChoice(null)} footer={<>
       <button type="button" className="admin-button admin-button--secondary" onClick={() => setLocationChoice(null)}>Cancel location change</button>
@@ -411,7 +416,7 @@ export default function PurchaseOrderFormPage() {
   const [, navigate] = useLocation();
   const title = 'New purchase order';
   return <AdminLayout title={title}><div className="po-page po-page--new">
-    <div className="admin-page-head"><div><h1>{title}</h1><p className="admin-page-head__description">Build a supplier order, review the server-calculated totals, then save it.</p></div><div className="po-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => { if (!interceptNavigation({ kind: 'href', href: BASE })) navigate(BASE); }} data-testid="button-back-purchase-orders"><ArrowLeft size={16} aria-hidden="true" /> All orders</button></div></div>
+    <div className="admin-page-head"><h1>{title}</h1><div className="po-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => { if (!interceptNavigation({ kind: 'href', href: BASE })) navigate(BASE); }} data-testid="button-back-purchase-orders"><ArrowLeft size={16} aria-hidden="true" /> All orders</button></div></div>
     <Editor onCancel={() => navigate(BASE)} onSaved={() => navigate(BASE)} />
   </div></AdminLayout>;
 }

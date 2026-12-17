@@ -11,6 +11,14 @@ export function TaxAmounts({ figures }) {
   </dl>;
 }
 
+export const formatTaxTreatment = (treatment) => treatment === 'igst'
+  ? 'IGST'
+  : treatment === 'cgst_utgst'
+    ? 'CGST + UTGST'
+    : treatment === 'cgst_sgst'
+      ? 'CGST + SGST'
+      : '';
+
 export function TaxBasis({ basis }) {
   if (!basis) return <p className="po-review__note">Historical tax breakdown unavailable. Original aggregate GST and totals are retained; no place of supply or component split has been inferred.</p>;
   return <div className="po-tax-basis">
@@ -18,7 +26,7 @@ export function TaxBasis({ basis }) {
       <div><dt>Supplier GSTIN</dt><dd>{basis.supplierGstin}</dd></div>
       <div><dt>GST registration state</dt><dd>{basis.supplierStateName} ({basis.supplierStateCode})</dd></div>
       <div><dt>Place of supply</dt><dd>{basis.placeOfSupplyName} ({basis.placeOfSupplyCode})</dd></div>
-      <div><dt>Tax treatment</dt><dd>{basis.treatment === 'igst' ? 'IGST — different supplier and place-of-supply states' : `${basis.treatment === 'cgst_utgst' ? 'CGST + UTGST' : 'CGST + SGST'} — matching supplier and place-of-supply states`}</dd></div>
+      <div><dt>Tax treatment</dt><dd>{formatTaxTreatment(basis.treatment) || '—'}</dd></div>
     </dl>
   </div>;
 }
