@@ -7,6 +7,7 @@ import OpeningPendingBanner from '../../components/admin/OpeningPendingBanner.js
 import { countLabel } from '../../components/admin/ImportOutcome.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import useProductDraftNavigation from '../../hooks/useProductDraftNavigation.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { recordLocalAction } from '../../services/localActivity.js';
 import { listReference } from '../../services/serverInventory.js';
 import { commitOpening, downloadSample, journaled, listItemReferences, money, newId, pendingOpening, reviewImport, sumMoney, valueMoney } from '../../services/openingStock.js';
@@ -163,15 +164,16 @@ export default function OpeningStockImportPage() {
             <span className="excel-import__number">01</span>
             <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
             <h2 id="excel-sample-title">Download sample Excel</h2>
-            <p>Fill quantity, unit rate, optional storage location, optional batch number, and optional expiry date without changing the sample headers.</p>
+            <p>Fill concentration (defaults to 1 mg/mL for allergens), quantity, unit rate, optional storage location, optional batch number, and optional expiry date without changing the sample headers.</p>
             <details className="excel-import__help">
               <summary>Column guide &amp; rules</summary>
               <div className="excel-import__help-body">
                 <div className="excel-import__columns">
-                  <div className="excel-import__column-group"><strong>Sample &amp; export columns</strong><span>Item type · Item name · Unit · Quantity · Unit rate · Storage location · Batch number · Recorded date · Expiry date</span></div>
+                  <div className="excel-import__column-group"><strong>Sample &amp; export columns</strong><span>Item type · Item name · Concentration · Unit · Quantity · Unit rate · Storage location · Batch number · Recorded date · Expiry date</span></div>
                 </div>
                 <ul className="excel-import__rules">
                   <li><strong>Required fields:</strong> Fill Item type (allergen or combo), Item name, Quantity, and Unit rate for the rows you need.</li>
+                  <li><strong>Concentration:</strong> Allergen rows default to 1 (1 mg/mL) when left blank, and accept standard choices (0.2, 0.5, 1–10, bare or with mg/mL) or the allergen's saved concentration. Leave blank for finished products.</li>
                   <li><strong>Unit default:</strong> Allergens default to ml (leaving Unit blank also defaults to ml; previous procurement quantity units templates remain importable). Finished products use whole combos.</li>
                   <li><strong>Multiple batches per allergen:</strong> Add multiple rows for the same allergen with distinct Batch number, Expiry date, and Quantity values to create separate inventory lots.</li>
                   <li><strong>Storage location:</strong> Enter an exact active Storage location name, or leave blank for Unallocated.</li>
@@ -373,6 +375,7 @@ export default function OpeningStockImportPage() {
                           <th scope="col">Row</th>
                           <th scope="col">State</th>
                           <th scope="col">Item</th>
+                          <th scope="col">Concentration</th>
                           <th scope="col">Quantity</th>
                           <th scope="col">Unit rate</th>
                           <th scope="col">Location</th>
@@ -387,6 +390,7 @@ export default function OpeningStockImportPage() {
                             <td className="inv-mono">{r.row}</td>
                             <td>{r.errors?.length ? 'Error' : STATE_LABEL[r.state] || r.state}</td>
                             <td>{renderRowItem(r, names)}</td>
+                            <td>{r.values ? (r.values.concentration ? formatAllergenConcentration(r.values.concentration) : '—') : ''}</td>
                             <td className="inv-mono">{r.values?.quantity ?? ''}</td>
                             <td className="inv-mono">{r.values?.unitRate != null ? money(r.values.unitRate) : ''}</td>
                             <td>{r.values ? (r.values.locationId ? (names.locations.get(r.values.locationId) || r.values.locationId) : 'Unallocated') : ''}</td>

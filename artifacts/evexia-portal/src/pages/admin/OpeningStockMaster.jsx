@@ -11,6 +11,7 @@ import TablePagination from '../../components/admin/TablePagination.jsx';
 import OpeningDrawer from '../../components/admin/OpeningDrawer.jsx';
 import OpeningPendingBanner from '../../components/admin/OpeningPendingBanner.jsx';
 import { useAdminDateFormatters, useAdminPreferences } from '../../components/admin/adminPreferences.js';
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { downloadExport, listOpeningFilterReferences, listOpenings, money, valueMoney, locationLabel } from '../../services/openingStock.js';
 import { recordLocalAction } from '../../services/localActivity.js';
 import { downloadServerBlob } from '../../services/downloads.js';
@@ -102,6 +103,7 @@ export default function OpeningStockMaster() {
         );
       },
     },
+    { key: 'conc', label: 'Concentration', render: (r) => r.concentration ? formatAllergenConcentration(r.concentration) : '—' },
     { key: 'batch', label: 'Batch number', render: (r) => r.batchNo ? <span className="inv-mono">{r.batchNo}</span> : '—' },
     { key: 'qty', label: 'Quantity (ml)', render: (r) => <span className="inv-mono">{r.quantity} {r.unit}</span> },
     { key: 'rate', label: 'Unit rate', render: (r) => <span className="inv-mono">{money(r.unitRate)}</span> },

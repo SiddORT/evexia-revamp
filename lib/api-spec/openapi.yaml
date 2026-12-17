@@ -31025,6 +31025,18 @@
             ],
             "title": "Batchno"
           },
+          "concentration": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concentration"
+          },
           "expectedVersion": {
             "minimum": 1.0,
             "title": "Expectedversion",
@@ -31118,6 +31130,18 @@
               }
             ],
             "title": "Batchno"
+          },
+          "concentration": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concentration"
           },
           "expectedVersion": {
             "minimum": 1.0,
@@ -31437,6 +31461,17 @@
       },
       "OpeningReference": {
         "properties": {
+          "concentration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concentration"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -31574,6 +31609,18 @@
             ],
             "title": "Batchno"
           },
+          "concentration": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concentration"
+          },
           "expiryDate": {
             "anyOf": [
               {
@@ -31693,6 +31740,18 @@
             ],
             "title": "Batchno"
           },
+          "concentration": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concentration"
+          },
           "expiryDate": {
             "anyOf": [
               {
@@ -31805,6 +31864,18 @@
           "before": {
             "title": "Before",
             "type": "string"
+          },
+          "concentration": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concentration"
           },
           "createdAt": {
             "format": "date-time",

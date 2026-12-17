@@ -59,20 +59,21 @@
 .opening-stock-master .product-filter-selections button { max-width: 100%; white-space: normal; text-align: start; overflow-wrap: anywhere; }
 .opening-stock-master .product-filter-selections button span { min-width: 0; }
 .opening-stock-master .product-filter-selections button svg { flex: none; }
-.opening-stock-master .admin-table { table-layout: fixed; min-width: 1120px; }
+.opening-stock-master .admin-table { table-layout: fixed; min-width: 1200px; }
 .opening-stock-master .admin-table :is(th, td) { padding: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
-.opening-stock-master .admin-table :is(th, td)[data-col="sr"] { width: 5%; text-align: center; }
-.opening-stock-master .admin-table :is(th, td)[data-col="item"] { width: 18%; }
+.opening-stock-master .admin-table :is(th, td)[data-col="sr"] { width: 4%; text-align: center; }
+.opening-stock-master .admin-table :is(th, td)[data-col="item"] { width: 16%; }
+.opening-stock-master .admin-table :is(th, td)[data-col="conc"] { width: 8%; }
 .opening-stock-master .opening-stock-item-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; }
 .opening-stock-master .opening-stock-allergen-code { color: var(--admin-text-soft); font-variant-numeric: tabular-nums; font-weight: 600; }
-.opening-stock-master .admin-table :is(th, td)[data-col="batch"] { width: 10%; }
-.opening-stock-master .admin-table :is(th, td)[data-col="qty"] { width: 10%; text-align: right; font-variant-numeric: tabular-nums; }
+.opening-stock-master .admin-table :is(th, td)[data-col="batch"] { width: 9%; }
+.opening-stock-master .admin-table :is(th, td)[data-col="qty"] { width: 9%; text-align: right; font-variant-numeric: tabular-nums; }
 .opening-stock-master .admin-table :is(th, td)[data-col="rate"] { width: 9%; text-align: right; font-variant-numeric: tabular-nums; }
 .opening-stock-master .admin-table :is(th, td)[data-col="val"] { width: 10%; text-align: right; font-variant-numeric: tabular-nums; }
-.opening-stock-master .admin-table :is(th, td)[data-col="loc"] { width: 11%; }
+.opening-stock-master .admin-table :is(th, td)[data-col="loc"] { width: 10%; }
 .opening-stock-master .admin-table :is(th, td)[data-col="expiry"] { width: 9%; }
-.opening-stock-master .admin-table :is(th, td)[data-col="date"] { width: 11%; }
-.opening-stock-master .admin-table :is(th, td)[data-col="act"] { width: 7%; }
+.opening-stock-master .admin-table :is(th, td)[data-col="date"] { width: 10%; }
+.opening-stock-master .admin-table :is(th, td)[data-col="act"] { width: 6%; }
 @media (max-width: 700px) {
   .opening-stock-master .opening-stock-filters { grid-template-columns: minmax(0, 1fr); }
 }
@@ -267,7 +268,7 @@
 }
 .opening-stock-form .opening-stock-form__remove {
   grid-column: 2;
-  grid-row: 12;
+  grid-row: 14;
   align-self: start;
   width: 42px;
   height: 42px;
@@ -288,15 +289,15 @@
   }
   .opening-stock-form .opening-stock-form__remove {
     grid-column: 3;
-    grid-row: 6;
+    grid-row: 8;
   }
 }
 @container (min-width: 1000px) {
   .opening-stock-form .opening-stock-form__controls {
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, .75fr) minmax(0, .75fr) minmax(0, 1.1fr) minmax(0, .95fr) minmax(0, .95fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr) minmax(0, .7fr) minmax(0, .7fr) minmax(0, 1.05fr) minmax(0, .85fr) minmax(0, .9fr);
   }
   .opening-stock-form .opening-stock-form__controls--removable {
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, .75fr) minmax(0, .75fr) minmax(0, 1.1fr) minmax(0, .95fr) minmax(0, .95fr) 42px;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr) minmax(0, .7fr) minmax(0, .7fr) minmax(0, 1.05fr) minmax(0, .85fr) minmax(0, .9fr) 42px;
   }
   .opening-stock-form .opening-stock-form__controls > .ms-field:nth-child(3) {
     grid-column: 3;
@@ -310,8 +311,11 @@
   .opening-stock-form .opening-stock-form__controls > .ms-field:nth-child(6) {
     grid-column: 6;
   }
-  .opening-stock-form .opening-stock-form__remove {
+  .opening-stock-form .opening-stock-form__controls > .ms-field:nth-child(7) {
     grid-column: 7;
+  }
+  .opening-stock-form .opening-stock-form__remove {
+    grid-column: 8;
     grid-row: 2;
   }
 }

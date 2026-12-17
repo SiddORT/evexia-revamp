@@ -46,9 +46,10 @@ def eligible(db, crypto, opening, current):
                     or bool(lot.combo_id) != (current["itemKind"] == "combo")
                     or (str(lot.origin_id) if lot.origin_id else None) != current["locationId"]
                     or inv.quantity(str(lot.accepted)) != expected
+                    or meta.get("concentration") != current.get("concentration")
                     or meta.get("batchNo") != current.get("batchNo")
                     or meta.get("expiryDate") != current.get("expiryDate")):
-                raise inv.PRError("Opening item, location, batch or expiry evidence is inconsistent; correction is blocked.", 409, "opening_history")
+                raise inv.PRError("Opening item, location, concentration, batch or expiry evidence is inconsistent; correction is blocked.", 409, "opening_history")
     return active
 
 
@@ -61,8 +62,9 @@ def review_data(db, crypto, record_id, body):
         raise inv.PRError("A newer correction was saved. Your draft is preserved; open the latest record before reviewing again.", 409, "opening_edit_stale")
     eligible(db, crypto, opening, before)
     row = OpeningRow(sourceId=opening.source_id, rowId=opening.row_id,
-        **body.model_dump(include={"itemKind", "itemId", "quantity", "unitRate", "locationId", "batchNo", "expiryDate"}))
-    after = openings.review_row(db, crypto, row, body.recordedDate, correction=True)
+        **body.model_dump(include={"itemKind", "itemId", "concentration", "quantity", "unitRate", "locationId", "batchNo", "expiryDate"}))
+    after = openings.review_row(db, crypto, row, body.recordedDate, correction=True,
+                                preserved_concentration=before.get("concentration"))
     if expiry_state(before.get("expiryDate")) in ("expired", "today") and (
             before["itemId"] != after["itemId"] or before["itemKind"] != after["itemKind"]
             or before.get("expiryDate") != after["expiryDate"]):
@@ -82,10 +84,13 @@ def commit(db, actor, record_id, body):
     def work(current, crypto):
         hashes = crypto.digests(["opening-edit-request:v1", str(record_id), body.model_dump(mode="json")])
         compatible_hashes = set(hashes.values())
-        if body.batchNo is None:
+        if body.concentration is None:
             legacy = body.model_dump(mode="json")
-            legacy.pop("batchNo", None)
+            legacy.pop("concentration", None)
             compatible_hashes.update(crypto.digests(["opening-edit-request:v1", str(record_id), legacy]).values())
+            if body.batchNo is None:
+                legacy.pop("batchNo", None)
+                compatible_hashes.update(crypto.digests(["opening-edit-request:v1", str(record_id), legacy]).values())
         retry = db.get(Retry, body.idempotencyKey)
         if retry:
             if retry.actor_id != current.user.id or retry.digest not in compatible_hashes:
@@ -119,6 +124,7 @@ def commit(db, actor, record_id, body):
             f"opening-reversal:{record_id}:{version}", current)
         meta = dict(itemKind=after["itemKind"], source="opening", openingId=str(record_id), openingRevision=version,
             productId=after["itemId"], productName=after["productName"], unit=after["unit"],
+            concentration=after.get("concentration"),
             unitRate=after["unitRate"], openingValue=after["openingValue"], openingLocation=after["location"],
             recordedDate=saved["recordedDate"], batchNo=after.get("batchNo"), expiryDate=after["expiryDate"],
             receiptId=None, receiptNumber=None, lineId=None, receivedDate=None,

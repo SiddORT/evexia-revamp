@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.schemas.rates import rate
 from app.schemas.quantities import quantity_string
 from app.schemas.inventory import MovementLocation, MovementActivity
+from app.services.allergens import canonical_concentration
 
 
 class OpeningRow(BaseModel):
@@ -17,11 +18,31 @@ class OpeningRow(BaseModel):
     rowId: uuid.UUID
     itemKind: Literal["allergen", "combo"]
     itemId: uuid.UUID
+    concentration: str | None = Field(default=None, max_length=200)
     quantity: str = Field(pattern=r"^(?:0|[1-9][0-9]{0,6})(?:\.[0-9]{1,6})?$", max_length=14)
     unitRate: str = Field(max_length=64)
     locationId: uuid.UUID | None = None
     batchNo: str | None = Field(default=None, max_length=120)
     expiryDate: date | None = None
+
+    @field_validator("concentration", mode="before")
+    @classmethod
+    def normalize_concentration(cls, value):
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("Concentration must be plain text.")
+        if getattr(cls, "read_snapshot", False):
+            return value
+        if any(ord(char) < 32 or 0xD800 <= ord(char) <= 0xDFFF or char in "\ufffe\uffff" for char in value):
+            raise ValueError("Concentration contains unsupported characters.")
+        cleaned = " ".join(value.split())
+        if not cleaned:
+            return None
+        if len(cleaned) > 200:
+            raise ValueError("Concentration must be 200 characters or fewer.")
+        canonical = canonical_concentration(cleaned)
+        return canonical if canonical is not None else cleaned
 
     @field_validator("batchNo", mode="before")
     @classmethod
@@ -55,6 +76,8 @@ class OpeningRow(BaseModel):
 
     @model_validator(mode="after")
     def valid(self):
+        if not self.read_snapshot and self.itemKind == "combo" and self.concentration is not None:
+            raise ValueError("Concentration applies to allergens only; leave it blank for finished products.")
         if not self.read_snapshot and not self.quantity.isascii():
             raise ValueError("Use ASCII digits and a decimal point for quantity.")
         amount = Decimal(self.quantity)
@@ -178,6 +201,7 @@ class OpeningReference(BaseModel):
     name: str
     unit: str
     version: int
+    concentration: str | None = None
 
 
 class OpeningReferencePage(BaseModel):
@@ -230,6 +254,7 @@ class OpeningEditInput(BaseModel):
     expectedVersion: int = Field(ge=1)
     itemKind: Literal["allergen", "combo"]
     itemId: uuid.UUID
+    concentration: str | None = Field(default=None, max_length=200)
     quantity: str
     unitRate: str
     locationId: uuid.UUID | None = None
@@ -238,18 +263,19 @@ class OpeningEditInput(BaseModel):
     expiryDate: date | None = None
 
     _recorded = field_validator("recordedDate", mode="before")(OpeningInput.recorded_date.__func__)
+    _concentration = field_validator("concentration", mode="before")(OpeningRow.normalize_concentration.__func__)
     _batch = field_validator("batchNo", mode="before")(OpeningRow.batch_no.__func__)
     _expiry = field_validator("expiryDate", mode="before")(OpeningRow.expiry_date.__func__)
 
     @model_validator(mode="after")
     def valid_business_fields(self):
         # Reuse exactly the create decimal contract, without accepting editable IDs.
-        fields = self.model_dump(include={"itemKind", "itemId", "quantity", "unitRate", "locationId", "batchNo", "expiryDate"})
+        fields = self.model_dump(include={"itemKind", "itemId", "concentration", "quantity", "unitRate", "locationId", "batchNo", "expiryDate"})
         fields["unitRate"] = self.unitRate.strip() or "0"
         row = OpeningRow(sourceId=uuid.UUID(int=0), rowId=uuid.UUID(int=0), **fields)
         if Decimal(row.quantity) <= 0:
             raise ValueError("Opening corrections require a positive quantity.")
-        self.quantity, self.unitRate, self.batchNo = row.quantity, row.unitRate, row.batchNo
+        self.quantity, self.unitRate, self.batchNo, self.concentration = row.quantity, row.unitRate, row.batchNo, row.concentration
         return self
 
 

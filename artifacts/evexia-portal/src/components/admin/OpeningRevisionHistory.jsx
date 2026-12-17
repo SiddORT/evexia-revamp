@@ -1,3 +1,4 @@
+import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { money, valueMoney, locationLabel } from '../../services/openingStock.js';
 import { useAdminDateFormatters } from './adminPreferences.js';
 
@@ -6,6 +7,7 @@ export default function OpeningRevisionHistory({ opening }) {
   const { date } = useAdminDateFormatters();
   const fields = (row) => <dl className="opening-stock-detail__fields">
     <div><dt>Item / type</dt><dd>{row.productName} · {row.itemKind}</dd></div>
+    <div><dt>Concentration</dt><dd>{row.concentration ? formatAllergenConcentration(row.concentration) : (row.itemKind === 'combo' ? 'Not applicable' : 'Not set')}</dd></div>
     <div><dt>Quantity</dt><dd>{row.quantity} {row.unit}</dd></div>
     <div><dt>Unit rate</dt><dd>{money(row.unitRate)}</dd></div>
     <div><dt>Opening value</dt><dd>{valueMoney(row.openingValue)}</dd></div>

@@ -3,10 +3,12 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import ReferenceSelect from '../../components/admin/ReferenceSelect.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import InfoDisclosure from '../../components/admin/InfoDisclosure.jsx';
 import OpeningPendingBanner from '../../components/admin/OpeningPendingBanner.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import useProductDraftNavigation from '../../hooks/useProductDraftNavigation.js';
+import { ALLERGEN_CONCENTRATIONS, formatAllergenConcentration, normalizeAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { recordLocalAction } from '../../services/localActivity.js';
 import { commitOpening, commitOpeningEdit, getOpeningForEdit, previewOpeningEdit, journaled, listItemReferences, locationLabel, money, valueMoney, newId, pendingOpening, previewOpening, validQuantity, validRate } from '../../services/openingStock.js';
 import { listReference } from '../../services/serverInventory.js';
@@ -18,10 +20,26 @@ import '../../openingStock.css';
 
 const BASE = '/admin/masters/opening-stock';
 const UNALLOCATED = { value: 'unallocated', label: 'Unallocated (no physical location)' };
+const DEFAULT_CONCENTRATION = '1';
+const STANDARD_CONCENTRATION_OPTIONS = ALLERGEN_CONCENTRATIONS.map((value) => ({
+  value,
+  label: formatAllergenConcentration(value),
+}));
+const concentrationOptionsForRow = (row) => {
+  const extra = [];
+  const seen = new Set(ALLERGEN_CONCENTRATIONS);
+  for (const candidate of [row.savedConcentration, row.concentration, row.item?.concentration]) {
+    if (typeof candidate === 'string' && candidate.trim() && !seen.has(candidate)) {
+      seen.add(candidate);
+      extra.push({ value: candidate, label: `${formatAllergenConcentration(candidate)} (saved)` });
+    }
+  }
+  return extra.length ? [...extra, ...STANDARD_CONCENTRATION_OPTIONS] : STANDARD_CONCENTRATION_OPTIONS;
+};
 const MAX_ROWS = 50;
 const EXPIRY_HELP = 'Expiry is optional; blank means unknown. Allergen stock with unknown expiry, expiry today or a past expiry cannot be moved or used. Expiry is evaluated in Asia/Kolkata. Corrections are blocked after downstream activity, even when the original balance was restored.';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const blankRow = () => ({ rowId: newId(), item: null, quantity: '', unitRate: '', batchNo: '', expiryDate: '', location: UNALLOCATED });
+const blankRow = () => ({ rowId: newId(), item: null, concentration: DEFAULT_CONCENTRATION, savedConcentration: '', quantity: '', unitRate: '', batchNo: '', expiryDate: '', location: UNALLOCATED });
 const validDay = (v) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
   const parsed = new Date(`${v}T00:00:00Z`);
@@ -59,9 +77,12 @@ export default function OpeningStockFormPage({ params }) {
     setOriginal(null); setLoadError('');
     getOpeningForEdit(editId, controller.signal).then((saved) => {
       if (controller.signal.aborted) return;
+      const savedConc = saved.itemKind === 'combo' ? '' : (saved.concentration ? normalizeAllergenConcentration(saved.concentration) : '');
       const loaded = { sourceId: saved.sourceId, recordedDate: saved.recordedDate, rows: [{
         rowId: saved.rowId,
         item: { value: `${saved.itemKind}:${saved.itemId}`, label: saved.productName, itemId: saved.itemId, itemKind: saved.itemKind, unit: saved.unit },
+        concentration: savedConc,
+        savedConcentration: savedConc,
         quantity: saved.quantity, unitRate: saved.unitRate, batchNo: saved.batchNo || '', expiryDate: saved.expiryDate || '',
         location: saved.locationId ? { value: saved.locationId, label: saved.location.name } : UNALLOCATED,
       }] };
@@ -95,7 +116,10 @@ export default function OpeningStockFormPage({ params }) {
     draft.rows.forEach((r, i) => {
       const m = [];
       if (!r.item) m.push('Select an allergen or product.');
-      else if (!validQuantity(r.quantity, r.item.itemKind)) m.push(r.item.itemKind === 'combo' ? 'Quantity must be a whole number from 1 to 1000000.' : 'Enter a positive quantity up to 1000000; up to six source decimals round half-up to two places, at least 0.01.');
+      else {
+        if (!editing && r.item.itemKind === 'allergen' && !String(r.concentration || '').trim()) m.push('Select a concentration.');
+        if (!validQuantity(r.quantity, r.item.itemKind)) m.push(r.item.itemKind === 'combo' ? 'Quantity must be a whole number from 1 to 1000000.' : 'Enter a positive quantity up to 1000000; up to six source decimals round half-up to two places, at least 0.01.');
+      }
       if (r.unitRate.trim() && !validRate(r.unitRate)) m.push('Unit rate must be a number up to 999999999999.99 with at most 6 decimals (rounded half-up to 2).');
       if (r.batchNo.trim().length > 120) m.push('Batch number must be 120 characters or fewer.');
       if (r.expiryDate && !validDay(r.expiryDate)) m.push('Enter a real expiry date or leave blank for unknown.');
@@ -105,6 +129,7 @@ export default function OpeningStockFormPage({ params }) {
   }
   const body = () => ({ mode: 'manual', recordedDate: draft.recordedDate, rows: draft.rows.map((r) => ({
     sourceId: draft.sourceId, rowId: r.rowId, itemKind: r.item.itemKind, itemId: r.item.itemId,
+    concentration: r.item.itemKind === 'combo' ? null : (String(r.concentration || '').trim() || null),
     quantity: r.quantity.trim(), unitRate: r.unitRate.trim() || '0.00', batchNo: r.batchNo.trim() || null, expiryDate: r.expiryDate || null, locationId: r.location.value === 'unallocated' ? null : r.location.value })) });
   const editBody = () => {
     const b = body();
@@ -115,7 +140,7 @@ export default function OpeningStockFormPage({ params }) {
   function showFieldErrors(error) {
     const next = {};
     for (const [field, message] of Object.entries(error.fields || {})) {
-      const row = /^rows\.(\d+)\.(?:quantity|unitRate|batchNo|expiryDate|itemId|itemKind|locationId|sourceId|rowId)$/.exec(field);
+      const row = /^rows\.(\d+)\.(?:concentration|quantity|unitRate|batchNo|expiryDate|itemId|itemKind|locationId|sourceId|rowId)$/.exec(field);
       if (row && draft.rows[Number(row[1])]) next[row[1]] = message;
       else if (field === 'recordedDate') next.date = message;
       else if (editing) next[0] = message;
@@ -159,7 +184,7 @@ export default function OpeningStockFormPage({ params }) {
     } finally { lock.current = false; if (mounted.current) setBusy(''); }
   }
   const err = (k) => errors[k] && <p id={`os-${k}-error`} className="mr-form__error" role="alert">{errors[k]}</p>;
-  const dirty = !done && (editing ? Boolean(original && (review || JSON.stringify(draft) !== initialDraft.current)) : (Boolean(review) || draft.rows.length > 1 || draft.recordedDate !== today() || draft.rows.some((r) => r.item || r.quantity || r.unitRate || r.batchNo || r.expiryDate || r.location.value !== 'unallocated')));
+  const dirty = !done && (editing ? Boolean(original && (review || JSON.stringify(draft) !== initialDraft.current)) : (Boolean(review) || draft.rows.length > 1 || draft.recordedDate !== today() || draft.rows.some((r) => r.item || r.concentration !== DEFAULT_CONCENTRATION || r.quantity || r.unitRate || r.batchNo || r.expiryDate || r.location.value !== 'unallocated')));
   const leaveGuard = useProductDraftNavigation({ dirty, busy: Boolean(busy), uncertain: blocked, message: 'Discard this unsaved opening stock entry and leave? Nothing has been committed.' });
   const leave = () => leaveGuard(BASE);
   return <AdminLayout title={editing ? 'Edit opening stock' : 'Add opening stock'} breadcrumb={{ label: original?.productName, loading: editing && !original && !loadError }}><div className="move-stocks-page opening-stock-form">
@@ -183,7 +208,32 @@ export default function OpeningStockFormPage({ params }) {
           <div className={`opening-stock-form__controls${draft.rows.length > 1 ? ' opening-stock-form__controls--removable' : ''}`}>
           <div className="ms-field"><label htmlFor={`os-item-${i}`}>Allergen or product <span className="mr-form__required">*</span></label>
             <ReferenceSelect id={`os-item-${i}`} label="Item" kind="items" fetchPage={listItemReferences} value={r.item ? r.item.value : ''} selected={r.item} placeholder="Select item" invalid={Boolean(errors[i])} showResultHint={false} conciseItemLabels explicitLoadState
-              onChange={(_v, o) => patchRow(i, { item: o ? { value: o.value, label: o.label, itemKind: o.itemKind, itemId: o.itemId, unit: o.unit } : null })} /></div>
+              onChange={(_v, o) => {
+                const nextItem = o ? { value: o.value, label: o.label, itemKind: o.itemKind, itemId: o.itemId, unit: o.unit, concentration: o.concentration ?? null } : null;
+                let nextConcentration = r.concentration;
+                if (nextItem?.itemKind === 'combo') {
+                  nextConcentration = '';
+                } else if (nextItem?.itemKind === 'allergen') {
+                  if ((!nextConcentration && !editing) || (r.item?.itemKind === 'combo' && !nextConcentration)) {
+                    nextConcentration = DEFAULT_CONCENTRATION;
+                  }
+                } else if (!nextItem && !editing) {
+                  nextConcentration = DEFAULT_CONCENTRATION;
+                }
+                patchRow(i, { item: nextItem, concentration: nextConcentration });
+              }} /></div>
+          <div className="ms-field"><label htmlFor={`os-conc-${i}`}>Concentration</label>
+            <SearchableSelect
+              id={`os-conc-${i}`}
+              label="Concentration"
+              value={r.item?.itemKind === 'combo' ? '' : r.concentration}
+              options={concentrationOptionsForRow(r)}
+              disabled={locked || r.item?.itemKind === 'combo'}
+              placeholder={r.item?.itemKind === 'combo' ? 'Not applicable' : (editing && !r.concentration ? 'Not set' : 'Select concentration')}
+              invalid={Boolean(errors[i])}
+              describedBy={errors[i] ? `os-${i}-error` : undefined}
+              onChange={(val) => patchRow(i, { concentration: val })}
+            /></div>
           <div className="ms-field"><label htmlFor={`os-qty-${i}`}>Quantity ({r.item?.itemKind === 'combo' ? 'units' : 'ml'}) <span className="mr-form__required">*</span></label><input id={`os-qty-${i}`} className="mr-form__control" inputMode="decimal" autoComplete="off" value={r.quantity} onChange={(e) => patchRow(i, { quantity: e.target.value })} aria-invalid={Boolean(errors[i])} aria-describedby={errors[i] ? `os-${i}-error` : undefined} data-testid={`input-opening-qty-${i}`} /></div>
            <div className="ms-field"><InfoDisclosure id={`os-rate-${r.rowId}-help`} title="Unit rate" text="Entered cost per unit, not MRP or selling price. This can also be a weighted-average cost per unit." testId={`button-opening-rate-info-${i}`}><label htmlFor={`os-rate-${i}`}>Unit rate</label></InfoDisclosure><input id={`os-rate-${i}`} className="mr-form__control" inputMode="decimal" autoComplete="off" value={r.unitRate} onChange={(e) => patchRow(i, { unitRate: e.target.value })} aria-invalid={Boolean(errors[i])} aria-describedby={errors[i] ? `os-${i}-error` : undefined} data-testid={`input-opening-rate-${i}`} /></div>
           <div className="ms-field"><label htmlFor={`os-loc-${i}`}>Storage location</label>
@@ -205,6 +255,7 @@ export default function OpeningStockFormPage({ params }) {
         {review.before && <><h3>Before correction · revision {review.before.version}</h3>
           <dl className="opening-stock-detail__fields">
             <div><dt>Item / type</dt><dd>{review.before.productName} · {review.before.itemKind}</dd></div>
+            <div><dt>Concentration</dt><dd>{review.before.concentration ? formatAllergenConcentration(review.before.concentration) : (review.before.itemKind === 'combo' ? 'Not applicable' : 'Not set')}</dd></div>
             <div><dt>Quantity</dt><dd>{review.before.quantity} {review.before.unit}</dd></div>
             <div><dt>Unit rate</dt><dd>{money(review.before.unitRate)}</dd></div>
             <div><dt>Opening value</dt><dd>{valueMoney(review.before.openingValue)}</dd></div>
@@ -213,8 +264,8 @@ export default function OpeningStockFormPage({ params }) {
             <div><dt>Recorded date</dt><dd>{displayDate(review.before.recordedDate)}</dd></div>
             <div><dt>Expiry</dt><dd>{review.before.expiryDate ? displayDate(review.before.expiryDate) : 'Unknown / unavailable'}</dd></div>
           </dl><h3>After correction</h3><p>{review.effect}</p></>}
-        <div className="inv-scroll"><table className="inv-lines"><thead><tr><th scope="col">Item</th><th scope="col">Quantity (ml)</th><th scope="col">Unit rate</th><th scope="col">Opening value</th><th scope="col">Location</th><th scope="col">Batch number</th><th scope="col">Expiry</th></tr></thead>
-          <tbody>{review.rows.map((r) => <tr key={r.rowId}><td>{r.productName}<span className="stock-sub">{r.itemKind === 'combo' ? 'Product' : 'Allergen'}</span></td><td className="inv-mono">{r.quantity} {r.unit}</td><td className="inv-mono">{money(r.unitRate)}</td><td className="inv-mono">{valueMoney(r.openingValue)}</td><td>{locationLabel(r.location)}</td><td className="inv-mono">{r.batchNo || '—'}</td><td>{r.expiryDate ? displayDate(r.expiryDate) : 'Unknown / unavailable'}</td></tr>)}</tbody></table></div>
+        <div className="inv-scroll"><table className="inv-lines"><thead><tr><th scope="col">Item</th><th scope="col">Concentration</th><th scope="col">Quantity (ml)</th><th scope="col">Unit rate</th><th scope="col">Opening value</th><th scope="col">Location</th><th scope="col">Batch number</th><th scope="col">Expiry</th></tr></thead>
+          <tbody>{review.rows.map((r) => <tr key={r.rowId}><td>{r.productName}<span className="stock-sub">{r.itemKind === 'combo' ? 'Product' : 'Allergen'}</span></td><td>{r.concentration ? formatAllergenConcentration(r.concentration) : '—'}</td><td className="inv-mono">{r.quantity} {r.unit}</td><td className="inv-mono">{money(r.unitRate)}</td><td className="inv-mono">{valueMoney(r.openingValue)}</td><td>{locationLabel(r.location)}</td><td className="inv-mono">{r.batchNo || '—'}</td><td>{r.expiryDate ? displayDate(r.expiryDate) : 'Unknown / unavailable'}</td></tr>)}</tbody></table></div>
         {review.summary && <p className="mr-form__hint">{review.summary.records} record{review.summary.records === 1 ? '' : 's'}. {review.summary.scope}</p>}</div>}
       <div className="ms-footer"><span>{review ? 'Nothing is saved until you confirm.' : 'Reviewed on the server before commit.'}</span><div className="ms-head-actions">
         <button type="button" className="admin-button admin-button--secondary" onClick={leave} disabled={busy === 'save'}>Cancel</button>

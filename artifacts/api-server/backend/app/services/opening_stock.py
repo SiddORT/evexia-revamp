@@ -11,8 +11,15 @@ from app.db.product_category_models import ProductCategory
 from app.db.product_models import ComboProduct
 from app.db.location_models import StorageLocation
 from app.services import inventory as inv
+from app.services.allergens import ALLOWED_CONCENTRATIONS, canonical_concentration
 from app.services.purchase_received_crypto import PRError
 from app.services.zones import label
+
+CONCENTRATION_ERROR = (
+    "Concentration must be one of: "
+    + ", ".join(ALLOWED_CONCENTRATIONS)
+    + " (bare or with mg/mL), or match the allergen's saved concentration."
+)
 
 HISTORY = "Pre-system batch, expiry, receipt and assembly history unavailable; no historical values inferred."
 DATED_HISTORY = "Expiry explicitly entered at opening; pre-system batch, receipt and assembly history unavailable; no historical values inferred."
@@ -62,9 +69,9 @@ def catalogue(db, crypto):
     products = inv.bounded(db, select(ComboProduct).where(
         ComboProduct.deleted_at.is_(None), ComboProduct.status == "active").order_by(ComboProduct.id))
     result = [dict(id=str(r.id), itemKind="allergen", name=f"{r.name} · {r.concentration}",
-                   unit="ml", version=r.version) for r in allergens]
+                   unit="ml", version=r.version, concentration=r.concentration) for r in allergens]
     result += [dict(id=str(r.id), itemKind="combo", name=crypto.open(r.id, "product", r.payload_ciphertext)["name"],
-                    unit="whole combos", version=r.version) for r in products]
+                    unit="whole combos", version=r.version, concentration=None) for r in products]
     if len(result) > inv.LIMIT:
         raise PRError("Combined eligible catalogue exceeds the finite 2000-item bound.", 422, "opening_scope")
     return result
@@ -86,6 +93,7 @@ def same_input(saved, row):
     return all(saved[k] == row.model_dump(mode="json")[k] for k in
                ("sourceId", "rowId", "itemKind", "itemId", "unitRate", "locationId")) and \
         Decimal(saved["quantity"]) == Decimal(row.quantity) and \
+        saved.get("concentration") == row.concentration and \
         saved.get("batchNo") == row.batchNo and \
         saved.get("expiryDate") == (row.expiryDate.isoformat() if row.expiryDate else None)
 
@@ -113,7 +121,7 @@ def projection(db, crypto, opening):
     return current
 
 
-def review_row(db, crypto, row, recorded_date, *, correction=False):
+def review_row(db, crypto, row, recorded_date, *, correction=False, preserved_concentration=None):
     old = existing(db, row)
     if old and not correction:
         original, history = retained_versions(db, crypto, old)
@@ -129,6 +137,11 @@ def review_row(db, crypto, row, recorded_date, *, correction=False):
     item = db.scalar(select(model).where(model.id == row.itemId).with_for_update())
     if not item or item.deleted_at or item.status != "active":
         raise PRError("Item ID/type must resolve to an existing active eligible item.", 409, "opening_item")
+    if row.itemKind == "allergen" and row.concentration is not None:
+        item_conc = " ".join(str(item.concentration).split()) if item.concentration else None
+        allowed_legacy = {c for c in (item.concentration, item_conc, preserved_concentration if correction else None) if c}
+        if canonical_concentration(row.concentration) is None and row.concentration not in allowed_legacy:
+            raise PRError(CONCENTRATION_ERROR, 422, "opening_concentration")
     name = crypto.open(item.id, "product", item.payload_ciphertext)["name"] if row.itemKind == "combo" else f"{item.name} · {item.concentration}"
     if row.locationId is None:
         location = inv.unallocated_snapshot()
@@ -159,18 +172,22 @@ def create(db, actor, body):
     from app.services.retry_capabilities import envelope, result as retry_response
     def work(current, crypto):
         hashes = crypto.digests(["opening-request:v1", body.model_dump(mode="json")])
-        # Pre-batch and pre-expiry retries hashed rows without optional fields.
+        # Pre-concentration, pre-batch and pre-expiry retries hashed rows without optional fields.
         # Only commands omitting those fields may match those immutable historical digests.
         compatible_hashes = set(hashes.values())
-        if all(row.batchNo is None for row in body.rows):
+        if all(row.concentration is None for row in body.rows):
             legacy = body.model_dump(mode="json")
             for row in legacy["rows"]:
-                row.pop("batchNo")
+                row.pop("concentration")
             compatible_hashes.update(crypto.digests(["opening-request:v1", legacy]).values())
-            if all(row.expiryDate is None for row in body.rows):
+            if all(row.batchNo is None for row in body.rows):
                 for row in legacy["rows"]:
-                    row.pop("expiryDate")
+                    row.pop("batchNo")
                 compatible_hashes.update(crypto.digests(["opening-request:v1", legacy]).values())
+                if all(row.expiryDate is None for row in body.rows):
+                    for row in legacy["rows"]:
+                        row.pop("expiryDate")
+                    compatible_hashes.update(crypto.digests(["opening-request:v1", legacy]).values())
         retry = db.get(Retry, body.idempotencyKey)
         if retry:
             if retry.actor_id != current.user.id or retry.digest not in compatible_hashes:
@@ -208,6 +225,7 @@ def create(db, actor, body):
             db.flush()
             meta = dict(itemKind=row.itemKind, source="opening", openingId=str(oid),
                 productId=str(row.itemId), productName=reviewed["productName"], unit=reviewed["unit"],
+                concentration=reviewed.get("concentration"),
                 unitRate=row.unitRate, openingValue=reviewed["openingValue"],
                 openingLocation=reviewed["location"], recordedDate=body.recordedDate.isoformat(),
                 batchNo=reviewed["batchNo"], expiryDate=reviewed["expiryDate"], receiptId=None, receiptNumber=None, lineId=None,
@@ -293,6 +311,8 @@ def matching(db, crypto, query="", category_id=None, allergen_ids=None):
     candidates = [
         r for r in data
         if term in " ".join((r["productName"], r.get("allergenCode") or "", r["itemKind"], r["itemId"],
+                             r.get("concentration") or "",
+                             f"{r['concentration']} mg/mL" if canonical_concentration(r.get("concentration")) else "",
                              r.get("batchNo") or "", r["location"]["name"], r["actor"], r["recordedDate"], r["id"])).casefold()
         and (not selected or (r["itemKind"] == "allergen" and r["itemId"] in selected))
     ]

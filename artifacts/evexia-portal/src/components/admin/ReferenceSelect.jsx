@@ -30,7 +30,7 @@ export default function ReferenceSelect({ id, label, kind, extra, value, selecte
     pinned.forEach((o) => map.set(o.value, o));
     if (selected) map.set(selected.value, { ...selected });
     if (multiple) selections.forEach((o) => map.set(o.value, o));
-    state.items.forEach((i) => { const typedItem = kind === 'items' && i.itemKind; const k = typedItem ? `${i.itemKind}:${i.id}` : i.id; if (!map.has(k)) map.set(k, typedItem ? { value: k, itemId: i.id, label: conciseItemLabels ? i.name : `${i.name} (${i.itemKind === 'combo' ? 'Product' : 'Allergen'}, ${i.unit}; ${i.id})`, itemKind: i.itemKind, unit: i.unit } : { value: i.id, label: i.name }); });
+    state.items.forEach((i) => { const typedItem = kind === 'items' && i.itemKind; const k = typedItem ? `${i.itemKind}:${i.id}` : i.id; if (!map.has(k)) map.set(k, typedItem ? { value: k, itemId: i.id, label: conciseItemLabels ? i.name : `${i.name} (${i.itemKind === 'combo' ? 'Product' : 'Allergen'}, ${i.unit}; ${i.id})`, itemKind: i.itemKind, unit: i.unit, concentration: i.concentration ?? null } : { value: i.id, label: i.name }); });
     if (exclude) map.delete(exclude);
     return [...map.values()];
   }, [state.items, selected, exclude, pinned, kind, multiple, selections, conciseItemLabels]);
