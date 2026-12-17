@@ -166,7 +166,7 @@ export default function PurchaseOrders() {
   const vendors = analytics.data?.vendors || [];
   const topAmount = vendors.reduce((max, vendor) => Math.max(max, vendor.amount), 0);
 
-  return <AdminLayout title="Purchase Orders"><div className="po-page">
+  return <AdminLayout title="Purchase Orders"><div className="po-page po-page--listing">
     <div className="admin-page-head"><div><h1>Purchase orders</h1><p className="admin-page-head__description">Plan supplier purchases, track order value and review recorded changes.</p></div><div className="po-head-actions">
       <button ref={refreshButton} type="button" className="admin-button admin-button--secondary" onClick={refresh} data-testid="button-refresh-purchase-orders"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
       <button type="button" className="admin-button admin-button--secondary" disabled={!can.export || exporting || !settled} onClick={csv}>{exporting ? 'Preparing export…' : 'Export CSV'}</button>
@@ -221,8 +221,8 @@ export default function PurchaseOrders() {
         {activity.status === 'error' && !activityData ? <Recovery title="Activity is unavailable" state={activity} onRetry={reloadActivity} />
           : !activityData ? <Skeleton label="Loading activity" /> : <>
             {activity.status === 'error' && <div className="admin-feedback admin-feedback--error" role="alert">{activity.error} <button type="button" className="po-link" onClick={reloadActivity}>Retry</button></div>}
-            {activityData.items.length ? <div className="po-activity">{activityData.items.map((event) => <article className="po-event" key={event.id}><div className="po-event__mark"><Activity size={14} aria-hidden="true" /></div><div><span className="po-number">{event.number}</span> <strong>· {event.action}</strong><p>{event.summary}</p>
-              <p className="po-event__attribution"><strong>{ACTION_LABEL[event.action] || 'By'}</strong> {actorName(event.actor)}<span aria-hidden="true"> · </span><time dateTime={event.at}>{displayTime(event.at)}</time></p><Link className="po-link" href={`${BASE}/${event.orderId}`}>View {event.number}</Link></div></article>)}</div>
+            {activityData.items.length ? <div className="po-activity">{activityData.items.map((event) => <article className="po-event" key={event.id}><div className="po-event__mark"><Activity size={14} aria-hidden="true" /></div><div className="po-event__body"><div className="po-event__head"><span className="po-number">{event.number}</span><span className="po-event__sep" aria-hidden="true">·</span><strong className="po-event__action">{event.action}</strong></div><p className="po-event__summary">{event.summary}</p>
+              <p className="po-event__attribution"><strong>{ACTION_LABEL[event.action] || 'By'}</strong> {actorName(event.actor)}<span aria-hidden="true"> · </span><time dateTime={event.at}>{displayTime(event.at)}</time></p><Link className="po-link po-event__link" href={`${BASE}/${event.orderId}`}>View {event.number}</Link></div></article>)}</div>
               : <div className="admin-empty"><span className="admin-empty__icon"><Activity size={21} aria-hidden="true" /></span><strong>No activity to show</strong><p>{debounced ? 'Try a different search.' : 'Order changes will appear here after your first purchase order.'}</p></div>}
             <TablePagination page={activityPage} pageCount={activityFor} pageSize={pageSize} filtered={activityData.filtered} total={activityData.total} label={activityData.filtered === 1 ? 'event' : 'events'} onPageChange={(next) => setActivityPage(Math.min(Math.max(1, next), activityFor))} onPageSizeChange={changePageSize} testId="text-po-activity-count" />
           </>}
@@ -234,7 +234,7 @@ export default function PurchaseOrders() {
             <h2>Purchase order activity</h2><p>Counts of committed purchase order changes recorded by the server, across all orders.</p>
             <div className="po-event-counts">{['created', 'updated', 'deleted'].map((action) => <div key={action}><strong>{analytics.data.counts?.[action] ?? 0}</strong><span>{action} changes</span></div>)}</div>
             <h2>Open value by vendor</h2><p>Totals include GST and exclude deleted orders, across every open order.</p>
-            {vendors.length ? <div className="po-bars">{vendors.map((vendor) => <div className="po-bar" key={vendor.id}><div className="po-bar__label"><strong>{vendor.name} <span className="po-secondary">{vendor.count} {vendor.count === 1 ? 'order' : 'orders'}</span></strong><strong>{formatPaise(vendor.amount)}</strong></div><div className="po-bar__track"><div className="po-bar__fill" style={{ minWidth: 0, width: `${topAmount ? vendor.amount / topAmount * 100 : 0}%` }} /></div></div>)}</div>
+            {vendors.length ? <div className="po-bars">{vendors.map((vendor) => <div className="po-bar" key={vendor.id}><div className="po-bar__label"><div className="po-bar__vendor"><strong className="po-bar__name">{vendor.name}</strong><span className="po-bar__meta">{vendor.count} {vendor.count === 1 ? 'order' : 'orders'}</span></div><strong className="po-bar__amount">{formatPaise(vendor.amount)}</strong></div><div className="po-bar__track"><div className="po-bar__fill" style={{ minWidth: 0, width: `${topAmount ? vendor.amount / topAmount * 100 : 0}%` }} /></div></div>)}</div>
               : <div className="admin-empty"><span className="admin-empty__icon"><BarChart3 size={21} aria-hidden="true" /></span><strong>Nothing to compare yet</strong><p>Vendor totals will appear after an order is created.</p></div>}
           </>}
       </div>}
