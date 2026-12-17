@@ -189,14 +189,16 @@ function InHouseStockForm() {
       description={`${RESERVE_NOTE} Values below are canonical as returned by the server.`}
       onClose={dismissReview} dismissDisabled={busy === 'save'} returnFocusRef={reviewButtonRef}
       footer={<>
-        <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy)} onClick={dismissReview} data-testid="button-edit-in-house">Back to edit</button>
-        <button type="button" className="admin-button" disabled={Boolean(busy) || blocked} onClick={confirm} data-testid="button-confirm-in-house">{busy === 'save' ? 'Saving…' : 'Confirm and save'}</button>
+        <p className="inhouse-review-dialog__status" role="status">{busy === 'save' ? 'Saving…' : blocked ? 'Saving is blocked until the earlier outcome is checked.' : 'Nothing is saved until you confirm.'}</p>
+        <div className="inhouse-review-dialog__buttons">
+          <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy)} onClick={dismissReview} data-testid="button-edit-in-house">Back to edit</button>
+          <button type="button" className="admin-button" disabled={Boolean(busy) || blocked} onClick={confirm} data-testid="button-confirm-in-house">{busy === 'save' ? 'Saving…' : 'Confirm and save'}</button>
+        </div>
       </>}>
       <div className="inhouse-review-dialog__content" role="region" aria-label="Reviewed stock details" tabIndex={0} data-testid="panel-in-house-review">
         {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
         {busy !== 'save' && <InHousePendingBanner refreshSignal={tick} onResolved={resolvePending} />}
         <InHouseFacts record={review.record} date={date} />
-        <p className="mr-form__hint" role="status">{busy === 'save' ? 'Saving…' : blocked ? 'Saving is blocked until the earlier outcome is checked.' : 'Nothing is saved until you confirm.'}</p>
       </div>
     </Dialog>}
     {saved && <InHouseStockDialog id={saved.id} initial={saved.allergenName ? saved : null} onClose={() => navigate(BASE)} />}
