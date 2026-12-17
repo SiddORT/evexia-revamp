@@ -9,7 +9,7 @@ import { useAdminDateFormatters } from '../../components/admin/adminPreferences.
 import useProductDraftNavigation from '../../hooks/useProductDraftNavigation.js';
 import { recordLocalAction } from '../../services/localActivity.js';
 import { listReference } from '../../services/serverInventory.js';
-import { commitOpening, downloadSample, journaled, listItemReferences, money, newId, pendingOpening, reviewImport, valueMoney } from '../../services/openingStock.js';
+import { commitOpening, downloadSample, journaled, listItemReferences, money, newId, pendingOpening, reviewImport, sumMoney, valueMoney } from '../../services/openingStock.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import '../../mr.css';
 import '../../inventoryServer.css';
@@ -28,6 +28,42 @@ async function loadAll(fetchPage, kind) {
 }
 
 const STATE_LABEL = { ready: 'Ready', skipped: 'Skipped (untouched)', already_imported: 'Already imported' };
+
+function commitButtonLabel(review, busy) {
+  if (busy === 'commit') return 'Importing…';
+  const base = `Import ${countLabel(review.validCount, 'valid entry', 'valid entries')}`;
+  const skippedParts = [
+    review.invalidCount > 0 ? `${review.invalidCount} invalid` : '',
+    review.skippedCount > 0 ? `${review.skippedCount} skipped` : '',
+    review.alreadyImportedCount > 0 ? `${review.alreadyImportedCount} already imported` : '',
+  ].filter(Boolean);
+  return skippedParts.length ? `${base} (skip ${skippedParts.join(', ')})` : base;
+}
+
+function summarizeReview(review) {
+  const breakdown = review.summary?.breakdown || [];
+  const records = review.summary?.records ?? review.validCount ?? 0;
+  const uniqueItems = new Set(breakdown.map((b) => `${b.itemKind}:${b.itemId}`)).size;
+  const uniqueLocations = new Set(breakdown.map((b) => b.locationId || 'unallocated')).size;
+  const totalValue = sumMoney(breakdown.map((b) => b.openingValue));
+  const errorRows = (review.rows || []).filter((r) => r.errors?.length);
+  return { breakdown, records, uniqueItems, uniqueLocations, totalValue, errorRows };
+}
+
+function renderRowItem(row, names) {
+  if (!row.values) return '';
+  const item = names.items.get(`${row.values.itemKind}:${row.values.itemId}`);
+  const kindLabel = row.values.itemKind === 'combo' ? 'Product' : 'Allergen';
+  return (
+    <>
+      {item?.name || `${kindLabel} ${row.values.itemId}`}
+      <span className="stock-sub">
+        {kindLabel}
+        {item?.unit ? ` · ${item.unit}` : ''}
+      </span>
+    </>
+  );
+}
 
 export default function OpeningStockImportPage() {
   const [, navigate] = useLocation();
@@ -218,109 +254,155 @@ export default function OpeningStockImportPage() {
             </div>
           </section>
         )}
-        {review && (
-          <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="panel-import-review">
-            <div className="excel-import__report-head">
-              <div>
-                <p className="admin-page-head__eyebrow">Upload summary</p>
-                <h2 id="excel-report-title">{file?.name || 'Review'}</h2>
-                <p>
-                  {review.validCount} ready, {review.skippedCount} skipped, {review.alreadyImportedCount} already imported, {review.invalidCount} with errors. No rows have been saved by this review.
-                </p>
-              </div>
-              <div className="excel-import__totals">
-                <span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {review.validCount} ready</span>
-                <span className="excel-import__neutral">{review.skippedCount} skipped</span>
-                {review.alreadyImportedCount > 0 && <span className="excel-import__neutral">{review.alreadyImportedCount} already imported</span>}
-                <span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {review.invalidCount} with errors</span>
-              </div>
-            </div>
-            {review.alreadyImportedCount > 0 && (
-              <div className="admin-feedback" role="status" data-testid="text-already-imported">
-                {review.alreadyImportedCount} row{review.alreadyImportedCount === 1 ? ' is' : 's are'} already imported and will not be posted again. Confirmation requires at least one valid new entry.
-              </div>
-            )}
-            {names.error && <p className="mr-form__hint" role="status">{names.error}</p>}
-            {review.summary && (
-              <div className="opening-stock-import__table-block">
-                <p className="mr-form__hint">{review.summary.records} record{review.summary.records === 1 ? '' : 's'} would be created. {review.summary.scope}</p>
-                <div className="inv-scroll">
-                  <table className="inv-lines">
-                    <caption>Reviewed quantity and opening value by item, unit and original location</caption>
-                    <thead>
-                      <tr><th scope="col">Item</th><th scope="col">Location</th><th scope="col">Quantity</th><th scope="col">Opening value</th></tr>
-                    </thead>
-                    <tbody>
-                      {review.summary.breakdown.map((b) => (
-                        <tr key={`${b.itemKind}:${b.itemId}:${b.locationId || 'u'}`}>
-                          <td>{b.productName}</td>
-                          <td>{b.locationName}</td>
-                          <td className="inv-mono">{b.quantity} {b.unit}</td>
-                          <td className="inv-mono">{valueMoney(b.openingValue)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+        {review && (() => {
+          const stats = summarizeReview(review);
+          return (
+            <section className="excel-import__report" aria-labelledby="excel-report-title" aria-live="polite" data-testid="panel-import-review">
+              <div className="excel-import__report-head">
+                <div>
+                  <p className="admin-page-head__eyebrow">Upload summary</p>
+                  <h2 id="excel-report-title">{file?.name || 'Review'}</h2>
+                  <p>Review complete — nothing has been saved yet.</p>
+                </div>
+                <div className="excel-import__totals">
+                  <span className="excel-import__valid"><CheckCircle2 size={16} aria-hidden="true" /> {review.validCount} ready</span>
+                  <span className="excel-import__neutral">{review.skippedCount} skipped</span>
+                  {review.alreadyImportedCount > 0 && <span className="excel-import__neutral">{review.alreadyImportedCount} already imported</span>}
+                  <span className="excel-import__invalid"><XCircle size={16} aria-hidden="true" /> {review.invalidCount} with errors</span>
                 </div>
               </div>
-            )}
-            <div className="opening-stock-import__table-block">
-              <div className="inv-scroll">
-                <table className="inv-lines">
-                  <thead>
-                    <tr>
-                      <th scope="col">Row</th>
-                      <th scope="col">State</th>
-                      <th scope="col">Item</th>
-                      <th scope="col">Quantity</th>
-                      <th scope="col">Unit rate</th>
-                      <th scope="col">Location</th>
-                      <th scope="col">Batch number</th>
-                      <th scope="col">Expiry</th>
-                      <th scope="col">Errors</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {review.rows.map((r) => (
-                      <tr key={r.row}>
-                        <td>{r.row}</td>
-                        <td>{r.errors?.length ? 'Error' : STATE_LABEL[r.state] || r.state}</td>
-                        <td>
-                          {r.values ? (names.items.get(`${r.values.itemKind}:${r.values.itemId}`)?.name || `${r.values.itemKind === 'combo' ? 'Product' : 'Allergen'} ${r.values.itemId}`) : ''}
-                          {r.values && (
-                            <span className="stock-sub">
-                              {r.values.itemKind === 'combo' ? 'Product' : 'Allergen'}
-                              {names.items.get(`${r.values.itemKind}:${r.values.itemId}`)?.unit ? ` · ${names.items.get(`${r.values.itemKind}:${r.values.itemId}`).unit}` : ''}
-                            </span>
-                          )}
-                        </td>
-                        <td className="inv-mono">{r.values?.quantity ?? ''}</td>
-                        <td className="inv-mono">{r.values?.unitRate != null ? money(r.values.unitRate) : ''}</td>
-                        <td>{r.values ? (r.values.locationId ? (names.locations.get(r.values.locationId) || r.values.locationId) : 'Unallocated') : ''}</td>
-                        <td className="inv-mono">{r.values ? (r.values.batchNo || '—') : ''}</td>
-                        <td>{r.values ? (r.values.expiryDate ? displayDate(r.values.expiryDate) : 'Unknown / unavailable') : ''}</td>
-                        <td>{r.errors?.length ? <span className="mr-form__error" role="alert">{r.errors.join(' ')}</span> : ''}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <dl className="opening-stock-import__kpi-strip" aria-label="Import summary metrics">
+                <div className="opening-stock-import__kpi">
+                  <dt>Records to create</dt>
+                  <dd className="inv-mono">{stats.records}</dd>
+                </div>
+                <div className="opening-stock-import__kpi">
+                  <dt>Unique items</dt>
+                  <dd className="inv-mono">{stats.uniqueItems}</dd>
+                </div>
+                <div className="opening-stock-import__kpi">
+                  <dt>Locations</dt>
+                  <dd className="inv-mono">{stats.uniqueLocations}</dd>
+                </div>
+                <div className="opening-stock-import__kpi">
+                  <dt>Total opening value</dt>
+                  <dd className="inv-mono">{stats.totalValue}</dd>
+                </div>
+              </dl>
+              <div className="opening-stock-import__action-bar">
+                <div className="opening-stock-import__actions">
+                  <button
+                    type="button"
+                    className="admin-button"
+                    disabled={!review.valid || !review.command || !review.reviewToken || Boolean(busy) || blocked}
+                    onClick={commit}
+                    data-testid="button-commit-import"
+                  >
+                    {commitButtonLabel(review, busy)}
+                  </button>
+                </div>
+                {!review.valid && <p className="mr-form__error" role="alert">No valid new entries remain. Correct the marked rows and review again. Nothing has been saved.</p>}
+                {!review.command && <p className="mr-form__hint" role="status">Every row is untouched, so there is nothing to commit. Fill quantity and unit rate for the rows you need.</p>}
               </div>
-            </div>
-            {!review.valid && <p className="mr-form__error" role="alert">No valid new entries remain. Correct the marked rows and review again. Nothing has been saved.</p>}
-            {!review.command && <p className="mr-form__hint" role="status">Every row is untouched, so there is nothing to commit. Fill quantity and unit rate for the rows you need.</p>}
-            <div className="opening-stock-import__actions">
-              <button
-                type="button"
-                className="admin-button"
-                disabled={!review.valid || !review.command || !review.reviewToken || Boolean(busy) || blocked}
-                onClick={commit}
-                data-testid="button-commit-import"
-              >
-                {busy === 'commit' ? 'Importing…' : `Import ${review.validCount} valid new entries; skip ${review.invalidCount} invalid, ${review.skippedCount} untouched and ${review.alreadyImportedCount} already imported`}
-              </button>
-            </div>
-          </section>
-        )}
+              {review.alreadyImportedCount > 0 && (
+                <div className="admin-feedback" role="status" data-testid="text-already-imported">
+                  {review.alreadyImportedCount} row{review.alreadyImportedCount === 1 ? ' is' : 's are'} already imported and will not be posted again. Confirmation requires at least one valid new entry.
+                </div>
+              )}
+              {names.error && <p className="mr-form__hint" role="status">{names.error}</p>}
+              {stats.errorRows.length > 0 && (
+                <div className="opening-stock-import__errors">
+                  <div className="opening-stock-import__errors-head">
+                    <h3>Rows with errors ({stats.errorRows.length})</h3>
+                    <p>Fix these rows in your file and review again, or confirm to import only the valid entries.</p>
+                  </div>
+                  <div className="inv-scroll opening-stock-import__scroll">
+                    <table className="inv-lines">
+                      <thead>
+                        <tr>
+                          <th scope="col">Row</th>
+                          <th scope="col">Item</th>
+                          <th scope="col">Error</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {stats.errorRows.map((r) => (
+                          <tr key={r.row}>
+                            <td className="inv-mono">{r.row}</td>
+                            <td>{r.values ? renderRowItem(r, names) : '—'}</td>
+                            <td><span className="mr-form__error" role="alert">{r.errors.join(' ')}</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+              {stats.breakdown.length > 0 && (
+                <details className="excel-import__help opening-stock-import__disclosure">
+                  <summary>Item &amp; location breakdown ({stats.breakdown.length})</summary>
+                  <div className="opening-stock-import__disclosure-body">
+                    <div className="inv-scroll opening-stock-import__scroll">
+                      <table className="inv-lines">
+                        <caption>Reviewed quantity and opening value by item, unit and original location</caption>
+                        <thead>
+                          <tr><th scope="col">Item</th><th scope="col">Location</th><th scope="col">Quantity</th><th scope="col">Opening value</th></tr>
+                        </thead>
+                        <tbody>
+                          {stats.breakdown.map((b) => (
+                            <tr key={`${b.itemKind}:${b.itemId}:${b.locationId || 'u'}`}>
+                              <td>{b.productName}</td>
+                              <td>{b.locationName}</td>
+                              <td className="inv-mono">{b.quantity} {b.unit}</td>
+                              <td className="inv-mono">{valueMoney(b.openingValue)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </details>
+              )}
+              <details className="excel-import__help opening-stock-import__disclosure">
+                <summary>All uploaded rows ({review.rows.length})</summary>
+                <div className="opening-stock-import__disclosure-body">
+                  <div className="inv-scroll opening-stock-import__scroll">
+                    <table className="inv-lines">
+                      <thead>
+                        <tr>
+                          <th scope="col">Row</th>
+                          <th scope="col">State</th>
+                          <th scope="col">Item</th>
+                          <th scope="col">Quantity</th>
+                          <th scope="col">Unit rate</th>
+                          <th scope="col">Location</th>
+                          <th scope="col">Batch number</th>
+                          <th scope="col">Expiry</th>
+                          <th scope="col">Errors</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {review.rows.map((r) => (
+                          <tr key={r.row}>
+                            <td className="inv-mono">{r.row}</td>
+                            <td>{r.errors?.length ? 'Error' : STATE_LABEL[r.state] || r.state}</td>
+                            <td>{renderRowItem(r, names)}</td>
+                            <td className="inv-mono">{r.values?.quantity ?? ''}</td>
+                            <td className="inv-mono">{r.values?.unitRate != null ? money(r.values.unitRate) : ''}</td>
+                            <td>{r.values ? (r.values.locationId ? (names.locations.get(r.values.locationId) || r.values.locationId) : 'Unallocated') : ''}</td>
+                            <td className="inv-mono">{r.values ? (r.values.batchNo || '—') : ''}</td>
+                            <td>{r.values ? (r.values.expiryDate ? displayDate(r.values.expiryDate) : 'Unknown / unavailable') : ''}</td>
+                            <td>{r.errors?.length ? <span className="mr-form__error">{r.errors.join(' ')}</span> : ''}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </details>
+            </section>
+          );
+        })()}
       </div>
     </AdminLayout>
   );

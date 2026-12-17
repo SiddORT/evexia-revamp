@@ -97,14 +97,33 @@ export function validQuantity(v, kind) {
 }
 const group = (digits) => BigInt(digits).toLocaleString('en-IN');
 const valid = (v) => typeof v === 'string' && /^\d+(?:\.\d+)?$/.test(v.trim());
+const formatCents = (c) => `INR ${group(String(c / 100n))}.${String(c % 100n).padStart(2, '0')}`;
 /** Unit rate: exactly two decimals, half-up, no floating point. */
 export const money = (v) => {
   if (!valid(v)) return 'Not set';
-  const c = toCents(v);
-  return `INR ${group(String(c / 100n))}.${String(c % 100n).padStart(2, '0')}`;
+  return formatCents(toCents(v));
 };
 /** Operational opening value: exactly two places, exact half-up. */
 export const valueMoney = (v) => {
   return money(v);
+};
+/** Exact sum of nonnegative decimal strings, rounded half-up to two decimals, no floating point. */
+export const sumMoney = (values) => {
+  const parts = [];
+  let scale = 2;
+  for (const v of values || []) {
+    if (!valid(v)) continue;
+    const [a, b] = split(v);
+    if (b.length > scale) scale = b.length;
+    parts.push([a, b]);
+  }
+  let total = 0n;
+  const pow = 10n ** BigInt(scale);
+  for (const [a, b] of parts) {
+    total += BigInt(a) * pow + BigInt(b.padEnd(scale, '0'));
+  }
+  if (scale === 2) return formatCents(total);
+  const divisor = 10n ** BigInt(scale - 2);
+  return formatCents((total + divisor / 2n) / divisor);
 };
 export const locationLabel = (l) => l?.id ? l.name : 'Unallocated';

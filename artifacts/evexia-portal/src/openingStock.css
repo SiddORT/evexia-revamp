@@ -78,7 +78,7 @@
 /* Keep reviewed tables inside their own horizontal scrollers,
    not the grid's intrinsic minimum width. Other inventory workflows retain their styling. */
 .opening-stock-import,
-.opening-stock-import :is(.excel-import__card, .excel-import__report, .excel-import__report-head > div, .opening-stock-import__table-block, .inv-scroll) {
+.opening-stock-import :is(.excel-import__card, .excel-import__report, .excel-import__report-head > div, .opening-stock-import__table-block, .opening-stock-import__errors, .opening-stock-import__disclosure, .opening-stock-import__disclosure-body, .inv-scroll) {
   min-width: 0;
   max-width: 100%;
 }
@@ -95,9 +95,84 @@
   text-overflow: clip;
   overflow-wrap: anywhere;
 }
+.opening-stock-import .excel-import__totals span {
+  padding: 6px 11px;
+  font-size: 12px;
+}
 .opening-stock-import .excel-import__neutral {
   color: var(--admin-text-soft);
   background: var(--admin-state-soft);
+}
+.opening-stock-import .opening-stock-import__kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.opening-stock-import .opening-stock-import__kpi {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-canvas, var(--surface));
+}
+.opening-stock-import .opening-stock-import__kpi dt {
+  margin: 0 0 4px;
+  color: var(--admin-text-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.opening-stock-import .opening-stock-import__kpi dd {
+  margin: 0;
+  color: var(--admin-text);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.opening-stock-import .opening-stock-import__action-bar {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-canvas, var(--surface));
+}
+.opening-stock-import .opening-stock-import__action-bar p {
+  margin: 0;
+}
+.opening-stock-import .opening-stock-import__errors {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #d9a09a;
+  border-radius: 9px;
+  background: var(--surface);
+}
+.opening-stock-import .opening-stock-import__errors-head {
+  display: grid;
+  gap: 3px;
+}
+.opening-stock-import .opening-stock-import__errors-head h3 {
+  margin: 0;
+  color: var(--admin-danger, #a63830);
+  font-size: 13px;
+  font-weight: 700;
+}
+.opening-stock-import .opening-stock-import__disclosure-body {
+  padding: 10px 12px 12px;
+  background: var(--surface);
+  border-radius: 0 0 8px 8px;
+}
+.opening-stock-import .opening-stock-import__scroll {
+  max-height: 360px;
+  overflow: auto;
+}
+.opening-stock-import .opening-stock-import__scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
 }
 .opening-stock-import .opening-stock-import__table-block {
   display: grid;
@@ -125,6 +200,16 @@
   flex-wrap: wrap;
   gap: 9px;
   align-items: center;
+}
+@media (max-width: 560px) {
+  .opening-stock-import .opening-stock-import__kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  .opening-stock-import .opening-stock-import__kpi-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .opening-stock-import .opening-stock-import__result {
   display: grid;
