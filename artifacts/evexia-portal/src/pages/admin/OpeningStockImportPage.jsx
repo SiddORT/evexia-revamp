@@ -27,88 +27,6 @@ async function loadAll(fetchPage, kind) {
   return all;
 }
 
-/** Real paged, searchable active locations so spreadsheet cells can use the exact location name. */
-function LocationGuide() {
-  const [query, setQuery] = useState('');
-  const [state, setState] = useState({ items: [], filtered: 0, loading: true, error: '' });
-  const [tick, setTick] = useState(0);
-  const [copied, setCopied] = useState('');
-  const seq = useRef(0);
-  function run(offset, replace) {
-    const mine = ++seq.current;
-    setState((s) => ({ ...s, loading: true, error: '', items: replace ? [] : s.items }));
-    listReference('locations', { query: query.trim(), offset, limit: 25, purpose: 'opening_stock' }).then((d) => {
-      if (mine === seq.current) setState((s) => ({ items: replace ? d.items : [...s.items, ...d.items], filtered: d.filtered, loading: false, error: '' }));
-    }).catch((e) => { if (mine === seq.current) setState((s) => ({ ...s, loading: false, error: e.message || 'Locations could not be loaded.' })); });
-  }
-  useEffect(() => { const t = setTimeout(() => run(0, true), query ? 250 : 0); return () => { clearTimeout(t); seq.current++; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, tick]);
-  async function copy(text, id) {
-    try { await navigator.clipboard.writeText(text); setCopied(id); } catch { setCopied(''); }
-  }
-  return (
-    <section className="excel-import__report opening-stock-import__guide" aria-labelledby="os-loc-guide-title" data-testid="panel-location-guide">
-      <div className="excel-import__report-head">
-        <div>
-          <p className="admin-page-head__eyebrow">Reference</p>
-          <h2 id="os-loc-guide-title">Storage location guide</h2>
-          <p>Enter an active location name in the Storage location column, or leave it blank for Unallocated.</p>
-        </div>
-      </div>
-      <div className="opening-stock-import__guide-search">
-        <label htmlFor="os-loc-guide-search">Search locations</label>
-        <input
-          id="os-loc-guide-search"
-          type="search"
-          className="mr-form__control"
-          placeholder="Filter active storage locations…"
-          maxLength={200}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          data-testid="input-location-guide-search"
-        />
-      </div>
-      {state.error && (
-        <div className="admin-feedback admin-feedback--error inv-banner" role="alert">
-          <p>{state.error}</p>
-          <button type="button" className="admin-button admin-button--secondary" onClick={() => setTick((t) => t + 1)}>Retry</button>
-        </div>
-      )}
-      <div className="inv-scroll">
-        <table className="inv-lines opening-stock-import__guide-table">
-          <thead><tr><th scope="col">Location</th><th scope="col">Copy</th></tr></thead>
-          <tbody>
-            {state.items.map((l) => (
-              <tr key={l.id}>
-                <td>{l.name}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="admin-button admin-button--secondary"
-                    onClick={() => copy(l.name, l.id)}
-                    data-testid={`button-copy-location-${l.id}`}
-                  >
-                    {copied === l.id ? 'Copied' : 'Copy name'}
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {!state.loading && !state.items.length && !state.error && <tr><td colSpan={2}>No active locations match.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      <div className="inv-more" aria-live="polite">
-        {state.loading && <span>Loading locations…</span>}
-        {!state.loading && state.filtered > 0 && <span>Showing {state.items.length} of {state.filtered}.</span>}
-        {!state.loading && state.items.length < state.filtered && (
-          <button type="button" className="admin-button admin-button--secondary" onClick={() => run(state.items.length, false)}>Load more</button>
-        )}
-      </div>
-    </section>
-  );
-}
-
 const STATE_LABEL = { ready: 'Ready', skipped: 'Skipped (untouched)', already_imported: 'Already imported' };
 
 export default function OpeningStockImportPage() {
@@ -399,7 +317,6 @@ export default function OpeningStockImportPage() {
             </div>
           </section>
         )}
-        <LocationGuide />
       </div>
     </AdminLayout>
   );
