@@ -53,10 +53,16 @@ export default function StockStatusDetailPage({ id }) {
   const canLedger = can.read && can.protected && detailsAvailable && row.itemKind === 'allergen';
   const retry = <button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt((value) => value + 1)}>Retry</button>;
   return <AdminLayout title="Stock details" breadcrumb={{ label: row?.name, loading: state.loading && can.read && valid }}><div className="stock-page stock-detail-page">
-    <div className="admin-page-head">
-      <div>
+    <div className="admin-page-head stock-detail-header">
+      <div className="stock-detail-header__identity">
         <h1 ref={heading} tabIndex={-1}>{row?.name || 'Stock details'}</h1>
-        {row && <p className="admin-page-head__description">{[row.itemKind === 'combo' ? 'Assembled combo' : 'Individual allergen', formatAllergenConcentration(row.concentration), row.category].filter(Boolean).join(' · ')}</p>}
+        {row && <ul className="stock-detail-header__badges" aria-label="Product metadata">
+          <li className={`stock-pill ${row.itemKind === 'combo' ? 'stock-pill--combo' : 'stock-pill--kind'}`}>
+            {row.itemKind === 'combo' ? 'Assembled combo' : 'Individual allergen'}
+          </li>
+          {formatAllergenConcentration(row.concentration) && <li className="stock-pill stock-pill--neutral">{formatAllergenConcentration(row.concentration)}</li>}
+          {row.category && <li className="stock-pill stock-pill--neutral">{row.category}</li>}
+        </ul>}
       </div>
       <div className="stock-actions">
         <Link href={STOCK_STATUS_PATH} state={context ? { stockStatusList: context } : null} className="admin-button admin-button--secondary" data-testid="link-back-stock-status"><ArrowLeft size={15} aria-hidden="true" /> Back to Stock Status</Link>
