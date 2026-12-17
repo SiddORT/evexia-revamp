@@ -51,8 +51,9 @@ export function validateAllergen(v, { dilutionSetup = false, inventoryOnly = fal
   const gst = v.gst.trim();
   if (!gst) e.gst = 'GST is required.'; else if (!/^(?:0|[1-9][0-9]{0,2})(?:\.[0-9]{1,6})?$/.test(gst) || compareDecimal(gst, '100') > 0) e.gst = 'GST must be between 0 and 100 with up to 6 decimals.';
   const conc = v.concentration.trim();
-  const descriptionLabel = dilutionSetup ? 'Master description' : 'Concentration';
-  if (!conc) e.concentration = `${descriptionLabel} is required.`; else if (textLength(conc) > 200) e.concentration = `${descriptionLabel} must be 200 characters or fewer.`;
+  if (!conc) e.concentration = 'Concentration is required.'; else if (textLength(conc) > 200) e.concentration = 'Concentration must be 200 characters or fewer.';
+  const remark = String(v.remark ?? '').trim();
+  if (remark && textLength(remark) > 500) e.remark = 'Remark must be 500 characters or fewer.';
   const th = v.threshold_limit.trim();
   if (!th && !(dilutionSetup || inventoryOnly) && (fresh || (existing.threshold_limit != null && existing.threshold_limit !== ''))) e.threshold_limit = 'Low stock alert is required.';
   if (th && !DECIMAL_RE.test(th)) e.threshold_limit = 'Enter a plain nonnegative decimal (12 integer, 6 fractional digits max).';
@@ -65,4 +66,4 @@ export function validateAllergen(v, { dilutionSetup = false, inventoryOnly = fal
   if ((dilutionSetup || inventoryOnly) && v.mix !== true) e.mix = 'Dilution must remain Mix.';
   return e;
 }
-export const allergenPayload = (v) => ({ name: normalizeMasterName(v.name), category_id: v.category_id, storage_location_id: v.storage_location_id, ...(v.selling_price === undefined ? {} : { selling_price: v.selling_price?.trim() ? catalogueRate(v.selling_price) : null }), gst: catalogueRate(v.gst, true), concentration: v.concentration.trim(), threshold_limit: v.threshold_limit.trim() || null, hsn_code: String(v.hsn_code ?? '').trim() || null, status: v.status, mix: v.mix });
+export const allergenPayload = (v) => ({ name: normalizeMasterName(v.name), category_id: v.category_id, storage_location_id: v.storage_location_id, ...(v.selling_price === undefined ? {} : { selling_price: v.selling_price?.trim() ? catalogueRate(v.selling_price) : null }), gst: catalogueRate(v.gst, true), concentration: v.concentration.trim(), ...(v.remark === undefined ? {} : { remark: v.remark?.trim() ? v.remark.trim() : null }), threshold_limit: v.threshold_limit.trim() || null, hsn_code: String(v.hsn_code ?? '').trim() || null, status: v.status, mix: v.mix });

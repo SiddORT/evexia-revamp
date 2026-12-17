@@ -16,10 +16,10 @@ import '../../mr.css';
 import '../../allergen.css';
 
 const LIST = '/admin/masters/allergens';
-const empty = () => ({ name: '', category_id: '', storage_location_id: '', gst: '', concentration: '', threshold_limit: '', hsn_code: '', status: 'active', mix: false });
-const fromRecord = (r) => ({ name: r.name, category_id: r.category_id, storage_location_id: r.storage_location_id, gst: r.gst, concentration: r.inventoryOnly === true ? r.concentration : normalizeAllergenConcentration(r.concentration), threshold_limit: r.threshold_limit ?? '', hsn_code: r.hsn_code ?? '', status: r.status, mix: r.inventoryOnly === true || r.mix === true });
+const empty = () => ({ name: '', category_id: '', storage_location_id: '', gst: '', concentration: '', remark: '', threshold_limit: '', hsn_code: '', status: 'active', mix: false });
+const fromRecord = (r) => ({ name: r.name, category_id: r.category_id, storage_location_id: r.storage_location_id, gst: r.gst, concentration: normalizeAllergenConcentration(r.concentration), remark: r.remark ?? '', threshold_limit: r.threshold_limit ?? '', hsn_code: r.hsn_code ?? '', status: r.status, mix: r.inventoryOnly === true || r.mix === true });
 const norm = (v) => v.trim().replace(/\s+/g, ' ').toLowerCase();
-const summary = (r) => `${r.name}; ${r.category_name}; ${r.storage_location_name}; GST ${r.gst}; HSN ${r.hsn_code ?? 'none'}; ${r.inventoryOnly ? r.concentration : formatAllergenConcentration(r.concentration)}; low stock alert ${r.threshold_limit ?? 'none'}; ${r.mix ? 'Mix' : 'No Mix'}; ${r.status}`;
+const summary = (r) => `${r.name}; ${r.category_name}; ${r.storage_location_name}; GST ${r.gst}; HSN ${r.hsn_code ?? 'none'}; ${formatAllergenConcentration(r.concentration)}; low stock alert ${r.threshold_limit ?? 'none'}; ${r.mix ? 'Mix' : 'No Mix'}; ${r.status}`;
 
 function AllergenForm({ record, onSave, onCancel, onRefresh }) {
   const [dilutionSetup, setDilutionSetup] = useState(false);
@@ -186,7 +186,7 @@ function AllergenForm({ record, onSave, onCancel, onRefresh }) {
             retained={record?.hsn_code && !pairChanged(values) ? { code: record.hsn_code, gst: record.gst } : null} matched={matchedHsn}
             onChange={(code, item) => applyTaxPair(code && item ? item : null)} />
           {err('hsn_code')}</div>
-        {dilutionSetup ? text('concentration', 'Required master description', { max: 200, info: 'Enter the supplied description. This material is not a clinical formulation; no concentration or ratio is assumed.' }) : <div className="mr-form__field">
+        <div className="mr-form__field">
           <label className="mr-form__label" htmlFor="allergen-concentration">Concentration <span className="mr-form__required">*</span></label>
           <AllergenSearchableSelect id="allergen-concentration" label="Concentration" value={values.concentration} disabled={pending} placeholder="Select concentration"
             invalid={Boolean(errors.concentration)} describedBy={errors.concentration ? 'allergen-concentration-error' : undefined} testId="select-allergen-concentration"
@@ -195,7 +195,8 @@ function AllergenForm({ record, onSave, onCancel, onRefresh }) {
               ...ALLERGEN_CONCENTRATIONS.map((value) => ({ value, label: value })),
             ]} onChange={(value) => update('concentration', value)} />
           {err('concentration')}
-        </div>}
+        </div>
+        {(dilutionMaterial || Boolean(record?.remark)) && text('remark', 'Remark', { optional: true, max: 500, info: 'Optional internal note for this Dilution material. Not shown in the Allergen Master list.' })}
         {text('threshold_limit', 'Low stock alert (ml)', { optional: dilutionMaterial || (record && (record.threshold_limit == null || record.threshold_limit === '')), numeric: true, info: `Stock threshold in ml, not a rate. ${dilutionMaterial ? 'Blank disables alerts.' : record && (record.threshold_limit == null || record.threshold_limit === '') ? 'A historical blank may be retained.' : 'Required; enter an explicit value.'} 0 alerts only at zero stock. Stock alert includes quantities at or below this value. Up to 12 integer and 6 fractional digits; retained without rounding.` })}
         <div className="mr-form__field"><label className="mr-form__label" htmlFor="allergen-status">Status <span className="mr-form__required">*</span></label><AllergenSearchableSelect id="allergen-status" label="Status" value={values.status} disabled={pending} placeholder="Select status" invalid={Boolean(errors.status)} describedBy={errors.status ? 'allergen-status-error' : undefined} testId="select-allergen-status" options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} onChange={(value) => update('status', value)} />{err('status')}</div>
         <div className="mr-form__field">
@@ -209,7 +210,7 @@ function AllergenForm({ record, onSave, onCancel, onRefresh }) {
           {err('mix')}</div>
       </fieldset>
       {!record && getSession().user?.identity_kind === 'super_admin' && <div className="admin-allergen-dilution" data-testid="section-allergen-dilution-setup">
-        <InfoDisclosure id="allergen-dilution-setup-help" title="dummy Dilution material setup" text="Creates a separate inventory/pricing material, not a clinical allergen. Enter its name, real category and storage location, required master description and GST explicitly. Use Active. Dilution is always Mix. An optional low stock alert in ml may be entered, including zero; blank disables alerts. Nothing is inferred or seeded; configure actual cutoff rates later in Pricing Rules. An existing similarly named record will never be overwritten." testId="button-allergen-dilution-setup-info">
+        <InfoDisclosure id="allergen-dilution-setup-help" title="dummy Dilution material setup" text="Creates a separate inventory/pricing material, not a clinical allergen. Enter its name, real category and storage location, concentration and GST explicitly, plus an optional remark. Use Active. Dilution is always Mix. An optional low stock alert in ml may be entered, including zero; blank disables alerts. Nothing is inferred or seeded; configure actual cutoff rates later in Pricing Rules. An existing similarly named record will never be overwritten." testId="button-allergen-dilution-setup-info">
           <label className="admin-allergen-dilution__label" htmlFor="allergen-dilution-setup">
             <input id="allergen-dilution-setup" type="checkbox" checked={dilutionSetup} disabled={pending || blocked} data-testid="checkbox-allergen-dilution-setup" onChange={(event) => {
               const checked = event.target.checked;

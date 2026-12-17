@@ -24,7 +24,7 @@ const LIST_PATH = '/admin/masters/allergens';
 const audit = (name, value) => <span className="admin-allergen-audit"><strong>{name || '—'}</strong><time dateTime={value}>{formatAdminTimestamp(value, undefined, true)}</time></span>;
 const refName = (name, status) => <span className="admin-allergen-reference">{name}{status && status !== 'active' ? <small className="admin-allergen-secondary"> ({status})</small> : null}</span>;
 const dash = (value) => value === null || value === undefined || value === '' ? '—' : value;
-const displayConcentration = (r) => r.inventoryOnly ? r.concentration : formatAllergenConcentration(r.concentration);
+const displayConcentration = (r) => formatAllergenConcentration(r.concentration);
 
 export default function AllergenMaster() {
   const can = useResourceActions('allergen');
@@ -106,7 +106,7 @@ export default function AllergenMaster() {
         <div className="admin-allergen-identity">
           <strong className="admin-allergen-name" data-testid={`text-allergen-name-${r.id}`}>{r.name}</strong>
           <span className="admin-allergen-code" data-testid={`text-allergen-code-${r.id}`}>{r.code || 'Not assigned'}</span>
-          {r.inventoryOnly && <span className="imm-cell-sub">Dilution material · inventory/pricing only</span>}
+          {r.inventoryOnly && <span className="admin-allergen-dilution-badge" data-testid={`badge-allergen-dilution-${r.id}`}>Dilution</span>}
         </div>
       ),
     },
@@ -168,9 +168,8 @@ export default function AllergenMaster() {
           {records.length ? <>
             <div className="admin-allergen-desktop"><DataTable columns={columns} rows={records} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="Allergen records" tableClassName="admin-allergen-table" /></div>
             <div className="admin-allergen-mobile" role="list" aria-label="Allergen records">{records.map((r, index) => <article className="admin-zone-card" role="listitem" key={r.id} data-testid={`card-allergen-${r.id}`}>
-              <div className="admin-zone-card__heading"><div className="admin-zone-card__title"><span className="admin-zone-card__serial">#{(page - 1) * pageSize + index + 1}</span><h2 data-testid={`text-allergen-name-${r.id}`}>{r.name}</h2></div><StatusBadge status={r.status} id={`m-${r.id}`} kind="allergen" /></div>
+              <div className="admin-zone-card__heading"><div className="admin-zone-card__title"><span className="admin-zone-card__serial">#{(page - 1) * pageSize + index + 1}</span><h2 data-testid={`text-allergen-name-${r.id}`}>{r.name}</h2></div><div className="admin-allergen-card-badges">{r.inventoryOnly && <span className="admin-allergen-dilution-badge" data-testid={`badge-allergen-dilution-m-${r.id}`}>Dilution</span>}<StatusBadge status={r.status} id={`m-${r.id}`} kind="allergen" /></div></div>
               <p>{r.code || 'Not assigned'} · {refName(r.category_name, r.category_status)} · {refName(r.storage_location_name, r.storage_location_status)}</p>
-               {r.inventoryOnly && <p>Dilution material · inventory/pricing only</p>}
                <p>GST {r.gst}% · HSN {dash(r.hsn_code)} · {displayConcentration(r)} · Low stock alert (ml) {dash(r.threshold_limit)} · <strong>{r.mix ? 'Mix' : 'No Mix'}</strong></p>
               <dl className="admin-zone-card__meta"><div><dt>Created</dt><dd>{audit(r.createdBy, r.createdAt)}</dd></div><div><dt>Updated</dt><dd>{updatedDetails(r, audit)}</dd></div></dl>{actions(r, true)}
             </article>)}</div></>

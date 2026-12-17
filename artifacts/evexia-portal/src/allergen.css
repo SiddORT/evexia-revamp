@@ -25,8 +25,10 @@
 .admin-allergen-desktop .admin-table.admin-allergen-table .admin-allergen-name { min-width: 0; line-height: 1.35; }
 .admin-allergen-desktop .admin-table.admin-allergen-table .admin-allergen-audit { min-width: 0; gap: 2px; line-height: 1.35; }
 .admin-allergen-desktop .admin-table.admin-allergen-table .admin-allergen-audit time { white-space: normal; }
-.admin-allergen-identity { display: grid; gap: 2px; min-width: 0; }
+.admin-allergen-identity { display: grid; gap: 3px; min-width: 0; }
 .admin-allergen-code { display: block; color: var(--admin-text-soft); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1.35; }
+.admin-allergen-dilution-badge { display: inline-flex; align-items: center; justify-self: start; width: fit-content; padding: 2px 8px; border-radius: 999px; background: var(--admin-badge-dilution-bg); color: var(--admin-badge-dilution-text); font-size: 11px; font-weight: 700; line-height: 1.4; letter-spacing: .01em; white-space: nowrap; }
+.admin-allergen-card-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 
 /* Dedicated proportions for HSN Master and Symptom Master (do not inherit Allergen Master's 14-column width). */
 .admin-allergen-desktop .admin-table.admin-hsn-table { min-width: 780px; table-layout: fixed; }

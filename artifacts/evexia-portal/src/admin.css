@@ -36,6 +36,8 @@
   --admin-badge-success-text: #526d55;
   --admin-badge-inactive-bg: #f2f1ef;
   --admin-badge-inactive-text: #77716d;
+  --admin-badge-dilution-bg: #e7f1fc;
+  --admin-badge-dilution-text: #1b5694;
   --admin-backdrop: rgba(29,33,35,.48);
   --admin-backdrop-light: rgba(29,33,35,.43);
   /* Shared Field styles inherit these aliases only within Admin. */
@@ -90,6 +92,8 @@
   --admin-badge-success-text: #176d61;
   --admin-badge-inactive-bg: #ece5f3;
   --admin-badge-inactive-text: #655578;
+  --admin-badge-dilution-bg: #e6f0fc;
+  --admin-badge-dilution-text: #1c4f8c;
   --admin-backdrop: rgba(35, 27, 51, .52);
   --admin-backdrop-light: rgba(35, 27, 51, .43);
   --accent-deep: var(--admin-danger);
@@ -555,6 +559,8 @@
   --admin-badge-success-text: #b2e6c2;
   --admin-badge-inactive-bg: #3b4147;
   --admin-badge-inactive-text: #d5dce0;
+  --admin-badge-dilution-bg: #223b54;
+  --admin-badge-dilution-text: #a9d4ff;
   --admin-backdrop: rgba(3, 8, 10, .78);
   --admin-backdrop-light: rgba(3, 8, 10, .72);
   --shadow: 0 22px 48px rgba(0, 0, 0, .32);
@@ -602,6 +608,8 @@
   --admin-badge-success-text: #a9f1dc;
   --admin-badge-inactive-bg: #403a54;
   --admin-badge-inactive-text: #e1d3f4;
+  --admin-badge-dilution-bg: #213958;
+  --admin-badge-dilution-text: #b3d8ff;
   --admin-backdrop: rgba(6, 6, 16, .8);
   --admin-backdrop-light: rgba(6, 6, 16, .72);
 }

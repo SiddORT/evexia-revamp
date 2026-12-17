@@ -6,16 +6,18 @@ description: Clinical interpretation boundary for catalogue concentration displa
 Allergen concentration strings have no approved display unit outside Allergen Master.
 In Allergen Master (table, mobile cards, Edit form and Excel/CSV import), allowed
 canonical concentrations (`0.2`, `0.5`, `1`–`10`) map `mg/mL` / `mg/ml` variants to
-their bare canonical value and display as `<value> mg/mL`. Dilution material
-descriptions and non-standard historical concentration text remain preserved without
-being rewritten or given a `mg/mL` suffix.
+their bare canonical value and display as `<value> mg/mL` (including Dilution
+materials, which store optional remarks separately from concentration).
+Non-standard historical concentration text remains preserved without being rewritten
+or given a `mg/mL` suffix.
 
 **Why:** Existing Allergen Master records saved as `1 mg/mL` conflicted with newly
-added/imported bare `1` records; the user approved `mg/mL` variant mapping and
-Allergen Master listing display while keeping Dilution and other surfaces unchanged.
+added/imported bare `1` records, and Dilution later separated optional remarks from
+its real Concentration field; canonical `mg/mL` display applies across Allergen
+Master while other surfaces remain unchanged.
 
 **How to apply:** In Allergen Master, normalize `mg/mL` variants of allowed values
-for ordinary records and format canonical values with `mg/mL`. Outside Allergen Master
+and format canonical values with `mg/mL`. Outside Allergen Master
 (e.g. Immunotherapy snapshots, Purchase Orders, In-House Stock), keep saved values
 without inventing units.
 

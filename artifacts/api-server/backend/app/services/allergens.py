@@ -252,7 +252,10 @@ def setup_dilution(db, actor, body):
         lock_policy(db)
         db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK})
         current = authorize(db, actor)
-        digest = hashlib.sha256(encode(body.model_dump(mode="json")).encode()).hexdigest()
+        digest_payload = body.model_dump(mode="json")
+        if "remark" not in body.model_fields_set:
+            digest_payload.pop("remark", None)
+        digest = hashlib.sha256(encode(digest_payload).encode()).hexdigest()
         binding = db.get(ImmunotherapyDilutionMaterial, 1)
         if binding:
             if (binding.request_id == body.idempotencyKey and binding.created_by == current.user.id
@@ -265,7 +268,7 @@ def setup_dilution(db, actor, body):
         # Keep the original request digest/replay above fresh setup policy:
         # older committed No Mix requests must still recover their saved identity.
         if body.selling_price is not None or not body.mix or body.status != "active":
-            raise AllergenError("Dilution setup requires Active, Mix and blank selling price. An optional nonnegative low stock alert in ml, including zero, is allowed; blank disables alerts. Enter the required master description and GST explicitly. No prices or stock are seeded.",
+            raise AllergenError("Dilution setup requires Active, Mix and blank selling price. An optional nonnegative low stock alert in ml, including zero, is allowed; blank disables alerts. Enter the required concentration and GST explicitly. No prices or stock are seeded.",
                                 422, "allergen_dilution_setup")
         row = insert(db, current, body, dilution=True)
         db.add(ImmunotherapyDilutionMaterial(id=1, product_id=row.id, request_id=body.idempotencyKey,
@@ -318,7 +321,7 @@ def mutate(db, actor, record_id, body, operation):
                                         422, "allergen_threshold_required")
                 snapshots = validate_references(db, body, row, dilution=dilution)
                 for field, value in assignments(body).items():
-                    if field == "selling_price" and field not in body.model_fields_set:
+                    if field in ("selling_price", "remark") and field not in body.model_fields_set:
                         continue
                     setattr(row, field, value)
                 for field, value in snapshots.items():

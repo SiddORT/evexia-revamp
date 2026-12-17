@@ -17,6 +17,7 @@ class AllergenProduct(Timestamps, Base):
         CheckConstraint("status IN ('active', 'inactive')", name="ck_allergen_status"),
         CheckConstraint("length(name) BETWEEN 1 AND 200 AND name = btrim(name)", name="ck_allergen_name"),
         CheckConstraint("length(concentration) BETWEEN 1 AND 200 AND concentration = btrim(concentration)", name="ck_allergen_concentration"),
+        CheckConstraint("remark IS NULL OR (length(remark) BETWEEN 1 AND 500 AND remark = btrim(remark))", name="ck_allergen_remark"),
         CheckConstraint("selling_price >= 0 AND selling_price <= 999999999999.99 AND selling_price = round(selling_price, 2)", name="ck_allergen_price"),
         CheckConstraint("gst >= 0 AND gst <= 100 AND gst = round(gst, 2)", name="ck_allergen_gst"),
         CheckConstraint("hsn_code IS NULL OR hsn_code ~ '^[0-9]{1,16}$'", name="ck_allergen_hsn"),
@@ -35,6 +36,7 @@ class AllergenProduct(Timestamps, Base):
     gst: Mapped[Decimal] = mapped_column(Numeric(), nullable=False)
     hsn_code: Mapped[str | None] = mapped_column(String(16))
     concentration: Mapped[str] = mapped_column(String(200), nullable=False)
+    remark: Mapped[str | None] = mapped_column(String(500))
     threshold_limit: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
     mix: Mapped[bool] = mapped_column(Boolean, nullable=False)
     status: Mapped[str] = mapped_column(String(8), nullable=False)

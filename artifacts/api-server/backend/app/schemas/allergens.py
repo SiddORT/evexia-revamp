@@ -9,7 +9,7 @@ from app.schemas.rates import rate
 from app.schemas.master_validation import MasterWriteFields
 
 BUSINESS_FIELDS = ("name", "category_id", "storage_location_id", "selling_price", "gst",
-                   "hsn_code", "concentration", "threshold_limit", "status", "mix")
+                   "hsn_code", "concentration", "remark", "threshold_limit", "status", "mix")
 
 
 class AllergenFields(MasterWriteFields):
@@ -22,6 +22,7 @@ class AllergenFields(MasterWriteFields):
     gst: str = Field(min_length=1, max_length=64, description="Original percentage 0–100, up to six source places; half-up rounded and returned with two places.")
     hsn_code: str | None = Field(default=None, pattern=r"^[0-9]{1,16}$", description="Saved HSN snapshot. Required on ordinary creates; historical nulls remain readable.")
     concentration: str = Field(min_length=1, max_length=200)
+    remark: str | None = Field(default=None, max_length=500)
     threshold_limit: str | None = Field(default=None, max_length=64)
     status: Literal["active", "inactive"]
     mix: bool = Field(strict=True, description="True means Mix; false means No Mix. Catalogue metadata, not a stock operation.")
@@ -33,9 +34,21 @@ class AllergenFields(MasterWriteFields):
             return value
         return " ".join(value.split()) if isinstance(value, str) else value
 
-    @field_validator("name", "concentration")
+    @field_validator("remark", mode="before")
+    @classmethod
+    def normalize_remark(cls, value):
+        if cls.master_read or value is None:
+            return value
+        if not isinstance(value, str):
+            return value
+        trimmed = " ".join(value.split())
+        return trimmed or None
+
+    @field_validator("name", "concentration", "remark")
     @classmethod
     def printable(cls, value):
+        if value is None:
+            return value
         if any(ord(char) < 32 or 0xD800 <= ord(char) <= 0xDFFF or char in "\ufffe\uffff" for char in value):
             raise ValueError("Unsupported characters")
         return value
