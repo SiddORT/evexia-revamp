@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { downloadPRDocument } from '../../services/prDocuments.js';
+import { PR_TEMPLATES } from '../../services/prReceiptTemplates.js';
 import useDocumentPresentation from '../../hooks/useDocumentPresentation.js';
 import SelectIndicator from './SelectIndicator.jsx';
 import { formatCalendarDate } from '../../services/datePresentation.js';
@@ -63,6 +64,7 @@ export default function PRDocumentPreview({ document: sourceDocument, onClose, r
 
   const model = document.model || {};
   const lines = Array.isArray(model.lines) ? model.lines : [];
+  const templateName = PR_TEMPLATES.find((template) => template.id === document.templateId)?.name;
   return <dialog
     ref={dialogRef}
     className="pr-document-dialog"
@@ -72,7 +74,7 @@ export default function PRDocumentPreview({ document: sourceDocument, onClose, r
     <header className="pr-document-dialog__header">
       <div>
         <h2 id="pr-document-title">Purchase Received · {document.number}</h2>
-        <p>{document.pages.length} {document.pages.length === 1 ? 'page' : 'pages'} · {document.model?.source === 'server' ? 'Saved server receipt · generated on-device' : 'Template preview / legacy document'}</p>
+        <p>{templateName ? `${templateName} · ` : ''}{document.pages.length} {document.pages.length === 1 ? 'page' : 'pages'} · {document.model?.source === 'server' ? 'Saved server receipt · generated on-device' : 'Template preview / legacy document'}</p>
       </div>
       <div className="pr-document-dialog__actions">
         <label>

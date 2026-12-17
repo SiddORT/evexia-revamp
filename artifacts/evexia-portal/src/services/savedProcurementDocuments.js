@@ -28,15 +28,26 @@ export function revisionFilename(document) {
   const number = String(document.number).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 100);
   return `${number}-revision-${document.revision}${document.current ? '-current' : '-superseded'}.pdf`;
 }
+function resolveActivePRTemplateId(fallbackTemplateId) {
+  try {
+    return loadPRTemplatePreference();
+  } catch {
+    return fallbackTemplateId;
+  }
+}
 export function renderArchivedDocument(saved, kind) {
-  if (saved.schemaVersion !== 1 || saved.rendererVersion !== 1 || !['classic', 'modern', 'compact'].includes(saved.templateId)) {
+  const savedTemplateId = saved.savedTemplateId ?? saved.templateId;
+  if (saved.schemaVersion !== 1 || saved.rendererVersion !== 1 || !['classic', 'modern', 'compact'].includes(savedTemplateId)) {
     throw new Error('This saved document needs a compatible renderer. The record is saved; do not save it again to retry rendering.');
   }
+  const templateId = kind === 'pr' && saved.current
+    ? resolveActivePRTemplateId(savedTemplateId)
+    : savedTemplateId;
   const model = kind === 'pr' ? normalizePRReceipt(saved.model) : saved.model;
   const statusText = revisionStatus(saved);
-  const pages = (kind === 'pr' ? renderPRReceiptPages : renderPOInvoicePages)(model, saved.templateId, saved.presentation)
+  const pages = (kind === 'pr' ? renderPRReceiptPages : renderPOInvoicePages)(model, templateId, saved.presentation)
     .map((page) => page.replace('</svg>', `<rect x="20" y="1093" width="754" height="23" fill="#fff4df"/><text x="397" y="1108" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#6d3300">${xml(statusText)}</text></svg>`));
-  return { ...saved, kind, model, number: model.number, archived: true, statusText, pages };
+  return { ...saved, kind, model, number: model.number, templateId, savedTemplateId, archived: true, statusText, pages };
 }
 export async function getSavedDocument(kind, id, revision, signal) {
   const guard = reportingIdentityGuard();
