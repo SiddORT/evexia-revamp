@@ -357,8 +357,7 @@ function ChangesDrawer({ kind, record, onClose, openDocument, actionError, actio
   const can = useResourceActions(kind === 'po' ? 'purchase_order' : 'purchase_received');
   const { timestamp } = useAdminDateFormatters();
   const dialog = useRef(null);
-  const [offset, setOffset] = useState(0);
-  const [page, setPage] = useState(null);
+  const [history, setHistory] = useState(null);
   const [error, setError] = useState('');
   const [nonce, setNonce] = useState(0);
   useEffect(() => {
@@ -370,16 +369,16 @@ function ChangesDrawer({ kind, record, onClose, openDocument, actionError, actio
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    setPage(null); setError('');
-    getDocumentHistory(kind, record.id, offset, controller.signal)
-      .then((result) => { if (!controller.signal.aborted) setPage(result); })
+    setHistory(null); setError('');
+    getDocumentHistory(kind, record.id, controller.signal)
+      .then((result) => { if (!controller.signal.aborted) setHistory(result); })
       .catch((cause) => { if (!controller.signal.aborted) setError(cause.message); });
     return () => controller.abort();
-  }, [kind, record.id, offset, nonce]);
+  }, [kind, record.id, nonce]);
 
   const caption = kind === 'pr'
-    ? 'Oldest first. The recorded receiver is separate from the staff member who saved the change. Older saved documents may be unavailable.'
-    : 'Oldest first. Older saved documents may be unavailable.';
+    ? 'Showing newest changes at the top. The recorded receiver is separate from the staff member who saved the change. Older saved documents may be unavailable.'
+    : 'Showing newest changes at the top. Older saved documents may be unavailable.';
 
   return <dialog ref={dialog} className="po-activity-drawer procurement-history" aria-labelledby="saved-changes-title"
     onCancel={(event) => { event.preventDefault(); onClose(); }}>
@@ -401,93 +400,106 @@ function ChangesDrawer({ kind, record, onClose, openDocument, actionError, actio
       </button>
     </header>
     <div className="po-activity-drawer__body">
-      <p className="procurement-history__caption">{caption}</p>
+      <div className="procurement-history__intro">
+        <div className="procurement-history__intro-bar">
+          <span className="procurement-history__order">Latest first</span>
+          {history && (
+            <span className="procurement-history__count" data-testid="text-procurement-history-count">
+              {history.total} {history.total === 1 ? 'event' : 'events'}
+            </span>
+          )}
+        </div>
+        <p className="procurement-history__caption">{caption}</p>
+      </div>
       {actionBusy && <p className="procurement-history__status" role="status">Loading saved document…</p>}
       {actionError && <p className="procurement-history__alert" role="alert">{actionError} Use the same document button to retry.</p>}
       {error ? <p className="procurement-history__alert" role="alert">{error} <button type="button" className="admin-button admin-button--secondary" data-testid="button-retry-procurement-history" onClick={() => setNonce((n) => n + 1)}>Retry history</button></p>
-        : !page ? <p className="procurement-history__status" role="status">Loading changes…</p>
-          : <>{page.items.map((event) => {
-            const tone = actionTone(event.action);
-            const isCreated = tone === 'created';
-            const formattedSummary = formatSummaryText(event.summary);
-            return <article className="procurement-history__event" key={event.id} data-testid={`card-procurement-history-${event.id}`}>
-              <header className="procurement-history__event-header">
-                <div className="procurement-history__event-title">
-                  <h3>
-                    <span className={`procurement-history__action procurement-history__action--${tone}`}>
-                      {formatActionLabel(event.action)}
-                    </span>
-                    <span className="procurement-history__revision">
-                      {event.revision ? `Revision ${event.revision}` : 'Legacy event'}
-                    </span>
-                  </h3>
-                </div>
-                <p className="procurement-history__metadata">
-                  <span>By <strong>{event.actor || 'Unavailable'}</strong></span>
-                  <span className="procurement-history__dot" aria-hidden="true">·</span>
-                  <time dateTime={event.at}>{timestamp(event.at, true)}</time>
-                </p>
-              </header>
-              {formattedSummary && <p className="procurement-history__summary">{formattedSummary}</p>}
-              <section className="procurement-history__details" aria-label={isCreated ? 'Recorded details' : 'Recorded field changes'}>
-                <Changes before={event.before} after={event.after} action={event.action} />
-              </section>
-              <footer className="procurement-history__documents">
-                <div className="procurement-history__doc-actions" role="group" aria-label="Saved document actions">
-                  {event.revision ? <>
-                    <button
-                      type="button"
-                      disabled={!can.print}
-                      className="procurement-history__doc-btn"
-                      data-testid={`button-view-saved-${event.id}`}
-                      onClick={(e) => openDocument(event.revision, false, e.currentTarget)}
-                    >
-                      <FileSearch size={14} aria-hidden="true" />
-                      <span>View document</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!can.print}
-                      className="procurement-history__doc-btn"
-                      data-testid={`button-download-saved-${event.id}`}
-                      onClick={(e) => openDocument(event.revision, true, e.currentTarget)}
-                    >
-                      <FileDown size={14} aria-hidden="true" />
-                      <span>Download PDF</span>
-                    </button>
-                  </> : <span className="procurement-history__doc-unavailable">Document unavailable — no historical layout was saved</span>}
-                  {event.previousRevision ? <>
-                    <button
-                      type="button"
-                      disabled={!can.print}
-                      className="procurement-history__doc-btn procurement-history__doc-btn--subtle"
-                      data-testid={`button-view-previous-${event.id}`}
-                      onClick={(e) => openDocument(event.previousRevision, false, e.currentTarget)}
-                    >
-                      <FileSearch size={14} aria-hidden="true" />
-                      <span>Previous document</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!can.print}
-                      className="procurement-history__doc-btn procurement-history__doc-btn--subtle"
-                      data-testid={`button-download-previous-${event.id}`}
-                      onClick={(e) => openDocument(event.previousRevision, true, e.currentTarget)}
-                    >
-                      <FileDown size={14} aria-hidden="true" />
-                      <span>Previous PDF</span>
-                    </button>
-                  </> : !isCreated && <span className="procurement-history__doc-unavailable">Previous document unavailable</span>}
-                </div>
-              </footer>
-            </article>;
-          })}
-            {!page.items.length && <p className="procurement-history__empty">No changes recorded.</p>}
-            <nav className="procurement-history__pagination" aria-label="Changes history pages">
-              <button type="button" className="admin-button admin-button--secondary" data-testid="button-previous-procurement-history" disabled={!offset} onClick={() => setOffset((n) => Math.max(0, n - 10))}>Previous changes</button>
-              <span data-testid="text-procurement-history-count">{page.total} {page.total === 1 ? 'event' : 'events'}</span>
-              <button type="button" className="admin-button admin-button--secondary" data-testid="button-next-procurement-history" disabled={offset + page.items.length >= page.total} onClick={() => setOffset((n) => n + 10)}>Next changes</button>
-            </nav></>}
+        : !history ? <p className="procurement-history__status" role="status">Loading changes…</p>
+          : history.items.length ? <ol className="procurement-history__timeline" aria-label="Changes timeline">
+            {history.items.map((event) => {
+              const tone = actionTone(event.action);
+              const isCreated = tone === 'created';
+              const formattedSummary = formatSummaryText(event.summary);
+              return <li
+                key={event.id}
+                className={`procurement-history__timeline-item procurement-history__timeline-item--${tone}`}
+              >
+                <span className={`procurement-history__node procurement-history__node--${tone}`} aria-hidden="true" />
+                <article className="procurement-history__event" data-testid={`card-procurement-history-${event.id}`}>
+                  <header className="procurement-history__event-header">
+                    <div className="procurement-history__event-title">
+                      <h3>
+                        <span className={`procurement-history__action procurement-history__action--${tone}`}>
+                          {formatActionLabel(event.action)}
+                        </span>
+                        <span className="procurement-history__revision">
+                          {event.revision ? `Revision ${event.revision}` : 'Legacy event'}
+                        </span>
+                      </h3>
+                    </div>
+                    <p className="procurement-history__metadata">
+                      <span>By <strong>{event.actor || 'Unavailable'}</strong></span>
+                      <span className="procurement-history__dot" aria-hidden="true">·</span>
+                      <time dateTime={event.at}>{timestamp(event.at, true)}</time>
+                    </p>
+                  </header>
+                  {formattedSummary && <p className="procurement-history__summary">{formattedSummary}</p>}
+                  <section className="procurement-history__details" aria-label={isCreated ? 'Recorded details' : 'Recorded field changes'}>
+                    <Changes before={event.before} after={event.after} action={event.action} />
+                  </section>
+                  <footer className="procurement-history__documents">
+                    <div className="procurement-history__doc-actions" role="group" aria-label="Saved document actions">
+                      {event.revision ? <>
+                        <button
+                          type="button"
+                          disabled={!can.print}
+                          className="procurement-history__doc-btn"
+                          data-testid={`button-view-saved-${event.id}`}
+                          onClick={(e) => openDocument(event.revision, false, e.currentTarget)}
+                        >
+                          <FileSearch size={13} aria-hidden="true" />
+                          <span>View document</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!can.print}
+                          className="procurement-history__doc-btn"
+                          data-testid={`button-download-saved-${event.id}`}
+                          onClick={(e) => openDocument(event.revision, true, e.currentTarget)}
+                        >
+                          <FileDown size={13} aria-hidden="true" />
+                          <span>Download PDF</span>
+                        </button>
+                      </> : <span className="procurement-history__doc-unavailable">Document unavailable — no historical layout was saved</span>}
+                      {event.previousRevision ? <>
+                        <button
+                          type="button"
+                          disabled={!can.print}
+                          className="procurement-history__doc-btn procurement-history__doc-btn--subtle"
+                          data-testid={`button-view-previous-${event.id}`}
+                          onClick={(e) => openDocument(event.previousRevision, false, e.currentTarget)}
+                        >
+                          <FileSearch size={13} aria-hidden="true" />
+                          <span>Previous document</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!can.print}
+                          className="procurement-history__doc-btn procurement-history__doc-btn--subtle"
+                          data-testid={`button-download-previous-${event.id}`}
+                          onClick={(e) => openDocument(event.previousRevision, true, e.currentTarget)}
+                        >
+                          <FileDown size={13} aria-hidden="true" />
+                          <span>Previous PDF</span>
+                        </button>
+                      </> : !isCreated && <span className="procurement-history__doc-unavailable">Previous document unavailable</span>}
+                    </div>
+                  </footer>
+                </article>
+              </li>;
+            })}
+          </ol>
+          : <p className="procurement-history__empty">No changes recorded.</p>}
     </div>
   </dialog>;
 }

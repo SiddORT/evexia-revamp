@@ -89,7 +89,7 @@ def history_data(db, kind, record_id, limit, offset):
     statement = select(meta, AuditEvent, Document).join(AuditEvent, AuditEvent.id == meta.event_id).outerjoin(
         Document, Document.event_id == meta.event_id).where(column == record_id)
     total = db.scalar(select(func.count()).select_from(meta).where(column == record_id))
-    rows = db.execute(statement.order_by(AuditEvent.created_at, AuditEvent.id).limit(limit).offset(offset)).all()
+    rows = db.execute(statement.order_by(AuditEvent.created_at.desc(), AuditEvent.id.desc()).limit(limit).offset(offset)).all()
     items = []
     for entry, event, doc in rows:
         if kind == "pr":

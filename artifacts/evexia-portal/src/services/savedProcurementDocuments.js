@@ -45,12 +45,32 @@ export async function getSavedDocument(kind, id, revision, signal) {
   guard();
   return { ...renderArchivedDocument(saved, kind), recordId: id };
 }
-export async function getDocumentHistory(kind, id, offset, signal) {
+const HISTORY_PAGE_SIZE = 50;
+
+export async function getDocumentHistory(kind, id, signal) {
   const guard = reportingIdentityGuard();
   guard();
-  const result = await requestFor(kind)(`/${id}/history`, { params: { offset, limit: 10 }, signal });
-  guard();
-  return result;
+  const items = [];
+  const seen = new Set();
+  let offset = 0;
+  let total = 0;
+  while (true) {
+    const result = await requestFor(kind)(`/${id}/history`, {
+      params: { offset, limit: HISTORY_PAGE_SIZE },
+      signal,
+    });
+    guard();
+    const batch = Array.isArray(result?.items) ? result.items : [];
+    total = typeof result?.total === 'number' ? result.total : items.length + batch.length;
+    for (const item of batch) {
+      if (item?.id && seen.has(item.id)) continue;
+      if (item?.id) seen.add(item.id);
+      items.push(item);
+    }
+    offset += batch.length;
+    if (!batch.length || offset >= total || batch.length < HISTORY_PAGE_SIZE) break;
+  }
+  return { items, total: Math.max(total, items.length) };
 }
 export async function downloadSavedDocument(document, options = {}) {
   // A newer save may have committed since preview opened. Refresh lifecycle
