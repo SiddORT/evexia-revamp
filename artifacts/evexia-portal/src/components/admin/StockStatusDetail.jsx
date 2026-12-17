@@ -12,9 +12,15 @@ import {
   isReserveLine,
   stockHistory,
 } from '../../services/serverInventory.js';
-import { useAdminDateFormatters } from './adminPreferences.js';
+import { useAdminDateFormatters, useAdminPreferences } from './adminPreferences.js';
 import { useResourceActions } from '../../auth/useMasterActions.js';
-import { groupStockLots, hasRemainingQuantity } from '../../services/stockLotPresentation.js';
+import {
+  batchRecordedDateInfo,
+  groupStockLots,
+  hasRemainingQuantity,
+  lotRecordedDate,
+  sortStockLotsByRecordedDate,
+} from '../../services/stockLotPresentation.js';
 
 function shortLotOriginLabel(lot) {
   if (isReserveLine(lot)) return 'In-house reserve';
@@ -48,7 +54,8 @@ function formatDelta(delta) {
 
 export default function StockStatusDetail({ row, asOf }) {
   const can = useResourceActions('stock_status');
-  const { date: displayDate, timestamp } = useAdminDateFormatters();
+  const preferences = useAdminPreferences();
+  const { date: displayDate, timestamp, timestampDate } = useAdminDateFormatters();
   const [activeTab, setActiveTab] = useState('lots');
   const [lotsView, setLotsView] = useState('table');
   const [lotsQuery, setLotsQuery] = useState('');
@@ -96,7 +103,10 @@ export default function StockStatusDetail({ row, asOf }) {
     return () => { current = false; controller.abort(); };
   }, [row.productId, from, to, appliedHistoryQuery, page, pageSize, tick, badRange, can.history]);
 
-  const lots = useMemo(() => groupStockLots(row.physicalLots), [row.physicalLots]);
+  const lots = useMemo(
+    () => sortStockLotsByRecordedDate(groupStockLots(row.physicalLots), preferences),
+    [row.physicalLots, preferences],
+  );
   const lotById = useMemo(() => new Map(lots.filter((g) => g.lot.lotId).map((g) => [g.lot.lotId, g.lot])), [lots]);
   const locationById = useMemo(() => new Map((row.physicalLots || []).filter((l) => l.locationId && l.locationName).map((l) => [l.locationId, l.locationName])), [row.physicalLots]);
 
@@ -107,10 +117,14 @@ export default function StockStatusDetail({ row, asOf }) {
       const { lot: l, allocations } = group;
       const lotUnit = l.unit || row.unit || '';
       const locationNames = allocations.map((a) => (a.locationId ? a.locationName || 'Name unavailable' : 'Unallocated')).join(' ');
+      const recordedDay = lotRecordedDate(l, preferences);
+      const recordedInfo = batchRecordedDateInfo(l, { date: displayDate, timestampDate });
+      const recordedText = recordedDay ? `${recordedDay} ${recordedInfo.label}` : recordedInfo.label;
       const expiryText = l.expiryDate ? `${l.expiryDate} ${displayDate(l.expiryDate)}` : 'Unavailable';
       const haystack = [
         l.batchNo || 'Batch unavailable',
         shortLotOriginLabel(l),
+        recordedText,
         expiryText,
         concentrationLabel(l.resultingConcentration ?? l.concentration),
         locationNames,
@@ -118,7 +132,7 @@ export default function StockStatusDetail({ row, asOf }) {
       ].join(' ').toLowerCase();
       return haystack.includes(term);
     });
-  }, [lots, lotsQuery, row.unit, displayDate]);
+  }, [lots, lotsQuery, row.unit, preferences, displayDate, timestampDate]);
 
   const lotsPagination = useTablePagination(filteredLots);
   const pageCount = Math.max(1, Math.ceil(state.filtered / pageSize));
@@ -190,6 +204,11 @@ export default function StockStatusDetail({ row, asOf }) {
       key: 'origin',
       label: 'Origin',
       render: (group) => <span className="stock-pill stock-pill--neutral">{shortLotOriginLabel(group.lot)}</span>,
+    },
+    {
+      key: 'recorded',
+      label: 'Recorded Date',
+      render: (group) => batchRecordedDateInfo(group.lot, { date: displayDate, timestampDate }).label,
     },
     {
       key: 'expiry',
@@ -397,7 +416,7 @@ export default function StockStatusDetail({ row, asOf }) {
                             type="search"
                             maxLength={200}
                             value={lotsQuery}
-                            placeholder="Search batch, origin, expiry, concentration or location"
+                            placeholder="Search batch, origin, recorded date, expiry, concentration or location"
                             onChange={(e) => { setLotsQuery(e.target.value); lotsPagination.resetPage(); }}
                             data-testid="input-stock-lots-search"
                           />
@@ -443,7 +462,14 @@ export default function StockStatusDetail({ row, asOf }) {
                     ) : (
                       <ul className="stock-lots__list" aria-label="Lots on hand">
                         {lotsPagination.pageRows.map((group) => (
-                          <LotCard key={group.key} group={group} fallbackUnit={row.unit} itemKind={row.itemKind} displayDate={displayDate} />
+                          <LotCard
+                            key={group.key}
+                            group={group}
+                            fallbackUnit={row.unit}
+                            itemKind={row.itemKind}
+                            displayDate={displayDate}
+                            timestampDate={timestampDate}
+                          />
                         ))}
                       </ul>
                     )
@@ -585,10 +611,11 @@ export default function StockStatusDetail({ row, asOf }) {
   );
 }
 
-function LotCard({ group, fallbackUnit, itemKind, displayDate }) {
+function LotCard({ group, fallbackUnit, itemKind, displayDate, timestampDate }) {
   const { lot: l, allocations } = group;
   const unit = l.unit || fallbackUnit || 'Unit unavailable';
   const originText = shortLotOriginLabel(l);
+  const recordedInfo = batchRecordedDateInfo(l, { date: displayDate, timestampDate });
   const singleLocation = allocations.length === 1
     ? (l.locationId ? l.locationName || 'Name unavailable' : 'Unallocated')
     : null;
@@ -609,6 +636,10 @@ function LotCard({ group, fallbackUnit, itemKind, displayDate }) {
       </div>
 
       <dl className="stock-lot-card__facts">
+        <div>
+          <dt>Recorded date</dt>
+          <dd>{recordedInfo.label}</dd>
+        </div>
         <div>
           <dt>Expiry date</dt>
           <dd>{l.expiryDate ? displayDate(l.expiryDate) : 'Unavailable'}</dd>

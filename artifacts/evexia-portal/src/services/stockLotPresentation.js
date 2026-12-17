@@ -1,4 +1,5 @@
 /** Display grouping only: lot identities, never batch names, own allocations. */
+import { DISPLAY_DEFAULTS, formatCalendarDate, formatTimestampDate } from './datePresentation.js';
 import { quantityHundredths, renderHundredths } from './quantities.js';
 
 /** Read-only presence check, without rounding or imposing per-entry quantity limits. */
@@ -16,6 +17,41 @@ export function stockExpiryPresentation(allocations = []) {
   };
 }
 
+function parseTimestampMs(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const ms = Date.parse(trimmed);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function isoCalendarDay(value, preferences) {
+  if (!value) return null;
+  const formatted = formatCalendarDate(value, { ...preferences, dateFormat: 'yyyy-mm-dd' });
+  return formatted !== '—' ? formatted : null;
+}
+
+function isoTimestampDay(value, preferences) {
+  if (!value) return null;
+  const formatted = formatTimestampDate(value, { ...preferences, dateFormat: 'yyyy-mm-dd' });
+  return formatted !== '—' ? formatted : null;
+}
+
+/**
+ * Saved provenance calendar day (YYYY-MM-DD) for a lot in the active display timezone.
+ * Respects source-specific provenance rules: PR and Opening lots never fall back to originalCreatedAt.
+ */
+export function lotRecordedDate(lot, preferences = DISPLAY_DEFAULTS) {
+  if (!lot || typeof lot !== 'object') return null;
+  const { kind } = batchSourceInfo(lot);
+  if (kind === 'pr') return isoCalendarDay(lot.receivedDate, preferences);
+  if (kind === 'opening') return isoCalendarDay(lot.recordedDate, preferences);
+  if (kind === 'adjustment' || kind === 'dilution' || kind === 'combo' || kind === 'reserve') {
+    return isoTimestampDay(lot.originalCreatedAt, preferences);
+  }
+  return isoCalendarDay(lot.recordedDate, preferences) || isoTimestampDay(lot.originalCreatedAt, preferences);
+}
+
 export function groupStockLots(allocations = []) {
   const groups = new Map();
   allocations.forEach((allocation, index) => {
@@ -30,6 +66,30 @@ export function groupStockLots(allocations = []) {
     ...group,
     quantity: group.complete ? renderHundredths(total) : 'Quantity unavailable',
   }));
+}
+
+/** Grouped physical lots sorted newest recorded date first, with creation timestamp and batch as tie-breakers. */
+export function sortStockLotsByRecordedDate(groups = [], preferences = DISPLAY_DEFAULTS) {
+  return [...groups].sort((a, b) => {
+    const aDate = lotRecordedDate(a.lot, preferences);
+    const bDate = lotRecordedDate(b.lot, preferences);
+    if (aDate && bDate && aDate !== bDate) return bDate.localeCompare(aDate);
+    if (aDate && !bDate) return -1;
+    if (!aDate && bDate) return 1;
+
+    const aCreated = parseTimestampMs(a.lot?.originalCreatedAt);
+    const bCreated = parseTimestampMs(b.lot?.originalCreatedAt);
+    if (aCreated !== null && bCreated !== null && aCreated !== bCreated) return bCreated - aCreated;
+    if (aCreated !== null && bCreated === null) return -1;
+    if (aCreated === null && bCreated !== null) return 1;
+
+    const batchCmp = String(a.lot?.batchNo || '').localeCompare(String(b.lot?.batchNo || ''), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    });
+    if (batchCmp !== 0) return batchCmp;
+    return String(a.key || '').localeCompare(String(b.key || ''));
+  });
 }
 
 /** Remaining physical lots grouped by lot identity, earliest expiry date first. */

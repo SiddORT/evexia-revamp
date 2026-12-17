@@ -163,15 +163,16 @@
 
 /* Lots table */
 .stock-lots-table-wrap { min-width: 0; max-width: 100%; }
-.stock-lots-table-wrap .admin-table.stock-lots-table { min-width: 860px; }
+.stock-lots-table-wrap .admin-table.stock-lots-table { min-width: 960px; }
 .stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
-.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="sr"] { width: 6%; text-align: center; }
-.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="batch"] { width: 21%; }
-.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="origin"] { width: 14%; }
-.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="expiry"] { width: 12%; }
-.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="concentration"] { width: 13%; }
-.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="locations"] { width: 21%; }
-.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="stock"] { width: 13%; text-align: right; font-variant-numeric: tabular-nums; }
+.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="sr"] { width: 5%; text-align: center; }
+.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="batch"] { width: 17%; }
+.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="origin"] { width: 13%; }
+.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="recorded"] { width: 11%; font-variant-numeric: tabular-nums; }
+.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="expiry"] { width: 11%; font-variant-numeric: tabular-nums; }
+.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="concentration"] { width: 12%; }
+.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="locations"] { width: 19%; padding-right: 16px; }
+.stock-lots-table-wrap .admin-table.stock-lots-table :is(th, td)[data-col="stock"] { width: 12%; padding-left: 16px; text-align: right; font-variant-numeric: tabular-nums; }
 .stock-lot-table__cell { display: grid; gap: 4px; min-width: 0; }
 .stock-lot-table__batch { font-weight: 600; color: var(--admin-text); }
 .stock-lot-table__warning { display: inline-flex; align-items: flex-start; gap: 5px; font-size: 11px; line-height: 1.35; color: var(--admin-danger); }
@@ -193,7 +194,8 @@
 .stock-lot-card__qty strong { font-size: 18px; font-weight: 700; color: var(--admin-text); line-height: 1.2; }
 .stock-lot-card__qty small { font-size: 11px; font-weight: 500; color: var(--admin-text-soft); }
 
-.stock-lot-card__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
+.stock-lot-card__facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
+.stock-lot-card__facts:where(:has(.stock-lot-card__locations-fact)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .stock-lot-card__facts > div { min-width: 0; }
 .stock-lot-card__facts dt { font-size: 11px; font-weight: 600; color: var(--admin-text-soft); margin: 0 0 4px; }
 .stock-lot-card__facts dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--admin-text); line-height: 1.4; }
@@ -207,23 +209,23 @@
 
 /* Posting history table */
 .stock-detail .stock-history-table, .stock-detail .admin-table-scroll { min-width: 0; max-width: 100%; }
-.stock-detail .stock-history-table .admin-table { min-width: 880px; }
+.stock-detail .stock-history-table .admin-table { min-width: 960px; }
 .stock-detail .stock-history-table .admin-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
-.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="sr"] { width: 6%; text-align: center; }
+.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="sr"] { width: 5%; text-align: center; }
 .stock-detail .stock-history-table .admin-table :is(th, td)[data-col="d"] { width: 15%; }
-.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="lot"] { width: 19%; }
-.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="loc"] { width: 14%; }
-.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="dl"] { width: 10%; text-align: right; font-variant-numeric: tabular-nums; }
-.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="ba"] { width: 14%; text-align: right; font-variant-numeric: tabular-nums; }
-.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="a"] { width: 10%; }
-.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="s"] { width: 12%; }
+.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="lot"] { width: 16%; }
+.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="loc"] { width: 13%; }
+.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="dl"] { width: 9%; padding-left: 14px; padding-right: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="ba"] { width: 15%; padding-left: 14px; padding-right: 20px; text-align: right; font-variant-numeric: tabular-nums; }
+.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="a"] { width: 14%; padding-left: 16px; }
+.stock-detail .stock-history-table .admin-table :is(th, td)[data-col="s"] { width: 13%; }
 
 .stock-history__date { font-size: 12px; color: var(--admin-text-soft); }
 .stock-history__cell { display: grid; gap: 2px; min-width: 0; }
 .stock-history__primary { font-weight: 600; color: var(--admin-text); }
 .stock-history__secondary { font-size: 11px; color: var(--admin-text-soft); }
 .stock-history__muted { color: var(--admin-text-soft); font-style: italic; }
-.stock-history__balance { font-size: 12px; color: var(--admin-text-soft); white-space: nowrap; }
+.stock-history__balance { display: inline-block; max-width: 100%; font-size: 12px; color: var(--admin-text-soft); white-space: normal; overflow-wrap: anywhere; }
 .stock-history__actor { font-size: 12px; color: var(--admin-text); }
 
 .stock-delta { display: inline-block; font-weight: 700; font-size: 12px; }
