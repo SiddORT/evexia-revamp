@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ChevronDown, Hash, History, Info, Layers } from 'lucide-react';
+import { AlertTriangle, History, Info, Layers, LayoutGrid, Search, Table2 } from 'lucide-react';
 import DataTable from './DataTable.jsx';
 import TablePagination from './TablePagination.jsx';
-import ComboProvenance from './ComboProvenance.jsx';
+import MasterFilterReset from './MasterFilterReset.jsx';
+import useTablePagination from '../../hooks/useTablePagination.js';
 import {
   concentrationLabel,
   dayEndExclusiveISO,
   dayStartISO,
   isDilutedLot,
   isReserveLine,
-  lotOriginLabel,
-  STOCK_QUANTITY_SCOPE,
   stockHistory,
 } from '../../services/serverInventory.js';
 import { useAdminDateFormatters } from './adminPreferences.js';
@@ -47,38 +46,102 @@ function formatDelta(delta) {
   return { text, tone: 'neutral' };
 }
 
-export default function StockStatusDetail({ row, asOf, coverage }) {
+export default function StockStatusDetail({ row, asOf }) {
   const can = useResourceActions('stock_status');
   const { date: displayDate, timestamp } = useAdminDateFormatters();
   const [activeTab, setActiveTab] = useState('lots');
-  const [showRefs, setShowRefs] = useState(false);
+  const [lotsView, setLotsView] = useState('table');
+  const [lotsQuery, setLotsQuery] = useState('');
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [appliedHistoryQuery, setAppliedHistoryQuery] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
-  const [state, setState] = useState({ items: [], filtered: 0, scope: '', loading: true, error: '' });
+  const [state, setState] = useState({ items: [], filtered: 0, loading: true, error: '' });
   const [tick, setTick] = useState(0);
   const lotsTabRef = useRef(null);
   const historyTabRef = useRef(null);
   const badRange = Boolean(from && to && from > to);
 
   useEffect(() => {
+    const timer = setTimeout(() => setAppliedHistoryQuery(historyQuery.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [historyQuery]);
+
+  useEffect(() => {
     if (badRange || !can.history) return undefined;
     const controller = new AbortController();
     let current = true;
     setState((s) => ({ ...s, loading: true, error: '' }));
-    stockHistory(row.productId, { from_date: from ? dayStartISO(from) : '', to_date: to ? dayEndExclusiveISO(to) : '', offset: (page - 1) * pageSize, limit: pageSize }, controller.signal)
-      .then((d) => { if (current) setState({ items: d.items || [], filtered: d.filtered ?? 0, scope: d.scope || '', loading: false, error: '' }); })
-      .catch((e) => { if (current && !controller.signal.aborted) setState((s) => ({ ...s, items: [], loading: false, error: e.message || 'History could not be loaded.' })); });
+    stockHistory(
+      row.productId,
+      {
+        from_date: from ? dayStartISO(from) : '',
+        to_date: to ? dayEndExclusiveISO(to) : '',
+        query: appliedHistoryQuery,
+        offset: (page - 1) * pageSize,
+        limit: pageSize,
+      },
+      controller.signal,
+    )
+      .then((d) => {
+        if (current) setState({ items: d.items || [], filtered: d.filtered ?? 0, loading: false, error: '' });
+      })
+      .catch((e) => {
+        if (current && !controller.signal.aborted) {
+          setState((s) => ({ ...s, items: [], loading: false, error: e.message || 'History could not be loaded.' }));
+        }
+      });
     return () => { current = false; controller.abort(); };
-  }, [row.productId, from, to, page, pageSize, tick, badRange, can.history]);
+  }, [row.productId, from, to, appliedHistoryQuery, page, pageSize, tick, badRange, can.history]);
 
   const lots = useMemo(() => groupStockLots(row.physicalLots), [row.physicalLots]);
   const lotById = useMemo(() => new Map(lots.filter((g) => g.lot.lotId).map((g) => [g.lot.lotId, g.lot])), [lots]);
   const locationById = useMemo(() => new Map((row.physicalLots || []).filter((l) => l.locationId && l.locationName).map((l) => [l.locationId, l.locationName])), [row.physicalLots]);
+
+  const filteredLots = useMemo(() => {
+    const term = lotsQuery.trim().toLowerCase();
+    if (!term) return lots;
+    return lots.filter((group) => {
+      const { lot: l, allocations } = group;
+      const lotUnit = l.unit || row.unit || '';
+      const locationNames = allocations.map((a) => (a.locationId ? a.locationName || 'Name unavailable' : 'Unallocated')).join(' ');
+      const expiryText = l.expiryDate ? `${l.expiryDate} ${displayDate(l.expiryDate)}` : 'Unavailable';
+      const haystack = [
+        l.batchNo || 'Batch unavailable',
+        shortLotOriginLabel(l),
+        expiryText,
+        concentrationLabel(l.resultingConcentration ?? l.concentration),
+        locationNames,
+        `${group.quantity} ${lotUnit}`,
+      ].join(' ').toLowerCase();
+      return haystack.includes(term);
+    });
+  }, [lots, lotsQuery, row.unit, displayDate]);
+
+  const lotsPagination = useTablePagination(filteredLots);
   const pageCount = Math.max(1, Math.ceil(state.filtered / pageSize));
   const unit = row.unit || 'Unit unavailable';
   const showUnknownExpiry = hasRemainingQuantity(row.unknownExpiryOpeningQuantity);
+  const hasHistoryFilters = Boolean(historyQuery.trim() || from || to);
+
+  useEffect(() => {
+    if (!state.loading && !state.error && page > pageCount) setPage(pageCount);
+  }, [state.loading, state.error, page, pageCount]);
+
+  const resetLotsFilters = () => {
+    setLotsQuery('');
+    lotsPagination.resetPage();
+  };
+
+  const resetHistoryFilters = () => {
+    setHistoryQuery('');
+    setAppliedHistoryQuery('');
+    setFrom('');
+    setTo('');
+    setPage(1);
+  };
 
   const handleTabKeyDown = (event) => {
     const tabs = ['lots', 'history'];
@@ -95,7 +158,88 @@ export default function StockStatusDetail({ row, asOf, coverage }) {
     (nextTab === 'lots' ? lotsTabRef : historyTabRef).current?.focus();
   };
 
-  const columns = [
+  const lotColumns = [
+    { key: 'sr', label: 'Sr. No.', render: (_g, index) => index + 1 },
+    {
+      key: 'batch',
+      label: 'Batch',
+      render: (group) => {
+        const l = group.lot;
+        const showUnknownExpiryNote = row.itemKind !== 'combo' && l.openingId && !l.expiryDate;
+        const showIncompleteNote = !group.complete || !l.lotId;
+        return (
+          <div className="stock-lot-table__cell">
+            <span className="stock-lot-table__batch">{l.batchNo || 'Batch unavailable'}</span>
+            {showUnknownExpiryNote && (
+              <span className="stock-lot-table__warning" role="note">
+                <AlertTriangle size={12} aria-hidden="true" />
+                <span>Opening stock — expiry unknown; physical balance only, not usable.</span>
+              </span>
+            )}
+            {showIncompleteNote && (
+              <span className="stock-lot-table__warning" role="note">
+                <AlertTriangle size={12} aria-hidden="true" />
+                <span>{!group.complete ? 'Total unavailable; review saved allocation quantities.' : 'Lot identity unavailable; allocations shown separately.'}</span>
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'origin',
+      label: 'Origin',
+      render: (group) => <span className="stock-pill stock-pill--neutral">{shortLotOriginLabel(group.lot)}</span>,
+    },
+    {
+      key: 'expiry',
+      label: 'Expiry Date',
+      render: (group) => (group.lot.expiryDate ? displayDate(group.lot.expiryDate) : 'Unavailable'),
+    },
+    {
+      key: 'concentration',
+      label: 'Concentration',
+      render: (group) => concentrationLabel(group.lot.resultingConcentration ?? group.lot.concentration),
+    },
+    {
+      key: 'locations',
+      label: 'Storage Location(s)',
+      render: (group) => {
+        const { lot: l, allocations } = group;
+        const lotUnit = l.unit || row.unit || 'Unit unavailable';
+        if (allocations.length === 1) {
+          return l.locationId
+            ? l.locationName || 'Name unavailable'
+            : <span className="stock-history__muted">Unallocated</span>;
+        }
+        return (
+          <ul className="stock-lot-table__locations">
+            {allocations.map((a, i) => (
+              <li key={`${a.locationId || 'unallocated'}-${i}`}>
+                <span>{a.locationId ? a.locationName || 'Name unavailable' : 'Unallocated'}</span>
+                <strong className="inv-mono">{a.quantity ?? 'Unavailable'} {a.unit || lotUnit}</strong>
+              </li>
+            ))}
+          </ul>
+        );
+      },
+    },
+    {
+      key: 'stock',
+      label: 'Physical Stock',
+      render: (group) => {
+        const lotUnit = group.lot.unit || row.unit || 'Unit unavailable';
+        return (
+          <span className="stock-lot-table__qty inv-mono">
+            {group.quantity} <small>{lotUnit}</small>
+          </span>
+        );
+      },
+    },
+  ];
+
+  const historyColumns = [
+    { key: 'sr', label: 'Sr. No.', render: (_r, index) => index + 1 },
     { key: 'd', label: 'Posted', render: (r) => <span className="stock-history__date">{timestamp(r.at)}</span> },
     {
       key: 'lot',
@@ -107,14 +251,8 @@ export default function StockStatusDetail({ row, asOf, coverage }) {
           : 'Lot name unavailable';
         return (
           <div className="stock-history__cell">
-            <span className="stock-history__primary" title={r.lotId || undefined}>{lotLabel}</span>
+            <span className="stock-history__primary">{lotLabel}</span>
             {matched && <span className="stock-history__secondary">{shortLotOriginLabel(matched)}</span>}
-            {showRefs && r.lotId && (
-              <span className="stock-history__ref inv-mono">
-                ID: {r.lotId}
-                {matched ? ` · ${lotOriginLabel(matched)}` : ''}
-              </span>
-            )}
           </div>
         );
       },
@@ -125,12 +263,7 @@ export default function StockStatusDetail({ row, asOf, coverage }) {
       render: (r) => {
         if (!r.locationId) return <span className="stock-history__muted">Unallocated</span>;
         const name = locationById.get(r.locationId) || 'Name unavailable';
-        return (
-          <div className="stock-history__cell">
-            <span className="stock-history__primary" title={r.locationId}>{name}</span>
-            {showRefs && <span className="stock-history__ref inv-mono">ID: {r.locationId}</span>}
-          </div>
-        );
+        return <span className="stock-history__primary">{name}</span>;
       },
     },
     {
@@ -209,36 +342,6 @@ export default function StockStatusDetail({ row, asOf, coverage }) {
           <Info size={14} aria-hidden="true" />
           <span>Physical stock includes usable stock and any unallocated or unknown-expiry opening balances. Allergen stock becomes unusable on its expiry date (Asia/Kolkata).</span>
         </p>
-
-        <details className="stock-tech-disclosure">
-          <summary>
-            <span>Technical details &amp; snapshot coverage</span>
-            <ChevronDown size={15} aria-hidden="true" />
-          </summary>
-          <div className="stock-tech-disclosure__body">
-            <dl className="stock-tech-disclosure__grid">
-              <div>
-                <dt>Product reference</dt>
-                <dd className="inv-mono">{row.productId}</dd>
-              </div>
-              {coverage && (
-                <>
-                  <div>
-                    <dt>Openings coverage</dt>
-                    <dd>{coverage.openings || 'Coverage unavailable'}</dd>
-                  </div>
-                  <div>
-                    <dt>Sales coverage</dt>
-                    <dd>{coverage.sales || 'Coverage unavailable'}</dd>
-                  </div>
-                </>
-              )}
-            </dl>
-            {coverage?.contract && <p className="stock-tech-disclosure__text">{coverage.contract}</p>}
-            <p className="stock-tech-disclosure__text">{STOCK_QUANTITY_SCOPE}</p>
-            <p className="stock-tech-disclosure__text">History date filters do not change the current on-hand quantity above.</p>
-          </div>
-        </details>
       </section>
 
       <section className="admin-panel stock-detail stock-workspace" aria-label="Lots and posting history">
@@ -282,11 +385,89 @@ export default function StockStatusDetail({ row, asOf, coverage }) {
           <div id="stock-panel-lots" role="tabpanel" aria-labelledby="stock-tab-lots" className="stock-tabpanel">
             <div className="stock-lots">
               {lots.length ? (
-                <ul className="stock-lots__list" aria-label="Lots on hand">
-                  {lots.map((group) => (
-                    <LotCard key={group.key} group={group} fallbackUnit={row.unit} itemKind={row.itemKind} displayDate={displayDate} />
-                  ))}
-                </ul>
+                <>
+                  <div className="stock-detail-toolbar">
+                    <div className="stock-detail-toolbar__controls">
+                      <div className="admin-filter stock-detail-search">
+                        <label htmlFor="stock-lots-search" className="sr-only">Search lots on hand</label>
+                        <div className="admin-search">
+                          <Search size={16} aria-hidden="true" />
+                          <input
+                            id="stock-lots-search"
+                            type="search"
+                            maxLength={200}
+                            value={lotsQuery}
+                            placeholder="Search batch, origin, expiry, concentration or location"
+                            onChange={(e) => { setLotsQuery(e.target.value); lotsPagination.resetPage(); }}
+                            data-testid="input-stock-lots-search"
+                          />
+                        </div>
+                      </div>
+                      <div role="group" aria-label="Lots view" className="stock-view-toggle">
+                        <button
+                          type="button"
+                          className={`admin-button admin-button--secondary${lotsView === 'table' ? ' stock-view-toggle__active' : ''}`}
+                          aria-pressed={lotsView === 'table'}
+                          onClick={() => setLotsView('table')}
+                          data-testid="button-stock-lots-table"
+                        >
+                          <Table2 size={15} aria-hidden="true" /> Table
+                        </button>
+                        <button
+                          type="button"
+                          className={`admin-button admin-button--secondary${lotsView === 'cards' ? ' stock-view-toggle__active' : ''}`}
+                          aria-pressed={lotsView === 'cards'}
+                          onClick={() => setLotsView('cards')}
+                          data-testid="button-stock-lots-cards"
+                        >
+                          <LayoutGrid size={15} aria-hidden="true" /> Cards
+                        </button>
+                      </div>
+                    </div>
+                    <MasterFilterReset disabled={!lotsQuery.trim()} onClick={resetLotsFilters} testId="button-reset-stock-lots-filters" />
+                  </div>
+
+                  {filteredLots.length ? (
+                    lotsView === 'table' ? (
+                      <div className="stock-lots-table-wrap">
+                        <DataTable
+                          columns={lotColumns}
+                          rows={lotsPagination.pageRows}
+                          rowOffset={lotsPagination.startIndex}
+                          rowKey={(group) => group.key}
+                          tableClassName="stock-lots-table"
+                          label="Lots on hand"
+                          testIdPrefix="stock-lot"
+                        />
+                      </div>
+                    ) : (
+                      <ul className="stock-lots__list" aria-label="Lots on hand">
+                        {lotsPagination.pageRows.map((group) => (
+                          <LotCard key={group.key} group={group} fallbackUnit={row.unit} itemKind={row.itemKind} displayDate={displayDate} />
+                        ))}
+                      </ul>
+                    )
+                  ) : (
+                    <div className="admin-empty" role="status">
+                      <strong>No lots match this search</strong>
+                      <p>Clear or change the search term to see all lots on hand.</p>
+                      <button type="button" className="admin-button admin-button--secondary" onClick={resetLotsFilters}>Reset filters</button>
+                    </div>
+                  )}
+
+                  <TablePagination
+                    indicated
+                    page={lotsPagination.page}
+                    pageCount={lotsPagination.pageCount}
+                    pageSize={lotsPagination.pageSize}
+                    filtered={filteredLots.length}
+                    total={lots.length}
+                    label="lots"
+                    onPageChange={lotsPagination.setPage}
+                    onPageSizeChange={lotsPagination.setPageSize}
+                    testId="text-stock-lots-count"
+                  />
+                </>
               ) : (
                 <div className="admin-empty">
                   <strong>No displayed physical lots</strong>
@@ -301,32 +482,49 @@ export default function StockStatusDetail({ row, asOf, coverage }) {
           <div id="stock-panel-history" role="tabpanel" aria-labelledby="stock-tab-history" className="stock-tabpanel">
             {can.history ? (
               <>
-                <div className="stock-history-toolbar">
-                  <div className="stock-history-toolbar__dates">
-                    <label className="stock-field stock-field--inline">
-                      <span>From (UTC)</span>
-                      <input type="date" className="admin-input" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPage(1); }} data-testid="input-stock-history-from" />
-                    </label>
-                    <label className="stock-field stock-field--inline">
-                      <span>To (UTC)</span>
-                      <input type="date" className="admin-input" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPage(1); }} data-testid="input-stock-history-to" />
-                    </label>
-                    {(from || to) && (
-                      <button type="button" className="admin-button admin-button--secondary" onClick={() => { setFrom(''); setTo(''); setPage(1); }}>
-                        All periods
-                      </button>
-                    )}
+                <div className="stock-detail-toolbar stock-history-toolbar">
+                  <div className="stock-detail-toolbar__controls stock-history-toolbar__controls">
+                    <div className="admin-filter stock-detail-search">
+                      <label htmlFor="stock-history-search">Search</label>
+                      <div className="admin-search">
+                        <Search size={16} aria-hidden="true" />
+                        <input
+                          id="stock-history-search"
+                          type="search"
+                          maxLength={200}
+                          value={historyQuery}
+                          placeholder="Search lot, origin, location, actor, source or change"
+                          onChange={(e) => { setHistoryQuery(e.target.value); setPage(1); }}
+                          data-testid="input-stock-history-search"
+                        />
+                      </div>
+                    </div>
+                    <div className="admin-filter stock-date-filter">
+                      <label htmlFor="stock-history-from">From date</label>
+                      <input
+                        id="stock-history-from"
+                        type="date"
+                        className="admin-select"
+                        value={from}
+                        max={to || undefined}
+                        onChange={(e) => { setFrom(e.target.value); setPage(1); }}
+                        data-testid="input-stock-history-from"
+                      />
+                    </div>
+                    <div className="admin-filter stock-date-filter">
+                      <label htmlFor="stock-history-to">To date</label>
+                      <input
+                        id="stock-history-to"
+                        type="date"
+                        className="admin-select"
+                        value={to}
+                        min={from || undefined}
+                        onChange={(e) => { setTo(e.target.value); setPage(1); }}
+                        data-testid="input-stock-history-to"
+                      />
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    className={`admin-button admin-button--secondary stock-refs-toggle${showRefs ? ' stock-refs-toggle--active' : ''}`}
-                    aria-pressed={showRefs}
-                    onClick={() => setShowRefs((v) => !v)}
-                    data-testid="button-toggle-stock-history-refs"
-                  >
-                    <Hash size={14} aria-hidden="true" />
-                    <span>{showRefs ? 'Hide references' : 'Show references'}</span>
-                  </button>
+                  <MasterFilterReset disabled={!hasHistoryFilters} onClick={resetHistoryFilters} testId="button-reset-stock-history-filters" />
                 </div>
 
                 {badRange && <div className="admin-feedback admin-feedback--error" role="alert">The start date must not be after the end date.</div>}
@@ -341,15 +539,26 @@ export default function StockStatusDetail({ row, asOf, coverage }) {
                   {state.loading ? (
                     <div className="admin-empty" role="status"><strong>Loading history…</strong></div>
                   ) : state.error || badRange ? null : state.items.length ? (
-                    <DataTable columns={columns} rows={state.items} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="Posting history" testIdPrefix="stock-history" />
+                    <DataTable
+                      columns={historyColumns}
+                      rows={state.items}
+                      rowOffset={(page - 1) * pageSize}
+                      rowKey={(r) => r.id}
+                      label="Posting history"
+                      testIdPrefix="stock-history"
+                    />
                   ) : (
                     <div className="admin-empty">
-                      <strong>No postings in this period</strong>
-                      <p>Choose All periods to see every recorded posting.</p>
+                      <strong>{hasHistoryFilters ? 'No postings match these filters' : 'No postings recorded'}</strong>
+                      <p>{hasHistoryFilters ? 'Reset filters to see every recorded posting.' : 'No inventory postings have been recorded for this product yet.'}</p>
+                      {hasHistoryFilters && (
+                        <button type="button" className="admin-button admin-button--secondary" onClick={resetHistoryFilters}>Reset filters</button>
+                      )}
                     </div>
                   )}
                   {!state.loading && !state.error && !badRange && (
                     <TablePagination
+                      indicated
                       page={Math.min(page, pageCount)}
                       pageCount={pageCount}
                       pageSize={pageSize}
@@ -362,18 +571,6 @@ export default function StockStatusDetail({ row, asOf, coverage }) {
                     />
                   )}
                 </div>
-
-                {state.scope && (
-                  <details className="stock-tech-disclosure stock-tech-disclosure--inline">
-                    <summary>
-                      <span>History coverage</span>
-                      <ChevronDown size={15} aria-hidden="true" />
-                    </summary>
-                    <div className="stock-tech-disclosure__body">
-                      <p className="stock-tech-disclosure__text">{state.scope}</p>
-                    </div>
-                  </details>
-                )}
               </>
             ) : (
               <div className="admin-empty" role="status">
@@ -451,51 +648,6 @@ function LotCard({ group, fallbackUnit, itemKind, displayDate }) {
           <span>{!group.complete ? 'Total unavailable; review saved allocation quantities.' : 'Lot identity unavailable; allocations shown separately.'}</span>
         </p>
       )}
-
-      <details className="stock-lot-card__details">
-        <summary>
-          <span>Lot provenance &amp; technical details</span>
-          <ChevronDown size={15} aria-hidden="true" />
-        </summary>
-        <div className="stock-lot-card__details-body">
-          <dl className="stock-lot-card__tech-grid">
-            <div><dt>Lot reference</dt><dd className="inv-mono">{l.lotId || 'Unavailable'}</dd></div>
-            <div><dt>Origin</dt><dd>{lotOriginLabel(l)}</dd></div>
-            <div><dt>Receipt</dt><dd>{l.receiptNumber || 'Unavailable'}</dd></div>
-            {l.receiptId && <div><dt>Receipt reference</dt><dd className="inv-mono">{l.receiptId}</dd></div>}
-            {l.originLocationName && <div><dt>Original location</dt><dd>{l.originLocationName}</dd></div>}
-            {l.source === 'opening' && (
-              <>
-                <div><dt>Opening rate</dt><dd className="inv-mono">{l.unitRate ?? 'Unavailable'}</dd></div>
-                <div><dt>Opening value</dt><dd className="inv-mono">{l.openingValue ?? 'Unavailable'}</dd></div>
-              </>
-            )}
-          </dl>
-
-          <div className="stock-lot-card__allocations-block">
-            <h4>Location references &amp; quantities</h4>
-            <ul className="stock-lot__allocations">
-              {allocations.map((a, i) => (
-                <li key={`${a.locationId || 'unallocated'}-${i}`}>
-                  <span>
-                    {a.locationId ? a.locationName || 'Location name unavailable' : 'Unallocated'}
-                    {a.locationId && <span className="stock-sub inv-mono">Reference: {a.locationId}</span>}
-                  </span>
-                  <strong className="inv-mono">{a.quantity ?? 'Unavailable'} <small>{a.unit || unit}</small></strong>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {(l.recipe || l.sourceComponents || l.assemblyId) ? (
-            <div className="stock-lot-card__combo">
-              <ComboProvenance item={l} />
-            </div>
-          ) : itemKind === 'combo' ? (
-            <p className="stock-lot-card__empty-note">No retained assembly details.</p>
-          ) : null}
-        </div>
-      </details>
     </li>
   );
 }

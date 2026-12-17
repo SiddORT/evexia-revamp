@@ -515,7 +515,48 @@ def stock(db, actor, params):
                        capability=("stock_status", "export" if params.get("snapshot") else None))
 
 
-def stock_history(db, actor, product_id, from_date=None, to_date=None, offset=0, limit=25):
+def _lot_origin_terms(meta):
+    if not isinstance(meta, dict):
+        return []
+    terms = []
+    batch_no = meta.get("batchNo")
+    if batch_no:
+        terms.append(str(batch_no))
+    elif meta.get("source") == "opening":
+        terms.append("Opening stock lot")
+    receipt_number = meta.get("receiptNumber")
+    if receipt_number:
+        terms.append(str(receipt_number))
+    source = meta.get("source")
+    if source:
+        terms.append(str(source))
+    if meta.get("sourceKind") == "reserve" or source == "in_house_reserve" or meta.get("reserveOnly") is True:
+        terms.append("In-house reserve")
+    elif meta.get("reserveId"):
+        terms.append("In-house dilution")
+    elif source == "adjustment":
+        terms.append("Manual adjustment")
+    elif source == "opening":
+        terms.append("Opening stock")
+    elif not receipt_number and meta.get("itemKind") == "combo":
+        terms.append("Assembled combo")
+    return terms
+
+
+def _posting_source_label(posting, delta_val):
+    source = posting.source_key or ""
+    if source.startswith("adjustment:"):
+        return "Manual adjustment"
+    if source.startswith("opening:"):
+        return "Opening stock"
+    if posting.movement_id is not None:
+        return "Transfer / allocation"
+    if source.startswith("assembly:"):
+        return "Assembly consumption" if delta_val < 0 else "Assembly output"
+    return "Receipt"
+
+
+def stock_history(db, actor, product_id, from_date=None, to_date=None, offset=0, limit=25, query=""):
     def work(_, crypto):
         require_complete(db)
         statement = select(Posting).join(Lot, Lot.id == Posting.lot_id).where(or_(Lot.product_id == product_id, Lot.combo_id == product_id))
@@ -524,9 +565,49 @@ def stock_history(db, actor, product_id, from_date=None, to_date=None, offset=0,
         if to_date:
             statement = statement.where(Posting.created_at < to_date)
         rows = bounded(db, statement.order_by(Posting.created_at.desc(), Posting.id))
+        actors_by_id = {}
+
+        def actor_name(actor_id):
+            if actor_id not in actors_by_id:
+                actors_by_id[actor_id] = label(db, actor_id)
+            return actors_by_id[actor_id]
+
+        term = (query or "").strip().casefold()
+        if term and rows:
+            lot_ids = {r.lot_id for r in rows}
+            lots_by_id = {
+                lot.id: _lot_origin_terms(crypto.open(lot.id, "lot", lot.payload_ciphertext))
+                for lot in db.scalars(select(Lot).where(Lot.id.in_(lot_ids)))
+            }
+            location_ids = {r.location_id for r in rows if r.location_id}
+            locations_by_id = (
+                {loc.id: loc.name for loc in db.scalars(select(StorageLocation).where(StorageLocation.id.in_(location_ids)))}
+                if location_ids else {}
+            )
+            matched = []
+            for r in rows:
+                delta_val = rounded_quantity(r.after) - rounded_quantity(r.before)
+                delta_str = q(delta_val)
+                signed_delta = f"+{delta_str}" if delta_val > 0 else delta_str
+                loc_name = locations_by_id.get(r.location_id, "") if r.location_id else "Unallocated"
+                haystack = " ".join([
+                    *lots_by_id.get(r.lot_id, ()),
+                    loc_name,
+                    actor_name(r.actor_id),
+                    r.source_key or "",
+                    _posting_source_label(r, delta_val),
+                    delta_str,
+                    signed_delta,
+                    q(r.before),
+                    q(r.after),
+                ]).casefold()
+                if term in haystack:
+                    matched.append(r)
+            rows = matched
+
         return dict(items=[dict(id=str(r.id), at=r.created_at.isoformat(), lotId=str(r.lot_id),
              locationId=str(r.location_id) if r.location_id else None, movementId=str(r.movement_id) if r.movement_id else None,
-              delta=q(rounded_quantity(r.after) - rounded_quantity(r.before)), before=q(r.before), after=q(r.after), actor=label(db, r.actor_id),
+              delta=q(rounded_quantity(r.after) - rounded_quantity(r.before)), before=q(r.before), after=q(r.after), actor=actor_name(r.actor_id),
              source=r.source_key) for r in rows[offset:offset + limit]],
              filtered=len(rows), offset=offset, limit=limit,
              scope="Recorded receipt, opening, assembly, IT approval consumption and transfer/allocation posting times, not inferred historical activity. Period changes history only, never on-hand.")

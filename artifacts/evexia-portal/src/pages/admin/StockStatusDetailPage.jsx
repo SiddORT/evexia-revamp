@@ -77,7 +77,7 @@ export default function StockStatusDetailPage({ id }) {
       : !complete ? <div className="admin-feedback admin-feedback--error inv-banner" role="alert"><p><strong>Inventory coverage is incomplete or unavailable.</strong> Stock quantities and product availability cannot be confirmed. No quantity is shown; unavailable data is not zero stock.</p>{data?.coverage?.pendingReceipts > 0 && <p>{data.coverage.pendingReceipts} receipt(s) await inventory initialization. Retrying does not initialize receipts.</p>}{retry}</div>
       : missing ? <div className="admin-panel admin-empty" role="status"><strong>Product not found</strong><p>This product is not in the current authorized stock view. It may no longer be available.</p></div>
       : !detailsAvailable ? <div className="admin-feedback admin-feedback--error inv-banner" role="alert"><p>Stock details are incomplete. Quantity is unavailable; no zero balance has been inferred.</p>{retry}</div>
-      : <StockStatusDetail key={`${id}/${attempt}`} row={row} asOf={data.asOf} coverage={data.coverage} />}
+      : <StockStatusDetail key={`${id}/${attempt}`} row={row} asOf={data.asOf} />}
     {ledger && canLedger && <StockLedger key={row.productId} row={row} returnFocusRef={ledgerButton} onClose={() => setLedger(false)} />}
   </div></AdminLayout>;
 }

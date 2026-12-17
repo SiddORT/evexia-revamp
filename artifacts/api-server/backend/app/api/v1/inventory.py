@@ -96,11 +96,12 @@ def stock(query: str = Query("", max_length=200), category_id: uuid.UUID | None 
 
 @router.get("/stock/{product_id}/history", response_model=InventoryHistoryPage, operation_id="getInventoryStockHistory")
 def history(product_id: uuid.UUID, from_date: datetime | None = None, to_date: datetime | None = None,
+            query: str = Query("", max_length=200),
             offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=100),
             actor: Identity = Depends(stock_reader), db: Session = Depends(get_db)):
     if from_date and to_date and from_date >= to_date:
         raise service.PRError("Choose an increasing history period.", 422, "inventory_period")
-    return service.stock_history(db, actor, product_id, from_date, to_date, offset, limit)
+    return service.stock_history(db, actor, product_id, from_date, to_date, offset, limit, query=query)
 
 
 @router.get("/initialization", response_model=InventoryInitializationPage, response_model_exclude_none=True, operation_id="reviewInventoryInitialization")
