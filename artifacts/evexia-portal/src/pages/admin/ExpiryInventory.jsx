@@ -123,7 +123,7 @@ function ExpiryWorkspace({ kind }) {
   const actionCol = { key: 'a', label: 'Actions', render: (r) => <div className="stock-row-actions">
     {can.cost && !isDisposal && r.unitCost == null && r.sourceKind !== 'finished' && <button type="button" className="admin-button admin-button--secondary stock-view" disabled={actionsOff} onClick={() => { setNotice(''); setCost(r); }} data-testid={`button-cost-${r.batchId}`}><IndianRupee size={14} /> Enter cost</button>}
     {(actionable(r) ? can.dispose : can.flush) && (actionable(r) || (view === 'disposal' && r.sourceKind !== 'finished')) && <button type="button" className="admin-button admin-button--secondary stock-view expiry-dispose" disabled={actionsOff} onClick={() => { setNotice(''); setDispose(r); }} data-testid={`button-dispose-${r.batchId}`}><Trash2 size={14} /> {actionable(r) ? 'Dispose' : 'Flush near-expiry stock'}</button>}
-    {!actionable(r) && <span className="stock-sub">Warning only — still usable until expiry or explicit flush.</span>}
+    {!isDisposal && !actionable(r) && <span className="stock-sub">Warning only — still usable until expiry or explicit flush.</span>}
   </div> };
   const historyCols = [
     { key: 'at', label: 'Disposed', render: (r) => <><span className="expiry-date">{timestamp(r.at)}</span><span className="stock-sub">by {r.actor || 'Unknown actor'}</span></> },
@@ -165,7 +165,7 @@ function ExpiryWorkspace({ kind }) {
   </ul>;
   return <AdminLayout title={title}><div className={`stock-page expiry-page${isDisposal ? ' disposal-page' : ''}`}>
     <div className="admin-page-head"><div><h1>{title}</h1>
-      <p className="admin-page-head__description">{kind === 'expiring' ? 'The existing 15-day view and daily email are unchanged. The optional six-calendar-month window is a warning, not quarantine.' : 'Review pending stock and saved disposal history for allergen batches and finished IT bottles.'}</p></div>
+      {!isDisposal && <p className="admin-page-head__description">The existing 15-day view and daily email are unchanged. The optional six-calendar-month window is a warning, not quarantine.</p>}</div>
       {!isDisposal && <div className="stock-actions">{navigation}</div>}</div>
 
     {pending.error && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-expiry-storage">{pending.error}</div>}
@@ -181,31 +181,48 @@ function ExpiryWorkspace({ kind }) {
         <small>{!s ? '' : s.uncostedQuantities?.length ? s.uncostedQuantities.map((u) => `${u.quantity} ${u.unit}`).join(' · ') : 'No uncosted quantity'}</small></div>
       <div className="expiry-ledger__cell"><span>Unknown expiry</span><strong className="inv-mono" data-testid="text-unknown-expiry">{s ? (s.unknownExpiryBatches ?? 0) : '...'}</strong><small>Excluded from usable stock</small></div>
       <div className="expiry-ledger__cell"><span>Daily digest</span><strong>{!data ? loading ? 'Loading...' : 'Unavailable' : !data.digest ? 'Not sent' : data.digest.status === 'accepted' ? 'Accepted by provider' : String(data.digest.status ?? 'Unknown')}</strong><small>{!data ? '' : data.digest ? `${date(data.digest.day)}${data.digest.category ? ` · ${data.digest.category}` : ''}${data.digest.status === 'accepted' ? ' · Not proof of recipient delivery' : ''}` : 'No digest for this scope'}</small></div>
-      {isDisposal && <div className="expiry-ledger__cell" aria-hidden="true" />}
-      <p className="expiry-ledger__note">Totals cover the whole filtered scope, not this page{data?.asOf ? ` · As of ${timestamp(data.asOf)}` : ''}.</p>
+      {!isDisposal && <p className="expiry-ledger__note">Totals cover the whole filtered scope, not this page{data?.asOf ? ` · As of ${timestamp(data.asOf)}` : ''}.</p>}
     </section>
 
     <section className="admin-panel stock-panel">
       {kind !== 'expiring' && <div className="expiry-tabs" role="tablist" aria-label="Disposal views">
         {[['disposal', 'Pending disposal / near expiry'], ['history', 'Disposal history']].map(([v, l]) => <button key={v} type="button" role="tab" aria-selected={tab === v} className={`expiry-tab${tab === v ? ' is-active' : ''}`} onClick={() => { setTab(v); setOffset(0); setNotice(''); }} data-testid={`tab-expiry-${v}`}>{l}</button>)}
       </div>}
-      <div className="stock-toolbar"><div className="master-filter-toolbar">
-        <div className="stock-search-group">
-          <button type="button" className="admin-button admin-button--secondary" onClick={() => { setNotice(''); load({ reconcile: true }); }} disabled={loading} data-testid="button-refresh-expiry"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
-          <div className="admin-filter stock-search"><div className="admin-search"><Search size={16} aria-hidden="true" />
-            <input type="search" aria-label="Search expiry records" maxLength={200} value={search} placeholder="Product, batch, location or category" onChange={(e) => setSearch(e.target.value)} data-testid="input-search-expiry" /></div></div>
-          {view === 'soon' && <div className="admin-filter"><label htmlFor="expiry-group" className="sr-only">Window</label>
-            <select id="expiry-group" className="admin-select" value={group} onChange={(e) => { setGroup(e.target.value); setOffset(0); }} data-testid="select-expiry-group">
-              {GROUPS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select></div>}
-          {view !== 'soon' && <div className="admin-filter disposal-product-type"><label htmlFor="expiry-product-type">Product type</label><select id="expiry-product-type" className="admin-select" value={productType} onChange={(e) => { setProductType(e.target.value); setOffset(0); }}>
-            <option value="all">All</option><option value="allergens">Allergens</option><option value="finished">Finished products</option></select></div>}
+      {isDisposal ? (
+        <div className="stock-toolbar disposal-toolbar">
+          <div className="disposal-toolbar__actions">
+            <div className="disposal-toolbar__links">{navigation}</div>
+            <div className="disposal-toolbar__help">
+              <button type="button" ref={helpButtonRef} className="admin-button admin-button--secondary" aria-haspopup="dialog" onClick={() => setHelpOpen(true)} data-testid="button-disposal-help"><ShieldCheck size={15} aria-hidden="true" /> How costs and expiry are treated</button>
+            </div>
+          </div>
+          <div className="master-filter-toolbar disposal-toolbar__filters">
+            <div className="stock-search-group disposal-filter-group">
+              <button type="button" className="admin-button admin-button--secondary" onClick={() => { setNotice(''); load({ reconcile: true }); }} disabled={loading} data-testid="button-refresh-expiry"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
+              <div className="admin-filter stock-search"><div className="admin-search"><Search size={16} aria-hidden="true" />
+                <input type="search" aria-label="Search expiry records" maxLength={200} value={search} placeholder="Product, batch, location or category" onChange={(e) => setSearch(e.target.value)} data-testid="input-search-expiry" /></div></div>
+              <div className="admin-filter disposal-product-type"><label htmlFor="expiry-product-type">Product type</label><select id="expiry-product-type" className="admin-select" value={productType} onChange={(e) => { setProductType(e.target.value); setOffset(0); }}>
+                <option value="all">All</option><option value="allergens">Allergens</option><option value="finished">Finished products</option></select></div>
+            </div>
+            {resetFilters}
+          </div>
         </div>
-        {isDisposal ? <div className="disposal-toolbar-actions">{navigation}{resetFilters}</div> : resetFilters}
-      </div></div>
-
-      {isDisposal ? <div className="disposal-help">
-        <button type="button" ref={helpButtonRef} className="admin-button admin-button--secondary" aria-haspopup="dialog" onClick={() => setHelpOpen(true)} data-testid="button-disposal-help"><ShieldCheck size={15} aria-hidden="true" /> How costs and expiry are treated</button>
-      </div> : <details className="expiry-rules"><summary><ShieldCheck size={15} aria-hidden="true" /> How costs and expiry are treated</summary>{guidance}</details>}
+      ) : (
+        <>
+          <div className="stock-toolbar"><div className="master-filter-toolbar">
+            <div className="stock-search-group">
+              <button type="button" className="admin-button admin-button--secondary" onClick={() => { setNotice(''); load({ reconcile: true }); }} disabled={loading} data-testid="button-refresh-expiry"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
+              <div className="admin-filter stock-search"><div className="admin-search"><Search size={16} aria-hidden="true" />
+                <input type="search" aria-label="Search expiry records" maxLength={200} value={search} placeholder="Product, batch, location or category" onChange={(e) => setSearch(e.target.value)} data-testid="input-search-expiry" /></div></div>
+              <div className="admin-filter"><label htmlFor="expiry-group" className="sr-only">Window</label>
+                <select id="expiry-group" className="admin-select" value={group} onChange={(e) => { setGroup(e.target.value); setOffset(0); }} data-testid="select-expiry-group">
+                  {GROUPS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select></div>
+            </div>
+            {resetFilters}
+          </div></div>
+          <details className="expiry-rules"><summary><ShieldCheck size={15} aria-hidden="true" /> How costs and expiry are treated</summary>{guidance}</details>
+        </>
+      )}
 
       {loadError && <div className="admin-feedback admin-feedback--error inv-banner" role="alert"><p>{loadError}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => load()} data-testid="button-retry-expiry">Retry</button></div>}
       {loading ? <div className="expiry-skeleton" role="status" aria-live="polite"><span className="sr-only">Loading expiry records</span>{Array.from({ length: 6 }, (_, i) => <div key={i} />)}</div>
