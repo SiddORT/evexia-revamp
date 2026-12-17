@@ -26,12 +26,13 @@ def snapshot(db, crypto):
             threshold = Decimal(row["thresholdLimit"]) if row["thresholdLimit"] is not None else None
             if not amount.is_finite() or (threshold is not None and (not threshold.is_finite() or threshold < 0)):
                 raise ValueError()
-            # Reserve-only stock never appears in stock_snapshot. Accepted
-            # dilution lots are ml; reject mixed/unrepresentable quantity units.
+            # Reserve-only stock never appears in stock_snapshot. Allergen lots
+            # may hold legacy procurement quantity units alongside ml lots;
+            # reject unknown or unrepresentable quantity units.
             units = {lot["unit"] for lot in row["lots"]}
-            if len(units) > 1 or any(u not in {"ml", "procurement quantity units"} for u in units):
+            if any(u not in {"ml", "procurement quantity units"} for u in units):
                 raise ValueError()
-            unit = next(iter(units)) if units else "procurement quantity units"
+            unit = "ml" if "ml" in units else (next(iter(units)) if units else "procurement quantity units")
         except (InvalidOperation, ValueError, KeyError):
             raise inv.PRError("A material's usable inventory cannot be represented completely. Ask an administrator to review inventory.",
                               503, "low_stock_unrepresentable") from None

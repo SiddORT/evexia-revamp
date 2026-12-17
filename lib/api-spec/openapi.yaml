@@ -31002,6 +31002,18 @@
       "OpeningEditCreate": {
         "additionalProperties": false,
         "properties": {
+          "batchNo": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batchno"
+          },
           "expectedVersion": {
             "minimum": 1.0,
             "title": "Expectedversion",
@@ -31084,6 +31096,18 @@
       "OpeningEditInput": {
         "additionalProperties": false,
         "properties": {
+          "batchNo": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batchno"
+          },
           "expectedVersion": {
             "minimum": 1.0,
             "title": "Expectedversion",
@@ -31527,6 +31551,18 @@
       "OpeningReviewedRow": {
         "additionalProperties": false,
         "properties": {
+          "batchNo": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batchno"
+          },
           "expiryDate": {
             "anyOf": [
               {
@@ -31634,6 +31670,18 @@
       "OpeningRow": {
         "additionalProperties": false,
         "properties": {
+          "batchNo": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batchno"
+          },
           "expiryDate": {
             "anyOf": [
               {
@@ -31730,6 +31778,18 @@
           "appendOnly": {
             "title": "Appendonly",
             "type": "boolean"
+          },
+          "batchNo": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batchno"
           },
           "before": {
             "title": "Before",

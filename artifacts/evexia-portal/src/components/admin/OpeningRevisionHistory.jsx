@@ -10,6 +10,7 @@ export default function OpeningRevisionHistory({ opening }) {
     <div><dt>Unit rate</dt><dd>{money(row.unitRate)}</dd></div>
     <div><dt>Opening value</dt><dd>{valueMoney(row.openingValue)}</dd></div>
     <div><dt>Location</dt><dd>{locationLabel(row.location)}</dd></div>
+    <div><dt>Batch number</dt><dd className="inv-mono">{row.batchNo || 'Not set'}</dd></div>
     <div><dt>Recorded date</dt><dd>{date(row.recordedDate)}</dd></div>
     <div><dt>Expiry date</dt><dd>{row.expiryDate ? date(row.expiryDate) : 'Unknown / unavailable'}</dd></div>
   </dl>;

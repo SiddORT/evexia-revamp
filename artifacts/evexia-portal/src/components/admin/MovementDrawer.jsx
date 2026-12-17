@@ -66,7 +66,7 @@ export default function MovementDrawer({ id, onClose, returnFocusTo }) {
             <header className="movement-item__header">
               <h4>{l.productName}</h4>
               {l.itemKind === 'combo' && <p className="movement-support">Assembled combo</p>}
-              <p className="movement-item__batch">{l.source === 'opening' ? 'Opening stock' : l.batchNo ? `Batch ${l.batchNo}` : 'Batch unavailable'}</p>
+              <p className="movement-item__batch">{l.batchNo ? `Batch ${l.batchNo}` : l.source === 'opening' ? 'Opening stock' : 'Batch unavailable'}</p>
               {l.source !== 'opening' && <p className="movement-support">{lotOriginLabel(l)}</p>}
             </header>
             <dl className="movement-facts movement-quantities">

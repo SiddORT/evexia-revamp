@@ -46,8 +46,9 @@ def eligible(db, crypto, opening, current):
                     or bool(lot.combo_id) != (current["itemKind"] == "combo")
                     or (str(lot.origin_id) if lot.origin_id else None) != current["locationId"]
                     or inv.quantity(str(lot.accepted)) != expected
+                    or meta.get("batchNo") != current.get("batchNo")
                     or meta.get("expiryDate") != current.get("expiryDate")):
-                raise inv.PRError("Opening item, location or expiry evidence is inconsistent; correction is blocked.", 409, "opening_history")
+                raise inv.PRError("Opening item, location, batch or expiry evidence is inconsistent; correction is blocked.", 409, "opening_history")
     return active
 
 
@@ -60,7 +61,7 @@ def review_data(db, crypto, record_id, body):
         raise inv.PRError("A newer correction was saved. Your draft is preserved; open the latest record before reviewing again.", 409, "opening_edit_stale")
     eligible(db, crypto, opening, before)
     row = OpeningRow(sourceId=opening.source_id, rowId=opening.row_id,
-        **body.model_dump(include={"itemKind", "itemId", "quantity", "unitRate", "locationId", "expiryDate"}))
+        **body.model_dump(include={"itemKind", "itemId", "quantity", "unitRate", "locationId", "batchNo", "expiryDate"}))
     after = openings.review_row(db, crypto, row, body.recordedDate, correction=True)
     if expiry_state(before.get("expiryDate")) in ("expired", "today") and (
             before["itemId"] != after["itemId"] or before["itemKind"] != after["itemKind"]
@@ -80,9 +81,14 @@ def preview(db, actor, record_id, body):
 def commit(db, actor, record_id, body):
     def work(current, crypto):
         hashes = crypto.digests(["opening-edit-request:v1", str(record_id), body.model_dump(mode="json")])
+        compatible_hashes = set(hashes.values())
+        if body.batchNo is None:
+            legacy = body.model_dump(mode="json")
+            legacy.pop("batchNo", None)
+            compatible_hashes.update(crypto.digests(["opening-edit-request:v1", str(record_id), legacy]).values())
         retry = db.get(Retry, body.idempotencyKey)
         if retry:
-            if retry.actor_id != current.user.id or retry.digest not in hashes.values():
+            if retry.actor_id != current.user.id or retry.digest not in compatible_hashes:
                 raise inv.PRError("Request identity is closed or conflicts. Check its outcome before saving again.", 409, "opening_retry")
             return retry_result(current, "opening_stock", crypto.open(retry.key, "opening_retry", retry.payload_ciphertext))
         reviewed = review_data(db, crypto, record_id, body)
@@ -98,8 +104,7 @@ def commit(db, actor, record_id, body):
         saved = {**before, **after, "lotId": str(lid), "recordedDate": body.recordedDate.isoformat(),
             "version": version, "updatedAt": now.isoformat(), "updatedBy": editor,
             "before": "0.00", "after": after["quantity"], "revisions": [], "activity": [],
-            "historicalData": ("Expiry explicitly retained in a reviewed opening correction; pre-system batch, receipt and assembly history unavailable; no historical values inferred."
-                if after["expiryDate"] else openings.HISTORY)}
+            "historicalData": openings.historical_note(after.get("batchNo"), after.get("expiryDate"), corrected=True)}
         # Creator/creation time and import identity always come from the original.
         previous = {k: v for k, v in before.items() if k not in {"revisions", "activity"}}
         event = AuditEvent(actor_id=current.user.id, session_id=current.session_id,
@@ -115,7 +120,7 @@ def commit(db, actor, record_id, body):
         meta = dict(itemKind=after["itemKind"], source="opening", openingId=str(record_id), openingRevision=version,
             productId=after["itemId"], productName=after["productName"], unit=after["unit"],
             unitRate=after["unitRate"], openingValue=after["openingValue"], openingLocation=after["location"],
-            recordedDate=saved["recordedDate"], batchNo=None, expiryDate=after["expiryDate"],
+            recordedDate=saved["recordedDate"], batchNo=after.get("batchNo"), expiryDate=after["expiryDate"],
             receiptId=None, receiptNumber=None, lineId=None, receivedDate=None,
             originalCreatedAt=before["createdAt"], historicalData=saved["historicalData"],
             originLocationId=after["locationId"], originLocationName=after["location"]["name"])

@@ -21,7 +21,7 @@ const UNALLOCATED = { value: 'unallocated', label: 'Unallocated (no physical loc
 const MAX_ROWS = 50;
 const EXPIRY_HELP = 'Expiry is optional; blank means unknown. Allergen stock with unknown expiry, expiry today or a past expiry cannot be moved or used. Expiry is evaluated in Asia/Kolkata. Corrections are blocked after downstream activity, even when the original balance was restored.';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const blankRow = () => ({ rowId: newId(), item: null, quantity: '', unitRate: '', expiryDate: '', location: UNALLOCATED });
+const blankRow = () => ({ rowId: newId(), item: null, quantity: '', unitRate: '', batchNo: '', expiryDate: '', location: UNALLOCATED });
 const validDay = (v) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
   const parsed = new Date(`${v}T00:00:00Z`);
@@ -62,7 +62,7 @@ export default function OpeningStockFormPage({ params }) {
       const loaded = { sourceId: saved.sourceId, recordedDate: saved.recordedDate, rows: [{
         rowId: saved.rowId,
         item: { value: `${saved.itemKind}:${saved.itemId}`, label: saved.productName, itemId: saved.itemId, itemKind: saved.itemKind, unit: saved.unit },
-        quantity: saved.quantity, unitRate: saved.unitRate, expiryDate: saved.expiryDate || '',
+        quantity: saved.quantity, unitRate: saved.unitRate, batchNo: saved.batchNo || '', expiryDate: saved.expiryDate || '',
         location: saved.locationId ? { value: saved.locationId, label: saved.location.name } : UNALLOCATED,
       }] };
       initialDraft.current = JSON.stringify(loaded);
@@ -97,6 +97,7 @@ export default function OpeningStockFormPage({ params }) {
       if (!r.item) m.push('Select an allergen or product.');
       else if (!validQuantity(r.quantity, r.item.itemKind)) m.push(r.item.itemKind === 'combo' ? 'Quantity must be a whole number from 1 to 1000000.' : 'Enter a positive quantity up to 1000000; up to six source decimals round half-up to two places, at least 0.01.');
       if (r.unitRate.trim() && !validRate(r.unitRate)) m.push('Unit rate must be a number up to 999999999999.99 with at most 6 decimals (rounded half-up to 2).');
+      if (r.batchNo.trim().length > 120) m.push('Batch number must be 120 characters or fewer.');
       if (r.expiryDate && !validDay(r.expiryDate)) m.push('Enter a real expiry date or leave blank for unknown.');
       if (m.length) e[i] = m.join(' ');
     });
@@ -104,7 +105,7 @@ export default function OpeningStockFormPage({ params }) {
   }
   const body = () => ({ mode: 'manual', recordedDate: draft.recordedDate, rows: draft.rows.map((r) => ({
     sourceId: draft.sourceId, rowId: r.rowId, itemKind: r.item.itemKind, itemId: r.item.itemId,
-    quantity: r.quantity.trim(), unitRate: r.unitRate.trim() || '0.00', expiryDate: r.expiryDate || null, locationId: r.location.value === 'unallocated' ? null : r.location.value })) });
+    quantity: r.quantity.trim(), unitRate: r.unitRate.trim() || '0.00', batchNo: r.batchNo.trim() || null, expiryDate: r.expiryDate || null, locationId: r.location.value === 'unallocated' ? null : r.location.value })) });
   const editBody = () => {
     const b = body();
     const { sourceId: _source, rowId: _row, ...fields } = b.rows[0];
@@ -114,7 +115,7 @@ export default function OpeningStockFormPage({ params }) {
   function showFieldErrors(error) {
     const next = {};
     for (const [field, message] of Object.entries(error.fields || {})) {
-      const row = /^rows\.(\d+)\.(?:quantity|unitRate|expiryDate|itemId|itemKind|locationId|sourceId|rowId)$/.exec(field);
+      const row = /^rows\.(\d+)\.(?:quantity|unitRate|batchNo|expiryDate|itemId|itemKind|locationId|sourceId|rowId)$/.exec(field);
       if (row && draft.rows[Number(row[1])]) next[row[1]] = message;
       else if (field === 'recordedDate') next.date = message;
       else if (editing) next[0] = message;
@@ -158,7 +159,7 @@ export default function OpeningStockFormPage({ params }) {
     } finally { lock.current = false; if (mounted.current) setBusy(''); }
   }
   const err = (k) => errors[k] && <p id={`os-${k}-error`} className="mr-form__error" role="alert">{errors[k]}</p>;
-  const dirty = !done && (editing ? Boolean(original && (review || JSON.stringify(draft) !== initialDraft.current)) : (Boolean(review) || draft.rows.length > 1 || draft.recordedDate !== today() || draft.rows.some((r) => r.item || r.quantity || r.unitRate || r.expiryDate || r.location.value !== 'unallocated')));
+  const dirty = !done && (editing ? Boolean(original && (review || JSON.stringify(draft) !== initialDraft.current)) : (Boolean(review) || draft.rows.length > 1 || draft.recordedDate !== today() || draft.rows.some((r) => r.item || r.quantity || r.unitRate || r.batchNo || r.expiryDate || r.location.value !== 'unallocated')));
   const leaveGuard = useProductDraftNavigation({ dirty, busy: Boolean(busy), uncertain: blocked, message: 'Discard this unsaved opening stock entry and leave? Nothing has been committed.' });
   const leave = () => leaveGuard(BASE);
   return <AdminLayout title={editing ? 'Edit opening stock' : 'Add opening stock'} breadcrumb={{ label: original?.productName, loading: editing && !original && !loadError }}><div className="move-stocks-page opening-stock-form">
@@ -188,6 +189,8 @@ export default function OpeningStockFormPage({ params }) {
           <div className="ms-field"><label htmlFor={`os-loc-${i}`}>Storage location</label>
             <ReferenceSelect id={`os-loc-${i}`} label="Storage location" kind="locations" fetchPage={openingLocationReferences} refreshKey={locationRevision} pinned={[UNALLOCATED]} value={r.location.value} selected={r.location} placeholder="Unallocated" showResultHint={false} explicitLoadState
               onChange={(_v, o) => patchRow(i, { location: o ? { value: o.value, label: o.label } : UNALLOCATED })} /></div>
+          <div className="ms-field"><label htmlFor={`os-batch-${i}`}>Batch number</label>
+            <input id={`os-batch-${i}`} className="mr-form__control" maxLength={120} autoComplete="off" value={r.batchNo} onChange={(e) => patchRow(i, { batchNo: e.target.value })} placeholder="Optional" aria-invalid={Boolean(errors[i])} aria-describedby={errors[i] ? `os-${i}-error` : undefined} data-testid={`input-opening-batch-${i}`} /></div>
           <div className="ms-field"><InfoDisclosure id={`os-expiry-${r.rowId}-help`} title="Expiry date" text={EXPIRY_HELP} testId={`button-opening-expiry-info-${i}`}><label htmlFor={`os-expiry-${i}`}>Expiry date</label></InfoDisclosure>
             <input id={`os-expiry-${i}`} type="date" className="mr-form__control" value={r.expiryDate} onChange={(e) => patchRow(i, { expiryDate: e.target.value })} aria-invalid={Boolean(errors[i])} aria-describedby={`os-expiry-${r.rowId}-description${errors[i] ? ` os-${i}-error` : ''}`} data-testid={`input-opening-expiry-${i}`} />
             <span id={`os-expiry-${r.rowId}-description`} hidden>{EXPIRY_HELP}</span></div>
@@ -206,11 +209,12 @@ export default function OpeningStockFormPage({ params }) {
             <div><dt>Unit rate</dt><dd>{money(review.before.unitRate)}</dd></div>
             <div><dt>Opening value</dt><dd>{valueMoney(review.before.openingValue)}</dd></div>
             <div><dt>Location</dt><dd>{locationLabel(review.before.location)}</dd></div>
+            <div><dt>Batch number</dt><dd className="inv-mono">{review.before.batchNo || 'Not set'}</dd></div>
             <div><dt>Recorded date</dt><dd>{displayDate(review.before.recordedDate)}</dd></div>
             <div><dt>Expiry</dt><dd>{review.before.expiryDate ? displayDate(review.before.expiryDate) : 'Unknown / unavailable'}</dd></div>
           </dl><h3>After correction</h3><p>{review.effect}</p></>}
-        <div className="inv-scroll"><table className="inv-lines"><thead><tr><th scope="col">Item</th><th scope="col">Quantity (ml)</th><th scope="col">Unit rate</th><th scope="col">Opening value</th><th scope="col">Location</th><th scope="col">Expiry</th></tr></thead>
-          <tbody>{review.rows.map((r) => <tr key={r.rowId}><td>{r.productName}<span className="stock-sub">{r.itemKind === 'combo' ? 'Product' : 'Allergen'}</span></td><td className="inv-mono">{r.quantity} {r.unit}</td><td className="inv-mono">{money(r.unitRate)}</td><td className="inv-mono">{valueMoney(r.openingValue)}</td><td>{locationLabel(r.location)}</td><td>{r.expiryDate ? displayDate(r.expiryDate) : 'Unknown / unavailable'}</td></tr>)}</tbody></table></div>
+        <div className="inv-scroll"><table className="inv-lines"><thead><tr><th scope="col">Item</th><th scope="col">Quantity (ml)</th><th scope="col">Unit rate</th><th scope="col">Opening value</th><th scope="col">Location</th><th scope="col">Batch number</th><th scope="col">Expiry</th></tr></thead>
+          <tbody>{review.rows.map((r) => <tr key={r.rowId}><td>{r.productName}<span className="stock-sub">{r.itemKind === 'combo' ? 'Product' : 'Allergen'}</span></td><td className="inv-mono">{r.quantity} {r.unit}</td><td className="inv-mono">{money(r.unitRate)}</td><td className="inv-mono">{valueMoney(r.openingValue)}</td><td>{locationLabel(r.location)}</td><td className="inv-mono">{r.batchNo || '—'}</td><td>{r.expiryDate ? displayDate(r.expiryDate) : 'Unknown / unavailable'}</td></tr>)}</tbody></table></div>
         {review.summary && <p className="mr-form__hint">{review.summary.records} record{review.summary.records === 1 ? '' : 's'}. {review.summary.scope}</p>}</div>}
       <div className="ms-footer"><span>{review ? 'Nothing is saved until you confirm.' : 'Reviewed on the server before commit.'}</span><div className="ms-head-actions">
         <button type="button" className="admin-button admin-button--secondary" onClick={leave} disabled={busy === 'save'}>Cancel</button>

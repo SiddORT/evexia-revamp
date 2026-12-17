@@ -8138,6 +8138,7 @@ export const OpeningRowItemKind = {
 } as const;
 
 export interface OpeningRow {
+  batchNo?: string | null;
   expiryDate?: string | null;
   itemId: string;
   itemKind: OpeningRowItemKind;
@@ -8245,6 +8246,7 @@ export const OpeningSavedState = {
 } as const;
 
 export interface OpeningSaved {
+  batchNo?: string | null;
   expiryDate?: string | null;
   activity: MovementActivity[];
   actor: string;
@@ -8349,6 +8351,7 @@ export const OpeningReviewedRowState = {
 } as const;
 
 export interface OpeningReviewedRow {
+  batchNo?: string | null;
   expiryDate?: string | null;
   itemId: string;
   itemKind: OpeningReviewedRowItemKind;

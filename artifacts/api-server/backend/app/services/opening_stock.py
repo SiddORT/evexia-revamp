@@ -21,6 +21,20 @@ SCOPE = ("All matching committed opening records, not current stock or sales rev
          "Current reviewed revisions grouped by item, established unit and corrected opening location; original evidence is retained.")
 
 
+def historical_note(batch_no, expiry_date, *, corrected=False):
+    action = "retained in a reviewed opening correction" if corrected else "entered at opening"
+    if batch_no and expiry_date:
+        return f"Batch number and expiry explicitly {action}; pre-system receipt and assembly history unavailable; no historical values inferred."
+    if batch_no:
+        return f"Batch number explicitly {action}; pre-system expiry, receipt and assembly history unavailable; no historical values inferred."
+    if expiry_date:
+        return (
+            "Expiry explicitly retained in a reviewed opening correction; pre-system batch, receipt and assembly history unavailable; no historical values inferred."
+            if corrected else DATED_HISTORY
+        )
+    return HISTORY
+
+
 def value(quantity, rate):
     return inv.q(Decimal(quantity) * Decimal(rate))
 
@@ -48,7 +62,7 @@ def catalogue(db, crypto):
     products = inv.bounded(db, select(ComboProduct).where(
         ComboProduct.deleted_at.is_(None), ComboProduct.status == "active").order_by(ComboProduct.id))
     result = [dict(id=str(r.id), itemKind="allergen", name=f"{r.name} · {r.concentration}",
-                   unit="procurement quantity units", version=r.version) for r in allergens]
+                   unit="ml", version=r.version) for r in allergens]
     result += [dict(id=str(r.id), itemKind="combo", name=crypto.open(r.id, "product", r.payload_ciphertext)["name"],
                     unit="whole combos", version=r.version) for r in products]
     if len(result) > inv.LIMIT:
@@ -72,6 +86,7 @@ def same_input(saved, row):
     return all(saved[k] == row.model_dump(mode="json")[k] for k in
                ("sourceId", "rowId", "itemKind", "itemId", "unitRate", "locationId")) and \
         Decimal(saved["quantity"]) == Decimal(row.quantity) and \
+        saved.get("batchNo") == row.batchNo and \
         saved.get("expiryDate") == (row.expiryDate.isoformat() if row.expiryDate else None)
 
 
@@ -120,7 +135,7 @@ def review_row(db, crypto, row, recorded_date, *, correction=False):
             raise PRError("Storage location ID must resolve to an active location, or be blank for Unallocated.", 409, "opening_location")
         location = inv.location_snapshot(target)
     return {**row.model_dump(mode="json"), "quantity": inv.q(Decimal(row.quantity)),
-        "productName": name, "unit": "whole combos" if row.itemKind == "combo" else "procurement quantity units",
+        "productName": name, "unit": "whole combos" if row.itemKind == "combo" else "ml",
         "itemVersion": item.version, "location": location, "openingValue": value(row.quantity, row.unitRate),
         "state": "ready" if Decimal(row.quantity) > 0 else "skipped"}
 
@@ -141,14 +156,18 @@ def create(db, actor, body):
     from app.services.retry_capabilities import envelope, result as retry_response
     def work(current, crypto):
         hashes = crypto.digests(["opening-request:v1", body.model_dump(mode="json")])
-        # Pre-expiry retries hashed rows without this optional field. Only an
-        # entirely undated command may match that immutable historical digest.
+        # Pre-batch and pre-expiry retries hashed rows without optional fields.
+        # Only commands omitting those fields may match those immutable historical digests.
         compatible_hashes = set(hashes.values())
-        if all(row.expiryDate is None for row in body.rows):
+        if all(row.batchNo is None for row in body.rows):
             legacy = body.model_dump(mode="json")
             for row in legacy["rows"]:
-                row.pop("expiryDate")
+                row.pop("batchNo")
             compatible_hashes.update(crypto.digests(["opening-request:v1", legacy]).values())
+            if all(row.expiryDate is None for row in body.rows):
+                for row in legacy["rows"]:
+                    row.pop("expiryDate")
+                compatible_hashes.update(crypto.digests(["opening-request:v1", legacy]).values())
         retry = db.get(Retry, body.idempotencyKey)
         if retry:
             if retry.actor_id != current.user.id or retry.digest not in compatible_hashes:
@@ -178,7 +197,7 @@ def create(db, actor, body):
             data = dict(**reviewed, id=str(oid), lotId=str(lid), recordedDate=body.recordedDate.isoformat(),
                 mode=body.mode, createdAt=now.isoformat(), actor=actor_name, actorId=str(current.user.id),
                 source="opening", appendOnly=True, before="0.00", after=reviewed["quantity"],
-                historicalData=DATED_HISTORY if row.expiryDate else HISTORY,
+                historicalData=historical_note(row.batchNo, row.expiryDate),
                 activity=[dict(action="opening_stock_imported" if body.mode == "import" else "opening_stock_created",
                     at=now.isoformat(), actor=actor_name, requestId=db.info.get("request_id"))])
             db.add(Opening(id=oid, source_id=row.sourceId, row_id=row.rowId, actor_id=current.user.id,
@@ -188,7 +207,7 @@ def create(db, actor, body):
                 productId=str(row.itemId), productName=reviewed["productName"], unit=reviewed["unit"],
                 unitRate=row.unitRate, openingValue=reviewed["openingValue"],
                 openingLocation=reviewed["location"], recordedDate=body.recordedDate.isoformat(),
-                batchNo=None, expiryDate=reviewed["expiryDate"], receiptId=None, receiptNumber=None, lineId=None,
+                batchNo=reviewed["batchNo"], expiryDate=reviewed["expiryDate"], receiptId=None, receiptNumber=None, lineId=None,
                 receivedDate=None, originalCreatedAt=now.isoformat(), historicalData=data["historicalData"],
                 originLocationId=str(row.locationId) if row.locationId else None,
                 originLocationName=reviewed["location"]["name"])
@@ -250,7 +269,7 @@ def matching(db, crypto, query="", category_id=None, allergen_ids=None):
     selected = {str(key) for key in (allergen_ids or [])}
     candidates = [
         r for r in data
-        if term in " ".join((r["productName"], r["itemKind"], r["itemId"],
+        if term in " ".join((r["productName"], r["itemKind"], r["itemId"], r.get("batchNo") or "",
                              r["location"]["name"], r["actor"], r["recordedDate"], r["id"])).casefold()
         and (not selected or (r["itemKind"] == "allergen" and r["itemId"] in selected))
     ]

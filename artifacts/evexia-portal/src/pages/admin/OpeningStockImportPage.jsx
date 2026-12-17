@@ -127,15 +127,17 @@ export default function OpeningStockImportPage() {
             <span className="excel-import__number">01</span>
             <div className="excel-import__icon"><FileSpreadsheet size={23} aria-hidden="true" /></div>
             <h2 id="excel-sample-title">Download sample Excel</h2>
-            <p>Fill quantity, unit rate, optional storage location and optional expiry date without changing the sample headers.</p>
+            <p>Fill quantity, unit rate, optional storage location, optional batch number, and optional expiry date without changing the sample headers.</p>
             <details className="excel-import__help">
               <summary>Column guide &amp; rules</summary>
               <div className="excel-import__help-body">
                 <div className="excel-import__columns">
-                  <div className="excel-import__column-group"><strong>Sample &amp; export columns</strong><span>Item type · Item name · Unit · Quantity · Unit rate · Storage location · Recorded date · Expiry date</span></div>
+                  <div className="excel-import__column-group"><strong>Sample &amp; export columns</strong><span>Item type · Item name · Unit · Quantity · Unit rate · Storage location · Batch number · Recorded date · Expiry date</span></div>
                 </div>
                 <ul className="excel-import__rules">
                   <li><strong>Required fields:</strong> Fill Item type (allergen or combo), Item name, Quantity, and Unit rate for the rows you need.</li>
+                  <li><strong>Unit default:</strong> Allergens default to ml (leaving Unit blank also defaults to ml; previous procurement quantity units templates remain importable). Finished products use whole combos.</li>
+                  <li><strong>Multiple batches per allergen:</strong> Add multiple rows for the same allergen with distinct Batch number, Expiry date, and Quantity values to create separate inventory lots.</li>
                   <li><strong>Storage location:</strong> Enter an exact active Storage location name, or leave blank for Unallocated.</li>
                   <li><strong>Expiry date:</strong> Use YYYY-MM-DD (blank means unknown). Unknown, expiry-today, and expired allergens remain unusable under the Asia/Kolkata boundary.</li>
                 </ul>
@@ -273,6 +275,7 @@ export default function OpeningStockImportPage() {
                       <th scope="col">Quantity</th>
                       <th scope="col">Unit rate</th>
                       <th scope="col">Location</th>
+                      <th scope="col">Batch number</th>
                       <th scope="col">Expiry</th>
                       <th scope="col">Errors</th>
                     </tr>
@@ -294,6 +297,7 @@ export default function OpeningStockImportPage() {
                         <td className="inv-mono">{r.values?.quantity ?? ''}</td>
                         <td className="inv-mono">{r.values?.unitRate != null ? money(r.values.unitRate) : ''}</td>
                         <td>{r.values ? (r.values.locationId ? (names.locations.get(r.values.locationId) || r.values.locationId) : 'Unallocated') : ''}</td>
+                        <td className="inv-mono">{r.values ? (r.values.batchNo || '—') : ''}</td>
                         <td>{r.values ? (r.values.expiryDate ? displayDate(r.values.expiryDate) : 'Unknown / unavailable') : ''}</td>
                         <td>{r.errors?.length ? <span className="mr-form__error" role="alert">{r.errors.join(' ')}</span> : ''}</td>
                       </tr>

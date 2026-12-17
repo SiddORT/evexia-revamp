@@ -20,7 +20,22 @@ class OpeningRow(BaseModel):
     quantity: str = Field(pattern=r"^(?:0|[1-9][0-9]{0,6})(?:\.[0-9]{1,6})?$", max_length=14)
     unitRate: str = Field(max_length=64)
     locationId: uuid.UUID | None = None
+    batchNo: str | None = Field(default=None, max_length=120)
     expiryDate: date | None = None
+
+    @field_validator("batchNo", mode="before")
+    @classmethod
+    def batch_no(cls, value):
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("Batch number must be plain text.")
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if len(cleaned) > 120:
+            raise ValueError("Batch number must be 120 characters or fewer.")
+        return cleaned
 
     @field_validator("expiryDate", mode="before")
     @classmethod
@@ -217,21 +232,23 @@ class OpeningEditInput(BaseModel):
     quantity: str
     unitRate: str
     locationId: uuid.UUID | None = None
+    batchNo: str | None = Field(default=None, max_length=120)
     recordedDate: date
     expiryDate: date | None = None
 
     _recorded = field_validator("recordedDate", mode="before")(OpeningInput.recorded_date.__func__)
+    _batch = field_validator("batchNo", mode="before")(OpeningRow.batch_no.__func__)
     _expiry = field_validator("expiryDate", mode="before")(OpeningRow.expiry_date.__func__)
 
     @model_validator(mode="after")
     def valid_business_fields(self):
         # Reuse exactly the create decimal contract, without accepting editable IDs.
-        fields = self.model_dump(include={"itemKind", "itemId", "quantity", "unitRate", "locationId", "expiryDate"})
+        fields = self.model_dump(include={"itemKind", "itemId", "quantity", "unitRate", "locationId", "batchNo", "expiryDate"})
         fields["unitRate"] = self.unitRate.strip() or "0"
         row = OpeningRow(sourceId=uuid.UUID(int=0), rowId=uuid.UUID(int=0), **fields)
         if Decimal(row.quantity) <= 0:
             raise ValueError("Opening corrections require a positive quantity.")
-        self.quantity, self.unitRate = row.quantity, row.unitRate
+        self.quantity, self.unitRate, self.batchNo = row.quantity, row.unitRate, row.batchNo
         return self
 
 

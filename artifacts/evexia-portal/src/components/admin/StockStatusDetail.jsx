@@ -36,7 +36,7 @@ export default function StockStatusDetail({ row, asOf, coverage }) {
   const pageCount = Math.max(1, Math.ceil(state.filtered / pageSize));
   const columns = [
     { key: 'd', label: 'Posted', render: (r) => timestamp(r.at) },
-    { key: 'lot', label: 'Lot', render: (r) => <>{lotById.has(r.lotId) ? (lotById.get(r.lotId).source === 'opening' ? 'Opening stock lot' : lotById.get(r.lotId).batchNo || 'Batch unavailable') : 'Lot name unavailable'}{r.lotId && <details className="stock-detail__evidence"><summary>Lot reference &amp; origin</summary><p>{r.lotId}</p>{lotById.has(r.lotId) && <p>{lotOriginLabel(lotById.get(r.lotId))}</p>}</details>}</> },
+    { key: 'lot', label: 'Lot', render: (r) => <>{lotById.has(r.lotId) ? (lotById.get(r.lotId).batchNo || (lotById.get(r.lotId).source === 'opening' ? 'Opening stock lot' : 'Batch unavailable')) : 'Lot name unavailable'}{r.lotId && <details className="stock-detail__evidence"><summary>Lot reference &amp; origin</summary><p>{r.lotId}</p>{lotById.has(r.lotId) && <p>{lotOriginLabel(lotById.get(r.lotId))}</p>}</details>}</> },
     { key: 'loc', label: 'Location', render: (r) => !r.locationId ? 'Unallocated' : <>{locationById.get(r.locationId) || 'Name unavailable'}<details className="stock-detail__evidence"><summary>Location reference</summary><p>{r.locationId}</p></details></> },
     { key: 'dl', label: 'Change', render: (r) => <span className="inv-mono">{r.delta}</span> },
     { key: 'ba', label: 'Before / After', render: (r) => <span className="inv-mono">{r.before} to {r.after}</span> },

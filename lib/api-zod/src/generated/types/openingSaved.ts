@@ -12,6 +12,7 @@ import type { OpeningSavedMode } from "./openingSavedMode";
 import type { OpeningSavedState } from "./openingSavedState";
 
 export interface OpeningSaved {
+  batchNo?: string | null;
   expiryDate?: Date | null;
   activity: MovementActivity[];
   actor: string;

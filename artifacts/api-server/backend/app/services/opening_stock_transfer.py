@@ -25,7 +25,8 @@ MAX_ROWS = 1000
 LEGACY_HEADERS = ["Source ID", "Row ID", "Item type", "Item ID", "Item name", "Unit", "Quantity",
            "Unit rate", "Storage location ID", "Storage location name", "Recorded date", "Location guidance"]
 HEADERS = LEGACY_HEADERS + ["Expiry date"]
-SIMPLE_HEADERS = ["Item type", "Item name", "Unit", "Quantity", "Unit rate", "Storage location", "Recorded date", "Expiry date"]
+LEGACY_SIMPLE_HEADERS = ["Item type", "Item name", "Unit", "Quantity", "Unit rate", "Storage location", "Recorded date", "Expiry date"]
+SIMPLE_HEADERS = ["Item type", "Item name", "Unit", "Quantity", "Unit rate", "Storage location", "Batch number", "Recorded date", "Expiry date"]
 
 
 def invalid(message):
@@ -48,17 +49,21 @@ def parse(data, filename):
         try:
             raw_rows = workbook_rows(data, max_columns=len(HEADERS))
             header = normalized_import_dates([list(raw_rows[0])], invalid, entry_errors=True)[0] if raw_rows else []
-            num_cols = {"D": 3, "E": 4} if header == SIMPLE_HEADERS else {"G": 6, "H": 7}
+            num_cols = {"D": 3, "E": 4} if header in (SIMPLE_HEADERS, LEGACY_SIMPLE_HEADERS) else {"G": 6, "H": 7}
             rows = exact_workbook_rows(data, max_columns=len(HEADERS), numeric_columns=num_cols)
         except (ZoneError, AllergenError) as exc:
             invalid(exc.message)
     else:
         invalid("Only UTF-8 CSV and genuine inert XLSX files are supported.")
     rows = normalized_import_dates(rows, invalid, entry_errors=True)
-    if not rows or rows[0] not in (SIMPLE_HEADERS, HEADERS, LEGACY_HEADERS) or len(rows) < 2:
-        invalid("Use the unchanged Opening Stock sample/export headers or exact previous 12/13-column backup headers.")
+    if not rows or rows[0] not in (SIMPLE_HEADERS, LEGACY_SIMPLE_HEADERS, HEADERS, LEGACY_HEADERS) or len(rows) < 2:
+        invalid("Use the unchanged Opening Stock sample/export headers or exact previous 8/12/13-column headers.")
     if rows[0] == SIMPLE_HEADERS:
         return rows[1:], True
+    if rows[0] == LEGACY_SIMPLE_HEADERS:
+        # Normalize only exact previous 8-column simple rows; malformed lengths remain errors.
+        return [row[:6] + [""] + row[6:] if len(row) == len(LEGACY_SIMPLE_HEADERS) else []
+                for row in rows[1:]], True
     if rows[0] == LEGACY_HEADERS:
         # Normalize only exact legacy rows; malformed lengths remain errors.
         return [row + [""] if len(row) == len(LEGACY_HEADERS) else []
@@ -90,12 +95,13 @@ def review(db, actor, data, filename):
                 output.append(dict(row=number, values=None, errors=[f"Row must match the file's exact header cell count ({expected_width})."], state="ready"))
                 continue
             if simple:
-                kind, name, unit, qty, rate, lname, recorded, expiry = [unsafed(v.strip()) for v in raw]
+                kind, name, unit, qty, rate, lname, batch_no, recorded, expiry = [unsafed(v.strip()) for v in raw]
                 source, rid, iid, lid = file_source, "", "", ""
             else:
                 source, rid, kind, iid, name, unit, qty, rate, lid, lname, recorded, _, expiry = [unsafed(v.strip()) for v in raw]
+                batch_no = ""
             # Untouched catalogue rows and genuinely empty rows are not inputs.
-            if not any((qty, rate, lid, lname, recorded, expiry)):
+            if not any((qty, rate, lid, lname, batch_no, recorded, expiry)):
                 output.append(dict(row=number, values=None, errors=[], state="skipped"))
                 continue
             try:
@@ -121,7 +127,8 @@ def review(db, actor, data, filename):
                             raise ValueError("Storage location must resolve to exactly one active location.")
                         lid = str(loc_matches[0].id)
                 row = OpeningRow(sourceId=source, rowId=rid, itemKind=kind, itemId=iid,
-                    quantity=qty, unitRate=rate or "0", locationId=lid or None, expiryDate=expiry or None)
+                    quantity=qty, unitRate=rate or "0", locationId=lid or None,
+                    batchNo=batch_no or None, expiryDate=expiry or None)
                 key = (row.sourceId, row.rowId)
                 if key in seen:
                     raise ValueError("Repeated source/row identity within this file.")
@@ -134,7 +141,8 @@ def review(db, actor, data, filename):
                 # labels must not lead the operator to confirm the wrong UUID.
                 if name and name.casefold() != candidate["productName"].casefold():
                     raise ValueError("Item name changed or does not match its stable ID. Download a current sample.")
-                if unit and unit != candidate["unit"]:
+                allowed_units = {"ml", "procurement quantity units"} if kind == "allergen" else {candidate["unit"].casefold()}
+                if unit and unit.casefold() not in allowed_units:
                     raise ValueError("Item unit does not match the established item contract.")
                 state = candidate["state"]
                 if state == "ready":
@@ -145,6 +153,7 @@ def review(db, actor, data, filename):
             except ValidationError as exc:
                 labels = {"quantity": "Quantity: use 0–1000000 with up to six source decimals; saves round half-up to two places. Products still require whole quantities.",
                            "unitRate": "Unit rate: nonnegative decimal string, up to 6 source decimals, rounded half-up to 2, maximum 999999999999.99.",
+                           "batchNo": "Batch number: plain text up to 120 characters, or leave blank.",
                            "expiryDate": "Expiry date: use a real calendar date in YYYY-MM-DD format, or leave blank for unknown."}
                 for err in exc.errors():
                     field = str(err["loc"][0]) if err["loc"] else "row"
@@ -215,7 +224,8 @@ def sample(db, actor, format):
                 rows.append([
                     "allergen",
                     f"{item.name} · {item.concentration}",
-                    "procurement quantity units",
+                    "ml",
+                    "",
                     "",
                     "",
                     "",
@@ -226,10 +236,11 @@ def sample(db, actor, format):
             rows.append([
                 "allergen",
                 "Dust Mite Extract",
-                "procurement quantity units",
+                "ml",
                 "10.00",
                 "25.00",
                 "Main Store",
+                "B-2026-01",
                 "2026-04-01",
                 "2027-04-01",
             ])
@@ -245,5 +256,6 @@ def export(db, actor, query, format, category_id=None, allergen_ids=None):
             raise PRError("More than 1000 matching openings; narrow the search. No partial export returned.", 422, "opening_export_limit")
         return encoded([SIMPLE_HEADERS] + [[r["itemKind"], r["productName"],
             r["unit"], r["quantity"], r["unitRate"],
-             r["location"]["name"] if r["locationId"] else "", r["recordedDate"], r.get("expiryDate") or ""] for r in rows], format)
+            r["location"]["name"] if r["locationId"] else "", r.get("batchNo") or "",
+            r["recordedDate"], r.get("expiryDate") or ""] for r in rows], format)
     return inv.transaction(db, actor, work, capability=("opening_stock", "export"))

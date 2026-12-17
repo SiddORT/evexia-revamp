@@ -32029,6 +32029,7 @@ export const ListOpeningStockResponse = zod.object({
   filtered: zod.number().int(),
   items: zod.array(
     zod.object({
+      batchNo: zod.union([zod.string().max(120), zod.null()]).optional(),
       expiryDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
       activity: zod.array(
         zod.object({
@@ -32111,6 +32112,7 @@ export const CreateOpeningStockBody = zod.object({
   rows: zod
     .array(
       zod.object({
+        batchNo: zod.union([zod.string().max(120), zod.null()]).optional(),
         expiryDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
         itemId: zod.string().uuid(),
         itemKind: zod.enum(["allergen", "combo"]),
@@ -32133,6 +32135,7 @@ export const CreateOpeningStockResponse = zod.object({
   postedCount: zod.number().int(),
   records: zod.array(
     zod.object({
+      batchNo: zod.union([zod.string().max(120), zod.null()]).optional(),
       expiryDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
       activity: zod.array(
         zod.object({
@@ -32251,6 +32254,7 @@ export const ReviewOpeningStockImportResponse = zod.object({
       rows: zod
         .array(
           zod.object({
+            batchNo: zod.union([zod.string().max(120), zod.null()]).optional(),
             expiryDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
             itemId: zod.string().uuid(),
             itemKind: zod.enum(["allergen", "combo"]),
@@ -32286,6 +32290,7 @@ export const ReviewOpeningStockImportResponse = zod.object({
       state: zod.enum(["ready", "skipped", "already_imported"]),
       values: zod.union([
         zod.object({
+          batchNo: zod.union([zod.string().max(120), zod.null()]).optional(),
           expiryDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
           itemId: zod.string().uuid(),
           itemKind: zod.enum(["allergen", "combo"]),
@@ -32338,6 +32343,7 @@ export const PreviewOpeningStockBody = zod.object({
   rows: zod
     .array(
       zod.object({
+        batchNo: zod.union([zod.string().max(120), zod.null()]).optional(),
         expiryDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
         itemId: zod.string().uuid(),
         itemKind: zod.enum(["allergen", "combo"]),
@@ -32359,6 +32365,7 @@ export const PreviewOpeningStockResponse = zod.object({
   reviewToken: zod.string(),
   rows: zod.array(
     zod.object({
+      batchNo: zod.union([zod.string().max(120), zod.null()]).optional(),
       expiryDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
       itemId: zod.string().uuid(),
       itemKind: zod.enum(["allergen", "combo"]),
@@ -32461,6 +32468,7 @@ export const ReconcileOpeningStockRequestResponse = zod.object({
       postedCount: zod.number().int(),
       records: zod.array(
         zod.object({
+          batchNo: zod.union([zod.string().max(120), zod.null()]).optional(),
           expiryDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
           activity: zod.array(
             zod.object({
@@ -32567,6 +32575,7 @@ export const GetOpeningStockParams = zod.object({
 });
 
 export const GetOpeningStockResponse = zod.object({
+  batchNo: zod.union([zod.string().max(120), zod.null()]).optional(),
   expiryDate: zod.union([zod.coerce.date(), zod.null()]).optional(),
   activity: zod.array(
     zod.object({
