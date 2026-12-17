@@ -340,7 +340,6 @@ export function Editor({ order, onCancel, onSaved, onReload }) {
     {blocked && <div className="admin-feedback admin-feedback--error" role="alert" style={{ margin: 16 }}>{blocked}</div>}
     {saveError && <div className="admin-feedback admin-feedback--error" role="alert" style={{ margin: 16 }}>{saveError}</div>}
     {documentPreferenceError && <DocumentPreferenceRecovery kind="po" message={documentPreferenceError} onRecovered={() => { setDocumentPreferenceError(''); setSaveError(''); }} />}
-    {editing && <p className="po-review__note" style={{ margin: 16 }}>Retained products start with their saved names, prices and GST, even if their master records are no longer available. You may change rates for this PO only; earlier history and document revisions remain unchanged.</p>}
     {conflict && <button type="button" className="admin-button" onClick={async () => { if (await confirm('Discard this draft and reload the latest saved order?', { actionLabel: 'Discard and reload' }) && !busyRef.current) { navigation.current = {}; onReload(); } }}>Reload latest order</button>}
     {review ? <>
       <div className="po-review">

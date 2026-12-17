@@ -1,6 +1,6 @@
 import { hasRecordUpdate } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import AdminLayout from './AdminLayout.jsx';
 import { useAdminDateFormatters } from './adminPreferences.js';
 import { Editor, LineTable } from '../../pages/admin/PurchaseOrderFormPage.jsx';
@@ -8,12 +8,15 @@ import { TaxBasis } from './PurchaseOrderTaxSummary.jsx';
 import POReceivingSection from './POReceivingSection.jsx';
 import ProcurementDocumentActions from './ProcurementDocumentActions.jsx';
 import { sourcePR } from '../../services/serverPurchaseReceived.js';
+import { getPOBalances } from '../../services/purchaseReceived.js';
+import { createPRState, rollupPOReceiving } from '../../services/poReceivingRollup.js';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import {
   describeError, getPurchaseOrder, isPermissionError, loadOrderMutation,
 } from '../../services/serverPurchaseOrders.js';
 
 const BASE = '/admin/inventory/purchase-orders';
+const PR_BASE = '/admin/inventory/purchase-received';
 
 export default function PurchaseOrderDetail({ id }) {
   const can = useResourceActions('purchase_order');
@@ -71,9 +74,39 @@ export default function PurchaseOrderDetail({ id }) {
     setNonce((n) => n + 1);
   }
 
-  return <AdminLayout title={order?.number || 'Purchase order'} breadcrumb={{ label: order?.number, loading: !order && !error, editing }}><div className="po-page">
+  let createPR = null;
+  if (receivingAccess.read && receiving) {
+    const linked = (receiving.receipts || []).filter((r) => r.poId === receiving.id);
+    const balances = receiving.balances || getPOBalances(receiving, linked);
+    try {
+      const roll = rollupPOReceiving(receiving, linked, balances);
+      createPR = createPRState(receiving, roll);
+    } catch {
+      createPR = null;
+    }
+  }
+
+  return <AdminLayout title={order?.number || 'Purchase order'} breadcrumb={{ label: order?.number, loading: !order && !error, editing }}><div className="po-page po-page--detail">
     <div className="admin-page-head"><div><h1>{order?.number || 'Purchase order'}</h1></div>
-      {!editing && <button ref={allOrdersButton} type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)}>All orders</button>}</div>
+      {!editing && <div className="po-head-actions">
+        {order && !error && <>
+          <ProcurementDocumentActions key={order.id} kind="po" record={order} renderActions={(actions) => (
+            <span className="po-actions" role="group" aria-label={`${order.number} document actions`}>
+              {actions.map((action) => (
+                <button key={action.key} type="button" className="admin-button admin-button--secondary" aria-label={action.label} disabled={action.disabled} onClick={action.onSelect}>{action.inlineText}</button>
+              ))}
+            </span>
+          )} />
+          {order.status === 'open' && <button type="button" className="admin-button" disabled={!can.edit || Boolean(order.activeReceiptCount) || Boolean(blocked) || Boolean(pending)} onClick={() => { setRetry(loadOrderMutation(id)); setEditing(true); setNotice(''); }} data-testid="button-edit-po">Edit purchase order</button>}
+          {createPR && (createPR.enabled
+            ? <Link href={`${PR_BASE}/new?poId=${encodeURIComponent(receiving.id)}`} className="admin-button" data-testid="link-create-pr">Create PR</Link>
+            : <button type="button" className="admin-button" disabled data-testid="button-create-pr-disabled">Create PR</button>)}
+          <button type="button" className="admin-button admin-button--secondary" onClick={reload}>Reload latest order</button>
+        </>}
+        <button ref={allOrdersButton} type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)}>All orders</button>
+      </div>}
+    </div>
+    {!editing && order && !error && createPR && !createPR.enabled && <p className="porx-reason po-detail-create-pr-reason" role="note" data-testid="text-create-pr-reason">{createPR.reason}</p>}
     {error ? <section className="admin-panel po-recovery" role="alert"><h2>{denied ? 'Access required' : 'Order unavailable'}</h2><p>{error}</p>{!denied && <button type="button" className="admin-button" onClick={reload}>Try again</button>}</section>
       : !order ? <p role="status">Loading saved purchase order…</p>
       : editing ? <Editor key={`${id}:${nonce}`} order={order} onCancel={() => setEditing(false)} onReload={reload} onSaved={(saved) => { setOrder(saved); setEditing(false); setRetry(loadOrderMutation(id)); setNotice('Purchase order changes saved.'); }} />
@@ -91,11 +124,6 @@ export default function PurchaseOrderDetail({ id }) {
           <TaxBasis basis={order.taxBasis} />
         </div>
         <LineTable lines={order.lines} figures={order} />
-        <div className="po-review"><ProcurementDocumentActions key={order.id} kind="po" record={order} /></div>
-        {order.status === 'open' && <div className="po-form-footer"><div className="po-actions">
-          <button type="button" className="admin-button" disabled={!can.edit || Boolean(order.activeReceiptCount) || Boolean(blocked) || Boolean(pending)} onClick={() => { setRetry(loadOrderMutation(id)); setEditing(true); setNotice(''); }} data-testid="button-edit-po">Edit purchase order</button>
-        </div></div>}
-        <div className="po-review"><button type="button" className="admin-button admin-button--secondary" onClick={reload}>Reload latest order</button></div>
         {!!order.activeReceiptCount && <p className="admin-feedback">Active receipts prevent editing this PO. <button type="button" className="po-link" onClick={() => navigate(`/admin/inventory/purchase-received?poId=${id}`)}>View linked receipts ({order.activeReceiptCount})</button></p>}
         {receivingError && <p className="admin-feedback admin-feedback--error" role="alert">Receiving is unavailable: {receivingError}</p>}
         {receivingAccess.read && receiving && <><p className="admin-feedback">Fulfillment: <strong>{receiving.fulfillment}</strong> · separate from PO lifecycle ({order.status}).</p><POReceivingSection order={receiving} receipts={receiving.receipts} /></>}
