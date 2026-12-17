@@ -20,6 +20,9 @@
 }
 
 .pr-document-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: min(940px, calc(100vw - 32px));
   max-width: 940px;
   max-height: calc(100dvh - 32px);

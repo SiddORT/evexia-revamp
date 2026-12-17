@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useResourceActions } from '../../auth/useMasterActions.js';
-import { ArrowRight, FileDown, FileSearch, History, X } from 'lucide-react';
+import { ArrowRight, FileDown, FileSearch, History, Loader2, X } from 'lucide-react';
 import { getDocumentHistory, getSavedDocument, downloadSavedDocument } from '../../services/savedProcurementDocuments.js';
 import { useAdminDateFormatters } from './adminPreferences.js';
 import POInvoicePreview from './POInvoicePreview.jsx';
@@ -510,6 +510,7 @@ export default function ProcurementDocumentActions({ kind, record, iconOnly = fa
   const [history, setHistory] = useState(false);
   const [document, setDocument] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [busyKind, setBusyKind] = useState(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(null);
   const sequence = useRef(0);
@@ -527,7 +528,7 @@ export default function ProcurementDocumentActions({ kind, record, iconOnly = fa
     if (busy) return;
     if (focusElement) documentOpener.current = focusElement;
     const seq = ++sequence.current;
-    setBusy(true); setError(''); setRetry({ revision, download });
+    setBusy(true); setBusyKind(download ? 'pdf' : 'document'); setError(''); setRetry({ revision, download });
     try {
       const saved = await getSavedDocument(kind, record.id, revision);
       if (!active.current || sequence.current !== seq) return;
@@ -535,27 +536,27 @@ export default function ProcurementDocumentActions({ kind, record, iconOnly = fa
       else setDocument(saved);
     } catch (cause) {
       if (active.current && sequence.current === seq) setError(`${cause.message} The business record remains saved. Retry reading/rendering; do not save another edit.`);
-    } finally { if (active.current && sequence.current === seq) setBusy(false); }
+    } finally { if (active.current && sequence.current === seq) { setBusy(false); setBusyKind(null); } }
   }
   const Preview = kind === 'po' ? POInvoicePreview : PRDocumentPreview;
   const actionClass = iconOnly ? 'po-icon-action' : 'po-link';
   const actions = [
-    { key: 'document', icon: FileSearch, label: `View document for ${record.number}`, inlineText: !iconOnly && 'View document', className: actionClass,
+    { key: 'document', icon: iconOnly && busy && busyKind === 'document' ? Loader2 : FileSearch, label: `View document for ${record.number}`, inlineText: !iconOnly && 'View document', className: actionClass,
       disabled: busy || !can.print, onSelect: (e) => open(undefined, false, e.currentTarget) },
-    { key: 'pdf', icon: FileDown, label: `Download PDF for ${record.number}`, inlineText: !iconOnly && 'Download PDF', className: actionClass,
+    { key: 'pdf', icon: iconOnly && busy && busyKind === 'pdf' ? Loader2 : FileDown, label: `Download PDF for ${record.number}`, inlineText: !iconOnly && 'Download PDF', className: actionClass,
       disabled: busy || !can.print, onSelect: (e) => open(undefined, true, e.currentTarget) },
     { key: 'history', icon: History, label: `Changes history for ${record.number}`, inlineText: !iconOnly && 'Changes history', className: actionClass,
       disabled: !can.history, onSelect: () => setHistory(true) },
   ];
   return <span className={`po-document-actions${iconOnly ? ' po-document-actions--icons' : ''}`}>
     {renderActions ? renderActions(actions) : <span className="po-actions" role="group" aria-label={`${record.number} document actions`}>
-      <button type="button" className={actionClass} aria-label={`View document for ${record.number}`} title={iconOnly ? `View document for ${record.number}` : undefined} disabled={busy || !can.print} onClick={(e) => open(undefined, false, e.currentTarget)}>{iconOnly ? <FileSearch size={17} aria-hidden="true" /> : 'View document'}</button>
-      <button type="button" className={actionClass} aria-label={`Download PDF for ${record.number}`} title={iconOnly ? `Download PDF for ${record.number}` : undefined} disabled={busy || !can.print} onClick={(e) => open(undefined, true, e.currentTarget)}>{iconOnly ? <FileDown size={17} aria-hidden="true" /> : 'Download PDF'}</button>
+      <button type="button" className={actionClass} aria-label={`View document for ${record.number}`} title={iconOnly ? `View document for ${record.number}` : undefined} aria-busy={busy && busyKind === 'document' ? true : undefined} disabled={busy || !can.print} onClick={(e) => open(undefined, false, e.currentTarget)}>{iconOnly ? (busy && busyKind === 'document' ? <Loader2 size={17} className="po-icon-action__spinner" aria-hidden="true" /> : <FileSearch size={17} aria-hidden="true" />) : 'View document'}</button>
+      <button type="button" className={actionClass} aria-label={`Download PDF for ${record.number}`} title={iconOnly ? `Download PDF for ${record.number}` : undefined} aria-busy={busy && busyKind === 'pdf' ? true : undefined} disabled={busy || !can.print} onClick={(e) => open(undefined, true, e.currentTarget)}>{iconOnly ? (busy && busyKind === 'pdf' ? <Loader2 size={17} className="po-icon-action__spinner" aria-hidden="true" /> : <FileDown size={17} aria-hidden="true" />) : 'Download PDF'}</button>
       <button type="button" className={actionClass} aria-label={`Changes history for ${record.number}`} title={iconOnly ? `Changes history for ${record.number}` : undefined} disabled={!can.history} onClick={() => setHistory(true)}>{iconOnly ? <History size={17} aria-hidden="true" /> : 'Changes history'}</button>
     </span>}
-    {busy && <span role="status">Loading saved document…</span>}
+    {busy && <span role="status" className={iconOnly ? 'po-document-actions__sr-status' : undefined}>Loading saved document…</span>}
     {error && <span role="alert">{error} <button type="button" className="po-link" disabled={busy} onClick={(e) => open(retry?.revision, retry?.download, e.currentTarget)}>Retry document</button></span>}
-    {history && can.history && <ChangesDrawer kind={kind} record={record} onClose={() => { sequence.current++; setBusy(false); setHistory(false); }} openDocument={open} actionError={error} actionBusy={busy} />}
+    {history && can.history && <ChangesDrawer kind={kind} record={record} onClose={() => { sequence.current++; setBusy(false); setBusyKind(null); setHistory(false); }} openDocument={open} actionError={error} actionBusy={busy} />}
     {document && can.print && <Preview document={document} returnFocusElement={documentOpener.current} onClose={() => setDocument(null)} />}
   </span>;
 }

@@ -1,7 +1,7 @@
 import { hasRecordUpdate } from '../../services/recordUpdate.js';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
-import { Activity, ArrowLeft, ClipboardCheck, History, Pencil, RefreshCw, X } from 'lucide-react';
+import { Activity, ArrowLeft, ClipboardCheck, Pencil, RefreshCw, X } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
@@ -13,6 +13,7 @@ import ReceiptReferenceSelect from '../../components/admin/ReceiptReferenceSelec
 import ReceiptRetryRecovery from '../../components/admin/ReceiptRetryRecovery.jsx';
 import { setNavigationGuard, interceptNavigation } from '../../auth/navigationGuard.js';
 import ProcurementDocumentActions from '../../components/admin/ProcurementDocumentActions.jsx';
+import PurchaseReceivedActivityDrawer from '../../components/admin/PurchaseReceivedActivityDrawer.jsx';
 import { getPOFulfillment, getPR, sourcePR, activityPR, reviewPR, savePR, validateDraftPR, inputPR, pendingPR, rememberPR, forgetPR, reconcilePR, ownerPR } from '../../services/serverPurchaseReceived.js';
 import '../../mr.css';
 import '../../purchaseOrders.css';
@@ -200,7 +201,7 @@ function Editor({ snapshot, receipt, initialPoId, onSaved, onCancel, onRefresh, 
     {saveError && <div className="admin-feedback admin-feedback--error" role="alert" style={{ margin: 18 }}>{saveError} <button type="button" className="po-link" onClick={requestRefresh} data-testid="button-refresh-pr-draft">Refresh records</button></div>}
     {documentPreferenceError && <DocumentPreferenceRecovery kind="pr" message={documentPreferenceError} onRecovered={() => { setDocumentPreferenceError(''); setSaveError(''); }} />}
     {review ? <>
-      <div className="po-review pr-lines-content"><p className="po-review__note">Server-reviewed receipt. Captured document template: {review.input.documentContext.templateId}. Confirming saves this receipt and its quantity-based document; it does not create a financial invoice or notify a supplier.</p>
+      <div className="po-review pr-lines-content">
         <dl className="po-detail-grid"><div><dt>PO</dt><dd>{review.poNumber}</dd></div><div><dt>Vendor</dt><dd>{review.vendorName}</dd></div><div><dt>Destination</dt><dd>{review.locationName}</dd></div><div><dt>Received date</dt><dd>{displayDate(review.receivedDate)}</dd></div><div><dt>Received by</dt><dd>{review.receivedBy}</dd></div></dl>
         <h3 className="po-section-title">Lines <span>{summary.lines.length} to save</span></h3>
       <div className="pr-grid" tabIndex={0} role="region" aria-label="Receipt lines"><table><thead><tr><th>Sr. No.</th><th>Product</th><th>Ordered</th><th>Received</th><th>Accepted</th><th>Rejected</th><th>Batch No.</th><th>Expiry</th><th>Balance after</th></tr></thead>
@@ -375,7 +376,7 @@ export default function PurchaseReceivedFormPage({ id }) {
       <section className="admin-panel">
         <div className="po-form-intro pr-overview"><div><h2>Receipt overview</h2><p>Created {stamp(record.createdAt)}{hasRecordUpdate(record) ? ` · Last changed ${stamp(record.recordUpdate.at)} by ${record.recordUpdate.by}` : ''}{record.deletedAt ? ` · Deleted ${stamp(record.deletedAt)}` : ''}</p></div>
           <div className="po-actions pr-overview__actions">
-             <button type="button" className="po-icon-action" title={`Activity (${snapshot.record.eventTotal}) for ${record.number}`} aria-label={`Activity (${snapshot.record.eventTotal}) for ${record.number}`} onClick={() => setShowActivity((v) => !v)} aria-expanded={showActivity} data-testid="button-pr-activity"><Activity size={17} aria-hidden="true" /></button>
+             <button type="button" className="po-icon-action" title={`Activity (${snapshot.record.eventTotal}) for ${record.number}`} aria-label={`Activity (${snapshot.record.eventTotal}) for ${record.number}`} onClick={() => setShowActivity(true)} aria-haspopup="dialog" aria-expanded={showActivity} aria-controls="pr-receipt-activity" data-testid="button-pr-activity"><Activity size={17} aria-hidden="true" /></button>
             <ProcurementDocumentActions key={record.id} kind="pr" record={record} iconOnly />
             {record.status === 'active' && <button type="button" disabled={!can.edit} className="po-icon-action" title={`Edit ${record.number}`} aria-label={`Edit ${record.number}`} onClick={() => setEditing(true)} data-testid="button-edit-pr"><Pencil size={17} aria-hidden="true" /></button>}
           </div></div>
@@ -386,8 +387,15 @@ export default function PurchaseReceivedFormPage({ id }) {
         <div className="pr-grid" tabIndex={0} role="region" aria-label="Received lines"><table><thead><tr><th>Sr. No.</th><th>Product</th><th>Ordered</th><th>Received</th><th>Accepted</th><th>Rejected</th><th>Batch No.</th><th>Expiry</th></tr></thead>
           <tbody>{record.lines.map((l, i) => <tr key={l.lineId}><td>{i + 1}</td><td><strong>{l.productName}</strong></td><td>{l.orderedQty}</td><td>{l.receivedQty}</td><td>{l.acceptedQty}</td><td>{l.rejectedQty}</td><td>{l.batchNo}</td><td>{displayDate(l.expiryDate)}</td></tr>)}</tbody></table></div>
         </div>
-         {showActivity && <div className="po-activity"><p>Latest {events.length} of {snapshot.record.eventTotal} changes. <button type="button" className="po-link" onClick={() => navigate(`${BASE}?poId=${record.poId}`)}>Open the paged server Activity listing</button></p>{events.length ? events.map((e) => <article className="po-event" key={e.id}><div className="po-event__mark"><History size={14} /></div><div><strong>{e.action}</strong><p>{e.summary}</p><p className="po-event__attribution"><strong>{e.actor}</strong> · authenticated saving actor · <time dateTime={e.at}>{stamp(e.at)}</time></p></div></article>) : <div className="admin-empty"><strong>No activity recorded</strong></div>}</div>}
       </section>
+      {showActivity && <PurchaseReceivedActivityDrawer
+        number={record.number}
+        events={events}
+        eventTotal={snapshot.record.eventTotal}
+        formatStamp={stamp}
+        onOpenListing={() => { setShowActivity(false); navigate(`${BASE}?poId=${record.poId}`); }}
+        onClose={() => setShowActivity(false)}
+      />}
     </>}
      {pendingPoId !== null && isNew && <ConfirmationDialog title="Switch purchase order?" description="The link changed to another purchase order while this receipt has unsaved changes. Switching discards this draft. Choose Cancel to keep the draft and return the URL to the purchase order it was started with." actionLabel="Switch PO and discard" destructive onConfirm={switchPo} onClose={keepDraft} />}
   </div></AdminLayout>;

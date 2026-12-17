@@ -318,6 +318,13 @@ function normalizeModel(model) {
     status: safeText(model.status || 'active'),
     deletedAt: safeText(model.deletedAt),
     isSample: model.isSample === true,
+    source: safeText(model.source),
+    company: model.company && typeof model.company === 'object' && !Array.isArray(model.company) ? {
+      name: safeText(model.company.name),
+      address: safeText(model.company.address),
+      email: safeText(model.company.email),
+      website: safeText(model.company.website),
+    } : undefined,
     vendorName: safeText(model.vendorName),
     vendorAddress: safeText(model.vendorAddress),
     vendorGstNo: safeText(model.vendorGstNo),
@@ -747,21 +754,16 @@ function packUnits(units, hasLegacyBalance, theme) {
     page.units = next;
   }
 
-  while (pages.length) {
-    const last = pages.at(-1);
-    if (pageCursor(last, true, hasLegacyBalance, theme) <= theme.finalEndY || !last.units.length) break;
-    const tail = [];
-    while (last.units.length) {
-      const candidate = [last.units.at(-1), ...tail];
-      if (pageCursor({ units: candidate }, true, hasLegacyBalance, theme) > theme.finalEndY) break;
-      tail.unshift(last.units.pop());
+  const last = pages.at(-1);
+  if (last && last.units.length && pageCursor(last, true, hasLegacyBalance, theme) > theme.finalEndY) {
+    if (last.units.length === 1) {
+      throw new Error('Purchase Received content leaves no room for the required certification and signatory block.');
     }
-    if (!tail.length) {
+    const tail = [last.units.pop()];
+    if (pageCursor({ units: tail }, true, hasLegacyBalance, theme) > theme.finalEndY) {
       throw new Error('Purchase Received content leaves no room for the required certification and signatory block.');
     }
     pages.push({ units: tail });
-    if (!last.units.length) pages.splice(pages.length - 2, 1);
-    else break;
   }
   return pages.filter((page) => page.units.length);
 }
