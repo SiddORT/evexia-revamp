@@ -63,6 +63,8 @@
 .opening-stock-master .admin-table :is(th, td) { padding: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
 .opening-stock-master .admin-table :is(th, td)[data-col="sr"] { width: 5%; text-align: center; }
 .opening-stock-master .admin-table :is(th, td)[data-col="item"] { width: 18%; }
+.opening-stock-master .opening-stock-item-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; }
+.opening-stock-master .opening-stock-allergen-code { color: var(--admin-text-soft); font-variant-numeric: tabular-nums; font-weight: 600; }
 .opening-stock-master .admin-table :is(th, td)[data-col="batch"] { width: 10%; }
 .opening-stock-master .admin-table :is(th, td)[data-col="qty"] { width: 10%; text-align: right; font-variant-numeric: tabular-nums; }
 .opening-stock-master .admin-table :is(th, td)[data-col="rate"] { width: 9%; text-align: right; font-variant-numeric: tabular-nums; }

@@ -77,7 +77,31 @@ export default function OpeningStockMaster() {
   }
   const columns = [
     { key: 'sr', label: 'Sr No', render: (_r, i) => i + 1 },
-    { key: 'item', label: 'Item', render: (r) => <><strong className="admin-table__name">{r.productName}</strong><span className="stock-sub">{r.itemKind === 'combo' ? 'Product' : 'Allergen'}</span></> },
+    {
+      key: 'item',
+      label: 'Item',
+      render: (r) => {
+        const allergenCode = r.itemKind === 'allergen' ? (r.allergenCode || '').trim() : '';
+        return (
+          <>
+            <strong className="admin-table__name">{r.productName}</strong>
+            <span className="stock-sub opening-stock-item-meta">
+              {r.itemKind === 'combo' ? 'Product' : (
+                <>
+                  <span>Allergen</span>
+                  {allergenCode && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="opening-stock-allergen-code" data-testid={`text-opening-allergen-code-${r.id}`}>{allergenCode}</span>
+                    </>
+                  )}
+                </>
+              )}
+            </span>
+          </>
+        );
+      },
+    },
     { key: 'batch', label: 'Batch number', render: (r) => r.batchNo ? <span className="inv-mono">{r.batchNo}</span> : '—' },
     { key: 'qty', label: 'Quantity (ml)', render: (r) => <span className="inv-mono">{r.quantity} {r.unit}</span> },
     { key: 'rate', label: 'Unit rate', render: (r) => <span className="inv-mono">{money(r.unitRate)}</span> },
@@ -109,7 +133,7 @@ export default function OpeningStockMaster() {
           <div className="admin-allergen-toolbar__search-group">
             <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={load}>Refresh</button>
             <div className="admin-filter admin-allergen-filters__search">
-              <label className="admin-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search opening stock by item name or batch number</span><input id="opening-search" type="search" maxLength={200} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search item or batch" data-testid="input-search-opening" /></label>
+              <label className="admin-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search opening stock by item name, allergen ID, or batch number</span><input id="opening-search" type="search" maxLength={200} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search item, allergen ID, or batch" data-testid="input-search-opening" /></label>
             </div>
           </div>
           <MasterFilterReset disabled={!search && !activeFilters} onClick={() => { setSearch(''); setApplied(''); setCategory(null); setAllergens([]); setPage(1); }} testId="button-reset-opening-filters" />

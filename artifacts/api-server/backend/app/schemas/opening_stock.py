@@ -144,6 +144,7 @@ class OpeningSaved(OpeningReviewedRow):
     after: str
     historicalData: str
     activity: list[MovementActivity]
+    allergenCode: str | None = None
     version: int = 1
     updatedAt: datetime | None = None
     updatedBy: str | None = None

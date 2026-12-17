@@ -46,7 +46,7 @@ export default function OpeningDrawer({ id, onClose, returnFocusTo }) {
       {state.loading && <div role="status" className="admin-empty"><strong>Loading opening stock…</strong></div>}
       {state.error && <div className="admin-feedback admin-feedback--error inv-banner" role="alert"><p>{state.error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setTick((t) => t + 1)}>Retry</button></div>}
       {o && <dl className="opening-stock-detail__fields">
-          <div><dt>Item</dt><dd>{o.productName}<span className="stock-sub">{o.itemKind === 'combo' ? 'Finished product (whole combos)' : 'Allergen'}</span></dd></div>
+          <div><dt>Item</dt><dd>{o.productName}<span className="stock-sub">{o.itemKind === 'combo' ? 'Finished product (whole combos)' : ((o.allergenCode || '').trim() ? <>Allergen <span aria-hidden="true">·</span> <span className="inv-mono">{o.allergenCode.trim()}</span></> : 'Allergen')}</span></dd></div>
           <div><dt>Quantity</dt><dd className="inv-mono">{o.quantity} {o.unit}</dd></div>
           <div><dt>Unit rate</dt><dd className="inv-mono">{money(o.unitRate)}</dd></div>
           <div><dt>Opening value</dt><dd className="inv-mono">{valueMoney(o.openingValue)}</dd></div>

@@ -265,26 +265,40 @@ def filter_references(db, actor, kind, query="", offset=0, limit=25):
     return inv.transaction(db, actor, work, capability=("opening_stock", None))
 
 
+def allergen_lookup(db, records):
+    allergen_map = {}
+    ids = sorted({uuid.UUID(r["itemId"]) for r in records if r.get("itemKind") == "allergen"})
+    for start in range(0, len(ids), 500):
+        for row in inv.bounded(db, select(AllergenProduct).where(AllergenProduct.id.in_(ids[start:start + 500]))
+                               .order_by(AllergenProduct.id)):
+            allergen_map[str(row.id)] = row
+    return allergen_map
+
+
+def attach_allergen_codes(db, records):
+    allergen_map = allergen_lookup(db, records)
+    for r in records:
+        member = allergen_map.get(r["itemId"]) if r.get("itemKind") == "allergen" else None
+        code = member.code.strip() if member and member.code else ""
+        r["allergenCode"] = code or None
+    return allergen_map
+
+
 def matching(db, crypto, query="", category_id=None, allergen_ids=None):
     rows = inv.bounded(db, select(Opening).order_by(Opening.created_at.desc(), Opening.id))
     data = [projection(db, crypto, r) for r in rows]
+    allergen_map = attach_allergen_codes(db, data)
     term = query.strip().casefold()
     selected = {str(key) for key in (allergen_ids or [])}
     candidates = [
         r for r in data
-        if term in " ".join((r["productName"], r["itemKind"], r["itemId"], r.get("batchNo") or "",
-                             r["location"]["name"], r["actor"], r["recordedDate"], r["id"])).casefold()
+        if term in " ".join((r["productName"], r.get("allergenCode") or "", r["itemKind"], r["itemId"],
+                             r.get("batchNo") or "", r["location"]["name"], r["actor"], r["recordedDate"], r["id"])).casefold()
         and (not selected or (r["itemKind"] == "allergen" and r["itemId"] in selected))
     ]
     if category_id:
         # Match only allergen openings by their saved itemId; do not attribute
         # allergen or category membership to finished-product (combo) openings.
-        allergen_map = {}
-        ids = sorted({uuid.UUID(r["itemId"]) for r in candidates if r["itemKind"] == "allergen"})
-        for start in range(0, len(ids), 500):
-            for row in inv.bounded(db, select(AllergenProduct).where(AllergenProduct.id.in_(ids[start:start + 500]))
-                                   .order_by(AllergenProduct.id)):
-                allergen_map[str(row.id)] = row
         candidates = [
             r for r in candidates
             if r["itemKind"] == "allergen"
@@ -312,5 +326,6 @@ def detail(db, actor, record_id, section=None):
             return summary([data])
         if section == "activity":
             return dict(items=data["activity"], filtered=len(data["activity"]))
+        attach_allergen_codes(db, [data])
         return data
     return inv.transaction(db, actor, work, capability=("opening_stock", None) if section is None else None)
