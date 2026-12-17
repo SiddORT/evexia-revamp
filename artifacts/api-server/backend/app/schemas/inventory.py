@@ -295,6 +295,7 @@ class InventoryReference(InventoryProvenance):
     available: str | None = None
     productId: uuid.UUID | None = None
     productName: str | None = None
+    allergenCode: str | None = None
     batchNo: str | None = None
     expiryDate: date | None = None
     receiptId: uuid.UUID | None = None

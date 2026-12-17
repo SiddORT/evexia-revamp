@@ -682,7 +682,36 @@ def references(db, actor, kind, query="", offset=0, limit=25, source_id=None, un
                 from app.services import reserve_movements
                 reserve_movements.acquire(db, current, capability=("stock_movement", None))
                 data.extend(reserve_movements.choices(db, crypto, source_id))
-        data = sorted([r for r in data if query.strip().casefold() in r["name"].casefold()], key=lambda r: (r["name"], r["id"]))
+            allergen_ids = set()
+            for r in data:
+                if r.get("itemKind") == "allergen" and r.get("productId"):
+                    try:
+                        allergen_ids.add(uuid.UUID(str(r["productId"])))
+                    except (ValueError, TypeError):
+                        pass
+            if allergen_ids:
+                codes = dict(db.execute(
+                    select(AllergenProduct.id, AllergenProduct.code)
+                    .where(AllergenProduct.id.in_(allergen_ids))
+                ).all())
+                for r in data:
+                    if r.get("itemKind") == "allergen" and r.get("productId"):
+                        try:
+                            pid = uuid.UUID(str(r["productId"]))
+                        except (ValueError, TypeError):
+                            continue
+                        code = codes.get(pid)
+                        if code:
+                            r["allergenCode"] = code
+        needle = query.strip().casefold()
+        data = sorted(
+            [
+                r for r in data
+                if needle in r["name"].casefold()
+                or (r.get("allergenCode") and needle in r["allergenCode"].casefold())
+            ],
+            key=lambda r: (r["name"], r["id"]),
+        )
         return dict(items=data[offset:offset + limit], filtered=len(data), offset=offset, limit=limit)
     return transaction(db, actor, work, capability=capability)
 

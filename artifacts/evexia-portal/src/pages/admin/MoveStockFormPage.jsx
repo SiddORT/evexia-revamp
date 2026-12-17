@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Settings2 } from 'lucide-react';
+import { ArrowLeft, RefreshCw, Search, Settings2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
 import ReferenceSelect from '../../components/admin/ReferenceSelect.jsx';
 import InfoDisclosure from '../../components/admin/InfoDisclosure.jsx';
 import ReserveMovementDialog from '../../components/admin/ReserveMovementDialog.jsx';
+import TablePagination from '../../components/admin/TablePagination.jsx';
+import useTablePagination from '../../hooks/useTablePagination.js';
 import { getInHouseStock } from '../../services/inHouseStock.js';
 import { reserveConfiguration } from '../../services/reserveDilution.js';
 import { resolveReserveShortcut } from '../../services/reserveShortcut.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
-import { concentrationLabel, isReserveLine, forgetMove, INVENTORY_INITIALIZATION_GUIDANCE, listReference, lotOriginLabel, newKey, pendingMove, previewMovement, reconcileMovement, rememberMove, saveMovement, validateLines } from '../../services/serverInventory.js';
+import { concentrationLabel, isDilutedLot, isReserveLine, forgetMove, INVENTORY_INITIALIZATION_GUIDANCE, listReference, newKey, pendingMove, previewMovement, reconcileMovement, rememberMove, saveMovement, validateLines } from '../../services/serverInventory.js';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { businessTextError } from '../../services/masterValidation.js';
 import '../../mr.css';
@@ -24,6 +26,34 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const validDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 
 const MAX_LOTS = 100;
+
+function moveLotOriginLabel(lot) {
+  if (isReserveLine(lot)) return 'In-house reserve';
+  if (isDilutedLot(lot)) return 'In-house dilution';
+  if (lot.source === 'adjustment') return 'Manual adjustment';
+  if (lot.source === 'opening') return 'Opening stock';
+  return lot.receiptNumber || (lot.itemKind === 'combo' ? 'Assembled combo' : 'Receipt unavailable');
+}
+
+function matchesLotQuery(lot, query, displayDate) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  const haystack = [
+    lot.productName,
+    lot.itemKind !== 'combo' ? lot.allergenCode : '',
+    lot.batchNo,
+    moveLotOriginLabel(lot),
+    lot.receiptNumber,
+    lot.itemKind !== 'combo' ? lot.concentration : '',
+    lot.itemKind !== 'combo' ? concentrationLabel(lot.concentration) : '',
+    lot.expiryDate,
+    lot.expiryDate ? displayDate(lot.expiryDate) : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  return haystack.includes(needle);
+}
 
 export default function MoveStockFormPage() {
   const [, navigate] = useLocation();
@@ -40,6 +70,7 @@ export default function MoveStockFormPage() {
   // Selected lots keep their own metadata and exact typed quantity, independent of the refreshed list.
   const [picked, setPicked] = useState({});
   const [lots, setLots] = useState({ items: [], loading: false, error: '', loadedFor: '' });
+  const [lotSearch, setLotSearch] = useState('');
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState('');
@@ -120,7 +151,7 @@ export default function MoveStockFormPage() {
         });
         if (!active || !resolved) return;
         const { options, reserveId } = resolved;
-        setPrefill({ loading: false, options, reserveId, message: options.length > 1 ? 'This reserve has several current source locations. Choose one explicitly below.' : 'Reserve shortcut applied from current server balances. Quantity is editable; choose destination, delivered by and dilution yourself.' });
+        setPrefill({ loading: false, options, reserveId, message: options.length > 1 ? 'This reserve has several current source locations. Choose one explicitly below.' : '' });
         if (options.length === 1) {
           prefillTarget.current = { reserveId, sourceId: options[0].value };
           setSource(options[0]);
@@ -149,6 +180,14 @@ export default function MoveStockFormPage() {
   const listed = new Map(lots.items.map((l) => [l.id, l]));
   const fresh = lots.loadedFor === sourceId && !lots.loading && !lots.error && !initializationBlocked;
   const unavailable = fresh ? pickedList.filter((p) => !listed.has(p.lot.id)) : [];
+  const allRows = [...unavailable.map((p) => ({ lot: p.lot, gone: true })), ...lots.items.map((lot) => ({ lot, gone: false }))];
+  const filteredRows = allRows.filter(({ lot }) => matchesLotQuery(lot, lotSearch, displayDate));
+  const lotsPagination = useTablePagination(filteredRows);
+  useEffect(() => {
+    setLotSearch('');
+    lotsPagination.resetPage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sourceId]);
   // Current balances win when the lot is still listed; otherwise the retained metadata is validated as unavailable.
   const selectedLines = pickedList.map((p) => ({ lot: listed.get(p.lot.id) || p.lot, quantity: p.quantity, dilute: p.dilute, factor: p.factor }));
   const setPick = (id, patch) => setPicked((p) => (id in p ? { ...p, [id]: { ...p[id], ...patch } } : p));
@@ -194,6 +233,12 @@ export default function MoveStockFormPage() {
       if (validation.errors.quantity) e[lot.id] = validation.errors.quantity;
       if (validation.errors.dilute) e[`${lot.id}:dilute`] = validation.errors.dilute;
     });
+    const invalidSelected = selectedLines.filter(({ lot }) => e[lot.id] || e[`${lot.id}:dilute`]);
+    if (invalidSelected.length && !e.lines) {
+      e.lines = invalidSelected.length === 1
+        ? 'Fix the highlighted error on your selected lot before review.'
+        : `Fix the highlighted errors on ${invalidSelected.length} selected lots before review.`;
+    }
     return e;
   }
   const buildBody = () => ({ sourceId: source.value === 'unallocated' ? null : source.value, destinationId: destination.value, date,
@@ -209,6 +254,22 @@ export default function MoveStockFormPage() {
     const e = validate(); setErrors(e); setMessage('');
     if (Object.keys(e).length) {
       if (e.deliveredBy && by?.value === OTHER) document.getElementById('ms-other')?.focus();
+      else {
+        const invalidLotId = selectedLines.find(({ lot }) => e[lot.id] || e[`${lot.id}:dilute`])?.lot.id;
+        if (invalidLotId) {
+          const filteredIndex = filteredRows.findIndex(({ lot }) => lot.id === invalidLotId);
+          if (filteredIndex >= 0) {
+            const targetPage = Math.floor(filteredIndex / lotsPagination.pageSize) + 1;
+            if (targetPage !== lotsPagination.page) lotsPagination.setPage(targetPage);
+          } else {
+            const allIndex = allRows.findIndex(({ lot }) => lot.id === invalidLotId);
+            if (allIndex >= 0) {
+              setLotSearch('');
+              lotsPagination.setPage(Math.floor(allIndex / lotsPagination.pageSize) + 1);
+            }
+          }
+        }
+      }
       return;
     }
     lock.current = true; setBusy('preview');
@@ -264,7 +325,7 @@ export default function MoveStockFormPage() {
   const hasUnavailable = unavailable.length > 0;
 
   return <AdminLayout title="Move stock"><div className="move-stocks-page">
-    <div className="admin-page-head"><div><h1>Move stock</h1><p className="admin-page-head__description">Choose source batches and a destination. Protected in-house reserves require an explicit dilution choice; No keeps them reserve-only. Quantities save half-up to two places from up to six source decimals; assembled combos remain whole numbers.</p></div>
+    <div className="admin-page-head"><div><h1>Move stock</h1></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)} data-testid="button-back-move"><ArrowLeft size={16} /> All movements</button></div></div>
     {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
     {prefill.message && <div className="admin-feedback" role="status">{prefill.message}
@@ -301,16 +362,47 @@ export default function MoveStockFormPage() {
           </div>
           <fieldset className="ms-products" aria-describedby={errors.lines ? 'ms-lines-error' : undefined}>
             <legend className="ms-legend">Lots to move <span className="mr-form__required">*</span></legend>
-            {sourceId && <div className="inv-more"><button type="button" className="admin-button admin-button--secondary" disabled={lots.loading || initializationBlocked} onClick={() => loadLots(sourceId)} data-testid="button-refresh-lots">{lots.loading ? 'Refreshing…' : 'Refresh balances'}</button><span>{pickedList.length} of {MAX_LOTS} lots selected. Selections and typed quantities are kept on refresh.</span></div>}
+            {sourceId && <div className="ms-lots-toolbar">
+              <label className="admin-search">
+                <Search size={16} aria-hidden="true" />
+                <span className="sr-only">Search lots</span>
+                <input
+                  id="ms-lots-search"
+                  type="search"
+                  maxLength={200}
+                  value={lotSearch}
+                  onChange={(e) => { setLotSearch(e.target.value); lotsPagination.resetPage(); }}
+                  placeholder="Search product, Allergen ID, batch, origin, concentration or expiry"
+                  data-testid="input-move-lots-search"
+                />
+              </label>
+              <div className="ms-lots-toolbar__meta">
+                <span>{pickedList.length} of {MAX_LOTS} lots selected</span>
+                <button
+                  type="button"
+                  className="admin-icon-button ms-refresh-button"
+                  disabled={lots.loading || initializationBlocked}
+                  onClick={() => loadLots(sourceId)}
+                  aria-label={lots.loading ? 'Refreshing balances' : 'Refresh balances'}
+                  title="Refresh balances"
+                  data-testid="button-refresh-lots"
+                >
+                  <RefreshCw size={16} className={lots.loading ? 'ms-spin' : undefined} aria-hidden="true" />
+                </button>
+              </div>
+            </div>}
             {lots.error && <div className="admin-feedback admin-feedback--error inv-banner" role="alert"><p>{lots.error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => loadLots(sourceId)}>Retry</button></div>}
             {hasUnavailable && <div className="admin-feedback admin-feedback--error" role="alert">{unavailable.length} selected lot{unavailable.length === 1 ? ' is' : 's are'} no longer available at this source. Remove {unavailable.length === 1 ? 'it' : 'them'} to continue.</div>}
             {!sourceId ? <div className="admin-empty" role="status"><strong>Select a source location</strong><p>Available receipt, opening and assembly lots at that source will be listed. Select Unallocated to allocate opening stock.</p></div>
               : initializationBlocked && !pickedList.length ? <div className="admin-empty" role="status"><strong>Balances unavailable pending receipt initialization review</strong><p>No partial balances can be used.</p></div>
               : lots.loading && !lots.items.length && !pickedList.length ? <div className="admin-empty" role="status"><strong>Loading lots…</strong></div>
-              : !lots.items.length && !pickedList.length && !lots.error ? <div className="admin-empty" role="status" data-testid="text-move-empty-source"><strong>No stock at this source</strong><p>Choose another source that holds stock, or confirm inventory is initialized.</p></div>
-              : <div className="admin-table-scroll ms-stock-table" role="region" aria-label="Source lots" tabIndex={0} aria-busy={lots.loading}><table className="admin-table"><thead><tr><th scope="col">Select</th><th scope="col">Product / batch</th><th scope="col">Available (unit)</th><th scope="col">Quantity to move</th></tr></thead><tbody>{[...unavailable.map((p) => ({ lot: p.lot, gone: true })), ...lots.items.map((lot) => ({ lot, gone: false }))].map(({ lot: l, gone }) => { const on = l.id in picked; return <tr key={l.id}>
-                <td><input type="checkbox" id={`ms-p-${l.id}`} checked={on} disabled={initializationBlocked} onChange={() => togglePick(l)} aria-label={`Select ${l.name}`} data-testid={`checkbox-move-lot-${l.id}`} /></td>
-                <td><label htmlFor={`ms-p-${l.id}`} className="ms-product__name">{l.productName}</label><span className="stock-sub">{l.itemKind === 'combo' ? 'Assembled combo, whole combos only · ' : ''}{l.itemKind !== 'combo' ? `${concentrationLabel(l.concentration)} · ` : ''}{l.batchNo ? `Batch ${l.batchNo}` : 'Batch unavailable'} · {lotOriginLabel(l)} · exp {l.expiryDate ? displayDate(l.expiryDate) : 'unavailable'}{l.itemKind === 'combo' ? ` · assembly ${l.assemblyId || 'link unavailable'}${l.recipe ? ` · recipe v${l.recipe.version}` : ''}${l.mrp != null ? ` · MRP ${l.mrp}, selling ${l.sellingPrice}` : ''}` : ''}</span>{gone && <span className="mr-form__error">No longer available at this source</span>}</td>
+              : !allRows.length && lots.error ? null
+              : !allRows.length ? <div className="admin-empty" role="status" data-testid="text-move-empty-source"><strong>No stock at this source</strong><p>Choose another source that holds stock, or confirm inventory is initialized.</p></div>
+              : !filteredRows.length ? <div className="admin-empty" role="status" data-testid="text-move-empty-search"><strong>No matching lots</strong><p>Try a different product name, Allergen ID, batch, origin, concentration, or expiry.</p></div>
+              : <><div className="admin-table-scroll ms-stock-table" role="region" aria-label="Source lots" tabIndex={0} aria-busy={lots.loading}><table className="admin-table"><thead><tr><th scope="col">Sr. No.</th><th scope="col">Select</th><th scope="col">Product / batch</th><th scope="col">Available (unit)</th><th scope="col">Quantity to move</th></tr></thead><tbody>{lotsPagination.pageRows.map(({ lot: l, gone }, index) => { const on = l.id in picked; const srNo = lotsPagination.startIndex + index + 1; return <tr key={l.id}>
+                <td className="inv-mono">{srNo}</td>
+                <td><input type="checkbox" id={`ms-p-${l.id}`} checked={on} disabled={initializationBlocked} onChange={() => togglePick(l)} aria-label={`Select ${l.productName}${l.itemKind !== 'combo' && l.allergenCode ? ` (${l.allergenCode})` : ''}, ${l.batchNo ? `batch ${l.batchNo}` : 'batch unavailable'}`} data-testid={`checkbox-move-lot-${l.id}`} /></td>
+                <td><label htmlFor={`ms-p-${l.id}`} className="ms-product__name">{l.productName}{l.itemKind !== 'combo' && l.allergenCode ? <small>{l.allergenCode}</small> : null}</label><span className="stock-sub">{l.itemKind === 'combo' ? 'Assembled combo, whole combos only · ' : ''}{l.itemKind !== 'combo' ? `${concentrationLabel(l.concentration)} · ` : ''}{l.batchNo ? `Batch ${l.batchNo}` : 'Batch unavailable'} · {moveLotOriginLabel(l)} · exp {l.expiryDate ? displayDate(l.expiryDate) : 'unavailable'}{l.itemKind === 'combo' ? `${l.recipe ? ` · recipe v${l.recipe.version}` : ''}${l.mrp != null ? ` · MRP ${l.mrp}, selling ${l.sellingPrice}` : ''}` : ''}</span>{gone && <span className="mr-form__error">No longer available at this source</span>}</td>
                 <td className="inv-mono" data-testid={`text-move-available-${l.id}`}>{gone || initializationBlocked ? 'Unavailable' : `${l.available} ${l.unit || 'ml'}`}</td>
                 <td>{on && isReserveLine(l) ? <div className="ms-reserve-compact">
                   <div><strong>{picked[l.id].quantity || 'Not configured'} {picked[l.id].quantity ? l.unit || 'ml' : ''}</strong>
@@ -323,12 +415,23 @@ export default function MoveStockFormPage() {
                   <input id={`ms-q-${l.id}`} className="mr-form__control" type="text" inputMode={l.itemKind === 'combo' ? 'numeric' : 'decimal'} autoComplete="off" value={picked[l.id].quantity} onChange={(e) => { const v = e.target.value; setPicked((p) => (l.id in p ? { ...p, [l.id]: { ...p[l.id], quantity: v } } : p)); clear(l.id); clear('lines'); }} aria-invalid={Boolean(errors[l.id])} aria-describedby={errors[l.id] ? `ms-q-${l.id}-error` : undefined} data-testid={`input-move-qty-${l.id}`} />
                   {errors[l.id] && <p id={`ms-q-${l.id}-error`} className="mr-form__error" role="alert">{errors[l.id]}</p>}
                   </div> : <span className="mr-form__hint">Select lot first</span>}</td>
-              </tr>; })}</tbody></table></div>}
+              </tr>; })}</tbody></table></div>
+              <TablePagination
+                page={lotsPagination.page}
+                pageCount={lotsPagination.pageCount}
+                pageSize={lotsPagination.pageSize}
+                filtered={filteredRows.length}
+                total={allRows.length}
+                label="lots"
+                onPageChange={lotsPagination.setPage}
+                onPageSizeChange={lotsPagination.setPageSize}
+                testId="text-move-lots-pagination"
+              /></>}
             {errors.lines && <p id="ms-lines-error" className="mr-form__error" role="alert">{errors.lines}</p>}
           </fieldset>
         </div>
         </fieldset>
-        <div className="ms-footer"><span>Saves to the server only after you confirm the review.</span><div className="ms-head-actions">
+        <div className="ms-footer"><div className="ms-head-actions">
           <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)} disabled={busy === 'save'} data-testid="button-cancel-move">Cancel</button>
           <button type="submit" ref={reviewButtonRef} className="admin-button" disabled={locked || initializationBlocked || Boolean(configuration)} data-testid="button-review-move">{busy === 'preview' ? 'Reviewing…' : 'Review movement'}</button></div></div>
       </form>
@@ -357,12 +460,12 @@ export default function MoveStockFormPage() {
         </dl>
         <section className="movement-items" aria-label="Reviewed lines">
           <h3>Items to move</h3>
-          {review.movement.lines.map((l) => { const diluted = Boolean(l.dilutionFactor); return <article className="movement-item" key={l.lotId}>
+          {review.movement.lines.map((l) => { const diluted = Boolean(l.dilutionFactor); const allergenCode = l.itemKind !== 'combo' ? (l.allergenCode || listed.get(l.lotId)?.allergenCode || picked[l.lotId]?.lot?.allergenCode || '') : ''; return <article className="movement-item" key={l.lotId}>
             <header className="movement-item__header">
               <h4>{l.productName}</h4>
+              {allergenCode && <p className="movement-support">Allergen ID: {allergenCode}</p>}
               <p className="movement-item__batch">{l.batchNo ? `Batch ${l.batchNo}` : 'Batch unavailable'}</p>
-              <p className="movement-support">{lotOriginLabel(l)}</p>
-              <p className="movement-support">Product reference: {l.productId}</p>
+              <p className="movement-support">{moveLotOriginLabel(l)}</p>
             </header>
             <dl className="movement-facts movement-quantities">
               <div><dt>Consumed quantity</dt><dd>{l.quantity} {l.unit || 'ml'}</dd></div>
