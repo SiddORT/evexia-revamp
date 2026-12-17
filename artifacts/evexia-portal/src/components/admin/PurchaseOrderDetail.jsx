@@ -17,6 +17,7 @@ import {
 
 const BASE = '/admin/inventory/purchase-orders';
 const PR_BASE = '/admin/inventory/purchase-received';
+const fulfilClass = (f) => f === 'Closed' ? 'pr-tag pr-tag--closed' : f === 'Open' ? 'pr-tag pr-tag--open' : 'pr-tag';
 
 export default function PurchaseOrderDetail({ id }) {
   const can = useResourceActions('purchase_order');
@@ -126,7 +127,16 @@ export default function PurchaseOrderDetail({ id }) {
         <LineTable lines={order.lines} figures={order} />
         {!!order.activeReceiptCount && <p className="admin-feedback">Active receipts prevent editing this PO. <button type="button" className="po-link" onClick={() => navigate(`/admin/inventory/purchase-received?poId=${id}`)}>View linked receipts ({order.activeReceiptCount})</button></p>}
         {receivingError && <p className="admin-feedback admin-feedback--error" role="alert">Receiving is unavailable: {receivingError}</p>}
-        {receivingAccess.read && receiving && <><p className="admin-feedback">Fulfillment: <strong>{receiving.fulfillment}</strong> · separate from PO lifecycle ({order.status}).</p><POReceivingSection order={receiving} receipts={receiving.receipts} /></>}
+        {receivingAccess.read && receiving && <>
+          <p className="admin-feedback porx-fulfillment-banner" data-testid="banner-po-fulfillment">
+            <span>Fulfillment:</span>
+            <span className={fulfilClass(receiving.fulfillment)}>{receiving.fulfillment}</span>
+            <span aria-hidden="true">·</span>
+            <span>separate from PO lifecycle</span>
+            <span className={`po-status${order.status === 'deleted' ? ' po-status--draft' : ''}`}>{order.status}</span>
+          </p>
+          <POReceivingSection order={receiving} receipts={receiving.receipts} />
+        </>}
       </section>}
   </div></AdminLayout>;
 }
