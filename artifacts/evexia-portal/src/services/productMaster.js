@@ -43,7 +43,7 @@ export const downloadProductFile = (blob, format, sample = false) => downloadSer
 export const newKey = () => globalThis.crypto.randomUUID();
 export const owner = () => String(getSession()?.user?.id || '');
 const journalKey = () => `evexia.product.pending:${owner()}`;
-const notify = () => window.dispatchEvent(new Event('evexia-product-pending'));
+const notify = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event('evexia-product-pending')); };
 
 /** Only an opaque actor-bound retry identity is stored; drafts stay in memory. */
 export function pendingProduct() {
@@ -76,11 +76,25 @@ export async function forgetProduct(key) {
   });
 }
 
-/** Run a journaled mutation. Returns {ok,result} or throws with .uncertain when outcome must be reconciled. */
+const AMBIGUOUS_4XX = new Set([401, 408, 429]);
+const RETRY_CONFLICT_CODES = new Set(['product_retry', 'product_retry_owner']);
+const isDefiniteRejection = (e) => Boolean(
+  e && !e.ambiguous && Number.isInteger(e.status) && e.status >= 400 && e.status < 500
+  && !AMBIGUOUS_4XX.has(e.status) && !RETRY_CONFLICT_CODES.has(e.code),
+);
+
+/** Run a journaled mutation. Returns result or throws with .uncertain when outcome must be reconciled. */
 export async function journaled(key, send) {
   await rememberProduct(key);
   let result;
-  try { result = await send(); } catch (e) { e.uncertain = true; throw e; }
+  try { result = await send(); } catch (e) {
+    if (isDefiniteRejection(e)) {
+      try { await forgetProduct(key); } catch { e.uncertain = true; throw e; }
+      throw e;
+    }
+    e.uncertain = true;
+    throw e;
+  }
   try { await forgetProduct(key); } catch (e) { e.uncertain = true; e.saved = result; throw e; }
   return result;
 }

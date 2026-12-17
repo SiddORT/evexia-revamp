@@ -8,7 +8,15 @@ export default function ProductPendingBanner({ onResolved, refreshSignal }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const alive = useRef(true);
-  const read = useCallback(() => { try { setKey(pendingProduct()?.key || null); } catch (e) { setMessage(e.message); } }, []);
+  const prevKey = useRef(null);
+  const read = useCallback(() => {
+    try {
+      const next = pendingProduct()?.key || null;
+      if (next && next !== prevKey.current) setMessage('');
+      prevKey.current = next;
+      setKey(next);
+    } catch (e) { setMessage(e.message); }
+  }, []);
   useEffect(() => {
     alive.current = true;
     read();
@@ -39,8 +47,9 @@ export default function ProductPendingBanner({ onResolved, refreshSignal }) {
     finally { if (alive.current) setBusy(false); }
   }
   if (!key && !message) return null;
+  const text = [key ? 'A previous product save has an unchecked outcome. New saves are blocked until it is checked.' : '', message].filter(Boolean).join(' ');
   return <div className={`admin-feedback${key ? ' admin-feedback--error' : ''} inv-banner`} role={key ? 'alert' : 'status'} data-testid="banner-product-pending">
-    <p>{key ? 'A previous product save has an unchecked outcome. New saves are blocked until it is checked.' : ''} {message}</p>
+    <p>{text}</p>
     {key && <button type="button" className="admin-button" disabled={busy} onClick={check} data-testid="button-check-product-outcome">{busy ? 'Checking…' : 'Check save outcome'}</button>}
   </div>;
 }

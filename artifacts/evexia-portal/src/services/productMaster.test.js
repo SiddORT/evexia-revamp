@@ -48,3 +48,89 @@ test('Product member transport distinguishes failures, validates pages and prese
   controller.abort();
   await assert.rejects(listMemberReferences('allergens', {}, controller.signal), { name: 'AbortError' });
 });
+
+test('Product Master save-outcome copy and journaled definite vs ambiguous rejections', async (t) => {
+  globalThis.BroadcastChannel = undefined;
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: (k) => { store.delete(k); },
+  };
+  let events = 0;
+  globalThis.window = { dispatchEvent: () => { events += 1; return true; } };
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { locks: { request: async (_key, work) => work() } } });
+  const user = { id: 'synthetic-product-admin', email: 'product@example.test', system_role: 'super_admin', permissions: ['admin.access'] };
+  let responder = async () => Response.json({ items: [], filtered: 0 });
+  globalThis.fetch = async (url, options) => {
+    if (!url.includes('/admin/products')) {
+      return new Response(url.endsWith('/logout') ? null : JSON.stringify(url.endsWith('/me') ? user : { access_token: 'synthetic', expires_in: 900 }), { status: url.endsWith('/logout') ? 204 : 200 });
+    }
+    return responder(url, options);
+  };
+  const auth = await import('../auth/adminSession.js');
+  t.after(async () => {
+    await auth.logoutAdmin();
+    delete globalThis.localStorage;
+    delete globalThis.window;
+  });
+  await auth.loginAdmin(user.email, 'synthetic-password', false);
+  const { createProduct, journaled, listProducts, newKey, pendingProduct, reconcileKey } = await import('./productMaster.js');
+
+  // Product Master read failure uses Product Master copy, not Purchase Order copy.
+  responder = async () => { throw new Error('network down'); };
+  await assert.rejects(listProducts({}), (err) => {
+    assert.match(err.message, /Unable to load Product Master data/);
+    assert.doesNotMatch(err.message, /purchase order|reviewed order/i);
+    return true;
+  });
+
+  // Definite 4xx rejections clear the pending lock and are not marked uncertain.
+  const definiteCases = [
+    { status: 422, code: 'validation_error', message: 'Check the highlighted fields.' },
+    { status: 409, code: 'product_duplicate', message: 'A live product already uses this name, including inactive products.' },
+    { status: 409, code: 'product_stale', message: 'Product changed. Your draft is preserved; review the current version.' },
+    { status: 403, code: 'forbidden', message: 'Forbidden' },
+  ];
+  for (const c of definiteCases) {
+    const key = newKey();
+    responder = async () => Response.json({ error: { code: c.code, message: c.message } }, { status: c.status });
+    await assert.rejects(journaled(key, () => createProduct({ idempotencyKey: key, name: 'Combo' })), (err) => {
+      assert.equal(err.status, c.status);
+      assert.notEqual(err.uncertain, true);
+      assert.doesNotMatch(err.message, /reviewed order|purchase order/i);
+      return true;
+    });
+    assert.equal(pendingProduct(), null, `pending lock should clear on definite ${c.status}/${c.code}`);
+  }
+
+  // Truly ambiguous failures keep the pending lock until reconciled.
+  const ambiguousCases = [
+    { label: 'network', fn: async () => { throw new Error('connection reset'); }, checkCopy: true },
+    { label: '500', fn: async () => Response.json({ error: { code: 'internal', message: 'boom' } }, { status: 500 }), checkCopy: true },
+    { label: '503', fn: async () => Response.json({ error: { code: 'unavailable', message: 'down' } }, { status: 503 }), checkCopy: true },
+    { label: '401', fn: async () => Response.json({ error: { code: 'unauthorized', message: 'expired' } }, { status: 401 }), checkCopy: false },
+    { label: '408', fn: async () => Response.json({ error: { code: 'timeout', message: 'Request timeout' } }, { status: 408 }), checkCopy: false },
+    { label: '429', fn: async () => Response.json({ error: { code: 'rate_limit', message: 'Too many requests' } }, { status: 429 }), checkCopy: false },
+    { label: 'product_retry', fn: async () => Response.json({ error: { code: 'product_retry', message: 'This request identity is closed or conflicts. Reconcile before another save.' } }, { status: 409 }), checkCopy: false },
+    { label: 'product_retry_owner', fn: async () => Response.json({ error: { code: 'product_retry_owner', message: 'Request belongs to a different actor.' } }, { status: 403 }), checkCopy: false },
+  ];
+  for (const c of ambiguousCases) {
+    const key = newKey();
+    responder = c.fn;
+    await assert.rejects(journaled(key, () => createProduct({ idempotencyKey: key, name: 'Combo' })), (err) => {
+      assert.equal(err.uncertain, true, `${c.label} should stay uncertain`);
+      assert.doesNotMatch(err.message, /reviewed order|purchase order/i);
+      if (c.checkCopy) assert.match(err.message, /Product Master save outcome is unconfirmed/);
+      return true;
+    });
+    assert.equal(pendingProduct()?.key, key, `${c.label} should keep pending lock`);
+
+    // Reconciling a not_committed save clears the pending lock.
+    responder = async () => Response.json({ state: 'not_committed', result: null });
+    const reconciled = await reconcileKey(key);
+    assert.equal(reconciled.state, 'not_committed');
+    assert.equal(pendingProduct(), null, `${c.label} should clear after not_committed reconciliation`);
+  }
+  assert.ok(events > 0, 'pending state changes should notify listeners');
+});

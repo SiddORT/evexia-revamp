@@ -2162,6 +2162,9 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       : resource === 'in-house-stock'
       ? mutation ? 'Save outcome is unconfirmed. Your draft is preserved; check the save outcome before another save.'
         : 'Unable to load in-house concentrate reserves. Check your connection and retry.'
+      : resource === 'products'
+      ? mutation ? 'Product Master save outcome is unconfirmed. Check the save outcome before saving again. Your draft is preserved.'
+        : 'Unable to load Product Master data. Check your connection and retry.'
       : (unifiedDraftRead || draftResource)
       ? mutation ? draftSubmission
         ? 'Order submission outcome is unconfirmed. Keep this editor open and retry the unchanged submission.'
@@ -2256,6 +2259,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       : /^mr_(?:payment_limit|doctor_days_limit|eligibility_)/.test(data?.error?.code || '') && typeof data?.error?.message === 'string' ? data.error.message
       : response.status >= 500 && !(batchOperation && typeof data?.error?.message === 'string') ? uncertain().message
       : typeof data?.error?.message === 'string' ? data.error.message
+      : resource === 'products' ? 'Product Master request was rejected. Check the highlighted fields and try again.'
       : 'Purchase order fields are invalid. Check dates, quantities and current references.', response.status);
     error.code = data?.error?.code;
     if (resource === 'pricing-rules' && (combinationStatus || ['/combinations/save', '/combinations/bulk-save'].includes(path))) {

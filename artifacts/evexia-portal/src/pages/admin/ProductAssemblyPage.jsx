@@ -142,8 +142,15 @@ export default function ProductAssemblyPage() {
       keyRef.current = null; navigate(BASE);
     } catch (err) {
       if (!mounted.current) return;
-      if (err.uncertain) { setBlocked(true); setTick((t) => t + 1); setMessage(`${err.message || 'The save outcome is unknown.'} Check the save outcome before saving again. Your draft is preserved.`); }
-      else { keyRef.current = null; setMessage(`${err.message || 'Nothing was assembled.'} Your draft is preserved.`); }
+      if (err.uncertain) {
+        setBlocked(true); setTick((t) => t + 1);
+        const base = err.message || 'Product Master save outcome is unconfirmed.';
+        setMessage(/check the save outcome/i.test(base) ? base : `${base} Check the save outcome before saving again.${/draft is preserved/i.test(base) ? '' : ' Your draft is preserved.'}`);
+      } else {
+        keyRef.current = null; setBlocked(false);
+        const base = err.message || 'Nothing was assembled.';
+        setMessage(/draft is preserved/i.test(base) ? base : `${base} Your draft is preserved.`);
+      }
     } finally { lock.current = false; if (mounted.current) setBusy(''); }
   }
   const err = (k) => errors[k] && <p id={`pa-${k}-error`} className="mr-form__error" role="alert">{errors[k]}</p>;
@@ -153,7 +160,7 @@ export default function ProductAssemblyPage() {
     <div className="admin-page-head"><div><h1>Assemble combos</h1><p className="admin-page-head__description">Consume allergen lots at one location to create whole combos. Review the exact totals before committing.</p></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => leave(BASE)}><ArrowLeft size={16} /> All products</button></div></div>
     <div className="admin-feedback ms-note" role="note">Assemblies are append-only. Components are consumed atomically; nothing is posted partially. Source batch and expiry stay visible on the combo lot.</div>
-    <ProductPendingBanner refreshSignal={tick} onResolved={(r) => { keyRef.current = null; if (r.state === 'committed') { navigate(BASE); return; } setReview(null); setMessage('The earlier assembly was not committed. Your draft is preserved; review it again to save.'); setTick((t) => t + 1); }} />
+    <ProductPendingBanner refreshSignal={tick} onResolved={(r) => { keyRef.current = null; setBlocked(false); setMessage(''); setTick((t) => t + 1); if (r.state === 'committed') { navigate(BASE); return; } setReview(null); }} />
     {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
     <section className="admin-panel" aria-label="New assembly"><form onSubmit={submitReview} noValidate>
       <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}><div className="ms-form-body">

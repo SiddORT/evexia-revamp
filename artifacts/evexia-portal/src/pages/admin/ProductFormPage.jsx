@@ -120,15 +120,22 @@ export default function ProductFormPage({ id }) {
         }
         setErrors((current) => ({ ...current, ...next }));
       }
-      if (err.uncertain) { setBlocked(true); setTick((t) => t + 1); setMessage(`${err.message || 'The save outcome is unknown.'} Check the save outcome before saving again. Your draft is preserved.`); }
-      else { keyRef.current = null; setMessage(`${err.message || 'Nothing was saved.'} Your draft is preserved.`); }
+      if (err.uncertain) {
+        setBlocked(true); setTick((t) => t + 1);
+        const base = err.message || 'Product Master save outcome is unconfirmed.';
+        setMessage(/check the save outcome/i.test(base) ? base : `${base} Check the save outcome before saving again.${/draft is preserved/i.test(base) ? '' : ' Your draft is preserved.'}`);
+      } else {
+        keyRef.current = null; setBlocked(false);
+        const base = err.message || 'Nothing was saved.';
+        setMessage(/draft is preserved/i.test(base) ? base : `${base} Your draft is preserved.`);
+      }
     } finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
   const err = (k) => errors[k] && <p id={`pf-${k}-error`} className="mr-form__error" role="alert">{errors[k]}</p>;
     return <AdminLayout title={isNew ? 'Add product' : 'Edit product'} breadcrumb={{ label: savedIdentity && !loadError && savedIdentity.id === id ? savedIdentity.name : undefined, loading }}><div className="move-stocks-page product-form-page">
     <div className="admin-page-head"><div><h1>{isNew ? 'Add product' : 'Edit product'}</h1></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => leave(BASE)} data-testid="button-back-products"><ArrowLeft size={16} /> All products</button></div></div>
-    <ProductPendingBanner refreshSignal={tick} onResolved={(r) => { keyRef.current = null; if (r.state === 'committed') { navigate(BASE); return; } setMessage('The earlier save was not committed. Your draft is preserved; save again to retry.'); setTick((t) => t + 1); }} />
+    <ProductPendingBanner refreshSignal={tick} onResolved={(r) => { keyRef.current = null; setBlocked(false); setMessage(''); setTick((t) => t + 1); if (r.state === 'committed') navigate(BASE); }} />
     {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
     {loadError && <div className="admin-feedback admin-feedback--error inv-banner" role="alert"><p>{loadError}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setLoadTick((t) => t + 1)}>Retry</button></div>}
     {!isNew && !loading && !loadError && <div className="admin-feedback inv-banner">
