@@ -2413,7 +2413,8 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     if (!/^[0-9a-f-]{36}$/i.test(data?.id || '') || data.reserveOnly !== true
       || data.allergenId !== body.allergenId || data.locationId !== body.locationId
       || data.concentration !== body.concentration.trim() || data.unit !== expectedUnit
-      || data.expiryDate !== body.expiryDate || !/^\d+\.\d{3}$/.test(data.quantity || '')
+      || data.expiryDate !== body.expiryDate || typeof data.quantity !== 'string'
+      || !/^\d+\.\d{2}$/.test(data.quantity)
       || typeof data.actor !== 'string' || typeof data.createdAt !== 'string') throw uncertain();
   } else if (mutation && resource === 'products') {
     if (path === '/import/commit') {
