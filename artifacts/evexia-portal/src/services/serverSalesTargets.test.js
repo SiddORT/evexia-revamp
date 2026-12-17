@@ -48,5 +48,37 @@ test('sales target transport sends filters, versions, confirmations and download
   await service.exportSalesTargets({ status: 'active' }, 'xlsx');
   assert.match(calls[6].url, /export\?status=active&format=xlsx/);
   assert.ok(calls[6].options.headers['X-Download-Initiation']);
+  await service.getSalesTargetRollupPreview({ mrId: record.id, startYear: 2025 });
+  assert.match(calls[7].url, /\/api\/v1\/admin\/sales-targets\/rollup-preview\?mrId=00000000-0000-0000-0000-000000000001&startYear=2025/);
+  assert.equal(calls[7].options.method, 'GET');
+  await assert.rejects(session.salesTargetRequest('/rollup-preview', { body: { mrId: record.id, startYear: 2025 } }), /Unsupported Sales target operation\./);
+  await assert.rejects(session.salesTargetRequest('/rollup-preview', { file }), /Unsupported Sales target operation\./);
+  await assert.rejects(session.salesTargetRequest('/rollup-preview', { params: { mrId: record.id, startYear: 2025 }, download: true }), /Unsupported Sales target operation\./);
+  await assert.rejects(session.salesTargetRequest('/rollup-preview', { params: { mrId: record.id, startYear: 2025, extra: '1' } }), /Unsupported Sales target operation\./);
   await session.logoutAdmin();
+
+  for (const grants of [[], ['sales_target.view']]) {
+    const staff = { id: 'synthetic-staff', email: 'staff@example.test', identity_kind: 'staff', system_role: null, permissions: ['workspace.access', ...grants] };
+    const staffCalls = [];
+    globalThis.fetch = async (url, options = {}) => {
+      url = String(url);
+      if (url.startsWith('/api/v1/auth')) {
+        return new Response(options.method === 'POST' && url.endsWith('/logout') ? null : JSON.stringify(url.endsWith('/me') ? staff : { user: staff, access_token: 'synthetic-staff-token', expires_in: 900 }), { status: url.endsWith('/logout') ? 204 : 200 });
+      }
+      staffCalls.push({ url, options });
+      return new Response(JSON.stringify({ directReportCount: 1, annual: '100.00' }), { status: 200 });
+    };
+    await session.loginAdmin(staff.email, 'synthetic-password', false);
+    if (!grants.length) {
+      await assert.rejects(service.getSalesTargetRollupPreview({ mrId: record.id, startYear: 2025 }), (error) => error.status === 403);
+      assert.equal(staffCalls.length, 0);
+    } else {
+      const preview = await service.getSalesTargetRollupPreview({ mrId: record.id, startYear: 2025 });
+      assert.equal(preview.directReportCount, 1);
+      assert.equal(staffCalls.length, 1);
+      assert.equal(staffCalls[0].options.method, 'GET');
+    }
+    await assert.rejects(session.salesTargetRequest('/rollup-preview', { body: { mrId: record.id, startYear: 2025 } }), /Unsupported Sales target operation\./);
+    await session.logoutAdmin();
+  }
 });

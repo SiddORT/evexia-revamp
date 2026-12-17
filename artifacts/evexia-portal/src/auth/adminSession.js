@@ -1522,6 +1522,9 @@ function masterAllowed(user, resource, path, writing, params = {}, body) {
   if (resource === 'sales-targets' && /^\/[0-9a-f-]{36}\/history$/.test(path)) {
     return writing ? hasMasterPermission(user, 'sales_target', 'edit') : canViewMaster(user, 'sales_target');
   }
+  if (resource === 'sales-targets' && path === '/rollup-preview') {
+    return !writing && canViewMaster(user, 'sales_target');
+  }
   const need = path === '' ? (writing ? 'add' : null)
     : /^\/[0-9a-f-]{36}$/.test(path) ? null
     : /\/(?:edit|status|contact)$/.test(path) || path === '/bulk' ? 'edit'
@@ -1593,7 +1596,11 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
     && Object.keys(params).every((key) => ['query', 'limit', 'offset', 'include_saved'].includes(key));
   const salesTargetHistory = resource === 'sales-targets' && /^\/[0-9a-f-]{36}\/history$/.test(path)
     && file === undefined && !download && Object.keys(params).length === 0;
-  if (!route.test(path) && !mrEmailAvailability && !doctorEmailAvailability && !mrReportingChoices && !mrReportingFilterChoices && !salesTargetHistory && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !patientMappingRoute
+  const salesTargetRollupPreview = resource === 'sales-targets' && path === '/rollup-preview'
+    && body === undefined && file === undefined && !download
+    && params !== null && typeof params === 'object' && !Array.isArray(params)
+    && (params instanceof URLSearchParams ? [...params.keys()] : Object.keys(params)).every((key) => ['mrId', 'startYear'].includes(key));
+  if (!route.test(path) && !mrEmailAvailability && !doctorEmailAvailability && !mrReportingChoices && !mrReportingFilterChoices && !salesTargetHistory && !salesTargetRollupPreview && !dilutionSetup && !hsnLookup && !doctorMappingRoute && !patientMappingRoute
       && !(resource === 'product-categories' && path === '/tag-suggestions' && body === undefined && file === undefined && !download)
       && !(resource === 'patients' && path === '/language-choices' && body === undefined && file === undefined)
       && !(resource === 'doctors' && /^\/[0-9a-f-]{36}\/orders$/.test(path) && body === undefined && file === undefined && !download)
