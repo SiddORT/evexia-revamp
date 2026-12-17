@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import io
 from openpyxl import Workbook
+from openpyxl.utils import get_column_letter
 from pydantic import ValidationError
 from sqlalchemy import Text, cast, func, select
 from sqlalchemy.dialects.postgresql import ARRAY
@@ -131,7 +132,7 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     return product_categories.transaction(db, work)
 
 
-def encode(rows, format, sheet_title="Allergen Categories", optional_price=None):
+def encode(rows, format, sheet_title="Allergen Categories", optional_price=None, text_columns=()):
     if format == "csv":
         output = io.StringIO()
         csv.writer(output).writerows(rows)
@@ -139,12 +140,19 @@ def encode(rows, format, sheet_title="Allergen Categories", optional_price=None)
     output = io.BytesIO()
     book = Workbook()
     try:
-        book.active.title = sheet_title
+        sheet = book.active
+        sheet.title = sheet_title
         for row in rows:
-            book.active.append(row)
-            for cell in book.active[book.active.max_row]:
+            sheet.append(row)
+            for cell in sheet[sheet.max_row]:
                 cell.data_type = "s"
-        style_header_row(book.active)
+        style_header_row(sheet)
+        if rows and text_columns:
+            for index, header in enumerate(rows[0], 1):
+                if header in text_columns:
+                    sheet.column_dimensions[get_column_letter(index)].number_format = "@"
+                    for row_index in range(1, sheet.max_row + 1):
+                        sheet.cell(row=row_index, column=index).number_format = "@"
         book.save(output)
         return output.getvalue()
     finally:

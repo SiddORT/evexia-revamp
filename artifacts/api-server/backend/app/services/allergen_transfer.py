@@ -11,7 +11,7 @@ import zipfile
 from decimal import Decimal, InvalidOperation
 from defusedxml import ElementTree
 from pydantic import ValidationError
-from sqlalchemy import Text, cast, func, select
+from sqlalchemy import Text, and_, cast, func, or_, select
 from sqlalchemy.dialects.postgresql import ARRAY
 from app.core.config import get_settings
 from app.core.security import utcnow
@@ -38,7 +38,7 @@ ROW_FIELDS = ("name", "category_name", "gst", "storage_location_name",
 
 
 def encode(rows, format, optional_price=None):
-    return encode_master(rows, format, sheet_title="Allergens", optional_price=optional_price)
+    return encode_master(rows, format, sheet_title="Allergens", optional_price=optional_price, text_columns=("HSN code",))
 
 
 def invalid(message):
@@ -265,26 +265,60 @@ def resolve(db, rows):
         invalid_hsn = row.pop("_hsn_invalid", False)
         if not invalid_hsn and row["hsn_code"] and HSN_DIGITS.fullmatch(row["hsn_code"]):
             candidates[row["row"]] = row["hsn_code"]
-    mappings = list(db.scalars(select(HsnMapping).where(
-        HsnMapping.code.in_(set(candidates.values())))
-        .order_by(HsnMapping.id).execution_options(populate_existing=True).with_for_update(read=True)))
+    if candidates:
+        exact_codes = set(candidates.values())
+        stripped_codes = {code.lstrip("0") for code in exact_codes}
+        mappings = list(db.scalars(select(HsnMapping).where(
+            or_(
+                HsnMapping.code.in_(exact_codes),
+                and_(
+                    HsnMapping.status == "active",
+                    func.ltrim(HsnMapping.code, "0").in_(stripped_codes),
+                ),
+            ))
+            .order_by(HsnMapping.id).execution_options(populate_existing=True).with_for_update(read=True)))
+    else:
+        mappings = []
     by_code = {mapping.code: mapping for mapping in mappings}
+    active_by_stripped = {}
+    for mapping in mappings:
+        if mapping.status == "active":
+            active_by_stripped.setdefault(mapping.code.lstrip("0"), []).append(mapping)
     for row in rows:
         if row["row"] not in candidates:
             snapshots.append(f"hsn:{row['row']}:invalid-or-missing")
             continue
-        mapping = by_code.get(row["hsn_code"])
+        candidate = row["hsn_code"]
+        mapping = by_code.get(candidate)
+        if mapping is None:
+            padded = sorted(
+                (item for item in active_by_stripped.get(candidate.lstrip("0"), ())
+                 if len(item.code) > len(candidate)),
+                key=lambda item: (len(item.code), item.code),
+            )
+            if len(padded) == 1:
+                mapping = padded[0]
+                row["hsn_code"] = mapping.code
+            elif len(padded) > 1:
+                snapshots.append(
+                    f"hsn:{row['row']}:ambiguous:"
+                    + ",".join(f"{item.id}:{item.version}:{item.code}" for item in padded)
+                )
+                codes = ", ".join(item.code for item in padded)
+                row["errors"].append(
+                    f"HSN code matches multiple active HSN mappings ({codes}). Enter the full HSN code as text."
+                )
+                continue
         snapshots.append(f"hsn:{row['row']}:{mapping.id}:{mapping.version}:{mapping.code}:{mapping.gst}:{mapping.status}"
                          if mapping else f"hsn:{row['row']}:unavailable")
-        if row["hsn_code"] is not None:
-            if mapping is None or mapping.status != "active":
-                row["errors"].append("HSN code must match an active shared HSN mapping; obsolete file values are not trusted.")
-            else:
-                try:
-                    if mapping.gst != Decimal(row["gst"]):
-                        row["errors"].append("HSN code and GST do not match the saved HSN mapping.")
-                except InvalidOperation:
-                    row["errors"].append("GST must be a valid percentage matching the HSN mapping.")
+        if mapping is None or mapping.status != "active":
+            row["errors"].append("HSN code must match an active shared HSN mapping; obsolete file values are not trusted.")
+        else:
+            try:
+                if mapping.gst != Decimal(row["gst"]):
+                    row["errors"].append("HSN code and GST do not match the saved HSN mapping.")
+            except InvalidOperation:
+                row["errors"].append("GST must be a valid percentage matching the HSN mapping.")
     return resolved, snapshots
 
 
@@ -292,7 +326,7 @@ def review_digest(actor, data, filename, snapshots):
     # An intentionally short, stateless review lease: no file bytes saved.
     # References, actor and refresh session are bound, not merely file bytes.
     bucket = int(utcnow().timestamp()) // REVIEW_SECONDS
-    message = "\0".join(("allergen:lossless-hsn-v2", str(actor.user.id), actor.session_id, str(bucket), filename,
+    message = "\0".join(("allergen:lossless-hsn-v3", str(actor.user.id), actor.session_id, str(bucket), filename,
                          hashlib.sha256(data).hexdigest(), *snapshots)).encode()
     return hmac.new(get_settings().signing_key.encode(), message, hashlib.sha256).hexdigest()
 
