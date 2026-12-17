@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import timedelta
 from defusedxml import ElementTree
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from app.core.config import get_settings
 from app.core.security import utcnow
 from app.db.doctor_models import DoctorDirectory as Doctor
@@ -24,6 +24,8 @@ from app.services.product_category_transfer import encode
 from app.services.zone_transfer import workbook_rows, safe_text
 from app.services.zones import ZoneError
 
+SAMPLE_HEADERS = ["Financial Start Year", "Financial End Year", "Doctor ID", "Doctor Name",
+                  "Doctor Registration Number", "Opening Balance", "Status"]
 HEADERS = ["Financial Start Year", "Financial End Year", "Doctor Registration Number", "Opening Balance", "Status",
            "Created By", "Created At", "Updated By", "Updated At"]
 MAX_BYTES, MAX_ROWS, EXPORT_LIMIT = 2 * 1024 * 1024, 1000, 5000
@@ -33,9 +35,17 @@ def invalid(message):
     raise balances.OpeningBalanceError(message, 422, "opening_balance_invalid_file")
 
 
+def unescape(value):
+    if value.startswith("'") and (value[1:].startswith("'") or re.match(r"^[\s\x00-\x1f]*[=+\-@]", value[1:])):
+        return value[1:]
+    return value
+
+
 def workbook(data):
     rows = workbook_rows(data, max_columns=9)
-    # Safety checks precede XML access. Recover original D-column decimal lexemes.
+    # Safety checks precede XML access. Recover original Opening Balance column decimal lexemes.
+    amount_col, amount_letter = (5, "F") if rows and rows[0] == SAMPLE_HEADERS else (3, "D")
+    coord_pattern = re.compile(rf"{amount_letter}(?:[2-9]\d*|1\d+)")
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             book = ElementTree.fromstring(archive.read("xl/workbook.xml"))
@@ -48,7 +58,7 @@ def workbook(data):
                 invalid("Unsupported worksheet location.")
             for cell in ElementTree.fromstring(archive.read(path)).iter():
                 coordinate = cell.attrib.get("r", "")
-                if cell.tag.rsplit("}", 1)[-1] != "c" or cell.attrib.get("t", "n") != "n" or not re.fullmatch(r"D[2-9]\d*|D1\d+", coordinate):
+                if cell.tag.rsplit("}", 1)[-1] != "c" or cell.attrib.get("t", "n") != "n" or not coord_pattern.fullmatch(coordinate):
                     continue
                 index = int(coordinate[1:]) - 1
                 raw = next((n.text for n in cell if n.tag.rsplit("}", 1)[-1] == "v"), None)
@@ -61,9 +71,9 @@ def workbook(data):
                     text = exact_amount(format(amount, "f"))
                 except (ValueError, InvalidOperation):
                     text = "invalid numeric amount"
-                while len(rows[index]) < 4:
+                while len(rows[index]) <= amount_col:
                     rows[index].append("")
-                rows[index][3] = text
+                rows[index][amount_col] = text
     except (ValueError, KeyError, StopIteration, zipfile.BadZipFile):
         invalid("Malformed monetary workbook.")
     return rows
@@ -89,18 +99,26 @@ def parse(data, filename):
     else:
         invalid("Only UTF-8 .csv and genuine .xlsx are supported.")
     rows = normalized_import_dates(rows, invalid)
-    if not rows or rows[0] not in (HEADERS[:5], HEADERS):
-        invalid("Use the exact five-column legacy/sample headers or nine-column server export headers.")
+    if not rows or rows[0] not in (SAMPLE_HEADERS, HEADERS[:5], HEADERS):
+        invalid("Use the exact seven-column sample headers, five-column legacy headers, or nine-column server export headers.")
+    is_sample7 = rows[0] == SAMPLE_HEADERS
     reviewed = []
     for number, cells in enumerate(rows[1:], 2):
-        values = [cells[i].strip() if len(cells) > i else "" for i in range(5)]
-        # Reverse our spreadsheet escaping, including legacy signed-money CSV.
-        for index in (2, 3):
-            if values[index].startswith("'") and (values[index][1:].startswith("'") or re.match(r"^[\s\x00-\x1f]*[=+\-@]", values[index][1:])):
-                values[index] = values[index][1:]
-        row = dict(row=number, **dict(zip(("startYear", "endYear", "registrationNumber", "amount", "status"), values)),
+        if is_sample7:
+            values = [cells[i].strip() if len(cells) > i else "" for i in range(7)]
+            for index in (2, 3, 4, 5):
+                values[index] = unescape(values[index])
+            start_year, end_year, doctor_number, doctor_name, reg_number, amount, status = values
+        else:
+            values = [cells[i].strip() if len(cells) > i else "" for i in range(5)]
+            # Reverse our spreadsheet escaping, including legacy signed-money CSV.
+            for index in (2, 3):
+                values[index] = unescape(values[index])
+            start_year, end_year, reg_number, amount, status = values
+            doctor_number, doctor_name = "", ""
+        row = dict(row=number, startYear=start_year, endYear=end_year, doctorNumber=doctor_number,
+                   doctorName=doctor_name, registrationNumber=reg_number, amount=amount, status=status.lower(),
                    errors=[] if len(cells) == len(rows[0]) else ["Row must match the header column count."])
-        row["status"] = row["status"].lower()
         try:
             body = fields(row, uuid.UUID(int=0))
             row["amount"] = body.amount
@@ -151,22 +169,53 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             current = balances.authorize(db, actor, "import")
         mrs.graph_lock(db)
         rows = parse(data, filename)
-        registrations = [r["registrationNumber"].lower().replace("\0", "\ufffd") for r in rows]
-        doctors = list(db.scalars(select(Doctor).where(func.lower(func.btrim(Doctor.registrationNumber)).in_(registrations))
-                                 .order_by(Doctor.id).execution_options(populate_existing=True).with_for_update()))
-        matches = {}
+        doctor_numbers = {r["doctorNumber"].lower().replace("\0", "\ufffd") for r in rows if r["doctorNumber"]}
+        registrations = {r["registrationNumber"].lower().replace("\0", "\ufffd") for r in rows if r["registrationNumber"]}
+        clauses = []
+        if doctor_numbers:
+            clauses.append(func.lower(func.btrim(Doctor.doctorNumber)).in_(doctor_numbers))
+        if registrations:
+            clauses.append(func.lower(func.btrim(Doctor.registrationNumber)).in_(registrations))
+        doctors = list(db.scalars(select(Doctor).where(or_(*clauses))
+                                 .order_by(Doctor.id).execution_options(populate_existing=True).with_for_update())) if clauses else []
+        by_number, by_reg = {}, {}
         for doctor in doctors:
-            matches.setdefault(doctor.registrationNumber.strip().lower(), []).append(doctor)
+            by_number.setdefault(doctor.doctorNumber.strip().lower(), []).append(doctor)
+            by_reg.setdefault(doctor.registrationNumber.strip().lower(), []).append(doctor)
         existing = set(db.execute(select(Balance.doctorId, Balance.startYear).where(
-            Balance.deleted_at.is_(None), Balance.doctorId.in_([d.id for d in doctors]))).all())
+            Balance.deleted_at.is_(None), Balance.doctorId.in_([d.id for d in doctors]))).all()) if doctors else set()
         seen, batch = set(), []
         for row in rows:
-            candidates = matches.get(row["registrationNumber"].lower(), [])
-            if len(candidates) != 1 or not balances.usable(candidates[0]):
-                row["errors"].append("Registration must resolve unambiguously to an active shared Doctor.")
+            doc_num = row["doctorNumber"].lower()
+            reg_num = row["registrationNumber"].lower()
+            if not doc_num and not reg_num:
+                row["errors"].append("Provide a Doctor ID or Doctor Registration Number for an active shared Doctor.")
                 continue
+            if doc_num and reg_num:
+                num_candidates = by_number.get(doc_num, [])
+                reg_candidates = by_reg.get(reg_num, [])
+                if len(num_candidates) == 1 and len(reg_candidates) == 1 and num_candidates[0].id != reg_candidates[0].id:
+                    row["errors"].append("Doctor ID and Doctor Registration Number belong to different doctors.")
+                    continue
+                if (len(num_candidates) != 1 or not balances.usable(num_candidates[0])
+                        or len(reg_candidates) != 1 or not balances.usable(reg_candidates[0])):
+                    row["errors"].append("Doctor ID and Doctor Registration Number must both resolve to the same active shared Doctor.")
+                    continue
+                doctor = num_candidates[0]
+            elif doc_num:
+                candidates = by_number.get(doc_num, [])
+                if len(candidates) != 1 or not balances.usable(candidates[0]):
+                    row["errors"].append("Doctor ID must resolve unambiguously to an active shared Doctor.")
+                    continue
+                doctor = candidates[0]
+            else:
+                candidates = by_reg.get(reg_num, [])
+                if len(candidates) != 1 or not balances.usable(candidates[0]):
+                    row["errors"].append("Registration must resolve unambiguously to an active shared Doctor.")
+                    continue
+                doctor = candidates[0]
             try:
-                body = fields(row, candidates[0].id)
+                body = fields(row, doctor.id)
             except (ValueError, ValidationError):
                 continue
             key = (body.doctorId, body.startYear)
@@ -196,9 +245,41 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
     return balances.transaction(db, work)
 
 
-def sample(format):
-    return encode([HEADERS[:5], ["2026", "2027", "MCI-2026-001",
-        safe_text("-1250.50") if format == "csv" else "-1250.50", "active"]], format, "Opening Balances")
+def sample(db, actor, format):
+    def work():
+        balances.authorize(db, actor, "import")
+        now = utcnow()
+        year = now.year - (now.month < 4)
+        start_year, end_year = str(year), str(year + 1)
+        doctors = list(db.execute(
+            select(Doctor.id, Doctor.doctorNumber, Doctor.name_ciphertext, Doctor.registrationNumber)
+            .where(Doctor.deleted_at.is_(None), Doctor.status == "active")
+            .order_by(func.lower(Doctor.doctorNumber), Doctor.doctorNumber, Doctor.id)
+            .limit(MAX_ROWS + 1)
+        ).all())
+        if len(doctors) > MAX_ROWS:
+            raise balances.OpeningBalanceError(
+                "More than 1,000 active doctors exist; split opening balance uploads to at most 1,000 rows per file.",
+                422,
+                "opening_balance_sample_limit",
+            )
+        rows = [SAMPLE_HEADERS]
+        if doctors:
+            for doctor in doctors:
+                rows.append([
+                    start_year,
+                    end_year,
+                    safe_text(doctor.doctorNumber),
+                    safe_text(balances.encrypted.read_name(doctor, "doctor_directory")),
+                    safe_text(doctor.registrationNumber),
+                    "0.00",
+                    "active",
+                ])
+        else:
+            rows.append([start_year, end_year, "DR-001", "Dr. Ananya Shah", "MCI-2026-001", "0.00", "active"])
+        db.commit()
+        return rows
+    return encode(balances.transaction(db, work), format, "Opening Balances")
 
 
 @present_export

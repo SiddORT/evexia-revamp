@@ -92,6 +92,8 @@ class OpeningBalanceImportRow(BaseModel):
     row: int
     startYear: str
     endYear: str
+    doctorNumber: str = ""
+    doctorName: str = ""
     registrationNumber: str
     amount: str
     status: str

@@ -95,7 +95,18 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
   const valid = review?.rows.filter((row) => !row.errors.length) || [];
   const invalid = review?.rows.filter((row) => row.errors.length) || [];
   function rowValues(row) {
-    if (openingBalance) return <dl>{[['startYear', 'Financial Start Year'], ['endYear', 'Financial End Year'], ['registrationNumber', 'Doctor Registration Number'], ['amount', 'Opening Balance'], ['status', 'Status']].map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{row[key] || '—'}</dd></div>)}</dl>;
+    if (openingBalance) {
+      const fields = [
+        ['startYear', 'Financial Start Year'],
+        ['endYear', 'Financial End Year'],
+        ...(row.doctorNumber ? [['doctorNumber', 'Doctor ID']] : []),
+        ...(row.doctorName ? [['doctorName', 'Doctor Name']] : []),
+        ['registrationNumber', 'Doctor Registration Number'],
+        ['amount', 'Opening Balance'],
+        ['status', 'Status'],
+      ];
+      return <dl>{fields.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{row[key] || '—'}</dd></div>)}</dl>;
+    }
     return <dl><div><dt>Allergen Category Name</dt><dd>{row.name || '—'}</dd></div><div><dt>Description</dt><dd>{row.description || '—'}</dd></div><div><dt>Tags</dt><dd>{row.tags?.length ? row.tags.join(', ') : '—'}</dd></div><div><dt>Status</dt><dd>{row.status || '—'}</dd></div></dl>;
   }
   return <AdminLayout title={`Import ${title} Master`}>
@@ -113,14 +124,15 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
           <details className="excel-import__help"><summary>Column guide, rules &amp; export format</summary>
             <div className="excel-import__help-body">
               <div className="excel-import__columns">
-                <div className="excel-import__column-group"><strong>Sample columns</strong><span>Financial Start Year · Financial End Year · Doctor Registration Number · Opening Balance · Status</span></div>
-                <div className="excel-import__column-group"><strong>Export &amp; backup files</strong><span>Sample columns plus Created By · Created At · Updated By · Updated At (audit columns are ignored on import).</span></div>
+                <div className="excel-import__column-group"><strong>Sample columns (pre-filled with active doctors)</strong><span>Financial Start Year · Financial End Year · Doctor ID · Doctor Name · Doctor Registration Number · Opening Balance · Status</span></div>
+                <div className="excel-import__column-group"><strong>Legacy &amp; export files</strong><span>5-column legacy files and 9-column server exports (without Doctor ID and Doctor Name; audit columns are ignored on import) remain supported.</span></div>
               </div>
               <ul className="excel-import__rules">
+                <li><strong>Active-doctor sample:</strong> The downloaded sample pre-fills all active, non-deleted doctors (up to 1,000) with the current April–March financial year, 0.00 balance, and active status.</li>
                 <li><strong>Financial year:</strong> Start year 1900–9998; end year must be the exact following year.</li>
-                <li><strong>Doctor &amp; uniqueness:</strong> Doctor Registration Number must match one active shared Doctor. Doctor/year pairs must be unique among non-deleted records, including inactive ones.</li>
+                <li><strong>Doctor &amp; uniqueness:</strong> Provide Doctor ID, Doctor Registration Number, or both (both must match the same active shared Doctor; Doctor Name is for reference only). Doctor/year pairs must be unique among non-deleted records, including inactive ones.</li>
                 <li><strong>Opening Balance:</strong> Signed amounts within ±9999999999999.99 with up to 2 decimals (including 0), never rounded. Keep long amounts as Excel text.</li>
-                <li><strong>Blocked content:</strong> No .xls, formulas, macros, external links, or ID/version/deletion columns. Split files above 1,000 rows.</li>
+                <li><strong>Blocked content:</strong> No .xls, formulas, macros, external links, or internal UUID/version/deletion columns. Split files above 1,000 rows.</li>
               </ul>
             </div>
           </details>
@@ -163,8 +175,8 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
         <div className="excel-import__totals"><span className="excel-import__valid"><CheckCircle2 size={17} aria-hidden="true" /> {valid.length} valid</span><span className="excel-import__invalid"><XCircle size={17} aria-hidden="true" /> {invalid.length} invalid</span></div>
       </div>
       <div className="excel-import__results">
-        <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {openingBalance ? row.registrationNumber : row.name} <span>Valid</span></summary>{rowValues(row)}</details>) : <p>No valid rows in this upload.</p>}</div>
-        <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {(openingBalance ? row.registrationNumber : row.name) || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary>{rowValues(row)}<ul>{row.errors.map((problem, index) => <li key={index}>{problem}</li>)}</ul></details>) : <p>No errors found. Confirm explicitly to import this batch.</p>}</div>
+        <div><h3>Valid data <span>{valid.length}</span></h3>{valid.length ? valid.map((row) => <details key={row.row} className="excel-import__row"><summary>Row {row.row} · {openingBalance ? (row.doctorNumber || row.registrationNumber) : row.name} <span>Valid</span></summary>{rowValues(row)}</details>) : <p>No valid rows in this upload.</p>}</div>
+        <div><h3>Invalid data <span>{invalid.length}</span></h3>{invalid.length ? invalid.map((row) => <details key={row.row} open className="excel-import__row excel-import__row--invalid"><summary>Row {row.row} · {(openingBalance ? (row.doctorNumber || row.registrationNumber || row.doctorName) : row.name) || '(unnamed)'} <span>{row.errors.length} error{row.errors.length === 1 ? '' : 's'}</span></summary>{rowValues(row)}<ul>{row.errors.map((problem, index) => <li key={index}>{problem}</li>)}</ul></details>) : <p>No errors found. Confirm explicitly to import this batch.</p>}</div>
       </div>
       <button type="button" className="admin-button" disabled={!review.valid || Boolean(pending)} onClick={() => run('commit')}><ImportConfirmation valid={valid.length} invalid={invalid.length} label={plural} /></button>
     </section>}

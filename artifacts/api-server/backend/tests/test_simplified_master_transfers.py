@@ -107,7 +107,6 @@ def test_all_static_master_samples_clean_csv_and_xlsx():
         ("product", product_transfer.sample),
         ("allergen", allergen_transfer.sample),
         ("allergen_category", product_category_transfer.sample),
-        ("opening_balance", opening_balance_transfer.sample),
     ]
     for name, fn in static_samples:
         csv_rows = parse_csv_bytes(fn("csv"))
@@ -130,6 +129,7 @@ def test_db_backed_master_samples_clean_csv_and_xlsx(client):
         ("pricing_rules", pricing_transfer.sample),
         ("stellergo", stellergo_transfer.sample),
         ("sales_target", sales_target_transfer.sample),
+        ("opening_balance", opening_balance_transfer.sample),
     ]:
         for fmt in ("csv", "xlsx"):
             raw = fn(db, actor, fmt)
@@ -224,6 +224,180 @@ def test_sales_target_sample_populates_all_mrs_and_roundtrips(client):
     assert rev["valid"] and rev["validCount"] == 3 and rev["invalidCount"] == 0, rev
     out = sales_target_transfer.transfer(db, actor, edited_xlsx, "edited-sample.xlsx", confirm=True, digest=rev["digest"])
     assert out["imported"] == 3
+
+
+def test_opening_balance_sample_populates_active_doctors_and_imports(client, monkeypatch):
+    from decimal import Decimal
+    from openpyxl import Workbook
+    from app.services import directory_runtime as encrypted
+
+    api, db, settings = client
+    headers, actor = admin_actor(api, db, settings)
+    now = utcnow()
+    expected_start = str(now.year - (now.month < 4))
+    expected_end = str(int(expected_start) + 1)
+
+    # 1. Empty system falls back to a single 7-column example row
+    for fmt in ("csv", "xlsx"):
+        res = api.get(f"/api/v1/admin/opening-balances/sample?format={fmt}", headers=headers)
+        assert res.status_code == 200, res.text
+        rows = parse_csv_bytes(res.content) if fmt == "csv" else parse_xlsx_bytes(res.content)[0]
+        assert rows == [
+            opening_balance_transfer.SAMPLE_HEADERS,
+            [expected_start, expected_end, "DR-001", "Dr. Ananya Shah", "MCI-2026-001", "0.00", "active"],
+        ]
+
+    # 2. Seed Zone, HQ, Designation, MR, and 4 doctors (2 active, 1 inactive, 1 deleted active)
+    zone = Zone(id=uuid.uuid4(), name="West Zone", status="active", created_by=actor.user.id, updated_by=actor.user.id)
+    db.add(zone)
+    db.commit()
+    res = api.post("/api/v1/admin/designations", headers=headers, json={
+        "name": "Medical Representative", "shortName": "MR", "status": "active",
+    })
+    assert res.status_code == 201, res.text
+    hq = headquarters.insert(db, actor, HeadquarterFields(name="North Mumbai", state_code="NM", status="active"))
+    headquarters.assign_zone(db, hq, zone.id)
+    headquarters.save_areas(db, actor, hq, [HeadquarterAreaInput(name="Central", code="NM1")])
+    db.commit()
+
+    mr_row = {
+        "employeeCode": "EMP-100", "name": "Ravi Mehta", "phone": "9876543210", "userId": "MR-1001",
+        "email": "ravi@example.com", "hq": "North Mumbai", "zoneId": "West Zone", "entryAreas": "Central",
+        "dateOfJoining": "2026-01-10", "designation_id": "Medical Representative", "reportingManagerId": "",
+        "paymentLimit": "50000.00", "doctorDaysLimit": "30", "status": "active",
+        "addressLine1": "12 MG Road", "addressLine2": "", "landmark": "Park",
+        "pincode": "110001", "city": "Delhi", "state": "Delhi", "country": "India", "dialCountry": "IN",
+    }
+    mr_csv = mr_transfer.encode([[mr_row[k] for k, _ in mr_transfer.SIMPLE_COLUMNS]], "csv", simple=True)
+    mr_rev = mr_transfer.transfer(db, actor, mr_csv, "mrs.csv", confirm=False)
+    assert mr_rev["valid"], mr_rev
+    mr_transfer.transfer(db, actor, mr_csv, "mrs.csv", confirm=True, digest=mr_rev["digest"])
+
+    def make_doc_row(name, phone, email, reg, status="active"):
+        row = {k: "" for k, _ in doctor_transfer.SIMPLE_COLUMNS}
+        row.update(
+            name=name, phone=phone, dialCode="+91", dialCountry="IN",
+            email=email, dateOfJoining="2026-01-15", registrationNumber=reg,
+            qualification="MBBS", clinicName="City Clinic", mrId="MR-1001",
+            zoneName="West Zone", hqName="North Mumbai", areaName="Central",
+            invoiceType="normal", orderDiscount="5.00", daysLimit="30", paymentLimit="25000.00",
+            status=status, verification="verified", addressLine1="12 Clinic Road",
+            landmark="Park", pincode="110001", country="India", state="Delhi", city="Delhi",
+        )
+        return [row[k] for k, _ in doctor_transfer.SIMPLE_COLUMNS]
+
+    doc_csv = doctor_transfer.encode([
+        make_doc_row("Dr. Zara Khan", "9876543211", "zara@example.com", "MCI-2026-200", "active"),
+        make_doc_row("Dr. Aarav Patel", "9876543212", "aarav@example.com", "MCI-2026-050", "active"),
+        make_doc_row("Dr. Inactive One", "9876543213", "inactive@example.com", "MCI-2026-100", "inactive"),
+        make_doc_row("Dr. Deleted One", "9876543214", "deleted@example.com", "MCI-2026-010", "active"),
+    ], "csv", simple=True)
+    doc_rev = doctor_transfer.transfer(db, actor, doc_csv, "doctors.csv", confirm=False)
+    assert doc_rev["valid"] and len(doc_rev["rows"]) == 4 and all(not r["errors"] for r in doc_rev["rows"]), doc_rev
+    doctor_transfer.transfer(db, actor, doc_csv, "doctors.csv", confirm=True, digest=doc_rev["digest"])
+
+    actor_id = actor.user.id
+    doc_zara = db.query(DoctorDirectory).filter_by(registrationNumber="MCI-2026-200").one()
+    doc_aarav = db.query(DoctorDirectory).filter_by(registrationNumber="MCI-2026-050").one()
+    doc_inactive = db.query(DoctorDirectory).filter_by(registrationNumber="MCI-2026-100").one()
+    doc_deleted = db.query(DoctorDirectory).filter_by(registrationNumber="MCI-2026-010").one()
+
+    doc_zara.doctorNumber = "DR-0200"
+    doc_aarav.doctorNumber = "DR-0050"
+    doc_aarav.registrationNumber = "+MCI-050"
+    doc_aarav.name_ciphertext = encrypted.crypto().encrypt("doctor_directory", doc_aarav.id, "name", "=Dr. Aarav Patel")
+    doc_inactive.doctorNumber = "DR-0100"
+    doc_deleted.doctorNumber = "DR-0010"
+    doc_deleted.deleted_at = utcnow()
+    doc_deleted.deleted_by = actor_id
+    db.commit()
+
+    # 3. Sample pre-fills active non-deleted doctors in deterministic order with formula escaping
+    expected_rows = [
+        opening_balance_transfer.SAMPLE_HEADERS,
+        [expected_start, expected_end, "DR-0050", "'=Dr. Aarav Patel", "'+MCI-050", "0.00", "active"],
+        [expected_start, expected_end, "DR-0200", "Dr. Zara Khan", "MCI-2026-200", "0.00", "active"],
+    ]
+    for fmt in ("csv", "xlsx"):
+        res = api.get(f"/api/v1/admin/opening-balances/sample?format={fmt}", headers=headers)
+        assert res.status_code == 200, res.text
+        rows = parse_csv_bytes(res.content) if fmt == "csv" else parse_xlsx_bytes(res.content)[0]
+        assert rows == expected_rows
+        assert_clean_rows(rows, f"opening_balance {fmt} populated sample")
+
+    # 4. More than 1,000 active doctors returns a clear error instead of a partial list
+    with monkeypatch.context() as mp:
+        mp.setattr(opening_balance_transfer, "MAX_ROWS", 1)
+        res = api.get("/api/v1/admin/opening-balances/sample?format=csv", headers=headers)
+        assert res.status_code == 422, res.text
+        assert res.json()["error"]["code"] == "opening_balance_sample_limit"
+
+    # 5. 7-column XLSX import: exact numeric cell in column F, ID/Registration matching,
+    # reference-only Doctor Name, conflict rejection, and inactive/blank rejection
+    def make_xlsx(sheet_rows):
+        wb = Workbook()
+        ws = wb.active
+        for r in sheet_rows:
+            ws.append(r)
+        buf = io.BytesIO()
+        wb.save(buf)
+        wb.close()
+        return buf.getvalue()
+
+    xlsx_7col = make_xlsx([
+        opening_balance_transfer.SAMPLE_HEADERS,
+        # Both ID (case-insensitive) & Reg matching DR-0050 (reference-only edited Doctor Name) + numeric cell in col F
+        [expected_start, expected_end, "dr-0050", "Edited Reference Name", "'+MCI-050", -1250.55, "active"],
+        # Doctor ID only (blank Registration Number)
+        [expected_start, expected_end, "DR-0200", "Dr. Zara Khan", "", 500.25, "active"],
+        # Registration Number only (blank Doctor ID), different financial year
+        ["2024", "2025", "", "", "'+MCI-050", "75.00", "inactive"],
+        # Conflict: Doctor ID of DR-0200 + Registration Number of DR-0050
+        ["2023", "2024", "DR-0200", "Mismatch", "'+MCI-050", "10.00", "active"],
+        # Neither ID nor Registration provided
+        ["2023", "2024", "", "No Identifier", "", "10.00", "active"],
+        # Inactive doctor
+        ["2023", "2024", "DR-0100", "Dr. Inactive One", "", "10.00", "active"],
+    ])
+    rev = opening_balance_transfer.transfer(db, actor, xlsx_7col, "sample7.xlsx", confirm=False)
+    assert rev["valid"], rev
+    assert len(rev["rows"]) == 6
+    assert rev["rows"][0]["errors"] == [] and rev["rows"][0]["amount"] == "-1250.55"
+    assert rev["rows"][0]["doctorNumber"] == "dr-0050" and rev["rows"][0]["doctorName"] == "Edited Reference Name"
+    assert rev["rows"][1]["errors"] == [] and rev["rows"][1]["amount"] == "500.25"
+    assert rev["rows"][1]["doctorNumber"] == "DR-0200" and rev["rows"][1]["registrationNumber"] == ""
+    assert rev["rows"][2]["errors"] == [] and rev["rows"][2]["amount"] == "75.00"
+    assert any("different doctors" in e for e in rev["rows"][3]["errors"]), rev["rows"][3]
+    assert any("Provide a Doctor ID or Doctor Registration Number" in e for e in rev["rows"][4]["errors"]), rev["rows"][4]
+    assert any("active shared Doctor" in e for e in rev["rows"][5]["errors"]), rev["rows"][5]
+
+    out = opening_balance_transfer.transfer(db, actor, xlsx_7col, "sample7.xlsx", confirm=True, digest=rev["digest"])
+    assert out["imported"] == 3
+    saved = db.query(OpeningBalance).filter_by(doctorId=doc_aarav.id, startYear=int(expected_start)).one()
+    assert saved.amount == Decimal("-1250.55")
+
+    # 6. Legacy 5-column XLSX (exact numeric cell in column D) still reviews & imports cleanly
+    legacy_5col = make_xlsx([
+        opening_balance_transfer.HEADERS[:5],
+        ["2022", "2023", "MCI-2026-200", -99.95, "active"],
+    ])
+    rev5 = opening_balance_transfer.transfer(db, actor, legacy_5col, "legacy5.xlsx", confirm=False)
+    assert rev5["valid"] and rev5["rows"][0]["errors"] == [] and rev5["rows"][0]["amount"] == "-99.95", rev5
+    out5 = opening_balance_transfer.transfer(db, actor, legacy_5col, "legacy5.xlsx", confirm=True, digest=rev5["digest"])
+    assert out5["imported"] == 1
+
+    # 7. Legacy 9-column server export XLSX still reviews & imports cleanly
+    exported_9col = opening_balance_transfer.export(db, actor, "", "all", "xlsx")
+    exp_rows = parse_xlsx_bytes(exported_9col)[0]
+    assert exp_rows[0] == opening_balance_transfer.HEADERS
+    legacy_9col = make_xlsx([
+        opening_balance_transfer.HEADERS,
+        ["2021", "2022", "MCI-2026-200", 123.45, "active", "Super Admin", "2026-01-01T00:00:00+00:00", "", ""],
+    ])
+    rev9 = opening_balance_transfer.transfer(db, actor, legacy_9col, "export9.xlsx", confirm=False)
+    assert rev9["valid"] and rev9["rows"][0]["errors"] == [] and rev9["rows"][0]["amount"] == "123.45", rev9
+    out9 = opening_balance_transfer.transfer(db, actor, legacy_9col, "export9.xlsx", confirm=True, digest=rev9["digest"])
+    assert out9["imported"] == 1
 
 
 def test_headquarter_simplified_export_roundtrip_and_legacy_import(client):

@@ -58,8 +58,7 @@ def export(query: str = Query("", max_length=200), status: Literal["all", "activ
 @router.get("/sample", operation_id="downloadOpeningBalanceSample", responses=DOWNLOAD)
 def sample(format: Literal["csv", "xlsx"] = "csv", actor: Identity = Depends(manager), db: Session = Depends(get_db),
            initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
-    balances.transaction(db, lambda: balances.authorize(db, actor, "import"))
-    return release(db, actor, initiation_id, format, "template", transfer.sample(format))
+    return release(db, actor, initiation_id, format, "template", transfer.sample(db, actor, format))
 
 
 async def upload(request):
