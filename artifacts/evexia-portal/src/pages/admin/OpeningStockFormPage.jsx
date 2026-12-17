@@ -6,11 +6,12 @@ import ReferenceSelect from '../../components/admin/ReferenceSelect.jsx';
 import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import InfoDisclosure from '../../components/admin/InfoDisclosure.jsx';
 import OpeningPendingBanner from '../../components/admin/OpeningPendingBanner.jsx';
+import OpeningStockReviewDialog from '../../components/admin/OpeningStockReviewDialog.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import useProductDraftNavigation from '../../hooks/useProductDraftNavigation.js';
 import { ALLERGEN_CONCENTRATIONS, formatAllergenConcentration, normalizeAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { recordLocalAction } from '../../services/localActivity.js';
-import { commitOpening, commitOpeningEdit, getOpeningForEdit, previewOpeningEdit, journaled, listItemReferences, locationLabel, money, valueMoney, newId, pendingOpening, previewOpening, validQuantity, validRate } from '../../services/openingStock.js';
+import { commitOpening, commitOpeningEdit, getOpeningForEdit, previewOpeningEdit, journaled, listItemReferences, newId, pendingOpening, previewOpening, validQuantity, validRate } from '../../services/openingStock.js';
 import { listReference } from '../../services/serverInventory.js';
 const openingLocationReferences = (kind, params, signal) => listReference(kind, { ...params, purpose: 'opening_stock' }, signal);
 import '../../mr.css';
@@ -65,6 +66,7 @@ export default function OpeningStockFormPage({ params }) {
   const [loadTick, setLoadTick] = useState(0);
   const initialDraft = useRef(null);
   const keyRef = useRef(null);
+  const reviewButtonRef = useRef(null);
   const lock = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -107,6 +109,7 @@ export default function OpeningStockFormPage({ params }) {
   }, [tick]);
   const locked = Boolean(busy) || Boolean(review) || blocked || (editing && !original);
   const reset = () => { keyRef.current = null; setReview(null); };
+  const dismissReview = () => { if (!lock.current && busy !== 'save') reset(); };
   const patchRow = (i, p) => { reset(); setDraft((d) => ({ ...d, rows: d.rows.map((r, j) => j === i ? { ...r, ...p } : r) })); setErrors((e) => ({ ...e, [`${i}`]: undefined })); };
 
   function validate() {
@@ -187,17 +190,18 @@ export default function OpeningStockFormPage({ params }) {
   const dirty = !done && (editing ? Boolean(original && (review || JSON.stringify(draft) !== initialDraft.current)) : (Boolean(review) || draft.rows.length > 1 || draft.recordedDate !== today() || draft.rows.some((r) => r.item || r.concentration !== DEFAULT_CONCENTRATION || r.quantity || r.unitRate || r.batchNo || r.expiryDate || r.location.value !== 'unallocated')));
   const leaveGuard = useProductDraftNavigation({ dirty, busy: Boolean(busy), uncertain: blocked, message: 'Discard this unsaved opening stock entry and leave? Nothing has been committed.' });
   const leave = () => leaveGuard(BASE);
+  const resolvePending = (r) => {
+    const own = r.key === keyRef.current || (editing ? r.intent === 'edit' && r.recordId === editId : r.intent === 'create');
+    keyRef.current = null;
+    if (own && r.state === 'committed') { setDone(true); return; }
+    setReview(null); setMessage(own ? 'The earlier save was not committed. Your draft is preserved; review it again to save.' : 'The other save outcome was checked. Your draft is preserved; review it again.');
+    setTick((t) => t + 1);
+  };
   return <AdminLayout title={editing ? 'Edit opening stock' : 'Add opening stock'} breadcrumb={{ label: original?.productName, loading: editing && !original && !loadError }}><div className="move-stocks-page opening-stock-form">
     <div className="admin-page-head"><div><h1>{editing ? 'Edit opening stock' : 'Add opening stock'}</h1><p className="admin-page-head__description">{editing ? 'Correct an unused opening with an audited revision. Original values, creator and timestamps remain available.' : 'Record stock that existed before the system. Review the canonical values before committing.'}</p></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={leave} disabled={busy === 'save'}><ArrowLeft size={16} /> All opening stock</button></div></div>
-    <OpeningPendingBanner refreshSignal={tick} onResolved={(r) => {
-      const own = r.key === keyRef.current || (editing ? r.intent === 'edit' && r.recordId === editId : r.intent === 'create');
-      keyRef.current = null;
-      if (own && r.state === 'committed') { setDone(true); return; }
-      setReview(null); setMessage(own ? 'The earlier save was not committed. Your draft is preserved; review it again to save.' : 'The other save outcome was checked. Your draft is preserved; review it again.');
-      setTick((t) => t + 1);
-    }} />
-    {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
+    {!review && <OpeningPendingBanner refreshSignal={tick} onResolved={resolvePending} />}
+    {!review && message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
     {editing && !original && <div className="inv-banner" role={loadError ? 'alert' : 'status'}>{loadError || 'Loading saved opening stock…'}{loadError && <button type="button" className="admin-button" onClick={() => setLoadTick((t) => t + 1)}>Retry loading</button>}</div>}
     <section className="admin-panel opening-stock-form__panel" aria-label={editing ? 'Edit saved opening stock' : 'New opening stock'}><form onSubmit={submitReview} noValidate>
       <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}><div className="ms-form-body">
@@ -250,29 +254,23 @@ export default function OpeningStockFormPage({ params }) {
         </div>)}
         {!editing && <div><button type="button" className="admin-button admin-button--secondary" disabled={draft.rows.length >= MAX_ROWS} onClick={() => { reset(); setDraft((d) => ({ ...d, rows: [...d.rows, blankRow()] })); }} data-testid="button-add-opening-row"><Plus size={16} /> Add item</button></div>}
       </div></fieldset>
-      {review && <div className="ms-form-body" data-testid="panel-opening-review"><h2 className="ms-section-title">Review before committing</h2>
-        <p>Recorded {displayDate(review.body.recordedDate)}. Values below are canonical as returned by the server.</p>
-        {review.before && <><h3>Before correction · revision {review.before.version}</h3>
-          <dl className="opening-stock-detail__fields">
-            <div><dt>Item / type</dt><dd>{review.before.productName} · {review.before.itemKind}</dd></div>
-            <div><dt>Concentration</dt><dd>{review.before.concentration ? formatAllergenConcentration(review.before.concentration) : (review.before.itemKind === 'combo' ? 'Not applicable' : 'Not set')}</dd></div>
-            <div><dt>Quantity</dt><dd>{review.before.quantity} {review.before.unit}</dd></div>
-            <div><dt>Unit rate</dt><dd>{money(review.before.unitRate)}</dd></div>
-            <div><dt>Opening value</dt><dd>{valueMoney(review.before.openingValue)}</dd></div>
-            <div><dt>Location</dt><dd>{locationLabel(review.before.location)}</dd></div>
-            <div><dt>Batch number</dt><dd className="inv-mono">{review.before.batchNo || 'Not set'}</dd></div>
-            <div><dt>Recorded date</dt><dd>{displayDate(review.before.recordedDate)}</dd></div>
-            <div><dt>Expiry</dt><dd>{review.before.expiryDate ? displayDate(review.before.expiryDate) : 'Unknown / unavailable'}</dd></div>
-          </dl><h3>After correction</h3><p>{review.effect}</p></>}
-        <div className="inv-scroll"><table className="inv-lines"><thead><tr><th scope="col">Item</th><th scope="col">Concentration</th><th scope="col">Quantity (ml)</th><th scope="col">Unit rate</th><th scope="col">Opening value</th><th scope="col">Location</th><th scope="col">Batch number</th><th scope="col">Expiry</th></tr></thead>
-          <tbody>{review.rows.map((r) => <tr key={r.rowId}><td>{r.productName}<span className="stock-sub">{r.itemKind === 'combo' ? 'Product' : 'Allergen'}</span></td><td>{r.concentration ? formatAllergenConcentration(r.concentration) : '—'}</td><td className="inv-mono">{r.quantity} {r.unit}</td><td className="inv-mono">{money(r.unitRate)}</td><td className="inv-mono">{valueMoney(r.openingValue)}</td><td>{locationLabel(r.location)}</td><td className="inv-mono">{r.batchNo || '—'}</td><td>{r.expiryDate ? displayDate(r.expiryDate) : 'Unknown / unavailable'}</td></tr>)}</tbody></table></div>
-        {review.summary && <p className="mr-form__hint">{review.summary.records} record{review.summary.records === 1 ? '' : 's'}. {review.summary.scope}</p>}</div>}
-      <div className="ms-footer"><span>{review ? 'Nothing is saved until you confirm.' : 'Reviewed on the server before commit.'}</span><div className="ms-head-actions">
-        <button type="button" className="admin-button admin-button--secondary" onClick={leave} disabled={busy === 'save'}>Cancel</button>
-        {review ? <>
-          <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || blocked} onClick={reset}>Back to edit</button>
-          <button type="button" className="admin-button" disabled={Boolean(busy) || blocked} onClick={confirm} data-testid="button-confirm-opening">{busy === 'save' ? 'Saving…' : 'Confirm and save'}</button></>
-          : <button type="submit" className="admin-button" disabled={locked} data-testid="button-review-opening">{busy === 'preview' ? 'Reviewing…' : 'Review opening stock'}</button>}</div></div>
+      <div className="ms-footer"><span>{blocked ? 'Saving is blocked until the earlier outcome is checked.' : review ? 'Nothing is saved until you confirm.' : 'Reviewed on the server before commit.'}</span><div className="ms-head-actions">
+        <button type="button" className="admin-button admin-button--secondary" onClick={leave} disabled={busy === 'save'} data-testid="button-cancel-opening">Cancel</button>
+        <button type="submit" ref={reviewButtonRef} className="admin-button" aria-disabled={locked} data-testid="button-review-opening">{busy === 'preview' ? 'Reviewing…' : 'Review opening stock'}</button></div></div>
     </form></section>
+    {review && (
+      <OpeningStockReviewDialog
+        review={review}
+        displayDate={displayDate}
+        busy={busy}
+        blocked={blocked}
+        message={message}
+        tick={tick}
+        onResolvePending={resolvePending}
+        onDismiss={dismissReview}
+        onConfirm={confirm}
+        returnFocusRef={reviewButtonRef}
+      />
+    )}
   </div></AdminLayout>;
 }

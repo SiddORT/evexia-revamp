@@ -319,3 +319,232 @@
     grid-row: 2;
   }
 }
+
+.opening-stock-form .admin-button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .6;
+  transform: none;
+}
+
+/* Opening stock review dialog matches the structured facts and fixed header/footer layout of In-House Stock. */
+.admin-dialog.opening-review-dialog {
+  width: min(100%, 680px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  padding: 24px;
+  color: var(--admin-text);
+}
+.opening-review-dialog > .admin-dialog__top,
+.opening-review-dialog > .admin-dialog__description,
+.opening-review-dialog > .admin-dialog__actions { flex-shrink: 0; }
+.opening-review-dialog > .admin-dialog__top > .admin-icon-button { flex: none; }
+.opening-review-dialog > .admin-dialog__description {
+  margin: 10px 0 16px;
+  color: var(--admin-text-soft);
+}
+.opening-review-dialog__content {
+  display: grid;
+  gap: 16px;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px 2px 2px;
+  scrollbar-gutter: stable;
+}
+.opening-review-dialog__content:focus-visible {
+  outline: 2px solid var(--admin-focus);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.opening-review-dialog__content > .admin-feedback,
+.opening-review-dialog__content > .inv-banner { margin: 0; }
+
+.opening-review-list { display: grid; gap: 16px; min-width: 0; }
+.opening-review-section { display: grid; gap: 10px; min-width: 0; }
+.opening-review-section__title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--admin-text-soft);
+}
+.opening-review-section__effect {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-state-soft);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--admin-text);
+  overflow-wrap: anywhere;
+}
+
+.opening-facts { display: grid; gap: 12px; min-width: 0; color: var(--admin-text); }
+.opening-facts__summary {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-state-soft);
+}
+.opening-facts--before .opening-facts__summary {
+  background: var(--admin-surface);
+}
+.opening-facts__identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--admin-border);
+}
+.opening-facts__item { flex: 1 1 220px; min-width: 0; }
+.opening-facts__kind { min-width: 0; }
+.opening-facts__identity dt {
+  margin: 0 0 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--admin-text-soft);
+}
+.opening-facts__item dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--admin-text);
+  overflow-wrap: anywhere;
+}
+.opening-facts__kind dd {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 999px;
+  background: var(--admin-surface);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--admin-text);
+  overflow-wrap: anywhere;
+}
+.opening-facts--before .opening-facts__kind dd {
+  background: var(--admin-state-soft);
+}
+.opening-facts__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+}
+.opening-facts__metrics > div,
+.opening-facts__grid > div { min-width: 0; }
+.opening-facts__metrics dt,
+.opening-facts__grid dt {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--admin-text-soft);
+  overflow-wrap: anywhere;
+}
+.opening-facts__metrics dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--admin-text);
+  overflow-wrap: anywhere;
+}
+.opening-facts__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-surface);
+  min-width: 0;
+}
+.opening-facts__grid dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--admin-text);
+  overflow-wrap: anywhere;
+}
+.opening-facts__num { font-variant-numeric: tabular-nums; }
+.opening-facts .opening-facts__empty { color: var(--admin-text-soft); font-weight: 400; }
+
+.opening-review-dialog__summary {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--admin-text-soft);
+}
+
+.opening-review-dialog > .admin-dialog__actions {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--admin-border);
+}
+.opening-review-dialog__status {
+  margin: 0;
+  flex: 1 1 180px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--admin-text-soft);
+}
+.opening-review-dialog__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-left: auto;
+}
+.opening-review-dialog > .admin-dialog__actions .admin-button { white-space: normal; }
+
+@media (max-width: 580px) {
+  .opening-facts__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .opening-facts__grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .opening-review-dialog__buttons { width: 100%; }
+  .opening-review-dialog__buttons .admin-button { flex: 1 1 140px; }
+}
+@media (max-width: 480px) {
+  .admin-dialog.opening-review-dialog { padding: 16px; }
+  .opening-review-dialog > .admin-dialog__description { margin: 8px 0 12px; }
+  .opening-review-dialog > .admin-dialog__actions { margin-top: 14px; padding-top: 12px; }
+  .opening-facts__summary,
+  .opening-facts__grid { padding: 12px; }
+}
+@media (max-width: 380px) {
+  .opening-facts__metrics { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-height: 480px) {
+  .admin-dialog.opening-review-dialog { padding: 12px; }
+  .opening-review-dialog > .admin-dialog__description { margin: 6px 0 8px; }
+  .opening-review-dialog > .admin-dialog__actions { margin-top: 8px; padding-top: 8px; }
+  .opening-review-dialog__content,
+  .opening-review-list { gap: 12px; }
+  .opening-facts { gap: 10px; }
+  .opening-facts__summary { padding: 12px; gap: 10px; }
+}
