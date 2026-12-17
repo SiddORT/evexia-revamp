@@ -8,19 +8,19 @@
 .admin-allergen-desktop .admin-table.admin-allergen-table th { padding: 9px 8px; white-space: normal; letter-spacing: .04em; line-height: 1.3; vertical-align: bottom; }
 .admin-allergen-desktop .admin-table.admin-allergen-table td { padding: 10px 8px; }
 .admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="serial"] { width: 4%; padding-inline: 4px; text-align: center; white-space: nowrap; }
-.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="name"] { width: 13.5%; white-space: normal; overflow-wrap: anywhere; }
-.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="category"] { width: 7%; white-space: normal; overflow-wrap: anywhere; }
-.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="gst"] { width: 6%; padding-left: 6px; padding-right: 14px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="hsn"] { width: 7%; padding-left: 12px; white-space: nowrap; }
-.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="location"] { width: 7.5%; white-space: normal; overflow-wrap: anywhere; }
-.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="concentration"] { width: 10.5%; }
+.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="name"] { width: 10%; white-space: normal; overflow-wrap: anywhere; }
+.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="category"] { width: 8%; white-space: normal; overflow-wrap: anywhere; }
+.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="gst"] { width: 6%; text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="hsn"] { width: 7.5%; text-align: left; white-space: nowrap; }
+.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="location"] { width: 8%; white-space: normal; overflow-wrap: anywhere; }
+.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="concentration"] { width: 9.5%; }
 .admin-allergen-desktop .admin-table.admin-allergen-table th[data-col="concentration"] { white-space: nowrap; }
 .admin-allergen-desktop .admin-table.admin-allergen-table td[data-col="concentration"] { white-space: normal; overflow-wrap: anywhere; }
-.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="threshold"] { width: 8.5%; padding-left: 6px; padding-right: 14px; text-align: right; font-variant-numeric: tabular-nums; }
-.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="mix"] { width: 6%; padding-left: 12px; }
+.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="threshold"] { width: 7.5%; text-align: left; font-variant-numeric: tabular-nums; }
+.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="mix"] { width: 6.5%; text-align: left; }
 .admin-allergen-desktop .admin-table.admin-allergen-table td[data-col="mix"] { white-space: nowrap; }
 .admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="status"] { width: 7.5%; white-space: nowrap; }
-.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td):is([data-col="created"], [data-col="updated"]) { width: 8%; white-space: normal; overflow-wrap: anywhere; }
+.admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td):is([data-col="created"], [data-col="updated"]) { width: 9.5%; white-space: normal; overflow-wrap: anywhere; }
 .admin-allergen-desktop .admin-table.admin-allergen-table :is(th, td)[data-col="actions"] { width: 6.5%; padding-inline: 4px; text-align: center; white-space: nowrap; }
 .admin-allergen-desktop .admin-table.admin-allergen-table .admin-allergen-name { min-width: 0; line-height: 1.35; }
 .admin-allergen-desktop .admin-table.admin-allergen-table .admin-allergen-audit { min-width: 0; gap: 2px; line-height: 1.35; }
