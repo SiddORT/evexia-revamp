@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
-import { ArrowLeft, RefreshCw, Search, Settings2 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, RefreshCw, Search, Settings2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
 import ReferenceSelect from '../../components/admin/ReferenceSelect.jsx';
@@ -12,7 +12,7 @@ import { getInHouseStock } from '../../services/inHouseStock.js';
 import { reserveConfiguration } from '../../services/reserveDilution.js';
 import { resolveReserveShortcut } from '../../services/reserveShortcut.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
-import { concentrationLabel, isDilutedLot, isReserveLine, forgetMove, INVENTORY_INITIALIZATION_GUIDANCE, listReference, newKey, pendingMove, previewMovement, reconcileMovement, rememberMove, saveMovement, validateLines } from '../../services/serverInventory.js';
+import { concentrationLabel, isDilutedLot, isReserveLine, forgetMove, INVENTORY_INITIALIZATION_GUIDANCE, listReference, newKey, pendingMove, previewMovement, reconcileMovement, rememberMove, saveMovement, sumMilli, validateLines } from '../../services/serverInventory.js';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { businessTextError } from '../../services/masterValidation.js';
 import '../../mr.css';
@@ -55,6 +55,70 @@ function matchesLotQuery(lot, query, displayDate) {
   return haystack.includes(needle);
 }
 
+function lotGroupKey(lot) {
+  const kind = lot.itemKind === 'combo' ? 'combo' : 'allergen';
+  if (lot.productId) return `${kind}:id:${lot.productId}`;
+  if (kind !== 'combo' && lot.allergenCode) return `${kind}:code:${String(lot.allergenCode).trim().toLowerCase()}`;
+  return `${kind}:name:${String(lot.productName || lot.name || lot.id).trim().toLowerCase()}`;
+}
+
+function matchesGroupHeader(group, needle) {
+  if (!needle) return true;
+  const haystack = [
+    group.productName,
+    group.itemKind !== 'combo' ? group.allergenCode : 'assembled combo',
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  return haystack.includes(needle);
+}
+
+function groupLots(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    const { lot } = row;
+    const key = lotGroupKey(lot);
+    let group = map.get(key);
+    if (!group) {
+      group = {
+        key,
+        itemKind: lot.itemKind === 'combo' ? 'combo' : 'allergen',
+        productId: lot.productId || null,
+        productName: lot.productName || lot.name || 'Unnamed product',
+        allergenCode: lot.itemKind !== 'combo' ? (lot.allergenCode || '') : '',
+        rows: [],
+      };
+      map.set(key, group);
+    } else if (group.itemKind !== 'combo' && !group.allergenCode && lot.allergenCode) {
+      group.allergenCode = lot.allergenCode;
+    }
+    group.rows.push(row);
+  }
+  return Array.from(map.values());
+}
+
+function formatGroupAvailable(rows, itemKind, initializationBlocked) {
+  if (initializationBlocked) return 'Unavailable';
+  const active = rows.filter((r) => !r.gone);
+  if (!active.length) return 'Unavailable';
+  const byUnit = new Map();
+  for (const { lot } of active) {
+    const unit = lot.unit || (itemKind === 'combo' ? 'combos' : 'ml');
+    if (!byUnit.has(unit)) byUnit.set(unit, []);
+    byUnit.get(unit).push(String(lot.available ?? '0').trim());
+  }
+  return Array.from(byUnit.entries())
+    .map(([unit, values]) => {
+      if (itemKind === 'combo' && values.every((v) => /^\d+$/.test(v))) {
+        const total = values.reduce((acc, v) => acc + BigInt(v), 0n);
+        return `${total.toString()} ${unit}`;
+      }
+      return `${sumMilli(values)} ${unit}`;
+    })
+    .join(' + ');
+}
+
 export default function MoveStockFormPage() {
   const [, navigate] = useLocation();
   const { date: displayDate } = useAdminDateFormatters();
@@ -71,6 +135,8 @@ export default function MoveStockFormPage() {
   const [picked, setPicked] = useState({});
   const [lots, setLots] = useState({ items: [], loading: false, error: '', loadedFor: '' });
   const [lotSearch, setLotSearch] = useState('');
+  const [expandedGroups, setExpandedGroups] = useState({});
+  const [collapsedInSearch, setCollapsedInSearch] = useState({});
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState('');
@@ -164,6 +230,25 @@ export default function MoveStockFormPage() {
     return () => { active = false; prefillTarget.current = null; };
   }, []);
 
+  const pickedList = Object.values(picked);
+  const listed = new Map(lots.items.map((l) => [l.id, l]));
+  const fresh = lots.loadedFor === sourceId && !lots.loading && !lots.error && !initializationBlocked;
+  const unavailable = fresh ? pickedList.filter((p) => !listed.has(p.lot.id)) : [];
+  const allRows = [...unavailable.map((p) => ({ lot: p.lot, gone: true })), ...lots.items.map((lot) => ({ lot, gone: false }))];
+  const allGroups = groupLots(allRows);
+  const searchNeedle = lotSearch.trim().toLowerCase();
+  const filteredGroups = allGroups.reduce((acc, group) => {
+    if (!searchNeedle) {
+      acc.push({ ...group, visibleRows: group.rows, autoExpand: false });
+      return acc;
+    }
+    const headerMatches = matchesGroupHeader(group, searchNeedle);
+    const visibleRows = group.rows.filter(({ lot }) => matchesLotQuery(lot, lotSearch, displayDate));
+    if (!visibleRows.length) return acc;
+    acc.push({ ...group, visibleRows, autoExpand: !headerMatches });
+    return acc;
+  }, []);
+  const lotsPagination = useTablePagination(filteredGroups);
   useEffect(() => {
     const target = prefillTarget.current;
     if (!target || lots.loading || lots.loadedFor !== target.sourceId) return;
@@ -173,21 +258,31 @@ export default function MoveStockFormPage() {
       const lot = lots.items.find((l) => l.id === target.reserveId && isReserveLine(l));
       if (!lot) throw new Error('This exact reserve is no longer available at the chosen source. Refresh In-house Stock; no other batch was selected.');
       setPicked({ [lot.id]: { lot, quantity: lot.available, dilute: null, factor: '' } });
+      const targetGroupKey = lotGroupKey(lot);
+      setExpandedGroups({ [targetGroupKey]: true });
+      const targetGroupIndex = groupLots(lots.items.map((item) => ({ lot: item, gone: false }))).findIndex((g) => g.key === targetGroupKey);
+      if (targetGroupIndex >= 0) {
+        const targetPage = Math.floor(targetGroupIndex / lotsPagination.pageSize) + 1;
+        if (targetPage !== lotsPagination.page) lotsPagination.setPage(targetPage);
+      }
     } catch (e) { setPrefill((p) => ({ ...p, message: e.message })); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lots]);
-
-  const pickedList = Object.values(picked);
-  const listed = new Map(lots.items.map((l) => [l.id, l]));
-  const fresh = lots.loadedFor === sourceId && !lots.loading && !lots.error && !initializationBlocked;
-  const unavailable = fresh ? pickedList.filter((p) => !listed.has(p.lot.id)) : [];
-  const allRows = [...unavailable.map((p) => ({ lot: p.lot, gone: true })), ...lots.items.map((lot) => ({ lot, gone: false }))];
-  const filteredRows = allRows.filter(({ lot }) => matchesLotQuery(lot, lotSearch, displayDate));
-  const lotsPagination = useTablePagination(filteredRows);
   useEffect(() => {
     setLotSearch('');
+    setExpandedGroups({});
+    setCollapsedInSearch({});
     lotsPagination.resetPage();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceId]);
+  const isGroupExpanded = (group) => (group.autoExpand ? !collapsedInSearch[group.key] : Boolean(expandedGroups[group.key]));
+  const toggleGroup = (group) => {
+    if (group.autoExpand) {
+      setCollapsedInSearch((prev) => ({ ...prev, [group.key]: !prev[group.key] }));
+    } else {
+      setExpandedGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] }));
+    }
+  };
   // Current balances win when the lot is still listed; otherwise the retained metadata is validated as unavailable.
   const selectedLines = pickedList.map((p) => ({ lot: listed.get(p.lot.id) || p.lot, quantity: p.quantity, dilute: p.dilute, factor: p.factor }));
   const setPick = (id, patch) => setPicked((p) => (id in p ? { ...p, [id]: { ...p[id], ...patch } } : p));
@@ -255,16 +350,26 @@ export default function MoveStockFormPage() {
     if (Object.keys(e).length) {
       if (e.deliveredBy && by?.value === OTHER) document.getElementById('ms-other')?.focus();
       else {
-        const invalidLotId = selectedLines.find(({ lot }) => e[lot.id] || e[`${lot.id}:dilute`])?.lot.id;
-        if (invalidLotId) {
-          const filteredIndex = filteredRows.findIndex(({ lot }) => lot.id === invalidLotId);
+        const invalidLine = selectedLines.find(({ lot }) => e[lot.id] || e[`${lot.id}:dilute`]);
+        if (invalidLine) {
+          const invalidLotId = invalidLine.lot.id;
+          const targetGroupKey = lotGroupKey(invalidLine.lot);
+          setExpandedGroups((prev) => ({ ...prev, [targetGroupKey]: true }));
+          setCollapsedInSearch((prev) => {
+            if (!prev[targetGroupKey]) return prev;
+            const next = { ...prev };
+            delete next[targetGroupKey];
+            return next;
+          });
+          const filteredIndex = filteredGroups.findIndex((g) => g.key === targetGroupKey && g.visibleRows.some(({ lot }) => lot.id === invalidLotId));
           if (filteredIndex >= 0) {
             const targetPage = Math.floor(filteredIndex / lotsPagination.pageSize) + 1;
             if (targetPage !== lotsPagination.page) lotsPagination.setPage(targetPage);
           } else {
-            const allIndex = allRows.findIndex(({ lot }) => lot.id === invalidLotId);
+            const allIndex = allGroups.findIndex((g) => g.key === targetGroupKey);
             if (allIndex >= 0) {
               setLotSearch('');
+              setCollapsedInSearch({});
               lotsPagination.setPage(Math.floor(allIndex / lotsPagination.pageSize) + 1);
             }
           }
@@ -371,12 +476,17 @@ export default function MoveStockFormPage() {
                   type="search"
                   maxLength={200}
                   value={lotSearch}
-                  onChange={(e) => { setLotSearch(e.target.value); lotsPagination.resetPage(); }}
+                  onChange={(e) => { setLotSearch(e.target.value); setCollapsedInSearch({}); lotsPagination.resetPage(); }}
                   placeholder="Search product, Allergen ID, batch, origin, concentration or expiry"
                   data-testid="input-move-lots-search"
                 />
               </label>
               <div className="ms-lots-toolbar__meta">
+                {pickedList.length > 0 && (
+                  <span className="ms-selected-summary" data-testid="text-move-selected-summary">
+                    {pickedList.length} {pickedList.length === 1 ? 'batch' : 'batches'} selected
+                  </span>
+                )}
                 <button
                   type="button"
                   className="admin-icon-button ms-refresh-button"
@@ -395,33 +505,163 @@ export default function MoveStockFormPage() {
             {!sourceId ? <div className="admin-empty" role="status"><strong>Select a source location</strong><p>Available receipt, opening and assembly lots at that source will be listed. Select Unallocated to allocate opening stock.</p></div>
               : initializationBlocked && !pickedList.length ? <div className="admin-empty" role="status"><strong>Balances unavailable pending receipt initialization review</strong><p>No partial balances can be used.</p></div>
               : lots.loading && !lots.items.length && !pickedList.length ? <div className="admin-empty" role="status"><strong>Loading lots…</strong></div>
-              : !allRows.length && lots.error ? null
-              : !allRows.length ? <div className="admin-empty" role="status" data-testid="text-move-empty-source"><strong>No stock at this source</strong><p>Choose another source that holds stock, or confirm inventory is initialized.</p></div>
-              : !filteredRows.length ? <div className="admin-empty" role="status" data-testid="text-move-empty-search"><strong>No matching lots</strong><p>Try a different product name, Allergen ID, batch, origin, concentration, or expiry.</p></div>
-              : <><div className="admin-table-scroll ms-stock-table" role="region" aria-label="Source lots" tabIndex={0} aria-busy={lots.loading}><table className="admin-table"><thead><tr><th scope="col">Sr. No.</th><th scope="col">Select</th><th scope="col">Product / batch</th><th scope="col">Available (unit)</th><th scope="col">Quantity to move</th></tr></thead><tbody>{lotsPagination.pageRows.map(({ lot: l, gone }, index) => { const on = l.id in picked; const srNo = lotsPagination.startIndex + index + 1; return <tr key={l.id}>
-                <td className="inv-mono">{srNo}</td>
-                <td><input type="checkbox" id={`ms-p-${l.id}`} checked={on} disabled={initializationBlocked} onChange={() => togglePick(l)} aria-label={`Select ${l.productName}${l.itemKind !== 'combo' && l.allergenCode ? ` (${l.allergenCode})` : ''}, ${l.batchNo ? `batch ${l.batchNo}` : 'batch unavailable'}`} data-testid={`checkbox-move-lot-${l.id}`} /></td>
-                <td><label htmlFor={`ms-p-${l.id}`} className="ms-product__name">{l.productName}{l.itemKind !== 'combo' && l.allergenCode ? <small>{l.allergenCode}</small> : null}</label><span className="stock-sub">{l.itemKind === 'combo' ? 'Assembled combo, whole combos only · ' : ''}{l.itemKind !== 'combo' ? `${concentrationLabel(l.concentration)} · ` : ''}{l.batchNo ? `Batch ${l.batchNo}` : 'Batch unavailable'} · {moveLotOriginLabel(l)} · exp {l.expiryDate ? displayDate(l.expiryDate) : 'unavailable'}{l.itemKind === 'combo' ? `${l.recipe ? ` · recipe v${l.recipe.version}` : ''}${l.mrp != null ? ` · MRP ${l.mrp}, selling ${l.sellingPrice}` : ''}` : ''}</span>{gone && <span className="mr-form__error">No longer available at this source</span>}</td>
-                <td className="inv-mono" data-testid={`text-move-available-${l.id}`}>{gone || initializationBlocked ? 'Unavailable' : `${l.available} ${l.unit || 'ml'}`}</td>
-                <td>{on && isReserveLine(l) ? <div className="ms-reserve-compact">
-                  <div><strong>{picked[l.id].quantity || 'Not configured'} {picked[l.id].quantity ? l.unit || 'ml' : ''}</strong>
-                    <span className="stock-sub">{picked[l.id].dilute === true ? `${picked[l.id].factor}-fold dilution` : picked[l.id].dilute === false ? 'No dilution · reserve only' : 'Choose dilution in configuration'}</span>
-                    {reserveConfiguration(l, picked[l.id]).output && <span className="stock-sub">Output {reserveConfiguration(l, picked[l.id]).output.quantity} {l.unit || 'ml'} · concentration {formatAllergenConcentration(reserveConfiguration(l, picked[l.id]).output.concentration) || 'unavailable'}</span>}
-                  </div><button type="button" className="admin-icon-button" disabled={gone || locked || initializationBlocked || !fresh} aria-label={`Configure reserve, ${l.productName}, batch ${l.batchNo || 'unavailable'}`}
-                    onClick={(e) => { configurationTrigger.current = e.currentTarget; setConfiguration(l); }}><Settings2 size={17} aria-hidden="true" /></button>
-                  {err(l.id)}{err(`${l.id}:dilute`)}
-                </div> : on ? <div className="ms-qty"><label htmlFor={`ms-q-${l.id}`}>Source input quantity ({l.itemKind === 'combo' ? `${l.unit}, whole number` : l.unit || 'ml'})</label>
-                  <input id={`ms-q-${l.id}`} className="mr-form__control" type="text" inputMode={l.itemKind === 'combo' ? 'numeric' : 'decimal'} autoComplete="off" value={picked[l.id].quantity} onChange={(e) => { const v = e.target.value; setPicked((p) => (l.id in p ? { ...p, [l.id]: { ...p[l.id], quantity: v } } : p)); clear(l.id); clear('lines'); }} aria-invalid={Boolean(errors[l.id])} aria-describedby={errors[l.id] ? `ms-q-${l.id}-error` : undefined} data-testid={`input-move-qty-${l.id}`} />
-                  {errors[l.id] && <p id={`ms-q-${l.id}-error`} className="mr-form__error" role="alert">{errors[l.id]}</p>}
-                  </div> : <span className="mr-form__hint">Select lot first</span>}</td>
-              </tr>; })}</tbody></table></div>
+              : !allGroups.length && lots.error ? null
+              : !allGroups.length ? <div className="admin-empty" role="status" data-testid="text-move-empty-source"><strong>No stock at this source</strong><p>Choose another source that holds stock, or confirm inventory is initialized.</p></div>
+              : !filteredGroups.length ? <div className="admin-empty" role="status" data-testid="text-move-empty-search"><strong>No matching lots</strong><p>Try a different product name, Allergen ID, batch, origin, concentration, or expiry.</p></div>
+              : <><div className="admin-table-scroll ms-stock-table ms-stock-table--grouped" role="region" aria-label="Source lots" tabIndex={0} aria-busy={lots.loading}><table className="admin-table"><thead><tr><th scope="col">Sr. No.</th><th scope="col">Product / Allergen</th><th scope="col">Batches</th><th scope="col">Available</th><th scope="col">Selected</th></tr></thead><tbody>{lotsPagination.pageRows.map((group, index) => {
+                const srNo = lotsPagination.startIndex + index + 1;
+                const expanded = isGroupExpanded(group);
+                const panelId = `ms-group-panel-${srNo}`;
+                const selectedCount = group.rows.filter(({ lot }) => lot.id in picked).length;
+                const hasError = group.rows.some(({ lot }) => Boolean(errors[lot.id] || errors[`${lot.id}:dilute`]));
+                const hasGone = group.rows.some((r) => r.gone);
+                const totalBatches = group.rows.length;
+                const visibleBatches = group.visibleRows.length;
+                const availableText = formatGroupAvailable(group.rows, group.itemKind, initializationBlocked);
+                const rowClass = [
+                  'ms-group-row',
+                  expanded ? 'ms-group-row--expanded' : '',
+                  selectedCount > 0 ? 'ms-group-row--selected' : '',
+                  hasError || hasGone ? 'ms-group-row--error' : '',
+                ].filter(Boolean).join(' ');
+                return <Fragment key={group.key}>
+                  <tr className={rowClass} data-testid={`row-move-group-${group.productId || srNo}`}>
+                    <td className="inv-mono">{srNo}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="ms-group-toggle"
+                        aria-expanded={expanded}
+                        aria-controls={panelId}
+                        onClick={() => toggleGroup(group)}
+                        data-testid={`button-toggle-group-${group.productId || srNo}`}
+                      >
+                        <span className="ms-group-toggle__icon" aria-hidden="true">
+                          {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                        </span>
+                        <span className="ms-group-toggle__content">
+                          <span className="ms-group-toggle__title">{group.productName}</span>
+                          <span className="ms-group-toggle__meta">
+                            {group.itemKind === 'combo'
+                              ? <span className="ms-badge ms-badge--combo">Assembled combo</span>
+                              : group.allergenCode
+                                ? <span className="ms-badge ms-badge--code">{group.allergenCode}</span>
+                                : null}
+                            {hasGone && <span className="ms-badge ms-badge--danger">Unavailable lot</span>}
+                            {hasError && !hasGone && <span className="ms-badge ms-badge--danger">Needs attention</span>}
+                          </span>
+                        </span>
+                      </button>
+                    </td>
+                    <td>
+                      <span className="ms-badge ms-badge--count">
+                        {visibleBatches !== totalBatches
+                          ? `${visibleBatches} of ${totalBatches} batches`
+                          : `${totalBatches} ${totalBatches === 1 ? 'batch' : 'batches'}`}
+                      </span>
+                    </td>
+                    <td className="inv-mono ms-group-available">{availableText}</td>
+                    <td>
+                      {selectedCount > 0
+                        ? <span className="ms-badge ms-badge--selected">{selectedCount} of {totalBatches} selected</span>
+                        : <span className="ms-group-none">None selected</span>}
+                    </td>
+                  </tr>
+                  {expanded && <tr id={panelId} className="ms-group-detail-row">
+                    <td colSpan={5}>
+                      <div className="ms-batch-list" role="list" aria-label={`${group.productName} batches`}>
+                        {group.visibleRows.map(({ lot: l, gone }) => {
+                          const on = l.id in picked;
+                          const batchHasError = Boolean(errors[l.id] || errors[`${l.id}:dilute`]) || gone;
+                          const batchClass = [
+                            'ms-batch-row',
+                            on ? 'ms-batch-row--selected' : '',
+                            batchHasError ? 'ms-batch-row--error' : '',
+                          ].filter(Boolean).join(' ');
+                          return <div key={l.id} role="listitem" className={batchClass}>
+                            <div className="ms-batch-row__check">
+                              <input
+                                type="checkbox"
+                                id={`ms-p-${l.id}`}
+                                checked={on}
+                                disabled={initializationBlocked}
+                                onChange={() => togglePick(l)}
+                                aria-label={`Select ${l.productName}${l.itemKind !== 'combo' && l.allergenCode ? ` (${l.allergenCode})` : ''}, ${l.batchNo ? `batch ${l.batchNo}` : 'batch unavailable'}`}
+                                data-testid={`checkbox-move-lot-${l.id}`}
+                              />
+                            </div>
+                            <div className="ms-batch-row__info">
+                              <div className="ms-batch-row__head">
+                                <label htmlFor={`ms-p-${l.id}`} className="ms-batch-row__title">
+                                  {l.batchNo ? `Batch ${l.batchNo}` : 'Batch unavailable'}
+                                </label>
+                                <span className={`ms-origin-pill${isReserveLine(l) ? ' ms-origin-pill--reserve' : isDilutedLot(l) ? ' ms-origin-pill--dilution' : ''}`}>
+                                  {moveLotOriginLabel(l)}
+                                </span>
+                              </div>
+                              <div className="ms-batch-row__meta">
+                                {l.itemKind !== 'combo'
+                                  ? <span>{concentrationLabel(l.concentration)}</span>
+                                  : <span>Whole combos only{l.recipe ? ` · recipe v${l.recipe.version}` : ''}{l.mrp != null ? ` · MRP ${l.mrp}, selling ${l.sellingPrice}` : ''}</span>}
+                                <span className="ms-batch-row__dot" aria-hidden="true">·</span>
+                                <span>Exp {l.expiryDate ? displayDate(l.expiryDate) : 'unavailable'}</span>
+                              </div>
+                              {gone && <span className="mr-form__error">No longer available at this source</span>}
+                            </div>
+                            <div className="ms-batch-row__avail">
+                              <span className="ms-batch-row__avail-label">Available</span>
+                              <span className="inv-mono ms-batch-row__avail-value" data-testid={`text-move-available-${l.id}`}>
+                                {gone || initializationBlocked ? 'Unavailable' : `${l.available} ${l.unit || 'ml'}`}
+                              </span>
+                            </div>
+                            <div className="ms-batch-row__qty">
+                              {on && isReserveLine(l) ? <div className="ms-reserve-compact">
+                                <div>
+                                  <strong>{picked[l.id].quantity || 'Not configured'} {picked[l.id].quantity ? l.unit || 'ml' : ''}</strong>
+                                  <span className="stock-sub">{picked[l.id].dilute === true ? `${picked[l.id].factor}-fold dilution` : picked[l.id].dilute === false ? 'No dilution · reserve only' : 'Choose dilution in configuration'}</span>
+                                  {reserveConfiguration(l, picked[l.id]).output && <span className="stock-sub">Output {reserveConfiguration(l, picked[l.id]).output.quantity} {l.unit || 'ml'} · concentration {formatAllergenConcentration(reserveConfiguration(l, picked[l.id]).output.concentration) || 'unavailable'}</span>}
+                                </div>
+                                <button
+                                  type="button"
+                                  className="admin-icon-button"
+                                  disabled={gone || locked || initializationBlocked || !fresh}
+                                  aria-label={`Configure reserve, ${l.productName}, batch ${l.batchNo || 'unavailable'}`}
+                                  onClick={(e) => { configurationTrigger.current = e.currentTarget; setConfiguration(l); }}
+                                >
+                                  <Settings2 size={17} aria-hidden="true" />
+                                </button>
+                                {err(l.id)}{err(`${l.id}:dilute`)}
+                              </div> : on ? <div className="ms-qty">
+                                <label htmlFor={`ms-q-${l.id}`}>Source input quantity ({l.itemKind === 'combo' ? `${l.unit}, whole number` : l.unit || 'ml'})</label>
+                                <input
+                                  id={`ms-q-${l.id}`}
+                                  className="mr-form__control"
+                                  type="text"
+                                  inputMode={l.itemKind === 'combo' ? 'numeric' : 'decimal'}
+                                  autoComplete="off"
+                                  value={picked[l.id].quantity}
+                                  onChange={(e) => { const v = e.target.value; setPicked((p) => (l.id in p ? { ...p, [l.id]: { ...p[l.id], quantity: v } } : p)); clear(l.id); clear('lines'); }}
+                                  aria-invalid={Boolean(errors[l.id])}
+                                  aria-describedby={errors[l.id] ? `ms-q-${l.id}-error` : undefined}
+                                  data-testid={`input-move-qty-${l.id}`}
+                                />
+                                {errors[l.id] && <p id={`ms-q-${l.id}-error`} className="mr-form__error" role="alert">{errors[l.id]}</p>}
+                              </div> : <span className="mr-form__hint">Select batch first</span>}
+                            </div>
+                          </div>;
+                        })}
+                      </div>
+                    </td>
+                  </tr>}
+                </Fragment>;
+              })}</tbody></table></div>
               <TablePagination
                 page={lotsPagination.page}
                 pageCount={lotsPagination.pageCount}
                 pageSize={lotsPagination.pageSize}
-                filtered={filteredRows.length}
-                total={allRows.length}
-                label="lots"
+                filtered={filteredGroups.length}
+                total={allGroups.length}
+                label="products"
                 onPageChange={lotsPagination.setPage}
                 onPageSizeChange={lotsPagination.setPageSize}
                 testId="text-move-lots-pagination"
