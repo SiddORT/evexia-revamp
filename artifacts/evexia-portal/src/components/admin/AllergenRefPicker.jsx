@@ -5,7 +5,8 @@ import AllergenSearchableSelect from './AllergenSearchableSelect.jsx';
 import { isDilutionCategory } from '../../services/allergenChoices.js';
 
 const PAGE = 25;
-export default function AllergenRefPicker({ id, kind, label, value, onChange, retained = null, includeUnusable = false, allLabel = '', invalid = false, testId, disabled = false, describedBy }) {
+export default function AllergenRefPicker({ id, kind, label, value, onChange, retained = null, includeUnusable = false, includeDilution = false, allLabel = '', invalid = false, testId, disabled = false, describedBy }) {
+  const allowDilution = kind === 'categories' && includeDilution;
   const [request, setRequest] = useState({ search: '', offset: 0, revision: 0 });
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -14,6 +15,7 @@ export default function AllergenRefPicker({ id, kind, label, value, onChange, re
   const [error, setError] = useState('');
   const generation = useRef(0);
   const selectedValue = useRef(value);
+  const previousMode = useRef({ kind, includeUnusable, allowDilution });
   selectedValue.current = value;
   useEffect(() => {
     const owner = getSession().user?.id;
@@ -25,13 +27,28 @@ export default function AllergenRefPicker({ id, kind, label, value, onChange, re
     });
   }, []);
   useEffect(() => {
+    const modeChanged = previousMode.current.kind !== kind
+      || previousMode.current.includeUnusable !== includeUnusable
+      || previousMode.current.allowDilution !== allowDilution;
+    if (modeChanged) {
+      previousMode.current = { kind, includeUnusable, allowDilution };
+      generation.current++; setItems([]); setTotal(0); setError('');
+      if (!allowDilution && kind === 'categories') setSelected((current) => current && isDilutionCategory(current.name) ? null : current);
+      if (request.offset !== 0) {
+        setLoading(true);
+        setRequest((previous) => ({ ...previous, offset: 0 }));
+        return undefined;
+      }
+    }
     const controller = new AbortController();
     const current = ++generation.current;
     let guard;
     try { guard = reportingIdentityGuard(); } catch { return undefined; }
     setLoading(true); setError('');
     const timer = setTimeout(() => {
-      listAllergenReferences(kind, { query: request.search.trim(), limit: PAGE, offset: request.offset, include_unusable: includeUnusable }, controller.signal)
+      const params = { query: request.search.trim(), limit: PAGE, offset: request.offset, include_unusable: includeUnusable };
+      if (allowDilution) params.include_dilution = true;
+      listAllergenReferences(kind, params, controller.signal)
         .then((result) => {
           guard();
           if (controller.signal.aborted || generation.current !== current) return;
@@ -44,7 +61,7 @@ export default function AllergenRefPicker({ id, kind, label, value, onChange, re
         .finally(() => { if (!controller.signal.aborted && generation.current === current) setLoading(false); });
     }, request.offset ? 0 : 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [kind, includeUnusable, request]);
+  }, [kind, includeUnusable, allowDilution, request]);
   function search(text) {
     if (text === request.search) return;
     // Invalidate synchronously so even a response arriving before effect cleanup is ignored.
@@ -56,7 +73,7 @@ export default function AllergenRefPicker({ id, kind, label, value, onChange, re
   const knownLabel = known ? `${known.name}${known.status !== 'active' ? ` (${known.status})` : ''}` : undefined;
   // A retained historical label may remain on the trigger, never as a new
   // selectable reserved category when it is absent from the option provider.
-  if (known && !(kind === 'categories' && isDilutionCategory(known.name))
+  if (known && !(kind === 'categories' && !allowDilution && isDilutionCategory(known.name))
     && !options.some((option) => option.value === value) && (!request.search || known.name.toLocaleLowerCase().includes(request.search.trim().toLocaleLowerCase()))) options.unshift({ value: known.id, label: knownLabel, item: known });
   options.unshift({ value: '', label: allLabel || `Select ${label.toLowerCase()}` });
   return <AllergenSearchableSelect id={id} label={label} value={value} options={options} selectedLabel={knownLabel} empty={!items.length} invalid={invalid} describedBy={describedBy}

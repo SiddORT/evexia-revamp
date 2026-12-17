@@ -123,12 +123,12 @@ def listing(db, actor, query="", status="all", limit=10, offset=0, **filters):
     return transaction(db, work)
 
 
-def references(db, actor, kind, query="", limit=20, offset=0, include_unusable=False):
+def references(db, actor, kind, query="", limit=20, offset=0, include_unusable=False, include_dilution=False):
     def work():
         authorize_catalogue(db, actor)
         model = REFERENCE_MODELS[kind]
         conditions = [] if include_unusable else [model.deleted_at.is_(None), model.status == "active"]
-        if kind == "categories":
+        if kind == "categories" and not include_dilution:
             conditions.append(category_choice())
         term = literal_term(query)
         if term:

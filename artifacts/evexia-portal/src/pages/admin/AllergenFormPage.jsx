@@ -8,6 +8,7 @@ import AllergenRefPicker from '../../components/admin/AllergenRefPicker.jsx';
 import AllergenSearchableSelect from '../../components/admin/AllergenSearchableSelect.jsx';
 import InfoDisclosure from '../../components/admin/InfoDisclosure.jsx';
 import { allergenPayload, createAllergen, editAllergen, getAllergen, listAllergens, validateAllergen, setupDilutionMaterial } from '../../services/serverAllergens.js';
+import { isDilutionCategory } from '../../services/allergenChoices.js';
 import { findHsnMappings, normalGst } from '../../services/serverHsn.js';
 import { ALLERGEN_CONCENTRATIONS } from '../../services/allergenConcentrations.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
@@ -32,6 +33,7 @@ function AllergenForm({ record, onSave, onCancel, onRefresh }) {
   const busy = useRef(false);
   const alive = useRef(true);
   const [matchedHsn, setMatchedHsn] = useState(null);
+  const selectedCategory = useRef(null);
   const gstSyncSeq = useRef(0);
   const gstSyncCtl = useRef(null);
   const clearGstSync = () => { gstSyncSeq.current += 1; gstSyncCtl.current?.abort(); setMatchedHsn(null); };
@@ -40,7 +42,7 @@ function AllergenForm({ record, onSave, onCancel, onRefresh }) {
     const owner = getSession().user?.id;
     const unsubscribe = subscribeSession(() => {
       const s = getSession();
-      if (s.user?.id !== owner || !['authenticated', 'renewing', 'renewal-error'].includes(s.status)) { setValues(empty()); setServerError(''); setErrors({}); clearGstSync(); }
+      if (s.user?.id !== owner || !['authenticated', 'renewing', 'renewal-error'].includes(s.status)) { setValues(empty()); selectedCategory.current = null; setServerError(''); setErrors({}); clearGstSync(); }
     });
     return () => { alive.current = false; gstSyncCtl.current?.abort(); unsubscribe(); };
   }, []);
@@ -153,7 +155,8 @@ function AllergenForm({ record, onSave, onCancel, onRefresh }) {
         {text('name', 'Product name', { max: 200 })}
         <div className="mr-form__field"><label className="mr-form__label" htmlFor="allergen-category">Allergen category <span className="mr-form__required">*</span></label>
           <AllergenRefPicker id="allergen-category" kind="categories" label="Allergen category" value={values.category_id} disabled={pending} describedBy={errors.category_id ? 'allergen-category_id-error' : undefined} invalid={Boolean(errors.category_id)} testId="select-allergen-category"
-            retained={record ? { id: record.category_id, name: record.category_name, status: record.category_status } : null} onChange={(id) => update('category_id', id)} />
+            includeDilution={dilutionMaterial}
+            retained={record ? { id: record.category_id, name: record.category_name, status: record.category_status } : null} onChange={(id, item) => { selectedCategory.current = item; update('category_id', id); }} />
           {err('category_id')}</div>
         <div className="mr-form__field"><label className="mr-form__label" htmlFor="allergen-location">Storage location <span className="mr-form__required">*</span></label>
           <AllergenRefPicker id="allergen-location" kind="locations" label="Storage location" value={values.storage_location_id} disabled={pending} describedBy={errors.storage_location_id ? 'allergen-storage_location_id-error' : undefined} invalid={Boolean(errors.storage_location_id)} testId="select-allergen-location"
@@ -209,8 +212,13 @@ function AllergenForm({ record, onSave, onCancel, onRefresh }) {
         <InfoDisclosure id="allergen-dilution-setup-help" title="dummy Dilution material setup" text="Creates a separate inventory/pricing material, not a clinical allergen. Enter its name, real category and storage location, required master description and GST explicitly. Use Active. Dilution is always Mix. An optional low stock alert in ml may be entered, including zero; blank disables alerts. Nothing is inferred or seeded; configure actual cutoff rates later in Pricing Rules. An existing similarly named record will never be overwritten." testId="button-allergen-dilution-setup-info">
           <label className="admin-allergen-dilution__label" htmlFor="allergen-dilution-setup">
             <input id="allergen-dilution-setup" type="checkbox" checked={dilutionSetup} disabled={pending || blocked} data-testid="checkbox-allergen-dilution-setup" onChange={(event) => {
-              setDilutionSetup(event.target.checked);
-              if (event.target.checked) setValues((current) => ({ ...current, mix: true }));
+              const checked = event.target.checked;
+              setDilutionSetup(checked);
+              if (checked) setValues((current) => ({ ...current, mix: true }));
+              else if (selectedCategory.current && isDilutionCategory(selectedCategory.current.name)) {
+                selectedCategory.current = null;
+                setValues((current) => ({ ...current, category_id: '' }));
+              }
               setErrors({});
             }} />
             <span>Explicitly create and bind the dummy Dilution material</span>

@@ -49,8 +49,9 @@ def create(body: AllergenFields, actor: Identity = Depends(manager), db: Session
 @router.get("/references/{kind}", response_model=AllergenReferencePage, operation_id="listAllergenReferences")
 def references(kind: Literal["categories", "locations"], query: str = Query("", max_length=200),
                limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0, le=1000000),
-               include_unusable: bool = False, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
-    return allergens.references(db, actor, kind, query, limit, offset, include_unusable)
+               include_unusable: bool = False, include_dilution: bool = False,
+               actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return allergens.references(db, actor, kind, query, limit, offset, include_unusable, include_dilution)
 
 
 @router.post("/setup-dilution", response_model=AllergenResponse, operation_id="setupDilutionMaterial")
