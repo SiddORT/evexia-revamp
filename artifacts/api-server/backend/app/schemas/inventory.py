@@ -167,6 +167,7 @@ class InventoryStockRow(BaseModel):
     unallocatedQuantity: str = "0.00"
     itemKind: Literal["allergen", "combo"] = "allergen"
     productId: uuid.UUID
+    code: str | None = None
     name: str
     category: str
     categoryId: uuid.UUID | None

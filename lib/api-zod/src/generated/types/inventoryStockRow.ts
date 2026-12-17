@@ -19,6 +19,7 @@ export interface InventoryStockRow {
   physicalLots: InventoryLotView[];
   category: string;
   categoryId: string | null;
+  code?: string | null;
   concentration: string;
   itemKind?: InventoryStockRowItemKind;
   lots: InventoryLotView[];

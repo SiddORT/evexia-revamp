@@ -412,14 +412,14 @@ def stock_snapshot(db, crypto, params):
         locations = {}
         result = {}
         for product in products:
-            result[str(product.id)] = dict(itemKind="allergen", productId=str(product.id), name=product.name,
+            result[str(product.id)] = dict(itemKind="allergen", productId=str(product.id), code=product.code, name=product.name,
                 category=product.category_name, categoryId=str(product.category_id), concentration=product.concentration,
                 sellingPrice=str(product.selling_price) if product.selling_price is not None else None,
                 thresholdLimit=str(product.threshold_limit) if product.threshold_limit is not None else None,
                 quantity="0.00", unit=ALLERGEN_UNIT, lots=[], history=[], state="catalogue_zero")
         for product in combos:
             meta = crypto.open(product.id, "product", product.payload_ciphertext)
-            result[str(product.id)] = dict(itemKind="combo", productId=str(product.id), name=meta["name"],
+            result[str(product.id)] = dict(itemKind="combo", productId=str(product.id), code=None, name=meta["name"],
                 category="Assembled combos", categoryId=None, concentration="", sellingPrice=meta["sellingPrice"],
                 thresholdLimit=None,
                 quantity="0.00", unit="whole combos", lots=[], history=[], state="catalogue_zero")
@@ -431,7 +431,8 @@ def stock_snapshot(db, crypto, params):
             if pid not in result:
                 product = db.get(AllergenProduct, lot.product_id) if lot.product_id else None
                 result[pid] = dict(itemKind="combo" if lot.combo_id else "allergen",
-                    productId=pid, name=meta["productName"], category=product.category_name if product else "Assembled combos",
+                    productId=pid, code=product.code if product and not lot.combo_id else None,
+                    name=meta["productName"], category=product.category_name if product else "Assembled combos",
                     categoryId=str(product.category_id) if product else None,
                     concentration=product.concentration if product else "", sellingPrice=None,
                     thresholdLimit=str(product.threshold_limit) if product and product.threshold_limit is not None else None,
@@ -496,7 +497,7 @@ def stock_snapshot(db, crypto, params):
         term = params.get("query", "").strip().casefold()
         ids = params.get("product_ids", "")
         selected = set(ids.split(",")) if ids else set()
-        rows = [r for r in rows if (not term or term in " ".join([r["name"], r["concentration"], r["category"], r["productId"]]).casefold())
+        rows = [r for r in rows if (not term or term in " ".join([r["name"], r.get("code") or "", r["concentration"], r["category"], r["productId"]]).casefold())
                 and (not params.get("category_id") or r["categoryId"] == str(params["category_id"]))
                 and (not selected or r["productId"] in selected) and matches_status(r)]
         if len(rows) > LIMIT:

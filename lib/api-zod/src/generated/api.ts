@@ -17792,6 +17792,7 @@ export const ListInventoryStockResponse = zod.object({
         ),
       category: zod.string(),
       categoryId: zod.union([zod.string().uuid(), zod.null()]),
+      code: zod.union([zod.string(), zod.null()]).optional(),
       concentration: zod.string(),
       itemKind: zod
         .enum(["allergen", "combo"])
@@ -18089,6 +18090,7 @@ export const ListInventoryStockResponse = zod.object({
             ),
           category: zod.string(),
           categoryId: zod.union([zod.string().uuid(), zod.null()]),
+          code: zod.union([zod.string(), zod.null()]).optional(),
           concentration: zod.string(),
           itemKind: zod
             .enum(["allergen", "combo"])

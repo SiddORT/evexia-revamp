@@ -138,7 +138,20 @@ export default function StockStatus() {
   }
   const columns = [
     { key: 'sr', label: 'Sr No', render: (_row, index) => index + 1 },
-    { key: 'p', label: 'Product', render: (r) => <><strong className="admin-table__name">{r.name}</strong><span className="stock-sub">{r.itemKind === 'combo' ? 'Assembled combo' : 'Allergen'}</span></> },
+    {
+      key: 'p',
+      label: 'Product',
+      render: (r) => (
+        <div className="stock-product-identity">
+          <strong className="admin-table__name">{r.name}</strong>
+          {r.itemKind === 'combo' ? (
+            <span className="stock-sub">Assembled combo</span>
+          ) : (
+            <span className="stock-allergen-code" data-testid={`text-stock-allergen-code-${r.productId}`}>{r.code || 'Not assigned'}</span>
+          )}
+        </div>
+      ),
+    },
     { key: 'c', label: 'Concentration', render: (r) => formatAllergenConcentration(r.concentration) },
     { key: 'k', label: 'Category', render: (r) => r.category },
     { key: 'q', label: 'Displayed physical quantity', render: (r) => <><strong className="inv-mono stock-quantity"><span className="stock-quantity__number">{r.physicalQuantity}</span> {r.unit}</strong><span className="stock-sub">Usable: {r.quantity} {r.unit}</span>{hasRemainingQuantity(r.unknownExpiryOpeningQuantity) && <span className="stock-sub">Unknown-expiry opening (not usable): {r.unknownExpiryOpeningQuantity} {r.unit}</span>}{r.state === 'catalogue_zero' && <span className="stock-sub">No displayed physical stock</span>}{Number(r.physicalUnallocatedQuantity) > 0 && <span className="stock-sub">Unallocated (included above): {r.physicalUnallocatedQuantity} {r.unit}</span>}{r.state === 'retained_product' && <span className="stock-sub">Retained product</span>}</> },
