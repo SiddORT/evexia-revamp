@@ -43,7 +43,7 @@ export default function StockSourceView({ kind, id, available, reference, testId
       .catch((e) => { if (live && !c.signal.aborted) setErr(e.message || 'Source details could not be loaded.'); });
     return () => { live = false; c.abort(); };
   }, [open, kind, id]);
-  if (!usable || !supported) return <span className="stock-sub" data-testid={`text-${testId}-unavailable`}>{label}{available === false ? ' (record no longer available)' : ''}</span>;
+  if (!usable || !supported) return <span className="stock-sub" data-testid={`text-${testId}-unavailable`}>{label}{available === false && label !== '—' ? ' (record no longer available)' : ''}</span>;
   if (kind === 'po') return <Link href={`/admin/inventory/purchase-orders/${id}`} className="stock-source-link" data-testid={`link-${testId}`}>{label}</Link>;
   return <>
     <button ref={sourceTrigger} type="button" className="admin-button admin-button--secondary stock-view" onClick={() => setOpen(true)} data-testid={`button-${testId}`}><Eye size={13} /> {label}</button>
@@ -51,9 +51,9 @@ export default function StockSourceView({ kind, id, available, reference, testId
     {open && kind === 'movement' && <MovementDrawer id={id} onClose={() => setOpen(false)} />}
     {open && kind === 'opening' && <OpeningDrawer id={id} returnFocusTo={sourceTrigger.current} onClose={() => setOpen(false)} />}
     {open && doc && <PRDocumentPreview document={doc} onClose={() => { setDoc(null); setOpen(false); }} />}
-    {open && ['assembly', 'adjustment'].includes(kind) && <Dialog eyebrow="Recorded inventory source" title={label} onClose={() => setOpen(false)} description={`Reference ${id}`}>
+    {open && ['assembly', 'adjustment'].includes(kind) && <Dialog eyebrow="Recorded inventory source" title={label} onClose={() => setOpen(false)}>
       {err ? <div className="admin-feedback admin-feedback--error" role="alert">{err}</div> : !record ? <p role="status">Loading recorded source…</p> : <>
-        <p>{record.productName} · Recorded {timestamp(record.createdAt)} · {record.actor || 'Actor unavailable'}</p>
+        <p>{record.productName} · Recorded {timestamp(record.createdAt)} · {record.actor || '—'}</p>
         {kind === 'assembly' ? <ComboProvenance item={{ ...record, assemblyId: record.id, comboProductId: record.productId, recipe: { version: record.version, members: record.members } }} /> : <>
           <p>{record.direction === 'add' ? 'Add' : 'Reduce'} {record.quantity} {record.unit} at {record.locationName}.</p>
           <p>Affected lot/location: {record.before} → {record.after} (change {record.delta}).</p>

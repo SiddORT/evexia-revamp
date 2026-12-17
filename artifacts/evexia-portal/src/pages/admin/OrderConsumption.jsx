@@ -45,7 +45,21 @@ function OrderConsumptionInner() {
   const [result, setResult] = useState(null);
   const showOrderLink = canReadResource(user, 'immunotherapy');
 
-  useEffect(() => { const t = setTimeout(() => setApplied({ ...draft, query: draft.query.trim(), suborder: draft.suborder.trim(), allergen: draft.allergen.trim(), batch: draft.batch.trim(), location: draft.location.trim() }), 300); return () => clearTimeout(t); }, [draft]);
+  useEffect(() => {
+    const next = {
+      ...draft,
+      query: draft.query.trim(),
+      suborder: draft.suborder.trim(),
+      allergen: draft.allergen.trim(),
+      batch: draft.batch.trim(),
+      location: draft.location.trim(),
+    };
+    if (Object.keys(EMPTY).every((key) => next[key] === applied[key])) return undefined;
+    const t = setTimeout(() => setApplied((prev) => (
+      Object.keys(EMPTY).every((key) => next[key] === prev[key]) ? prev : next
+    )), 300);
+    return () => clearTimeout(t);
+  }, [draft, applied]);
   useEffect(() => {
     const url = new URL(window.location.href);
     if (allergenId) url.searchParams.set('allergen_id', allergenId); else url.searchParams.delete('allergen_id');

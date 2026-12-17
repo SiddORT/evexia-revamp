@@ -66,7 +66,7 @@ export default function Dialog({ title, eyebrow, description, titleInfo, onClose
     <div className="admin-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onCloseRef.current(); }}>
       <section className={`admin-dialog ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={description ? `${id}-description` : undefined} ref={dialogRef} tabIndex={dismissDisabled ? -1 : undefined}>
         <div className="admin-dialog__top">
-           <div><p className="admin-dialog__eyebrow">{eyebrow || 'Zone Master'}</p>
+           <div>{eyebrow !== null && <p className="admin-dialog__eyebrow">{eyebrow || 'Zone Master'}</p>}
              {titleInfo ? <InfoDisclosure id={`${id}-help`} title={title} text={titleInfo} testId="button-zone-info"><h2 id={`${id}-title`}>{title}</h2></InfoDisclosure> : <h2 id={`${id}-title`}>{title}</h2>}
            </div>
           <button type="button" ref={closeRef} className="admin-icon-button" aria-label="Close dialog" onClick={() => onCloseRef.current()} disabled={dismissDisabled} data-testid="button-close-dialog"><X size={18} /></button>

@@ -2016,7 +2016,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     : resource === 'products'
     ? /^(?:|\/sample|\/export|\/import\/(?:review|commit)|\/references|\/filter-references\/(?:categories|allergens)|\/assemblies(?:\/preview|\/[0-9a-f-]{36})?|\/requests\/[0-9a-f-]{36}|\/[0-9a-f-]{36}(?:\/(?:status|activity|analytics|assemblies))?)$/i
     : resource === 'inventory'
-    ? /^\/(?:low-stock-alerts|stock(?:\/[0-9a-f-]{36}\/(?:history|ledger|adjustment-choices))?|adjustments(?:\/preview|\/[0-9a-f-]{36})?|adjustment-requests\/[0-9a-f-]{36}|initialization|references\/(?:locations|staff|lots)|requests\/[0-9a-f-]{36}|expiry(?:\/(?:reconcile|review|disposals|costs)|\/requests\/[0-9a-f-]{36}|\/early-flush(?:\/review)?|\/finished(?:\/(?:review|disposals|[0-9a-f-]{36}))?)?|movements(?:\/preview|\/[0-9a-f-]{36}(?:\/(?:activity|analytics))?)?)$/i
+    ? /^\/(?:consumption|low-stock-alerts|stock(?:\/[0-9a-f-]{36}\/(?:history|ledger|adjustment-choices))?|adjustments(?:\/preview|\/[0-9a-f-]{36})?|adjustment-requests\/[0-9a-f-]{36}|initialization|references\/(?:locations|staff|lots)|requests\/[0-9a-f-]{36}|expiry(?:\/(?:reconcile|review|disposals|costs)|\/requests\/[0-9a-f-]{36}|\/early-flush(?:\/review)?|\/finished(?:\/(?:review|disposals|[0-9a-f-]{36}))?)?|movements(?:\/preview|\/[0-9a-f-]{36}(?:\/(?:activity|analytics))?)?)$/i
     : resource === 'purchase-received'
     ? /^(?:|\/(?:export|activity|analytics|preview|filter-options|batch-settings|batch-allocations)|\/references\/(?:staff|orders)|\/(?:sources|requests)\/[0-9a-f-]{36}|\/[0-9a-f-]{36}(?:\/(?:preview|edit|delete|documents|history))?)$/i
     : /^(?:|\/(?:export|overview|activity|analytics|preview)|\/(?:references|filter-options)\/(?:vendors|locations|products)|\/[0-9a-f-]{36}(?:\/(?:preview|edit|delete|documents|history))?)$/i;
@@ -2035,7 +2035,9 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   const freeKitSettingsOperation = resource === 'kits-orders' && path === '/free-kit-settings';
   // Exact MR-self summary only; never admit payloads, transfers or write methods.
   const mrFinancialSummaryRead = resource === 'spt-orders' && path === '/mr-financial-summary';
+  const consumptionRead = resource === 'inventory' && path === '/consumption';
   if ((!allowed.test(path) && !combinationOperation && !pricingTransfer && !eligibilityPreview && !kitsFinancialRead && !immBatchRead && !mrFinancialSummaryRead && !freeKitSettingsOperation)
+      || (consumptionRead && (body !== undefined || file !== undefined || download || (method !== undefined && method !== 'GET')))
       || (immBatchRead && (body !== undefined || file !== undefined || download || method !== undefined
         || state.user?.identity_kind === 'mr' || !Number.isSafeInteger(params.expected_version) || params.expected_version < 1
         || Object.keys(params).some((key) => key !== 'expected_version')))
