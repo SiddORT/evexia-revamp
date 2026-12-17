@@ -17,8 +17,6 @@ import { formatAllergenConcentration } from '../../services/allergenConcentratio
 import { MANUAL_ADJUSTMENTS_PATH, STOCK_PRODUCT_ID, STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
 import '../../stockStatus.css';
 import '../../inventoryServer.css';
-import '../../mr.css';
-import '../../staff.css';
 
 const EMPTY = { query: '', allergen: '', direction: 'all', location: '', batch: '', from_date: '', to_date: '' };
 
@@ -327,7 +325,7 @@ function ManualAdjustmentsInner() {
                   </div>
                 </div>
               </div>
-              <div className="stock-toolbar-actions">
+              <div className="stock-toolbar-actions stock-toolbar-actions--compact">
                 <MasterFilterReset disabled={!hasFilters} onClick={reset} testId="button-reset-adjustments-filters" />
               </div>
             </div>
@@ -345,35 +343,35 @@ function ManualAdjustmentsInner() {
                 <Filter size={15} aria-hidden="true" /> Filter records{activeCount > 0 && ` · ${activeCount} active`}
                 <ChevronDown size={15} aria-hidden="true" />
               </summary>
-              <div className="stock-filters">
-                <label className="ms-field">
-                  Direction
-                  <select className="admin-select" value={draft.direction} onChange={(e) => change('direction', e.target.value)} data-testid="select-adjustments-direction">
+              <div className="stock-record-filters">
+                <div className="admin-filter">
+                  <label htmlFor="adjustments-filter-direction">Direction</label>
+                  <select id="adjustments-filter-direction" className="admin-select" value={draft.direction} onChange={(e) => change('direction', e.target.value)} data-testid="select-adjustments-direction">
                     <option value="all">All directions</option>
                     <option value="add">Add</option>
                     <option value="reduce">Reduce</option>
                   </select>
-                </label>
-                <label className="ms-field">
-                  Allergen (name or ID)
-                  <input className="mr-form__control" maxLength={200} value={draft.allergen} onChange={(e) => change('allergen', e.target.value)} data-testid="input-adjustments-allergen" />
-                </label>
-                <label className="ms-field">
-                  Location (name or ID)
-                  <input className="mr-form__control" maxLength={200} value={draft.location} onChange={(e) => change('location', e.target.value)} data-testid="input-adjustments-location" />
-                </label>
-                <label className="ms-field">
-                  Batch or lot ID
-                  <input className="mr-form__control" maxLength={200} value={draft.batch} onChange={(e) => change('batch', e.target.value)} data-testid="input-adjustments-batch" />
-                </label>
-                <label className="ms-field">
-                  From date (UTC)
-                  <input type="date" className="mr-form__control" value={draft.from_date} max={draft.to_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('from_date', e.target.value)} data-testid="input-adjustments-from" />
-                </label>
-                <label className="ms-field">
-                  To date (UTC)
-                  <input type="date" className="mr-form__control" value={draft.to_date} min={draft.from_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('to_date', e.target.value)} data-testid="input-adjustments-to" />
-                </label>
+                </div>
+                <div className="admin-filter">
+                  <label htmlFor="adjustments-filter-allergen">Allergen (name or ID)</label>
+                  <input id="adjustments-filter-allergen" className="stock-record-filters__control" maxLength={200} value={draft.allergen} placeholder="Allergen name or ID" onChange={(e) => change('allergen', e.target.value)} data-testid="input-adjustments-allergen" />
+                </div>
+                <div className="admin-filter">
+                  <label htmlFor="adjustments-filter-location">Location (name or ID)</label>
+                  <input id="adjustments-filter-location" className="stock-record-filters__control" maxLength={200} value={draft.location} placeholder="Location name or ID" onChange={(e) => change('location', e.target.value)} data-testid="input-adjustments-location" />
+                </div>
+                <div className="admin-filter">
+                  <label htmlFor="adjustments-filter-batch">Batch or lot ID</label>
+                  <input id="adjustments-filter-batch" className="stock-record-filters__control" maxLength={200} value={draft.batch} placeholder="Batch number or lot ID" onChange={(e) => change('batch', e.target.value)} data-testid="input-adjustments-batch" />
+                </div>
+                <div className="admin-filter">
+                  <label htmlFor="adjustments-filter-from">From date (UTC)</label>
+                  <input id="adjustments-filter-from" type="date" className="stock-record-filters__control" value={draft.from_date} max={draft.to_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('from_date', e.target.value)} data-testid="input-adjustments-from" />
+                </div>
+                <div className="admin-filter">
+                  <label htmlFor="adjustments-filter-to">To date (UTC)</label>
+                  <input id="adjustments-filter-to" type="date" className="stock-record-filters__control" value={draft.to_date} min={draft.from_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('to_date', e.target.value)} data-testid="input-adjustments-to" />
+                </div>
               </div>
             </details>
           </div>

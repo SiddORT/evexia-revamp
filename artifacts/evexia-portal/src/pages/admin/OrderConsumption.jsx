@@ -15,11 +15,14 @@ import { displayQuantity } from '../../services/quantities.js';
 import { STOCK_PRODUCT_ID, STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
 import '../../stockStatus.css';
 import '../../inventoryServer.css';
-import '../../mr.css';
-import '../../staff.css';
 
 const EMPTY = { query: '', suborder: '', allergen: '', batch: '', location: '', from_date: '', to_date: '' };
-const TEXT = [['query', 'Order reference'], ['suborder', 'Suborder'], ['allergen', 'Allergen (name or ID)'], ['batch', 'Batch'], ['location', 'Location']];
+const FILTER_FIELDS = [
+  ['suborder', 'Suborder', 'Suborder reference', 100],
+  ['allergen', 'Allergen (name or ID)', 'Allergen name or ID', 200],
+  ['batch', 'Batch', 'Batch number', 200],
+  ['location', 'Location', 'Storage location', 200],
+];
 
 function urlAllergenId() {
   return new URLSearchParams(window.location.search).get('allergen_id') || '';
@@ -157,6 +160,7 @@ function OrderConsumptionInner() {
     { key: 'qty', label: 'Consumed quantity', render: (r) => <span className="inv-mono" data-testid={`text-consumption-qty-${r.id}`}>{displayQuantity(r.quantity)} {r.unit}</span> },
   ];
   const columns = [{ key: 'sr', label: 'Sr No', render: (_r, i) => i + 1 }, ...fields];
+  const cardFields = fields.filter((f) => f.key !== 'allergen' && f.key !== 'qty');
   const offset = (page - 1) * pageSize;
 
   return (
@@ -204,16 +208,28 @@ function OrderConsumptionInner() {
                     />
                   </div>
                 </div>
-                <div role="group" aria-label="Layout" className="stock-row-actions">
-                  <button type="button" className="admin-button admin-button--secondary" aria-pressed={view === 'table'} onClick={() => setView('table')} data-testid="button-consumption-table">
+              </div>
+              <div className="stock-toolbar-actions stock-toolbar-actions--compact">
+                <div role="group" aria-label="Layout" className="stock-view-toggle">
+                  <button
+                    type="button"
+                    className={`admin-button admin-button--secondary${view === 'table' ? ' stock-view-toggle__active' : ''}`}
+                    aria-pressed={view === 'table'}
+                    onClick={() => setView('table')}
+                    data-testid="button-consumption-table"
+                  >
                     <Table2 size={15} aria-hidden="true" /> Table
                   </button>
-                  <button type="button" className="admin-button admin-button--secondary" aria-pressed={view === 'grid'} onClick={() => setView('grid')} data-testid="button-consumption-grid">
+                  <button
+                    type="button"
+                    className={`admin-button admin-button--secondary${view === 'grid' ? ' stock-view-toggle__active' : ''}`}
+                    aria-pressed={view === 'grid'}
+                    onClick={() => setView('grid')}
+                    data-testid="button-consumption-grid"
+                  >
                     <LayoutGrid size={15} aria-hidden="true" /> Grid
                   </button>
                 </div>
-              </div>
-              <div className="stock-toolbar-actions">
                 <MasterFilterReset disabled={!hasFilters} onClick={reset} testId="button-reset-consumption-filters" />
               </div>
             </div>
@@ -230,27 +246,29 @@ function OrderConsumptionInner() {
                 <Filter size={15} aria-hidden="true" /> Filter records{activeCount > 0 && ` · ${activeCount} active`}
                 <ChevronDown size={15} aria-hidden="true" />
               </summary>
-              <div className="stock-filters">
-                {TEXT.slice(1).map(([key, label]) => (
-                  <label key={key} className="ms-field">
-                    {label}
+              <div className="stock-record-filters">
+                {FILTER_FIELDS.map(([key, label, placeholder, maxLength]) => (
+                  <div key={key} className="admin-filter">
+                    <label htmlFor={`consumption-filter-${key}`}>{label}</label>
                     <input
-                      className="mr-form__control"
-                      maxLength={key === 'suborder' ? 100 : 200}
+                      id={`consumption-filter-${key}`}
+                      className="stock-record-filters__control"
+                      maxLength={maxLength}
                       value={draft[key]}
+                      placeholder={placeholder}
                       onChange={(e) => change(key, e.target.value)}
                       data-testid={`input-consumption-${key}`}
                     />
-                  </label>
+                  </div>
                 ))}
-                <label className="ms-field">
-                  From date (UTC)
-                  <input type="date" className="mr-form__control" value={draft.from_date} max={draft.to_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('from_date', e.target.value)} data-testid="input-consumption-from" />
-                </label>
-                <label className="ms-field">
-                  To date (UTC)
-                  <input type="date" className="mr-form__control" value={draft.to_date} min={draft.from_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('to_date', e.target.value)} data-testid="input-consumption-to" />
-                </label>
+                <div className="admin-filter">
+                  <label htmlFor="consumption-filter-from">From date (UTC)</label>
+                  <input id="consumption-filter-from" type="date" className="stock-record-filters__control" value={draft.from_date} max={draft.to_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('from_date', e.target.value)} data-testid="input-consumption-from" />
+                </div>
+                <div className="admin-filter">
+                  <label htmlFor="consumption-filter-to">To date (UTC)</label>
+                  <input id="consumption-filter-to" type="date" className="stock-record-filters__control" value={draft.to_date} min={draft.from_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('to_date', e.target.value)} data-testid="input-consumption-to" />
+                </div>
               </div>
             </details>
           </div>
@@ -274,12 +292,20 @@ function OrderConsumptionInner() {
           ) : view === 'table' ? (
             <DataTable columns={columns} rows={items} rowOffset={offset} rowKey={(r) => r.id} tableClassName="consumption-table" label="Consumption" testIdPrefix="consumption" />
           ) : (
-            <div role="list" aria-label="Consumption" className="admin-staff-mobile" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: 12 }}>
+            <div role="list" aria-label="Consumption" className="consumption-grid">
               {items.map((r, i) => (
-                <article key={r.id} role="listitem" className="admin-staff-card" data-testid={`card-consumption-${r.id}`}>
-                  <div className="admin-staff-card__head"><div><small>#{offset + i + 1}</small></div></div>
-                  <dl className="admin-staff-card__meta">
-                    {fields.map((f) => <div key={f.key}><dt>{f.label}</dt><dd>{f.render(r)}</dd></div>)}
+                <article key={r.id} role="listitem" className="consumption-card" data-testid={`card-consumption-${r.id}`}>
+                  <div className="consumption-card__head">
+                    <div className="consumption-card__identity">
+                      <span className="consumption-card__serial">#{offset + i + 1}</span>
+                      <h2 className="consumption-card__title">{r.allergenName}</h2>
+                    </div>
+                    <span className="consumption-card__qty inv-mono" data-testid={`text-consumption-qty-${r.id}`}>
+                      {displayQuantity(r.quantity)} {r.unit}
+                    </span>
+                  </div>
+                  <dl className="consumption-card__meta">
+                    {cardFields.map((f) => <div key={f.key}><dt>{f.label}</dt><dd>{f.render(r)}</dd></div>)}
                   </dl>
                 </article>
               ))}
