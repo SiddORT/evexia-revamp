@@ -296,6 +296,7 @@ def create(db, actor, body):
         return dict(
             id=f"manual:{cid}",
             allergenId=data["allergenId"],
+            allergenCode=data["allergenCode"],
             allergenName=data["allergenName"],
             lotId=data["lotId"],
             batchNo=data["batchNo"],

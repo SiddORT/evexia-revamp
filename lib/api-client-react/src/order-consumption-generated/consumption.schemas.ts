@@ -17,6 +17,7 @@ export const OrderConsumptionPortionAttribution = {
 
 export type OrderConsumptionPortionSource = typeof OrderConsumptionPortionSource[keyof typeof OrderConsumptionPortionSource];
 
+
 export const OrderConsumptionPortionSource = {
   order: 'order',
   manual: 'manual',
@@ -24,6 +25,7 @@ export const OrderConsumptionPortionSource = {
 
 export interface OrderConsumptionPortion {
   actor?: string | null;
+  allergenCode?: string | null;
   allergenId: string;
   allergenName: string;
   attribution: OrderConsumptionPortionAttribution;

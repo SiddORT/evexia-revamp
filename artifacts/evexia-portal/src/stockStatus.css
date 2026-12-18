@@ -48,7 +48,9 @@
 .stock-filter-disclosure summary svg:last-child { margin-left: auto; }
 .stock-filter-disclosure[open] summary svg:last-child { transform: rotate(180deg); }
 .stock-filter-disclosure summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; border-radius: 8px; }
-.stock-filters { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; padding: 12px; border-top: 1px solid var(--admin-border); }
+.stock-filters { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; align-items: start; padding: 12px; border-top: 1px solid var(--admin-border); }
+.stock-filters > .admin-filter { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.stock-filters > .admin-filter > label { margin: 0; font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); color: var(--portal-filter-label-color, var(--admin-text-soft)); text-transform: none; }
 /* Consumption & Manual Adjustment Filter records grid: even 3 -> 2 -> 1 columns,
    standard listing labels, and consistent 40px controls. */
 .stock-record-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; align-items: start; padding: 12px; border-top: 1px solid var(--admin-border); }
@@ -121,17 +123,20 @@
 .admin-table.low-stock-table :is(th, td)[data-col="thresholdLimit"] { width: 13%; text-align: right; font-variant-numeric: tabular-nums; }
 .admin-table.low-stock-table :is(th, td)[data-col="reason"] { width: 18%; }
 .admin-table.low-stock-table :is(th, td)[data-col="action"] { width: 13%; text-align: center; }
-/* Order Consumption: 8-column balanced allocation with right-aligned quantity. */
-.admin-table.consumption-table { table-layout: fixed; min-width: 980px; }
+/* Order Consumption: 9-column balanced allocation with right-aligned quantity. */
+.admin-table.consumption-table { table-layout: fixed; min-width: 1080px; }
 .admin-table.consumption-table :is(th, td) { padding: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
 .admin-table.consumption-table :is(th, td)[data-col="sr"] { width: 5%; text-align: center; }
-.admin-table.consumption-table :is(th, td)[data-col="consumed"] { width: 14%; }
-.admin-table.consumption-table :is(th, td)[data-col="order"] { width: 13%; }
-.admin-table.consumption-table :is(th, td)[data-col="suborder"] { width: 12%; }
-.admin-table.consumption-table :is(th, td)[data-col="allergen"] { width: 18%; }
-.admin-table.consumption-table :is(th, td)[data-col="batch"] { width: 14%; }
-.admin-table.consumption-table :is(th, td)[data-col="location"] { width: 12%; }
-.admin-table.consumption-table :is(th, td)[data-col="qty"] { width: 12%; text-align: right; font-variant-numeric: tabular-nums; }
+.admin-table.consumption-table :is(th, td)[data-col="consumed"] { width: 13%; }
+.admin-table.consumption-table :is(th, td)[data-col="source"] { width: 11%; }
+.admin-table.consumption-table :is(th, td)[data-col="order"] { width: 11%; }
+.admin-table.consumption-table :is(th, td)[data-col="suborder"] { width: 10%; }
+.admin-table.consumption-table :is(th, td)[data-col="allergen"] { width: 17%; }
+.admin-table.consumption-table :is(th, td)[data-col="batch"] { width: 11%; }
+.admin-table.consumption-table :is(th, td)[data-col="location"] { width: 11%; }
+.admin-table.consumption-table :is(th, td)[data-col="qty"] { width: 11%; text-align: right; font-variant-numeric: tabular-nums; }
+.admin-table.consumption-table .stock-product-identity { display: grid; gap: 3px; min-width: 0; }
+.admin-table.consumption-table .admin-table__name { display: block; }
 /* Order Consumption Grid view cards */
 .consumption-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; padding: 16px; border-top: 1px solid var(--admin-border); }
 .consumption-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface); overflow: hidden; }
@@ -150,7 +155,9 @@
 .stock-list-table .stock-product-identity { display: grid; gap: 3px; min-width: 0; }
 .stock-list-table .stock-product-identity .stock-pill { justify-self: start; }
 .stock-list-table .admin-table__name { display: block; }
-.stock-list-table .stock-allergen-code { display: block; color: var(--admin-text-soft); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1.35; overflow-wrap: anywhere; }
+.stock-list-table .stock-allergen-code,
+.consumption-table .stock-allergen-code,
+.consumption-card .stock-allergen-code { display: block; color: var(--admin-text-soft); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1.35; overflow-wrap: anywhere; }
 .stock-list-table .stock-sub { overflow-wrap: anywhere; }
 .stock-list-table .stock-quantity { display: block; }
 /* Keep ordinary quantity numbers together while units wrap independently;

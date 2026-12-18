@@ -45,7 +45,7 @@ export default function StockAllergenSelect({ options, values, onChange }) {
       <div className="searchable-select__control">
         <input ref={input} id="stock-product" role="combobox" aria-label="Allergens"
           aria-autocomplete="list" aria-haspopup="listbox" aria-expanded={open}
-          aria-controls="stock-allergen-options" aria-describedby="stock-allergen-summary"
+          aria-controls="stock-allergen-options" aria-describedby={values.length ? 'stock-allergen-summary' : undefined}
           aria-activedescendant={open && matches[active] ? `stock-allergen-option-${active}` : undefined}
           autoComplete="off" value={query} placeholder={values.length ? `${values.length} selected — search allergens` : 'All allergens — search to select'}
           onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
@@ -61,7 +61,7 @@ export default function StockAllergenSelect({ options, values, onChange }) {
         </div>) : <div className="searchable-select__empty" role="status">No allergens match this search</div>}
       </div>}
     </div>
-    <div id="stock-allergen-summary" className="stock-selection-summary" aria-live="polite">{values.length ? `${values.length} allergens selected` : 'All allergens'}</div>
+    {values.length > 0 && <div id="stock-allergen-summary" className="stock-selection-summary" aria-live="polite">{values.length === 1 ? '1 allergen selected' : `${values.length} allergens selected`}</div>}
     {values.length > 0 && <div className="stock-selected">
       {options.filter((option) => values.includes(option.value)).map((option) => <button key={option.value}
         type="button" className="stock-selection-chip" aria-label={`Remove ${option.label}`} onClick={() => toggle(option)}>

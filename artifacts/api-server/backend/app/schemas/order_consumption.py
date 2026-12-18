@@ -10,6 +10,7 @@ class OrderConsumptionPortion(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
     allergenId: str
+    allergenCode: str | None = None
     allergenName: str
     lotId: str
     batchNo: str | None

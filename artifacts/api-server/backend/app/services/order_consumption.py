@@ -9,6 +9,7 @@ import uuid
 from datetime import datetime, time, timezone
 from sqlalchemy import select
 from app.core.config import get_settings
+from app.db.allergen_models import AllergenProduct
 from app.db.immunotherapy_models import ImmunotherapyOrder as Order
 from app.db.inventory_models import (
     InventoryLot as Lot,
@@ -131,9 +132,12 @@ def _collect_manual_rows(db, *, from_date=None, to_date=None):
                 or posting.delta >= 0 or -posting.delta != rec.quantity or posting.movement_id is not None):
             fail()
         data = inv_crypto.open(rec.id, "manual_consumption", rec.payload_ciphertext)
+        raw_code = data.get("allergenCode")
+        allergen_code = raw_code.strip() if isinstance(raw_code, str) and raw_code.strip() else None
         rows.append(dict(
             id=f"manual:{rec.id}",
             allergenId=str(rec.product_id),
+            allergenCode=allergen_code,
             allergenName=text(data["allergenName"]),
             lotId=str(rec.lot_id),
             batchNo=data.get("batchNo") or None,
@@ -207,6 +211,30 @@ def _collect_filtered(db, *, query="", suborder="", allergen="", allergen_id=Non
     return rows, total
 
 
+def _attach_allergen_codes(db, rows):
+    missing_ids = {
+        uuid.UUID(r["allergenId"])
+        for r in rows
+        if not r.get("allergenCode") and r.get("allergenId")
+    }
+    if not missing_ids:
+        return rows
+    products = bounded(
+        db,
+        select(AllergenProduct)
+        .where(AllergenProduct.id.in_(missing_ids))
+        .order_by(AllergenProduct.id),
+    )
+    codes = {
+        str(p.id): (p.code.strip() if isinstance(p.code, str) and p.code.strip() else None)
+        for p in products
+    }
+    return [
+        r if r.get("allergenCode") else {**r, "allergenCode": codes.get(r["allergenId"])}
+        for r in rows
+    ]
+
+
 def listing(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
             batch="", location="", from_date=None, to_date=None, offset=0, limit=25):
     if from_date and to_date and from_date > to_date:
@@ -217,7 +245,8 @@ def listing(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
             db, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
             batch=batch, location=location, from_date=from_date, to_date=to_date,
         )
-        return OrderConsumptionPage(items=rows[offset:offset + limit], filtered=len(rows), total=total,
+        page_rows = _attach_allergen_codes(db, rows[offset:offset + limit])
+        return OrderConsumptionPage(items=page_rows, filtered=len(rows), total=total,
                                     offset=offset, limit=limit).model_dump(mode="json")
     try:
         # Read only committed evidence; no inventory initialization or repair.

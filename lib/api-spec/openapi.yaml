@@ -32195,6 +32195,18 @@
             "default": null,
             "title": "Actor"
           },
+          "allergenCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Allergencode"
+          },
           "allergenId": {
             "title": "Allergenid",
             "type": "string"

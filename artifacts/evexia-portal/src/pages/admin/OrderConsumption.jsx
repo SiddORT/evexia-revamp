@@ -197,7 +197,20 @@ function OrderConsumptionInner() {
           : <>{r.suborder || 'Unavailable'}{r.attribution === 'unique_historical' && <span className="stock-sub">Unique historical</span>}</>
       ),
     },
-    { key: 'allergen', label: 'Allergen', render: (r) => <strong className="admin-table__name">{r.allergenName}</strong> },
+    {
+      key: 'allergen',
+      label: 'Allergen',
+      render: (r) => (
+        <div className="stock-product-identity">
+          <strong className="admin-table__name">{r.allergenName}</strong>
+          {r.allergenCode && (
+            <span className="stock-allergen-code" data-testid={`text-consumption-allergen-code-${r.id}`}>
+              {r.allergenCode}
+            </span>
+          )}
+        </div>
+      ),
+    },
     { key: 'batch', label: 'Batch', render: (r) => r.batchNo || 'Batch unavailable' },
     { key: 'location', label: 'Storage location', render: (r) => r.locationName },
     { key: 'qty', label: 'Consumed quantity', render: (r) => <span className="inv-mono" data-testid={`text-consumption-qty-${r.id}`}>{displayQuantity(r.quantity)} {r.unit}</span> },
@@ -351,6 +364,11 @@ function OrderConsumptionInner() {
                     <div className="consumption-card__identity">
                       <span className="consumption-card__serial">#{offset + i + 1}</span>
                       <h2 className="consumption-card__title">{r.allergenName}</h2>
+                      {r.allergenCode && (
+                        <span className="stock-allergen-code" data-testid={`text-consumption-allergen-code-${r.id}`}>
+                          {r.allergenCode}
+                        </span>
+                      )}
                     </div>
                     <span className="consumption-card__qty inv-mono" data-testid={`text-consumption-qty-${r.id}`}>
                       {displayQuantity(r.quantity)} {r.unit}
