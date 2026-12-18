@@ -123,20 +123,36 @@
 .admin-table.low-stock-table :is(th, td)[data-col="thresholdLimit"] { width: 13%; text-align: right; font-variant-numeric: tabular-nums; }
 .admin-table.low-stock-table :is(th, td)[data-col="reason"] { width: 18%; }
 .admin-table.low-stock-table :is(th, td)[data-col="action"] { width: 13%; text-align: center; }
-/* Order Consumption: 9-column balanced allocation with right-aligned quantity. */
+/* Order Consumption: 9-column balanced allocation with right-aligned quantity and truncated remark. */
 .admin-table.consumption-table { table-layout: fixed; min-width: 1080px; }
 .admin-table.consumption-table :is(th, td) { padding: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
 .admin-table.consumption-table :is(th, td)[data-col="sr"] { width: 5%; text-align: center; }
-.admin-table.consumption-table :is(th, td)[data-col="consumed"] { width: 13%; }
-.admin-table.consumption-table :is(th, td)[data-col="source"] { width: 11%; }
-.admin-table.consumption-table :is(th, td)[data-col="order"] { width: 11%; }
-.admin-table.consumption-table :is(th, td)[data-col="suborder"] { width: 10%; }
-.admin-table.consumption-table :is(th, td)[data-col="allergen"] { width: 17%; }
-.admin-table.consumption-table :is(th, td)[data-col="batch"] { width: 11%; }
+.admin-table.consumption-table :is(th, td)[data-col="consumed"] { width: 12%; }
+.admin-table.consumption-table :is(th, td)[data-col="source"] { width: 8%; }
+.admin-table.consumption-table :is(th, td)[data-col="order"] { width: 13%; }
+.admin-table.consumption-table :is(th, td)[data-col="allergen"] { width: 16%; }
+.admin-table.consumption-table :is(th, td)[data-col="batch"] { width: 10%; }
 .admin-table.consumption-table :is(th, td)[data-col="location"] { width: 11%; }
-.admin-table.consumption-table :is(th, td)[data-col="qty"] { width: 11%; text-align: right; font-variant-numeric: tabular-nums; }
+.admin-table.consumption-table :is(th, td)[data-col="qty"] { width: 10%; text-align: right; font-variant-numeric: tabular-nums; }
+.admin-table.consumption-table :is(th, td)[data-col="remark"] { width: 15%; }
 .admin-table.consumption-table .stock-product-identity { display: grid; gap: 3px; min-width: 0; }
 .admin-table.consumption-table .admin-table__name { display: block; }
+.consumption-order-cell { display: grid; gap: 2px; min-width: 0; }
+.consumption-order-cell__order { min-width: 0; overflow-wrap: anywhere; }
+.consumption-order-cell__sub { font-size: 11.5px; color: var(--admin-text-soft); overflow-wrap: anywhere; }
+.consumption-remark { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; justify-items: start; }
+.consumption-remark__text { display: block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--admin-text); }
+.consumption-remark__trigger { padding: 0; border: 0; background: transparent; color: var(--admin-accent); font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.3; cursor: pointer; text-decoration: none; }
+.consumption-remark__trigger:hover { text-decoration: underline; }
+.consumption-remark__trigger:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; border-radius: 3px; }
+.admin-dialog.consumption-remark-dialog { width: min(100%, 560px); }
+.consumption-remark-dialog__meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-row); }
+.consumption-remark-dialog__meta > div { min-width: 0; }
+.consumption-remark-dialog__meta dt { margin: 0 0 2px; font-size: 11px; font-weight: 600; color: var(--admin-text-soft); }
+.consumption-remark-dialog__meta dd { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--admin-text); overflow-wrap: anywhere; }
+.consumption-remark-dialog__section { display: grid; gap: 6px; min-width: 0; }
+.consumption-remark-dialog__label { font-size: 11.5px; font-weight: 700; color: var(--admin-text-soft); }
+.consumption-remark-dialog__text { margin: 0; padding: 12px 14px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Order Consumption Grid view cards */
 .consumption-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; padding: 16px; border-top: 1px solid var(--admin-border); }
 .consumption-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface); overflow: hidden; }
@@ -347,6 +363,7 @@
   .consumption-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
   .consumption-card__head { padding: 12px 14px; }
   .consumption-card__meta { padding: 12px 14px; }
+  .consumption-remark-dialog__meta { grid-template-columns: minmax(0, 1fr); }
   .stock-scope { padding: 12px; }
   .stock-actions { width: 100%; padding-top: 0; }
   .stock-actions .admin-button { flex: 1 1 auto; justify-content: center; }

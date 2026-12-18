@@ -3,6 +3,7 @@ import { Link } from 'wouter';
 import { ArrowLeft, ChevronDown, Download, Filter, LayoutGrid, Plus, RefreshCw, Search, Table2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
+import Dialog from '../../components/admin/Dialog.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import ManualConsumptionDialog from '../../components/admin/ManualConsumptionDialog.jsx';
@@ -61,6 +62,7 @@ function OrderConsumptionInner() {
   const [notice, setNotice] = useState('');
   const [exportError, setExportError] = useState('');
   const [showManualDialog, setShowManualDialog] = useState(false);
+  const [remarkRecord, setRemarkRecord] = useState(null);
   const exportBusy = useRef(false);
   const showOrderLink = canReadResource(user, 'immunotherapy');
 
@@ -170,32 +172,36 @@ function OrderConsumptionInner() {
       key: 'source',
       label: 'Source',
       render: (r) => (
-        <>
-          <span className={`admin-status ${r.source === 'manual' ? 'admin-status--warning' : 'admin-status--active'}`}>
-            {r.source === 'manual' ? 'Manual' : 'Order'}
-          </span>
-          {r.reason && <span className="stock-sub">{r.reason}</span>}
-        </>
+        <span className={`admin-status ${r.source === 'manual' ? 'admin-status--warning' : 'admin-status--active'}`}>
+          {r.source === 'manual' ? 'Manual' : 'Order'}
+        </span>
       ),
     },
     {
       key: 'order',
-      label: 'Order',
+      label: 'Order / Suborder',
       render: (r) => {
-        if (!r.orderNumber) return <span className="stock-sub">—</span>;
-        return showOrderLink && r.orderId
-          ? <Link href={`/admin/orders/immunotherapy/${encodeURIComponent(r.orderId)}`} data-testid={`link-consumption-order-${r.id}`}>{r.orderNumber}</Link>
-          : <span className="inv-mono">{r.orderNumber}</span>;
+        const hasOrder = Boolean(r.orderNumber);
+        const isManual = r.source === 'manual';
+        const suborderText = isManual ? (r.suborder || '') : (r.suborder || 'Unavailable');
+        const hasHistorical = !isManual && r.attribution === 'unique_historical';
+        if (!hasOrder && !suborderText && !hasHistorical) {
+          return <span className="stock-sub">—</span>;
+        }
+        return (
+          <div className="consumption-order-cell">
+            {hasOrder && (
+              <span className="consumption-order-cell__order">
+                {showOrderLink && r.orderId
+                  ? <Link href={`/admin/orders/immunotherapy/${encodeURIComponent(r.orderId)}`} data-testid={`link-consumption-order-${r.id}`}>{r.orderNumber}</Link>
+                  : <span className="inv-mono">{r.orderNumber}</span>}
+              </span>
+            )}
+            {suborderText && <span className="consumption-order-cell__sub">{suborderText}</span>}
+            {hasHistorical && <span className="stock-sub">Unique historical</span>}
+          </div>
+        );
       },
-    },
-    {
-      key: 'suborder',
-      label: 'Suborder',
-      render: (r) => (
-        r.source === 'manual'
-          ? (r.suborder || <span className="stock-sub">—</span>)
-          : <>{r.suborder || 'Unavailable'}{r.attribution === 'unique_historical' && <span className="stock-sub">Unique historical</span>}</>
-      ),
     },
     {
       key: 'allergen',
@@ -214,6 +220,30 @@ function OrderConsumptionInner() {
     { key: 'batch', label: 'Batch', render: (r) => r.batchNo || 'Batch unavailable' },
     { key: 'location', label: 'Storage location', render: (r) => r.locationName },
     { key: 'qty', label: 'Consumed quantity', render: (r) => <span className="inv-mono" data-testid={`text-consumption-qty-${r.id}`}>{displayQuantity(r.quantity)} {r.unit}</span> },
+    {
+      key: 'remark',
+      label: 'Remark',
+      render: (r) => {
+        const text = String(r.reason ?? '').trim();
+        if (!text) return <span className="stock-sub">—</span>;
+        return (
+          <div className="consumption-remark">
+            <span className="consumption-remark__text" title={text} data-testid={`text-consumption-remark-${r.id}`}>
+              {text}
+            </span>
+            <button
+              type="button"
+              className="consumption-remark__trigger"
+              onClick={() => setRemarkRecord(r)}
+              aria-label={`View full remark for ${r.allergenName}`}
+              data-testid={`button-view-remark-${r.id}`}
+            >
+              View full
+            </button>
+          </div>
+        );
+      },
+    },
   ];
   const columns = [{ key: 'sr', label: 'Sr No', render: (_r, i) => i + 1 }, ...fields];
   const cardFields = fields.filter((f) => f.key !== 'allergen' && f.key !== 'qty');
@@ -401,6 +431,66 @@ function OrderConsumptionInner() {
           onClose={() => setShowManualDialog(false)}
           onCreated={handleManualCreated}
         />
+      )}
+      {remarkRecord && (
+        <Dialog
+          className="admin-dialog--scroll consumption-remark-dialog"
+          eyebrow="Inventory / Consumption"
+          title="Consumption remark"
+          onClose={() => setRemarkRecord(null)}
+          footer={
+            <button
+              type="button"
+              className="admin-button admin-button--secondary"
+              onClick={() => setRemarkRecord(null)}
+              data-testid="button-close-remark-dialog"
+            >
+              Close
+            </button>
+          }
+        >
+          <div className="admin-dialog__body" role="region" aria-label="Consumption remark details" tabIndex={0}>
+            <dl className="consumption-remark-dialog__meta">
+              <div>
+                <dt>Allergen</dt>
+                <dd>
+                  {remarkRecord.allergenName}
+                  {remarkRecord.allergenCode ? ` (${remarkRecord.allergenCode})` : ''}
+                </dd>
+              </div>
+              <div>
+                <dt>Consumed</dt>
+                <dd>{timestamp(remarkRecord.consumedAt)}</dd>
+              </div>
+              <div>
+                <dt>Source</dt>
+                <dd>{remarkRecord.source === 'manual' ? 'Manual' : 'Order'}</dd>
+              </div>
+              <div>
+                <dt>Consumed quantity</dt>
+                <dd className="inv-mono">{displayQuantity(remarkRecord.quantity)} {remarkRecord.unit}</dd>
+              </div>
+              {(remarkRecord.orderNumber || remarkRecord.suborder) && (
+                <div>
+                  <dt>Order / Suborder</dt>
+                  <dd>
+                    {[remarkRecord.orderNumber, remarkRecord.suborder].filter(Boolean).join(' · ')}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Batch / Location</dt>
+                <dd>{remarkRecord.batchNo || 'Batch unavailable'} · {remarkRecord.locationName}</dd>
+              </div>
+            </dl>
+            <div className="consumption-remark-dialog__section">
+              <span className="consumption-remark-dialog__label">Remark</span>
+              <p className="consumption-remark-dialog__text" data-testid="text-consumption-remark-full">
+                {remarkRecord.reason}
+              </p>
+            </div>
+          </div>
+        </Dialog>
       )}
     </AdminLayout>
   );
