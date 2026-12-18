@@ -72,7 +72,7 @@ function Review({ order: initialOrder }) {
       </dl>
     </section>
     {order.patients.length > 0 && <section className="admin-panel lupin-section"><h2>Linked Patients</h2>
-      <ul className="lupin-files">{order.patients.map((p) => <li key={p.id}>{p.name}</li>)}</ul></section>}
+      <ul className="lupin-files">{order.patients.map((p) => <li key={p.id}><span>{p.name}{p.code && <span className="lupin-sub">{p.code}</span>}</span></li>)}</ul></section>}
     <section className="admin-panel lupin-section" aria-labelledby="lupin-saved-files"><h2 id="lupin-saved-files">Saved attachments</h2>{order.attachments.length ? <ul className="lupin-files" aria-label="Saved attachments">{order.attachments.map((f) => <li key={f.id}><span><Paperclip size={16} aria-hidden="true" /> {f.name}{!f.restricted && <span className="lupin-sub">{fileSize(f.size)}</span>}</span>
         <div className="lupin-file-actions">
           {canPreview && !f.restricted && f.state === 'verified' && <button type="button" className="lupin-link" aria-label={`View ${f.name}`} onClick={(event) => { viewerOpener.current = event.currentTarget; setViewing(f); }}>View</button>}
@@ -321,7 +321,7 @@ function Form({ order: initialOrder, draft }) {
             </div>
             <KitsReferenceSelect requester={request} fieldClass="lupin-field" id="lupin-patient" kind="patients" label="Find an existing Patient" placeholder={v.doctorId ? 'Search existing patients' : 'Select a doctor first'} value={patientChoice} onChange={setPatientChoice} onPerson={addPatient} disabled={locked || !v.doctorId} />
             <Err text={errors.patients} />
-            {linked.length > 0 && <ul className="lupin-files" aria-label="Selected Patients">{linked.map((p) => <li key={p.id}><span>{p.name}{portal !== 'mr' && <span className="lupin-sub">{p.id}</span>}</span>
+            {linked.length > 0 && <ul className="lupin-files" aria-label="Selected Patients">{linked.map((p) => <li key={p.id}><span>{p.name}{p.code && <span className="lupin-sub">{p.code}</span>}</span>
               <button type="button" className="lupin-link" aria-label={`Remove Patient ${p.name}`} onClick={() => { setLinked((current) => current.filter((x) => x.id !== p.id)); set({ patientIds: v.patientIds.filter((id) => id !== p.id) }); }}>Remove</button></li>)}</ul>}
           </section>
           <section className="admin-panel lupin-section" aria-labelledby="lupin-h-rem">
@@ -338,7 +338,7 @@ function Form({ order: initialOrder, draft }) {
       </div>
     </fieldset>
     {progress && <p className="lupin-hint" role="status" aria-live="polite">{progress}</p>}
-    {leave && <ImmDialog title="Discard this Lupin draft?" description="Selected files and unsaved details will be discarded. Known private uploads will be removed before leaving." onClose={() => { if (!busy) setLeave(null); }} returnFocusRef={saveButton}>
+    {leave && <ImmDialog title="Discard this Lupin draft?" description="Selected files and unsaved details will be discarded." onClose={() => { if (!busy) setLeave(null); }} returnFocusRef={saveButton}>
       <div className="admin-dialog__actions"><button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={() => setLeave(null)}>Keep editing</button><button type="button" className="admin-button" disabled={busy} onClick={discard}>{busy ? 'Removing uploads…' : 'Discard draft'}</button></div>
     </ImmDialog>}
   </form></AdminLayout>;

@@ -146,7 +146,7 @@ def authorize(db, actor, action=None):
 
 def references(db, actor, kind, search="", cursor=None, limit=25, selected=None, *, resource="kits"):
     result = master_references(db, actor, kind, search, cursor, limit, selected, resource=resource)
-    result["items"] = [{k: p[k] for k in ("id", "name", "phone", "address", "doctorId", "mrId", "doctorDaysLimit") if k in p}
+    result["items"] = [{k: p[k] for k in ("id", "code", "name", "phone", "address", "doctorId", "mrId", "doctorDaysLimit") if k in p}
                        for p in result["items"]]
     return result
 

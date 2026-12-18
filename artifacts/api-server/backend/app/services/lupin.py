@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from sqlalchemy import select, delete, func, text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import object_session
 from app.db.lupin_models import LupinOrder as Order, LupinPatient as Patient, LupinAttachment as Attachment, LupinRequest as Retry
 from app.db.file_models import FileRecord
 from app.db.models import AuditEvent
@@ -24,7 +25,10 @@ from app.core.security import utcnow
 
 def person(row):
     # Minimal order identity only: no contact addresses, DOB or clinical history.
-    return dict(id=str(row.id), name=row.name)
+    data = dict(id=str(row.id), name=row.name)
+    if getattr(row, "code", None):
+        data["code"] = row.code
+    return data
 
 
 def authorize(db, actor, action=None):
@@ -34,7 +38,7 @@ def authorize(db, actor, action=None):
 def references(db, actor, kind, search="", cursor=None, limit=25, selected=None):
     actor = authorize(db, actor)
     result = supply_references(db, actor, kind, search, cursor, limit, selected, resource="lupin")
-    result["items"] = [{k: p[k] for k in ("id", "name", "doctorId", "mrId", "doctorDaysLimit") if k in p}
+    result["items"] = [{k: p[k] for k in ("id", "code", "name", "doctorId", "mrId", "doctorDaysLimit") if k in p}
                        for p in result["items"]]
     return result
 
@@ -91,11 +95,44 @@ def find(db, identity):
     return row
 
 
+def resolve_patient_codes(db, patients):
+    if not db or not patients:
+        return patients
+    missing = []
+    for p in patients:
+        if isinstance(p, dict) and not p.get("code") and p.get("id"):
+            try:
+                missing.append(uuid.UUID(str(p["id"])))
+            except ValueError:
+                pass
+    if not missing:
+        return patients
+    from app.db.patient_models import PatientDirectory
+    codes = dict(db.execute(
+        select(PatientDirectory.id, PatientDirectory.code).where(PatientDirectory.id.in_(set(missing)))
+    ).all())
+    if not codes:
+        return patients
+    resolved_patients = []
+    for p in patients:
+        if isinstance(p, dict) and not p.get("code") and p.get("id"):
+            try:
+                code = codes.get(uuid.UUID(str(p["id"])))
+            except ValueError:
+                code = None
+            if code:
+                resolved_patients.append({**p, "code": code})
+                continue
+        resolved_patients.append(p)
+    return resolved_patients
+
+
 def project(keys, row):
     from app.services.order_audit import metadata
     from app.services.order_approval import editable
     from app.services.order_invoice_references import public_snapshot
     value = public_snapshot(unseal(keys, "orders", row.id, row.snapshot_ciphertext))
+    value["patients"] = resolve_patient_codes(object_session(row), value.get("patients") or [])
     from app.services.order_irn import projection
     value.update(projection(row, value))
     value.setdefault("pricingState", "Priced" if value.get("total") is not None else "Unavailable")
