@@ -254,7 +254,6 @@ function ManualAdjustmentsInner() {
         <>
           {r.batchNo || (r.lotId ? 'Existing lot' : '—')}
           {r.expiryDate && <span className="stock-sub">Exp {date(r.expiryDate)}</span>}
-          {r.lotId && <span className="stock-sub inv-mono">{r.lotId}</span>}
         </>
       ),
     },
@@ -331,8 +330,7 @@ function ManualAdjustmentsInner() {
             </div>
             {allergenId && (
               <p className="stock-sub" data-testid="text-adjustments-allergen-id">
-                Filtered allergen: {activeAllergenItem ? <strong>{activeAllergenItem.productName}</strong> : null}{' '}
-                <span className="inv-mono">{allergenId}</span>{' '}
+                Filtered allergen: <strong>{activeAllergenItem ? activeAllergenItem.productName : 'Selected allergen'}</strong>{' '}
                 <button type="button" className="admin-icon-button" aria-label="Clear allergen filter" onClick={() => { setAllergenId(''); setPage(1); }} data-testid="button-clear-adjustments-allergen">
                   <X size={14} />
                 </button>
