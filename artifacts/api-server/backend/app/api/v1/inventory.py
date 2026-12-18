@@ -97,11 +97,13 @@ def manual_consumption_create(body: ManualConsumptionCreate, response: Response,
 
 @router.get("/low-stock-alerts", response_model=LowStockAlertPage, operation_id="listLowStockAlerts")
 def low_stock_alerts(response: Response, query: str = Query("", max_length=200),
+                     item_kind: Literal["all", "allergen", "combo"] = "all",
+                     category: str = Query("", max_length=200),
                      offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=100),
                      actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     from app.services.low_stock import listing
     response.headers["Cache-Control"] = "no-store, private"
-    return listing(db, actor, query, offset, limit)
+    return listing(db, actor, query=query, item_kind=item_kind, category=category, offset=offset, limit=limit)
 
 
 @router.get("/stock/{product_id}/ledger", response_model=LedgerPage, operation_id="getInventoryLedger")

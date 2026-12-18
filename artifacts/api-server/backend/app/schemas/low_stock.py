@@ -57,6 +57,7 @@ class LowStockSaveOutcome(BaseModel):
 
 
 class LowStockAlertRow(BaseModel):
+    itemKind: Literal["allergen", "combo"]
     productId: UUID
     name: str
     category: str
@@ -68,6 +69,7 @@ class LowStockAlertRow(BaseModel):
 
 class LowStockAlertPage(BaseModel):
     items: list[LowStockAlertRow]
+    categories: list[str]
     total: int = Field(ge=0)
     filtered: int = Field(ge=0)
     asOf: datetime

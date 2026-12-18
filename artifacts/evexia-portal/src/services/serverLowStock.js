@@ -10,11 +10,16 @@ const savedView = (data) => {
 };
 export async function listLowStock(params, signal) {
   const data = await inventoryRequest('/low-stock-alerts', { params, signal });
-  if (!data || !Array.isArray(data.items) || !Number.isSafeInteger(data.filtered) || data.filtered < data.items.length
+  if (!data || !Array.isArray(data.items) || !Array.isArray(data.categories)
+      || data.categories.some((c) => typeof c !== 'string' || !c)
+      || !Number.isSafeInteger(data.filtered) || data.filtered < data.items.length
       || !Number.isSafeInteger(data.total) || data.total < data.filtered || !data.asOf
-      || data.items.some((r) => !r || !/^[0-9a-f-]{36}$/i.test(r.productId) || typeof r.name !== 'string'
+      || data.items.some((r) => !r || !['allergen', 'combo'].includes(r.itemKind)
+        || !/^[0-9a-f-]{36}$/i.test(r.productId) || typeof r.name !== 'string'
         || typeof r.category !== 'string' || typeof r.quantity !== 'string' || !r.unit || !r.reason
-        || !(r.thresholdLimit === null || typeof r.thresholdLimit === 'string'))) {
+        || (r.itemKind === 'combo'
+          ? r.thresholdLimit !== null
+          : !(r.thresholdLimit === null || typeof r.thresholdLimit === 'string')))) {
     throw new Error('A complete low-stock response was not available. No zero quantities or empty result can be inferred.');
   }
   return data;

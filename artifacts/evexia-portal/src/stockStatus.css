@@ -30,6 +30,14 @@
 .stock-toolbar--listing .stock-toolbar-actions--compact .stock-view-toggle .stock-view-toggle__active { border-color: var(--admin-accent); color: var(--admin-accent); background: var(--admin-state-soft); }
 .stock-search-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; flex: 1 1 420px; max-width: 620px; min-width: 0; }
 .stock-search-group > .admin-button { min-height: 40px; flex: 0 1 auto; max-width: 100%; white-space: normal; }
+/* Low Stock Alerts: compact filter bar with Type, Category and reset controls. */
+.stock-toolbar--low-stock { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.stock-toolbar--low-stock .stock-search-group { flex: 1 1 320px; max-width: none; }
+.stock-toolbar--low-stock .low-stock-filter { flex: 0 1 180px; min-width: 150px; display: grid; gap: 4px; }
+.stock-toolbar--low-stock .low-stock-filter label { font-size: 11px; font-weight: 600; color: var(--admin-text-soft); }
+.stock-toolbar--low-stock .low-stock-filter .admin-select { height: 40px; }
+.stock-toolbar--low-stock .master-filter-actions { margin-left: auto; flex: 0 0 auto; }
+.stock-toolbar--low-stock .master-filter-reset { min-height: 40px; height: 40px; }
 .stock-search { flex: 1 1 240px; }
 .stock-search .admin-search { width: 100%; max-width: none; min-width: 0; }
 .stock-search .admin-search input { min-width: 0; }
@@ -317,6 +325,10 @@
 }
 @media (max-width: 640px) {
   .stock-toolbar { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .stock-toolbar--low-stock { display: grid; }
+  .stock-toolbar--low-stock .low-stock-filter { flex: 1 1 100%; min-width: 0; }
+  .stock-toolbar--low-stock .master-filter-actions { width: 100%; margin-left: 0; }
+  .stock-toolbar--low-stock .master-filter-reset { width: 100%; justify-content: center; }
   .stock-toolbar--status .stock-status-toolbar__links,
   .stock-toolbar--status .stock-status-toolbar__exports { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; }
   .stock-toolbar--status .stock-search-group { flex: 1 1 100%; max-width: none; }
