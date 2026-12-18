@@ -14,6 +14,7 @@ class MoveLine(BaseModel):
     sourceKind: Literal["inventory", "reserve"] = "inventory"
     dilute: bool | None = None
     dilutionFactor: Literal[2, 5, 10] | None = None
+    resultingExpiryDate: date | None = None
 
     @model_validator(mode="after")
     def dilution_choice(self):
@@ -22,7 +23,9 @@ class MoveLine(BaseModel):
                 raise ValueError("Choose Yes or No for dilution of each reserve.")
             if self.dilute != (self.dilutionFactor is not None):
                 raise ValueError("Choose a factor only when diluting.")
-        elif self.dilute is not None or self.dilutionFactor is not None:
+            if not self.dilute and self.resultingExpiryDate is not None:
+                raise ValueError("Post-dilution expiry date applies only when diluting an in-house reserve.")
+        elif self.dilute is not None or self.dilutionFactor is not None or self.resultingExpiryDate is not None:
             raise ValueError("Dilution applies only to protected in-house reserves.")
         return self
 

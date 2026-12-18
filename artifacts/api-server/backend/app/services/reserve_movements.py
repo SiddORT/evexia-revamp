@@ -87,8 +87,16 @@ def choices(db, crypto, source_id):
     return result
 
 
-def calculate(amount, concentration, unit, factor, movement_date):
+def default_expiry_date(movement_date):
+    if movement_date.year > 9997:
+        raise PRError("Movement date cannot represent a two-year expiry. Choose an earlier date.", 422, "reserve_dilution_expiry")
+    year = movement_date.year + 2
+    return date(year, movement_date.month, min(movement_date.day, calendar.monthrange(year, movement_date.month)[1]))
+
+
+def calculate(amount, concentration, unit, factor, movement_date, resulting_expiry_date=None):
     """Canonical ml arithmetic; clinical concentration remains exact separately."""
+    from datetime import datetime
     from app.services.inventory import quantity, q
     if unit not in ("", "ml"):
         raise PRError("Dilution requires an explicit ml reserve. This legacy unit cannot be converted; choose No or use a supported reserve.", 422, "reserve_dilution_unit")
@@ -106,10 +114,21 @@ def calculate(amount, concentration, unit, factor, movement_date):
         result = original / factor
         if result != result.quantize(Decimal(".000001")):
             raise PRError("Resulting concentration cannot be represented exactly to six decimals. Choose another approved factor; nothing was saved.", 422, "reserve_dilution_precision")
-        if movement_date.year > 9997:
-            raise PRError("Movement date cannot represent a two-year expiry. Choose an earlier date.", 422, "reserve_dilution_expiry")
-        year = movement_date.year + 2
-        expiry = date(year, movement_date.month, min(movement_date.day, calendar.monthrange(year, movement_date.month)[1]))
+        if resulting_expiry_date is not None:
+            if isinstance(resulting_expiry_date, str):
+                try:
+                    expiry = date.fromisoformat(resulting_expiry_date)
+                except ValueError:
+                    raise PRError("Enter a valid post-dilution expiry date.", 422, "reserve_dilution_expiry") from None
+            elif isinstance(resulting_expiry_date, date) and not isinstance(resulting_expiry_date, datetime):
+                expiry = resulting_expiry_date
+            else:
+                raise PRError("Enter a valid post-dilution expiry date.", 422, "reserve_dilution_expiry")
+            from app.services.expiry_policy import state as expiry_state
+            if expiry_state(expiry.isoformat()) not in ("next15", "future"):
+                raise PRError("Post-dilution expiry date must be after today (Asia/Kolkata). Expired or expiry-today dates cannot be used.", 422, "reserve_dilution_expiry")
+        else:
+            expiry = default_expiry_date(movement_date)
         rendered = format(result, "f")
         rendered = rendered.rstrip("0").rstrip(".") if "." in rendered else rendered
         return dict(resultingQuantity=q(output), resultingConcentration=rendered + suffix,
@@ -123,7 +142,7 @@ def review_line(db, crypto, body, line):
     if not row:
         raise PRError("In-house reserve is unavailable. Refresh source balances.", 409, "reserve_missing")
     record = crypto.open(row.id, "in_house_reserve", row.payload_ciphertext)
-    from app.services.expiry_policy import require_usable
+    from app.services.expiry_policy import require_usable, state as expiry_state
     require_usable(record)
     product = db.get(AllergenProduct, uuid.UUID(record["allergenId"]))
     if not product or product.deleted_at or product.status != "active":
@@ -134,9 +153,18 @@ def review_line(db, crypto, body, line):
     if amount <= 0 or amount > src:
         raise PRError("Available reserve stock changed. Review your retained draft again.", 409, "inventory_insufficient")
     meta = metadata(record)
-    result = calculate(amount, record["concentration"], record["unit"], line.dilutionFactor, body.date) if line.dilute else dict(
+    result = calculate(
+        amount,
+        record["concentration"],
+        record["unit"],
+        line.dilutionFactor,
+        body.date,
+        line.resultingExpiryDate,
+    ) if line.dilute else dict(
         resultingQuantity=q(amount), resultingConcentration=record["concentration"],
         resultingExpiryDate=record["expiryDate"], dilutionFactor=None)
+    if line.dilute and expiry_state(result["resultingExpiryDate"]) not in ("next15", "future"):
+        raise PRError("Post-dilution expiry date must be after today (Asia/Kolkata). Expired or expiry-today dates cannot be used.", 422, "reserve_dilution_expiry")
     if not line.dilute:
         quantity(dst + amount)
     return dict(**meta, **result, lotId=str(row.id), quantity=q(amount),

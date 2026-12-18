@@ -219,6 +219,80 @@ def test_unsupported_and_unrepresentable_outputs(unit, concentration, amount, fa
         calculate(Decimal(amount), concentration, unit, factor, date(2026, 10, 30))
 
 
+def test_post_dilution_expiry_schema_and_calculation():
+    from datetime import timedelta
+    from pydantic import ValidationError
+    from app.schemas.inventory import MoveLine
+    from app.services.expiry_policy import today as kolkata_today
+    from app.services.reserve_movements import default_expiry_date
+
+    future_day = kolkata_today() + timedelta(days=400)
+    lot_id = uuid.uuid4()
+
+    # Schema accepts optional resultingExpiryDate only when diluting a reserve.
+    line_default = MoveLine(lotId=lot_id, quantity="10", sourceKind="reserve", dilute=True, dilutionFactor=2)
+    assert line_default.resultingExpiryDate is None
+    line_custom = MoveLine(
+        lotId=lot_id, quantity="10", sourceKind="reserve", dilute=True, dilutionFactor=2, resultingExpiryDate=future_day
+    )
+    assert line_custom.resultingExpiryDate == future_day
+    with pytest.raises(ValidationError):
+        MoveLine(lotId=lot_id, quantity="10", sourceKind="reserve", dilute=False, resultingExpiryDate=future_day)
+    with pytest.raises(ValidationError):
+        MoveLine(lotId=lot_id, quantity="10", sourceKind="inventory", resultingExpiryDate=future_day)
+
+    # Default expiry calculation uses movement date + 2 calendar years (leap-day clamped).
+    assert default_expiry_date(date(2024, 2, 29)) == date(2026, 2, 28)
+    assert default_expiry_date(date(2026, 10, 30)) == date(2028, 10, 30)
+
+    # calculate() defaults to movement date + 2 years and honors valid future overrides.
+    defaulted = calculate(Decimal("10"), "10%", "ml", 2, date(2026, 10, 30))
+    assert defaulted["resultingExpiryDate"] == "2028-10-30"
+    overridden = calculate(Decimal("10"), "10%", "ml", 2, date(2026, 10, 30), future_day)
+    assert overridden["resultingExpiryDate"] == future_day.isoformat()
+
+    # calculate() rejects today, expired, and invalid dates.
+    for bad in (kolkata_today(), kolkata_today() - timedelta(days=1), "not-a-date"):
+        with pytest.raises(PRError) as exc:
+            calculate(Decimal("10"), "10%", "ml", 2, date(2026, 10, 30), bad)
+        assert exc.value.code == "reserve_dilution_expiry"
+
+
+def test_edited_post_dilution_expiry_review_binding_commit_and_validation(client):
+    from datetime import timedelta
+    from app.services.expiry_policy import today as kolkata_today
+    api, db, _ = client
+    headers, _, reserve, move = setup(api, db)
+    custom_expiry = (kolkata_today() + timedelta(days=400)).isoformat()
+    move["lines"][0]["resultingExpiryDate"] = custom_expiry
+    request, preview = reviewed(api, headers, move)
+    assert preview["lines"][0]["resultingExpiryDate"] == custom_expiry
+    # Tampering with resultingExpiryDate after review invalidates reviewToken.
+    tampered = {**request, "lines": [{**request["lines"][0], "resultingExpiryDate": (kolkata_today() + timedelta(days=401)).isoformat()}]}
+    assert api.post(BASE + "/movements", headers=headers, json=tampered).status_code == 409
+    omitted = {**request, "lines": [{k: v for k, v in request["lines"][0].items() if k != "resultingExpiryDate"}]}
+    assert api.post(BASE + "/movements", headers=headers, json=omitted).status_code == 409
+    # Committing the reviewed override stores it on the diluted lot without changing the source reserve.
+    created = api.post(BASE + "/movements", headers=headers, json=request)
+    assert created.status_code == 201, created.text
+    assert created.json()["lines"][0]["resultingExpiryDate"] == custom_expiry
+    stocks = api.get(BASE + "/stock", headers=headers).json()["items"]
+    lot = next(l for s in stocks for l in s["lots"] if l.get("reserveId") == reserve["id"])
+    assert lot["expiryDate"] == custom_expiry
+    detail = api.get(RESERVES + "/" + reserve["id"], headers=headers).json()
+    assert detail["expiryDate"] == reserve["expiryDate"]
+    # Invalid, expired, expiry-today, undiluted, and non-reserve overrides are rejected.
+    today_iso = kolkata_today().isoformat()
+    yesterday_iso = (kolkata_today() - timedelta(days=1)).isoformat()
+    for bad_expiry in (today_iso, yesterday_iso, "not-a-date"):
+        bad = {**move, "lines": [{**move["lines"][0], "resultingExpiryDate": bad_expiry}]}
+        assert api.post(BASE + "/movements/preview", headers=headers, json=bad).status_code == 422
+    undiluted_override = {**move, "lines": [dict(lotId=reserve["id"], quantity="1", sourceKind="reserve", dilute=False, dilutionFactor=None, resultingExpiryDate=custom_expiry)]}
+    assert api.post(BASE + "/movements/preview", headers=headers, json=undiluted_override).status_code == 422
+    non_reserve_override = {**move, "lines": [dict(lotId=lot["lotId"], quantity="1", sourceKind="inventory", resultingExpiryDate=custom_expiry)]}
+    assert api.post(BASE + "/movements/preview", headers=headers, json=non_reserve_override).status_code == 422
+
+
 def test_atomic_failure_has_no_reserve_or_inventory_effects(client):
     api, db, _ = client
     headers, _, _, move = setup(api, db)

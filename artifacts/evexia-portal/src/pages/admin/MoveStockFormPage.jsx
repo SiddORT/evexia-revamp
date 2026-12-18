@@ -257,7 +257,7 @@ export default function MoveStockFormPage() {
       if (pendingMove()) throw new Error('A previous movement needs recovery. No reserve selection was applied.');
       const lot = lots.items.find((l) => l.id === target.reserveId && isReserveLine(l));
       if (!lot) throw new Error('This exact reserve is no longer available at the chosen source. Refresh In-house Stock; no other batch was selected.');
-      setPicked({ [lot.id]: { lot, quantity: lot.available, dilute: null, factor: '' } });
+      setPicked({ [lot.id]: { lot, quantity: lot.available, dilute: null, factor: '', resultingExpiryDate: null } });
       const targetGroupKey = lotGroupKey(lot);
       setExpandedGroups({ [targetGroupKey]: true });
       const targetGroupIndex = groupLots(lots.items.map((item) => ({ lot: item, gone: false }))).findIndex((g) => g.key === targetGroupKey);
@@ -284,7 +284,7 @@ export default function MoveStockFormPage() {
     }
   };
   // Current balances win when the lot is still listed; otherwise the retained metadata is validated as unavailable.
-  const selectedLines = pickedList.map((p) => ({ lot: listed.get(p.lot.id) || p.lot, quantity: p.quantity, dilute: p.dilute, factor: p.factor }));
+  const selectedLines = pickedList.map((p) => ({ lot: listed.get(p.lot.id) || p.lot, quantity: p.quantity, dilute: p.dilute, factor: p.factor, resultingExpiryDate: p.resultingExpiryDate ?? null }));
   const setPick = (id, patch) => setPicked((p) => (id in p ? { ...p, [id]: { ...p[id], ...patch } } : p));
   const clear = (k) => setErrors((e) => ({ ...e, [k]: undefined }));
   const locked = Boolean(busy) || Boolean(review) || Boolean(uncertainKey) || prefill.loading;
@@ -296,7 +296,7 @@ export default function MoveStockFormPage() {
     if (destination?.value === option?.value) setDestination(null);
   }
   function togglePick(l) {
-    clear('lines'); clear(l.id);
+    clear('lines'); clear(l.id); clear(`${l.id}:dilute`); clear(`${l.id}:expiry`);
     if (!(l.id in picked) && Object.keys(picked).length >= MAX_LOTS) {
       setErrors((e) => ({ ...e, lines: `A movement can include at most ${MAX_LOTS} lots.` }));
       return;
@@ -304,7 +304,7 @@ export default function MoveStockFormPage() {
     setPicked((p) => {
       if (l.id in p) { const n = { ...p }; delete n[l.id]; return n; }
       if (Object.keys(p).length >= MAX_LOTS) return p;
-      return { ...p, [l.id]: { lot: l, quantity: '', dilute: null, factor: '' } };
+      return { ...p, [l.id]: { lot: l, quantity: '', dilute: null, factor: '', resultingExpiryDate: null } };
     });
   }
   function validate() {
@@ -322,13 +322,20 @@ export default function MoveStockFormPage() {
     if (unavailable.length) e.lines = 'Remove lots that are no longer available before review.';
     Object.entries(validateLines(selectedLines).errors).forEach(([k, v]) => { if (!e[k]) e[k] = v; });
     selectedLines.forEach(({ lot, quantity }) => { if (lot.itemKind === 'combo' && !e[lot.id] && !/^[1-9]\d*(?:\.0{1,6})?$/.test(quantity.trim())) e[lot.id] = 'Assembled combos move only as positive whole combos.'; });
-    selectedLines.forEach(({ lot, dilute, factor }) => {
+    selectedLines.forEach(({ lot, dilute, factor, resultingExpiryDate }) => {
       if (!isReserveLine(lot)) return;
-      const validation = reserveConfiguration(lot, { quantity: picked[lot.id].quantity, dilute, factor });
+      const validation = reserveConfiguration(lot, {
+        quantity: picked[lot.id].quantity,
+        dilute,
+        factor,
+        resultingExpiryDate,
+        movementDate: date,
+      });
       if (validation.errors.quantity) e[lot.id] = validation.errors.quantity;
       if (validation.errors.dilute) e[`${lot.id}:dilute`] = validation.errors.dilute;
+      if (validation.errors.resultingExpiryDate) e[`${lot.id}:expiry`] = validation.errors.resultingExpiryDate;
     });
-    const invalidSelected = selectedLines.filter(({ lot }) => e[lot.id] || e[`${lot.id}:dilute`]);
+    const invalidSelected = selectedLines.filter(({ lot }) => e[lot.id] || e[`${lot.id}:dilute`] || e[`${lot.id}:expiry`]);
     if (invalidSelected.length && !e.lines) {
       e.lines = invalidSelected.length === 1
         ? 'Fix the highlighted error on your selected lot before review.'
@@ -339,8 +346,15 @@ export default function MoveStockFormPage() {
   const buildBody = () => ({ sourceId: source.value === 'unallocated' ? null : source.value, destinationId: destination.value, date,
     deliveryMode: by.value === OTHER ? 'other' : 'staff', staffId: by.value === OTHER ? null : by.value,
     otherName: by.value === OTHER ? otherName.trim() : null,
-    lines: selectedLines.map(({ lot, quantity, dilute, factor }) => (isReserveLine(lot)
-      ? { lotId: lot.id, quantity: quantity.trim(), sourceKind: 'reserve', dilute, dilutionFactor: dilute ? Number(factor) : null }
+    lines: selectedLines.map(({ lot, quantity, dilute, factor, resultingExpiryDate }) => (isReserveLine(lot)
+      ? {
+          lotId: lot.id,
+          quantity: quantity.trim(),
+          sourceKind: 'reserve',
+          dilute,
+          dilutionFactor: dilute ? Number(factor) : null,
+          ...(dilute && resultingExpiryDate ? { resultingExpiryDate } : {}),
+        }
       : { lotId: lot.id, quantity: quantity.trim(), sourceKind: 'inventory', dilute: null, dilutionFactor: null })) });
 
   async function submitReview(ev) {
@@ -350,7 +364,7 @@ export default function MoveStockFormPage() {
     if (Object.keys(e).length) {
       if (e.deliveredBy && by?.value === OTHER) document.getElementById('ms-other')?.focus();
       else {
-        const invalidLine = selectedLines.find(({ lot }) => e[lot.id] || e[`${lot.id}:dilute`]);
+        const invalidLine = selectedLines.find(({ lot }) => e[lot.id] || e[`${lot.id}:dilute`] || e[`${lot.id}:expiry`]);
         if (invalidLine) {
           const invalidLotId = invalidLine.lot.id;
           const targetGroupKey = lotGroupKey(invalidLine.lot);
@@ -513,7 +527,7 @@ export default function MoveStockFormPage() {
                 const expanded = isGroupExpanded(group);
                 const panelId = `ms-group-panel-${srNo}`;
                 const selectedCount = group.rows.filter(({ lot }) => lot.id in picked).length;
-                const hasError = group.rows.some(({ lot }) => Boolean(errors[lot.id] || errors[`${lot.id}:dilute`]));
+                const hasError = group.rows.some(({ lot }) => Boolean(errors[lot.id] || errors[`${lot.id}:dilute`] || errors[`${lot.id}:expiry`]));
                 const hasGone = group.rows.some((r) => r.gone);
                 const totalBatches = group.rows.length;
                 const visibleBatches = group.visibleRows.length;
@@ -572,7 +586,8 @@ export default function MoveStockFormPage() {
                       <div className="ms-batch-list" role="list" aria-label={`${group.productName} batches`}>
                         {group.visibleRows.map(({ lot: l, gone }) => {
                           const on = l.id in picked;
-                          const batchHasError = Boolean(errors[l.id] || errors[`${l.id}:dilute`]) || gone;
+                          const batchHasError = Boolean(errors[l.id] || errors[`${l.id}:dilute`] || errors[`${l.id}:expiry`]) || gone;
+                          const reservePreview = on && isReserveLine(l) ? reserveConfiguration(l, { ...picked[l.id], movementDate: date }) : null;
                           const batchClass = [
                             'ms-batch-row',
                             on ? 'ms-batch-row--selected' : '',
@@ -619,7 +634,7 @@ export default function MoveStockFormPage() {
                                 <div>
                                   <strong>{picked[l.id].quantity || 'Not configured'} {picked[l.id].quantity ? l.unit || 'ml' : ''}</strong>
                                   <span className="stock-sub">{picked[l.id].dilute === true ? `${picked[l.id].factor}-fold dilution` : picked[l.id].dilute === false ? 'No dilution · reserve only' : 'Choose dilution in configuration'}</span>
-                                  {reserveConfiguration(l, picked[l.id]).output && <span className="stock-sub">Output {reserveConfiguration(l, picked[l.id]).output.quantity} {l.unit || 'ml'} · concentration {formatAllergenConcentration(reserveConfiguration(l, picked[l.id]).output.concentration) || 'unavailable'}</span>}
+                                  {reservePreview?.output && <span className="stock-sub">Output {reservePreview.output.quantity} {l.unit || 'ml'} · concentration {formatAllergenConcentration(reservePreview.output.concentration) || 'unavailable'}{reservePreview.output.expiryDate ? ` · exp ${displayDate(reservePreview.output.expiryDate)}` : ''}</span>}
                                 </div>
                                 <button
                                   type="button"
@@ -630,7 +645,7 @@ export default function MoveStockFormPage() {
                                 >
                                   <Settings2 size={17} aria-hidden="true" />
                                 </button>
-                                {err(l.id)}{err(`${l.id}:dilute`)}
+                                {err(l.id)}{err(`${l.id}:dilute`)}{err(`${l.id}:expiry`)}
                               </div> : on ? <div className="ms-qty">
                                 <label htmlFor={`ms-q-${l.id}`}>Source input quantity ({l.itemKind === 'combo' ? `${l.unit}, whole number` : l.unit || 'ml'})</label>
                                 <input
@@ -675,9 +690,9 @@ export default function MoveStockFormPage() {
           <button type="submit" ref={reviewButtonRef} className="admin-button" disabled={locked || initializationBlocked || Boolean(configuration)} data-testid="button-review-move">{busy === 'preview' ? 'Reviewing…' : 'Review movement'}</button></div></div>
       </form>
     </section>
-    {configuration && <ReserveMovementDialog lot={configuration} sourceName={source?.label} applied={picked[configuration.id]} displayDate={displayDate} returnFocusRef={configurationTrigger}
+    {configuration && <ReserveMovementDialog lot={configuration} sourceName={source?.label} movementDate={date} applied={picked[configuration.id]} displayDate={displayDate} returnFocusRef={configurationTrigger}
       onClose={() => setConfiguration(null)} onApply={(draft) => {
-        setPick(configuration.id, draft); clear(configuration.id); clear(`${configuration.id}:dilute`); clear('lines'); setReview(null); setConfiguration(null);
+        setPick(configuration.id, draft); clear(configuration.id); clear(`${configuration.id}:dilute`); clear(`${configuration.id}:expiry`); clear('lines'); setReview(null); setConfiguration(null);
       }} />}
     {review && <Dialog title="Review stock movement" eyebrow="Move stocks" className="ms-review-dialog" returnFocusRef={reviewButtonRef}
       description="Server-reviewed summary. Nothing is saved until you confirm; changed inputs or balances need a new review."
