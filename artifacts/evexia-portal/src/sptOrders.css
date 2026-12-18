@@ -82,7 +82,7 @@
 .spt-form .spt-register__fields { gap: 10px; }
 .spt-form .spt-register__fields > .spt-field:first-child { flex: 2 1 14rem; }
 /* Form header only: keep navigation compact, including below the mobile breakpoint. */
-.spt-form .spt-form-head__actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: stretch; gap: 10px; min-width: 0; max-width: 100%; }
+.spt-form .spt-form-head__actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-left: auto; gap: 10px; min-width: 0; max-width: 100%; }
 .spt-form .spt-form-head__actions > .admin-button { flex: 0 1 auto; width: auto; font-size: 14px; line-height: 1.4; min-height: 44px; }
 .spt-form .spt-patient-table .admin-table { min-width: 40rem; }
 .spt-form .spt-patient-table .admin-table :is(th,td) { padding-block: 9px; }
@@ -94,6 +94,7 @@
 @media (max-width: 640px) {
   .spt-listing .spt-actions-top, .spt-listing .order-transfer-actions { width: 100%; }
   .spt-listing .spt-actions-top > *, .spt-listing .order-transfer-actions > * { flex: 1 1 9rem; }
+  .spt-form .spt-form-head__actions { width: 100%; margin-left: 0; justify-content: flex-start; }
   .spt-form .spt-picker__actions { padding-top: 0; }
   .spt-form .spt-picker__actions .admin-button { flex: 1 1 9rem; }
 }

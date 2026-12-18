@@ -63,10 +63,6 @@
 .kits-entry .kits-entry__limit-feedback { min-width: 0; font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--admin-text-soft); overflow-wrap: anywhere; }
 .kits-entry .kits-entry__limit-feedback p { margin: 0; }
 .kits-entry .kits-entry__limit-feedback [role="alert"] { color: var(--admin-danger); }
-.kits-entry .kits-entry__footer { display: grid; gap: 12px; min-width: 0; padding: 16px 18px; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-surface); box-shadow: 0 6px 24px rgba(37,40,43,.035); }
-.kits-entry .kits-entry__footer > p { margin: 0; }
-.kits-entry .kits-entry__footer .kits-actions { align-items: center; }
-.kits-entry .kits-entry__footer .admin-button { min-height: 44px; }
 .kits-entry .kits-radios { min-width: 0; margin: 0; gap: 8px 14px; }
 .kits-entry .kits-radios legend { padding: 0; margin-bottom: 8px; font-size: 11px; font-weight: 700; color: var(--admin-text-soft); }
 .kits-entry .kits-radios label { min-width: 0; font-size: 13px; }

@@ -154,8 +154,14 @@ function OrderForm({ order, mode }) {
           <p className="admin-page-head__description">{readOnly ? 'Saved order details.' : 'Choose Doctor and patients. Amounts may be left blank for Admin pricing; submission is not approval. Partial pricing is not a zero total.'}</p>
         </div>
         <div className="spt-form-head__actions">
-          <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-spt-back"><ArrowLeft size={16} aria-hidden="true" />All orders</Link>
-          {record && readOnly && can.edit && editableRecord && <Link href={`${BASE}/${record.id}/edit`} className="admin-button">{record.status === 'Draft' ? 'Resume draft' : 'Edit order'}</Link>}
+          {readOnly ? <>
+            <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-spt-back"><ArrowLeft size={16} aria-hidden="true" />All orders</Link>
+            {record && can.edit && editableRecord && <Link href={`${BASE}/${record.id}/edit`} className="admin-button">{record.status === 'Draft' ? 'Resume draft' : 'Edit order'}</Link>}
+          </> : <>
+            {(!record || record.status === 'Draft') && <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button admin-button--secondary" onClick={() => save('Draft')} data-testid="button-spt-save-draft">Save as Draft</button>}
+            <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button" onClick={() => save('Saved')} data-testid="button-spt-save">{record?.status === 'Rejected' ? 'Save corrections (keep Rejected)' : !record || record.status === 'Draft' ? 'Submit order' : 'Save changes'}</button>
+            {!busy && !uncertain && !reviewBusy && <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-spt-back">Cancel</Link>}
+          </>}
         </div>
       </div>
       {success && <p className="spt-notice" role="status">{success}</p>}
@@ -243,11 +249,6 @@ function OrderForm({ order, mode }) {
           <textarea id="spt-remarks" aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'spt-remarks-error' : undefined} maxLength={4000} value={remarks} onChange={(e) => setRemarks(e.target.value)} disabled={readOnly} placeholder={readOnly ? 'No remarks' : 'Optional order remarks'} data-testid="input-spt-remarks" />{errors.remarks && <p id="spt-remarks-error" role="alert" className="spt-error">{errors.remarks}</p>}</div>
       </section>
       </fieldset>
-        <div className="spt-actions">
-          {readOnly ? <Link href={BASE} className="admin-button">All orders</Link> : <>
-            {(!record || record.status === 'Draft') && <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button admin-button--secondary" onClick={() => save('Draft')} data-testid="button-spt-save-draft">Save as Draft</button>}
-            <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button" onClick={() => save('Saved')} data-testid="button-spt-save">{record?.status === 'Rejected' ? 'Save corrections (keep Rejected)' : !record || record.status === 'Draft' ? 'Submit order' : 'Save changes'}</button></>}
-        </div>
       {leaveDialog}
     </Shell>
   );

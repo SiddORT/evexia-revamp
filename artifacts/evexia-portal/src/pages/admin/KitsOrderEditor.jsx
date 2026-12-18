@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ArrowLeft, Eye, Paperclip } from 'lucide-react';
+import { Eye, Paperclip } from 'lucide-react';
 import AdminLayout, { useOrderBase, useOrderActions, useOrderPortal } from '../../components/orders/OrderPortalContext.jsx';
 import KitsReferenceSelect from '../../components/admin/KitsReferenceSelect.jsx';
 import { DownloadOrderFile, OrderFileList } from '../../components/orders/OrderFiles.jsx';
@@ -207,7 +207,8 @@ export default function KitsOrderEditor({ order: initialOrder }) {
         {mrPortal && <p className="admin-page-head__description">Historical people, shipping and billing stay as saved unless you change them.</p>}
       </div>
       <div className="kits-actions-top">
-        <Link href={`${BASE}/${order.id}`} className="admin-button admin-button--secondary"><ArrowLeft size={15} aria-hidden="true" />Back</Link>
+        <button type="button" className="admin-button" disabled={!protectedOk || busy || reviewBusy || done} onClick={save}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save changes'}</button>
+        {!busy && !uncertain && !done && <Link href={`${BASE}/${order.id}`} className="admin-button admin-button--secondary">Cancel</Link>}
       </div>
     </div>
     {!protectedOk && <p role="alert" className="kits-error">This order cannot be edited by your account. Your draft is preserved.</p>}
@@ -358,12 +359,6 @@ export default function KitsOrderEditor({ order: initialOrder }) {
         <section className="admin-panel kits-panel kits-saved__billing" aria-labelledby="kito-bill"><h2 id="kito-bill">Billing details</h2><p className="kits-hint">Always the billing doctor, independent of shipping.</p><ContactSummary person={billing} empty="Billing doctor unavailable." /></section>
       </div>
     </fieldset>
-    <footer className="kits-entry__footer" aria-label="Order actions">
-      <div className="kits-actions">
-        <button type="button" className="admin-button" disabled={!protectedOk || busy || reviewBusy || done} onClick={save}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save changes'}</button>
-        {!busy && !uncertain && !done && <Link href={`${BASE}/${order.id}`} className="admin-button admin-button--secondary">Cancel</Link>}
-      </div>
-    </footer>
     {protectedOk && can.read_attachment && viewing && <PrescriptionViewer file={viewing} load={attachmentBlob} download={downloadAttachment} allowed={can.read_attachment} documentLabel="Attachment" returnFocusRef={viewerOpener} onClose={() => setViewing(null)} />}
     {leaveDialog}
   </div></AdminLayout>;

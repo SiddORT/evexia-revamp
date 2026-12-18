@@ -125,10 +125,10 @@
 /* Editor only: match the portal's sans-serif panel hierarchy, not saved
    summaries, listings, prescription dialogs or document templates. */
 .imm-editor { font-family: var(--font-sans); font-size: 13px; font-weight: 400; line-height: 1.5; }
-.imm-editor .imm-editor-head--new { align-items: flex-start; }
-.imm-editor .imm-editor-head--new > :first-child { flex: 1 1 280px; }
-.imm-editor .imm-editor-head--new > .imm-actions { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; }
-.imm-editor .imm-editor-head--new .admin-button { padding-block: 9px; line-height: 1.5; }
+.imm-editor .admin-page-head { align-items: flex-start; gap: 12px 20px; }
+.imm-editor .admin-page-head > :first-child { flex: 1 1 280px; }
+.imm-editor .admin-page-head > .imm-actions { flex: 0 1 auto; align-items: center; margin-left: auto; justify-content: flex-end; }
+.imm-editor .admin-page-head .admin-button { padding-block: 9px; line-height: 1.5; }
 .imm-editor .imm-editor-draft-notices { display: grid; gap: 12px; min-width: 0; margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-link); color: var(--admin-text-soft); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .imm-editor .imm-editor-draft-notices > p { max-width: 80ch; margin: 0; }
 .imm-editor .imm-editor-draft-notices > [role="alert"] { color: var(--admin-danger); font-weight: 600; }
@@ -339,8 +339,6 @@
 .imm-returned-card strong { font-size: 12px; color: var(--admin-text); }
 .imm-returned-actions { margin-top: 2px; }
 
-.imm-new-footer-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 8px; }
-
 .imm-financial-disclosure { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--admin-border); }
 .imm-financial-disclosure > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--admin-text-soft); padding: 4px 0; list-style-position: inside; }
 .imm-financial-disclosure > summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; border-radius: 4px; }
@@ -354,8 +352,10 @@
   .imm-mr-item .imm-item__name { grid-column: 1 / -1; padding-top: 0; }
   .imm-mr-item__remove { grid-column: 1 / -1; justify-self: start; margin-top: 0; }
 }
+@media (max-width: 640px) {
+  .imm-editor .admin-page-head > :first-child { flex-basis: auto; }
+  .imm-editor .admin-page-head > .imm-actions { width: 100%; margin-left: 0; justify-content: flex-start; }
+}
 @media (max-width: 520px) {
   .imm-mr-item { grid-template-columns: minmax(0, 1fr); }
-  .imm-new-footer-actions { flex-direction: column-reverse; align-items: stretch; }
-  .imm-new-footer-actions .imm-btn-row { display: grid; grid-template-columns: 1fr; }
 }

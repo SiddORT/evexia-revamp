@@ -4,8 +4,9 @@
    stylesheet insertion order must not change the entry baseline. */
 .order-entry.order-entry { display: grid; gap: 16px; min-width: 0; font-family: var(--font-sans); font-size: 13px; color: var(--admin-text); }
 .order-entry, .order-entry *, .order-entry *::before, .order-entry *::after { box-sizing: border-box; }
-.order-entry .admin-page-head { margin-bottom: 0; flex-wrap: wrap; }
-.order-entry .admin-page-head > div { min-width: 0; }
+.order-entry .admin-page-head { margin-bottom: 0; flex-wrap: wrap; align-items: flex-start; gap: 12px 20px; }
+.order-entry .admin-page-head > :first-child { flex: 1 1 280px; min-width: 0; }
+.order-entry .admin-page-head > :is(.kits-actions-top, .spt-form-head__actions, .lupin-actions) { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; min-width: 0; max-width: 100%; }
 .order-entry :is(h1, h2, h3, p, label, legend, dt, dd, li) { overflow-wrap: anywhere; }
 .order-entry.order-entry .admin-page-head__description { font-size: 13px; }
 .order-entry :is(.lupin-notice, .kits-boundary, .spt-boundary) { margin: 0; padding: 9px 13px; border: 1px solid var(--admin-border); border-left: 3px solid var(--admin-secondary); border-radius: 8px; background: var(--admin-state-link); color: var(--admin-text-soft); font-size: 12px; line-height: 1.5; }
@@ -32,6 +33,10 @@
 .order-entry :is(.lupin-files, .kits-files) li { min-width: 0; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--admin-border); border-radius: 8px; font-size: 12px; }
 .order-entry :is(.lupin-files, .kits-files) li > span { min-width: 0; flex: 1 1 180px; overflow-wrap: anywhere; }
 .order-entry :is(.lupin-files, .kits-files) li button { max-width: 100%; min-height: 28px; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .order-entry .admin-page-head > :first-child { flex-basis: auto; }
+  .order-entry .admin-page-head > :is(.kits-actions-top, .spt-form-head__actions, .lupin-actions) { width: 100%; margin-left: 0; justify-content: flex-start; }
+}
 @media (max-width: 560px) {
   .order-entry :is(.lupin-section, .kits-panel, .spt-card) { padding: 14px; }
 }

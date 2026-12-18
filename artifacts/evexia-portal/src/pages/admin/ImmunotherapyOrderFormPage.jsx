@@ -475,11 +475,11 @@ function Editor({ order, mode, draft }) {
         <h1>{isNew ? 'Add order' : `${readOnly ? 'Order' : 'Edit'} ${order.number}`}</h1>
         {!compactAdminEdit && !isNew && <p className="admin-page-head__description">{readOnly ? 'Saved historical order details.' : adminReview && order ? 'Edit SUB pricing, child composition and private prescriptions. Save all pending changes together.' : 'Patient first, then dosage, allergens and shipping.'}</p>}</div>
       <div className="imm-actions">
-        {isNew && !readOnly && <>
-          <button type="button" className="admin-button admin-button--secondary" disabled={readOnly || Boolean(pending) || uncertain || reviewBusy || persistent.busy} onClick={saveDraft}>{persistent.busy ? 'Saving draft…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>
-          <button type="button" className="admin-button" disabled={Boolean(pending) || reviewBusy || persistent.locked} onClick={save} data-testid="button-imm-save">{pending === 'save' ? 'Saving…' : uncertain ? 'Retry same save safely' : 'Submit order'}</button>
+        {!readOnly && <>
+          {isNew && <button type="button" className="admin-button admin-button--secondary" disabled={readOnly || Boolean(pending) || uncertain || reviewBusy || persistent.busy} onClick={saveDraft}>{persistent.busy ? 'Saving draft…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>}
+          <button type="button" className="admin-button" disabled={Boolean(pending) || reviewBusy || persistent.locked} onClick={save} data-testid="button-imm-save">{pending === 'save' ? 'Saving…' : uncertain ? 'Retry same save safely' : isNew ? 'Submit order' : 'Save changes'}</button>
         </>}
-        <button type="button" className="admin-button admin-button--secondary" onClick={() => guarded(BASE)} data-testid="button-imm-back"><ArrowLeft size={15} aria-hidden="true" />{readOnly ? 'Back' : 'Cancel'}</button>
+        <button type="button" className="admin-button admin-button--secondary" onClick={() => guarded(BASE)} data-testid="button-imm-back">{readOnly && <ArrowLeft size={15} aria-hidden="true" />}{readOnly ? 'Back' : 'Cancel'}</button>
         {order && readOnly && !orderLocked(order) && can.edit && (!mrPortal || mrEditable(order)) && <Link href={`${BASE}/${order.id}/edit`} className="admin-button" data-testid="link-imm-to-edit"><Pencil size={15} aria-hidden="true" />Edit</Link>}
       </div>
     </div>
@@ -668,20 +668,11 @@ function Editor({ order, mode, draft }) {
           </OrderFileList>
         </section>
 
-        {!readOnly && (isNew
-          ? <div className="imm-new-footer-actions">
-              <button type="button" className="admin-button admin-button--secondary" onClick={() => guarded(BASE)}>Cancel</button>
-              <div className="imm-btn-row">
-                <button type="button" className="admin-button admin-button--secondary" disabled={readOnly || Boolean(pending) || uncertain || reviewBusy || persistent.busy} onClick={saveDraft}>{persistent.busy ? 'Saving draft…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>
-                <button type="button" className="admin-button" disabled={Boolean(pending) || reviewBusy || persistent.locked} onClick={save}>{pending === 'save' ? 'Saving…' : uncertain ? 'Retry same save safely' : 'Submit order'}</button>
-              </div>
-            </div>
-          : <section className="admin-panel imm-section imm-bottom" aria-labelledby="imm-h-review"><h2 id="imm-h-review">{adminReview ? 'Purchase order and review' : 'Submit order'}</h2>
-              {adminReview && <><label className="imm-field" htmlFor="imm-poNumber">PO number (optional)<input id="imm-poNumber" value={v.poNumber} maxLength={100} disabled={dis} aria-invalid={Boolean(errors.poNumber)} onChange={(e) => set({ poNumber: e.target.value })} data-testid="input-imm-po" /></label><Err text={errors.poNumber} />
-                <p className="imm-hint">Approval requires one MRP per SUB, extract and dilution for every child, valid composition and a verified patient prescription. PO may be omitted. Draft saves may be incomplete; rejection requires no invented prices or clinical quantities.</p></>}
-              <p className="imm-hint">{compactAdminEdit ? 'Update / Save changes saves all pending edits together after server confirmation; it does not approve, reject or change order status.' : 'Update or Save writes the whole order atomically, including all other pending edits. Changes are saved only after the server confirms success. Saving does not approve or reject the order.'}</p>
-              <div className="imm-btn-row"><button type="button" className="admin-button" disabled={Boolean(pending) || reviewBusy || persistent.locked} onClick={save} data-testid="button-imm-save">{pending === 'save' ? 'Saving…' : uncertain ? 'Retry same save safely' : 'Save changes'}</button><button type="button" className="admin-button admin-button--secondary" onClick={() => guarded(BASE)}>Cancel</button></div>
-            </section>)}
+        {!readOnly && !isNew && adminReview && <section className="admin-panel imm-section imm-bottom" aria-labelledby="imm-h-review"><h2 id="imm-h-review">Purchase order and review</h2>
+          <label className="imm-field" htmlFor="imm-poNumber">PO number (optional)<input id="imm-poNumber" value={v.poNumber} maxLength={100} disabled={dis} aria-invalid={Boolean(errors.poNumber)} onChange={(e) => set({ poNumber: e.target.value })} data-testid="input-imm-po" /></label><Err text={errors.poNumber} />
+          <p className="imm-hint">Approval requires one MRP per SUB, extract and dilution for every child, valid composition and a verified patient prescription. PO may be omitted. Draft saves may be incomplete; rejection requires no invented prices or clinical quantities.</p>
+          <p className="imm-hint">{compactAdminEdit ? 'Update / Save changes saves all pending edits together after server confirmation; it does not approve, reject or change order status.' : 'Update or Save writes the whole order atomically, including all other pending edits. Changes are saved only after the server confirms success. Saving does not approve or reject the order.'}</p>
+        </section>}
       </div>
       <aside className="imm-aside" aria-label={compactAdminEdit ? 'Shipping and historical people' : 'Order summary'}>
         {compactAdminEdit ? <ReviewPerson title="Shipping" person={recipient} compact>{shippingFields}</ReviewPerson> : <div className="admin-panel imm-section"><h2>Summary</h2><dl className="imm-facts imm-facts--side">

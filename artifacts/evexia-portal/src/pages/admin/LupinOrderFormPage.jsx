@@ -252,8 +252,16 @@ function Form({ order: initialOrder, draft }) {
     <input id={`lupin-${key}`} value={v[key] ?? ''} onChange={(e) => set({ [key]: e.target.value })} required={key !== 'price'} aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `lupin-${key}-err` : undefined} data-testid={`input-lupin-${key}`} {...props} />
     <Err id={`lupin-${key}-err`} text={errors[key]} /></div>;
   return <AdminLayout title="LUPIN" breadcrumb={{ label: order?.number }}><form className="lupin order-entry lupin-entry" onSubmit={save} noValidate aria-label={order ? 'Edit Lupin Order' : 'Add Lupin Order'}>
-    <div className="admin-page-head"><div><h1>{order ? `Edit ${order.number}` : 'Add Lupin Order'}</h1></div></div>
+    <div className="admin-page-head">
+      <div><h1>{order ? `Edit ${order.number}` : 'Add Lupin Order'}</h1></div>
+      <div className="lupin-actions">
+        {!order && <button type="button" className="admin-button admin-button--secondary" disabled={!eligible || busy || uncertain || reviewBusy || ownerChanged} onClick={() => save(null, true)}>{busy ? 'Saving…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>}
+        <button ref={saveButton} type="submit" className="admin-button" disabled={!eligible || !can.upload_attachment || busy || reviewBusy || ownerChanged || !policy || persistent.locked} data-testid="button-lupin-save">{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : order ? 'Save changes' : 'Submit order'}</button>
+        {!busy && !uncertain && !reviewBusy && <button type="button" className="admin-button admin-button--secondary" onClick={() => dirty.current ? setLeave({ kind: 'href', href: BASE }) : navigate(BASE)} data-testid="link-lupin-cancel">Cancel</button>}
+      </div>
+    </div>
     {!eligible && <p role="alert">This order cannot be edited. Saved details remain viewable; any mounted draft is preserved.</p>}
+    {!can.upload_attachment && <p role="status">Upload Attachment permission is required for this form's mandatory attachment. Your draft remains in this tab.</p>}
     {mr && <EffectiveDoctorDays doctorId={v.doctorId} request={request} />}
     {policyError && <p role="alert">{policyError} <button type="button" className="lupin-link" onClick={() => setPolicyRevision((n) => n + 1)}>Retry upload policy</button></p>}
     {order && <OrderApproval kind="lupin" order={decisionRecord} request={request}
@@ -307,12 +315,6 @@ function Form({ order: initialOrder, draft }) {
       </section>
     </fieldset>
     {progress && <p className="lupin-hint" role="status" aria-live="polite">{progress}</p>}
-    {!can.upload_attachment && <p role="status">Upload Attachment permission is required for this form's mandatory attachment. Your draft remains in this tab.</p>}
-    <div className="lupin-actions">
-      {!order && <button type="button" className="admin-button admin-button--secondary" disabled={!eligible || busy || uncertain || reviewBusy || ownerChanged} onClick={() => save(null, true)}>{busy ? 'Saving…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>}
-      <button ref={saveButton} type="submit" className="admin-button" disabled={!eligible || !can.upload_attachment || busy || reviewBusy || ownerChanged || !policy || persistent.locked} data-testid="button-lupin-save">{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : order ? 'Save changes' : 'Submit order'}</button>
-      {!busy && !uncertain && !reviewBusy && <button type="button" className="admin-button admin-button--secondary" onClick={() => dirty.current ? setLeave({ kind: 'href', href: BASE }) : navigate(BASE)} data-testid="link-lupin-cancel">Cancel</button>}
-    </div>
     {leave && <ImmDialog title="Discard this Lupin draft?" description="Selected files and unsaved details will be discarded. Known private uploads will be removed before leaving." onClose={() => { if (!busy) setLeave(null); }} returnFocusRef={saveButton}>
       <div className="admin-dialog__actions"><button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={() => setLeave(null)}>Keep editing</button><button type="button" className="admin-button" disabled={busy} onClick={discard}>{busy ? 'Removing uploads…' : 'Discard draft'}</button></div>
     </ImmDialog>}
