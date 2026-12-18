@@ -32183,6 +32183,18 @@
       "OrderConsumptionPortion": {
         "additionalProperties": false,
         "properties": {
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Actor"
+          },
           "allergenId": {
             "title": "Allergenid",
             "type": "string"
@@ -32195,7 +32207,8 @@
             "enum": [
               "exact",
               "unique_historical",
-              "unavailable"
+              "unavailable",
+              "manual"
             ],
             "title": "Attribution",
             "type": "string"
@@ -32221,8 +32234,15 @@
             "type": "string"
           },
           "locationId": {
-            "title": "Locationid",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locationid"
           },
           "locationName": {
             "title": "Locationname",
@@ -32233,15 +32253,50 @@
             "type": "string"
           },
           "orderId": {
-            "title": "Orderid",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orderid"
           },
           "orderNumber": {
-            "title": "Ordernumber",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordernumber"
           },
           "quantity": {
             "title": "Quantity",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reason"
+          },
+          "source": {
+            "default": "order",
+            "enum": [
+              "order",
+              "manual"
+            ],
+            "title": "Source",
             "type": "string"
           },
           "suborder": {

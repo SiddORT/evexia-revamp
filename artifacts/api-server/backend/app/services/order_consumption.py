@@ -1,26 +1,33 @@
-"""Protected, bounded read of committed IT postings and encrypted evidence.
+"""Protected, bounded read of committed IT and manual consumption postings.
 
 No current balances/catalogue membership, repairs, parallel ledger or writes.
 Date bounds limit the posting discovery scope; all allocations of each discovered
-order are reconciled before any filtered page or count is released.
+order and manual consumption record are reconciled before any filtered page or
+count is released.
 """
 import uuid
 from datetime import datetime, time, timezone
 from sqlalchemy import select
+from app.core.config import get_settings
 from app.db.immunotherapy_models import ImmunotherapyOrder as Order
-from app.db.inventory_models import InventoryPosting as Posting, InventoryLot as Lot
+from app.db.inventory_models import (
+    InventoryLot as Lot,
+    InventoryManualConsumption as ManualConsumption,
+    InventoryPosting as Posting,
+)
 from app.services import inventory as inv, purchase_received as receipts
 from app.services.directory_runtime import crypto_scope
 from app.services.directory_inventory import DirectoryCryptoError
 from app.services.immunotherapy import unseal
+from app.services.manual_consumption import MANUAL_PREFIX
 from app.services.order_consumption_evidence import amount, attributed, MAX_PARTS
 from app.services.export_presentation import build_uniform_xlsx, present_export
 from app.schemas.order_consumption import OrderConsumptionPage
 
 PREFIX = "it-approval:"
 EXPORT_HEADERS = [
-    "Sr No", "Consumed At", "Order Number", "Suborder", "Allergen", "Allergen ID",
-    "Batch Number", "Lot ID", "Storage Location", "Quantity", "Unit",
+    "Sr No", "Consumed At", "Source", "Order Number", "Suborder", "Allergen", "Allergen ID",
+    "Batch Number", "Lot ID", "Storage Location", "Quantity", "Unit", "Reason / Notes",
 ]
 
 
@@ -88,7 +95,8 @@ def order_rows(order, snapshot, postings, lots):
             lotId=lot_id, batchNo=batch or None, locationId=location_id,
             locationName=text(allocation["locationName"]), orderId=str(order.id),
             orderNumber=text(order.number), unit=consumption["unit"],
-            consumedAt=posting.created_at, _posting=posting,
+            consumedAt=posting.created_at, source="order", reason=None, actor=None,
+            _posting=posting,
         ))
     result = []
     for index, sid, ml, attribution in attributed(snapshot, consumption):
@@ -101,6 +109,50 @@ def order_rows(order, snapshot, postings, lots):
     return result
 
 
+def _collect_manual_rows(db, *, from_date=None, to_date=None):
+    statement = select(ManualConsumption)
+    if from_date:
+        statement = statement.where(ManualConsumption.created_at >= datetime.combine(from_date, time.min, timezone.utc))
+    if to_date:
+        statement = statement.where(ManualConsumption.created_at <= datetime.combine(to_date, time.max, timezone.utc))
+    records = bounded(db, statement.order_by(ManualConsumption.created_at.desc(), ManualConsumption.id))
+    if not records:
+        return []
+    source_keys = {f"{MANUAL_PREFIX}{r.id}" for r in records}
+    postings = bounded(db, select(Posting).where(Posting.source_key.in_(source_keys)).order_by(Posting.id))
+    by_source = {p.source_key: p for p in postings}
+    if len(by_source) != len(records):
+        fail()
+    inv_crypto = inv.InventoryCrypto(get_settings(), db)
+    rows = []
+    for rec in records:
+        posting = by_source.get(f"{MANUAL_PREFIX}{rec.id}")
+        if (posting is None or posting.lot_id != rec.lot_id or posting.location_id != rec.location_id
+                or posting.delta >= 0 or -posting.delta != rec.quantity or posting.movement_id is not None):
+            fail()
+        data = inv_crypto.open(rec.id, "manual_consumption", rec.payload_ciphertext)
+        rows.append(dict(
+            id=f"manual:{rec.id}",
+            allergenId=str(rec.product_id),
+            allergenName=text(data["allergenName"]),
+            lotId=str(rec.lot_id),
+            batchNo=data.get("batchNo") or None,
+            locationId=str(rec.location_id) if rec.location_id else None,
+            locationName=text(data["locationName"]),
+            orderId=str(rec.order_id) if rec.order_id else None,
+            orderNumber=data.get("orderNumber") or None,
+            suborder=data.get("suborder") or None,
+            attribution="manual",
+            source="manual",
+            reason=text(data["reason"]),
+            actor=data.get("actor") or None,
+            quantity=inv.q(rec.quantity),
+            unit="ml",
+            consumedAt=rec.created_at,
+        ))
+    return rows
+
+
 def _collect_filtered(db, *, query="", suborder="", allergen="", allergen_id=None,
                       batch="", location="", from_date=None, to_date=None):
     statement = select(Posting).where(Posting.source_key.startswith(PREFIX, autoescape=True))
@@ -109,27 +161,31 @@ def _collect_filtered(db, *, query="", suborder="", allergen="", allergen_id=Non
     if to_date:
         statement = statement.where(Posting.created_at <= datetime.combine(to_date, time.max, timezone.utc))
     discovered = bounded(db, statement.order_by(Posting.created_at.desc(), Posting.id))
-    if not discovered:
-        return [], 0
-    sources = {p.source_key for p in discovered}
-    identities = {uuid.UUID(source.removeprefix(PREFIX)) for source in sources}
-    # Fetch entire orders' postings, not just the requested material or date.
-    postings = bounded(db, select(Posting).where(Posting.source_key.in_(sources)).order_by(Posting.id))
-    orders = bounded(db, select(Order).where(Order.id.in_(identities)).order_by(Order.id))
-    if {o.id for o in orders} != identities:
-        fail()
-    lots = {lot.id: lot for lot in bounded(db, select(Lot).where(
-        Lot.id.in_({p.lot_id for p in postings})).order_by(Lot.id))}
-    by_source = {source: [] for source in sources}
-    for posting in postings:
-        by_source[posting.source_key].append(posting)
     rows = []
-    with crypto_scope(db) as keys:
-        for order in orders:
-            snapshot = unseal(keys, "orders", order.id, order.snapshot_ciphertext)
-            rows.extend(order_rows(order, snapshot, by_source[PREFIX + str(order.id)], lots))
-            if len(rows) > MAX_PARTS:
-                scope_error()
+    if discovered:
+        sources = {p.source_key for p in discovered}
+        identities = {uuid.UUID(source.removeprefix(PREFIX)) for source in sources}
+        # Fetch entire orders' postings, not just the requested material or date.
+        postings = bounded(db, select(Posting).where(Posting.source_key.in_(sources)).order_by(Posting.id))
+        orders = bounded(db, select(Order).where(Order.id.in_(identities)).order_by(Order.id))
+        if {o.id for o in orders} != identities:
+            fail()
+        lots = {lot.id: lot for lot in bounded(db, select(Lot).where(
+            Lot.id.in_({p.lot_id for p in postings})).order_by(Lot.id))}
+        by_source = {source: [] for source in sources}
+        for posting in postings:
+            by_source[posting.source_key].append(posting)
+        with crypto_scope(db) as keys:
+            for order in orders:
+                snapshot = unseal(keys, "orders", order.id, order.snapshot_ciphertext)
+                rows.extend(order_rows(order, snapshot, by_source[PREFIX + str(order.id)], lots))
+                if len(rows) > MAX_PARTS:
+                    scope_error()
+
+    rows.extend(_collect_manual_rows(db, from_date=from_date, to_date=to_date))
+    if len(rows) > MAX_PARTS:
+        scope_error()
+
     # Compare dates and exact saved identities, never present catalogue names.
     # The total is all portions in the requested UTC date scope; text/identity
     # filters affect filtered and page rows together.
@@ -140,7 +196,7 @@ def _collect_filtered(db, *, query="", suborder="", allergen="", allergen_id=Non
     def matches(needle, *values):
         return not needle.strip() or any(needle.strip().casefold() in str(v).casefold() for v in values if v is not None)
 
-    rows = [r for r in rows if matches(query, r["orderNumber"], r["suborder"])
+    rows = [r for r in rows if matches(query, r["orderNumber"], r["suborder"], r["reason"])
             and (not suborder.strip() or (r["suborder"] is not None and matches(suborder, r["suborder"])))
             and (allergen_id is None or r["allergenId"] == str(allergen_id))
             and matches(allergen, r["allergenName"], r["allergenId"])
@@ -188,8 +244,9 @@ def export_xlsx(db, actor, *, query="", suborder="", allergen="", allergen_id=No
             [
                 str(index),
                 r["consumedAt"].isoformat(),
-                r["orderNumber"],
-                r["suborder"] or "Unavailable",
+                "Manual" if r["source"] == "manual" else "Order approval",
+                r["orderNumber"] or ("—" if r["source"] == "manual" else "Unavailable"),
+                r["suborder"] or ("—" if r["source"] == "manual" else "Unavailable"),
                 r["allergenName"],
                 r["allergenId"],
                 r["batchNo"] or "",
@@ -197,6 +254,7 @@ def export_xlsx(db, actor, *, query="", suborder="", allergen="", allergen_id=No
                 r["locationName"],
                 r["quantity"],
                 r["unit"],
+                r["reason"] or "",
             ]
             for index, r in enumerate(rows, 1)
         ]

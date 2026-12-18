@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "target": "0150_allergen_remark",
+  "target": "0151_manual_consumption",
   "policy_sha256": "9597d63f2e4733cf566b98dabc6b1153f844b31f4c5731d8c95d0dde37f3f004",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
@@ -174,7 +174,8 @@
     "0147_hsn_transfer_permissions": "db2c265dc485168ce57d0eb0ae6bdc0aab537227826480a91f90f1954c4799de",
     "0148_doctor_partial_location": "42edcabee161bc396fa63788a1c0b6120f08bc5ab0622c338775c4a79be91bb2",
     "0149_vendor_split_address": "68adb70f5882300f2ae212398246271ea30925a259d0ec29647f7d5d827e1eac",
-    "0150_allergen_remark": "d2ca615c149396ecc8424918694059f6eee04962923697bec74c1427ff06b563"
+    "0150_allergen_remark": "d2ca615c149396ecc8424918694059f6eee04962923697bec74c1427ff06b563",
+    "0151_manual_consumption": "8df808e2f884bcbde89aecc342ef66d12b5c77a5f1addd21676be3d2571b8baa"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",

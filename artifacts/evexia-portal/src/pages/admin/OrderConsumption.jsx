@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { ArrowLeft, ChevronDown, Download, Filter, LayoutGrid, RefreshCw, Search, Table2, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Download, Filter, LayoutGrid, Plus, RefreshCw, Search, Table2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import ManualConsumptionDialog from '../../components/admin/ManualConsumptionDialog.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
@@ -12,7 +13,7 @@ import { canReadResource } from '../../auth/capabilities.js';
 import { exportOrderConsumption, listOrderConsumption } from '../../services/serverInventory.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { displayQuantity } from '../../services/quantities.js';
-import { STOCK_PRODUCT_ID, STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
+import { STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
 import '../../stockStatus.css';
 import '../../inventoryServer.css';
 
@@ -23,10 +24,6 @@ const FILTER_FIELDS = [
   ['batch', 'Batch', 'Batch number', 200],
   ['location', 'Location', 'Storage location', 200],
 ];
-
-function urlAllergenId() {
-  return new URLSearchParams(window.location.search).get('allergen_id') || '';
-}
 
 export default function OrderConsumption() {
   const can = useResourceActions('stock_status', 'consumption');
@@ -49,7 +46,6 @@ function OrderConsumptionInner() {
   const owner = user?.id || '';
   const { timestamp } = useAdminDateFormatters();
   const [returnContext] = useState(() => stockListContext(window.history.state, owner));
-  const [allergenId, setAllergenId] = useState(urlAllergenId);
   const [draft, setDraft] = useState(EMPTY);
   const [applied, setApplied] = useState(EMPTY);
   const [page, setPage] = useState(1);
@@ -58,8 +54,9 @@ function OrderConsumptionInner() {
   const [tick, setTick] = useState(0);
   const [result, setResult] = useState(null);
   const [exporting, setExporting] = useState(false);
-  const [exportNotice, setExportNotice] = useState('');
+  const [notice, setNotice] = useState('');
   const [exportError, setExportError] = useState('');
+  const [showManualDialog, setShowManualDialog] = useState(false);
   const exportBusy = useRef(false);
   const showOrderLink = canReadResource(user, 'immunotherapy');
 
@@ -78,60 +75,46 @@ function OrderConsumptionInner() {
     )), 300);
     return () => clearTimeout(t);
   }, [draft, applied]);
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (allergenId) url.searchParams.set('allergen_id', allergenId);
-    else url.searchParams.delete('allergen_id');
-    window.history.replaceState(window.history.state, '', url.pathname + url.search);
-  }, [allergenId]);
-
-  useEffect(() => {
-    const sync = () => { setAllergenId(urlAllergenId()); setPage(1); };
-    window.addEventListener('popstate', sync);
-    return () => window.removeEventListener('popstate', sync);
-  }, []);
 
   const filtersPending = Object.keys(EMPTY).some((key) => draft[key].trim() !== applied[key]);
   const dateError = draft.from_date && draft.to_date && draft.from_date > draft.to_date ? 'From date must be on or before To date.' : '';
-  const shortcutError = allergenId && !STOCK_PRODUCT_ID.test(allergenId) ? 'Invalid allergen reference. Reset the filters or return to Stock Status.' : '';
-  const filterParams = useMemo(() => ({ ...applied, allergen_id: allergenId }), [applied, allergenId]);
+  const filterParams = applied;
   const params = useMemo(() => ({ ...filterParams, offset: (page - 1) * pageSize, limit: pageSize }), [filterParams, page, pageSize]);
   const requestKey = JSON.stringify([owner, params, tick, draft]);
 
   useEffect(() => {
-    if (!owner || dateError || shortcutError || filtersPending) return undefined;
+    if (!owner || dateError || filtersPending) return undefined;
     const c = new AbortController();
     listOrderConsumption(params, c.signal)
       .then((data) => { if (!c.signal.aborted) setResult({ key: requestKey, data }); })
       .catch((e) => { if (!c.signal.aborted) setResult({ key: requestKey, error: e.message || 'Consumption could not be loaded.' }); });
     return () => c.abort();
-  }, [requestKey, owner, params, dateError, shortcutError, filtersPending]);
+  }, [requestKey, owner, params, dateError, filtersPending]);
 
   const current = result?.key === requestKey ? result : null;
-  const loading = !dateError && !shortcutError && !current;
-  const error = dateError || shortcutError || current?.error || '';
+  const loading = !dateError && !current;
+  const error = dateError || current?.error || '';
   const items = current?.data?.items || [];
   const filtered = current?.data?.filtered ?? 0;
   const pageCount = Math.max(1, Math.ceil(filtered / pageSize));
   useEffect(() => { if (current?.data && page > pageCount) setPage(pageCount); }, [current, page, pageCount]);
 
-  const hasFilters = Boolean(allergenId || Object.values(draft).some(Boolean));
-  const activeCount = Object.entries(draft).filter(([k, v]) => k !== 'query' && v).length + (allergenId ? 1 : 0);
-  const activeAllergenName = allergenId ? (items.find((r) => r.allergenId === allergenId)?.allergenName || '') : '';
+  const hasFilters = Boolean(Object.values(draft).some(Boolean));
+  const activeCount = Object.entries(draft).filter(([k, v]) => k !== 'query' && v).length;
   const change = (key, value) => { setDraft((d) => ({ ...d, [key]: value })); setPage(1); };
-  const reset = () => { setDraft(EMPTY); setApplied(EMPTY); setAllergenId(''); setPage(1); };
+  const reset = () => { setDraft(EMPTY); setApplied(EMPTY); setPage(1); };
   const retry = () => setTick((t) => t + 1);
 
   async function handleExport() {
     if (exportBusy.current || loading || Boolean(error) || filtersPending || !filtered) return;
     exportBusy.current = true;
     setExporting(true);
-    setExportNotice('');
+    setNotice('');
     setExportError('');
     try {
       const blob = await exportOrderConsumption(filterParams);
       downloadServerBlob(blob, 'evexia-consumption.xlsx');
-      setExportNotice(`Excel export prepared for ${filtered} matching consumption record${filtered === 1 ? '' : 's'}.`);
+      setNotice(`Excel export prepared for ${filtered} matching consumption record${filtered === 1 ? '' : 's'}.`);
     } catch (e) {
       setExportError(e.message || 'Consumption Excel export failed. Retry.');
     } finally {
@@ -140,20 +123,51 @@ function OrderConsumptionInner() {
     }
   }
 
+  function handleManualCreated(saved) {
+    setShowManualDialog(false);
+    setExportError('');
+    setNotice(
+      `Manual consumption recorded: ${displayQuantity(saved.quantity)} ${saved.unit} of ${saved.allergenName}`
+      + (saved.orderNumber ? ` for ${saved.orderNumber}` : '')
+      + `. Remaining lot/location balance: ${saved.after} ${saved.unit}.`,
+    );
+    setPage(1);
+    setTick((t) => t + 1);
+  }
+
   const fields = [
     { key: 'consumed', label: 'Consumed', render: (r) => timestamp(r.consumedAt) },
     {
-      key: 'order',
-      label: 'Order',
+      key: 'source',
+      label: 'Source',
       render: (r) => (
         <>
-          {showOrderLink && r.orderId
-            ? <Link href={`/admin/orders/immunotherapy/${encodeURIComponent(r.orderId)}`} data-testid={`link-consumption-order-${r.id}`}>{r.orderNumber}</Link>
-            : <span className="inv-mono">{r.orderNumber}</span>}
+          <span className={`admin-status ${r.source === 'manual' ? 'admin-status--warning' : 'admin-status--active'}`}>
+            {r.source === 'manual' ? 'Manual' : 'Order'}
+          </span>
+          {r.reason && <span className="stock-sub">{r.reason}</span>}
         </>
       ),
     },
-    { key: 'suborder', label: 'Suborder', render: (r) => <>{r.suborder || 'Unavailable'}{r.attribution === 'unique_historical' && <span className="stock-sub">Unique historical</span>}</> },
+    {
+      key: 'order',
+      label: 'Order',
+      render: (r) => {
+        if (!r.orderNumber) return <span className="stock-sub">—</span>;
+        return showOrderLink && r.orderId
+          ? <Link href={`/admin/orders/immunotherapy/${encodeURIComponent(r.orderId)}`} data-testid={`link-consumption-order-${r.id}`}>{r.orderNumber}</Link>
+          : <span className="inv-mono">{r.orderNumber}</span>;
+      },
+    },
+    {
+      key: 'suborder',
+      label: 'Suborder',
+      render: (r) => (
+        r.source === 'manual'
+          ? (r.suborder || <span className="stock-sub">—</span>)
+          : <>{r.suborder || 'Unavailable'}{r.attribution === 'unique_historical' && <span className="stock-sub">Unique historical</span>}</>
+      ),
+    },
     { key: 'allergen', label: 'Allergen', render: (r) => <strong className="admin-table__name">{r.allergenName}</strong> },
     { key: 'batch', label: 'Batch', render: (r) => r.batchNo || 'Batch unavailable' },
     { key: 'location', label: 'Storage location', render: (r) => r.locationName },
@@ -176,6 +190,14 @@ function OrderConsumptionInner() {
             )}
             <button
               type="button"
+              className="admin-button"
+              onClick={() => setShowManualDialog(true)}
+              data-testid="button-add-manual-consumption"
+            >
+              <Plus size={15} aria-hidden="true" /> Add manual consumption
+            </button>
+            <button
+              type="button"
               className="admin-button admin-button--secondary"
               onClick={() => void handleExport()}
               disabled={exporting || loading || Boolean(error) || filtersPending || !filtered}
@@ -185,7 +207,7 @@ function OrderConsumptionInner() {
             </button>
           </div>
         </div>
-        {exportNotice && <div className="admin-feedback" role="status" data-testid="status-consumption-export">{exportNotice}</div>}
+        {notice && <div className="admin-feedback" role="status" data-testid="status-consumption-export">{notice}</div>}
         {exportError && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-consumption-export-error">{exportError}</div>}
         <section className="admin-panel stock-panel">
           <div className="stock-toolbar stock-toolbar--listing">
@@ -199,10 +221,10 @@ function OrderConsumptionInner() {
                     <Search size={16} aria-hidden="true" />
                     <input
                       type="search"
-                      aria-label="Search order or suborder reference"
+                      aria-label="Search order, suborder, or reason"
                       maxLength={200}
                       value={draft.query}
-                      placeholder="Order or suborder reference"
+                      placeholder="Order, suborder, or reason"
                       onChange={(e) => change('query', e.target.value)}
                       data-testid="input-consumption-search"
                     />
@@ -233,14 +255,6 @@ function OrderConsumptionInner() {
                 <MasterFilterReset disabled={!hasFilters} onClick={reset} testId="button-reset-consumption-filters" />
               </div>
             </div>
-            {allergenId && (
-              <p className="stock-sub" data-testid="text-consumption-allergen-id">
-                Filtered allergen{activeAllergenName ? <>: <strong>{activeAllergenName}</strong></> : ''}{' '}
-                <button type="button" className="admin-icon-button" aria-label="Clear allergen filter" onClick={() => { setAllergenId(''); setPage(1); }} data-testid="button-clear-consumption-allergen">
-                  <X size={14} />
-                </button>
-              </p>
-            )}
             <details className="stock-filter-disclosure">
               <summary>
                 <Filter size={15} aria-hidden="true" /> Filter records{activeCount > 0 && ` · ${activeCount} active`}
@@ -276,9 +290,7 @@ function OrderConsumptionInner() {
             <div className="admin-empty" role="alert" data-testid="status-consumption-error">
               <strong>Consumption could not be loaded</strong>
               <p>{error}</p>
-              {shortcutError
-                ? <button type="button" className="admin-button" onClick={reset}>Reset filters</button>
-                : !dateError && <button type="button" className="admin-button" onClick={retry} data-testid="button-retry-consumption">Try again</button>}
+              {!dateError && <button type="button" className="admin-button" onClick={retry} data-testid="button-retry-consumption">Try again</button>}
             </div>
           ) : loading ? (
             <div role="status" aria-live="polite" className="admin-empty" data-testid="status-consumption-loading">
@@ -286,7 +298,7 @@ function OrderConsumptionInner() {
             </div>
           ) : !items.length ? (
             <div className="admin-empty" role="status" data-testid="status-consumption-empty">
-              <strong>{hasFilters ? 'No consumption matches these filters' : 'No order consumption recorded'}</strong>
+              <strong>{hasFilters ? 'No consumption matches these filters' : 'No consumption recorded'}</strong>
               {hasFilters && <button type="button" className="admin-button admin-button--secondary" onClick={reset}>Reset filters</button>}
             </div>
           ) : view === 'table' ? (
@@ -326,6 +338,12 @@ function OrderConsumptionInner() {
           )}
         </section>
       </div>
+      {showManualDialog && (
+        <ManualConsumptionDialog
+          onClose={() => setShowManualDialog(false)}
+          onCreated={handleManualCreated}
+        />
+      )}
     </AdminLayout>
   );
 }

@@ -8,7 +8,7 @@ from collections import defaultdict
 from decimal import Decimal
 from sqlalchemy import select
 from app.core.security import utcnow
-from app.db.inventory_models import InventoryAdjustment
+from app.db.inventory_models import InventoryAdjustment, InventoryManualConsumption
 from app.db.opening_stock_models import OpeningStock
 from app.db.product_models import ProductAssembly
 from app.db.purchase_received_models import ReceiptHistory, PurchaseReceipt
@@ -22,7 +22,7 @@ from app.schemas.quantities import rounded_quantity
 from app.services.quantity_precision import checkpoints, verify_chain, source_residual
 
 TYPES = {"precision", "opening", "receipt", "receipt_correction", "transfer", "allocation", "dilution", "order_consumption",
-         "order_cancellation", "assembly_consumption", "adjustment", "disposal"}
+         "manual_consumption", "order_cancellation", "assembly_consumption", "adjustment", "disposal"}
 
 
 def fail(message):
@@ -163,6 +163,22 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                 sid = first.source_key.split(":")[1]
                 reference = "Approved Immunotherapy material consumption"
                 reason = "Authorized saved order-material consumption; original approval evidence retained."
+            elif first.source_key.startswith("manual-consumption:"):
+                sid = first.source_key.split(":")[1]
+                record = db.get(InventoryManualConsumption, uuid.UUID(sid))
+                if not record:
+                    fail("A manual consumption source is missing.")
+                data = crypto.open(record.id, "manual_consumption", record.payload_ciphertext)
+                tx, kind, available = "manual_consumption", "manual_consumption", True
+                actor_name, reason = data["actor"], data["reason"]
+                order_ref = data.get("orderNumber")
+                sub_ref = data.get("suborder")
+                if order_ref and sub_ref:
+                    reference = f"Manual consumption · {order_ref} ({sub_ref})"
+                elif order_ref:
+                    reference = f"Manual consumption · {order_ref}"
+                else:
+                    reference = "Manual consumption"
             elif first.source_key.startswith("it-cancel:"):
                 tx, kind = "order_cancellation", "immunotherapy"
                 _, sid, original_id = first.source_key.split(":")

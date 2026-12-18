@@ -31,9 +31,12 @@ export async function listOrderConsumption(params, signal) {
       || data.items.length !== Math.max(0, Math.min(data.limit, data.filtered - data.offset))
       || new Set(data.items.map((row) => row.id)).size !== data.items.length) throw new Error();
     for (const row of data.items) {
-      if (![row.allergenId, row.lotId, row.locationId, row.orderId].every((id) => uuid.test(id))
-        || !row.orderNumber || !row.allergenName || !row.locationName
-        || (row.attribution === 'unavailable') !== (row.suborder === null)
+      const isManual = row.source === 'manual' || row.attribution === 'manual';
+      if (![row.allergenId, row.lotId].every((id) => uuid.test(id))
+        || (row.locationId !== null && !uuid.test(row.locationId))
+        || (row.orderId !== null && !uuid.test(row.orderId))
+        || !row.allergenName || !row.locationName
+        || (!isManual && (!row.orderId || !row.orderNumber || (row.attribution === 'unavailable') !== (row.suborder === null)))
         || !/^\d+\.\d{2}$/.test(row.quantity)) throw new Error();
       displayQuantity(row.quantity);
     }
@@ -43,6 +46,8 @@ export async function listOrderConsumption(params, signal) {
   }
 }
 export const exportOrderConsumption = (params, signal) => request('/consumption/export', { params: clean(params), download: true, signal });
+export const manualConsumptionChoices = (allergenId, signal) => request('/consumption/choices', { params: clean({ allergen_id: allergenId || undefined }), signal });
+export const createManualConsumption = (body) => request('/consumption/manual', { body });
 export const listAdjustments = (params, signal) => request('/adjustments', { params: clean(params), signal });
 export const exportAdjustments = (params, signal) => request('/adjustments/export', { params: clean(params), download: true, signal });
 export const downloadAdjustmentSample = (signal) => request('/adjustments/sample', { download: true, signal });
@@ -162,6 +167,7 @@ export const LEDGER_TYPES = [
   { value: 'disposal', label: 'Expired-stock disposal' },
   { value: 'dilution', label: 'In-house dilution' },
   { value: 'precision', label: 'Two-decimal precision boundary' }, { value: 'order_consumption', label: 'Approved order consumption' },
+  { value: 'manual_consumption', label: 'Manual consumption' },
   { value: 'order_cancellation', label: 'Cancelled order restoration' },
 ];
 export const typeLabel = (t) => LEDGER_TYPES.find((o) => o.value === t)?.label || String(t || 'Entry');

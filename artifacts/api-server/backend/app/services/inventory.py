@@ -187,7 +187,7 @@ def balance_at(db, lot_id, location):
 def post(db, lot, location, delta, source, actor, movement=None):
     if delta != rounded_quantity(delta):
         raise PRError("New stock postings must be canonical hundredths.", 409, "inventory_precision")
-    if delta < 0 and not lot.combo_id and source.startswith(("assembly:", "adjustment:", "move:", "it-approval:")):
+    if delta < 0 and not lot.combo_id and source.startswith(("assembly:", "adjustment:", "move:", "it-approval:", "manual-consumption:")):
         require_usable(InventoryCrypto(get_settings(), db).open(lot.id, "lot", lot.payload_ciphertext))
     if location is None and not lot.opening_id:
         raise PRError("Only opening stock can be Unallocated.", 409, "inventory_unallocated")
@@ -247,7 +247,8 @@ def reconcile_receipt(db, actor, data, initializing=False):
             moved = db.scalar(select(Posting.id).where(Posting.lot_id == lot.id,
                 or_(Posting.movement_id.is_not(None), Posting.source_key.startswith("assembly:"),
                     Posting.source_key.startswith("adjustment:"), Posting.source_key.startswith("disposal:"),
-                    Posting.source_key.startswith("it-approval:"))).limit(1))
+                    Posting.source_key.startswith("it-approval:"),
+                    Posting.source_key.startswith("manual-consumption:"))).limit(1))
             if changed and moved:
                 raise PRError("This receipt lot has committed transfers or consumption; its product, batch and expiry cannot change.", 409, "inventory_lot_retained")
             if metadata:

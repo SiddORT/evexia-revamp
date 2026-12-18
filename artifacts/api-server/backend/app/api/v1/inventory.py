@@ -18,7 +18,12 @@ from app.services import inventory_ledger, inventory_adjustments, inventory_adju
 from app.services.downloads import server_record
 from app.services.languages import LanguageError
 from app.schemas.low_stock import LowStockAlertPage
-from app.schemas.order_consumption import OrderConsumptionPage
+from app.schemas.order_consumption import (
+    ManualConsumptionChoices,
+    ManualConsumptionCreate,
+    ManualConsumptionSaved,
+    OrderConsumptionPage,
+)
 from app.schemas.inventory_ledger import (
     AdjustmentInput, AdjustmentCreate, AdjustmentReview, AdjustmentSaved,
     AdjustmentChoices, AdjustmentReconciliation, AdjustmentPage,
@@ -72,6 +77,22 @@ def consumption_export(query: str = Query("", max_length=200),
     data = export_xlsx(db, actor, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
                        batch=batch, location=location, from_date=from_date, to_date=to_date)
     return _xlsx_download_response(db, actor, data, initiation_id, "order_consumption", "export", "evexia-consumption.xlsx")
+
+
+@router.get("/consumption/choices", response_model=ManualConsumptionChoices, operation_id="getManualConsumptionChoices")
+def manual_consumption_choices(response: Response, allergen_id: uuid.UUID | None = None,
+                               actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.manual_consumption import choices
+    response.headers["Cache-Control"] = "no-store, private"
+    return choices(db, actor, allergen_id=allergen_id)
+
+
+@router.post("/consumption/manual", response_model=ManualConsumptionSaved, status_code=201, operation_id="createManualConsumption")
+def manual_consumption_create(body: ManualConsumptionCreate, response: Response,
+                              actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.manual_consumption import create
+    response.headers["Cache-Control"] = "no-store, private"
+    return create(db, actor, body)
 
 
 @router.get("/low-stock-alerts", response_model=LowStockAlertPage, operation_id="listLowStockAlerts")

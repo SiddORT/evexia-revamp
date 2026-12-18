@@ -12,21 +12,32 @@ export const OrderConsumptionPortionAttribution = {
   exact: 'exact',
   unique_historical: 'unique_historical',
   unavailable: 'unavailable',
+  manual: 'manual',
+} as const;
+
+export type OrderConsumptionPortionSource = typeof OrderConsumptionPortionSource[keyof typeof OrderConsumptionPortionSource];
+
+export const OrderConsumptionPortionSource = {
+  order: 'order',
+  manual: 'manual',
 } as const;
 
 export interface OrderConsumptionPortion {
+  actor?: string | null;
   allergenId: string;
   allergenName: string;
   attribution: OrderConsumptionPortionAttribution;
   batchNo: string | null;
   consumedAt: string;
   id: string;
-  locationId: string;
+  locationId: string | null;
   locationName: string;
   lotId: string;
-  orderId: string;
-  orderNumber: string;
+  orderId: string | null;
+  orderNumber: string | null;
   quantity: string;
+  reason?: string | null;
+  source?: OrderConsumptionPortionSource;
   suborder: string | null;
   unit: 'ml';
 }

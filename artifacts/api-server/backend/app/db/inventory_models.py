@@ -109,3 +109,24 @@ class InventoryAdjustmentRequest(Base):
     actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     digest: Mapped[str] = mapped_column(String(64))
     payload_ciphertext: Mapped[str] = mapped_column(Text)
+
+
+class InventoryManualConsumption(Base):
+    """Immutable manual allergen consumption record; postings remain append-only."""
+    __tablename__ = "inventory_manual_consumptions"
+    __table_args__ = (
+        CheckConstraint(
+            "quantity > 0 AND quantity <= 1000000 AND quantity = round(quantity,2)",
+            name="ck_manual_consumption_quantity",
+        ),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("allergen_products.id"), index=True)
+    lot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_lots.id"), index=True)
+    location_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("storage_locations.id"))
+    order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("immunotherapy_orders.id"), index=True)
+    quantity: Mapped[Decimal] = mapped_column(Numeric())
+    actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("audit_events.id"), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    payload_ciphertext: Mapped[str] = mapped_column(Text)
