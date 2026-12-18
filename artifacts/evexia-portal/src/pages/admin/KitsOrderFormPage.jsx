@@ -3,6 +3,7 @@ import { Link, useLocation } from 'wouter';
 import { ArrowLeft, Eye, Paperclip, X } from 'lucide-react';
 import AdminLayout, { useOrderBase, useOrderPortal, useOrderActions } from '../../components/orders/OrderPortalContext.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
+import InfoDisclosure from '../../components/admin/InfoDisclosure.jsx';
 import KitsReferenceSelect from '../../components/admin/KitsReferenceSelect.jsx';
 import MasterFilePicker from '../../components/admin/MasterFilePicker.jsx';
 import { DownloadOrderFile, OrderFileList, OrderFileRow } from '../../components/orders/OrderFiles.jsx';
@@ -275,8 +276,7 @@ function Form({ draft }) {
   const doctorSelect = (labelActions) => <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-doctorId" kind="doctors" label="Doctor (billing)" labelActions={labelActions} value={v.doctorId} onChange={(x) => { set({ doctorId: x, patientId: '', mrId: authenticatedMR?.id || '' }); setMr(authenticatedMR); }} onPerson={setDoctor} />;
 
   return <AdminLayout title="KITS & CONSUMABLES"><div className="kits order-entry kits-entry">
-    <div className="admin-page-head"><div><h1>Add order</h1>
-      <p className="admin-page-head__description">Choose who the order is for, configure the kit and consumables, then set shipping.</p></div>
+    <div className="admin-page-head"><div><h1>Add order</h1></div>
       <div className="kits-actions-top">
         <button type="button" className="admin-button admin-button--secondary" disabled={!can.add || busy || uncertain} onClick={() => save(true)}>{busy ? 'Saving…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>
         <button type="button" className="admin-button" disabled={!can.add || !can.upload_attachment || busy || !policy || persistent.locked} onClick={() => save(false)} data-testid="kits-save">{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Submit order'}</button>
@@ -303,8 +303,7 @@ function Form({ draft }) {
               <div className="kits-field"><label htmlFor="kits-kit-volume">Volume (ml)</label><input {...inv('kit-volume')} inputMode="decimal" readOnly={mrPortal} value={v.kit.volume} onChange={(ev) => setKit({ volume: ev.target.value })} /><Err id="kits-kit-volume-err" text={e['kit-volume']} /></div>
               <div className="kits-field"><label htmlFor="kits-kit-quantity">Quantity</label><input {...inv('kit-quantity')} inputMode="numeric" value={v.kit.quantity} onChange={(ev) => setKit({ quantity: ev.target.value })} /><Err id="kits-kit-quantity-err" text={e['kit-quantity']} /></div>
             </div><p className="kits-hint">Product, volume and quantity are configuration values, not prices.</p></div>
-          <div className="kits-row"><div className="kits-grid">{consumable('lancets', 'Lancets')}{consumable('applicators', 'Applicators')}{consumable('tray', 'Tray')}</div>
-            <p className="kits-hint">Leave a row blank to leave it out of the order. Consumables-only orders are fine.</p></div>
+          <div className="kits-row"><div className="kits-grid">{consumable('lancets', 'Lancets')}{consumable('applicators', 'Applicators')}{consumable('tray', 'Tray')}</div></div>
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="kits-h-more"><h2 id="kits-h-more">Remarks and attachments</h2>
           <div className="kits-field"><label htmlFor="kits-remarks">Remarks</label><textarea {...inv('remarks')} rows={3} value={v.remarks} onChange={(ev) => set({ remarks: ev.target.value })} data-testid="kits-input-remarks" /><Err id="kits-remarks-err" text={e.remarks} /></div>
@@ -319,7 +318,10 @@ function Form({ draft }) {
         </section>
       </div>
       <div className="kits-side">
-        <section className="admin-panel kits-panel" aria-labelledby="kits-h-people"><h2 id="kits-h-people">Doctor details</h2>
+        <section className="admin-panel kits-panel" aria-labelledby="kits-h-people">
+          <InfoDisclosure id="kits-doctor-details-help" title="Doctor details" text="Patient is optional for supply orders. If selected, the Patient must belong to the billing Doctor. A selected MR must match that Doctor’s current assignment. No masters or clinical history are created." testId="button-kits-doctor-details-info">
+            <h2 id="kits-h-people">Doctor details</h2>
+          </InfoDisclosure>
           <div className="kits-grid">
             <div className="kits-entry__doctor-field">
               {portal === 'mr' ? <EffectiveDoctorDays doctorId={v.doctorId} request={request}>
@@ -330,7 +332,6 @@ function Form({ draft }) {
               : <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-mrId" kind="mrs" label={`MR${v.orderFor === 'mr' || v.shipping === 'mr' ? '' : ' (optional)'}`} value={v.mrId} onChange={(x) => set({ mrId: x })} onPerson={setMr} />}
             <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-patientId" kind="patients" label="Patient (optional)" value={v.patientId} onChange={(x) => set({ patientId: x })} />
           </div>
-          <p className="kits-hint">Patient is optional for supply orders. If selected, the Patient must belong to the billing Doctor. A selected MR must match that Doctor’s current assignment. No masters or clinical history are created.</p>
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="kits-h-ship"><h2 id="kits-h-ship">Shipping details</h2>
           <fieldset className="kits-radios" aria-describedby={e.shipping ? 'kits-shipping-err' : undefined}><legend>Ship to</legend>
