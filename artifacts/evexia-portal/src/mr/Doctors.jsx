@@ -5,6 +5,7 @@ import SharedDoctorForm from '../components/admin/DoctorForm.jsx';
 import DoctorImportPage from '../pages/admin/DoctorImportPage.jsx';
 import TablePagination from '../components/admin/TablePagination.jsx';
 import DirectorySearchStatus from '../components/admin/DirectorySearchStatus.jsx';
+import SearchableSelect from '../components/admin/SearchableSelect.jsx';
 import useDoctors from '../hooks/useDoctors.js';
 import useConfirmedNavigation from '../auth/useConfirmedNavigation.js';
 import { usePlatformConfirm } from '../components/PlatformConfirmation.jsx';
@@ -43,9 +44,9 @@ export function DoctorList() {
       <div className="mrw-choice mrw-doctor-view" role="group" aria-label="Doctor view">{[['list', 'List view', List], ['grid', 'Grid view', LayoutGrid]].map(([mode, label, Icon]) => <button key={mode} type="button" aria-label={label} title={label} aria-pressed={view === mode} onClick={() => setView(mode)}><Icon size={20} aria-hidden="true" /></button>)}</div>
     </div>
     <div id="mrw-doctor-filters" className="mrw-card mrw-filter-panel" hidden={!filtersOpen} role="region" aria-label="Doctor filters">
-      <label className="mrw-field"><span>Zone</span><select className="admin-select" value={zoneId} onChange={(event) => { setZoneId(event.target.value); setPage(1); }}><option value="">All zones</option>{zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}</select></label>
-      <label className="mrw-field"><span>Headquarter</span><select className="admin-select" value={headquarterId} onChange={(event) => { setHeadquarterId(event.target.value); setPage(1); }}><option value="">All headquarters</option>{headquarters.map((hq) => <option key={hq.id} value={hq.id}>{hq.name}</option>)}</select></label>
-      <label className="mrw-field"><span>Status</span><select className="admin-select" aria-label="Doctor status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+      <div className="mrw-field"><label htmlFor="mr-doctor-filter-zone">Zone</label><SearchableSelect id="mr-doctor-filter-zone" label="Zone" value={zoneId} options={[{ value: '', label: 'All zones' }, ...zones.map((zone) => ({ value: String(zone.id), label: zone.name }))]} onChange={(value) => { setZoneId(value); setPage(1); }} placeholder="All zones" viewportMenu /></div>
+      <div className="mrw-field"><label htmlFor="mr-doctor-filter-hq">Headquarter</label><SearchableSelect id="mr-doctor-filter-hq" label="Headquarter" value={headquarterId} options={[{ value: '', label: 'All headquarters' }, ...headquarters.map((hq) => ({ value: String(hq.id), label: hq.name }))]} onChange={(value) => { setHeadquarterId(value); setPage(1); }} placeholder="All headquarters" viewportMenu /></div>
+      <div className="mrw-field"><label htmlFor="mr-doctor-filter-status">Status</label><SearchableSelect id="mr-doctor-filter-status" label="Doctor status" value={status} options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} onChange={(value) => { setStatus(value); setPage(1); }} placeholder="All statuses" viewportMenu /></div>
       <label className="mrw-field"><span>MR · self only</span><select className="admin-select" disabled aria-label="MR (yourself only)" value="self"><option value="self">{self?.name || 'You (self only)'}</option></select></label>
       <div className="mrw-filter-actions"><button type="button" className="admin-button admin-button--secondary" onClick={reset} disabled={!activeCount && !search}>Clear filters</button></div>
     </div>

@@ -4,6 +4,7 @@ import { salesMoney } from '../services/serverMRSales.js';
 import { Empty, Head, useDate } from './common.jsx';
 import { useSalesAchievement, useSalesYears } from './useSalesAchievement.js';
 import ActionStrip from './ActionStrip.jsx';
+import SearchableSelect from '../components/admin/SearchableSelect.jsx';
 import '../salesTarget.css';
 
 const TARGET_NOTICE = {
@@ -107,15 +108,13 @@ export default function Targets() {
     </Head>
     <div id="mrw-target-filters" className="mrw-card mrw-stack mrw-sales-filter-panel" hidden={!filtersOpen} role="region" aria-label="Target filters">
       <div className="mrw-sales-filters">
-        <label className="mrw-field">Financial year<select className="admin-select" value={selectedYear ?? ''} disabled={!choices.length}
-          onChange={(e) => { setYear(Number(e.target.value)); setOffset(0); }}>
-          {!choices.length && <option value="">Loading financial years…</option>}
-          {choices.map((y) => <option key={y} value={y}>{y}–{y + 1}</option>)}
-        </select></label>
-        <label className="mrw-field">Period<select className="admin-select" value={period} data-testid="select-target-period"
-          onChange={(e) => { setPeriod(e.target.value); setOffset(0); }}>
-          {PERIODS.map((p) => <option key={p} value={p}>{p === 'all' ? 'Full year' : p}</option>)}
-        </select></label>
+        <div className="mrw-field"><label htmlFor="target-year">Financial year</label><SearchableSelect id="target-year" label="Financial year"
+          value={selectedYear != null ? String(selectedYear) : ''} options={choices.map((y) => ({ value: String(y), label: `${y}–${y + 1}` }))}
+          onChange={(v) => { if (v) { setYear(Number(v)); setOffset(0); } }} placeholder={choices.length ? 'Select financial year' : 'Loading financial years…'}
+          disabled={!choices.length} clearable={false} viewportMenu /></div>
+        <div className="mrw-field"><label htmlFor="target-period">Period</label><SearchableSelect id="target-period" label="Period"
+          value={period === 'all' ? '' : period} options={PERIODS.map((p) => ({ value: p === 'all' ? '' : p, label: p === 'all' ? 'Full year' : p }))}
+          onChange={(v) => { setPeriod(v || 'all'); setOffset(0); }} placeholder="Full year" viewportMenu testId="select-target-period" /></div>
       </div>
       {years.loading && <p role="status">Loading available financial years…</p>}
       {years.error && <div><p role="alert">{years.error}</p><button className="admin-button admin-button--secondary" onClick={years.refresh}>Retry financial years</button></div>}

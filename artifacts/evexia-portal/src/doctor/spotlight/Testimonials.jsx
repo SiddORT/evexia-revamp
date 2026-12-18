@@ -197,9 +197,9 @@ export default function Testimonials({ authorized = true, saved = '', openPdfRec
         </div>
         <div className="spot-filter">
           <label className="spot-label" htmlFor="spot-f-dosage">Type / Dosage</label>
-          <select id="spot-f-dosage" className="spot-input" value={filters.dosage} onChange={(e) => { setFilters((f) => ({ ...f, dosage: e.target.value })); setOffset(0); }} data-testid="filter-dosage">
-            <option value="">All dosages</option>{DOSES.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
+          <SearchableControl id="spot-f-dosage" label="Dosage filter" value={filters.dosage} selectedLabel={filters.dosage || 'All dosages'}
+            placeholder="All dosages" choices={[{ value: '', label: 'All dosages' }, ...DOSES.map((d) => ({ value: d, label: d }))]}
+            onChange={(value) => { setFilters((f) => ({ ...f, dosage: value })); setOffset(0); }} minimumMenuWidth={160} testId="filter-dosage" />
         </div>
         {filtered && <button type="button" className="admin-button admin-button--secondary" onClick={clear}>Clear filters</button>}
       </section>

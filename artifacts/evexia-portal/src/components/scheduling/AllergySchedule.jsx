@@ -10,6 +10,7 @@ import useScheduleOptions from './useScheduleOptions.js';
 import SavedScheduleDetails, { StatusPill } from './SavedScheduleDetails.jsx';
 import CalendarPreview, { useCalendarPreview } from './CalendarPreview.jsx';
 import DoctorFilterBar from '../../doctor/DoctorFilterBar.jsx';
+import SearchableSelect from '../admin/SearchableSelect.jsx';
 import './scheduling.css';
 
 const PAGE = 100;
@@ -255,17 +256,20 @@ export default function AllergySchedule({ role }) {
             </div>
             <div className="sch-filter-field sch-filter-field--status">
               <label htmlFor="sch-filter-status" className="spot-label">Status</label>
-              <select
+              <SearchableSelect
                 id="sch-filter-status"
-                className="spot-input"
+                label="Status"
                 value={listStatus}
-                onChange={(e) => setListStatus(e.target.value)}
-                data-testid="select-allergy-filter-status"
-              >
-                <option value="">All statuses</option>
-                <option value="pending">Pending</option>
-                <option value="confirmed">Confirmed</option>
-              </select>
+                options={[
+                  { value: '', label: 'All statuses' },
+                  { value: 'pending', label: 'Pending' },
+                  { value: 'confirmed', label: 'Confirmed' },
+                ]}
+                onChange={setListStatus}
+                placeholder="All statuses"
+                viewportMenu
+                testId="select-allergy-filter-status"
+              />
             </div>
           </div>
         </DoctorFilterBar>

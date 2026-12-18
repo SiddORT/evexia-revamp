@@ -16,6 +16,7 @@ import DashboardCountCard, { DirectoryCard, FinancialCard, KIND_LABELS } from '.
 import { MonthlyAchievement, QuarterComparison, TypeDistribution } from './DashboardCharts.jsx';
 import ReportingMRs from './ReportingMRs.jsx';
 import { useReportingAvailability } from './useReportingMRs.js';
+import SearchableSelect from '../components/admin/SearchableSelect.jsx';
 import './dashboard.css';
 
 const PERIODS = [['all', 'Full year'], ['Q1', 'Q1'], ['Q2', 'Q2'], ['Q3', 'Q3'], ['Q4', 'Q4']];
@@ -144,11 +145,10 @@ export default function Dashboard() {
         <Link href="/mr/orders/immunotherapy/new" className="admin-button mrd-new" data-testid="link-shortcut-order"><FilePlus2 size={15} aria-hidden="true" />New order</Link>
       </ActionStrip>
       <div id="mrd-filters" className="mrd-controls mrw-card mrd-filter-panel" hidden={!filtersOpen} role="region" aria-label="Dashboard filters">
-        <label className="mrw-field">Financial year<select className="admin-select" value={selectedYear ?? ''} disabled={!choices.length}
-          onChange={(e) => setYear(Number(e.target.value))} data-testid="select-dashboard-year">
-          {!choices.length && <option value="">Loading…</option>}
-          {choices.map((y) => <option key={y} value={y}>{y}–{y + 1}</option>)}
-        </select></label>
+        <div className="mrw-field"><label htmlFor="dashboard-year">Financial year</label><SearchableSelect id="dashboard-year" label="Financial year"
+          value={selectedYear != null ? String(selectedYear) : ''} options={choices.map((y) => ({ value: String(y), label: `${y}–${y + 1}` }))}
+          onChange={(v) => { if (v) setYear(Number(v)); }} placeholder={choices.length ? 'Select financial year' : 'Loading…'}
+          disabled={!choices.length} clearable={false} viewportMenu testId="select-dashboard-year" /></div>
         <div className="mrw-field"><span className="mrd-label" id="mrd-period-label">Order period</span>
           <div className="mrd-seg" role="group" aria-labelledby="mrd-period-label">
             {PERIODS.map(([v, l]) => <button key={v} type="button" aria-pressed={period === v} onClick={() => setPeriod(v)} data-testid={`button-period-${v}`}>{l}</button>)}

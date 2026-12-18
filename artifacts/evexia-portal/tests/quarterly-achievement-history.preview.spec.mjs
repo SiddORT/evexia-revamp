@@ -110,7 +110,8 @@ test('quarterly history persists, conflicts preserve drafts, and retries do not 
     await expect(mrPage.getByTestId('target-achievement-breakdown')).toContainText('₹299.99');
     await expect(mrPage.getByTestId('text-target-percentage')).toHaveText('7.50%');
     await mrPage.getByTestId('button-toggle-target-filters').click();
-    await mrPage.getByTestId('select-target-period').selectOption('Q4');
+    await mrPage.getByTestId('select-target-period').click();
+    await mrPage.getByRole('listbox', { name: 'Period', exact: true }).getByRole('option', { name: 'Q4', exact: true }).click();
     await expect(mrPage.getByTestId('text-target-percentage')).toHaveText('-10.00%');
     await mrPage.goto(`${base()}/mr/home`);
     await expect(mrPage.getByTestId('overview-annual-breakdown')).toContainText('₹299.99');

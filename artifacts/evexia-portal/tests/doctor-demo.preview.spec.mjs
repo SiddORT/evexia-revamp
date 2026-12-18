@@ -145,8 +145,10 @@ test('MR timeline, report filters/recovery, clinic selection, feedback and print
   await expect(page.getByText('Current mapping', { exact: true })).toBeVisible();
   await expect(page.getByText('Previous assignment: Nila Rowan', { exact: true })).toBeVisible();
   await nav(page, 'Reports');
-  await page.getByLabel('Report', { exact: true }).selectOption('doses');
-  await page.getByLabel('Status', { exact: true }).selectOption('Completed');
+  await page.getByRole('combobox', { name: 'Report', exact: true }).click();
+  await page.getByRole('listbox', { name: 'Report', exact: true }).getByRole('option', { name: 'Dosage and adherence', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Status', exact: true }).click();
+  await page.getByRole('listbox', { name: 'Status', exact: true }).getByRole('option', { name: 'Completed', exact: true }).click();
   await expect(page.locator('.dr-printable tbody tr')).toHaveCount(1);
   await expect(page.locator('.dr-printable')).toContainText('Recorded demo completion');
   await page.getByLabel('From', { exact: true }).fill('2026-12-31');

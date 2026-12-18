@@ -25,6 +25,8 @@
 .sch-outage button { flex: none; }
 .sch-eyebrow { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--admin-text-soft); }
 .sch :is(button, input, select):focus-visible { outline: 3px solid var(--accent, #c94a36); outline-offset: 3px; }
+.sch .searchable-select__control input:focus-visible { outline: 0; }
+.sch .searchable-select__control { min-height: 42px; }
 .sch button:disabled { cursor: not-allowed; }
 .sch :is(.sch-note, .sch-detail dd, .sch-error, .sch-ok, .sch-guide, .sch-outage) { overflow-wrap: anywhere; line-height: 1.6; }
 

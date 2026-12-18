@@ -78,8 +78,7 @@ export function Patients() {
       <div className="admin-panel">
         <div className="admin-toolbar"><div className="admin-toolbar__fields">
           <div className="admin-search"><Search size={15} aria-hidden="true" /><input aria-label="Search patients" placeholder="Search name, phone or email" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-          <div className="admin-filter"><label htmlFor="pf">Show</label><select id="pf" className="admin-select" value={f} onChange={(e) => setF(e.target.value)}>
-            <option value="all">All patients</option><option value="none">No records yet</option><option value="overdue">Has overdue dose</option><option value="orders">Has open order</option></select></div>
+          <div className="admin-filter"><label htmlFor="pf">Show</label><SearchableSelect id="pf" label="Show" value={f === 'all' ? '' : f} options={[{ value: '', label: 'All patients' }, { value: 'none', label: 'No records yet' }, { value: 'overdue', label: 'Has overdue dose' }, { value: 'orders', label: 'Has open order' }]} onChange={(v) => setF(v || 'all')} placeholder="All patients" viewportMenu /></div>
         </div></div>
         {!rows.length ? <Empty title="No patients match" action={<A to="/doctor/patients/new" className="admin-button">Add patient</A>}>Adjust the search or filter, or add a fictional patient.</Empty> :
           <RecordList rows={rows} total={S.patients.length} label="patients" render={(p) => <Row key={p.id} to={`/doctor/patients/${p.id}`} title={p.name} sub={`Age ${p.age} · ${p.phone || 'No phone'} · ${p.email || 'No email'}`} />} />}
@@ -247,7 +246,7 @@ export function Tests() {
       <div className="admin-panel">
         <div className="admin-toolbar"><div className="admin-toolbar__fields">
           <div className="admin-search"><Search size={15} aria-hidden="true" /><input aria-label="Search tests" placeholder="Search patient or allergen" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-          <div className="admin-filter"><label htmlFor="tp">Patient</label><select id="tp" className="admin-select" value={pid} onChange={(e) => setPid(e.target.value)}><option value="">All patients</option>{S.patients.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+          <div className="admin-filter"><label htmlFor="tp">Patient</label><SearchableSelect id="tp" label="Patient" value={pid} options={[{ value: '', label: 'All patients' }, ...patientOptions(S)]} onChange={setPid} placeholder="All patients" viewportMenu /></div>
         </div></div>
         {!rows.length ? <Empty title="No test records" action={<A to="/doctor/tests/new" className="admin-button">Record allergy test</A>}>No saved sample tests match.</Empty> :
           <RecordList rows={rows} label="tests" render={(t) => <Row key={t.id} to={`/doctor/tests/${t.id}`} title={`${pname(S, t.patientId)} · ${t.allergen}`} sub={`${t.type} · ${t.result} ${t.unit}`} meta={fd(t.date)} />} />}
@@ -291,8 +290,8 @@ export function Doses() {
       <Head eyebrow="Care" title="Dosage & Reminders" description="Manually entered sample doses. Reminders are in-app examples only; nothing is delivered by SMS, email or push, or while the app is closed." actions={<A to="/doctor/doses/new" className="admin-button"><Plus size={15} /> Add scheduled dose</A>} />
       <div className="admin-panel">
         <div className="admin-toolbar"><div className="admin-toolbar__fields">
-          <div className="admin-filter"><label htmlFor="ds">Status</label><select id="ds" className="admin-select" value={st} onChange={(e) => setSt(e.target.value)}><option value="">All</option><option>Upcoming</option><option>Overdue</option><option>Completed</option></select></div>
-          <div className="admin-filter"><label htmlFor="dp">Patient</label><select id="dp" className="admin-select" value={pid} onChange={(e) => setPid(e.target.value)}><option value="">All patients</option>{S.patients.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+          <div className="admin-filter"><label htmlFor="ds">Status</label><SearchableSelect id="ds" label="Status" value={st} options={[{ value: '', label: 'All' }, { value: 'Upcoming', label: 'Upcoming' }, { value: 'Overdue', label: 'Overdue' }, { value: 'Completed', label: 'Completed' }]} onChange={setSt} placeholder="All" viewportMenu /></div>
+          <div className="admin-filter"><label htmlFor="dp">Patient</label><SearchableSelect id="dp" label="Patient" value={pid} options={[{ value: '', label: 'All patients' }, ...patientOptions(S)]} onChange={setPid} placeholder="All patients" viewportMenu /></div>
           <div className="admin-filter"><label htmlFor="df">From</label><input id="df" type="date" className="admin-select" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="admin-filter"><label htmlFor="dt">To</label><input id="dt" type="date" className="admin-select" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         </div></div>

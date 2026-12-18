@@ -2,6 +2,7 @@ import { Fragment, useRef, useState } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { Plus, Trash2 } from 'lucide-react';
 import { PRODUCTS, calculateOrderTotal, money, orderBalance, orderPaymentStatus, saveOrder } from '../services/mrWorkspaceDemo.js';
+import SearchableSelect from '../components/admin/SearchableSelect.jsx';
 import { Empty, Field, Head, PatientLock, statusPill, useDate, useDirtyGuard, useWs } from './common.jsx';
 
 export function OrderList() {
@@ -14,7 +15,7 @@ export function OrderList() {
   return <>
     <Head eyebrow="Orders" title="Orders" text="Only placed, non-cancelled orders count toward sales. Drafts do not."><Link href="/mr/orders/new" className="admin-button" data-testid="link-new-order"><Plus size={16} aria-hidden="true" /> New order</Link></Head>
     <div className="mrw-bar"><input type="search" aria-label="Search orders" placeholder="Search order or doctor" value={q} onChange={(e) => setQ(e.target.value)} data-testid="input-search-orders" />
-      <select className="admin-select" aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} data-testid="select-order-status"><option value="all">All statuses</option><option value="draft">Draft</option><option value="placed">Placed</option><option value="cancelled">Cancelled</option></select></div>
+      <SearchableSelect id="order-status" label="Filter by status" value={status === 'all' ? '' : status} options={[{ value: '', label: 'All statuses' }, { value: 'draft', label: 'Draft' }, { value: 'placed', label: 'Placed' }, { value: 'cancelled', label: 'Cancelled' }]} onChange={(value) => setStatus(value || 'all')} placeholder="All statuses" viewportMenu testId="select-order-status" /></div>
     <div className="mrw-card">{rows.length === 0 ? <Empty title="No orders match" text="Start a new demo order." to="/mr/orders/new" action="New order" /> :
       <div className="mrw-scroll" tabIndex={0} role="region" aria-label="Orders table, scrolls horizontally"><table className="mrw-table"><thead><tr><th>Order</th><th>Doctor</th><th>Date</th><th className="num">Total</th><th>Status</th><th>Payment</th></tr></thead><tbody>
         {rows.map((o) => <tr key={o.id} data-testid={`row-order-${o.id}`}><td><Link href={`/mr/orders/${encodeURIComponent(o.id)}`}>{o.id}</Link></td><td>{name(o.doctorId)}</td><td>{date(o.date)}</td><td className="num">{money(o.total)}</td><td>{statusPill(o.status)}</td><td>{o.status === 'placed' ? statusPill(orderPaymentStatus(state, o)) : '—'}</td></tr>)}</tbody></table></div>}</div>

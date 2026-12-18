@@ -24,6 +24,8 @@
 .dr-root .admin-toolbar__fields { display: flex; flex-wrap: wrap; min-width: 0; gap: 12px; width: 100%; }
 .dr-root .admin-search, .dr-root .admin-filter { min-width: 0; max-width: 100%; }
 .dr-root .admin-filter { display: grid; gap: 5px; }
+.dr-root .admin-filter .searchable-select { min-width: 180px; width: 100%; }
+.dr-root .admin-filter .searchable-select__control { min-height: 44px; }
 .dr-root .admin-filter label:not(.sr-only) {
   margin: 0;
   color: var(--portal-filter-label-color, var(--admin-text-soft, var(--ink-soft)));
@@ -186,6 +188,8 @@ a.dr-row:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 
   .dr-hide-sm { display: none; }
 }
 @media (max-width: 560px) {
+  .dr-root .admin-filter { flex: 1 1 100%; }
+  .dr-root .admin-filter .searchable-select { min-width: 0; }
   .dr-cols, .dr-line { grid-template-columns: minmax(0, 1fr); }
   .dr-row { flex-wrap: wrap; }
   .dr-row__side { justify-content: flex-start; text-align: left; }

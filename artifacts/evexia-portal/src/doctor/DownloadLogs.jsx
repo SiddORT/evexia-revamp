@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import SearchableControl from '../components/admin/SearchableControl.jsx';
 import { useAdminPreferences } from '../components/admin/adminPreferences.js';
 import { doctorDownloadHistory } from '../services/doctorDownloads.js';
 import { when, zoneLabel } from './spotlight/consentUi.jsx';
@@ -60,8 +61,9 @@ export default function DownloadLogs({ authorized }) {
           <input id="dr-download-to" type="date" className="spot-input" value={filters.to} aria-invalid={Boolean(badRange)}
             aria-describedby={badRange ? 'dr-download-range-error' : undefined} onChange={(e) => set('to', e.target.value)} /></div>
         <div className="spot-filter"><label className="spot-label" htmlFor="dr-download-format">Format</label>
-          <select id="dr-download-format" className="spot-input" value={filters.format} onChange={(e) => set('format', e.target.value)}>
-            <option value="">All formats</option><option>PDF</option><option>CSV</option><option>XLSX</option></select></div>
+          <SearchableControl id="dr-download-format" label="Format" value={filters.format} selectedLabel={filters.format || 'All formats'}
+            placeholder="All formats" choices={[{ value: '', label: 'All formats' }, { value: 'PDF', label: 'PDF' }, { value: 'CSV', label: 'CSV' }, { value: 'XLSX', label: 'XLSX' }]}
+            onChange={(value) => set('format', value)} minimumMenuWidth={160} /></div>
         <button type="button" className="admin-button admin-button--secondary" onClick={() => { setFilters({ from: '', to: '', format: '' }); setOffset(0); }}>Clear filters</button>
       </section>
     </DoctorFilterBar>

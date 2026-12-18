@@ -169,47 +169,50 @@ export default function FollowUps({ authorized }) {
 
             <div className="spot-field">
               <label htmlFor="fup-filter-mode" className="spot-label">Mode</label>
-              <select
+              <SearchableControl
                 id="fup-filter-mode"
-                className="spot-input"
+                label="Mode filter"
                 value={mode}
+                selectedLabel={mode || 'All modes'}
+                placeholder="All modes"
+                choices={[{ value: '', label: 'All modes' }, ...FOLLOWUP_MODES.map((m) => ({ value: m, label: m }))]}
+                onChange={(v) => { setMode(v); setOffset(0); }}
                 disabled={!authorized}
-                onChange={(e) => { setMode(e.target.value); setOffset(0); }}
-                data-testid="select-followup-filter-mode"
-              >
-                <option value="">All modes</option>
-                {FOLLOWUP_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
-              </select>
+                minimumMenuWidth={160}
+                testId="select-followup-filter-mode"
+              />
             </div>
 
             <div className="spot-field">
               <label htmlFor="fup-filter-type" className="spot-label">Type</label>
-              <select
+              <SearchableControl
                 id="fup-filter-type"
-                className="spot-input"
+                label="Type filter"
                 value={type}
+                selectedLabel={type || 'All types'}
+                placeholder="All types"
+                choices={[{ value: '', label: 'All types' }, ...FOLLOWUP_TYPES.map((t) => ({ value: t, label: t }))]}
+                onChange={(v) => { setType(v); setOffset(0); }}
                 disabled={!authorized}
-                onChange={(e) => { setType(e.target.value); setOffset(0); }}
-                data-testid="select-followup-filter-type"
-              >
-                <option value="">All types</option>
-                {FOLLOWUP_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
+                minimumMenuWidth={160}
+                testId="select-followup-filter-type"
+              />
             </div>
 
             <div className="spot-field">
               <label htmlFor="fup-filter-status" className="spot-label">Status</label>
-              <select
+              <SearchableControl
                 id="fup-filter-status"
-                className="spot-input"
+                label="Status filter"
                 value={status}
+                selectedLabel={status || 'All statuses'}
+                placeholder="All statuses"
+                choices={[{ value: '', label: 'All statuses' }, ...FOLLOWUP_STATUSES.map((s) => ({ value: s, label: s }))]}
+                onChange={(v) => { setStatus(v); setOffset(0); }}
                 disabled={!authorized}
-                onChange={(e) => { setStatus(e.target.value); setOffset(0); }}
-                data-testid="select-followup-filter-status"
-              >
-                <option value="">All statuses</option>
-                {FOLLOWUP_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
+                minimumMenuWidth={160}
+                testId="select-followup-filter-status"
+              />
             </div>
 
             {hasFilters && (

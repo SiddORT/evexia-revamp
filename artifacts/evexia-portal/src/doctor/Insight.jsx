@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { Printer } from 'lucide-react';
+import SearchableSelect from '../components/admin/SearchableSelect.jsx';
 import * as store from './doctorStore.js';
-import { pname } from './Care.jsx';
+import { pname, patientOptions } from './Care.jsx';
 import { Badge, Empty, Field, Head, Notice, Stars, PrintPageStyle, describe, msg, uid, useDemo, useDirty, useFmt, useGuard } from './ui.jsx';
 
 const KINDS = [['patients', 'Patient history'], ['tests', 'Allergy tests'], ['doses', 'Dosage and adherence'], ['orders', 'Orders'], ['payments', 'Payments']];
@@ -29,11 +30,11 @@ export function Reports() {
       <Head eyebrow="Insight" title="Reports" description="Print previews built from the current demo records. Use the browser Print or Save as PDF." actions={<button type="button" className="admin-button" onClick={() => window.print()}><Printer size={15} /> Print report</button>} />
       <div className="admin-panel dr-noprint">
         <div className="admin-toolbar"><div className="admin-toolbar__fields">
-          <div className="admin-filter"><label htmlFor="rk">Report</label><select id="rk" className="admin-select" value={kind} onChange={(e) => { setKind(e.target.value); setStatus(''); }}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-          <div className="admin-filter"><label htmlFor="rp">Patient</label><select id="rp" className="admin-select" value={patientId} onChange={(e) => setPatientId(e.target.value)}><option value="">All patients</option>{S.patients.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+          <div className="admin-filter"><label htmlFor="rk">Report</label><SearchableSelect id="rk" label="Report" value={kind} options={KINDS.map(([k, l]) => ({ value: k, label: l }))} onChange={(v) => { if (v) { setKind(v); setStatus(''); } }} clearable={false} viewportMenu /></div>
+          <div className="admin-filter"><label htmlFor="rp">Patient</label><SearchableSelect id="rp" label="Patient" value={patientId} options={[{ value: '', label: 'All patients' }, ...patientOptions(S)]} onChange={setPatientId} placeholder="All patients" viewportMenu /></div>
           <div className="admin-filter"><label htmlFor="rf">From</label><input id="rf" type="date" className="admin-select" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="admin-filter"><label htmlFor="rt">To</label><input id="rt" type="date" className="admin-select" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-          <div className="admin-filter"><label htmlFor="rs">Status</label><select id="rs" className="admin-select" value={selectedStatus} onChange={(e) => setStatus(e.target.value)}><option value="">All</option>{statuses.map((s) => <option key={s}>{s}</option>)}</select></div>
+          <div className="admin-filter"><label htmlFor="rs">Status</label><SearchableSelect id="rs" label="Status" value={selectedStatus} options={[{ value: '', label: 'All' }, ...statuses.map((s) => ({ value: s, label: s }))]} onChange={setStatus} placeholder="All" viewportMenu /></div>
         </div></div>
       </div>
       {report.error && <Notice tone="error">{report.error}</Notice>}

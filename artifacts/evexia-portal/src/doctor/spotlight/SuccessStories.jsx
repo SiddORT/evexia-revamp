@@ -120,9 +120,9 @@ export default function SuccessStories() {
         </div>
         <div className="spot-filter">
           <label className="spot-label" htmlFor="sss-f-dosage">Type / Dosage</label>
-          <select id="sss-f-dosage" className="spot-input" value={filters.dosage} onChange={(e) => set('dosage', e.target.value)} data-testid="filter-story-dosage">
-            <option value="">All dosages</option>{DOSES.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
+          <SearchableControl id="sss-f-dosage" label="Dosage filter" value={filters.dosage} selectedLabel={filters.dosage || 'All dosages'}
+            placeholder="All dosages" choices={[{ value: '', label: 'All dosages' }, ...DOSES.map((d) => ({ value: d, label: d }))]}
+            onChange={(value) => set('dosage', value)} minimumMenuWidth={160} testId="filter-story-dosage" />
         </div>
         <div className="spot-filter">
           <label className="spot-label" htmlFor="sss-f-from">Testimonial date from</label>

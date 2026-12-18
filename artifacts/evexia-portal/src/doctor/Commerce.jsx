@@ -22,7 +22,7 @@ export function Orders() {
       <div className="admin-panel">
         <div className="admin-toolbar"><div className="admin-toolbar__fields">
           <div className="admin-search"><Search size={15} aria-hidden="true" /><input aria-label="Search orders" placeholder="Search order or patient" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-          <div className="admin-filter"><label htmlFor="os">Status</label><select id="os" className="admin-select" value={st} onChange={(e) => setSt(e.target.value)}><option value="">All</option>{['Draft', 'Placed', 'Shipped', 'Delivered'].map((s) => <option key={s}>{s}</option>)}</select></div>
+          <div className="admin-filter"><label htmlFor="os">Status</label><SearchableSelect id="os" label="Status" value={st} options={[{ value: '', label: 'All' }, ...['Draft', 'Placed', 'Shipped', 'Delivered'].map((s) => ({ value: s, label: s }))]} onChange={setSt} placeholder="All" viewportMenu /></div>
         </div></div>
         {!rows.length ? <Empty title="No orders match" action={<A to="/doctor/orders/new" className="admin-button">Place order</A>}>Adjust filters or place a demo order.</Empty> :
           <RecordList rows={rows} label="orders" render={(o) => <Row key={o.id} to={`/doctor/orders/${o.id}`} title={`Order ${o.id} · ${pname(S, o.patientId)}`} sub={`${fd(o.date)} · ${money(o.totalMinor)} · Payment: ${paymentStatus(o, S)}`} badge={<Badge status={o.status} />} />} />}
