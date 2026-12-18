@@ -24,6 +24,8 @@ services:
       - postgres
     expose:
       - "8080"
+    volumes:
+        - /var/www/admin-uat.allergyevexia.in/storage:/var/www/admin-uat.allergyevexia.in/storage
 
   frontend:
     build:
