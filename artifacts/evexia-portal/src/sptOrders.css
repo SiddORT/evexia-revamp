@@ -66,63 +66,81 @@
   .spt .admin-table { min-width: 640px; }
 }
 .spt .sr-only { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-.spt-entry .spt-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
-.spt .spt-editor { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
-.spt .spt-patient-source { display: block; margin-top: 3px; font-size: 11px; color: var(--admin-text-soft); }
-.spt-form.spt-form .spt-card { gap: 14px; padding: 18px 20px; }
-.spt-form .spt-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.spt-entry .spt-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.spt .spt-editor { display: grid; gap: 16px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.spt-form.spt-form .spt-card { gap: 16px; padding: 20px 22px; }
+.spt-form .spt-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--admin-border); }
 .spt-form .spt-card__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
-.spt-form .spt-card__head h2 { margin: 0; font-size: 18px; color: var(--admin-text); }
-.spt-entry .spt-card__head h2 { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
-.spt-form .spt-count-badge { display: inline-flex; align-items: center; padding: 2px 9px; border: 1px solid var(--admin-border); border-radius: 999px; background: var(--admin-table-head); color: var(--admin-text-soft); font-size: 12px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.spt-form.spt-form .admin-button.spt-register-toggle { min-height: 36px; padding: 6px 12px; }
-.spt-form .spt-picker { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-start; min-width: 0; }
-.spt-form .spt-picker > .spt-field { flex: 1 1 20rem; max-width: 100%; }
-.spt-form .spt-picker__actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; padding-top: 20px; }
-.spt-form .spt-preview { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 10px 14px; }
-.spt-form .spt-preview > div { min-width: 0; flex: 0 1 auto; }
-.spt-form .spt-preview dd { font-size: 13px; }
-.spt-form .spt-register { gap: 12px; padding: 14px 16px; }
+.spt-form .spt-card__head h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--admin-text); }
+.spt-form .spt-count-badge { display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid var(--admin-border); border-radius: 999px; background: var(--admin-table-head); color: var(--admin-text-soft); font-size: 12px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.spt-form .spt-optional-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--admin-badge-inactive-bg); color: var(--admin-badge-inactive-text); font-size: 11px; font-weight: 600; line-height: 1.4; }
+.spt-form.spt-form .admin-button.spt-register-toggle { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.spt-form .spt-readonly { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-state-link); }
+.spt-form .spt-readonly__label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--admin-muted); }
+.spt-form .spt-readonly__value { margin: 0; font-size: 14px; font-weight: 700; color: var(--admin-text); line-height: 1.4; }
+.spt-form .spt-readonly__meta { margin: 0; font-size: 12px; font-weight: 400; color: var(--admin-text-soft); line-height: 1.45; }
+.spt-form .spt-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; align-items: start; min-width: 0; }
+.spt-form .spt-picker > .spt-field { min-width: 0; max-width: 100%; }
+.spt-form .spt-picker__actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; padding-top: 21px; }
+.spt-form:not(.spt-entry) .spt-picker__actions { padding-top: 24px; }
+.spt-form .spt-picker__actions .admin-button { min-height: 40px; }
+.spt-form .spt-preview { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, .85fr) minmax(0, .65fr); gap: 12px 20px; padding: 14px 16px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-state-link); align-items: start; }
+.spt-form .spt-preview__item { display: grid; gap: 4px; min-width: 0; }
+.spt-form .spt-preview dt { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--admin-muted); line-height: 1.3; }
+.spt-form .spt-preview dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--admin-text); line-height: 1.45; overflow-wrap: anywhere; }
+.spt-form .spt-preview__item--name dd { font-weight: 700; }
+.spt-form .spt-patient-code { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--admin-text); white-space: nowrap; }
+.spt-form .spt-num-inline { font-variant-numeric: tabular-nums; }
+.spt-form .spt-source-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.35; white-space: nowrap; width: fit-content; }
+.spt-form .spt-source-badge--master { background: var(--admin-badge-dilution-bg); color: var(--admin-badge-dilution-text); }
+.spt-form .spt-source-badge--spt { background: var(--admin-badge-success-bg); color: var(--admin-badge-success-text); }
+.spt-form .spt-patient-id-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.spt-form .spt-patient-name { font-weight: 700; color: var(--admin-text); }
+.spt-form .spt-register { gap: 14px; padding: 16px 18px; border: 1px solid var(--admin-border); border-left: 3px solid var(--admin-focus); border-radius: 10px; background: var(--admin-state-row); }
+.spt-form .spt-register__head { display: grid; gap: 4px; }
+.spt-form .spt-register h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--admin-text); }
 .spt-form .spt-register .spt-card__sub { margin: 0; }
-.spt-form .spt-register .spt-actions { justify-content: flex-end; }
-.spt-form .spt-register__fields { display: flex; flex-wrap: wrap; gap: 12px; }
-.spt-form .spt-register__fields > .spt-field { flex: 1 1 9rem; }
-.spt-form .spt-register__fields > .spt-field:first-child { flex: 2 1 14rem; }
+.spt-form .spt-register .spt-actions { justify-content: flex-end; padding-top: 4px; }
+.spt-form .spt-register__fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, .8fr); gap: 12px; }
 /* Form header only: keep navigation compact, including below the mobile breakpoint. */
-.spt-form .spt-form-head__actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-left: auto; gap: 10px; min-width: 0; max-width: 100%; }
-.spt-form .spt-form-head__actions > .admin-button { flex: 0 1 auto; width: auto; font-size: 14px; line-height: 1.4; min-height: 44px; }
+.spt-form .spt-form-head__actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-left: auto; gap: 8px; min-width: 0; max-width: 100%; }
+.spt-form .spt-form-head__actions > .admin-button { flex: 0 1 auto; width: auto; font-size: 13px; line-height: 1.4; min-height: 40px; }
 .spt-form .spt-patient-table { min-width: 0; max-width: 100%; }
 .spt-form .spt-patient-table .admin-table { min-width: 40rem; }
-.spt-form .spt-patient-table .admin-table :is(th, td) { padding-block: 9px; }
-.spt-form .spt-patient-table :is(th, td):first-child { width: auto; min-width: 8em; text-align: left; }
-.spt-form .spt-patient-table :is(th, td):nth-child(2) { min-width: 10em; max-width: 24em; overflow-wrap: anywhere; }
-.spt-form .spt-patient-table :is(th, td):nth-child(5) { min-width: 11em; width: 12em; }
-.spt-form .spt-patient-table :is(th, td):last-child { width: 5em; text-align: center; }
+.spt-form .spt-patient-table .admin-table :is(th, td) { padding-block: 10px; vertical-align: middle; }
+.spt-form .spt-patient-table :is(th, td)[data-col="id"] { min-width: 11rem; text-align: left; }
+.spt-form .spt-patient-table :is(th, td)[data-col="name"] { min-width: 11rem; max-width: 24rem; overflow-wrap: anywhere; }
+.spt-form .spt-patient-table :is(th, td)[data-col="gender"] { min-width: 6.5rem; white-space: nowrap; }
+.spt-form .spt-patient-table :is(th, td)[data-col="age"] { width: 5.5rem; text-align: right; white-space: nowrap; }
+.spt-form .spt-patient-table :is(th, td)[data-col="amount"] { min-width: 11.5rem; width: 12.5rem; text-align: right; }
+.spt-form .spt-patient-table :is(th, td)[data-col="remove"] { width: 5rem; text-align: center; }
+.spt-form .spt-amount-cell { display: grid; justify-items: end; gap: 4px; }
+.spt-form .spt-amount-value { font-weight: 700; color: var(--admin-text); }
 .spt-form .spt-patient-table .spt-amount { width: 100%; max-width: 170px; min-width: 8em; }
 .spt-form .spt-link { font-size: 12px; padding: 2px 0; border: 0; background: transparent; justify-self: start; text-align: left; }
-.spt-form .spt-empty { padding: 24px 16px; gap: 6px; font-size: 13px; }
+.spt-form .spt-empty { padding: 32px 20px; gap: 6px; font-size: 13px; border: 1px dashed var(--admin-border); border-radius: 10px; background: var(--admin-state-link); }
 .spt-form .spt-empty strong { font-size: 14px; }
-.spt-form .spt-footer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 14px 20px; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-surface); box-shadow: 0 6px 24px rgba(37, 40, 43, .035); }
-.spt-form .spt-footer-bar__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: var(--admin-text-soft); font-variant-numeric: tabular-nums; }
-.spt-form .spt-footer-bar__summary strong { color: var(--admin-text); font-weight: 700; }
-.spt-form .spt-footer-bar__total { padding-left: 12px; border-left: 1px solid var(--admin-border); color: var(--admin-text); font-weight: 700; }
-.spt-form .spt-footer-bar .spt-actions { justify-content: flex-end; margin-left: auto; }
+.spt-form .spt-total { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 13px 16px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-table-head); }
+.spt-form .spt-total__label { font-size: 13px; font-weight: 700; color: var(--admin-text-soft); }
+.spt-form .spt-total__value { font-size: 15px; font-weight: 800; color: var(--admin-text); }
 .spt-listing .spt-actions-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; max-width: 100%; }
 .spt-listing .order-transfers { margin-bottom: 0; }
 .spt-listing .order-listing-filter-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+@media (max-width: 780px) {
+  .spt-form .spt-preview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+  .spt-form .spt-preview__item--name { grid-column: 1 / -1; }
+  .spt-form .spt-register__fields { grid-template-columns: 1fr; }
+}
 @media (max-width: 640px) {
   .spt-listing .spt-actions-top, .spt-listing .order-transfer-actions { width: 100%; }
   .spt-listing .spt-actions-top > *, .spt-listing .order-transfer-actions > * { flex: 1 1 9rem; }
   .spt-form .spt-form-head__actions { width: 100%; margin-left: 0; justify-content: flex-start; }
-  .spt-form.spt-form .spt-card { padding: 14px; }
-  .spt-form .spt-picker__actions { padding-top: 0; flex-basis: 100%; }
+  .spt-form.spt-form .spt-card { padding: 16px; }
+  .spt-form .spt-picker { grid-template-columns: 1fr; }
+  .spt-form .spt-picker__actions, .spt-form:not(.spt-entry) .spt-picker__actions { padding-top: 0; }
   .spt-form .spt-picker__actions .admin-button { flex: 1 1 100%; }
-  .spt-form .spt-footer-bar { padding: 14px; }
-  .spt-form .spt-footer-bar .spt-actions { width: 100%; margin-left: 0; }
-  .spt-form .spt-footer-bar .spt-actions .admin-button { flex: 1 1 100%; }
 }
-.spt-entry .spt-preview dd { font-size: 13px; font-weight: 500; }
-.spt-entry .spt-register { min-width: 0; border: 1px dashed var(--admin-secondary); }
+.spt-entry .spt-register { min-width: 0; }
 .spt-entry .spt-register h3 { font-size: 14px; }
 .spt-entry .admin-table td { font-size: 13px; overflow-wrap: anywhere; }
 .spt-entry .admin-table th { font-size: 11px; }

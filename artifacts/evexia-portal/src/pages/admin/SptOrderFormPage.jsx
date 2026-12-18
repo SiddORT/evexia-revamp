@@ -16,6 +16,19 @@ function Shell({ children, entry = false, breadcrumb }) {
   return <AdminLayout title="SPT" breadcrumb={breadcrumb}><div className={`spt spt-form${entry ? ' order-entry spt-entry' : ''}`}>{children}</div></AdminLayout>;
 }
 
+function formatGender(gender) {
+  if (!gender || typeof gender !== 'string') return '—';
+  const trimmed = gender.trim();
+  if (!trimmed) return '—';
+  const matched = GENDERS.find((g) => g.toLowerCase() === trimmed.toLowerCase());
+  if (matched) return matched;
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+}
+
+function sourceLabel(source) {
+  return source === 'spt' ? 'SPT' : 'Patient Master';
+}
+
 function OrderForm({ order, mode }) {
   const can = useOrderActions('spt');
   const BASE = useOrderBase('spt');
@@ -136,15 +149,44 @@ function OrderForm({ order, mode }) {
   const focusField = (key) => document.getElementById(key === 'doctorId' ? 'spt-doctor' : key === 'mrId' ? 'spt-mr' : key === 'patients' ? 'spt-patient' : `spt-${key}`)?.focus();
 
   const columns = [
-    { key: 'id', label: 'Patient ID', render: (p) => <>{p.code}<span className="spt-patient-source">{p.source === 'spt' ? 'SPT registration' : 'Patient Master'}</span></> },
-    { key: 'name', label: 'Name', render: (p) => <strong>{p.name}</strong> },
-    { key: 'gender', label: 'Gender', render: (p) => p.gender },
-    { key: 'age', label: 'Age', render: (p) => p.age },
-    { key: 'amount', label: 'Amount (INR)', render: (p) => readOnly ? <span className="spt-num">{money(totalMinor([p]))}</span> : <>
-      <input id={`spt-amount-${p.id}`} className="spt-input spt-amount" inputMode="decimal" aria-label={`Amount for ${p.name}`} readOnly={Boolean(mrPortal && record?.status !== 'Draft' && record?.patients.some((saved) => saved.id === p.id))} value={p.amount} onChange={(e) => setAmount(p.id, e.target.value)} aria-invalid={Boolean(errors[`amount-${p.id}`])} aria-describedby={errors[`amount-${p.id}`] ? `spt-err-${p.id}` : undefined} placeholder="0.00" data-testid={`input-spt-amount-${p.id}`} />
-      {errors[`amount-${p.id}`] && <p className="spt-error" id={`spt-err-${p.id}`}>{errors[`amount-${p.id}`]}</p>}</> },
-    { key: 'remove', label: 'Remove', render: (p) => readOnly ? '' : <button type="button" className="admin-icon-button admin-icon-button--danger" aria-label={`Remove ${p.name}`} onClick={() => remove(p.id)} data-testid={`button-spt-remove-${p.id}`}><Trash2 size={16} aria-hidden="true" /></button> },
+    {
+      key: 'id',
+      label: 'Patient ID',
+      render: (p) => (
+        <div className="spt-patient-id-cell">
+          <span className="spt-patient-code">{p.code}</span>
+          <span className={`spt-source-badge spt-source-badge--${p.source === 'spt' ? 'spt' : 'master'}`}>
+            {sourceLabel(p.source)}
+          </span>
+        </div>
+      ),
+    },
+    { key: 'name', label: 'Name', render: (p) => <strong className="spt-patient-name">{p.name}</strong> },
+    { key: 'gender', label: 'Gender', render: (p) => formatGender(p.gender) },
+    { key: 'age', label: 'Age', align: 'right', render: (p) => <span className="spt-num">{p.age}</span> },
+    {
+      key: 'amount',
+      label: 'Amount (INR)',
+      align: 'right',
+      render: (p) => readOnly ? <span className="spt-num spt-amount-value">{money(totalMinor([p]))}</span> : (
+        <div className="spt-amount-cell">
+          <input id={`spt-amount-${p.id}`} className="spt-input spt-amount" inputMode="decimal" aria-label={`Amount for ${p.name}`} readOnly={Boolean(mrPortal && record?.status !== 'Draft' && record?.patients.some((saved) => saved.id === p.id))} value={p.amount} onChange={(e) => setAmount(p.id, e.target.value)} aria-invalid={Boolean(errors[`amount-${p.id}`])} aria-describedby={errors[`amount-${p.id}`] ? `spt-err-${p.id}` : undefined} placeholder="0.00" data-testid={`input-spt-amount-${p.id}`} />
+          {errors[`amount-${p.id}`] && <p className="spt-error" id={`spt-err-${p.id}`}>{errors[`amount-${p.id}`]}</p>}
+        </div>
+      ),
+    },
+    ...(!readOnly ? [{
+      key: 'remove',
+      label: 'Remove',
+      align: 'center',
+      render: (p) => <button type="button" className="admin-icon-button admin-icon-button--danger" aria-label={`Remove ${p.name}`} onClick={() => remove(p.id)} data-testid={`button-spt-remove-${p.id}`}><Trash2 size={16} aria-hidden="true" /></button>,
+    }] : []),
   ];
+
+  const doctorMeta = [record?.doctor?.phone, record?.doctor?.email].filter(Boolean).join(' · ');
+  const mrMeta = readOnly
+    ? [record?.mr?.phone, record?.mr?.email].filter(Boolean).join(' · ')
+    : 'Your verified saved MR identity. Assignment cannot be changed.';
 
   return (
     <Shell entry={!readOnly} breadcrumb={{ label: record?.number }}>
@@ -181,14 +223,32 @@ function OrderForm({ order, mode }) {
       {uncertain && <button type="button" className="admin-button" disabled={busy} onClick={sendPending}>Retry unchanged submission</button>}
       <fieldset className="spt-editor" disabled={busy || uncertain || reviewBusy}>
       <section className="spt-card" aria-labelledby="spt-h-details">
-        <h2 id="spt-h-details">Order details</h2>
+        <div className="spt-card__head">
+          <h2 id="spt-h-details">Order details</h2>
+        </div>
         <div className="spt-grid">
           <div className={`spt-field${errors.doctorId ? ' spt-field--error' : ''}`}>
-            {readOnly ? <div className="spt-readonly"><strong>Doctor</strong><p>{record.doctorName || 'Not selected'}</p><p>{[record.doctor?.phone, record.doctor?.email].filter(Boolean).join(' · ')}</p></div> : <SptReferenceSelect disabled={busy || uncertain} id="spt-doctor" kind="doctors" label="Doctor" placeholder="Select doctor" value={doctorId} saved={[record?.doctor]} onChange={(v) => { setDoctorId(v); setErrors((e) => ({ ...e, doctorId: undefined })); }} invalid={Boolean(errors.doctorId)} describedBy={errors.doctorId ? 'spt-err-doctor' : undefined} />}
+            {readOnly ? (
+              <div className="spt-readonly">
+                <span className="spt-readonly__label">Doctor</span>
+                <p className="spt-readonly__value">{record.doctorName || 'Not selected'}</p>
+                {doctorMeta && <p className="spt-readonly__meta">{doctorMeta}</p>}
+              </div>
+            ) : (
+              <SptReferenceSelect disabled={busy || uncertain} id="spt-doctor" kind="doctors" label="Doctor" placeholder="Select doctor" value={doctorId} saved={[record?.doctor]} onChange={(v) => { setDoctorId(v); setErrors((e) => ({ ...e, doctorId: undefined })); }} invalid={Boolean(errors.doctorId)} describedBy={errors.doctorId ? 'spt-err-doctor' : undefined} />
+            )}
             {errors.doctorId && <p className="spt-error" id="spt-err-doctor">{errors.doctorId}</p>}
           </div>
           <div className={`spt-field${errors.mrId ? ' spt-field--error' : ''}`}>
-            {readOnly || mr ? <div className="spt-readonly"><strong>MR</strong><p>{readOnly ? record.mrName || 'Not selected' : mr.name}</p><p>{readOnly ? [record.mr?.phone, record.mr?.email].filter(Boolean).join(' · ') : 'Your verified saved MR identity. Assignment cannot be changed.'}</p></div> : <SptReferenceSelect disabled={busy || uncertain} id="spt-mr" kind="mrs" label="MR" placeholder="Select MR" value={mrId} saved={[record?.mr]} onChange={(v) => { setMrId(v); setErrors((e) => ({ ...e, mrId: undefined })); }} invalid={Boolean(errors.mrId)} describedBy={errors.mrId ? 'spt-err-mr' : undefined} />}
+            {readOnly || mr ? (
+              <div className="spt-readonly">
+                <span className="spt-readonly__label">MR</span>
+                <p className="spt-readonly__value">{readOnly ? record.mrName || 'Not selected' : mr.name}</p>
+                {mrMeta && <p className="spt-readonly__meta">{mrMeta}</p>}
+              </div>
+            ) : (
+              <SptReferenceSelect disabled={busy || uncertain} id="spt-mr" kind="mrs" label="MR" placeholder="Select MR" value={mrId} saved={[record?.mr]} onChange={(v) => { setMrId(v); setErrors((e) => ({ ...e, mrId: undefined })); }} invalid={Boolean(errors.mrId)} describedBy={errors.mrId ? 'spt-err-mr' : undefined} />
+            )}
             {errors.mrId && <p className="spt-error" id="spt-err-mr">{errors.mrId}</p>}
           </div>
         </div>
@@ -213,13 +273,37 @@ function OrderForm({ order, mode }) {
           </div>
           {errors.patients && <p className="spt-error" id="spt-err-patients">{errors.patients}</p>}
           {preview && <dl className="spt-preview" data-testid="preview-spt-patient">
-            <div><dt>ID</dt><dd>{preview.code} · {preview.source === 'spt' ? 'SPT' : 'Patient Master'}</dd></div><div><dt>Name</dt><dd>{preview.name}</dd></div>
-            <div><dt>Gender</dt><dd>{preview.gender}</dd></div><div><dt>Age</dt><dd>{preview.age}</dd></div>
+            <div className="spt-preview__item">
+              <dt>Patient ID</dt>
+              <dd className="spt-patient-code">{preview.code}</dd>
+            </div>
+            <div className="spt-preview__item">
+              <dt>Source</dt>
+              <dd>
+                <span className={`spt-source-badge spt-source-badge--${preview.source === 'spt' ? 'spt' : 'master'}`}>
+                  {sourceLabel(preview.source)}
+                </span>
+              </dd>
+            </div>
+            <div className="spt-preview__item spt-preview__item--name">
+              <dt>Name</dt>
+              <dd>{preview.name}</dd>
+            </div>
+            <div className="spt-preview__item">
+              <dt>Gender</dt>
+              <dd>{formatGender(preview.gender)}</dd>
+            </div>
+            <div className="spt-preview__item">
+              <dt>Age</dt>
+              <dd className="spt-num-inline">{preview.age != null && preview.age !== '' ? preview.age : '—'}</dd>
+            </div>
           </dl>}
           {!mrPortal && registering && <form className="spt-register" onSubmit={submitRegister} aria-labelledby="spt-h-reg" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); closeRegister(); } }} data-testid="form-spt-register">
-            <h3 id="spt-h-reg">Register SPT patient</h3>
+            <div className="spt-register__head">
+              <h3 id="spt-h-reg">Register SPT patient</h3>
+              <p className="spt-card__sub">Saved for future SPT orders only. This does not create a Patient Master record or login account.</p>
+            </div>
             {Object.keys(regErrors).length > 0 && <p role="alert" className="spt-error">Check the highlighted patient fields.</p>}
-            <p className="spt-card__sub">Saved for future SPT orders only. This does not create a Patient Master record or login account.</p>
             <div className="spt-grid spt-register__fields">
               <div className="spt-field"><label htmlFor="spt-reg-name">Patient name</label>
                 <input id="spt-reg-name" maxLength={100} ref={regName} className="spt-input" value={reg.name} onChange={(e) => setReg({ ...reg, name: e.target.value })} aria-invalid={Boolean(regErrors.name)} aria-describedby={regErrors.name ? 'spt-reg-name-err' : undefined} />
@@ -244,26 +328,22 @@ function OrderForm({ order, mode }) {
           empty={<div className="spt-empty"><strong>No patients added</strong><p>{readOnly ? 'This order has no patients.' : mrPortal ? 'Search and add an existing patient above.' : 'Search and add an existing patient above, or use Register Patient.'}</p></div>} />
         </div>
         {patients.length > 0 && <div className="spt-total">
-          <span>{readOnly ? 'Saved total' : 'Entry total'}</span><span className="spt-num" aria-live="polite" data-testid="text-spt-total">{readOnly ? record.total == null ? 'Pending pricing' : `INR ${record.total}` : money(total)}</span></div>}
+          <span className="spt-total__label">{readOnly ? 'Saved total' : 'Entry total'}</span>
+          <span className="spt-num spt-total__value" aria-live="polite" data-testid="text-spt-total">{readOnly ? record.total == null ? 'Pending pricing' : `INR ${record.total}` : money(total)}</span>
+        </div>}
       </section>
 
       <section className="spt-card" aria-labelledby="spt-h-remarks">
-        <h2 id="spt-h-remarks">Remarks</h2>
+        <div className="spt-card__head">
+          <div className="spt-card__title">
+            <h2 id="spt-h-remarks">Remarks</h2>
+            {!readOnly && <span className="spt-optional-tag">Optional</span>}
+          </div>
+        </div>
         <div className="spt-field"><label htmlFor="spt-remarks" className="sr-only">Remarks</label>
           <textarea id="spt-remarks" aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'spt-remarks-error' : undefined} maxLength={4000} value={remarks} onChange={(e) => setRemarks(e.target.value)} disabled={readOnly} placeholder={readOnly ? 'No remarks' : 'Optional order remarks'} data-testid="input-spt-remarks" />{errors.remarks && <p id="spt-remarks-error" role="alert" className="spt-error">{errors.remarks}</p>}</div>
       </section>
       </fieldset>
-      <div className="spt-footer-bar">
-        <div className="spt-footer-bar__summary">
-          <strong>{patients.length === 1 ? '1 patient' : `${patients.length} patients`}</strong>
-          {patients.length > 0 && <span className="spt-footer-bar__total">{readOnly ? (record.total == null ? 'Pending pricing' : `INR ${record.total}`) : money(total)}</span>}
-        </div>
-        <div className="spt-actions">
-          {readOnly ? <Link href={BASE} className="admin-button">All orders</Link> : <>
-            {(!record || record.status === 'Draft') && <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button admin-button--secondary" onClick={() => save('Draft')} data-testid="button-spt-footer-save-draft">Save as Draft</button>}
-            <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button" onClick={() => save('Saved')} data-testid="button-spt-footer-save">{record?.status === 'Rejected' ? 'Save corrections (keep Rejected)' : !record || record.status === 'Draft' ? 'Submit order' : 'Save changes'}</button></>}
-        </div>
-      </div>
       {leaveDialog}
     </Shell>
   );

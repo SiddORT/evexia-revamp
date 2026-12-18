@@ -15,6 +15,5 @@ export default function SptReferenceSelect({ kind, value, onChange, label, id, p
     {source.state === 'loading' && !disabled && <span className="spt-card__sub" role="status">Loading choices…</span>}
     {source.error && !disabled && <span role="alert">{source.error} <button type="button" className="spt-link" onClick={source.retry}>Retry</button></span>}
     {source.nextCursor && !disabled && <button type="button" className="spt-link" disabled={source.state === 'loading'} onClick={source.more}>Load next section</button>}
-    {value && !disabled && <button type="button" className="spt-link" onClick={() => { onChange(''); onPerson?.(null); }}>Clear selection</button>}
   </div>;
 }
