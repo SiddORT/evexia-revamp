@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, FileDown, Filter, RefreshCw, Search, ShieldAlert } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import TableSkeleton, { TableLoadingStatus } from '../../components/admin/TableSkeleton.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
@@ -190,7 +191,7 @@ export default function DownloadLogs() {
           <div className="admin-filter"><span id="dlog-user-label">User</span><UserPicker value={draft.user} onChange={(u) => setDraft((d) => ({ ...d, user: u }))} sessionId={sessionId} /></div>
           <div className="admin-filter"><label htmlFor="dlog-start">Start date (UTC)</label><input id="dlog-start" type="date" className="admin-select" value={draft.start} onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))} data-testid="input-download-start" /></div>
           <div className="admin-filter"><label htmlFor="dlog-end">End date (UTC, inclusive)</label><input id="dlog-end" type="date" className="admin-select" value={draft.end} onChange={(e) => setDraft((d) => ({ ...d, end: e.target.value }))} data-testid="input-download-end" /></div>
-          <div className="admin-filter"><label htmlFor="dlog-format">Format</label><select id="dlog-format" className="admin-select" value={draft.format} onChange={(e) => setDraft((d) => ({ ...d, format: e.target.value }))} data-testid="select-download-format"><option value="">All formats</option>{['PDF', 'CSV', 'XLSX'].map((f) => <option key={f} value={f}>{f}</option>)}</select></div>
+          <div className="admin-filter"><label htmlFor="dlog-format">Format</label><SearchableSelect id="dlog-format" label="Format" value={draft.format} options={[{ value: '', label: 'All formats' }, ...['PDF', 'CSV', 'XLSX'].map((f) => ({ value: f, label: f }))]} onChange={(value) => setDraft((d) => ({ ...d, format: value }))} placeholder="All formats" testId="select-download-format" viewportMenu /></div>
           <div className="alog-filters__actions">
             <button type="submit" className="admin-button" data-testid="button-download-apply">Apply</button>
             <button type="button" className="admin-button admin-button--secondary" onClick={reset} data-testid="button-download-reset">Reset</button>

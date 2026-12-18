@@ -15,6 +15,7 @@ import OrderListingFilters from '../../components/admin/OrderListingFilters.jsx'
 import OrderListingHeader from '../../components/orders/OrderListingHeader.jsx';
 import OrderCountSummary from '../../components/orders/OrderCountSummary.jsx';
 import DraftOrdersLink from '../../components/orders/DraftOrdersLink.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import KitsReferenceSelect from '../../components/admin/KitsReferenceSelect.jsx';
 import { request, STATUSES, PAYMENT_STATUSES, paymentStatusLabel } from '../../services/serverKits.js';
 import { createKitsTransferAdapter } from '../../services/kitsTransfers.js';
@@ -117,9 +118,9 @@ export default function KitsOrders() {
         <label className="kits-field">From<input type="date" value={draft.from_date} max={draft.to_date || undefined} onChange={(e) => set({ from_date: e.target.value })} /></label>
         <label className="kits-field">To<input type="date" value={draft.to_date} min={draft.from_date || undefined} onChange={(e) => set({ to_date: e.target.value })} /></label>
         {[['doctors', 'doctor_id', 'Doctor'], ['mrs', 'mr_id', 'MR'], ['patients', 'patient_id', 'Patient']].map(([kind, key, label]) => <KitsReferenceSelect key={key} id={`kits-filter-${key}`} kind={kind} label={label} value={draft[key]} onChange={(id) => set({ [key]: id })} />)}
-        <label className="kits-field">Payment status<select value={draft.payment_status} onChange={(e) => set({ payment_status: e.target.value })}><option value="">All</option>{PAYMENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label className="kits-field">Order status<select value={draft.status} onChange={(e) => set({ status: e.target.value })}><option value="">All</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label className="kits-field">Order for<select value={draft.order_for} onChange={(e) => set({ order_for: e.target.value })}><option value="">All</option><option value="doctor">Doctor</option><option value="mr">MR</option></select></label>
+        <div className="kits-field"><label htmlFor="kits-filter-payment-status">Payment status</label><SearchableSelect id="kits-filter-payment-status" label="Payment status" value={draft.payment_status} options={[{ value: '', label: 'All' }, ...PAYMENT_STATUSES.map((s) => ({ value: s, label: s }))]} onChange={(v) => set({ payment_status: v })} placeholder="All" viewportMenu /></div>
+        <div className="kits-field"><label htmlFor="kits-filter-status">Order status</label><SearchableSelect id="kits-filter-status" label="Order status" value={draft.status} options={[{ value: '', label: 'All' }, ...STATUSES.map((s) => ({ value: s, label: s }))]} onChange={(v) => set({ status: v })} placeholder="All" viewportMenu /></div>
+        <div className="kits-field"><label htmlFor="kits-filter-order-for">Order for</label><SearchableSelect id="kits-filter-order-for" label="Order for" value={draft.order_for} options={[{ value: '', label: 'All' }, { value: 'doctor', label: 'Doctor' }, { value: 'mr', label: 'MR' }]} onChange={(v) => set({ order_for: v })} placeholder="All" viewportMenu /></div>
       </OrderListingFilters>
       {loading ? <div className="kits-listing__state" role="status"><strong>Loading saved orders…</strong><p>Fetching this server section using the applied filters.</p></div>
         : error ? <div className="kits-listing__state kits-listing__state--error" role="alert"><strong>Orders unavailable</strong><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={refresh}>Retry loading orders</button></div>

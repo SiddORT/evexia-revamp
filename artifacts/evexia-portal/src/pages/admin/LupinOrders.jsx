@@ -15,6 +15,7 @@ import OrderListingFilters from '../../components/admin/OrderListingFilters.jsx'
 import OrderListingHeader from '../../components/orders/OrderListingHeader.jsx';
 import OrderCountSummary from '../../components/orders/OrderCountSummary.jsx';
 import DraftOrdersLink from '../../components/orders/DraftOrdersLink.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import KitsReferenceSelect from '../../components/admin/KitsReferenceSelect.jsx';
 import { request, STATUSES, PAYMENT_STATUSES, amountMoney } from '../../services/serverLupin.js';
 import { createLupinTransferAdapter } from '../../services/lupinTransfers.js';
@@ -94,8 +95,8 @@ export default function LupinOrders() {
         <label className="lupin-field">From<input type="date" value={draft.from_date} max={draft.to_date || undefined} onChange={(e) => set({ from_date: e.target.value })} /></label>
         <label className="lupin-field">To<input type="date" value={draft.to_date} min={draft.from_date || undefined} onChange={(e) => set({ to_date: e.target.value })} /></label>
         {[['doctors', 'doctor_id', 'Doctor'], ...(!mr ? [['mrs', 'mr_id', 'MR']] : []), ['patients', 'patient_id', 'Linked Patient (optional)']].map(([kind, key, label]) => <KitsReferenceSelect key={key} id={`lupin-filter-${key}`} kind={kind} label={label} value={draft[key]} onChange={(id) => set({ [key]: id })} requester={request} fieldClass="lupin-field" />)}
-        <label className="lupin-field">Order status<select value={draft.status} onChange={(e) => set({ status: e.target.value })}><option value="">All</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label className="lupin-field">Payment status<select value={draft.payment_status} onChange={(e) => set({ payment_status: e.target.value })}><option value="">All</option>{PAYMENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
+        <div className="lupin-field"><label htmlFor="lupin-filter-status">Order status</label><SearchableSelect id="lupin-filter-status" label="Order status" value={draft.status} options={[{ value: '', label: 'All' }, ...STATUSES.map((s) => ({ value: s, label: s }))]} onChange={(v) => set({ status: v })} placeholder="All" viewportMenu /></div>
+        <div className="lupin-field"><label htmlFor="lupin-filter-payment-status">Payment status</label><SearchableSelect id="lupin-filter-payment-status" label="Payment status" value={draft.payment_status} options={[{ value: '', label: 'All' }, ...PAYMENT_STATUSES.map((s) => ({ value: s, label: s }))]} onChange={(v) => set({ payment_status: v })} placeholder="All" viewportMenu /></div>
       </OrderListingFilters>
       {loading ? <div className="lupin-empty" role="status"><strong>Loading saved orders…</strong></div>
         : error ? <div className="lupin-empty" role="alert"><strong>Orders unavailable</strong><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={refresh}>Retry loading orders</button></div>

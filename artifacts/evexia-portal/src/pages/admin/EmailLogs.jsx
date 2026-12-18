@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Filter, Mail, RefreshCw, ShieldAlert } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
@@ -171,15 +172,14 @@ function Report({ sessionId }) {
       <div id="elog-filter-controls" className="admin-panel alog-filter-panel" hidden={!filterOpen} data-testid="section-email-filters">
         <form className="alog-filters" onSubmit={apply} noValidate data-testid="form-email-filters">
           <div className="admin-filter"><label htmlFor="elog-portal">Portal</label>
-            <select id="elog-portal" className="admin-select" value={draft.portal} onChange={set('portal')}>
-              <option value="">All portals</option><option value="doctor">Doctor portal</option>
-              <option value="mr">MR portal</option><option value="admin">Admin workspace</option>
-            </select>
+            <SearchableSelect id="elog-portal" label="Portal" value={draft.portal}
+              options={[{ value: '', label: 'All portals' }, { value: 'doctor', label: 'Doctor portal' }, { value: 'mr', label: 'MR portal' }, { value: 'admin', label: 'Admin workspace' }]}
+              onChange={(value) => setDraft((d) => ({ ...d, portal: value }))} placeholder="All portals" viewportMenu />
           </div>
           <div className="admin-filter"><label htmlFor="elog-start">Start date (UTC)</label><input id="elog-start" type="date" className="admin-select" value={draft.start} onChange={set('start')} /></div>
           <div className="admin-filter"><label htmlFor="elog-end">End date (UTC, inclusive)</label><input id="elog-end" type="date" className="admin-select" value={draft.end} onChange={set('end')} /></div>
-          <div className="admin-filter"><label htmlFor="elog-purpose">Purpose</label><select id="elog-purpose" className="admin-select" value={draft.purpose} onChange={set('purpose')}><option value="">All purposes</option>{Object.entries(PURPOSE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-          <div className="admin-filter"><label htmlFor="elog-status">Status</label><select id="elog-status" className="admin-select" value={draft.status} onChange={set('status')}><option value="">All statuses</option>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+          <div className="admin-filter"><label htmlFor="elog-purpose">Purpose</label><SearchableSelect id="elog-purpose" label="Purpose" value={draft.purpose} options={[{ value: '', label: 'All purposes' }, ...Object.entries(PURPOSE).map(([k, v]) => ({ value: k, label: v }))]} onChange={(value) => setDraft((d) => ({ ...d, purpose: value }))} placeholder="All purposes" viewportMenu /></div>
+          <div className="admin-filter"><label htmlFor="elog-status">Status</label><SearchableSelect id="elog-status" label="Status" value={draft.status} options={[{ value: '', label: 'All statuses' }, ...Object.entries(STATUS).map(([k, v]) => ({ value: k, label: v }))]} onChange={(value) => setDraft((d) => ({ ...d, status: value }))} placeholder="All statuses" viewportMenu /></div>
           <div className="admin-filter"><label htmlFor="elog-recipient">Recipient (exact email)</label><input id="elog-recipient" type="email" className="admin-select" maxLength={254} autoComplete="off" value={draft.recipient} onChange={set('recipient')} /></div>
           <div className="alog-filters__actions">
             <button type="submit" className="admin-button" data-testid="button-email-apply">Apply</button>

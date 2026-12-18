@@ -15,6 +15,7 @@ import OrderListingHeader from '../../components/orders/OrderListingHeader.jsx';
 import OrderCountSummary from '../../components/orders/OrderCountSummary.jsx';
 import DraftOrdersLink from '../../components/orders/DraftOrdersLink.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import SptReferenceSelect from '../../components/admin/SptReferenceSelect.jsx';
 import { request, STATUSES } from '../../services/serverSpt.js';
 import { createSptTransferAdapter } from '../../services/sptTransfers.js';
@@ -116,9 +117,7 @@ export default function SptOrders() {
             <label className="spt-field">To<input type="date" className="spt-input" value={draft.to_date} min={draft.from_date || undefined} onChange={(e) => set({ to_date: e.target.value })} /></label>
             {[['doctors', 'doctor_id', 'Doctor'], ...(!mr ? [['mrs', 'mr_id', 'MR']] : []), ['patients', 'patient_id', 'Patient']].map(([kind, key, label]) => <SptReferenceSelect key={key} id={`spt-filter-${key}`} kind={kind} label={label} value={draft[key]} onChange={(id) => set({ [key]: id })} />)}
             <div className="spt-field"><label htmlFor="spt-filter-status">Status</label>
-              <select id="spt-filter-status" value={draft.status} onChange={(e) => set({ status: e.target.value })} data-testid="select-spt-status">
-                <option value="">All</option>{STATUSES.filter((s) => s !== 'Draft').map((s) => <option key={s}>{s}</option>)}
-              </select>
+              <SearchableSelect id="spt-filter-status" label="Status" value={draft.status} options={[{ value: '', label: 'All' }, ...STATUSES.filter((s) => s !== 'Draft').map((s) => ({ value: s, label: s }))]} onChange={(v) => set({ status: v })} placeholder="All" testId="select-spt-status" viewportMenu />
             </div>
           </OrderListingFilters>
           {loading ? <div className="spt-empty" role="status">Loading SPT orders…</div>

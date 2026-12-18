@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { Activity, ChevronLeft, ChevronRight, Download, Filter, RefreshCw, Search, ShieldAlert } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import TableSkeleton, { TableLoadingStatus } from '../../components/admin/TableSkeleton.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { reportingRequest } from '../../auth/adminSession.js';
@@ -363,15 +364,15 @@ function ActivityLogsReport({ session, identity }) {
        <div id="alog-filter-controls" className="admin-panel alog-filter-panel" hidden={!filterOpen} data-testid="section-activity-filters">
       <form className="alog-filters" onSubmit={apply} noValidate data-testid="form-activity-filters">
         <div className="admin-filter"><label htmlFor="alog-account-kind">Account type</label>
-          <select id="alog-account-kind" className="admin-select" value={draft.account_kind || ''}
-            onChange={(event) => setDraft((current) => ({ ...current, account_kind: event.target.value, user: null }))}>
-            <option value="">All accounts</option><option value="admin">Admin</option><option value="mr">MR</option><option value="doctor">Doctor</option>
-          </select>
+          <SearchableSelect id="alog-account-kind" label="Account type" value={draft.account_kind || ''}
+            options={[{ value: '', label: 'All accounts' }, { value: 'admin', label: 'Admin' }, { value: 'mr', label: 'MR' }, { value: 'doctor', label: 'Doctor' }]}
+            onChange={(value) => setDraft((current) => ({ ...current, account_kind: value, user: null }))}
+            placeholder="All accounts" viewportMenu />
         </div>
          <div className="admin-filter"><span id="alog-user-label">User</span><UserPicker key={draft.account_kind} accountKind={draft.account_kind} value={draft.user} onChange={(u) => setDraft((d) => ({ ...d, user: u }))} enabled={enabled} identity={identity} /></div>
         <div className="admin-filter"><label htmlFor="alog-start">Start date (UTC)</label><input id="alog-start" type="date" className="admin-select" value={draft.start} onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))} data-testid="input-activity-start" /></div>
         <div className="admin-filter"><label htmlFor="alog-end">End date (UTC, inclusive)</label><input id="alog-end" type="date" className="admin-select" value={draft.end} onChange={(e) => setDraft((d) => ({ ...d, end: e.target.value }))} data-testid="input-activity-end" /></div>
-         {view === 'sessions' && <div className="admin-filter"><label htmlFor="alog-state">Session state</label><select id="alog-state" className="admin-select" value={draft.state} onChange={(e) => setDraft((d) => ({ ...d, state: e.target.value }))} data-testid="select-activity-state"><option value="">All states</option>{['ACTIVE', 'EXPIRED', 'REVOKED', 'INVALIDATED'].map((state) => <option key={state} value={state}>{state[0] + state.slice(1).toLowerCase()}</option>)}</select></div>}
+         {view === 'sessions' && <div className="admin-filter"><label htmlFor="alog-state">Session state</label><SearchableSelect id="alog-state" label="Session state" value={draft.state} options={[{ value: '', label: 'All states' }, ...['ACTIVE', 'EXPIRED', 'REVOKED', 'INVALIDATED'].map((state) => ({ value: state, label: state[0] + state.slice(1).toLowerCase() }))]} onChange={(value) => setDraft((d) => ({ ...d, state: value }))} placeholder="All states" testId="select-activity-state" viewportMenu /></div>}
         <div className="alog-filters__actions">
           <button type="submit" className="admin-button" data-testid="button-activity-apply">Apply</button>
           <button type="button" className="admin-button admin-button--secondary" onClick={reset} data-testid="button-activity-reset">Reset</button>

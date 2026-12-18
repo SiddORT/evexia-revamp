@@ -13,6 +13,7 @@ import DataTable from '../../components/admin/DataTable.jsx';
 import RowActions from '../../components/admin/RowActions.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import OrderListingFilters from '../../components/admin/OrderListingFilters.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import OrderListingHeader from '../../components/orders/OrderListingHeader.jsx';
 import OrderCountSummary from '../../components/orders/OrderCountSummary.jsx';
 import DraftOrdersLink from '../../components/orders/DraftOrdersLink.jsx';
@@ -173,7 +174,7 @@ export default function ImmunotherapyOrders() {
           <span style={{ position: 'relative', display: 'block' }}><Search size={15} aria-hidden="true" style={{ position: 'absolute', left: 12, top: 13, color: 'var(--admin-muted)' }} />
             <input aria-label="Search" className="imm-input" style={{ paddingLeft: 35 }} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Order, patient, phone, doctor or MR" data-testid="input-imm-search" /></span></label>
       }>
-        <label className="imm-field">Status<select value={status} onChange={(e) => setStatus(e.target.value)} data-testid="select-imm-status"><option>All</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
+        <div className="imm-field"><label htmlFor="imm-filter-status">Status</label><SearchableSelect id="imm-filter-status" label="Status" value={status === 'All' ? '' : status} options={[{ value: '', label: 'All' }, ...STATUSES.map((s) => ({ value: s, label: s }))]} onChange={(v) => setStatus(v || 'All')} placeholder="All" testId="select-imm-status" viewportMenu /></div>
         <label className="imm-field">From<input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} data-testid="input-imm-from" /></label>
         <label className="imm-field">To<input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} data-testid="input-imm-to" /></label>
       </OrderListingFilters>

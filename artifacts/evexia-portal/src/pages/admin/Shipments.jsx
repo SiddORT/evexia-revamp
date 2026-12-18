@@ -10,6 +10,7 @@ import { useAdminPreferences } from '../../components/admin/adminPreferences.js'
 import DataTable from '../../components/admin/DataTable.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import OrderListingFilters from '../../components/admin/OrderListingFilters.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import ShipmentActionDialog from '../../components/admin/ShipmentActionDialog.jsx';
 import ShipmentDetailsDrawer from '../../components/admin/ShipmentDetailsDrawer.jsx';
 import { useOrderListFreshness } from '../../services/orderFreshness.js';
@@ -146,8 +147,8 @@ function ShipmentsPage() {
         search={<label className="kits-field"><span className="kits-listing__search-control"><Search size={16} aria-hidden="true" /><input aria-label="Search" maxLength={200} value={draft.search} onChange={(e) => set({ search: e.target.value })} placeholder="Order, doctor, MR, courier or tracking" data-testid="input-shipment-search" /></span></label>}>
         <label className="kits-field">From<input type="date" value={draft.from_date} max={draft.to_date || undefined} onChange={(e) => set({ from_date: e.target.value })} data-testid="input-from-date" /></label>
         <label className="kits-field">To<input type="date" value={draft.to_date} min={draft.from_date || undefined} onChange={(e) => set({ to_date: e.target.value })} data-testid="input-to-date" /></label>
-        <label className="kits-field">Order status<select value={draft.status} onChange={(e) => set({ status: e.target.value })} data-testid="select-shipment-status">{SHIPMENT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label className="kits-field">Type<select value={draft.type} onChange={(e) => set({ type: e.target.value })} data-testid="select-shipment-type">{SHIPMENT_TYPES.map((t) => <option key={t} value={t}>{t === 'All' ? 'All' : `${t} — ${TYPE_LABELS[t]}`}</option>)}</select></label>
+        <div className="kits-field"><label htmlFor="shipment-filter-status">Order status</label><SearchableSelect id="shipment-filter-status" label="Order status" value={draft.status === 'All' ? '' : draft.status} options={SHIPMENT_STATUSES.map((s) => ({ value: s === 'All' ? '' : s, label: s }))} onChange={(v) => set({ status: v || 'All' })} placeholder="All" testId="select-shipment-status" viewportMenu /></div>
+        <div className="kits-field"><label htmlFor="shipment-filter-type">Type</label><SearchableSelect id="shipment-filter-type" label="Type" value={draft.type === 'All' ? '' : draft.type} options={SHIPMENT_TYPES.map((t) => ({ value: t === 'All' ? '' : t, label: t === 'All' ? 'All' : `${t} — ${TYPE_LABELS[t]}` }))} onChange={(v) => set({ type: v || 'All' })} placeholder="All" testId="select-shipment-type" viewportMenu /></div>
         {dateError && <p className="shipment-error" role="alert">{dateError}</p>}
       </OrderListingFilters>
       {error ? <div className="kits-listing__state kits-listing__state--error" role="alert"><strong>Shipments unavailable</strong><p>{error}</p><button type="button" className="admin-button admin-button--secondary" onClick={refresh} data-testid="button-retry-shipments">Retry loading shipments</button></div>

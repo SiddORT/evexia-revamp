@@ -9,6 +9,7 @@ import ConfirmationDialog from './ConfirmationDialog.jsx';
 import CombinationPricingHistory from './CombinationPricingHistory.jsx';
 import PricingSavedCategoryFilter from './PricingSavedCategoryFilter.jsx';
 import PricingStableRegion from './PricingStableRegion.jsx';
+import SearchableSelect from './SearchableSelect.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
@@ -183,15 +184,14 @@ export default function SavedPricingRules() {
           <input type="search" maxLength={100} value={query} disabled={locked} placeholder="Search category, allergens or dosage"
             onChange={(e) => filter(() => setQuery(e.target.value))} /></label>
            <div className="admin-filter pricing-status-filter"><label className="pricing-sr-only" htmlFor="pricing-dosage-filter">Dosage</label>
-             <select id="pricing-dosage-filter" className="admin-select" value={dosage} disabled={locked}
-               onChange={(e) => filter(() => setDosage(e.target.value))}>
-               <option value="">All dosages</option>{DOSAGES.map((d) => <option key={d} value={d}>{d}</option>)}
-             </select></div>
+             <SearchableSelect id="pricing-dosage-filter" label="Dosage" value={dosage} disabled={locked}
+               options={[{ value: '', label: 'All dosages' }, ...DOSAGES.map((d) => ({ value: d, label: d }))]}
+               onChange={(v) => filter(() => setDosage(v))} placeholder="All dosages" viewportMenu /></div>
            <PricingSavedCategoryFilter value={category} disabled={locked} onChange={(next) => filter(() => setCategory(next))} />
            <div className="admin-filter pricing-status-filter"><label className="pricing-sr-only" htmlFor="pricing-status">Status</label>
-            <select id="pricing-status" className="admin-select" value={status} disabled={locked} onChange={(e) => filter(() => setStatus(e.target.value))}>
-              <option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
-            </select></div></div>
+            <SearchableSelect id="pricing-status" label="Status" value={status === 'all' ? '' : status} disabled={locked}
+              options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]}
+              onChange={(v) => filter(() => setStatus(v || 'all'))} placeholder="All statuses" viewportMenu /></div></div>
         <MasterFilterReset disabled={locked || (!query && status === 'all' && !dosage && !category)}
           onClick={() => filter(() => { setQuery(''); setStatus('all'); setDosage(''); setCategory(null); })} />
       </div>

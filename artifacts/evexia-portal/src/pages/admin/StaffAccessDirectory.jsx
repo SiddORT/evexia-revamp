@@ -3,7 +3,7 @@ import { RefreshCw, Search, UsersRound } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
-import SelectIndicator from '../../components/admin/SelectIndicator.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { loadStaffAccess } from '../../services/staff.js';
@@ -109,16 +109,14 @@ export default function StaffAccessDirectory() {
             </label>
             <button type="submit" className="admin-button admin-button--secondary" disabled={loading || invalidSearch}>Search</button>
           </div>
-          <div className="admin-filter"><label htmlFor="staff-access-status">Staff status</label><SelectIndicator>
-            <select id="staff-access-status" className="admin-select" value={criteria.status} onChange={(event) => restart({ status: event.target.value })}>
-              <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
-            </select>
-          </SelectIndicator></div>
-          <div className="admin-filter"><label htmlFor="staff-access-login">Workspace login</label><SelectIndicator>
-            <select id="staff-access-login" className="admin-select" value={criteria.login} onChange={(event) => restart({ login: event.target.value })}>
-              <option value="">All logins</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option>
-            </select>
-          </SelectIndicator></div>
+          <div className="admin-filter"><label htmlFor="staff-access-status">Staff status</label>
+            <SearchableSelect id="staff-access-status" label="Staff status" value={criteria.status}
+              options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]}
+              onChange={(value) => restart({ status: value })} placeholder="All statuses" viewportMenu /></div>
+          <div className="admin-filter"><label htmlFor="staff-access-login">Workspace login</label>
+            <SearchableSelect id="staff-access-login" label="Workspace login" value={criteria.login}
+              options={[{ value: '', label: 'All logins' }, { value: 'enabled', label: 'Enabled' }, { value: 'disabled', label: 'Disabled' }]}
+              onChange={(value) => restart({ login: value })} placeholder="All logins" viewportMenu /></div>
         </div>
         <MasterFilterReset disabled={!dirty && !draft && !criteria.query && !criteria.status && !criteria.login} onClick={() => { setDraft(''); setDirty(false); restart({ query: '', status: '', login: '' }); }} />
       </form>

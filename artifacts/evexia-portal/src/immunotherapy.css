@@ -77,6 +77,7 @@
 .imm-field textarea { padding: 10px 12px; min-height: 84px; resize: vertical; }
 .imm-field input[aria-invalid="true"], .imm-field select[aria-invalid="true"], .imm-field textarea[aria-invalid="true"] { border-color: var(--admin-danger); }
 .imm-field input:focus, .imm-field select:focus, .imm-field textarea:focus { border-color: var(--admin-focus); box-shadow: 0 0 0 3px var(--admin-focus-shadow); outline: none; }
+.imm-field .searchable-select__control input, .imm-field .searchable-select__control input:focus { min-height: 38px; padding: 8px 4px 8px 11px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .imm-toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: flex-end; padding: 10px 16px; border-bottom: 1px solid var(--admin-border); font-size: 12px; color: var(--admin-text-soft); }
 .imm-toolbar__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .imm-drafts { min-width: 0; max-width: 100%; }

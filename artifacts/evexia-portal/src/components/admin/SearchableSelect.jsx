@@ -3,7 +3,7 @@ import { Check, ChevronDown, X } from 'lucide-react';
 import './searchableSelect.css';
 import useSelectViewportMenu from './useSelectViewportMenu.js';
 
-export default function SearchableSelect({ id, label, value, options, onChange, placeholder, invalid, describedBy, searchOptions, onSearch, preserveSearch = false, disabled = false, viewportMenu = false, multiple = false, values = [], emptyMessage = 'No matches found', loading = false }) {
+export default function SearchableSelect({ id, label, value, options, onChange, placeholder, invalid, describedBy, searchOptions, onSearch, preserveSearch = false, disabled = false, viewportMenu = false, multiple = false, values = [], emptyMessage = 'No matches found', loading = false, testId }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(-1);
@@ -104,7 +104,7 @@ export default function SearchableSelect({ id, label, value, options, onChange, 
         onClick={() => { if (!open) openMenu(); }}
         onChange={(event) => { setOpen(true); setQuery(event.target.value); setActive(-1); }}
         onKeyDown={handleKeyDown}
-        data-testid={`select-${id}`}
+        data-testid={testId || `select-${id}`}
       />
       {!multiple && value && <button type="button" disabled={disabled} className="searchable-select__clear" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => { onChange(''); setQuery(''); setActive(-1); inputRef.current?.focus(); }}><X size={14} aria-hidden="true" /></button>}
       <ChevronDown size={16} className="searchable-select__chevron" aria-hidden="true" onClick={() => { inputRef.current?.focus(); openMenu(); }} />

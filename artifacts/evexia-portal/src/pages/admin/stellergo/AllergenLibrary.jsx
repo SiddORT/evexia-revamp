@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { ArrowLeft, Download, Pencil, Plus, RefreshCw, Upload } from 'lucide-react';
 import AdminLayout from '../../../components/admin/AdminLayout.jsx';
+import SearchableSelect from '../../../components/admin/SearchableSelect.jsx';
 import { useAdminDateFormatters } from '../../../components/admin/adminPreferences.js';
 import { allergenGaps, exportLibrary, listAllergens, listLibraryLanguages, listLibraryZones } from '../../../services/stellergoTemplates.js';
 import LanguageSlotPicker from './LanguageSlotPicker.jsx';
@@ -95,9 +96,7 @@ export default function AllergenLibrary() {
               loadChoices={listLibraryLanguages} filter onChoose={(l) => { setLanguage(l); setOffset(0); }} />
             <ZonePicker index="library-filter" filter value={zone} label="Zone" loadChoices={listLibraryZones}
               onChange={(z) => { setZone(z); setOffset(0); }} />
-            <label className="stg-field">Status<select value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0); }} data-testid="select-library-status">
-              <option value="all">All</option><option value="active">Active</option><option value="inactive">Inactive</option>
-            </select></label>
+            <div className="stg-field"><label htmlFor="library-filter-status">Status</label><SearchableSelect id="library-filter-status" label="Status" value={status === 'all' ? '' : status} options={[{ value: '', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} onChange={(value) => { setStatus(value || 'all'); setOffset(0); }} placeholder="All" testId="select-library-status" viewportMenu /></div>
           </div>
           {error ? (
             <div className="admin-empty" role="alert" data-testid="status-library-error">

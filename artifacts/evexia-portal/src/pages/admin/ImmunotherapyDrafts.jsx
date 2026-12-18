@@ -10,6 +10,7 @@ import { useOrderListFreshness } from '../../services/orderFreshness.js';
 import DataTable from '../../components/admin/DataTable.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import OrderListingFilters from '../../components/admin/OrderListingFilters.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import '../../immunotherapy.css';
 import '../../kitsOrders.css';
 
@@ -198,10 +199,7 @@ function DraftWorkspace({ portal, kinds }) {
           <input aria-label="Search drafts" maxLength={200} value={draft.search} onChange={(e) => set({ search: e.target.value })}
             placeholder="Doctor, MR, patient, details or remarks" data-testid="input-drafts-search" /></span></label>
       }>
-      <label className="kits-field">Order type<select value={draft.kind} onChange={(e) => set({ kind: e.target.value })} data-testid="select-drafts-kind">
-        <option value="">All types</option>
-        {kinds.map((value) => <option key={value} value={value}>{KINDS[value].label}</option>)}
-      </select></label>
+      <div className="kits-field"><label htmlFor="drafts-filter-kind">Order type</label><SearchableSelect id="drafts-filter-kind" label="Order type" value={draft.kind} options={[{ value: '', label: 'All types' }, ...kinds.map((value) => ({ value, label: KINDS[value].label }))]} onChange={(v) => set({ kind: v })} placeholder="All types" testId="select-drafts-kind" viewportMenu /></div>
       <label className="kits-field">Last saved from<input type="date" value={draft.from_date} max={draft.to_date || undefined} onChange={(e) => set({ from_date: e.target.value })} data-testid="input-drafts-from" /></label>
       <label className="kits-field">Last saved to<input type="date" value={draft.to_date} min={draft.from_date || undefined} onChange={(e) => set({ to_date: e.target.value })} data-testid="input-drafts-to" /></label>
     </OrderListingFilters>
