@@ -6735,6 +6735,16 @@ export const ListDoctorDirectoryResponse = zod.union([
           phoneDisplay: zod.string(),
           pincode: zod.string(),
           qualification: zod.string(),
+          recordUpdate: zod
+            .union([
+              zod.object({
+                at: zod.union([zod.string(), zod.null()]),
+                by: zod.union([zod.string(), zod.null()]),
+                state: zod.enum(["none", "changed", "unknown"]),
+              }),
+              zod.null(),
+            ])
+            .optional(),
           registrationNumber: zod.string(),
           state: zod.string(),
           status: zod.enum(["active", "inactive"]),
@@ -7831,6 +7841,16 @@ export const CreateDoctorDirectoryResponse = zod.union([
       phoneDisplay: zod.string(),
       pincode: zod.string(),
       qualification: zod.string(),
+      recordUpdate: zod
+        .union([
+          zod.object({
+            at: zod.union([zod.string(), zod.null()]),
+            by: zod.union([zod.string(), zod.null()]),
+            state: zod.enum(["none", "changed", "unknown"]),
+          }),
+          zod.null(),
+        ])
+        .optional(),
       registrationNumber: zod.string(),
       state: zod.string(),
       status: zod.enum(["active", "inactive"]),
@@ -9163,6 +9183,16 @@ export const GetDoctorDirectoryResponse = zod.union([
       phoneDisplay: zod.string(),
       pincode: zod.string(),
       qualification: zod.string(),
+      recordUpdate: zod
+        .union([
+          zod.object({
+            at: zod.union([zod.string(), zod.null()]),
+            by: zod.union([zod.string(), zod.null()]),
+            state: zod.enum(["none", "changed", "unknown"]),
+          }),
+          zod.null(),
+        ])
+        .optional(),
       registrationNumber: zod.string(),
       state: zod.string(),
       status: zod.enum(["active", "inactive"]),

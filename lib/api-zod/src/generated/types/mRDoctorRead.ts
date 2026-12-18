@@ -11,6 +11,7 @@ import type { MRDoctorReadDialCountry } from "./mRDoctorReadDialCountry";
 import type { MRDoctorReadInvoiceType } from "./mRDoctorReadInvoiceType";
 import type { MRDoctorReadStatus } from "./mRDoctorReadStatus";
 import type { MRDoctorReadVerification } from "./mRDoctorReadVerification";
+import type { RecordUpdate } from "./recordUpdate";
 
 /**
  * Read-only MR presentation DTO, deliberately independent of write validators.
@@ -56,6 +57,7 @@ export interface MRDoctorRead {
   phoneDisplay: string;
   pincode: string;
   qualification: string;
+  recordUpdate?: RecordUpdate | null;
   registrationNumber: string;
   state: string;
   status: MRDoctorReadStatus;

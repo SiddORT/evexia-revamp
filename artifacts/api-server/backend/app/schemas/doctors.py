@@ -323,6 +323,7 @@ class MRDoctorRead(BaseModel):
     updatedBy: str
     createdAt: datetime
     updatedAt: datetime
+    recordUpdate: RecordUpdate | None = None
     orderSummary: MRDoctorOverview | None = Field(default=None, description="MR-scoped saved-order summary on list/detail reads only. Not a payment ledger.")
 
 

@@ -7210,6 +7210,7 @@ export interface MRDoctorRead {
   phoneDisplay: string;
   pincode: string;
   qualification: string;
+  recordUpdate?: RecordUpdate | null;
   registrationNumber: string;
   state: string;
   status: MRDoctorReadStatus;

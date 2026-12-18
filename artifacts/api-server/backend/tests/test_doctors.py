@@ -384,3 +384,69 @@ def test_xlsx_uses_original_numeric_lexemes_and_rejects_formulas(client):
     assert report.status_code == 200 and not report.json()["valid"], report.text
     formula = alter(lambda xml: xml.replace('<c r="S2" t="n"><v>', '<c r="S2" t="n"><f>1+1</f><v>'))
     assert review(api, headers, formula, "formula.xlsx").status_code == 422
+
+
+def test_mr_doctor_list_detail_and_create_serialize_with_record_update(client):
+    from app.schemas.doctors import MRDoctorRead, MRDoctorReadPage
+    from test_mrs import mr_login, seed_designation
+    from test_reporting import admin_headers
+    from test_sessions import PASSWORD
+
+    api, db, _ = client
+    headers, actor = admin_headers(api, db)
+    seed_designation(db, actor.id)
+    zone = api.post("/api/v1/admin/zones", headers=headers, json={"name": "MR Doctor Read Zone", "status": "active"})
+    assert zone.status_code == 201, zone.text
+    zone_id = zone.json()["id"]
+    hq = api.post("/api/v1/admin/headquarters", headers=headers,
+                  json={"name": "MR Doctor Read HQ", "status": "active", "zone_id": zone_id,
+                        "areas": [{"name": "Central Area"}]})
+    assert hq.status_code == 201, hq.text
+    hq_id = hq.json()["id"]
+    area_id = hq.json()["areas"][0]["id"]
+    mr = add_mr(api, headers, mr_fields(hq_id, zone_id, coverageScope="zone", zoneIds=[zone_id], hqIds=[], areaIds=[]))["record"]
+    location = dict(zoneId=zone_id, hqId=hq_id, areaId=area_id)
+
+    assigned = add(api, headers, fields(mr, registrationNumber="MR-ASSIGNED-01", **location))
+    edited = edit(api, headers, assigned, fields(mr, registrationNumber="MR-ASSIGNED-01", name="Updated Assigned Doctor", **location))
+    assert edited.status_code == 200, edited.text
+
+    login = mr_login(api, mr["userId"], PASSWORD)
+    assert login.status_code == 200, login.text
+    mr_headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+
+    created_response = api.post(BASE, headers=mr_headers,
+                                json=fields(mr, name="MR Created Doctor", registrationNumber="MR-CREATED-01",
+                                            email="mr.created.doctor@example.com", **location))
+    assert created_response.status_code == 201, created_response.text
+    created = created_response.json()
+    MRDoctorRead.model_validate(created)
+    assert created["recordUpdate"] == {"state": "none", "by": None, "at": None}
+    for forbidden in ("phone", "alternatePhone", "email", "website"):
+        assert forbidden not in created
+    assert "phoneDisplay" in created and "emailDisplay" in created
+
+    list_response = api.get(BASE, headers=mr_headers)
+    assert list_response.status_code == 200, list_response.text
+    listed = list_response.json()
+    MRDoctorReadPage.model_validate(listed)
+    assert listed["total"] == 2 and len(listed["items"]) == 2
+    by_id = {item["id"]: item for item in listed["items"]}
+    assert by_id[assigned["id"]]["recordUpdate"]["state"] == "changed"
+    assert by_id[assigned["id"]]["recordUpdate"]["by"] == "Super Admin"
+    assert by_id[assigned["id"]]["recordUpdate"]["at"] is not None
+    assert by_id[created["id"]]["recordUpdate"] == {"state": "none", "by": None, "at": None}
+    for item in listed["items"]:
+        assert item["orderSummary"] is not None
+        for forbidden in ("phone", "alternatePhone", "email", "website"):
+            assert forbidden not in item
+
+    for doctor_id, expected_state in ((assigned["id"], "changed"), (created["id"], "none")):
+        detail_response = api.get(f"{BASE}/{doctor_id}", headers=mr_headers)
+        assert detail_response.status_code == 200, detail_response.text
+        detail = detail_response.json()
+        MRDoctorRead.model_validate(detail)
+        assert detail["recordUpdate"]["state"] == expected_state
+        for forbidden in ("phone", "alternatePhone", "email", "website"):
+            assert forbidden not in detail
+

@@ -27697,6 +27697,16 @@
             "title": "Qualification",
             "type": "string"
           },
+          "recordUpdate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "registrationNumber": {
             "title": "Registrationnumber",
             "type": "string"
