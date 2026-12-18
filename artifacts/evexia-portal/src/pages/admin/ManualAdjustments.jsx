@@ -57,9 +57,11 @@ function ManualAdjustmentsInner() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [tick, setTick] = useState(0);
+  const [optionsTick, setOptionsTick] = useState(0);
   const [result, setResult] = useState(null);
   const [filterOptions, setFilterOptions] = useState(EMPTY_OPTIONS);
   const [optionsLoading, setOptionsLoading] = useState(false);
+  const [optionsError, setOptionsError] = useState('');
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -118,26 +120,44 @@ function ManualAdjustmentsInner() {
   }, [requestKey, owner, params, dateError, shortcutError, filtersPending]);
 
   useEffect(() => {
-    if (!owner || dateError) return undefined;
+    if (!owner || dateError || shortcutError) return undefined;
     const c = new AbortController();
     setOptionsLoading(true);
-    adjustmentFilters({ from_date: applied.from_date, to_date: applied.to_date }, c.signal)
+    setOptionsError('');
+    adjustmentFilters({
+      from_date: applied.from_date,
+      to_date: applied.to_date,
+      allergen: applied.allergen,
+      allergen_id: allergenId || undefined,
+    }, c.signal)
       .then((data) => {
         if (!c.signal.aborted) {
+          const nextBatches = data?.batches || [];
           setFilterOptions({
             allergens: (data?.allergens || []).map((o) => {
               const conc = formatAllergenConcentration(o.concentration);
               return { value: o.value, label: `${o.label}${conc ? ` - ${conc}` : ''}` };
             }),
             locations: data?.locations || [],
-            batches: data?.batches || [],
+            batches: nextBatches,
           });
+          if (applied.allergen || allergenId) {
+            const allowedBatches = new Set(nextBatches.map((o) => o.value));
+            setDraft((d) => (d.batch && !allowedBatches.has(d.batch.trim()) ? { ...d, batch: '' } : d));
+            setApplied((a) => (a.batch && !allowedBatches.has(a.batch) ? { ...a, batch: '' } : a));
+          }
           setOptionsLoading(false);
+          setOptionsError('');
         }
       })
-      .catch(() => { if (!c.signal.aborted) setOptionsLoading(false); });
+      .catch((e) => {
+        if (!c.signal.aborted) {
+          setOptionsLoading(false);
+          setOptionsError(e.message || 'Filter options could not be loaded.');
+        }
+      });
     return () => c.abort();
-  }, [owner, applied.from_date, applied.to_date, dateError, tick]);
+  }, [owner, applied.from_date, applied.to_date, applied.allergen, allergenId, dateError, shortcutError, tick, optionsTick]);
 
   const current = result?.key === requestKey ? result : null;
   const loading = !dateError && !shortcutError && !current;
@@ -413,6 +433,12 @@ function ManualAdjustmentsInner() {
                   <input id="adjustments-filter-to" type="date" className="stock-record-filters__control" value={draft.to_date} min={draft.from_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => changeImmediate('to_date', e.target.value)} data-testid="input-adjustments-to" />
                 </div>
               </div>
+              {optionsError && (
+                <div className="admin-feedback admin-feedback--error inv-banner" role="alert" data-testid="status-adjustments-filter-options-error">
+                  <p>{optionsError}</p>
+                  <button type="button" className="admin-button admin-button--secondary" onClick={() => setOptionsTick((t) => t + 1)} data-testid="button-retry-adjustments-filter-options">Retry</button>
+                </div>
+              )}
             </details>
           </div>
           {error ? (

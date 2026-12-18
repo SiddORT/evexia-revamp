@@ -247,7 +247,7 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
   }
   if (resource === 'inventory') {
     if (path === '/low-stock-alerts') return !writing && canReadResource(user, 'low_stock');
-    if (path === '/consumption' || path === '/consumption/export' || path === '/consumption/choices') return !writing && hasCapability(user, 'stock_status', 'consumption');
+    if (path === '/consumption' || path === '/consumption/export' || path === '/consumption/choices' || path === '/consumption/filter-options') return !writing && hasCapability(user, 'stock_status', 'consumption');
     if (path === '/consumption/manual') return writing && hasCapability(user, 'stock_status', 'consumption');
     if (/^\/expiry(?:\/|$)/.test(path)) return isSuperAdminIdentity(user);
     if (!writing && path === '/references/locations' && params.purpose === 'opening_stock') return canReadResource(user, 'opening_stock');

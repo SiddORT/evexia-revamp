@@ -55,9 +55,11 @@ function OrderConsumptionInner() {
   const [pageSize, setPageSize] = useState(10);
   const [view, setView] = useState('table');
   const [tick, setTick] = useState(0);
+  const [optionsTick, setOptionsTick] = useState(0);
   const [result, setResult] = useState(null);
   const [filterOptions, setFilterOptions] = useState(EMPTY_OPTIONS);
   const [optionsLoading, setOptionsLoading] = useState(false);
+  const [optionsError, setOptionsError] = useState('');
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState('');
   const [exportError, setExportError] = useState('');
@@ -101,21 +103,38 @@ function OrderConsumptionInner() {
     if (!owner || dateError) return undefined;
     const c = new AbortController();
     setOptionsLoading(true);
-    orderConsumptionFilters({ from_date: applied.from_date, to_date: applied.to_date }, c.signal)
+    setOptionsError('');
+    orderConsumptionFilters({
+      from_date: applied.from_date,
+      to_date: applied.to_date,
+      allergen: applied.allergen,
+    }, c.signal)
       .then((data) => {
         if (!c.signal.aborted) {
+          const nextBatches = data?.batches || [];
           setFilterOptions({
             suborders: data?.suborders || [],
             allergens: data?.allergens || [],
-            batches: data?.batches || [],
+            batches: nextBatches,
             locations: data?.locations || [],
           });
+          if (applied.allergen) {
+            const allowedBatches = new Set(nextBatches.map((o) => o.value));
+            setDraft((d) => (d.batch && !allowedBatches.has(d.batch.trim()) ? { ...d, batch: '' } : d));
+            setApplied((a) => (a.batch && !allowedBatches.has(a.batch) ? { ...a, batch: '' } : a));
+          }
           setOptionsLoading(false);
+          setOptionsError('');
         }
       })
-      .catch(() => { if (!c.signal.aborted) setOptionsLoading(false); });
+      .catch((e) => {
+        if (!c.signal.aborted) {
+          setOptionsLoading(false);
+          setOptionsError(e.message || 'Filter options could not be loaded.');
+        }
+      });
     return () => c.abort();
-  }, [owner, applied.from_date, applied.to_date, dateError, tick]);
+  }, [owner, applied.from_date, applied.to_date, applied.allergen, dateError, tick, optionsTick]);
 
   const current = result?.key === requestKey ? result : null;
   const loading = !dateError && !current;
@@ -367,6 +386,12 @@ function OrderConsumptionInner() {
                   <input id="consumption-filter-to" type="date" className="stock-record-filters__control" value={draft.to_date} min={draft.from_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => changeImmediate('to_date', e.target.value)} data-testid="input-consumption-to" />
                 </div>
               </div>
+              {optionsError && (
+                <div className="admin-feedback admin-feedback--error inv-banner" role="alert" data-testid="status-consumption-filter-options-error">
+                  <p>{optionsError}</p>
+                  <button type="button" className="admin-button admin-button--secondary" onClick={() => setOptionsTick((t) => t + 1)} data-testid="button-retry-consumption-filter-options">Retry</button>
+                </div>
+              )}
             </details>
           </div>
           {error ? (

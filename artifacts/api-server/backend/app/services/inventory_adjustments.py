@@ -213,9 +213,22 @@ def listing(db, actor, *, query="", allergen_id=None, allergen="", direction="al
     return inv.transaction(db, actor, work)
 
 
-def filter_options(db, actor, *, from_date=None, to_date=None):
+def filter_options(db, actor, *, allergen_id=None, allergen="", from_date=None, to_date=None):
     if from_date and to_date and from_date > to_date:
         raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
+
+    allergen_needle = (allergen or "").strip().casefold()
+
+    def matches_allergen(row):
+        if allergen_id is not None and str(row.get("productId") or "") != str(allergen_id):
+            return False
+        if allergen_needle and not any(
+            allergen_needle in str(v).casefold()
+            for v in (row.get("productName"), row.get("productId"), row.get("concentration"))
+            if v is not None
+        ):
+            return False
+        return True
 
     def work(_, crypto):
         rows, _ = collect_filtered(db, crypto, from_date=from_date, to_date=to_date)
@@ -235,12 +248,13 @@ def filter_options(db, actor, *, from_date=None, to_date=None):
             loc_name = str(r.get("locationName") or "Unallocated").strip() or "Unallocated"
             loc_key = str(loc_id) if loc_id else loc_name
             locations.setdefault(loc_key, set()).add(loc_name)
-            batch_no = str(r.get("batchNo") or "").strip()
-            lot_id = str(r.get("lotId") or "").strip()
-            if batch_no:
-                batches[batch_no] = batch_no
-            elif lot_id:
-                batches.setdefault(lot_id, f"Lot {lot_id[:8]}")
+            if matches_allergen(r):
+                batch_no = str(r.get("batchNo") or "").strip()
+                lot_id = str(r.get("lotId") or "").strip()
+                if batch_no:
+                    batches[batch_no] = batch_no
+                elif lot_id:
+                    batches.setdefault(lot_id, f"Lot {lot_id[:8]}")
         return dict(
             allergens=sorted(
                 [

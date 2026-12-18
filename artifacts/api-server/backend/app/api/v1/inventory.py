@@ -68,11 +68,13 @@ def consumption(response: Response, query: str = Query("", max_length=200),
 
 
 @router.get("/consumption/filter-options", response_model=OrderConsumptionFilters, operation_id="getOrderConsumptionFilters")
-def consumption_filter_options(response: Response, from_date: date | None = None, to_date: date | None = None,
+def consumption_filter_options(response: Response, allergen: str = Query("", max_length=200),
+                               allergen_id: uuid.UUID | None = None,
+                               from_date: date | None = None, to_date: date | None = None,
                                actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     from app.services.order_consumption import filter_options
     response.headers["Cache-Control"] = "no-store, private"
-    return filter_options(db, actor, from_date=from_date, to_date=to_date)
+    return filter_options(db, actor, allergen=allergen, allergen_id=allergen_id, from_date=from_date, to_date=to_date)
 
 
 @router.get("/consumption/export", operation_id="exportOrderConsumption", responses=FILE_RESPONSES, response_class=Response)
@@ -145,10 +147,14 @@ def adjustment_listing(response: Response, query: str = Query("", max_length=200
 
 
 @router.get("/adjustments/filter-options", response_model=AdjustmentFilters, operation_id="getInventoryAdjustmentFilters")
-def adjustment_filter_options(response: Response, from_date: date | None = None, to_date: date | None = None,
+def adjustment_filter_options(response: Response, allergen_id: uuid.UUID | None = None,
+                              allergen: str = Query("", max_length=200),
+                              from_date: date | None = None, to_date: date | None = None,
                               actor: Identity = Depends(manager), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store, private"
-    return inventory_adjustments.filter_options(db, actor, from_date=from_date, to_date=to_date)
+    return inventory_adjustments.filter_options(
+        db, actor, allergen_id=allergen_id, allergen=allergen, from_date=from_date, to_date=to_date,
+    )
 
 
 @router.get("/adjustments/export", operation_id="exportInventoryAdjustments", responses=FILE_RESPONSES, response_class=Response)

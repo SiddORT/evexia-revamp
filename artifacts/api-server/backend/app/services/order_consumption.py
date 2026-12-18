@@ -258,9 +258,22 @@ def listing(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
                           503, "inventory_consumption_unavailable") from None
 
 
-def filter_options(db, actor, *, from_date=None, to_date=None):
+def filter_options(db, actor, *, allergen="", allergen_id=None, from_date=None, to_date=None):
     if from_date and to_date and from_date > to_date:
         raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
+
+    allergen_needle = (allergen or "").strip().casefold()
+
+    def matches_allergen(row):
+        if allergen_id is not None and row["allergenId"] != str(allergen_id):
+            return False
+        if allergen_needle and not any(
+            allergen_needle in str(v).casefold()
+            for v in (row["allergenName"], row["allergenId"])
+            if v is not None
+        ):
+            return False
+        return True
 
     def work(_, _receipt_crypto):
         rows, _ = _collect_filtered(db, from_date=from_date, to_date=to_date)
@@ -273,10 +286,11 @@ def filter_options(db, actor, *, from_date=None, to_date=None):
                 suborders.add(r["suborder"])
             if r["allergenId"]:
                 allergens.setdefault(r["allergenId"], set()).add(r["allergenName"])
-            if r["batchNo"]:
-                batches[r["batchNo"]] = r["batchNo"]
-            elif r["lotId"]:
-                batches.setdefault(r["lotId"], f"Lot {r['lotId'][:8]} (no batch)")
+            if matches_allergen(r):
+                if r["batchNo"]:
+                    batches[r["batchNo"]] = r["batchNo"]
+                elif r["lotId"]:
+                    batches.setdefault(r["lotId"], f"Lot {r['lotId'][:8]} (no batch)")
             loc_key = r["locationId"] or r["locationName"]
             if loc_key:
                 locations.setdefault(loc_key, set()).add(r["locationName"])
