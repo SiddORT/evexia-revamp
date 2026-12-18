@@ -1,10 +1,10 @@
 .imm-extract-settings { min-width: 0; font-family: var(--font-sans); font-size: 13px; line-height: 1.5; color: var(--admin-text); }
 .admin-panel.imm-extract-settings { overflow: visible; }
-.imm-extract-settings > h2 { margin: 0 0 6px; }
-.imm-extract-settings > .imm-extract-settings__purpose { margin: 0 0 12px; }
+.imm-extract-settings > h2 { margin: 0 0 12px; }
 .imm-extract-settings__categories { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; margin: 0 0 12px; max-width: 54rem; }
 .imm-extract-settings__field select { box-sizing: border-box; min-width: 0; width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; font-weight: 400; }
-.imm-extract-settings__context { margin: 8px 0; }
+.imm-extract-settings__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 8px 0 10px; max-width: 48rem; }
+.imm-extract-settings__context { margin: 0; }
 .imm-extract-settings__field { display: grid; align-content: start; gap: 4px; min-width: 0; font-weight: 700; }
 .imm-extract-settings__table input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; font-weight: 400; }
 .imm-extract-settings input::placeholder { color: var(--admin-text-soft); opacity: 1; }
@@ -14,9 +14,9 @@
 .imm-extract-settings :is(input, select):disabled { cursor: not-allowed; opacity: .65; }
 .imm-extract-settings form, .imm-extract-settings fieldset { position: relative; min-width: 0; }
 .imm-extract-settings fieldset { border: 0; padding: 0; margin: 0; }
-.imm-extract-settings__form-status { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 4px; }
-.imm-extract-settings__hint { margin: 0; color: var(--admin-text-soft); font-size: 12px; }
-.imm-extract-settings__status { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-weight: 700; }
+.imm-extract-settings__status { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--admin-accent); }
+.imm-extract-settings__cell-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.imm-extract-settings__cell-head label { font-size: 12px; color: var(--admin-text-soft); }
 .imm-extract-settings__table-wrap { position: relative; min-width: 0; max-width: 100%; overflow-x: auto; padding: 4px; }
 .imm-extract-settings__table-wrap:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
 .imm-extract-settings__table { width: 100%; max-width: 48rem; min-width: 36rem; border-collapse: collapse; table-layout: fixed; }
@@ -62,17 +62,28 @@
 .imm-extract-settings .extract-multi { display: grid; gap: 6px; min-width: 0; font-weight: 400; }
 .imm-extract-settings .extract-multi__scope { padding: 8px; border-bottom: 1px solid var(--admin-border); }
 .imm-extract-settings .extract-multi__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.imm-extract-settings .extract-multi__actions:first-child { margin-top: 0; }
 .imm-extract-settings .extract-multi__menu { z-index: 40; overscroll-behavior: contain; }
 .imm-extract-settings .extract-multi__selected { max-height: 150px; overflow: auto; padding: 3px; }
 .imm-extract-settings .extract-multi__selected ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0 0 6px; }
 .imm-extract-settings .extract-multi__selected li { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; border: 1px solid var(--admin-border); border-radius: 12px; padding: 3px 8px; background: var(--admin-state-soft); overflow-wrap: anywhere; }
 .imm-extract-settings .extract-multi__selected li button { flex: none; border: 0; background: transparent; color: inherit; cursor: pointer; padding: 3px; }
 .imm-extract-settings .extract-multi__selected > button, .imm-extract-settings__clear { border: 0; background: transparent; color: var(--admin-accent); padding: 4px 0; font: inherit; cursor: pointer; text-decoration: underline; }
+.imm-extract-settings__clear { padding: 0; font-size: 12px; }
 .imm-extract-settings .searchable-select__option[aria-disabled="true"] { opacity: .65; cursor: default; }
-.imm-extract-settings__comparison { max-height: 28rem; overflow: auto; padding: 6px; }
-.imm-extract-settings__comparison > div { margin-bottom: 12px; }
 .imm-extract-settings__recovery { display: grid; justify-items: start; gap: 8px; margin-top: 12px; }
 .imm-extract-settings__recovery label { display: flex; align-items: start; gap: 8px; }
+.imm-extract-drawer { width: min(520px, 100vw); font-family: var(--font-sans); font-size: 13px; line-height: 1.5; }
+.imm-extract-drawer__list { display: grid; gap: 14px; }
+.imm-extract-drawer__item { border: 1px solid var(--admin-border); border-radius: 10px; padding: 14px; background: var(--admin-surface); }
+.imm-extract-drawer__item-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--admin-border); }
+.imm-extract-drawer__item-head strong { font-size: 13px; color: var(--admin-text); overflow-wrap: anywhere; }
+.imm-extract-drawer__version { font-size: 12px; color: var(--admin-text-soft); white-space: nowrap; }
+.imm-extract-drawer__rows { display: grid; gap: 6px; margin: 0; }
+.imm-extract-drawer__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 12px; }
+.imm-extract-drawer__row dt { color: var(--admin-text-soft); }
+.imm-extract-drawer__row dd { margin: 0; font-variant-numeric: tabular-nums; color: var(--admin-text); }
+.imm-extract-drawer__legacy { margin: 10px 0 0; font-size: 12px; color: var(--admin-text-soft); }
 @media (max-width: 600px) {
   .imm-extract-settings__categories { grid-template-columns: minmax(0, 1fr); }
   .imm-extract-settings__table th, .imm-extract-settings__table td { padding-inline: 4px; }

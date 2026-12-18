@@ -124,10 +124,10 @@ export default function ExtractMultiSelect({ id, label, values, fetchPage, onCha
         <ChevronDown size={16} className="searchable-select__chevron" aria-hidden="true" />
       </div>
       {open && !disabled && <div ref={menu} className="searchable-select__menu extract-multi__menu" style={style}>
-        <div className="extract-multi__scope"><small>{scope}</small><div className="extract-multi__actions">
+        <div className="extract-multi__scope">{scope && <small>{scope}</small>}<div className="extract-multi__actions">
           <button type="button" className="admin-button admin-button--secondary" disabled={allBusy} onClick={selectAll}>Select all</button>
-          {allBusy && <button type="button" className="admin-button admin-button--secondary" onClick={cancelAll}>Cancel Select all</button>}
-          <button type="button" className="admin-button admin-button--secondary" disabled={allBusy || !values.length} onClick={() => replace([])}>Clear selection</button>
+          {allBusy && <button type="button" className="admin-button admin-button--secondary" onClick={cancelAll}>Cancel</button>}
+          <button type="button" className="admin-button admin-button--secondary" disabled={allBusy || !values.length} aria-label={`Clear ${label.toLowerCase()} selection`} onClick={() => replace([])}>Clear</button>
         </div></div>
         <div id={`${id}-options`} role="listbox" aria-label={label} aria-multiselectable="true" aria-busy={loading || allBusy}>
           {items.map((item, index) => <div key={item.id} id={`${id}-option-${index}`} role="option"
@@ -148,6 +148,6 @@ export default function ExtractMultiSelect({ id, label, values, fetchPage, onCha
     {!!values.length && <div className="extract-multi__selected"><ul aria-label={`Selected ${label.toLowerCase()}`}>
       {values.map((item) => <li key={item.id}><span>{item.name}{item.status === 'inactive' ? ' (inactive)' : ''}</span>
         <button type="button" disabled={disabled || allBusy} aria-label={`Remove ${item.name}`} onClick={() => replace(values.filter((old) => old.id !== item.id))}><X size={12} aria-hidden="true" /></button></li>)}
-    </ul><button type="button" disabled={disabled || allBusy} onClick={() => replace([])}>Clear selection</button></div>}
+    </ul><button type="button" disabled={disabled || allBusy} aria-label={`Clear ${label.toLowerCase()} selection`} onClick={() => replace([])}>Clear</button></div>}
   </div>;
 }

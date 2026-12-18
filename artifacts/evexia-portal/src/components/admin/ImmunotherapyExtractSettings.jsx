@@ -5,14 +5,13 @@ import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import { EXTRACT_POLICY, EXTRACT_POSITIONS, extractCategories, loadExtractBulk, saveExtractBulk } from '../../services/serverImmunotherapyExtract.js';
 import { EXTRACT_MAX_TARGETS } from '../../services/extractSettingsContract.js';
 import { DOSES, quantityError } from '../../services/serverImmunotherapy.js';
-import { displayQuantity } from '../../services/quantities.js';
+import ExtractComparisonDrawer from './ExtractComparisonDrawer.jsx';
 import ExtractMultiSelect from './ExtractMultiSelect.jsx';
 import '../../adminSettings.css';
 
 const fields = ['extract', 'dilution'];
 const groupLabel = (size) => ['', 'Single — 1 allergen', 'Double — 2 allergens', 'Triple — 3 allergens'][size];
 const rankLabel = (rank) => ['', '1st allergen', '2nd allergen', '3rd allergen'][rank];
-const savedQuantity = (value) => value === null ? 'Mixed — explicit replacement or Clear required' : value === '' ? 'Not recorded' : displayQuantity(value);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // null in the editor means mixed/unresolved, never a server null/blank.
 function sharedRows(snapshot) {
@@ -44,6 +43,7 @@ export default function ImmunotherapyExtractSettings({ onGuardChange }) {
   const [saved, setSaved] = useState(null), [rows, setRows] = useState(null);
   const [busy, setBusy] = useState(false), [selecting, setSelecting] = useState('');
   const [blocked, setBlocked] = useState(false), [compared, setCompared] = useState(false), [reloaded, setReloaded] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [error, setError] = useState(''), [notice, setNotice] = useState('');
   const sequence = useRef(0), choice = useRef(0), state = useRef({});
   const touched = useRef(new Set());
@@ -53,7 +53,7 @@ export default function ImmunotherapyExtractSettings({ onGuardChange }) {
   state.current = { ...state.current, busy, dirty, uncertain: blocked, selecting };
   useEffect(() => {
     setCategories([]); setDosages([{ id: 'PD', name: 'PD', status: 'active' }]); setSaved(null); setRows(null);
-    setBusy(false); setBlocked(false); setError(''); setNotice(''); setSelecting('');
+    setBusy(false); setBlocked(false); setCompareOpen(false); setError(''); setNotice(''); setSelecting('');
     touched.current.clear();
     return () => { sequence.current++; choice.current++; };
   }, [allowed, owner]);
@@ -103,7 +103,7 @@ export default function ImmunotherapyExtractSettings({ onGuardChange }) {
       if (state.current.dirty && !(await confirm('Discard unsaved quantities and load the newly selected combinations?'))) return;
       if (current !== choice.current || state.current.busy || state.current.uncertain) return;
       sequence.current++;
-      setCategories(cats); setDosages(doses); setSaved(null); setRows(null); setError(''); setNotice('');
+      setCategories(cats); setDosages(doses); setSaved(null); setRows(null); setCompareOpen(false); setError(''); setNotice('');
       if (cats.length && doses.length) await load(cats, doses, false);
     } finally {
       state.current.choosing = false;
@@ -151,37 +151,49 @@ export default function ImmunotherapyExtractSettings({ onGuardChange }) {
     state.current.choosing = true;
     try {
       if (!(await confirm('Discard this retained draft and selection? An unconfirmed earlier save may still finish. No save will be replayed; any new selection must load fresh versions.'))) return;
-      sequence.current++; setCategories([]); setSaved(null); setRows(null); setBlocked(false); setError(''); setNotice('Draft discarded. Select categories to load a fresh snapshot.');
+      sequence.current++; setCategories([]); setSaved(null); setRows(null); setBlocked(false); setCompareOpen(false); setError(''); setNotice('Draft discarded. Select categories to load a fresh snapshot.');
     } finally { state.current.choosing = false; }
   }
   if (!allowed) return <section className="admin-panel admin-settings__section"><h2>Immunotherapy — Extract & Dilution</h2><p role="alert">Only Super Admin can configure these shared values.</p></section>;
   return <section className="admin-panel admin-settings__section imm-extract-settings" aria-busy={busy}>
     <h2>Extract & Dilution</h2>
-    <p className="imm-extract-settings__purpose">One quantity table applies to every selected category–dosage combination. Saved orders stay unchanged.</p>
     <div className="imm-extract-settings__categories">
       <div className="imm-extract-settings__field"><label htmlFor="imm-extract-categories">Allergen Category</label>
         <ExtractMultiSelect id="imm-extract-categories" label="Allergen Category" values={categories} fetchPage={categoryPage}
           disabled={busy || blocked || selecting === 'dosages'} onChange={(values) => choose('categories', values)}
-          onBusyChange={(value) => setSelecting((old) => value ? 'categories' : old === 'categories' ? '' : old)}
-          scope="Select all eligible active and inactive categories · excludes Dilution · all pages · ignores search · future categories excluded" />
+          onBusyChange={(value) => setSelecting((old) => value ? 'categories' : old === 'categories' ? '' : old)} />
       </div>
       <div className="imm-extract-settings__field"><label htmlFor="imm-extract-dosages">Dosage</label>
         <ExtractMultiSelect id="imm-extract-dosages" label="Dosage" values={dosages} fetchPage={dosagePage}
           disabled={busy || blocked || selecting === 'categories'} onChange={(values) => choose('dosages', values)}
-          onBusyChange={(value) => setSelecting((old) => value ? 'dosages' : old === 'dosages' ? '' : old)}
-          scope="Select all canonical dosages · PD, DD, B1–B8 · ignores search" />
+          onBusyChange={(value) => setSelecting((old) => value ? 'dosages' : old === 'dosages' ? '' : old)} />
       </div>
     </div>
-    <p className="imm-extract-settings__context" role="status"><strong>{categories.length} categories × {dosages.length} dosages = {count} combinations</strong> · Maximum {EXTRACT_MAX_TARGETS}; never split.</p>
-    {!!count && <details><summary>All affected combinations</summary><ul>{categories.map((category) => <li key={category.id}>{category.name}{category.status === 'inactive' ? ' (inactive)' : ''} · {dosages.map((dose) => dose.name).join(', ')}</li>)}</ul></details>}
-    {busy && <p className="admin-feedback" role="status">Loading, confirming or saving…</p>}
+    <div className="imm-extract-settings__toolbar">
+      <p className="imm-extract-settings__context" role="status">
+        <strong>{categories.length} {categories.length === 1 ? 'category' : 'categories'} × {dosages.length} {dosages.length === 1 ? 'dosage' : 'dosages'} = {count} {count === 1 ? 'combination' : 'combinations'}</strong>
+      </p>
+      {saved?.items?.length > 0 && (
+        <button
+          type="button"
+          className="admin-button admin-button--secondary"
+          disabled={busy || Boolean(selecting)}
+          onClick={() => setCompareOpen(true)}
+          data-testid="button-imm-extract-compare"
+        >
+          Compare saved values
+        </button>
+      )}
+    </div>
+    {busy && <p className="admin-feedback" role="status">Loading…</p>}
     {error && <p className="admin-feedback admin-feedback--error" role="alert">{error}</p>}
     {notice && <p className="admin-feedback" role="status">{notice}</p>}
     {rows && <div>
-      <div className="imm-extract-settings__form-status">
-        <p id="imm-extract-help" className="imm-extract-settings__hint">Ranked by Skin Test Result, highest first. Blank is not recorded, distinct from zero. Every mixed field requires an explicit replacement or Clear.</p>
-        <span role="status">{dirty ? 'Unsaved changes' : unresolved ? 'Mixed saved values — no changes entered' : 'Saved snapshot loaded'}</span>
-      </div>
+      {(dirty || unresolved) && (
+        <p className="imm-extract-settings__status" role="status">
+          {dirty ? 'Unsaved changes' : 'Mixed saved values'}
+        </p>
+      )}
       <fieldset disabled={!can.edit || busy || Boolean(selecting)}>
         <legend className="imm-extract-settings__sr-only">Edit six independent ranked quantity pairs</legend>
         <div className="imm-extract-settings__table-wrap" role="region" aria-label="Ranked quantities" tabIndex={0}><table className="imm-extract-settings__table">
@@ -191,42 +203,44 @@ export default function ImmunotherapyExtractSettings({ onGuardChange }) {
             {fields.map((field) => <td key={field}>{rows.map((row, index) => {
               const [composition, rank] = EXTRACT_POSITIONS[index];
               if (composition !== size) return null;
-              return <div key={index}><label htmlFor={`imm-pair-${index}-${field}`}>{rankLabel(rank)}</label>
+              return <div key={index} className="imm-extract-settings__cell-field">
+                <div className="imm-extract-settings__cell-head">
+                  <label htmlFor={`imm-pair-${index}-${field}`}>{rankLabel(rank)}</label>
+                  {row[field] !== '' && (
+                    <button type="button" className="imm-extract-settings__clear" onClick={() => edit(index, field, '')}
+                      aria-label={`Clear ${field}, ${groupLabel(size)}, ${rankLabel(rank)}`}>Clear</button>
+                  )}
+                </div>
                 <input id={`imm-pair-${index}-${field}`} inputMode="decimal" value={row[field] ?? ''}
-                  placeholder={row[field] === null ? 'Mixed — enter a replacement' : 'Not recorded'}
+                  placeholder={row[field] === null ? 'Mixed' : 'Not recorded'}
                   aria-label={`${field === 'extract' ? 'Extract' : 'Dilution'} in ml, ${groupLabel(size)}, ${rankLabel(rank)}`}
-                  aria-describedby={`imm-extract-help imm-extract-saved-${index}-${field}`}
                   aria-invalid={row[field] !== null && Boolean(quantityError(row[field]))}
                   onChange={(event) => edit(index, field, event.target.value)} />
-                <button type="button" className="imm-extract-settings__clear" onClick={() => edit(index, field, '')}
-                  aria-label={`Clear ${field}, ${groupLabel(size)}, ${rankLabel(rank)} to not recorded`}>Clear to not recorded</button>
-                <small id={`imm-extract-saved-${index}-${field}`} className="imm-extract-settings__saved-value">Saved: {savedQuantity(baseline?.[index]?.[field])}</small>
               </div>;
             })}</td>)}</tr>)}</tbody>
         </table></div>
       </fieldset>
-      <details open={blocked}><summary>Compare saved values for each combination</summary>
-        <div className="imm-extract-settings__comparison">{saved?.items.map((item) => <div key={`${item.categoryId}/${item.dosage}`}>
-          <strong>{categories.find((category) => category.id === item.categoryId)?.name} · {item.dosage} · version {item.version}{item.version === 0 ? ' (not configured)' : ''}</strong>
-          <ul>{item.rows.map((row, index) => <li key={index}>{groupLabel(row.compositionSize)}, {rankLabel(row.rank)}: Extract {savedQuantity(row.extract ?? '')}; Dilution {savedQuantity(row.dilution ?? '')}</li>)}</ul>
-          {item.legacyRows && <p>Legacy category-only evidence retained (version {item.legacyVersion}); not applied to this dosage.</p>}
-        </div>)}</div>
-      </details>
       <div className="imm-extract-settings__actions">
-        <button type="button" className="admin-button" disabled={!can.edit || busy || Boolean(selecting) || blocked || !dirty || unresolved} onClick={save}>Save all {count} combinations</button>
+        <button type="button" className="admin-button" disabled={!can.edit || busy || Boolean(selecting) || blocked || !dirty || unresolved}
+          aria-label={`Save ${count} ${count === 1 ? 'combination' : 'combinations'}`} onClick={save}>Save ({count})</button>
         <button type="button" className="admin-button admin-button--secondary" disabled={busy || blocked || Boolean(selecting) || !dirty}
-          onClick={() => { touched.current.clear(); setRows(sharedRows(saved)); setError(''); setNotice('Quantity edits cancelled; saved mixed fields remain unresolved.'); }}>Cancel quantity edits</button>
-        <button type="button" className="admin-button admin-button--secondary" disabled={busy || Boolean(selecting)} onClick={() => load()}>Reload saved quantities</button>
+          aria-label="Cancel quantity edits"
+          onClick={() => { touched.current.clear(); setRows(sharedRows(saved)); setError(''); setNotice('Quantity edits cancelled; saved mixed fields remain unresolved.'); }}>Cancel</button>
+        <button type="button" className="admin-button admin-button--secondary" disabled={busy || Boolean(selecting)}
+          aria-label="Reload saved quantities" onClick={() => load()}>Reload</button>
       </div>
     </div>}
     {blocked && <div className="imm-extract-settings__recovery">
       <p role="alert">Selection and edits retained. No automatic retry. Reload all saved combinations and compare before authorizing another write.</p>
-      {!rows && <button type="button" className="admin-button" disabled={busy} onClick={() => load(categories, dosages, false)}>Reload saved</button>}
+      {!rows && <button type="button" className="admin-button" disabled={busy} onClick={() => load(categories, dosages, false)}>Reload</button>}
       {rows && reloaded && <><label><input type="checkbox" checked={compared} disabled={busy} onChange={(event) => setCompared(event.target.checked)} /> I compared every saved combination with my retained edits, including blanks and mixed fields.</label>
         <button type="button" className="admin-button admin-button--secondary" disabled={busy || !compared} onClick={() => {
           setBlocked(false); setReloaded(false); setError(''); setNotice('Comparison accepted. Any later save needs a new overwrite confirmation; nothing has been replayed.');
-        }}>Use reloaded versions for next save</button></>}
-      <button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={abandon}>Discard draft and choose again</button>
+        }}>Accept reloaded versions</button></>}
+      <button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={abandon}>Discard draft</button>
     </div>}
+    {compareOpen && saved?.items?.length > 0 && (
+      <ExtractComparisonDrawer items={saved.items} categories={categories} onClose={() => setCompareOpen(false)} />
+    )}
   </section>;
 }
