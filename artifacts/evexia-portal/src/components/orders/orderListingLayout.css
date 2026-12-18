@@ -20,6 +20,10 @@
   min-width: 0;
   max-width: 100%;
 }
+.lupin-listing .admin-page-head,
+.lupin-listing .lupin-actions {
+  align-items: center;
+}
 :is(.spt-listing, .lupin-listing) .order-transfers { margin-bottom: 0; }
 :is(.spt-listing, .lupin-listing) :is(.admin-panel, .order-transfer-actions, .admin-table-scroll) {
   min-width: 0;

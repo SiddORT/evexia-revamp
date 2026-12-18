@@ -77,7 +77,7 @@ export default function LupinOrders() {
   return <AdminLayout title="LUPIN"><div className="lupin lupin-listing">
     <OrderListingHeader kind="lupin" rows={result.items} adapter={createLupinTransferAdapter(applied, refresh)} total={loading || error ? undefined : result.filtered ?? result.total}
       renderActions={(actions) => <div className="admin-page-head">
-        <div><h1>Order Management – Lupin</h1><p className="admin-page-head__description">Review saved Lupin orders by Doctor, MR and status.</p></div>
+        <div><h1>Order Management – Lupin</h1></div>
         <div className="lupin-actions">
           {actions}
           <DraftOrdersLink from={BASE} testId="link-lupin-drafts" />
@@ -94,7 +94,7 @@ export default function LupinOrders() {
         }>
         <label className="lupin-field">From<input type="date" value={draft.from_date} max={draft.to_date || undefined} onChange={(e) => set({ from_date: e.target.value })} /></label>
         <label className="lupin-field">To<input type="date" value={draft.to_date} min={draft.from_date || undefined} onChange={(e) => set({ to_date: e.target.value })} /></label>
-        {[['doctors', 'doctor_id', 'Doctor'], ...(!mr ? [['mrs', 'mr_id', 'MR']] : []), ['patients', 'patient_id', 'Linked Patient (optional)']].map(([kind, key, label]) => <KitsReferenceSelect key={key} id={`lupin-filter-${key}`} kind={kind} label={label} value={draft[key]} onChange={(id) => set({ [key]: id })} requester={request} fieldClass="lupin-field" />)}
+        {[['doctors', 'doctor_id', 'Doctor', 'Select doctor'], ...(!mr ? [['mrs', 'mr_id', 'MR', 'Select MR']] : []), ['patients', 'patient_id', 'Linked Patient', 'Select patient']].map(([kind, key, label, placeholder]) => <KitsReferenceSelect key={key} id={`lupin-filter-${key}`} kind={kind} label={label} placeholder={placeholder} value={draft[key]} onChange={(id) => set({ [key]: id })} requester={request} fieldClass="lupin-field" />)}
         <div className="lupin-field"><label htmlFor="lupin-filter-status">Order status</label><SearchableSelect id="lupin-filter-status" label="Order status" value={draft.status} options={[{ value: '', label: 'All' }, ...STATUSES.map((s) => ({ value: s, label: s }))]} onChange={(v) => set({ status: v })} placeholder="All" viewportMenu /></div>
         <div className="lupin-field"><label htmlFor="lupin-filter-payment-status">Payment status</label><SearchableSelect id="lupin-filter-payment-status" label="Payment status" value={draft.payment_status} options={[{ value: '', label: 'All' }, ...PAYMENT_STATUSES.map((s) => ({ value: s, label: s }))]} onChange={(v) => set({ payment_status: v })} placeholder="All" viewportMenu /></div>
       </OrderListingFilters>

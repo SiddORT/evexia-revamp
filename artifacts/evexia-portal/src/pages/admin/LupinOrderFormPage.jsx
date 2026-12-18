@@ -109,7 +109,7 @@ function Form({ order: initialOrder, draft }) {
   const reviewLock = useRef(false);
   reviewLock.current = reviewBusy;
   dirty.current = dirty.current || reviewBusy;
-  const eligible = order ? can.edit && (mrPortal ? order.mrEditable : can.canEditRecord(order)) : can.add;
+  const eligible = order ? can.edit && (portal === 'mr' ? order.mrEditable : can.canEditRecord(order)) : can.add;
   const locked = busy || uncertain || reviewBusy || ownerChanged || !eligible || persistent.locked;
   const set = (patch) => setV((current) => ({ ...current, ...patch }));
   useEffect(() => {
@@ -248,9 +248,12 @@ function Form({ order: initialOrder, draft }) {
     set({ patientIds: [...v.patientIds, person.id] });
     setLinked((current) => [...current, person]); setPatientChoice('');
   };
-  const field = (key, label, props = {}) => <div className="lupin-field"><label htmlFor={`lupin-${key}`}>{label} <span aria-hidden="true">*</span></label>
-    <input id={`lupin-${key}`} value={v[key] ?? ''} onChange={(e) => set({ [key]: e.target.value })} required={key !== 'price'} aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `lupin-${key}-err` : undefined} data-testid={`input-lupin-${key}`} {...props} />
-    <Err id={`lupin-${key}-err`} text={errors[key]} /></div>;
+  const field = (key, label, props = {}) => {
+    const required = key !== 'price';
+    return <div className="lupin-field"><label htmlFor={`lupin-${key}`}>{label}{required && <> <span aria-hidden="true">*</span></>}</label>
+      <input id={`lupin-${key}`} value={v[key] ?? ''} onChange={(e) => set({ [key]: e.target.value })} required={required} aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `lupin-${key}-err` : undefined} data-testid={`input-lupin-${key}`} {...props} />
+      <Err id={`lupin-${key}-err`} text={errors[key]} /></div>;
+  };
   return <AdminLayout title="LUPIN" breadcrumb={{ label: order?.number }}><form className="lupin order-entry lupin-entry" onSubmit={save} noValidate aria-label={order ? 'Edit Lupin Order' : 'Add Lupin Order'}>
     <div className="admin-page-head">
       <div><h1>{order ? `Edit ${order.number}` : 'Add Lupin Order'}</h1></div>
@@ -279,40 +282,60 @@ function Form({ order: initialOrder, draft }) {
     {!order && persistent.saved && JSON.stringify(v) !== JSON.stringify(persistent.saved.payload.values) && <p role="status">Unsaved changes — use Save as Draft again to keep these edits after leaving.</p>}
     {Object.keys(errors).length > 0 && <div className="lupin-errors" role="alert" tabIndex={-1} ref={summary} data-testid="lupin-errors"><strong>{persistent.unknown ? 'Draft save unconfirmed' : uncertain ? 'Order save unconfirmed' : 'Save needs attention'}</strong><ul>{Object.entries(errors).map(([key, text]) => <li key={key}>{text}</li>)}</ul></div>}
     <fieldset disabled={locked} className="lupin-form-fields">
-      <section className="admin-panel lupin-section" aria-labelledby="lupin-h-det"><h2 id="lupin-h-det">Order details</h2>
+      <section className="admin-panel lupin-section" aria-labelledby="lupin-h-det">
+        <div className="lupin-section__head"><h2 id="lupin-h-det">Order details</h2></div>
         <div className="lupin-entry__identity">
-          <KitsReferenceSelect historicalPerson={order?.doctor} requester={request} fieldClass="lupin-field" id="lupin-doctorId" kind="doctors" label="Doctor (required)" value={v.doctorId} onChange={chooseDoctor} onPerson={(p) => { if (!mr && p?.mrId) set({ mrId: p.mrId }); }} disabled={locked} />
-          {mr ? <div className="lupin-field"><label htmlFor="lupin-mrId">MR (required)</label><input id="lupin-mrId" readOnly value={mr.name} /><p className="lupin-hint">Your verified saved MR identity. Assignment cannot be changed.</p></div> : <KitsReferenceSelect requester={request} fieldClass="lupin-field" id="lupin-mrId" kind="mrs" label="MR (required)" value={v.mrId} onChange={(id) => set({ mrId: id })} disabled={locked} />}
+          <KitsReferenceSelect historicalPerson={order?.doctor} requester={request} fieldClass="lupin-field" id="lupin-doctorId" kind="doctors" label="Doctor" placeholder="Select doctor" required invalid={Boolean(errors.doctorId)} value={v.doctorId} onChange={chooseDoctor} onPerson={(p) => { if (!mr && p?.mrId) set({ mrId: p.mrId }); }} disabled={locked} />
+          {mr ? <div className="lupin-field"><label htmlFor="lupin-mrId">MR <span aria-hidden="true">*</span></label><input id="lupin-mrId" readOnly value={mr.name} /></div>
+            : <KitsReferenceSelect requester={request} fieldClass="lupin-field" id="lupin-mrId" kind="mrs" label="MR" placeholder="Select MR" required invalid={Boolean(errors.mrId)} value={v.mrId} onChange={(id) => set({ mrId: id })} disabled={locked} />}
         </div>
-        <p className="lupin-hint">The MR must match this Doctor’s current assignment. No master or account is created.</p>
         <div className="lupin-entry__amounts">
-          {field('patientCount', 'No. of Patients', { inputMode: 'numeric', maxLength: 7 })}
-          {field('price', 'Price (per Test, INR)', { inputMode: 'decimal', maxLength: 32, readOnly: Boolean(mr && order) })}
-          <div className="lupin-field"><label htmlFor="lupin-total">Total Amount (₹)</label><input id="lupin-total" readOnly value={money(totalMinor(v.patientCount, v.price))} aria-live="polite" data-testid="lupin-total" /></div>
+          {field('patientCount', 'No. of Patients', { inputMode: 'numeric', maxLength: 7, placeholder: 'Enter count' })}
+          {field('price', 'Price (per Test, INR)', { inputMode: 'decimal', maxLength: 32, placeholder: 'Optional', readOnly: Boolean(mr && order) })}
+          <div className="lupin-field lupin-field--total"><label htmlFor="lupin-total">Total Amount (₹)</label><input id="lupin-total" readOnly value={money(totalMinor(v.patientCount, v.price))} aria-live="polite" data-testid="lupin-total" /></div>
         </div>
-        <p className="lupin-hint">Enter the patient count manually. Price may be left blank for Admin pricing; this is not a zero total or approval. Optional patient links never calculate or replace the count.</p>
       </section>
-      <section className="admin-panel lupin-section"><h2>Linked Patients (optional)</h2>
-        <KitsReferenceSelect requester={request} fieldClass="lupin-field" id="lupin-patient" kind="patients" label="Find an existing Patient" value={patientChoice} onChange={setPatientChoice} onPerson={addPatient} disabled={locked || !v.doctorId} />
-        <p className="lupin-hint">Zero links is valid, even with a positive patient count. Linked Patients must belong to the selected Doctor. Only explicitly selected identities are saved as historical context.</p>
-        <Err text={errors.patients} />
-        {linked.length > 0 && <ul className="lupin-files" aria-label="Selected Patients">{linked.map((p) => <li key={p.id}><span>{p.name}{portal !== 'mr' && <span className="lupin-sub">{p.id}</span>}</span>
-          <button type="button" className="lupin-link" aria-label={`Remove Patient ${p.name}`} onClick={() => { setLinked((current) => current.filter((x) => x.id !== p.id)); set({ patientIds: v.patientIds.filter((id) => id !== p.id) }); }}>Remove</button></li>)}</ul>}
-      </section>
-      <section className="admin-panel lupin-section" aria-labelledby="lupin-h-att"><h2 id="lupin-h-att">Attachments and remarks</h2>
-        <div className="lupin-more-grid"><div>
-          <div className="lupin-field"><span>Attachments (required)</span>
+      <div className="lupin-entry__lower">
+        <section className="admin-panel lupin-section lupin-entry__attachments" aria-labelledby="lupin-h-att">
+          <div className="lupin-section__head">
+            <h2 id="lupin-h-att">Attachments <span aria-hidden="true">*</span></h2>
+            {v.attachments.length > 0 && <span className="lupin-badge" aria-live="polite">{v.attachments.length}{policy ? ` / ${policy.maxFiles}` : ''}</span>}
+          </div>
+          <div className="lupin-field">
             <MasterFilePicker id="lupin-files" icon={Paperclip} multiple disabled={!can.upload_attachment || locked || !policy} aria-label="Lupin private attachments" aria-required="true" aria-invalid={Boolean(fileMsg || errors.attachments)} aria-describedby="lupin-files-hint lupin-files-err"
-              accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} data-testid="input-lupin-files">{v.attachments.length ? `${v.attachments.length} files selected — choose more` : 'Choose PDF or image files'}</MasterFilePicker>
-            <p className="lupin-hint" id="lupin-files-hint">{policy ? `Up to ${policy.maxFiles} files, ${fileSize(policy.maxBytes)} each.` : 'Loading authoritative upload policy…'} Files upload privately on save and must pass type verification and a clean scan. PDF, JPEG, PNG and WebP only.</p>
+              accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} data-testid="input-lupin-files">{v.attachments.length ? `${v.attachments.length} ${v.attachments.length === 1 ? 'file' : 'files'} selected — choose more` : 'Choose PDF or image files'}</MasterFilePicker>
+            <p className="lupin-hint" id="lupin-files-hint">{policy ? `PDF, JPEG, PNG or WebP · Up to ${policy.maxFiles} files, ${fileSize(policy.maxBytes)} each.` : 'Loading upload limits…'}</p>
             <Err id="lupin-files-err" text={fileMsg || errors.attachments} />
             {fileMsg && <button type="button" className="lupin-link" onClick={() => setFileMsg('')}>Dismiss rejected files</button>}
           </div>
-          {v.attachments.length > 0 ? <ul className="lupin-files" aria-label="Selected files">{v.attachments.map((f, i) => <li key={`${f.name}-${i}`}><span><Paperclip size={13} aria-hidden="true" /> {f.name} ({fileSize(f.size)})</span>{f.id ? <span>Retained</span> : <button type="button" className="lupin-link" onClick={() => removeFile(f)} aria-label={`Remove ${f.name}`}>Remove</button>}</li>)}</ul> : <p className="lupin-hint">No files selected.</p>}
+          {v.attachments.length > 0 && <ul className="lupin-files" aria-label="Selected files">{v.attachments.map((f, i) => <li key={`${f.name}-${i}`}><span className="lupin-file-meta"><Paperclip size={13} aria-hidden="true" /><span>{f.name}</span><span className="lupin-file-size">({fileSize(f.size)})</span></span>{f.id ? <span className="lupin-badge lupin-badge--optional">Retained</span> : <button type="button" className="lupin-link" onClick={() => removeFile(f)} aria-label={`Remove ${f.name}`}>Remove</button>}</li>)}</ul>}
+        </section>
+        <div className="lupin-entry__secondary">
+          <section className="admin-panel lupin-section" aria-labelledby="lupin-h-pat">
+            <div className="lupin-section__head">
+              <h2 id="lupin-h-pat">Linked Patients</h2>
+              <div className="lupin-section__meta">
+                {linked.length > 0 && <span className="lupin-badge" aria-live="polite">{linked.length} linked</span>}
+                <span className="lupin-badge lupin-badge--optional">Optional</span>
+              </div>
+            </div>
+            <KitsReferenceSelect requester={request} fieldClass="lupin-field" id="lupin-patient" kind="patients" label="Find an existing Patient" placeholder={v.doctorId ? 'Search existing patients' : 'Select a doctor first'} value={patientChoice} onChange={setPatientChoice} onPerson={addPatient} disabled={locked || !v.doctorId} />
+            <Err text={errors.patients} />
+            {linked.length > 0 && <ul className="lupin-files" aria-label="Selected Patients">{linked.map((p) => <li key={p.id}><span>{p.name}{portal !== 'mr' && <span className="lupin-sub">{p.id}</span>}</span>
+              <button type="button" className="lupin-link" aria-label={`Remove Patient ${p.name}`} onClick={() => { setLinked((current) => current.filter((x) => x.id !== p.id)); set({ patientIds: v.patientIds.filter((id) => id !== p.id) }); }}>Remove</button></li>)}</ul>}
+          </section>
+          <section className="admin-panel lupin-section" aria-labelledby="lupin-h-rem">
+            <div className="lupin-section__head">
+              <h2 id="lupin-h-rem">Remarks</h2>
+              <span className="lupin-badge lupin-badge--optional">Optional</span>
+            </div>
+            <div className="lupin-field">
+              <textarea id="lupin-remarks" aria-labelledby="lupin-h-rem" aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'lupin-remarks-error' : undefined} maxLength={4000} placeholder="Add order notes or instructions" value={v.remarks} onChange={(e) => set({ remarks: e.target.value })} data-testid="input-lupin-remarks" />
+              <Err id="lupin-remarks-error" text={errors.remarks} />
+            </div>
+          </section>
         </div>
-          <label className="lupin-field">Remarks<textarea id="lupin-remarks" aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'lupin-remarks-error' : undefined} maxLength={4000} value={v.remarks} onChange={(e) => set({ remarks: e.target.value })} data-testid="input-lupin-remarks" /><Err id="lupin-remarks-error" text={errors.remarks} /></label>
-        </div>
-      </section>
+      </div>
     </fieldset>
     {progress && <p className="lupin-hint" role="status" aria-live="polite">{progress}</p>}
     {leave && <ImmDialog title="Discard this Lupin draft?" description="Selected files and unsaved details will be discarded. Known private uploads will be removed before leaving." onClose={() => { if (!busy) setLeave(null); }} returnFocusRef={saveButton}>
