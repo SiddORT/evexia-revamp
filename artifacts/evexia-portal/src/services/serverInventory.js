@@ -73,6 +73,8 @@ export const listMovements = (params, signal) => request('/movements', { params:
 export const getMovement = (id, signal) => request(`/movements/${id}`, { signal });
 export const previewMovement = (body) => request('/movements/preview', { body });
 export const saveMovement = (body) => request('/movements', { body });
+export const previewMovementEdit = (id, body) => request(`/movements/${id}/edit/preview`, { body });
+export const saveMovementEdit = (id, body) => request(`/movements/${id}/edit`, { body });
 export const reconcileMovement = (key) => request(`/requests/${key}`);
 
 export const INVENTORY_INITIALIZATION_GUIDANCE = 'Receipt initialization needs administrator/operator review before inventory can be used. Ask an administrator to have the operator review the read-only initialization report and follow the controlled receipt-initialization procedure in docs/live-inventory.md. Retrying does not initialize receipts. Your draft is preserved; keep this page open.';

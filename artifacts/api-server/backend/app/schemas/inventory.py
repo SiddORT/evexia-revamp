@@ -252,6 +252,7 @@ class MovementSnapshot(BaseModel):
 class MovementReview(BaseModel):
     movement: MovementSnapshot
     reviewToken: str
+    version: int | None = None
 
 
 class MovementActivity(BaseModel):
@@ -273,6 +274,11 @@ class MovementSaved(MovementSnapshot):
     actor: str
     actorId: uuid.UUID
     appendOnly: bool
+    version: int = 1
+    updatedAt: datetime | None = None
+    updatedBy: str | None = None
+    editable: bool = False
+    editBlockedReason: str | None = None
     activity: list[MovementActivity]
     summary: MovementSummary | None
 

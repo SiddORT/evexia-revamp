@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useLocation } from 'wouter';
-import { ArrowLeftRight, ChevronDown, Eye, Filter, Plus, Search } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown, Eye, Filter, Pencil, Plus, Search } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import DataTable from '../../components/admin/DataTable.jsx';
@@ -34,7 +34,10 @@ export default function MoveStocks() {
     { key: 'date', label: 'Date', render: (r) => displayDate(r.date) },
     { key: 'by', label: 'Delivered by', render: (r) => r.deliveredBy },
     { key: 'items', label: 'Items', render: (r) => `${r.lines.length} lot${r.lines.length === 1 ? '' : 's'}` },
-    { key: 'act', label: 'Actions', render: (r) => <button id={`movement-view-${r.id}`} type="button" className="admin-button admin-button--secondary" onClick={(event) => { viewTrigger.current = event.currentTarget; setViewing(r.id); }} aria-label={`View details, ${r.source.name} to ${r.destination.name}, ${displayDate(r.date)}`} title="View movement details" data-testid={`button-view-move-${r.id}`}><Eye size={14} aria-hidden="true" /></button> },
+    { key: 'act', label: 'Actions', render: (r) => <div className="ms-row-actions">
+      <button id={`movement-view-${r.id}`} type="button" className="admin-button admin-button--secondary" onClick={(event) => { viewTrigger.current = event.currentTarget; setViewing(r.id); }} aria-label={`View details, ${r.source.name} to ${r.destination.name}, ${displayDate(r.date)}`} title="View movement details" data-testid={`button-view-move-${r.id}`}><Eye size={14} aria-hidden="true" /></button>
+      {can.edit && <button type="button" className="admin-button admin-button--secondary" disabled={!r.editable} onClick={() => navigate(`${BASE}/${r.id}/edit`)} aria-label={`Edit movement, ${r.source.name} to ${r.destination.name}, ${displayDate(r.date)}`} title={r.editable ? 'Edit movement' : (r.editBlockedReason || 'Cannot edit: transferred stock has downstream activity')} data-testid={`button-edit-move-${r.id}`}><Pencil size={14} aria-hidden="true" /></button>}
+    </div> },
   ];
 
   return <AdminLayout title="Move Stocks"><div className="move-stocks-page">
@@ -66,6 +69,6 @@ export default function MoveStocks() {
       </div>
       {!m.error && <TablePagination page={m.page} pageCount={m.pageCount} pageSize={m.pageSize} filtered={m.filtered} total={m.total} label={m.filtered === 1 ? 'movement' : 'movements'} onPageChange={m.setPage} onPageSizeChange={m.setPageSize} testId="text-move-count" />}
     </section>
-    {viewing && <MovementDrawer id={viewing} returnFocusTo={viewTrigger.current} onClose={() => setViewing(null)} />}
+    {viewing && <MovementDrawer id={viewing} returnFocusTo={viewTrigger.current} onClose={() => setViewing(null)} onEdit={(movementId) => { setViewing(null); navigate(`${BASE}/${movementId}/edit`); }} />}
   </div></AdminLayout>;
 }

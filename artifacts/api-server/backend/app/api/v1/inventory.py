@@ -36,8 +36,9 @@ manager = require_permissions("admin.access")
 stock_reader = operation_router("stock_status", {"stock": None, "history": "history"})
 movement_reader = operation_router("stock_movement", {
     "listing": None, "detail": None, "references": None, "preview": "create", "create": "create",
-    "reconcile": "create", "activity": "activity", "analytics": "analytics",
-})
+    "preview_edit": "edit", "edit": "edit",
+    "activity": "activity", "analytics": "analytics",
+}, other_operations={"reconcile": (("stock_movement", "create"), ("stock_movement", "edit"))})
 
 
 def _xlsx_download_response(db, actor, data, initiation_id, source, kind, filename):
@@ -254,8 +255,9 @@ def references(kind: Literal["locations", "staff", "lots", "movement-sources", "
                source_id: uuid.UUID | None = None, offset: int = Query(0, ge=0, le=1000000),
                limit: int = Query(25, ge=1, le=100), unallocated: bool = False,
                purpose: Literal["movement", "opening_stock"] = "movement",
+               edit_movement_id: uuid.UUID | None = None,
                actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
-    return service.references(db, actor, kind, query, offset, limit, source_id, unallocated, purpose=purpose)
+    return service.references(db, actor, kind, query, offset, limit, source_id, unallocated, purpose=purpose, edit_movement_id=edit_movement_id)
 
 
 @router.get("/movements", response_model=MovementPage, operation_id="listInventoryMovements")
@@ -289,6 +291,16 @@ def preview(body: MoveInput, actor: Identity = Depends(movement_reader), db: Ses
 @router.post("/movements", response_model=MovementSaved, status_code=201, operation_id="createInventoryMovement")
 def create(body: MoveCreate, actor: Identity = Depends(movement_reader), db: Session = Depends(get_db)):
     return service.create(db, actor, body)
+
+
+@router.post("/movements/{record_id}/edit/preview", response_model=MovementReview, operation_id="previewInventoryMovementEdit")
+def preview_edit(record_id: uuid.UUID, body: MoveInput, actor: Identity = Depends(movement_reader), db: Session = Depends(get_db)):
+    return service.preview_edit(db, actor, record_id, body)
+
+
+@router.post("/movements/{record_id}/edit", response_model=MovementSaved, operation_id="editInventoryMovement")
+def edit(record_id: uuid.UUID, body: MoveCreate, actor: Identity = Depends(movement_reader), db: Session = Depends(get_db)):
+    return service.edit(db, actor, record_id, body)
 
 
 @router.get("/movements/{record_id}", response_model=MovementSaved, operation_id="getInventoryMovement")

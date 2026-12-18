@@ -12,7 +12,7 @@ import { getInHouseStock } from '../../services/inHouseStock.js';
 import { reserveConfiguration } from '../../services/reserveDilution.js';
 import { resolveReserveShortcut } from '../../services/reserveShortcut.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
-import { concentrationLabel, isDilutedLot, isReserveLine, forgetMove, INVENTORY_INITIALIZATION_GUIDANCE, listReference, newKey, pendingMove, previewMovement, reconcileMovement, rememberMove, saveMovement, sumMilli, validateLines } from '../../services/serverInventory.js';
+import { concentrationLabel, getMovement, isDilutedLot, isReserveLine, forgetMove, INVENTORY_INITIALIZATION_GUIDANCE, listReference, newKey, pendingMove, previewMovement, previewMovementEdit, reconcileMovement, rememberMove, saveMovement, saveMovementEdit, sumMilli, validateLines } from '../../services/serverInventory.js';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import { businessTextError } from '../../services/masterValidation.js';
 import '../../mr.css';
@@ -119,13 +119,16 @@ function formatGroupAvailable(rows, itemKind, initializationBlocked) {
     .join(' + ');
 }
 
-export default function MoveStockFormPage() {
+export default function MoveStockFormPage({ params } = {}) {
+  const editId = params?.id || '';
+  const isEdit = Boolean(editId);
   const [, navigate] = useLocation();
   const { date: displayDate } = useAdminDateFormatters();
   const lock = useRef(false);
   const lotSeq = useRef(0);
   const keyRef = useRef(null);
   const mounted = useRef(true);
+  const [editState, setEditState] = useState({ loading: isEdit, error: '', blocked: '' });
   const [source, setSource] = useState(null);
   const [destination, setDestination] = useState(null);
   const [date, setDate] = useState(today);
@@ -159,7 +162,11 @@ export default function MoveStockFormPage() {
     try {
       const all = []; let filtered = 0;
       do {
-        const d = await listReference('lots', id === 'unallocated' ? { unallocated: true, offset: all.length, limit: 100 } : { source_id: id, offset: all.length, limit: 100 });
+        const refParams = id === 'unallocated'
+          ? { unallocated: true, offset: all.length, limit: 100 }
+          : { source_id: id, offset: all.length, limit: 100 };
+        if (editId) refParams.edit_movement_id = editId;
+        const d = await listReference('lots', refParams);
         if (mine !== lotSeq.current) return;
         all.push(...d.items); filtered = d.filtered;
         if (!d.items.length) break;
@@ -174,8 +181,57 @@ export default function MoveStockFormPage() {
         setLots((s) => ({ ...s, loading: false, error: '', loadedFor: '' }));
       } else setLots((s) => ({ ...s, loading: false, error: e.message || 'Lots could not be loaded.' }));
     }
-  }, []);
+  }, [editId]);
   useEffect(() => { loadLots(sourceId); }, [sourceId, loadLots]);
+
+  useEffect(() => {
+    if (!editId) return;
+    const c = new AbortController();
+    setEditState({ loading: true, error: '', blocked: '' });
+    getMovement(editId, c.signal)
+      .then((data) => {
+        if (c.signal.aborted) return;
+        const srcOpt = data.source?.id
+          ? { value: data.source.id, label: data.source.name }
+          : { value: 'unallocated', label: 'Unallocated (opening stock, no location)' };
+        setSource(srcOpt);
+        setDestination(data.destination?.id ? { value: data.destination.id, label: data.destination.name } : null);
+        setDate(data.date || today());
+        if (data.deliveryMode === 'staff' && data.staffId) {
+          setBy({ value: data.staffId, label: data.deliveredBy });
+          setOtherName('');
+        } else {
+          setBy({ value: OTHER, label: 'Other (enter a name)' });
+          setOtherName(data.deliveredBy || '');
+        }
+        const initialPicked = {};
+        const initialExpanded = {};
+        for (const line of data.lines || []) {
+          const lot = { ...line, id: line.lotId, available: line.quantity };
+          initialPicked[line.lotId] = {
+            lot,
+            quantity: String(line.quantity ?? ''),
+            dilute: line.sourceKind === 'reserve' ? Boolean(line.dilutionFactor) : null,
+            factor: line.dilutionFactor ? String(line.dilutionFactor) : '',
+            resultingExpiryDate: line.dilutionFactor ? (line.resultingExpiryDate || null) : null,
+          };
+          initialExpanded[lotGroupKey(lot)] = true;
+        }
+        setPicked(initialPicked);
+        setExpandedGroups(initialExpanded);
+        setEditState({
+          loading: false,
+          error: '',
+          blocked: data.editable ? '' : (data.editBlockedReason || 'This movement cannot be edited because its transferred stock has already been used.'),
+        });
+      })
+      .catch((e) => {
+        if (!c.signal.aborted) {
+          setEditState({ loading: false, error: e.message || 'Movement could not be loaded for editing.', blocked: '' });
+        }
+      });
+    return () => c.abort();
+  }, [editId]);
 
   /** Returns 'committed' | 'not_committed' | 'error'. Caller owns the lock. */
   async function runReconcile(key) {
@@ -270,7 +326,6 @@ export default function MoveStockFormPage() {
   }, [lots]);
   useEffect(() => {
     setLotSearch('');
-    setExpandedGroups({});
     setCollapsedInSearch({});
     lotsPagination.resetPage();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -287,11 +342,11 @@ export default function MoveStockFormPage() {
   const selectedLines = pickedList.map((p) => ({ lot: listed.get(p.lot.id) || p.lot, quantity: p.quantity, dilute: p.dilute, factor: p.factor, resultingExpiryDate: p.resultingExpiryDate ?? null }));
   const setPick = (id, patch) => setPicked((p) => (id in p ? { ...p, [id]: { ...p[id], ...patch } } : p));
   const clear = (k) => setErrors((e) => ({ ...e, [k]: undefined }));
-  const locked = Boolean(busy) || Boolean(review) || Boolean(uncertainKey) || prefill.loading;
+  const locked = Boolean(busy) || Boolean(review) || Boolean(uncertainKey) || prefill.loading || editState.loading || Boolean(editState.error) || Boolean(editState.blocked);
 
   function changeSource(_v, option) {
     prefillTarget.current = null;
-    setSource(option ? { value: option.value, label: option.label } : null); setPicked({}); setReview(null); setErrors({});
+    setSource(option ? { value: option.value, label: option.label } : null); setPicked({}); setExpandedGroups({}); setReview(null); setErrors({});
     setLots({ items: [], loading: Boolean(option), error: '', loadedFor: '' });
     if (destination?.value === option?.value) setDestination(null);
   }
@@ -399,7 +454,7 @@ export default function MoveStockFormPage() {
         if (await runReconcile(pending.key) !== 'not_committed') return;
       }
       const body = buildBody();
-      const r = await previewMovement(body);
+      const r = isEdit ? await previewMovementEdit(editId, body) : await previewMovement(body);
       if (!mounted.current) return;
       setReview({ body, movement: r.movement, token: r.reviewToken });
     } catch (err) {
@@ -420,7 +475,11 @@ export default function MoveStockFormPage() {
     let journaled = false;
     try {
       await rememberMove(key); journaled = true;
-      await saveMovement({ ...review.body, reviewToken: review.token, idempotencyKey: key });
+      if (isEdit) {
+        await saveMovementEdit(editId, { ...review.body, reviewToken: review.token, idempotencyKey: key });
+      } else {
+        await saveMovement({ ...review.body, reviewToken: review.token, idempotencyKey: key });
+      }
       try { await forgetMove(key); } catch (cause) {
         if (mounted.current) { setUncertainKey(key); setMessage(`The movement was saved, but its retry identity could not be cleared (${cause.message}). Check the save outcome to finish.`); }
         return;
@@ -443,9 +502,12 @@ export default function MoveStockFormPage() {
   const staffFetch = (kind, params) => listReference(kind, params);
   const hasUnavailable = unavailable.length > 0;
 
-  return <AdminLayout title="Move stock"><div className="move-stocks-page">
-    <div className="admin-page-head"><div><h1>Move stock</h1></div>
+  return <AdminLayout title={isEdit ? 'Edit stock movement' : 'Move stock'}><div className="move-stocks-page">
+    <div className="admin-page-head"><div><h1>{isEdit ? 'Edit stock movement' : 'Move stock'}</h1></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)} data-testid="button-back-move"><ArrowLeft size={16} /> All movements</button></div></div>
+    {editState.loading && <div className="admin-feedback" role="status">Loading saved movement…</div>}
+    {editState.error && <div className="admin-feedback admin-feedback--error" role="alert">{editState.error}</div>}
+    {editState.blocked && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="text-move-edit-blocked">{editState.blocked}</div>}
     {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
     {prefill.message && <div className="admin-feedback" role="status">{prefill.message}
       {prefill.options.length > 1 && !sourceId && <div className="ms-field"><label htmlFor="reserve-prefill-source">Current source for this reserve</label>
@@ -687,20 +749,20 @@ export default function MoveStockFormPage() {
         </fieldset>
         <div className="ms-footer"><div className="ms-head-actions">
           <button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)} disabled={busy === 'save'} data-testid="button-cancel-move">Cancel</button>
-          <button type="submit" ref={reviewButtonRef} className="admin-button" disabled={locked || initializationBlocked || Boolean(configuration)} data-testid="button-review-move">{busy === 'preview' ? 'Reviewing…' : 'Review movement'}</button></div></div>
+          <button type="submit" ref={reviewButtonRef} className="admin-button" disabled={locked || initializationBlocked || Boolean(configuration)} data-testid="button-review-move">{busy === 'preview' ? 'Reviewing…' : isEdit ? 'Review changes' : 'Review movement'}</button></div></div>
       </form>
     </section>
     {configuration && <ReserveMovementDialog lot={configuration} sourceName={source?.label} movementDate={date} applied={picked[configuration.id]} displayDate={displayDate} returnFocusRef={configurationTrigger}
       onClose={() => setConfiguration(null)} onApply={(draft) => {
         setPick(configuration.id, draft); clear(configuration.id); clear(`${configuration.id}:dilute`); clear(`${configuration.id}:expiry`); clear('lines'); setReview(null); setConfiguration(null);
       }} />}
-    {review && <Dialog title="Review stock movement" eyebrow="Move stocks" className="ms-review-dialog" returnFocusRef={reviewButtonRef}
+    {review && <Dialog title={isEdit ? 'Review movement changes' : 'Review stock movement'} eyebrow="Move stocks" className="ms-review-dialog" returnFocusRef={reviewButtonRef}
       description="Server-reviewed summary. Nothing is saved until you confirm; changed inputs or balances need a new review."
       dismissDisabled={busy === 'save' || busy === 'reconcile'} onClose={() => { if (!busy && !uncertainKey) setReview(null); }}
       footer={<>
         <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || Boolean(uncertainKey)} onClick={() => setReview(null)} data-testid="button-back-edit-move">Back to edit</button>
         {uncertainKey ? <button type="button" className="admin-button" disabled={Boolean(busy)} onClick={() => explicitReconcile(uncertainKey)} data-testid="button-reconcile-move">{busy === 'reconcile' ? 'Checking…' : 'Check save outcome'}</button>
-          : <button type="button" className="admin-button" disabled={Boolean(busy) || initializationBlocked} onClick={confirm} data-testid="button-save-move">{busy === 'save' ? 'Saving…' : 'Confirm and move stock'}</button>}</>}>
+          : <button type="button" className="admin-button" disabled={Boolean(busy) || initializationBlocked} onClick={confirm} data-testid="button-save-move">{busy === 'save' ? 'Saving…' : isEdit ? 'Confirm and update movement' : 'Confirm and move stock'}</button>}</>}>
       <div className="ms-review-content" data-testid="panel-move-review" aria-busy={busy === 'save'} role="region" aria-label="Movement review content" tabIndex={0}>
         {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
         {uncertainKey && <p className="admin-feedback admin-feedback--error" role="status">A save outcome is unchecked. Check it before saving again; your draft is preserved.</p>}

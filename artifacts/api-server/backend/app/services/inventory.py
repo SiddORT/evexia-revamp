@@ -683,13 +683,16 @@ def stock_history(db, actor, product_id, from_date=None, to_date=None, offset=0,
     return transaction(db, actor, work, capability=("stock_status", "history"))
 
 
-def references(db, actor, kind, query="", offset=0, limit=25, source_id=None, unallocated=False, *, purpose="movement"):
+def references(db, actor, kind, query="", offset=0, limit=25, source_id=None, unallocated=False, *, purpose="movement", edit_movement_id=None):
     if purpose == "opening_stock":
         if kind != "locations":
             raise PRError("Opening Stock references are limited to eligible locations.", 403, "access_denied")
         capability = ("opening_stock", None)
     elif purpose == "movement":
-        capability = ("stock_movement", "create" if kind in ("staff", "lots") else None)
+        if edit_movement_id is not None:
+            capability = ("stock_movement", "edit")
+        else:
+            capability = ("stock_movement", ("create", "edit") if kind in ("staff", "lots") else None)
     else:
         raise PRError("Unsupported reference purpose.", 403, "access_denied")
     def work(current, crypto):
@@ -734,6 +737,22 @@ def references(db, actor, kind, query="", offset=0, limit=25, source_id=None, un
             if source_id and unallocated:
                 raise PRError("Choose a real source or Unallocated, not both.", 422, "inventory_source")
             balances = bounded(db, select(Balance).where(Balance.location_id == source_id, Balance.quantity > 0).order_by(Balance.lot_id))
+            extra_lot_amounts = {}
+            extra_reserve_amounts = {}
+            if edit_movement_id is not None:
+                edit_row = db.get(Movement, edit_movement_id)
+                if edit_row is not None:
+                    same_source = (edit_row.source_id is None and unallocated) or (edit_row.source_id is not None and source_id == edit_row.source_id)
+                    if same_source:
+                        edit_data = normalize_movement(crypto.open(edit_row.id, "movement", edit_row.payload_ciphertext))
+                        for line in edit_data.get("lines") or []:
+                            qty = Decimal(line["quantity"])
+                            if line.get("sourceKind") == "reserve":
+                                rid = str(line["reserveId"])
+                                extra_reserve_amounts[rid] = extra_reserve_amounts.get(rid, Decimal(0)) + qty
+                            else:
+                                lid = uuid.UUID(line["lotId"])
+                                extra_lot_amounts[lid] = extra_lot_amounts.get(lid, Decimal(0)) + qty
             data = []
             for balance in balances:
                 lot = db.get(Lot, balance.lot_id)
@@ -743,13 +762,28 @@ def references(db, actor, kind, query="", offset=0, limit=25, source_id=None, un
                     continue
                 meta.setdefault("itemKind", "combo" if lot.combo_id else "allergen")
                 provenance = ("Adjustment " + str(lot.adjustment_id)) if lot.adjustment_id else (("Opening stock " + meta["openingId"]) if lot.opening_id else (meta.get("receiptNumber") or "Assembled combo"))
+                avail = balance.quantity + extra_lot_amounts.pop(balance.lot_id, Decimal(0))
                 data.append(dict(id=str(lot.id), name=f"{meta['productName']} · {meta.get('batchNo') or 'Batch unavailable'} · {provenance}",
-                                 **meta, available=q(balance.quantity)))
+                                 **meta, available=q(avail)))
+            for lid, extra_qty in extra_lot_amounts.items():
+                if extra_qty <= 0:
+                    continue
+                lot = db.get(Lot, lid)
+                if not lot:
+                    continue
+                meta = crypto.open(lot.id, "lot", lot.payload_ciphertext)
+                meta = {**meta, "unit": normalize_unit(meta.get("unit"), default="whole combos" if lot.combo_id else ALLERGEN_UNIT)}
+                if not lot.combo_id and not usable(meta):
+                    continue
+                meta.setdefault("itemKind", "combo" if lot.combo_id else "allergen")
+                provenance = ("Adjustment " + str(lot.adjustment_id)) if lot.adjustment_id else (("Opening stock " + meta["openingId"]) if lot.opening_id else (meta.get("receiptNumber") or "Assembled combo"))
+                data.append(dict(id=str(lot.id), name=f"{meta['productName']} · {meta.get('batchNo') or 'Batch unavailable'} · {provenance}",
+                                 **meta, available=q(extra_qty)))
             from app.services.capability_policy import allowed
             if source_id and allowed(current, "in_house_stock", ("transfer", "convert")):
                 from app.services import reserve_movements
                 reserve_movements.acquire(db, current, capability=("stock_movement", None))
-                data.extend(reserve_movements.choices(db, crypto, source_id))
+                data.extend(reserve_movements.choices(db, crypto, source_id, extra_amounts=extra_reserve_amounts))
             allergen_ids = set()
             for r in data:
                 if r.get("itemKind") == "allergen" and r.get("productId"):
@@ -793,12 +827,12 @@ def unallocated_snapshot():
     return dict(id=None, name="Unallocated", address="", pincode="", countryCode="", state="", city="", version=0)
 
 
-def review_move(db, crypto, body, actor=None):
+def review_move(db, crypto, body, actor=None, *, capability=("stock_movement", "create")):
     require_complete(db)
     if any(line.sourceKind == "reserve" for line in body.lines):
         from app.services import reserve_movements
         reserve_movements.require_actions(actor, body.lines)
-        reserve_movements.acquire(db, actor, capability=("stock_movement", "create"))
+        reserve_movements.acquire(db, actor, capability=capability)
     locations = {}
     if body.sourceId is None:
         locations[None] = unallocated_snapshot()
@@ -899,16 +933,232 @@ def create(db, actor, body):
             post(db, lot, body.destinationId, Decimal(line["quantity"]), f"move:{mid}", current, mid)
         db.add(Retry(key=body.idempotencyKey, actor_id=current.user.id, digest=hashes[crypto.active],
                      payload_ciphertext=crypto.seal(body.idempotencyKey, "retry", data)))
-        return public_movement(current, data)
+        return public_movement(current, data, editable=True, edit_blocked_reason=None)
     return transaction(db, actor, work, capability=("stock_movement", "create"))
 
 
-def public_movement(actor, data):
+def movement_editability(db, crypto, row, data):
+    """Return (editable, blocked_reason) based on downstream usage of transferred stock."""
+    from datetime import datetime
+    current_version = int(data.get("version") or 1)
+    dest_id = row.destination_id
+    effective_at = datetime.fromisoformat(data["updatedAt"]) if data.get("updatedAt") else row.created_at
+    for line in data.get("lines") or []:
+        if line.get("sourceKind") == "reserve":
+            from app.db.in_house_stock_models import InHouseStock, InHousePosting
+            from app.db.expiry_models import ExpiryDisposal, ExpirySeparation, BatchCost
+            from app.services import reserve_movements
+            if line.get("dilutionFactor"):
+                dest_lot_id = uuid.UUID(line["destinationLotId"])
+                dest_lot = db.get(Lot, dest_lot_id)
+                if not dest_lot:
+                    return False, "A diluted lot from this movement is unavailable and cannot be edited."
+                credit_key = f"dilution:{row.id}" if current_version == 1 else f"dilution:{row.id}:{current_version}"
+                postings = bounded(db, select(Posting).where(Posting.lot_id == dest_lot_id))
+                if len(postings) != 1 or postings[0].source_key != credit_key:
+                    return False, "A diluted lot from this movement has downstream activity (moved, consumed, adjusted, or disposed) and cannot be edited."
+                retained = (
+                    db.get(ExpirySeparation, ("lot", dest_lot_id))
+                    or db.scalar(select(ExpiryDisposal.id).where(ExpiryDisposal.source_kind == "lot", ExpiryDisposal.batch_id == dest_lot_id).limit(1))
+                    or db.scalar(select(BatchCost.id).where(BatchCost.source_kind == "lot", BatchCost.batch_id == dest_lot_id).limit(1))
+                )
+                if retained:
+                    return False, "A diluted lot from this movement has retained expiry, disposal, or cost records and cannot be edited."
+                bal = balance_at(db, dest_lot_id, dest_id)
+                if not bal or bal.quantity != Decimal(line["resultingQuantity"]):
+                    return False, "A diluted lot from this movement no longer has its full balance at the destination."
+            else:
+                reserve_id = uuid.UUID(line["reserveId"])
+                reserve = db.get(InHouseStock, reserve_id)
+                if not reserve:
+                    return False, "Transferred reserve record is unavailable and cannot be edited."
+                record = crypto.open(reserve.id, "in_house_reserve", reserve.payload_ciphertext)
+                dst_bal = reserve_movements.balances(db, record).get(str(dest_id), Decimal(0))
+                if dst_bal < Decimal(line["quantity"]):
+                    return False, "Transferred reserve stock at the destination has already been used."
+                neg_postings = bounded(db, select(InHousePosting).where(
+                    InHousePosting.reserve_id == reserve_id,
+                    InHousePosting.location_id == dest_id,
+                    InHousePosting.delta < 0,
+                ))
+                for np in neg_postings:
+                    if np.movement_id == row.id:
+                        continue
+                    if np.disposal_id is not None:
+                        disp = db.get(ExpiryDisposal, np.disposal_id)
+                        if not disp or disp.created_at >= effective_at:
+                            return False, "Transferred reserve stock has downstream disposal activity and cannot be edited."
+                    elif np.movement_id is not None:
+                        other_m = db.get(Movement, np.movement_id)
+                        if not other_m or other_m.created_at >= effective_at:
+                            return False, "Transferred reserve stock has downstream transfer or dilution activity and cannot be edited."
+        else:
+            lot_id = uuid.UUID(line["lotId"])
+            qty = Decimal(line["quantity"])
+            bal = balance_at(db, lot_id, dest_id)
+            if not bal or bal.quantity < qty:
+                return False, "Transferred stock at the destination has already been used or reduced."
+            credit_key = f"move:{row.id}" if current_version == 1 else f"move:{row.id}:{current_version}"
+            credit = db.scalar(select(Posting).where(
+                Posting.movement_id == row.id,
+                Posting.lot_id == lot_id,
+                Posting.location_id == dest_id,
+                Posting.source_key == credit_key,
+            ))
+            if not credit:
+                return False, "Movement ledger evidence is unavailable."
+            downstream = db.scalar(select(Posting.id).where(
+                Posting.lot_id == lot_id,
+                Posting.location_id == dest_id,
+                Posting.delta < 0,
+                Posting.id != credit.id,
+                Posting.created_at >= credit.created_at,
+                or_(Posting.movement_id.is_(None), Posting.movement_id != row.id),
+            ).limit(1))
+            if downstream:
+                return False, "Transferred stock has downstream activity at the destination (moved, consumed, adjusted, or disposed) and cannot be edited."
+    return True, None
+
+
+def reverse_movement_postings(db, crypto, current, row, before, next_version):
+    old_src = uuid.UUID(before["source"]["id"]) if before["source"]["id"] else None
+    old_dst = uuid.UUID(before["destination"]["id"])
+    for line in before["lines"]:
+        if line.get("sourceKind") == "reserve":
+            from app.services import reserve_movements
+            reserve_movements.reverse_line(db, crypto, current, before, line, row.id, next_version)
+            continue
+        lot = db.get(Lot, uuid.UUID(line["lotId"]))
+        if not lot:
+            raise PRError("Original transferred lot is unavailable; movement cannot be edited.", 409, "movement_edit_blocked")
+        qty = Decimal(line["quantity"])
+        post(db, lot, old_dst, -qty, f"move-reversal:{row.id}:{next_version}", current, row.id)
+        post(db, lot, old_src, qty, f"move-reversal:{row.id}:{next_version}", current, row.id)
+
+
+def _load_editable_movement(db, crypto, current, record_id, body):
+    require_complete(db)
+    row = db.get(Movement, record_id)
+    if not row:
+        raise PRError("Movement not found.", 404, "inventory_not_found")
+    before = normalize_movement(crypto.open(row.id, "movement", row.payload_ciphertext))
+    if not reserve_visible(current, before):
+        raise PRError("Movement not found.", 404, "inventory_not_found")
+    has_reserve = any(l.get("sourceKind") == "reserve" for l in before["lines"]) or any(l.sourceKind == "reserve" for l in body.lines)
+    if has_reserve:
+        from app.services import reserve_movements
+        reserve_movements.require_actions(current, before["lines"])
+        reserve_movements.require_actions(current, body.lines)
+        reserve_movements.acquire(db, current, capability=("stock_movement", "edit"))
+    editable, reason = movement_editability(db, crypto, row, before)
+    if not editable:
+        raise PRError(reason or "This movement cannot be edited because its transferred stock has been used.", 409, "movement_edit_blocked")
+    return row, before
+
+
+def preview_edit(db, actor, record_id, body):
+    def work(current, crypto):
+        row, before = _load_editable_movement(db, crypto, current, record_id, body)
+        before_version = int(before.get("version") or 1)
+        next_version = before_version + 1
+        sp = db.begin_nested()
+        try:
+            reverse_movement_postings(db, crypto, current, row, before, next_version)
+            reviewed = review_move(db, crypto, body, current, capability=("stock_movement", "edit"))
+            movement_data = reviewed["movement"]
+        finally:
+            sp.rollback()
+        token = crypto.digests(["movement-edit:v1", str(current.user.id), str(record_id), before_version, movement_data])[crypto.active]
+        return dict(movement=movement_data, reviewToken=token, version=before_version)
+    return transaction(db, actor, work, capability=("stock_movement", "edit"))
+
+
+def edit(db, actor, record_id, body):
+    def work(current, crypto):
+        hashes = crypto.digests(["movement-edit-request:v1", str(record_id), body.model_dump(mode="json")])
+        old = db.get(Retry, body.idempotencyKey)
+        if old:
+            if old.actor_id != current.user.id or old.digest not in hashes.values():
+                raise PRError("Request identity is closed or conflicts. Reconcile before a new save.", 409, "inventory_retry")
+            saved = crypto.open(old.key, "retry", old.payload_ciphertext)
+            row = db.get(Movement, record_id)
+            ed, rsn = movement_editability(db, crypto, row, saved) if row and saved else (False, None)
+            return public_movement(current, saved, editable=ed, edit_blocked_reason=rsn)
+        row, before = _load_editable_movement(db, crypto, current, record_id, body)
+        before_version = int(before.get("version") or 1)
+        next_version = before_version + 1
+        reverse_movement_postings(db, crypto, current, row, before, next_version)
+        reviewed = review_move(db, crypto, body, current, capability=("stock_movement", "edit"))
+        expected_tokens = crypto.digests(["movement-edit:v1", str(current.user.id), str(record_id), before_version, reviewed["movement"]])
+        if body.reviewToken not in expected_tokens.values():
+            raise PRError("Stock or reference choices changed. Review your preserved draft again.", 409, "inventory_review_stale")
+        now = utcnow()
+        editor = label(db, current.user.id)
+        for line in reviewed["movement"]["lines"]:
+            if line.get("sourceKind") == "reserve" and line.get("dilutionFactor"):
+                line["destinationLotId"] = str(uuid.uuid5(row.id, f"{line['reserveId']}:rev:{next_version}"))
+        event = AuditEvent(
+            actor_id=current.user.id, session_id=current.session_id,
+            action="inventory_movement_edited",
+            resource_type="inventory_movement", resource_id=row.id,
+            outcome="success", request_id=db.info.get("request_id"), created_at=now,
+        )
+        db.add(event)
+        db.flush()
+        prior_activity = list(before.get("activity") or [])
+        prior_activity.append(dict(
+            action="edited", at=now.isoformat(), actor=editor,
+            requestId=db.info.get("request_id"),
+        ))
+        data = dict(
+            **reviewed["movement"],
+            id=str(row.id),
+            createdAt=before["createdAt"],
+            actor=before["actor"],
+            actorId=before["actorId"],
+            appendOnly=False,
+            version=next_version,
+            updatedAt=now.isoformat(),
+            updatedBy=editor,
+            updatedById=str(current.user.id),
+            activity=prior_activity,
+            summary=dict(
+                movements=1,
+                lots=len(body.lines),
+                scope="This committed movement only. Quantities are not summed across products.",
+            ),
+        )
+        row.source_id = body.sourceId
+        row.destination_id = body.destinationId
+        row.payload_ciphertext = crypto.seal(row.id, "movement", data)
+        db.flush()
+        for line in reviewed["movement"]["lines"]:
+            if line.get("sourceKind") == "reserve":
+                from app.services import reserve_movements
+                reserve_movements.commit_line(db, crypto, current, body, line, row.id, revision=next_version)
+                continue
+            lot = db.get(Lot, uuid.UUID(line["lotId"]))
+            post(db, lot, body.sourceId, -Decimal(line["quantity"]), f"move:{row.id}:{next_version}", current, row.id)
+            post(db, lot, body.destinationId, Decimal(line["quantity"]), f"move:{row.id}:{next_version}", current, row.id)
+        db.add(Retry(
+            key=body.idempotencyKey, actor_id=current.user.id, digest=hashes[crypto.active],
+            payload_ciphertext=crypto.seal(body.idempotencyKey, "retry", data),
+        ))
+        return public_movement(current, data, editable=True, edit_blocked_reason=None)
+    return transaction(db, actor, work, capability=("stock_movement", "edit"))
+
+
+def public_movement(actor, data, *, editable=False, edit_blocked_reason=None):
     from app.services.capability_policy import allowed
     if data is None:
         return None
     normalized = normalize_movement(data)
     return {**normalized,
+            "version": int(normalized.get("version") or 1),
+            "updatedAt": normalized.get("updatedAt"),
+            "updatedBy": normalized.get("updatedBy"),
+            "editable": editable,
+            "editBlockedReason": edit_blocked_reason,
             "activity": normalized["activity"] if allowed(actor, "stock_movement", "activity") else [],
             "summary": normalized["summary"] if allowed(actor, "stock_movement", "analytics") else None}
 
@@ -932,7 +1182,7 @@ def reconcile(db, actor, key):
             require_actions(current, crypto.open(key, "retry", row.payload_ciphertext)["lines"])
         return dict(state="committed" if row and row.digest != "cancelled" else "not_committed",
                     movement=public_movement(current, crypto.open(key, "retry", row.payload_ciphertext)) if row else None)
-    return transaction(db, actor, work, capability=("stock_movement", "create"))
+    return transaction(db, actor, work, capability=("stock_movement", ("create", "edit")))
 
 
 def movement_allergens(movement):
@@ -959,10 +1209,14 @@ def movements(db, actor, query="", offset=0, limit=10, record_id=None, section=N
         if record_id:
             statement = statement.where(Movement.id == record_id)
         rows = bounded(db, statement.order_by(Movement.created_at.desc(), Movement.id))
+        by_id = {str(r.id): r for r in rows}
         data = [normalize_movement(crypto.open(r.id, "movement", r.payload_ciphertext)) for r in rows]
         data = [r for r in data if reserve_visible(current, r)]
         if section is None:
             for item in data:
+                item.setdefault("version", 1)
+                item.setdefault("updatedAt", None)
+                item.setdefault("updatedBy", None)
                 if not allowed(current, "stock_movement", "activity"):
                     item["activity"] = []
                 if not allowed(current, "stock_movement", "analytics"):
@@ -970,7 +1224,12 @@ def movements(db, actor, query="", offset=0, limit=10, record_id=None, section=N
         if record_id:
             if not data:
                 raise PRError("Movement not found.", 404, "inventory_not_found")
-            return data[0][section] if section else data[0]
+            if section:
+                return data[0][section]
+            ed, rsn = movement_editability(db, crypto, by_id[data[0]["id"]], data[0])
+            data[0]["editable"] = ed
+            data[0]["editBlockedReason"] = rsn
+            return data[0]
         data = [r for r in data
             if (not source_id or str(r["source"]["id"]) == str(source_id))
             and (not unallocated or r["source"]["id"] is None)
@@ -979,7 +1238,12 @@ def movements(db, actor, query="", offset=0, limit=10, record_id=None, section=N
             and query.strip().casefold() in " ".join([
             r["source"]["name"], r["destination"]["name"], r["deliveredBy"],
             *[l["productName"] for l in r["lines"]]]).casefold()]
-        return dict(items=data[offset:offset + limit], filtered=len(data), total=sum(
+        page_items = data[offset:offset + limit]
+        for item in page_items:
+            ed, rsn = movement_editability(db, crypto, by_id[item["id"]], item)
+            item["editable"] = ed
+            item["editBlockedReason"] = rsn
+        return dict(items=page_items, filtered=len(data), total=sum(
             reserve_visible(current, crypto.open(r.id, "movement", r.payload_ciphertext)) for r in rows), limit=limit, offset=offset,
                     summary=dict(movements=len(data), lots=sum(len(r["lines"]) for r in data),
                                  scope="All matching committed movements; no mixed-product quantity total.")

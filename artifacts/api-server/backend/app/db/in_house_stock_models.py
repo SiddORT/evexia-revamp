@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, Numeric, UniqueConstraint, Integer
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, String, Text, Numeric, UniqueConstraint, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
@@ -31,7 +31,7 @@ class InHousePosting(Base):
     __tablename__ = "in_house_postings"
     __table_args__ = (
         CheckConstraint("precision_epoch IN (1,2)", name="ck_in_house_postings_precision_epoch"),
-        UniqueConstraint("movement_id", "reserve_id", "location_id", name="uq_reserve_posting"),
+        UniqueConstraint("movement_id", "reserve_id", "location_id", "revision", "is_reversal", name="uq_reserve_posting"),
         UniqueConstraint("disposal_id", "reserve_id", "location_id", name="uq_reserve_disposal_posting"),
         CheckConstraint("(movement_id IS NOT NULL AND disposal_id IS NULL) OR (movement_id IS NULL AND disposal_id IS NOT NULL)", name="ck_reserve_posting_origin"),
         CheckConstraint("delta <> 0 AND abs(delta) <= 1000000 AND delta = round(delta,3)", name="ck_reserve_delta"),
@@ -46,3 +46,5 @@ class InHousePosting(Base):
     before: Mapped[Decimal] = mapped_column(Numeric())
     after: Mapped[Decimal] = mapped_column(Numeric())
     precision_epoch: Mapped[int] = mapped_column(Integer, default=2, server_default="2")
+    revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    is_reversal: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")

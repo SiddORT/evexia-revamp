@@ -1,5 +1,5 @@
 {
   "format": 1,
   "contract": "evexia-preview-2026-10",
-  "schema": "0151_manual_consumption"
+  "schema": "0152_movement_edit"
 }

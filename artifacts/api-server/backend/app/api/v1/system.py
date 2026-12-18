@@ -32,6 +32,8 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
+        if SCHEMA_REVISION == "0151_manual_consumption":
+            accepted.append(["0152_movement_edit"])
         if SCHEMA_REVISION == "0150_allergen_remark":
             accepted.append(["0151_manual_consumption"])
         if SCHEMA_REVISION == "0149_vendor_split_address":
@@ -118,6 +120,9 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0152_movement_edit"]:
+            db.execute(text("SELECT revision,is_reversal FROM in_house_postings LIMIT 0"))
+            revisions = ["0151_manual_consumption"]
         if revisions == ["0151_manual_consumption"]:
             db.execute(text("SELECT id,product_id,lot_id,location_id,order_id,quantity,actor_id,event_id,created_at,payload_ciphertext FROM inventory_manual_consumptions LIMIT 0"))
             revisions = ["0150_allergen_remark"]

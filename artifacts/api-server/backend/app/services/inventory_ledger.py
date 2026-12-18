@@ -117,8 +117,10 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
             origin = (f"dilution:{lot.reserve_movement_id}" if lot.reserve_movement_id else
                       f"adjustment:{lot.adjustment_id}" if lot.adjustment_id else
                       (f"opening:{lot.opening_id}" + (f":{lot.opening_revision}" if lot.opening_revision > 1 else "")) if lot.opening_id else None)
-            credits = [p for p in raw if p.lot_id == lot.id and
-                       (p.source_key == origin if origin else p.source_key.startswith(f"receipt:{lot.receipt_id}:"))]
+            credits = [p for p in raw if p.lot_id == lot.id and (
+                (p.source_key == origin or (lot.reserve_movement_id and p.source_key.startswith(f"{origin}:")))
+                if origin else p.source_key.startswith(f"receipt:{lot.receipt_id}:")
+            )]
             if sum((p.delta for p in credits), Decimal(0)) + source_residual(db, lot.id) != rounded_quantity(lot.accepted):
                 fail("Retained positive lot provenance has missing source postings.")
         from types import SimpleNamespace
@@ -141,9 +143,8 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
             versions[(h.receipt_id, data["receipt"]["version"])] = data
         groups = defaultdict(list)
         for row in raw:
-            # Transfers are one atomic event per allergen (all its lots/legs).
-            groups[(f"dilution:{row.movement_id}" if row.source_key.startswith("dilution:") else
-                    f"move:{row.movement_id}") if row.movement_id else str(row.id)].append(row)
+            # Transfers and movement revisions are one atomic event per source_key.
+            groups[row.source_key if row.movement_id else str(row.id)].append(row)
         events = []
         for gid, rows in groups.items():
             first = rows[0]
@@ -188,6 +189,14 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                     fail("A cancellation compensation does not match its original deduction.")
                 reference = "Cancellation of Immunotherapy order"
                 reason = "Exact compensation of original immutable posting; original cost and expiry retained."
+            elif first.source_key.startswith("dilution-reversal:"):
+                movement = db.get(inv.Movement, first.movement_id)
+                if not movement:
+                    fail("A dilution reversal movement source is missing.")
+                data = crypto.open(movement.id, "movement", movement.payload_ciphertext)
+                tx, kind, sid, available = "dilution", "movement", str(movement.id), True
+                at, business, actor_name = first.created_at, data.get("date"), data.get("updatedBy") or data.get("actor", actor_name)
+                reference, reason = "In-house dilution (edit reversal)", "Reversal of prior dilution before saving revised stock movement."
             elif first.source_key.startswith("dilution:"):
                 movement = db.get(inv.Movement, first.movement_id)
                 if not movement:
@@ -195,25 +204,35 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                 data = crypto.open(movement.id, "movement", movement.payload_ciphertext)
                 for row in rows:
                     converted = by_id[row.lot_id]
-                    line = next((l for l in data["lines"] if l.get("destinationLotId") == str(row.lot_id)), None)
-                    if (converted.reserve_movement_id != movement.id or not line or
-                            row.location_id != movement.destination_id or row.delta != converted.accepted or
-                            row.delta != Decimal(line["resultingQuantity"]) or row.before != 0):
+                    if converted.reserve_movement_id != movement.id or row.delta != converted.accepted or row.before != 0:
                         fail("A dilution has inconsistent conversion evidence.")
                 tx, kind, sid, available = "dilution", "movement", str(movement.id), True
-                at, business, actor_name = movement.created_at, data.get("date"), data.get("actor", actor_name)
+                at, business, actor_name = first.created_at, data.get("date"), data.get("actor", actor_name)
                 reference, reason = "In-house dilution", "Explicit reviewed reserve conversion; source reserve is a separate balance."
+            elif first.source_key.startswith("move-reversal:"):
+                movement = db.get(inv.Movement, first.movement_id)
+                if not movement:
+                    fail("A transfer reversal source is missing.")
+                for lid in {r.lot_id for r in rows}:
+                    legs = [r for r in rows if r.lot_id == lid]
+                    if len(legs) != 2 or sum((r.delta for r in legs), Decimal(0)) != 0 or len({r.location_id for r in legs}) != 2:
+                        fail("A transfer reversal has incomplete retained legs.")
+                data = crypto.open(movement.id, "movement", movement.payload_ciphertext)
+                at, business, actor_name = first.created_at, data.get("date"), data.get("updatedBy") or data.get("actor", actor_name)
+                tx = "transfer"
+                kind, sid, available = "movement", str(movement.id), True
+                reference = "Transfer (edit reversal)"
+                reason = "Reversal of prior stock movement before saving revised transfer."
             elif first.movement_id:
                 movement = db.get(inv.Movement, first.movement_id)
                 if not movement:
                     fail("A transfer source is missing.")
                 for lid in {r.lot_id for r in rows}:
                     legs = [r for r in rows if r.lot_id == lid]
-                    if (len(legs) != 2 or sum((r.delta for r in legs), Decimal(0)) != 0
-                            or {r.location_id for r in legs} != {movement.source_id, movement.destination_id}):
+                    if len(legs) != 2 or sum((r.delta for r in legs), Decimal(0)) != 0 or len({r.location_id for r in legs}) != 2:
                         fail("A transfer has incomplete retained legs.")
                 data = crypto.open(movement.id, "movement", movement.payload_ciphertext)
-                at, business, actor_name = movement.created_at, data.get("date"), data.get("actor", actor_name)
+                at, business, actor_name = first.created_at, data.get("date"), data.get("actor", actor_name)
                 tx = "allocation" if movement.source_id is None else "transfer"
                 kind, sid, available = "movement", str(movement.id), True
                 reference = tx.title()

@@ -71,15 +71,16 @@ def metadata(record):
         originalCreatedAt=record["createdAt"])
 
 
-def choices(db, crypto, source_id):
+def choices(db, crypto, source_id, extra_amounts=None):
     from app.services.inventory import bounded, q
+    extras = extra_amounts or {}
     result = []
     for row in bounded(db, select(InHouseStock).order_by(InHouseStock.id)):
         record = crypto.open(row.id, "in_house_reserve", row.payload_ciphertext)
         from app.services.expiry_policy import usable
         if not usable(record):
             continue
-        amount = balances(db, record).get(str(source_id), Decimal(0))
+        amount = balances(db, record).get(str(source_id), Decimal(0)) + extras.get(str(row.id), Decimal(0))
         if amount > 0:
             meta = metadata(record)
             result.append(dict(**meta, id=str(row.id), available=q(amount),
@@ -174,19 +175,21 @@ def review_line(db, crypto, body, line):
         productVersion=product.version)
 
 
-def commit_line(db, crypto, current, body, line, mid):
+def commit_line(db, crypto, current, body, line, mid, *, revision=1):
     from app.services.inventory import Lot, post
     from app.services.expiry_policy import require_usable
     reserve = db.get(InHouseStock, uuid.UUID(line["reserveId"]))
     require_usable(crypto.open(reserve.id, "in_house_reserve", reserve.payload_ciphertext))
     amount = Decimal(line["quantity"])
     db.add(InHousePosting(reserve_id=uuid.UUID(line["reserveId"]), movement_id=mid, location_id=body.sourceId,
-        delta=-amount, before=Decimal(line["sourceBefore"]), after=Decimal(line["sourceAfter"])))
+        delta=-amount, before=Decimal(line["sourceBefore"]), after=Decimal(line["sourceAfter"]),
+        revision=revision, is_reversal=False))
     if not line["dilutionFactor"]:
         db.add(InHousePosting(reserve_id=uuid.UUID(line["reserveId"]), movement_id=mid, location_id=body.destinationId,
-            delta=amount, before=Decimal(line["destinationBefore"]), after=Decimal(line["destinationAfter"])))
+            delta=amount, before=Decimal(line["destinationBefore"]), after=Decimal(line["destinationAfter"]),
+            revision=revision, is_reversal=False))
         return
-    lid = uuid.uuid5(mid, line["reserveId"])
+    lid = uuid.uuid5(mid, line["reserveId"] if revision == 1 else f"{line['reserveId']}:rev:{revision}")
     line["destinationLotId"] = str(lid)
     meta = {**line, "source": "in_house_dilution", "sourceKind": "inventory", "reserveOnly": False,
         "sourceMovementId": str(mid), "concentration": line["resultingConcentration"],
@@ -198,4 +201,41 @@ def commit_line(db, crypto, current, body, line, mid):
         payload_ciphertext=crypto.seal(lid, "lot", meta))
     db.add(lot)
     db.flush()
-    post(db, lot, body.destinationId, Decimal(line["resultingQuantity"]), f"dilution:{mid}", current, mid)
+    source_key = f"dilution:{mid}" if revision == 1 else f"dilution:{mid}:{revision}"
+    post(db, lot, body.destinationId, Decimal(line["resultingQuantity"]), source_key, current, mid)
+
+
+def reverse_line(db, crypto, current, movement_data, line, mid, next_version):
+    from app.services.inventory import Lot, post
+    reserve_id = uuid.UUID(line["reserveId"])
+    reserve = db.get(InHouseStock, reserve_id)
+    if not reserve:
+        raise PRError("Original reserve record is unavailable; movement cannot be edited.", 409, "movement_edit_blocked")
+    record = crypto.open(reserve.id, "in_house_reserve", reserve.payload_ciphertext)
+    amounts = balances(db, record)
+    old_src = uuid.UUID(movement_data["source"]["id"])
+    old_dst = uuid.UUID(movement_data["destination"]["id"])
+    amount = Decimal(line["quantity"])
+    src_bal = amounts.get(str(old_src), Decimal(0))
+    db.add(InHousePosting(
+        reserve_id=reserve_id, movement_id=mid, location_id=old_src,
+        delta=amount, before=src_bal, after=src_bal + amount,
+        revision=next_version, is_reversal=True,
+    ))
+    if not line.get("dilutionFactor"):
+        dst_bal = amounts.get(str(old_dst), Decimal(0))
+        if dst_bal < amount:
+            raise PRError("Transferred reserve stock at the destination has already been used.", 409, "movement_edit_blocked")
+        db.add(InHousePosting(
+            reserve_id=reserve_id, movement_id=mid, location_id=old_dst,
+            delta=-amount, before=dst_bal, after=dst_bal - amount,
+            revision=next_version, is_reversal=True,
+        ))
+        db.flush()
+        return
+    dest_lot_id = uuid.UUID(line["destinationLotId"])
+    dest_lot = db.get(Lot, dest_lot_id)
+    if not dest_lot:
+        raise PRError("Diluted output lot is unavailable; movement cannot be edited.", 409, "movement_edit_blocked")
+    post(db, dest_lot, old_dst, -Decimal(line["resultingQuantity"]), f"dilution-reversal:{mid}:{next_version}", current, mid)
+    db.flush()

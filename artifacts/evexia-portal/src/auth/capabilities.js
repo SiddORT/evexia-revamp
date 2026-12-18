@@ -65,7 +65,7 @@ export const PERMISSION_MODULES = Object.freeze([
   { key: 'inventory', label: 'Inventory', resources: [
     { key: 'purchase_order', label: 'Purchase Orders', actions: PROCUREMENT_ACTIONS },
     { key: 'purchase_received', label: 'Purchase Received', actions: PROCUREMENT_ACTIONS },
-    { key: 'stock_movement', label: 'Move Stocks', actions: ['view', 'create', 'activity', 'analytics'] },
+    { key: 'stock_movement', label: 'Move Stocks', actions: ['view', 'create', 'edit', 'activity', 'analytics'] },
     { key: 'stock_status', label: 'Stock Status', actions: ['view', 'export', 'history', 'ledger', 'consumption'],
       protected: ['Manual stock adjustments'],
       labels: { history: 'History', ledger: 'Ledger', consumption: 'Order use' },
@@ -251,13 +251,14 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
     if (path === '/consumption/manual') return writing && hasCapability(user, 'stock_status', 'consumption');
     if (/^\/expiry(?:\/|$)/.test(path)) return isSuperAdminIdentity(user);
     if (!writing && path === '/references/locations' && params.purpose === 'opening_stock') return canReadResource(user, 'opening_stock');
-    if (!writing && ['/references/staff', '/references/lots'].includes(path)) return hasCapability(user, 'stock_movement', 'create');
+    if (!writing && ['/references/staff', '/references/lots'].includes(path)) return hasCapability(user, 'stock_movement', 'create') || hasCapability(user, 'stock_movement', 'edit');
     if (path === '/stock') return !writing && (params.snapshot
       ? hasCapability(user, 'stock_status', 'export') : canReadResource(user, 'stock_status'));
     if (/^\/stock\/[0-9a-f-]{36}\/(?:history|ledger)$/i.test(path)) return !writing
       && hasCapability(user, 'stock_status', path.endsWith('/ledger') ? 'ledger' : 'history');
     if (['/movements', '/movements/preview'].includes(path) && writing) return hasCapability(user, 'stock_movement', 'create');
-    if (/^\/requests\/[0-9a-f-]{36}$/i.test(path)) return hasCapability(user, 'stock_movement', 'create');
+    if (/^\/movements\/[0-9a-f-]{36}\/edit(?:\/preview)?$/i.test(path) && writing) return hasCapability(user, 'stock_movement', 'edit');
+    if (/^\/requests\/[0-9a-f-]{36}$/i.test(path)) return hasCapability(user, 'stock_movement', 'create') || hasCapability(user, 'stock_movement', 'edit');
     if (/^\/movements\/[0-9a-f-]{36}\/(?:activity|analytics)$/i.test(path)) return !writing
       && hasCapability(user, 'stock_movement', path.endsWith('/activity') ? 'activity' : 'analytics');
     return !writing && (/^\/movements(?:\/[0-9a-f-]{36})?$/i.test(path)

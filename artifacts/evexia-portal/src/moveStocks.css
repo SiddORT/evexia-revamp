@@ -7,9 +7,10 @@
 .move-stocks-page .ms-table-wrap .admin-table :is(th, td)[data-col="src"] { width: 20%; }
 .move-stocks-page .ms-table-wrap .admin-table :is(th, td)[data-col="dst"] { width: 20%; }
 .move-stocks-page .ms-table-wrap .admin-table :is(th, td)[data-col="date"] { width: 13%; white-space: nowrap; }
-.move-stocks-page .ms-table-wrap .admin-table :is(th, td)[data-col="by"] { width: 19%; }
-.move-stocks-page .ms-table-wrap .admin-table :is(th, td)[data-col="items"] { width: 12%; text-align: right; font-variant-numeric: tabular-nums; }
-.move-stocks-page .ms-table-wrap .admin-table :is(th, td)[data-col="act"] { width: 10%; text-align: center; }
+.move-stocks-page .ms-table-wrap .admin-table :is(th, td)[data-col="by"] { width: 17%; }
+.move-stocks-page .ms-table-wrap .admin-table :is(th, td)[data-col="items"] { width: 11%; text-align: right; font-variant-numeric: tabular-nums; }
+.move-stocks-page .ms-table-wrap .admin-table :is(th, td)[data-col="act"] { width: 13%; text-align: center; }
+.move-stocks-page .ms-row-actions { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .move-stocks-page .ms-list-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
 .move-stocks-page .ms-list-filters > .admin-filter { min-width: 0; }
 .move-stocks-page .product-filter-selections { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }

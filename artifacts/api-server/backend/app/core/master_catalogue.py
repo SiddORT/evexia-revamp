@@ -32,7 +32,7 @@ RESOURCE_ACTIONS = {
     **MASTER_RESOURCES,
     "purchase_order": PROCUREMENT_ACTIONS,
     "purchase_received": PROCUREMENT_ACTIONS,
-    "stock_movement": ("view", "create", "activity", "analytics"),
+    "stock_movement": ("view", "create", "edit", "activity", "analytics"),
     "stock_status": ("view", "export", "history", "ledger", "consumption"),
     "immunotherapy": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment", "print", "cancel"),
     "spt": ("view", "add", "edit", "import", "export", "cancel"),
