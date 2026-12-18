@@ -160,8 +160,8 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const showPR = canReadResource(user, 'purchase_received') && (!searching || 'inventory purchase received pr receipts'.includes(query));
   const showMoveStocks = canReadResource(user, 'stock_movement') && (!searching || 'inventory move stocks transfer'.includes(query));
   const showStockStatus = canReadResource(user, 'stock_status') && (!searching || 'inventory stock status allergens'.includes(query));
-  const showConsumption = hasCapability(user, 'stock_status', 'consumption') && (!searching || 'inventory consumption order consumption allergens'.includes(query));
-  const showManualAdjustments = isSuperAdminIdentity(user) && (!searching || 'inventory manual adjustment manual adjustments stock adjustment'.includes(query));
+  const showConsumption = (hasCapability(user, 'stock_status', 'consumption') || hasCapability(user, 'stock_status', 'consumption_edit')) && (!searching || 'inventory consumption order consumption allergens'.includes(query));
+  const showManualAdjustments = (isSuperAdminIdentity(user) || hasCapability(user, 'stock_status', 'adjustment_edit')) && (!searching || 'inventory manual adjustment manual adjustments stock adjustment'.includes(query));
   const showLowStock = canReadResource(user, 'low_stock') && (!searching || 'inventory low stock alerts'.includes(query));
   const showInHouse = canReadResource(user, 'in_house_stock') && (!searching || 'inventory in-house stock reserve allergens'.includes(query));
   const showFinished = canReadResource(user, 'finished_floor') && (!searching || 'inventory finished floor returned bottles'.includes(query));

@@ -13,13 +13,18 @@ import {
   newKey,
   pendingAdjustment,
   previewAdjustment,
+  previewAdjustmentEdit,
   reconcileAdjustment,
   rememberAdjustment,
   saveAdjustment,
+  saveAdjustmentEdit,
+  sumMilli,
 } from '../../services/serverInventory.js';
 
-export default function StockAdjustment({ row = null, allowAllergenSelect = false, correctionOf = null, onClose, onCommitted }) {
-  const [selectedProductId, setSelectedProductId] = useState(() => row?.productId || '');
+export default function StockAdjustment({ row = null, editRecord = null, allowAllergenSelect = false, correctionOf = null, onClose, onCommitted }) {
+  const isEdit = Boolean(editRecord?.id);
+  const canSelectAllergen = allowAllergenSelect && !isEdit;
+  const [selectedProductId, setSelectedProductId] = useState(() => editRecord?.productId || row?.productId || '');
   const [allergens, setAllergens] = useState(null);
   const [allergensError, setAllergensError] = useState('');
   const [allergensTick, setAllergensTick] = useState(0);
@@ -28,13 +33,13 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
   const [loadError, setLoadError] = useState('');
   const [pendingError, setPendingError] = useState('');
   const [tick, setTick] = useState(0);
-  const [direction, setDirection] = useState('add');
-  const [quantity, setQuantity] = useState('');
-  const [reason, setReason] = useState('');
-  const [locationId, setLocationId] = useState('');
-  const [lotKey, setLotKey] = useState('');
-  const [batchNo, setBatchNo] = useState('');
-  const [expiryDate, setExpiryDate] = useState('');
+  const [direction, setDirection] = useState(() => editRecord?.direction || 'add');
+  const [quantity, setQuantity] = useState(() => (editRecord?.quantity != null ? String(editRecord.quantity) : ''));
+  const [reason, setReason] = useState(() => editRecord?.reason || '');
+  const [locationId, setLocationId] = useState(() => (editRecord?.direction === 'add' ? (editRecord.locationId || '') : ''));
+  const [lotKey, setLotKey] = useState(() => (editRecord?.direction === 'reduce' && editRecord.lotId ? `${editRecord.lotId}|${editRecord.locationId || ''}` : ''));
+  const [batchNo, setBatchNo] = useState(() => (editRecord?.direction === 'add' ? (editRecord.batchNo || '') : ''));
+  const [expiryDate, setExpiryDate] = useState(() => (editRecord?.direction === 'add' ? (editRecord.expiryDate || '') : ''));
   const [errors, setErrors] = useState({});
   const [review, setReview] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -46,10 +51,10 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
   const keyRef = useRef(null);
   const frozenRef = useRef(null);
 
-  const activeProductId = allowAllergenSelect ? selectedProductId : (row?.productId || '');
+  const activeProductId = isEdit ? editRecord.productId : (canSelectAllergen ? selectedProductId : (row?.productId || ''));
 
   useEffect(() => {
-    if (!allowAllergenSelect) return undefined;
+    if (!canSelectAllergen) return undefined;
     const c = new AbortController();
     let live = true;
     setAllergensError('');
@@ -65,7 +70,7 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
         }
       });
     return () => { live = false; c.abort(); };
-  }, [allowAllergenSelect, allergensTick]);
+  }, [canSelectAllergen, allergensTick]);
 
   useEffect(() => {
     setPendingError('');
@@ -95,7 +100,16 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
   }, [activeProductId, tick]);
 
   const activeRow = useMemo(() => {
-    if (!allowAllergenSelect) return row;
+    if (isEdit) {
+      return {
+        productId: editRecord.productId,
+        name: editRecord.productName || choices?.product?.name || '',
+        concentration: editRecord.concentration ?? choices?.product?.concentration ?? '',
+        unit: editRecord.unit || choices?.product?.unit || 'ml',
+        itemKind: 'allergen',
+      };
+    }
+    if (!canSelectAllergen) return row;
     if (!selectedProductId) return null;
     const picked = (allergens || []).find((item) => item.productId === selectedProductId);
     if (picked) return picked;
@@ -104,10 +118,10 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
     }
     if (row && row.productId === selectedProductId) return row;
     return { productId: selectedProductId, itemKind: 'allergen' };
-  }, [allowAllergenSelect, row, selectedProductId, allergens, choices]);
+  }, [isEdit, editRecord, canSelectAllergen, row, selectedProductId, allergens, choices]);
 
   const allergenOptions = useMemo(() => {
-    if (!allowAllergenSelect) return [];
+    if (!canSelectAllergen) return [];
     const list = (allergens || []).map((item) => {
       const conc = formatAllergenConcentration(item.concentration);
       const suffix = item.itemKind === 'in_house_reserve' ? ' · In-house reserve' : '';
@@ -126,7 +140,7 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
       });
     }
     return list;
-  }, [allowAllergenSelect, allergens, selectedProductId, activeRow]);
+  }, [canSelectAllergen, allergens, selectedProductId, activeRow]);
 
   const searchAllergens = useCallback((query) => {
     const needle = query.trim().toLocaleLowerCase();
@@ -150,7 +164,36 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
     setMessage('');
   }
 
-  const lots = (choices?.lots || []).filter((l) => direction === 'reduce');
+  const lots = useMemo(() => {
+    if (direction !== 'reduce') return [];
+    const base = (choices?.lots || []).map((l) => {
+      if (
+        isEdit
+        && editRecord.direction === 'reduce'
+        && l.lotId === editRecord.lotId
+        && (l.locationId || null) === (editRecord.locationId || null)
+      ) {
+        return { ...l, available: sumMilli([l.available, editRecord.quantity]) };
+      }
+      return l;
+    });
+    if (
+      isEdit
+      && editRecord.direction === 'reduce'
+      && editRecord.lotId
+      && !base.some((l) => l.lotId === editRecord.lotId && (l.locationId || null) === (editRecord.locationId || null))
+    ) {
+      base.unshift({
+        lotId: editRecord.lotId,
+        locationId: editRecord.locationId || null,
+        locationName: editRecord.locationName || 'Unallocated',
+        available: String(editRecord.quantity),
+        batchNo: editRecord.batchNo || null,
+        source: 'saved lot',
+      });
+    }
+    return base;
+  }, [choices, direction, isEdit, editRecord]);
   const lot = lots.find((l) => `${l.lotId}|${l.locationId || ''}` === lotKey);
   function edit(setter) { return (e) => { setter(e.target.value); setReview(null); setError(''); }; }
 
@@ -170,15 +213,23 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
     return Object.keys(er).length === 0;
   }
 
-  const body = () => direction === 'add'
-    ? { productId: activeProductId, direction, quantity: quantity.trim(), reason: reason.trim(), locationId, lotId: null, batchNo: batchNo.trim() || null, expiryDate: expiryDate || null, correctionOf: correctionOf?.trim() || null }
-    : { productId: activeProductId, direction, quantity: quantity.trim(), reason: reason.trim(), locationId: lot.locationId || null, lotId: lot.lotId, batchNo: null, expiryDate: null, correctionOf: correctionOf?.trim() || null };
+  const body = () => {
+    const base = direction === 'add'
+      ? { productId: activeProductId, direction, quantity: quantity.trim(), reason: reason.trim(), locationId, lotId: null, batchNo: batchNo.trim() || null, expiryDate: expiryDate || null, correctionOf: (isEdit ? editRecord.correctionOf : correctionOf?.trim()) || null }
+      : { productId: activeProductId, direction, quantity: quantity.trim(), reason: reason.trim(), locationId: lot.locationId || null, lotId: lot.lotId, batchNo: null, expiryDate: null, correctionOf: (isEdit ? editRecord.correctionOf : correctionOf?.trim()) || null };
+    return isEdit ? { ...base, expectedVersion: editRecord.version || 1 } : base;
+  };
 
   async function doPreview() {
     if (busyRef.current || !validate()) return;
     busyRef.current = true;
     setBusy(true); setError('');
-    try { setReview(await previewAdjustment(body())); } catch (e) { setError(e.message || 'Preview failed.'); }
+    try {
+      const res = isEdit
+        ? await previewAdjustmentEdit(editRecord.id, body())
+        : await previewAdjustment(body());
+      setReview(res);
+    } catch (e) { setError(e.message || 'Preview failed.'); }
     busyRef.current = false; setBusy(false);
   }
 
@@ -189,7 +240,9 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
       const key = keyRef.current || newKey();
       const frozen = frozenRef.current || { ...body(), reviewToken: review.reviewToken };
       await rememberAdjustment(key); keyRef.current = key; frozenRef.current = frozen; setPending({ key });
-      const res = await saveAdjustment({ ...frozen, idempotencyKey: key });
+      const res = isEdit
+        ? await saveAdjustmentEdit(editRecord.id, { ...frozen, idempotencyKey: key })
+        : await saveAdjustment({ ...frozen, idempotencyKey: key });
       await forgetAdjustment(key); keyRef.current = null; setPending(null); frozenRef.current = null;
       setDone(res); onCommitted?.(res);
     } catch (e) {
@@ -224,24 +277,31 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
   const formLocked = busy || Boolean(pending);
   const quantityUnit = activeRow?.itemKind === 'combo' ? (choices?.product?.unit || activeRow?.unit || 'unit') : 'ml';
 
-  const description = allowAllergenSelect
+  const description = isEdit
     ? (
-      <span className="sa-note">
-        Choose an individual allergen to adjust. Adjustments are append-only and take effect when committed.{correctionOf ? ' This compensates an earlier adjustment.' : ''}
-      </span>
-    )
-    : (
       <>
         <span className="sa-product">{activeRow?.name} {formatAllergenConcentration(activeRow?.concentration)}</span>
-        <span className="sa-note">Adjustments are append-only and take effect when committed.{correctionOf ? ' This compensates an earlier adjustment.' : ''}</span>
+        <span className="sa-note">Edits create an append-only audited revision that reverses the prior stock posting and posts the updated adjustment.</span>
       </>
-    );
+    )
+    : canSelectAllergen
+      ? (
+        <span className="sa-note">
+          Choose an individual allergen to adjust. Adjustments are append-only and take effect when committed.{correctionOf ? ' This compensates an earlier adjustment.' : ''}
+        </span>
+      )
+      : (
+        <>
+          <span className="sa-product">{activeRow?.name} {formatAllergenConcentration(activeRow?.concentration)}</span>
+          <span className="sa-note">Adjustments are append-only and take effect when committed.{correctionOf ? ' This compensates an earlier adjustment.' : ''}</span>
+        </>
+      );
 
   return (
     <Dialog
       className="stock-adjust"
-      eyebrow="Super Admin only"
-      title="Manual adjustment"
+      eyebrow={isEdit ? 'Inventory / Manual adjustment' : 'Super Admin only'}
+      title={isEdit ? 'Edit manual adjustment' : 'Manual adjustment'}
       onClose={close}
       dismissDisabled={busy}
       description={description}
@@ -252,17 +312,17 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
           <button type="button" className="admin-button admin-button--secondary" onClick={close} disabled={busy} data-testid="button-adjust-cancel">Cancel</button>
           {pending && <button type="button" className="admin-button admin-button--secondary" onClick={check} disabled={busy} data-testid="button-adjust-check">Check outcome</button>}
           {pending && review ? (
-            <button type="button" className="admin-button" onClick={commit} disabled={busy} data-testid="button-adjust-retry">Retry same adjustment</button>
+            <button type="button" className="admin-button" onClick={commit} disabled={busy} data-testid="button-adjust-retry">{isEdit ? 'Retry same edit' : 'Retry same adjustment'}</button>
           ) : review ? (
-            <button type="button" className="admin-button" onClick={commit} disabled={busy || Boolean(pending)} data-testid="button-adjust-commit">Commit adjustment</button>
+            <button type="button" className="admin-button" onClick={commit} disabled={busy || Boolean(pending)} data-testid="button-adjust-commit">{isEdit ? 'Commit edit' : 'Commit adjustment'}</button>
           ) : (
-            <button type="button" className="admin-button" onClick={doPreview} disabled={busy || !activeProductId || !choices || Boolean(pending) || Boolean(pendingError)} data-testid="button-adjust-preview">Review adjustment</button>
+            <button type="button" className="admin-button" onClick={doPreview} disabled={busy || !activeProductId || !choices || Boolean(pending) || Boolean(pendingError)} data-testid="button-adjust-preview">{isEdit ? 'Review edit' : 'Review adjustment'}</button>
           )}
         </>
       )}
     >
       <div className="sa-body" role="region" aria-label="Adjustment content" tabIndex={0}>
-        {allowAllergenSelect && !done && (
+        {canSelectAllergen && !done && (
           <div className="sa-allergen-section">
             <label className="sa-label" htmlFor="adjust-allergen">
               Allergen <em>(required)</em>
@@ -322,9 +382,9 @@ export default function StockAdjustment({ row = null, allowAllergenSelect = fals
 
         {done ? (
           <div className="admin-feedback" role="status" data-testid="status-adjust-done">
-            Adjustment recorded. {a?.direction === 'add' ? 'Added' : 'Reduced'} {a?.quantity} {a?.unit || activeRow?.unit || 'ml'}. Affected lot/location balance now {a?.after}.
+            {isEdit ? 'Adjustment edit recorded.' : 'Adjustment recorded.'} {a?.direction === 'add' ? 'Added' : 'Reduced'} {a?.quantity} {a?.unit || activeRow?.unit || 'ml'}. Affected lot/location balance now {a?.after}.
           </div>
-        ) : allowAllergenSelect && !activeProductId ? (
+        ) : canSelectAllergen && !activeProductId ? (
           !allergensError && (
             <div className="admin-empty sa-state" role="status" data-testid="status-adjust-select-prompt">
               <strong>{allergens === null ? 'Loading active allergens…' : 'Select an allergen to continue'}</strong>

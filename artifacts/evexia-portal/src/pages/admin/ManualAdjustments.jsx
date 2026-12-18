@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ArrowLeft, ChevronDown, Download, FileUp, Filter, Plus, RefreshCw, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Download, FileUp, Filter, Pencil, Plus, RefreshCw, Search, X } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
@@ -9,7 +9,7 @@ import StockAdjustment from '../../components/admin/StockAdjustment.jsx';
 import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { isSuperAdminIdentity } from '../../auth/capabilities.js';
+import { hasCapability, isSuperAdminIdentity } from '../../auth/capabilities.js';
 import { adjustmentFilters, exportAdjustments, listAdjustments } from '../../services/serverInventory.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { displayQuantity } from '../../services/quantities.js';
@@ -32,12 +32,13 @@ function urlAllergenId() {
 
 export default function ManualAdjustments() {
   const { user } = useAdminSession();
-  if (!isSuperAdminIdentity(user)) {
+  const canEdit = isSuperAdminIdentity(user) || hasCapability(user, 'stock_status', 'adjustment_edit');
+  if (!canEdit) {
     return (
       <AdminLayout title="Manual Adjustment">
         <div className="admin-empty" role="alert" data-testid="status-adjustments-denied">
           <strong>Access restricted</strong>
-          <p>Manual stock adjustments require Super Admin access.</p>
+          <p>Manual stock adjustment access requires Super Admin or Edit manual adjustment permission.</p>
         </div>
       </AdminLayout>
     );
@@ -47,6 +48,8 @@ export default function ManualAdjustments() {
 
 function ManualAdjustmentsInner() {
   const { user } = useAdminSession();
+  const isSuper = isSuperAdminIdentity(user);
+  const canEdit = isSuper || hasCapability(user, 'stock_status', 'adjustment_edit');
   const [, navigate] = useLocation();
   const owner = user?.id || '';
   const { timestamp, date } = useAdminDateFormatters();
@@ -68,6 +71,7 @@ function ManualAdjustmentsInner() {
   const exportBusy = useRef(false);
 
   const [adjustOpen, setAdjustOpen] = useState(false);
+  const [editingRecord, setEditingRecord] = useState(null);
 
   useEffect(() => {
     const t = setTimeout(() => setApplied({
@@ -240,12 +244,19 @@ function ManualAdjustmentsInner() {
 
   function openNewAdjustment() {
     setActionError('');
+    setEditingRecord(null);
     setAdjustOpen(true);
+  }
+
+  function openEditAdjustment(record) {
+    setActionError('');
+    setAdjustOpen(false);
+    setEditingRecord(record);
   }
 
   const columns = [
     { key: 'sr', label: 'Sr No', render: (_r, i) => i + 1 },
-    { key: 'at', label: 'Recorded', render: (r) => <>{timestamp(r.createdAt)}<span className="stock-sub">{r.actor}</span></> },
+    { key: 'at', label: 'Recorded', render: (r) => <>{timestamp(r.createdAt)}<span className="stock-sub">{r.actor}{r.version > 1 ? ` · rev ${r.version}` : ''}</span></> },
     {
       key: 'allergen',
       label: 'Allergen',
@@ -288,6 +299,20 @@ function ManualAdjustmentsInner() {
       ),
     },
     { key: 'reason', label: 'Reason', render: (r) => r.reason },
+    ...(canEdit ? [{
+      key: 'actions',
+      label: 'Actions',
+      render: (r) => (
+        <button
+          type="button"
+          className="admin-button admin-button--secondary admin-button--sm"
+          onClick={() => openEditAdjustment(r)}
+          data-testid={`button-edit-adjustment-${r.id}`}
+        >
+          <Pencil size={14} aria-hidden="true" /> Edit
+        </button>
+      ),
+    }] : []),
   ];
 
   const offset = (page - 1) * pageSize;
@@ -303,31 +328,35 @@ function ManualAdjustmentsInner() {
                 <ArrowLeft size={15} aria-hidden="true" /> Stock status
               </Link>
             )}
-            <button
-              type="button"
-              className="admin-button admin-button--secondary"
-              onClick={() => navigate(`${MANUAL_ADJUSTMENTS_PATH}/import`)}
-              data-testid="button-import-adjustments"
-            >
-              <FileUp size={15} aria-hidden="true" /> Import
-            </button>
-            <button
-              type="button"
-              className="admin-button admin-button--secondary"
-              onClick={() => void handleExport()}
-              disabled={exporting || loading || Boolean(error) || filtersPending || !filtered}
-              data-testid="button-export-adjustments"
-            >
-              <Download size={15} aria-hidden="true" /> {exporting ? 'Preparing…' : 'Export Excel'}
-            </button>
-            <button
-              type="button"
-              className="admin-button"
-              onClick={openNewAdjustment}
-              data-testid="button-new-adjustment"
-            >
-              <Plus size={15} aria-hidden="true" /> New manual adjustment
-            </button>
+            {isSuper && (
+              <>
+                <button
+                  type="button"
+                  className="admin-button admin-button--secondary"
+                  onClick={() => navigate(`${MANUAL_ADJUSTMENTS_PATH}/import`)}
+                  data-testid="button-import-adjustments"
+                >
+                  <FileUp size={15} aria-hidden="true" /> Import
+                </button>
+                <button
+                  type="button"
+                  className="admin-button admin-button--secondary"
+                  onClick={() => void handleExport()}
+                  disabled={exporting || loading || Boolean(error) || filtersPending || !filtered}
+                  data-testid="button-export-adjustments"
+                >
+                  <Download size={15} aria-hidden="true" /> {exporting ? 'Preparing…' : 'Export Excel'}
+                </button>
+                <button
+                  type="button"
+                  className="admin-button"
+                  onClick={openNewAdjustment}
+                  data-testid="button-new-adjustment"
+                >
+                  <Plus size={15} aria-hidden="true" /> New manual adjustment
+                </button>
+              </>
+            )}
           </div>
         </div>
         {notice && <div className="admin-feedback" role="status" data-testid="status-adjustments-notice">{notice}</div>}
@@ -476,13 +505,24 @@ function ManualAdjustmentsInner() {
           )}
         </section>
 
-        {adjustOpen && (
+        {adjustOpen && isSuper && (
           <StockAdjustment
             row={initialAdjustRow}
             allowAllergenSelect
             onClose={() => setAdjustOpen(false)}
             onCommitted={() => {
               setNotice('Manual adjustment recorded.');
+              setTick((t) => t + 1);
+            }}
+          />
+        )}
+        {editingRecord && canEdit && (
+          <StockAdjustment
+            key={editingRecord.id}
+            editRecord={editingRecord}
+            onClose={() => setEditingRecord(null)}
+            onCommitted={() => {
+              setNotice('Manual adjustment updated.');
               setTick((t) => t + 1);
             }}
           />

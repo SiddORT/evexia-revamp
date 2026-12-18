@@ -8,6 +8,7 @@ from app.db.allergen_models import AllergenProduct
 from app.db.immunotherapy_models import ImmunotherapyOrder as Order
 from app.db.inventory_models import (
     InventoryManualConsumption as ManualConsumption,
+    InventoryManualConsumptionRevision as ManualConsumptionRevision,
     InventoryPosting as Posting,
 )
 from app.db.location_models import StorageLocation
@@ -19,7 +20,23 @@ from app.services.immunotherapy import unseal
 from app.services.zones import label
 
 MANUAL_PREFIX = "manual-consumption:"
+MANUAL_REVERSAL_PREFIX = "manual-consumption-reversal:"
 CAPABILITY = ("stock_status", "consumption")
+EDIT_CAPABILITY = ("stock_status", "consumption_edit")
+READ_CAPABILITIES = (CAPABILITY, EDIT_CAPABILITY)
+
+
+def projection(record, crypto, revisions=None):
+    base = crypto.open(record.id, "manual_consumption", record.payload_ciphertext)
+    if not revisions:
+        return {**base, "version": 1, "updatedAt": None, "updatedBy": None}
+    latest = revisions[-1]
+    rev_payload = crypto.open(latest.id, "manual_consumption_revision", latest.payload_ciphertext)
+    after = dict(rev_payload["after"])
+    after["version"] = latest.version
+    after["updatedAt"] = rev_payload.get("at") or latest.created_at.isoformat()
+    after["updatedBy"] = rev_payload.get("actor")
+    return after
 
 
 def _extract_suborders(snapshot) -> list[str]:
@@ -181,7 +198,7 @@ def choices(db, actor, *, allergen_id: uuid.UUID | None = None):
         )
 
     try:
-        return inv.transaction(db, actor, work, capability=CAPABILITY)
+        return inv.transaction(db, actor, work, capability_options=READ_CAPABILITIES)
     except DirectoryCryptoError:
         raise inv.PRError(
             "Encrypted order evidence is unavailable. Retry or contact the operator.",
@@ -312,12 +329,192 @@ def create(db, actor, body):
             quantity=data["quantity"],
             unit=data["unit"],
             consumedAt=now.isoformat(),
+            version=1,
+            updatedAt=None,
+            updatedBy=None,
             before=posted["before"],
             after=posted["after"],
         )
 
     try:
         return inv.transaction(db, actor, work, capability=CAPABILITY)
+    except DirectoryCryptoError:
+        raise inv.PRError(
+            "Encrypted order evidence is unavailable. Retry or contact the operator.",
+            503,
+            "inventory_consumption_unavailable",
+        ) from None
+
+
+def edit(db, actor, record_id: uuid.UUID, body):
+    def work(current, crypto):
+        inv.require_complete(db)
+        record = db.get(ManualConsumption, record_id)
+        if not record:
+            raise inv.PRError("Manual consumption record is unavailable.", 404, "inventory_manual_consumption")
+        revisions = inv.bounded(
+            db,
+            select(ManualConsumptionRevision)
+            .where(ManualConsumptionRevision.consumption_id == record.id)
+            .order_by(ManualConsumptionRevision.version),
+        )
+        before_state = projection(record, crypto, revisions)
+        if before_state["version"] != body.expectedVersion:
+            raise inv.PRError(
+                "A newer edit was saved for this manual consumption. Refresh and try again.",
+                409,
+                "manual_consumption_edit_stale",
+            )
+
+        old_lot = db.get(inv.Lot, uuid.UUID(before_state["lotId"]))
+        if not old_lot:
+            raise inv.PRError("Original consumed lot is unavailable; edit is blocked.", 409, "inventory_consumption_evidence")
+        old_location_id = uuid.UUID(before_state["locationId"]) if before_state.get("locationId") else None
+        old_qty = Decimal(before_state["quantity"])
+
+        item = db.scalar(select(AllergenProduct).where(AllergenProduct.id == body.allergenId).with_for_update())
+        if not item:
+            raise inv.PRError("Selected allergen is unavailable.", 404, "inventory_product")
+        amount = inv.quantity(body.quantity)
+        if amount <= 0:
+            raise inv.PRError("Enter a positive consumption quantity (at least 0.01 ml).", 422, "inventory_quantity")
+        lot = db.get(inv.Lot, body.lotId)
+        if not lot or lot.product_id != item.id or lot.combo_id:
+            raise inv.PRError("Choose an existing lot for this allergen.", 422, "inventory_lot")
+        meta = crypto.open(lot.id, "lot", lot.payload_ciphertext)
+        inv.require_usable(meta)
+        location = (
+            db.scalar(select(StorageLocation).where(StorageLocation.id == body.locationId).with_for_update())
+            if body.locationId
+            else None
+        )
+        if body.locationId and not location:
+            raise inv.PRError("Selected storage location is unavailable.", 404, "inventory_location")
+
+        balance = inv.balance_at(db, lot.id, body.locationId)
+        base_qty = balance.quantity if balance else Decimal(0)
+        restored = old_qty if (lot.id == old_lot.id and body.locationId == old_location_id) else Decimal(0)
+        effective_available = base_qty + restored
+        if effective_available < amount:
+            raise inv.PRError(
+                f"Insufficient usable stock in this lot and storage location. Available: {inv.q(effective_available)} ml; requested: {inv.q(amount)} ml.",
+                409,
+                "inventory_insufficient",
+            )
+
+        order = None
+        clean_suborder = body.suborder.strip() if body.suborder and body.suborder.strip() else None
+        if body.orderId:
+            order = db.get(Order, body.orderId)
+            if not order:
+                raise inv.PRError("Selected Immunotherapy order is unavailable.", 404, "inventory_order")
+            if clean_suborder:
+                with crypto_scope(db) as keys:
+                    snapshot = unseal(keys, "orders", order.id, order.snapshot_ciphertext)
+                valid_suborders = set(_extract_suborders(snapshot))
+                if valid_suborders and clean_suborder not in valid_suborders:
+                    raise inv.PRError(
+                        "Select a valid suborder for the chosen Immunotherapy order.",
+                        422,
+                        "inventory_suborder",
+                    )
+
+        clean_reason = body.reason.strip()
+        next_version = before_state["version"] + 1
+        now = utcnow()
+        rid = uuid.uuid4()
+        editor = label(db, current.user.id)
+
+        event = AuditEvent(
+            actor_id=current.user.id,
+            session_id=current.session_id,
+            action="inventory_manual_consumption_edited",
+            resource_type="inventory_manual_consumption",
+            resource_id=record.id,
+            outcome="success",
+            request_id=db.info.get("request_id"),
+            created_at=now,
+        )
+        db.add(event)
+        db.flush()
+
+        # 1. Reverse prior deduction
+        inv.post(db, old_lot, old_location_id, old_qty, f"{MANUAL_REVERSAL_PREFIX}{record.id}:{next_version}", current)
+        # 2. Post revised deduction
+        posted = inv.post(db, lot, body.locationId, -amount, f"{MANUAL_PREFIX}{record.id}:{next_version}", current)
+
+        location_name = location.name if location else "Unallocated"
+        saved = dict(
+            id=str(record.id),
+            allergenId=str(item.id),
+            allergenName=item.name,
+            allergenCode=item.code,
+            concentration=item.concentration,
+            lotId=str(lot.id),
+            batchNo=meta.get("batchNo") or None,
+            locationId=str(body.locationId) if body.locationId else None,
+            locationName=location_name,
+            orderId=str(order.id) if order else None,
+            orderNumber=order.number if order else None,
+            suborder=clean_suborder,
+            quantity=inv.q(amount),
+            unit=inv.ALLERGEN_UNIT,
+            before=posted["before"],
+            after=posted["after"],
+            reason=clean_reason,
+            actor=before_state["actor"],
+            actorId=before_state["actorId"],
+            consumedAt=before_state["consumedAt"],
+            source="manual",
+            version=next_version,
+            updatedAt=now.isoformat(),
+            updatedBy=editor,
+        )
+        db.add(
+            ManualConsumptionRevision(
+                id=rid,
+                consumption_id=record.id,
+                version=next_version,
+                actor_id=current.user.id,
+                event_id=event.id,
+                created_at=now,
+                payload_ciphertext=crypto.seal(
+                    rid,
+                    "manual_consumption_revision",
+                    dict(before=before_state, after=saved, version=next_version, actor=editor, at=now.isoformat()),
+                ),
+            )
+        )
+        db.flush()
+
+        return dict(
+            id=f"manual:{record.id}",
+            allergenId=saved["allergenId"],
+            allergenCode=saved["allergenCode"],
+            allergenName=saved["allergenName"],
+            lotId=saved["lotId"],
+            batchNo=saved["batchNo"],
+            locationId=saved["locationId"],
+            locationName=saved["locationName"],
+            orderId=saved["orderId"],
+            orderNumber=saved["orderNumber"],
+            suborder=saved["suborder"],
+            attribution="manual",
+            source="manual",
+            reason=saved["reason"],
+            actor=saved["actor"],
+            quantity=saved["quantity"],
+            unit=saved["unit"],
+            consumedAt=saved["consumedAt"],
+            version=next_version,
+            updatedAt=saved["updatedAt"],
+            updatedBy=saved["updatedBy"],
+            before=posted["before"],
+            after=posted["after"],
+        )
+
+    try:
+        return inv.transaction(db, actor, work, capability=EDIT_CAPABILITY)
     except DirectoryCryptoError:
         raise inv.PRError(
             "Encrypted order evidence is unavailable. Retry or contact the operator.",

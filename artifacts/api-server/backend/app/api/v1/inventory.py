@@ -21,12 +21,14 @@ from app.schemas.low_stock import LowStockAlertPage
 from app.schemas.order_consumption import (
     ManualConsumptionChoices,
     ManualConsumptionCreate,
+    ManualConsumptionEdit,
     ManualConsumptionSaved,
     OrderConsumptionFilters,
     OrderConsumptionPage,
 )
 from app.schemas.inventory_ledger import (
-    AdjustmentInput, AdjustmentCreate, AdjustmentReview, AdjustmentSaved,
+    AdjustmentInput, AdjustmentCreate, AdjustmentEditInput, AdjustmentEditCommit,
+    AdjustmentReview, AdjustmentSaved,
     AdjustmentChoices, AdjustmentFilters, AdjustmentReconciliation, AdjustmentPage,
     AdjustmentImportReview, AdjustmentImportResult, LedgerPage,
 )
@@ -107,6 +109,14 @@ def manual_consumption_create(body: ManualConsumptionCreate, response: Response,
     return create(db, actor, body)
 
 
+@router.post("/consumption/manual/{record_id}/edit", response_model=ManualConsumptionSaved, operation_id="editManualConsumption")
+def manual_consumption_edit(record_id: uuid.UUID, body: ManualConsumptionEdit, response: Response,
+                            actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.manual_consumption import edit
+    response.headers["Cache-Control"] = "no-store, private"
+    return edit(db, actor, record_id, body)
+
+
 @router.get("/low-stock-alerts", response_model=LowStockAlertPage, operation_id="listLowStockAlerts")
 def low_stock_alerts(response: Response, query: str = Query("", max_length=200),
                      item_kind: Literal["all", "allergen", "combo"] = "all",
@@ -127,7 +137,7 @@ def ledger(product_id: uuid.UUID, from_date: datetime | None = None, to_date: da
 
 
 @router.get("/stock/{product_id}/adjustment-choices", response_model=AdjustmentChoices, operation_id="getInventoryAdjustmentChoices")
-def adjustment_choices(product_id: uuid.UUID, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+def adjustment_choices(product_id: uuid.UUID, actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     return inventory_adjustments.choices(db, actor, product_id)
 
 
@@ -138,7 +148,7 @@ def adjustment_listing(response: Response, query: str = Query("", max_length=200
                        location: str = Query("", max_length=200), batch: str = Query("", max_length=200),
                        from_date: date | None = None, to_date: date | None = None,
                        offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=100),
-                       actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+                       actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store, private"
     return inventory_adjustments.listing(
         db, actor, query=query, allergen_id=allergen_id, allergen=allergen,
@@ -151,7 +161,7 @@ def adjustment_listing(response: Response, query: str = Query("", max_length=200
 def adjustment_filter_options(response: Response, allergen_id: uuid.UUID | None = None,
                               allergen: str = Query("", max_length=200),
                               from_date: date | None = None, to_date: date | None = None,
-                              actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+                              actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store, private"
     return inventory_adjustments.filter_options(
         db, actor, allergen_id=allergen_id, allergen=allergen, from_date=from_date, to_date=to_date,
@@ -215,12 +225,26 @@ def adjustment_create(body: AdjustmentCreate, actor: Identity = Depends(manager)
 
 
 @router.get("/adjustment-requests/{key}", response_model=AdjustmentReconciliation, operation_id="reconcileInventoryAdjustment")
-def adjustment_reconcile(key: uuid.UUID, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+def adjustment_reconcile(key: uuid.UUID, actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     return inventory_adjustments.reconcile(db, actor, key)
 
 
+@router.post("/adjustments/{record_id}/edit/preview", response_model=AdjustmentReview, operation_id="previewInventoryAdjustmentEdit")
+def adjustment_edit_preview(record_id: uuid.UUID, body: AdjustmentEditInput, response: Response,
+                            actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store, private"
+    return inventory_adjustments.edit_preview(db, actor, record_id, body)
+
+
+@router.post("/adjustments/{record_id}/edit", response_model=AdjustmentSaved, operation_id="editInventoryAdjustment")
+def adjustment_edit_commit(record_id: uuid.UUID, body: AdjustmentEditCommit, response: Response,
+                           actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store, private"
+    return inventory_adjustments.edit_commit(db, actor, record_id, body)
+
+
 @router.get("/adjustments/{record_id}", response_model=AdjustmentSaved, operation_id="getInventoryAdjustment")
-def adjustment_detail(record_id: uuid.UUID, actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+def adjustment_detail(record_id: uuid.UUID, actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     return inventory_adjustments.detail(db, actor, record_id)
 
 

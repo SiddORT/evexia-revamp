@@ -4,12 +4,15 @@ import { businessTextError } from '../../services/masterValidation.js';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import {
   createManualConsumption,
+  editManualConsumption,
   manualConsumptionChoices,
   MAX_MILLI,
   milli,
+  sumMilli,
 } from '../../services/serverInventory.js';
 
-export default function ManualConsumptionDialog({ onClose, onCreated }) {
+export default function ManualConsumptionDialog({ editRecord = null, onClose, onCreated }) {
+  const isEdit = Boolean(editRecord?.id);
   const [allergens, setAllergens] = useState(null);
   const [orders, setOrders] = useState([]);
   const [lots, setLots] = useState([]);
@@ -18,12 +21,13 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
   const [lotsError, setLotsError] = useState('');
   const [tick, setTick] = useState(0);
 
-  const [allergenId, setAllergenId] = useState('');
-  const [lotKey, setLotKey] = useState('');
-  const [quantity, setQuantity] = useState('');
-  const [orderId, setOrderId] = useState('');
-  const [suborder, setSuborder] = useState('');
-  const [reason, setReason] = useState('');
+  const [allergenId, setAllergenId] = useState(() => editRecord?.allergenId || '');
+  const [lotKey, setLotKey] = useState(() => (editRecord?.lotId ? `${editRecord.lotId}|${editRecord.locationId || ''}` : ''));
+  const [quantity, setQuantity] = useState(() => (editRecord?.quantity != null ? String(editRecord.quantity) : ''));
+  const [orderId, setOrderId] = useState(() => editRecord?.orderId || '');
+  const [suborder, setSuborder] = useState(() => editRecord?.suborder || '');
+  const [reason, setReason] = useState(() => editRecord?.reason || '');
+  const initialAllergenRef = useRef(editRecord?.allergenId || '');
 
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
@@ -37,8 +41,28 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
     manualConsumptionChoices(null, controller.signal)
       .then((data) => {
         if (!live) return;
-        setAllergens(data.allergens || []);
-        setOrders(data.orders || []);
+        const list = [...(data.allergens || [])];
+        if (isEdit && editRecord.allergenId && !list.some((a) => a.productId === editRecord.allergenId)) {
+          list.unshift({
+            productId: editRecord.allergenId,
+            allergenCode: editRecord.allergenCode || null,
+            name: editRecord.allergenName,
+            concentration: '',
+            unit: 'ml',
+            available: String(editRecord.quantity),
+          });
+        }
+        setAllergens(list);
+        const orderList = [...(data.orders || [])];
+        if (isEdit && editRecord.orderId && !orderList.some((o) => o.id === editRecord.orderId)) {
+          orderList.unshift({
+            id: editRecord.orderId,
+            number: editRecord.orderNumber || editRecord.orderId,
+            status: '',
+            suborders: editRecord.suborder ? [editRecord.suborder] : [],
+          });
+        }
+        setOrders(orderList);
       })
       .catch((e) => {
         if (live && !controller.signal.aborted) {
@@ -49,10 +73,13 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
       live = false;
       controller.abort();
     };
-  }, [tick]);
+  }, [tick, isEdit, editRecord]);
 
   useEffect(() => {
-    setLotKey('');
+    if (allergenId !== initialAllergenRef.current) {
+      setLotKey('');
+      initialAllergenRef.current = '';
+    }
     setLots([]);
     setLotsError('');
     if (!allergenId) return undefined;
@@ -62,7 +89,34 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
     manualConsumptionChoices(allergenId, controller.signal)
       .then((data) => {
         if (!live) return;
-        setLots(data.lots || []);
+        const rawLots = (data.lots || []).map((l) => {
+          if (
+            isEdit
+            && allergenId === editRecord.allergenId
+            && l.lotId === editRecord.lotId
+            && (l.locationId || null) === (editRecord.locationId || null)
+          ) {
+            return { ...l, available: sumMilli([l.available, editRecord.quantity]) };
+          }
+          return l;
+        });
+        if (
+          isEdit
+          && allergenId === editRecord.allergenId
+          && editRecord.lotId
+          && !rawLots.some((l) => l.lotId === editRecord.lotId && (l.locationId || null) === (editRecord.locationId || null))
+        ) {
+          rawLots.unshift({
+            lotId: editRecord.lotId,
+            locationId: editRecord.locationId || null,
+            locationName: editRecord.locationName || 'Unallocated',
+            available: String(editRecord.quantity),
+            batchNo: editRecord.batchNo || null,
+            expiryDate: null,
+            source: 'saved lot',
+          });
+        }
+        setLots(rawLots);
       })
       .catch((e) => {
         if (live && !controller.signal.aborted) {
@@ -76,7 +130,7 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
       live = false;
       controller.abort();
     };
-  }, [allergenId]);
+  }, [allergenId, isEdit, editRecord]);
 
   const selectedLot = useMemo(
     () => lots.find((l) => `${l.lotId}|${l.locationId || ''}` === lotKey) || null,
@@ -116,7 +170,7 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
     setBusy(true);
     setSubmitError('');
     try {
-      const saved = await createManualConsumption({
+      const payload = {
         allergenId,
         lotId: selectedLot.lotId,
         locationId: selectedLot.locationId || null,
@@ -124,10 +178,16 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
         orderId: orderId || null,
         suborder: orderId && suborder ? suborder : null,
         reason: reason.trim(),
-      });
+      };
+      const saved = isEdit
+        ? await editManualConsumption(
+          String(editRecord.id).replace(/^manual:/, ''),
+          { ...payload, expectedVersion: editRecord.version || 1 },
+        )
+        : await createManualConsumption(payload);
       onCreated?.(saved);
     } catch (e) {
-      setSubmitError(e.message || 'Manual consumption could not be recorded.');
+      setSubmitError(e.message || (isEdit ? 'Manual consumption could not be updated.' : 'Manual consumption could not be recorded.'));
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -142,10 +202,14 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
     <Dialog
       className="admin-dialog--wide admin-dialog--scroll"
       eyebrow="Inventory / Consumption"
-      title="Add manual consumption"
+      title={isEdit ? 'Edit manual consumption' : 'Add manual consumption'}
       onClose={close}
       dismissDisabled={busy}
-      description="Deducts usable allergen stock from the selected lot and storage location. Saved consumption entries are append-only."
+      description={
+        isEdit
+          ? 'Saves an append-only audited revision that reverses the prior deduction and posts the updated consumption.'
+          : 'Deducts usable allergen stock from the selected lot and storage location. Saved consumption entries are append-only.'
+      }
       footer={
         <>
           <button
@@ -164,7 +228,7 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
             disabled={busy || !allergens || Boolean(loadError) || lotsLoading}
             data-testid="button-manual-consumption-submit"
           >
-            {busy ? 'Recording…' : 'Record consumption'}
+            {busy ? (isEdit ? 'Saving…' : 'Recording…') : (isEdit ? 'Save changes' : 'Record consumption')}
           </button>
         </>
       }

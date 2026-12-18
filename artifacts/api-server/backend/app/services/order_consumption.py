@@ -14,13 +14,14 @@ from app.db.immunotherapy_models import ImmunotherapyOrder as Order
 from app.db.inventory_models import (
     InventoryLot as Lot,
     InventoryManualConsumption as ManualConsumption,
+    InventoryManualConsumptionRevision as ManualConsumptionRevision,
     InventoryPosting as Posting,
 )
 from app.services import inventory as inv, purchase_received as receipts
 from app.services.directory_runtime import crypto_scope
 from app.services.directory_inventory import DirectoryCryptoError
 from app.services.immunotherapy import unseal
-from app.services.manual_consumption import MANUAL_PREFIX
+from app.services.manual_consumption import MANUAL_PREFIX, READ_CAPABILITIES, projection as manual_projection
 from app.services.order_consumption_evidence import amount, attributed, MAX_PARTS
 from app.services.export_presentation import build_uniform_xlsx, present_export
 from app.schemas.order_consumption import OrderConsumptionFilters, OrderConsumptionPage
@@ -119,40 +120,60 @@ def _collect_manual_rows(db, *, from_date=None, to_date=None):
     records = bounded(db, statement.order_by(ManualConsumption.created_at.desc(), ManualConsumption.id))
     if not records:
         return []
-    source_keys = {f"{MANUAL_PREFIX}{r.id}" for r in records}
-    postings = bounded(db, select(Posting).where(Posting.source_key.in_(source_keys)).order_by(Posting.id))
+    revs_by_id: dict[uuid.UUID, list] = {}
+    all_revs = bounded(
+        db,
+        select(ManualConsumptionRevision)
+        .where(ManualConsumptionRevision.consumption_id.in_({r.id for r in records}))
+        .order_by(ManualConsumptionRevision.consumption_id, ManualConsumptionRevision.version),
+    )
+    for rev in all_revs:
+        revs_by_id.setdefault(rev.consumption_id, []).append(rev)
+    expected_keys = {}
+    for rec in records:
+        revs = revs_by_id.get(rec.id)
+        ver = revs[-1].version if revs else 1
+        expected_keys[rec.id] = f"{MANUAL_PREFIX}{rec.id}" if ver == 1 else f"{MANUAL_PREFIX}{rec.id}:{ver}"
+    postings = bounded(db, select(Posting).where(Posting.source_key.in_(set(expected_keys.values()))).order_by(Posting.id))
     by_source = {p.source_key: p for p in postings}
     if len(by_source) != len(records):
         fail()
     inv_crypto = inv.InventoryCrypto(get_settings(), db)
     rows = []
     for rec in records:
-        posting = by_source.get(f"{MANUAL_PREFIX}{rec.id}")
-        if (posting is None or posting.lot_id != rec.lot_id or posting.location_id != rec.location_id
-                or posting.delta >= 0 or -posting.delta != rec.quantity or posting.movement_id is not None):
+        revs = revs_by_id.get(rec.id)
+        data = manual_projection(rec, inv_crypto, revs)
+        posting = by_source.get(expected_keys[rec.id])
+        expected_lot_id = uuid.UUID(data["lotId"])
+        expected_loc_id = uuid.UUID(data["locationId"]) if data.get("locationId") else None
+        expected_qty = amount(data["quantity"])
+        if (posting is None or posting.lot_id != expected_lot_id or posting.location_id != expected_loc_id
+                or posting.delta >= 0 or -posting.delta != expected_qty or posting.movement_id is not None):
             fail()
-        data = inv_crypto.open(rec.id, "manual_consumption", rec.payload_ciphertext)
         raw_code = data.get("allergenCode")
         allergen_code = raw_code.strip() if isinstance(raw_code, str) and raw_code.strip() else None
         rows.append(dict(
             id=f"manual:{rec.id}",
-            allergenId=str(rec.product_id),
+            allergenId=str(data["allergenId"]),
             allergenCode=allergen_code,
             allergenName=text(data["allergenName"]),
-            lotId=str(rec.lot_id),
+            lotId=str(expected_lot_id),
             batchNo=data.get("batchNo") or None,
-            locationId=str(rec.location_id) if rec.location_id else None,
+            locationId=str(expected_loc_id) if expected_loc_id else None,
             locationName=text(data["locationName"]),
-            orderId=str(rec.order_id) if rec.order_id else None,
+            orderId=str(data["orderId"]) if data.get("orderId") else None,
             orderNumber=data.get("orderNumber") or None,
             suborder=data.get("suborder") or None,
             attribution="manual",
             source="manual",
             reason=text(data["reason"]),
             actor=data.get("actor") or None,
-            quantity=inv.q(rec.quantity),
+            quantity=inv.q(expected_qty),
             unit="ml",
             consumedAt=rec.created_at,
+            version=data.get("version", 1),
+            updatedAt=data.get("updatedAt"),
+            updatedBy=data.get("updatedBy"),
         ))
     return rows
 
@@ -250,7 +271,7 @@ def listing(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
                                     offset=offset, limit=limit).model_dump(mode="json")
     try:
         # Read only committed evidence; no inventory initialization or repair.
-        return receipts.transaction(db, actor, work, capability=("stock_status", "consumption"))
+        return receipts.transaction(db, actor, work, capability_options=READ_CAPABILITIES)
     except (ValueError, KeyError, TypeError, ArithmeticError, AttributeError, IndexError):
         fail()
     except DirectoryCryptoError:
@@ -311,7 +332,7 @@ def filter_options(db, actor, *, allergen="", allergen_id=None, from_date=None, 
         ).model_dump(mode="json")
 
     try:
-        return receipts.transaction(db, actor, work, capability=("stock_status", "consumption"))
+        return receipts.transaction(db, actor, work, capability_options=READ_CAPABILITIES)
     except (ValueError, KeyError, TypeError, ArithmeticError, AttributeError, IndexError):
         fail()
     except DirectoryCryptoError:

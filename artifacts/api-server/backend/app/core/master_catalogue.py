@@ -33,7 +33,7 @@ RESOURCE_ACTIONS = {
     "purchase_order": PROCUREMENT_ACTIONS,
     "purchase_received": PROCUREMENT_ACTIONS,
     "stock_movement": ("view", "create", "edit", "activity", "analytics"),
-    "stock_status": ("view", "export", "history", "ledger", "consumption"),
+    "stock_status": ("view", "export", "history", "ledger", "consumption", "adjustment_edit", "consumption_edit"),
     "immunotherapy": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment", "print", "cancel"),
     "spt": ("view", "add", "edit", "import", "export", "cancel"),
     "kits": ("view", "add", "edit", "import", "export", "upload_attachment", "read_attachment", "cancel"),

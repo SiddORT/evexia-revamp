@@ -168,6 +168,7 @@
 .consumption-card__meta dd a { color: var(--admin-accent); text-decoration: none; font-weight: 600; }
 .consumption-card__meta dd a:hover { text-decoration: underline; }
 .consumption-card__meta dd a:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; border-radius: 3px; }
+.consumption-card__actions { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--admin-border); background: var(--admin-state-row); }
 .stock-list-table .stock-product-identity { display: grid; gap: 3px; min-width: 0; }
 .stock-list-table .stock-product-identity .stock-pill { justify-self: start; }
 .stock-list-table .admin-table__name { display: block; }

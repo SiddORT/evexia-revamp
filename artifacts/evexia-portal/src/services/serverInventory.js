@@ -49,6 +49,7 @@ export const orderConsumptionFilters = (params, signal) => request('/consumption
 export const exportOrderConsumption = (params, signal) => request('/consumption/export', { params: clean(params), download: true, signal });
 export const manualConsumptionChoices = (allergenId, signal) => request('/consumption/choices', { params: clean({ allergen_id: allergenId || undefined }), signal });
 export const createManualConsumption = (body) => request('/consumption/manual', { body });
+export const editManualConsumption = (id, body) => request(`/consumption/manual/${id}/edit`, { body });
 export const listAdjustments = (params, signal) => request('/adjustments', { params: clean(params), signal });
 export const adjustmentFilters = (params, signal) => request('/adjustments/filter-options', { params: clean(params), signal });
 export const exportAdjustments = (params, signal) => request('/adjustments/export', { params: clean(params), download: true, signal });
@@ -162,6 +163,8 @@ export const stockLedger = (id, params, signal) => request(`/stock/${id}/ledger`
 export const adjustmentChoices = (id, signal) => request(`/stock/${id}/adjustment-choices`, { signal });
 export const previewAdjustment = (body) => request('/adjustments/preview', { body });
 export const saveAdjustment = (body) => request('/adjustments', { body });
+export const previewAdjustmentEdit = (id, body) => request(`/adjustments/${id}/edit/preview`, { body });
+export const saveAdjustmentEdit = (id, body) => request(`/adjustments/${id}/edit`, { body });
 export const reconcileAdjustment = (key) => request(`/adjustment-requests/${key}`);
 export const isSuperAdmin = () => getSession()?.user?.identity_kind === 'super_admin';
 export const LEDGER_TYPES = [

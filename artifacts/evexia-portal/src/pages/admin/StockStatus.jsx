@@ -188,11 +188,11 @@ export default function StockStatus() {
     <section className="admin-panel stock-panel">
       <div className="stock-toolbar stock-toolbar--status">
         <div className="stock-status-toolbar__actions">
-          {(disposal.read || can.consumption || isSuperAdmin()) && <div className="stock-status-toolbar__links">
+          {(disposal.read || can.consumption || can.consumption_edit || isSuperAdmin() || can.adjustment_edit) && <div className="stock-status-toolbar__links">
             {disposal.read && <><Link href="/admin/inventory/expiring" className="admin-button admin-button--secondary" data-testid="link-expiring-stock"><CalendarClock size={15} /> Expiring soon</Link>
             <Link href="/admin/inventory/disposal?product_type=allergens" state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-expired-stock"><AlertTriangle size={15} /> Disposal</Link></>}
-            {can.consumption && <Link href={CONSUMPTION_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
-            {isSuperAdmin() && <Link href={MANUAL_ADJUSTMENTS_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-manual-adjustments"><SlidersHorizontal size={15} /> Manual Adjustment</Link>}
+            {(can.consumption || can.consumption_edit) && <Link href={CONSUMPTION_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-order-consumption"><History size={15} /> Consumption</Link>}
+            {(isSuperAdmin() || can.adjustment_edit) && <Link href={MANUAL_ADJUSTMENTS_PATH} state={{ stockStatusList: listContext }} className="admin-button admin-button--secondary" data-testid="link-manual-adjustments"><SlidersHorizontal size={15} /> Manual Adjustment</Link>}
           </div>}
           <div className="stock-status-toolbar__exports">
             <button type="button" className="admin-button admin-button--secondary" onClick={exportCsv} disabled={!can.export || disabled} data-testid="button-export-stock"><FileDown size={15} /> Export</button>

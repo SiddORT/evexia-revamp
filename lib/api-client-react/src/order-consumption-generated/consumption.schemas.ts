@@ -42,6 +42,9 @@ export interface OrderConsumptionPortion {
   source?: OrderConsumptionPortionSource;
   suborder: string | null;
   unit: 'ml';
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+  version?: number;
 }
 
 export interface OrderConsumptionPage {

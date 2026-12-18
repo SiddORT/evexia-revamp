@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "target": "0152_movement_edit",
+  "target": "0153_adjustment_consumption_edits",
   "policy_sha256": "9597d63f2e4733cf566b98dabc6b1153f844b31f4c5731d8c95d0dde37f3f004",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
@@ -176,7 +176,8 @@
     "0149_vendor_split_address": "68adb70f5882300f2ae212398246271ea30925a259d0ec29647f7d5d827e1eac",
     "0150_allergen_remark": "d2ca615c149396ecc8424918694059f6eee04962923697bec74c1427ff06b563",
     "0151_manual_consumption": "8df808e2f884bcbde89aecc342ef66d12b5c77a5f1addd21676be3d2571b8baa",
-    "0152_movement_edit": "e8ccdd22dac43fce60a5aa21b719f0fd60d0c4bf6da730fe7a6de38078bed889"
+    "0152_movement_edit": "e8ccdd22dac43fce60a5aa21b719f0fd60d0c4bf6da730fe7a6de38078bed889",
+    "0153_adjustment_consumption_edits": "05ff1d0a915238c8195d47f236e8f91113f942d5890357eda00e2a256ed04869"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",

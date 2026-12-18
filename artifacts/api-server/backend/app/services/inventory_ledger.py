@@ -115,7 +115,7 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
             if lot.accepted <= 0:
                 continue
             origin = (f"dilution:{lot.reserve_movement_id}" if lot.reserve_movement_id else
-                      f"adjustment:{lot.adjustment_id}" if lot.adjustment_id else
+                      (f"adjustment:{lot.adjustment_id}" + (f":{lot.adjustment_revision}" if lot.adjustment_revision > 1 else "")) if lot.adjustment_id else
                       (f"opening:{lot.opening_id}" + (f":{lot.opening_revision}" if lot.opening_revision > 1 else "")) if lot.opening_id else None)
             credits = [p for p in raw if p.lot_id == lot.id and (
                 (p.source_key == origin or (lot.reserve_movement_id and p.source_key.startswith(f"{origin}:")))
@@ -164,14 +164,32 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                 sid = first.source_key.split(":")[1]
                 reference = "Approved Immunotherapy material consumption"
                 reason = "Authorized saved order-material consumption; original approval evidence retained."
-            elif first.source_key.startswith("manual-consumption:"):
-                sid = first.source_key.split(":")[1]
+            elif first.source_key.startswith(("manual-consumption:", "manual-consumption-reversal:")):
+                parts = first.source_key.split(":")
+                sid = parts[1]
+                reversal = first.source_key.startswith("manual-consumption-reversal:")
+                version = int(parts[2]) if len(parts) == 3 else 1
                 record = db.get(InventoryManualConsumption, uuid.UUID(sid))
                 if not record:
                     fail("A manual consumption source is missing.")
                 data = crypto.open(record.id, "manual_consumption", record.payload_ciphertext)
+                revision_data = None
+                if version > 1:
+                    from app.db.inventory_models import InventoryManualConsumptionRevision
+                    revision = db.scalar(select(InventoryManualConsumptionRevision).where(
+                        InventoryManualConsumptionRevision.consumption_id == record.id,
+                        InventoryManualConsumptionRevision.version == version,
+                    ))
+                    if not revision:
+                        fail("A manual consumption edit has missing revision evidence.")
+                    revision_data = crypto.open(revision.id, "manual_consumption_revision", revision.payload_ciphertext)
+                    data = revision_data["after"]
                 tx, kind, available = "manual_consumption", "manual_consumption", True
-                actor_name, reason = data["actor"], data["reason"]
+                actor_name = revision_data["actor"] if revision_data else data["actor"]
+                reason = (
+                    f"Audited edit: reversal of prior revision ({data['reason']})"
+                    if reversal else data["reason"]
+                )
                 order_ref = data.get("orderNumber")
                 sub_ref = data.get("suborder")
                 if order_ref and sub_ref:
@@ -180,6 +198,8 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                     reference = f"Manual consumption · {order_ref}"
                 else:
                     reference = "Manual consumption"
+                if version > 1:
+                    reference += f" · revision {version}" + (" · reversal" if reversal else "")
             elif first.source_key.startswith("it-cancel:"):
                 tx, kind = "order_cancellation", "immunotherapy"
                 _, sid, original_id = first.source_key.split(":")
@@ -237,15 +257,35 @@ def ledger(db, actor, product_id, from_date=None, to_date=None, location_id=None
                 kind, sid, available = "movement", str(movement.id), True
                 reference = tx.title()
                 reason = f"Reason unavailable; delivery metadata: {data.get('deliveredBy', 'unavailable')}"
-            elif first.source_key.startswith("adjustment:"):
-                sid = first.source_key.split(":")[1]
+            elif first.source_key.startswith(("adjustment:", "adjustment-reversal:")):
+                parts = first.source_key.split(":")
+                sid = parts[1]
+                reversal = first.source_key.startswith("adjustment-reversal:")
+                version = int(parts[2]) if len(parts) == 3 else 1
                 record = db.get(InventoryAdjustment, uuid.UUID(sid))
                 if not record:
                     fail("An adjustment source is missing.")
                 data = crypto.open(record.id, "adjustment", record.payload_ciphertext)
+                revision_data = None
+                if version > 1:
+                    from app.db.inventory_models import InventoryAdjustmentRevision
+                    revision = db.scalar(select(InventoryAdjustmentRevision).where(
+                        InventoryAdjustmentRevision.adjustment_id == record.id,
+                        InventoryAdjustmentRevision.version == version,
+                    ))
+                    if not revision:
+                        fail("An adjustment edit has missing revision evidence.")
+                    revision_data = crypto.open(revision.id, "adjustment_revision", revision.payload_ciphertext)
+                    data = revision_data["after"]
                 tx, kind, available = "adjustment", "adjustment", True
-                actor_name, reason = data["actor"], data["reason"]
+                actor_name = revision_data["actor"] if revision_data else data["actor"]
+                reason = (
+                    f"Audited edit: reversal of prior revision ({data['reason']})"
+                    if reversal else data["reason"]
+                )
                 reference = "Manual adjustment" + (" · correction" if data.get("correctionOf") else "")
+                if version > 1:
+                    reference += f" · revision {version}" + (" · reversal" if reversal else "")
             elif first.source_key.startswith(("opening:", "opening-reversal:")):
                 record = db.get(OpeningStock, lot.opening_id) if lot.opening_id else None
                 data = crypto.open(record.id, "opening", record.payload_ciphertext) if record else {}

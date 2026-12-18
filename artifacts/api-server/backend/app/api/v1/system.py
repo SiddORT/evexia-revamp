@@ -32,6 +32,8 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
+        if SCHEMA_REVISION == "0152_movement_edit":
+            accepted.append(["0153_adjustment_consumption_edits"])
         if SCHEMA_REVISION == "0151_manual_consumption":
             accepted.append(["0152_movement_edit"])
         if SCHEMA_REVISION == "0150_allergen_remark":
@@ -120,6 +122,40 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0153_adjustment_consumption_edits"]:
+            db.execute(text("SELECT id,adjustment_id,version,actor_id,event_id,created_at,payload_ciphertext FROM inventory_adjustment_revisions LIMIT 0"))
+            db.execute(text("SELECT id,consumption_id,version,actor_id,event_id,created_at,payload_ciphertext FROM inventory_manual_consumption_revisions LIMIT 0"))
+            db.execute(text("SELECT adjustment_revision FROM inventory_lots LIMIT 0"))
+            if not db.scalar(text("""
+                SELECT EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conrelid='inventory_lots'::regclass
+                      AND conname='uq_inventory_adjustment_revision'
+                      AND contype='u'
+                      AND ARRAY(
+                          SELECT a.attname::text FROM unnest(conkey) WITH ORDINALITY k(attnum,position)
+                          JOIN pg_attribute a ON a.attrelid=conrelid AND a.attnum=k.attnum
+                          ORDER BY k.position
+                      ) = ARRAY['adjustment_id','adjustment_revision']
+                )
+            """)):
+                raise RuntimeError("Adjustment revision lot uniqueness required")
+            for table, imm_name, trunc_name in (
+                ("inventory_adjustment_revisions", "inventory_adjustment_revisions_immutable", "inventory_adjustment_revisions_no_truncate"),
+                ("inventory_manual_consumption_revisions", "inventory_manual_consumption_revisions_immutable", "inventory_manual_consumption_revisions_no_truncate"),
+            ):
+                for name, trigger_type in ((imm_name, 27), (trunc_name, 34)):
+                    if not db.scalar(text("""
+                        SELECT EXISTS (
+                            SELECT 1 FROM pg_trigger t JOIN pg_proc p ON p.oid=t.tgfoid
+                            WHERE t.tgrelid=CAST(:table AS regclass)
+                              AND t.tgname=:name AND t.tgenabled='O'
+                              AND t.tgtype=:trigger_type
+                              AND p.proname='inventory_immutable'
+                        )
+                    """), {"table": table, "name": name, "trigger_type": trigger_type}):
+                        raise RuntimeError("Adjustment/consumption revision history guards required")
+            revisions = ["0152_movement_edit"]
         if revisions == ["0152_movement_edit"]:
             db.execute(text("SELECT revision,is_reversal FROM in_house_postings LIMIT 0"))
             revisions = ["0151_manual_consumption"]

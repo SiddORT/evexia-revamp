@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { ArrowLeft, ChevronDown, Download, Filter, LayoutGrid, Plus, RefreshCw, Search, Table2 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Download, Filter, LayoutGrid, Pencil, Plus, RefreshCw, Search, Table2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
@@ -10,8 +10,7 @@ import ManualConsumptionDialog from '../../components/admin/ManualConsumptionDia
 import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
-import { useResourceActions } from '../../auth/useMasterActions.js';
-import { canReadResource } from '../../auth/capabilities.js';
+import { canReadResource, hasCapability } from '../../auth/capabilities.js';
 import { exportOrderConsumption, listOrderConsumption, orderConsumptionFilters } from '../../services/serverInventory.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { displayQuantity } from '../../services/quantities.js';
@@ -29,14 +28,14 @@ const FILTER_FIELDS = [
 ];
 
 export default function OrderConsumption() {
-  const can = useResourceActions('stock_status', 'consumption');
   const { user } = useAdminSession();
-  if (!can.mountedRead) {
+  const canView = hasCapability(user, 'stock_status', 'consumption') || hasCapability(user, 'stock_status', 'consumption_edit');
+  if (!canView) {
     return (
       <AdminLayout title="Consumption">
         <div className="admin-empty" role="alert" data-testid="status-consumption-denied">
           <strong>Access restricted</strong>
-          <p>Order use permission is required.</p>
+          <p>Order use or Edit manual consumption permission is required.</p>
         </div>
       </AdminLayout>
     );
@@ -46,6 +45,8 @@ export default function OrderConsumption() {
 
 function OrderConsumptionInner() {
   const { user } = useAdminSession();
+  const canCreateOrExport = hasCapability(user, 'stock_status', 'consumption');
+  const canEditManual = hasCapability(user, 'stock_status', 'consumption_edit');
   const owner = user?.id || '';
   const { timestamp } = useAdminDateFormatters();
   const [returnContext] = useState(() => stockListContext(window.history.state, owner));
@@ -65,6 +66,7 @@ function OrderConsumptionInner() {
   const [exportError, setExportError] = useState('');
   const [showManualDialog, setShowManualDialog] = useState(false);
   const [remarkRecord, setRemarkRecord] = useState(null);
+  const [editingManual, setEditingManual] = useState(null);
   const exportBusy = useRef(false);
   const showOrderLink = canReadResource(user, 'immunotherapy');
 
@@ -185,6 +187,17 @@ function OrderConsumptionInner() {
     setTick((t) => t + 1);
   }
 
+  function handleManualEdited(saved) {
+    setEditingManual(null);
+    setExportError('');
+    setNotice(
+      `Manual consumption updated: ${displayQuantity(saved.quantity)} ${saved.unit} of ${saved.allergenName}`
+      + (saved.orderNumber ? ` for ${saved.orderNumber}` : '')
+      + `. Remaining lot/location balance: ${saved.after} ${saved.unit}.`,
+    );
+    setTick((t) => t + 1);
+  }
+
   const fields = [
     { key: 'consumed', label: 'Consumed', render: (r) => timestamp(r.consumedAt) },
     {
@@ -264,7 +277,26 @@ function OrderConsumptionInner() {
       },
     },
   ];
-  const columns = [{ key: 'sr', label: 'Sr No', render: (_r, i) => i + 1 }, ...fields];
+  const columns = [
+    { key: 'sr', label: 'Sr No', render: (_r, i) => i + 1 },
+    ...fields,
+    ...(canEditManual ? [{
+      key: 'actions',
+      label: 'Actions',
+      render: (r) => (
+        r.source === 'manual' ? (
+          <button
+            type="button"
+            className="admin-button admin-button--secondary admin-button--sm"
+            onClick={() => setEditingManual(r)}
+            data-testid={`button-edit-consumption-${r.id}`}
+          >
+            <Pencil size={14} aria-hidden="true" /> Edit
+          </button>
+        ) : <span className="stock-sub">—</span>
+      ),
+    }] : []),
+  ];
   const cardFields = fields.filter((f) => f.key !== 'allergen' && f.key !== 'qty');
   const offset = (page - 1) * pageSize;
 
@@ -279,23 +311,27 @@ function OrderConsumptionInner() {
                 <ArrowLeft size={15} aria-hidden="true" /> Stock status
               </Link>
             )}
-            <button
-              type="button"
-              className="admin-button"
-              onClick={() => setShowManualDialog(true)}
-              data-testid="button-add-manual-consumption"
-            >
-              <Plus size={15} aria-hidden="true" /> Add manual consumption
-            </button>
-            <button
-              type="button"
-              className="admin-button admin-button--secondary"
-              onClick={() => void handleExport()}
-              disabled={exporting || loading || Boolean(error) || filtersPending || !filtered}
-              data-testid="button-export-consumption"
-            >
-              <Download size={15} aria-hidden="true" /> {exporting ? 'Preparing…' : 'Export Excel'}
-            </button>
+            {canCreateOrExport && (
+              <>
+                <button
+                  type="button"
+                  className="admin-button"
+                  onClick={() => setShowManualDialog(true)}
+                  data-testid="button-add-manual-consumption"
+                >
+                  <Plus size={15} aria-hidden="true" /> Add manual consumption
+                </button>
+                <button
+                  type="button"
+                  className="admin-button admin-button--secondary"
+                  onClick={() => void handleExport()}
+                  disabled={exporting || loading || Boolean(error) || filtersPending || !filtered}
+                  data-testid="button-export-consumption"
+                >
+                  <Download size={15} aria-hidden="true" /> {exporting ? 'Preparing…' : 'Export Excel'}
+                </button>
+              </>
+            )}
           </div>
         </div>
         {notice && <div className="admin-feedback" role="status" data-testid="status-consumption-export">{notice}</div>}
@@ -432,6 +468,18 @@ function OrderConsumptionInner() {
                   <dl className="consumption-card__meta">
                     {cardFields.map((f) => <div key={f.key}><dt>{f.label}</dt><dd>{f.render(r)}</dd></div>)}
                   </dl>
+                  {canEditManual && r.source === 'manual' && (
+                    <div className="consumption-card__actions">
+                      <button
+                        type="button"
+                        className="admin-button admin-button--secondary admin-button--sm"
+                        onClick={() => setEditingManual(r)}
+                        data-testid={`button-edit-consumption-${r.id}`}
+                      >
+                        <Pencil size={14} aria-hidden="true" /> Edit
+                      </button>
+                    </div>
+                  )}
                 </article>
               ))}
             </div>
@@ -451,7 +499,7 @@ function OrderConsumptionInner() {
           )}
         </section>
       </div>
-      {showManualDialog && (
+      {showManualDialog && canCreateOrExport && (
         <ManualConsumptionDialog
           onClose={() => setShowManualDialog(false)}
           onCreated={handleManualCreated}
@@ -516,6 +564,14 @@ function OrderConsumptionInner() {
             </div>
           </div>
         </Dialog>
+      )}
+      {editingManual && canEditManual && (
+        <ManualConsumptionDialog
+          key={editingManual.id}
+          editRecord={editingManual}
+          onClose={() => setEditingManual(null)}
+          onCreated={handleManualEdited}
+        />
       )}
     </AdminLayout>
   );

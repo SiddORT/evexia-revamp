@@ -52,6 +52,9 @@ export const listOrderConsumptionResponseItemsItemActorDefault = null;
 export const listOrderConsumptionResponseItemsItemAllergenCodeDefault = null;
 export const listOrderConsumptionResponseItemsItemReasonDefault = null;
 export const listOrderConsumptionResponseItemsItemSourceDefault = `order`;
+export const listOrderConsumptionResponseItemsItemVersionDefault = 1;
+export const listOrderConsumptionResponseItemsItemUpdatedAtDefault = null;
+export const listOrderConsumptionResponseItemsItemUpdatedByDefault = null;
 
 export const ListOrderConsumptionResponse = zod.object({
   "filtered": zod.number().int(),
@@ -73,7 +76,10 @@ export const ListOrderConsumptionResponse = zod.object({
   "reason": zod.union([zod.string(),zod.null()]).default(listOrderConsumptionResponseItemsItemReasonDefault),
   "source": zod.enum(['order', 'manual']).default(listOrderConsumptionResponseItemsItemSourceDefault),
   "suborder": zod.union([zod.string(),zod.null()]),
-  "unit": zod.literal("ml")
+  "unit": zod.literal("ml"),
+  "updatedAt": zod.union([zod.string().datetime({"offset":true}),zod.null()]).default(listOrderConsumptionResponseItemsItemUpdatedAtDefault),
+  "updatedBy": zod.union([zod.string(),zod.null()]).default(listOrderConsumptionResponseItemsItemUpdatedByDefault),
+  "version": zod.number().int().default(listOrderConsumptionResponseItemsItemVersionDefault)
 })),
   "limit": zod.number().int(),
   "offset": zod.number().int(),

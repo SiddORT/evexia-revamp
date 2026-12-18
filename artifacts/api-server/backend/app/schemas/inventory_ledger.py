@@ -35,6 +35,15 @@ class AdjustmentCreate(AdjustmentInput):
     reviewToken: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
+class AdjustmentEditInput(AdjustmentInput):
+    expectedVersion: int = Field(ge=1)
+
+
+class AdjustmentEditCommit(AdjustmentEditInput):
+    idempotencyKey: uuid.UUID
+    reviewToken: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class LedgerProduct(BaseModel):
     productId: uuid.UUID
     allergenCode: str | None = None
@@ -89,6 +98,9 @@ class AdjustmentSaved(AdjustmentSnapshot):
     actor: str
     actorId: uuid.UUID
     appendOnly: bool
+    version: int = 1
+    updatedAt: datetime | None = None
+    updatedBy: str | None = None
 
 
 class AdjustmentReconciliation(BaseModel):

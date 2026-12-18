@@ -90,14 +90,14 @@ def lock(db):
     ready(db)
 
 
-def transaction(db, actor, work, *, capability=None):
+def transaction(db, actor, work, *, capability=None, capability_options=None):
     def run(current, _):
         lock(db)
         result = work(current, InventoryCrypto(get_settings(), db))
         from app.services.record_updates import present_records
         return present_records(db, "product", result)
     try:
-        return receipts.transaction(db, actor, run, capability=capability)
+        return receipts.transaction(db, actor, run, capability=capability, capability_options=capability_options)
     except PRError as exc:
         if exc.code == "pr_unavailable":
             raise PRError("Inventory schema or encrypted storage is unavailable. Contact the operator; your draft is preserved.",

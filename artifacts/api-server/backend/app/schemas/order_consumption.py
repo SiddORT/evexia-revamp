@@ -26,6 +26,9 @@ class OrderConsumptionPortion(BaseModel):
     quantity: str
     unit: Literal["ml"]
     consumedAt: datetime
+    version: int = 1
+    updatedAt: datetime | None = None
+    updatedBy: str | None = None
 
 
 class OrderConsumptionPage(BaseModel):
@@ -108,6 +111,10 @@ class ManualConsumptionCreate(BusinessWriteFields):
         if self.suborder is not None and self.suborder.strip() and self.orderId is None:
             raise ValueError("Select an Immunotherapy order before specifying a suborder.")
         return self
+
+
+class ManualConsumptionEdit(ManualConsumptionCreate):
+    expectedVersion: int = Field(ge=1)
 
 
 class ManualConsumptionSaved(OrderConsumptionPortion):

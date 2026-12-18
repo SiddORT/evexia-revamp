@@ -11,6 +11,7 @@ class InventoryLot(Base):
     __tablename__ = "inventory_lots"
     __table_args__ = (UniqueConstraint("receipt_id", "line_id", name="uq_inventory_receipt_line"),
                       UniqueConstraint("opening_id", "opening_revision", name="uq_inventory_opening_revision"),
+                      UniqueConstraint("adjustment_id", "adjustment_revision", name="uq_inventory_adjustment_revision"),
                       CheckConstraint("accepted >= 0 AND accepted <= 1000000 AND accepted = round(accepted,3)", name="ck_inventory_accepted"))
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     receipt_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("purchase_receipts.id"), index=True)
@@ -20,7 +21,8 @@ class InventoryLot(Base):
     assembly_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("product_assemblies.id"), unique=True)
     opening_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("opening_stock.id"))
     opening_revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
-    adjustment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("inventory_adjustments.id"), unique=True)
+    adjustment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("inventory_adjustments.id"))
+    adjustment_revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     reserve_movement_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("inventory_movements.id"), index=True)
     origin_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("storage_locations.id"))
     accepted: Mapped[Decimal] = mapped_column(Numeric())
@@ -126,6 +128,38 @@ class InventoryManualConsumption(Base):
     location_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("storage_locations.id"))
     order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("immunotherapy_orders.id"), index=True)
     quantity: Mapped[Decimal] = mapped_column(Numeric())
+    actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("audit_events.id"), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    payload_ciphertext: Mapped[str] = mapped_column(Text)
+
+
+class InventoryAdjustmentRevision(Base):
+    """Append-only audited revisions for manual stock adjustments."""
+    __tablename__ = "inventory_adjustment_revisions"
+    __table_args__ = (
+        UniqueConstraint("adjustment_id", "version", name="uq_adjustment_revision"),
+        CheckConstraint("version >= 2", name="ck_adjustment_revision_version"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    adjustment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_adjustments.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("audit_events.id"), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    payload_ciphertext: Mapped[str] = mapped_column(Text)
+
+
+class InventoryManualConsumptionRevision(Base):
+    """Append-only audited revisions for manual allergen consumption records."""
+    __tablename__ = "inventory_manual_consumption_revisions"
+    __table_args__ = (
+        UniqueConstraint("consumption_id", "version", name="uq_manual_consumption_revision"),
+        CheckConstraint("version >= 2", name="ck_manual_consumption_revision_version"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    consumption_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_manual_consumptions.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
     actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("audit_events.id"), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

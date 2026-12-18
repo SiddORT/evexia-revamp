@@ -56,7 +56,8 @@ export const ACTION_LABELS = Object.freeze({
   kits_parking: 'Manage Business Parking', approved_order_edit: 'Edit Orders After Approval',
   reassign: 'Reassign', area: 'Correct Area', preview: 'Preview', dispatch: 'Dispatch',
   delivery: 'Delivery', return: 'Return', verify: 'Verify', revert: 'Reverse',
-  ledger: 'Ledger', consumption: 'Order use', separate: 'Separate', cost: 'Cost',
+  ledger: 'Ledger', consumption: 'Order use', adjustment_edit: 'Edit manual adjustment', consumption_edit: 'Edit manual consumption',
+  separate: 'Separate', cost: 'Cost',
   flush: 'Flush', transfer: 'Transfer', convert: 'Convert', default: 'Default', download: 'Download',
 });
 export const PERMISSION_MODULES = Object.freeze([
@@ -66,10 +67,17 @@ export const PERMISSION_MODULES = Object.freeze([
     { key: 'purchase_order', label: 'Purchase Orders', actions: PROCUREMENT_ACTIONS },
     { key: 'purchase_received', label: 'Purchase Received', actions: PROCUREMENT_ACTIONS },
     { key: 'stock_movement', label: 'Move Stocks', actions: ['view', 'create', 'edit', 'activity', 'analytics'] },
-    { key: 'stock_status', label: 'Stock Status', actions: ['view', 'export', 'history', 'ledger', 'consumption'],
-      protected: ['Manual stock adjustments'],
-      labels: { history: 'History', ledger: 'Ledger', consumption: 'Order use' },
-      hints: { consumption: 'Read committed IT ingredient consumption only. No ingredient reversal, recipe inference, repair or stock adjustment.' } },
+    { key: 'stock_status', label: 'Stock Status', actions: ['view', 'export', 'history', 'ledger', 'consumption', 'adjustment_edit', 'consumption_edit'],
+      protected: ['Manual stock adjustment creation, import and export'],
+      labels: {
+        history: 'History', ledger: 'Ledger', consumption: 'Order use',
+        adjustment_edit: 'Edit manual adjustment', consumption_edit: 'Edit manual consumption',
+      },
+      hints: {
+        consumption: 'Read committed IT ingredient consumption and record/export manual consumption.',
+        adjustment_edit: 'View and edit saved Manual Adjustment entries via append-only audited revisions. Does not grant Add, Import, or Export.',
+        consumption_edit: 'Edit saved Manual Consumption entries via append-only audited revisions. Never edits Order-generated consumption rows.',
+      } },
   ] },
   { key: 'orders', label: 'Orders',
     info: 'Approval/rejection, payment decisions, IRN corrections and Free KIT classification retain their protected actor rules. The late-edit exception never grants those actions. File grants cover upload or view/download of verified associated prescriptions/attachments without relaxing ownership. Unapproved live Immunotherapy document actions stay unavailable until their distinct templates are approved.',
@@ -247,8 +255,17 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
   }
   if (resource === 'inventory') {
     if (path === '/low-stock-alerts') return !writing && canReadResource(user, 'low_stock');
-    if (path === '/consumption' || path === '/consumption/export' || path === '/consumption/choices' || path === '/consumption/filter-options') return !writing && hasCapability(user, 'stock_status', 'consumption');
+    if (path === '/consumption' || path === '/consumption/filter-options' || path === '/consumption/choices') {
+      return !writing && (hasCapability(user, 'stock_status', 'consumption') || hasCapability(user, 'stock_status', 'consumption_edit'));
+    }
+    if (path === '/consumption/export') return !writing && hasCapability(user, 'stock_status', 'consumption');
     if (path === '/consumption/manual') return writing && hasCapability(user, 'stock_status', 'consumption');
+    if (/^\/consumption\/manual\/[0-9a-f-]{36}\/edit$/i.test(path)) return writing && hasCapability(user, 'stock_status', 'consumption_edit');
+    if (path === '/adjustments' || path === '/adjustments/filter-options' || /^\/adjustments\/[0-9a-f-]{36}$/i.test(path)
+      || /^\/stock\/[0-9a-f-]{36}\/adjustment-choices$/i.test(path) || /^\/adjustment-requests\/[0-9a-f-]{36}$/i.test(path)) {
+      return !writing && hasCapability(user, 'stock_status', 'adjustment_edit');
+    }
+    if (/^\/adjustments\/[0-9a-f-]{36}\/edit(?:\/preview)?$/i.test(path)) return writing && hasCapability(user, 'stock_status', 'adjustment_edit');
     if (/^\/expiry(?:\/|$)/.test(path)) return isSuperAdminIdentity(user);
     if (!writing && path === '/references/locations' && params.purpose === 'opening_stock') return canReadResource(user, 'opening_stock');
     if (!writing && ['/references/staff', '/references/lots'].includes(path)) return hasCapability(user, 'stock_movement', 'create') || hasCapability(user, 'stock_movement', 'edit');
@@ -326,14 +343,16 @@ export const staffPathAllowed = (path, user) => {
   if (workflow) {
     const resource = ({
       'purchase-orders': 'purchase_order', 'purchase-received': 'purchase_received',
-      'stock-status': 'stock_status', 'consumption': 'stock_status', 'low-stock-alerts': 'stock_status', 'move-stocks': 'stock_movement',
+      'stock-status': 'stock_status', 'consumption': 'stock_status', 'manual-adjustments': 'stock_status',
+      'low-stock-alerts': 'stock_status', 'move-stocks': 'stock_movement',
       immunotherapy: 'immunotherapy', spt: 'spt', 'kits-consumables': 'kits', lupin: 'lupin',
     })[workflow[2]];
     if (!resource) return false;
     // Stock details are read-only and use the same grants as the listing.
     // Let the page explain malformed identities without granting a write path.
-    if (workflow[2] === 'consumption') return !workflow[3] && !workflow[4] && hasCapability(user, 'stock_status', 'consumption');
-    if (workflow[2] === 'stock-status' && workflow[3] === 'consumption') return hasCapability(user, 'stock_status', 'consumption');
+    if (workflow[2] === 'manual-adjustments') return !workflow[3] && !workflow[4] && hasCapability(user, 'stock_status', 'adjustment_edit');
+    if (workflow[2] === 'consumption') return !workflow[3] && !workflow[4] && (hasCapability(user, 'stock_status', 'consumption') || hasCapability(user, 'stock_status', 'consumption_edit'));
+    if (workflow[2] === 'stock-status' && workflow[3] === 'consumption') return hasCapability(user, 'stock_status', 'consumption') || hasCapability(user, 'stock_status', 'consumption_edit');
     if (workflow[2] === 'stock-status') return !workflow[4] && canReadResource(user, 'stock_status');
     if (!workflow[3]) return canReadResource(user, resource);
     if (workflow[2] === 'immunotherapy' && workflow[3] === 'drafts' && !workflow[4]) return hasCapability(user, resource, 'add');
