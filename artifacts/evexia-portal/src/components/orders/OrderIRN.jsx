@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileKey, X } from 'lucide-react';
+import { FileKey } from 'lucide-react';
 import ImmDialog from '../immunotherapy/ImmDialog.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { getSession } from '../../auth/adminSession.js';
@@ -147,9 +147,7 @@ function IRNDialog({ order: initial, owner, kind, request, onClose, onSaved, ret
   }
   const close = () => { if (!sending.current && !locked) onClose(); };
   return <ImmDialog title="IRN Number" eyebrow={order.number} className="order-irn-dialog"
-    returnFocusRef={returnFocusRef} onClose={close} testId="dialog-order-irn">
-    <button type="button" className="admin-icon-button order-irn-dialog__close" aria-label="Close IRN Number"
-      disabled={locked} onClick={close} data-testid="button-irn-close-icon"><X size={18} aria-hidden="true" /></button>
+    returnFocusRef={returnFocusRef} onClose={close} dismissDisabled={locked} testId="dialog-order-irn">
     {changedAccount ? <p role="alert">The signed-in account changed. This account cannot view, send or recover the original IRN operation.</p>
       : <form onSubmit={save}>
         {order.irn && !editing ? <OrderIRNSummary order={order} /> : <label className="order-irn-dialog__field">

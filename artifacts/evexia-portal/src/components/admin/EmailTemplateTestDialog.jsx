@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { sendEmailTemplateTest } from '../../services/emailTemplates.js';
 import './messageTemplates.css';
 
@@ -51,7 +52,15 @@ export default function EmailTemplateTestDialog({ template, onClose, onBusyChang
     onKeyDown={trap} onCancel={(e) => { e.preventDefault(); close(); }}>
     <div className="mt">
       <header className="mt-test-dialog__header">
-        <h2 id={`${id}-title`}>Send test email</h2>
+        <div className="mt-test-dialog__header-top">
+          <div>
+            <p className="admin-dialog__eyebrow">Email Templates</p>
+            <h2 id={`${id}-title`}>Send test email</h2>
+          </div>
+          <button type="button" className="admin-icon-button mt-test-dialog__close" aria-label="Close dialog" disabled={busy} onClick={close} data-testid="button-close-dialog">
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
         <p className="mt-test-dialog__summary"><strong>{template.name}</strong><span>Saved version {template.version}</span></p>
         <p id={`${id}-help`}>Send this saved version to one recipient. No unsaved draft is included.</p>
       </header>

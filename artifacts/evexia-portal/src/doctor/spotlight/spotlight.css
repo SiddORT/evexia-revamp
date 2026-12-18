@@ -180,7 +180,7 @@ textarea.spot-input { display: block; resize: vertical; }
 .spd--wide { width: min(1040px, 100%); }
 .sty-modal__panel.spd { grid-template-rows: auto minmax(0, 1fr) auto; }
 .spd__body { border-radius: 0; }
-.spd__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--admin-border); background: var(--admin-surface); border-radius: 0 0 16px 16px; }
+.spd__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--admin-border); background: var(--admin-surface); border-radius: 0 0 14px 14px; }
 .spc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* Template picker with live mini thumbnails. */

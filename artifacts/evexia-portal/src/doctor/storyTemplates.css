@@ -55,16 +55,17 @@
 .sty-feature__body { display: grid; gap: 16px; padding: 24px 28px 28px; border-top: 6px solid var(--admin-highlight, #e0a43a); }
 
 /* Preview dialog */
-.sty-modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: var(--admin-backdrop, rgba(15, 23, 32, .55)); }
-.sty-modal__panel { width: min(760px, 100%); max-height: calc(100dvh - 40px); display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--admin-surface); color: var(--admin-text); border-radius: 16px; box-shadow: 0 24px 60px rgba(10, 20, 30, .3); animation: sty-in 180ms ease-out; }
-.sty-modal__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 22px; border-bottom: 1px solid var(--admin-border); }
-.sty-modal__head h2 { margin: 0 0 2px; font-size: 18px; }
-.sty-modal__head p { margin: 0; font-size: 13px; color: var(--admin-text-soft); }
-.sty-modal__body { overflow: auto; padding: 22px; background: var(--admin-canvas); border-radius: 0 0 16px 16px; }
-.sty-icon-btn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface); color: var(--admin-text); cursor: pointer; }
-.sty-icon-btn:focus-visible, .sty-card .admin-button:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 2px; }
-@keyframes sty-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
-@media (prefers-reduced-motion: reduce) { .sty-modal__panel { animation: none; } }
+.sty-modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: var(--admin-backdrop, rgba(29, 33, 35, .48)); backdrop-filter: blur(2px); overscroll-behavior: contain; }
+.sty-modal__panel { width: min(760px, 100%); max-height: calc(100dvh - 32px); display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--admin-surface); color: var(--admin-text); border: 1px solid var(--admin-border); border-radius: 14px; box-shadow: var(--shadow, 0 22px 48px rgba(37, 40, 43, .16)); animation: sty-in 160ms cubic-bezier(.16, 1, .3, 1); }
+.sty-modal__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 24px 16px; border-bottom: 1px solid var(--admin-border); }
+.sty-modal__head h2 { margin: 0 0 2px; font-family: var(--font-display, var(--font-sans, inherit)); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; }
+.sty-modal__head p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--admin-text-soft); }
+.sty-modal__body { overflow: auto; padding: 22px 24px; background: var(--admin-canvas); border-radius: 0 0 14px 14px; }
+.sty-icon-btn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -4px -6px 0 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--admin-text-soft); cursor: pointer; transition: background 150ms ease, color 150ms ease; }
+.sty-icon-btn:hover:not(:disabled) { background: var(--admin-state-hover); color: var(--admin-text); }
+.sty-icon-btn:focus-visible, .sty-card .admin-button:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+@keyframes sty-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { .sty-modal__panel { animation: none; } .sty-icon-btn { transition: none; } }
 
 @media (max-width: 640px) {
   .sty-clinical__body { grid-template-columns: 1fr; }
@@ -76,7 +77,8 @@
   .sty-pair { grid-template-columns: 1fr; }
   .sty-frame { min-height: 120px; }
   .sty-modal { padding: 0; align-items: end; }
-  .sty-modal__panel { max-height: 94dvh; border-radius: 16px 16px 0 0; }
+  .sty-modal__panel { max-height: 94dvh; border-radius: 14px 14px 0 0; }
+  .sty-modal__head { padding: 18px 18px 14px; }
   .sty-modal__body { padding: 14px; border-radius: 0; }
 }
 

@@ -41,7 +41,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 22px 22px 0 24px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--admin-border, var(--line, #e1e4e5));
 }
 
 .platform-confirm__head-main {
@@ -132,7 +133,7 @@
 }
 
 .platform-confirm__body {
-  padding: 14px 24px 22px 78px;
+  padding: 18px 24px 20px;
 }
 
 .platform-confirm__description {
@@ -148,9 +149,9 @@
   justify-content: flex-end;
   align-items: center;
   gap: 10px;
-  padding: 14px 24px;
+  padding: 16px 24px;
   border-top: 1px solid var(--admin-border, var(--line, #e1e4e5));
-  background: var(--admin-table-head, var(--canvas, #f9faf9));
+  background: var(--admin-surface, var(--surface, #ffffff));
 }
 
 .platform-confirm__actions button {

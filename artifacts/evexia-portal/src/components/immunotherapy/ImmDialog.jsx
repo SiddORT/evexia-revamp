@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef } from 'react';
+import { X } from 'lucide-react';
 import { enterModal, isTopModal } from '../modalLayers.js';
 
 // Accessible modal: focus moves in, Tab is trapped, Escape closes, focus returns.
-export default function ImmDialog({ title, eyebrow, description, onClose, children, className = '', testId, returnFocusRef }) {
+export default function ImmDialog({ title, eyebrow, description, onClose, children, className = '', testId, returnFocusRef, dismissDisabled = false }) {
   const id = useId();
   const ref = useRef(null);
   const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  closeRef.current = () => { if (!dismissDisabled) onClose(); };
   useEffect(() => {
     const previous = document.activeElement;
     const node = ref.current;
@@ -36,9 +37,16 @@ export default function ImmDialog({ title, eyebrow, description, onClose, childr
     };
   }, []);
   return <div className="admin-dialog-backdrop" data-admin-theme-scope>
-    <div className={`admin-dialog ${className}`} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={description ? `${id}-desc` : undefined} tabIndex={-1} ref={ref} data-testid={testId}>
-      {eyebrow && <p className="admin-dialog__eyebrow">{eyebrow}</p>}
-      <h2 id={`${id}-title`}>{title}</h2>
+    <div className={`admin-dialog ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={description ? `${id}-desc` : undefined} tabIndex={-1} ref={ref} data-testid={testId}>
+      <div className="admin-dialog__top">
+        <div>
+          {eyebrow && <p className="admin-dialog__eyebrow">{eyebrow}</p>}
+          <h2 id={`${id}-title`}>{title}</h2>
+        </div>
+        <button type="button" className="admin-icon-button" aria-label="Close dialog" onClick={() => closeRef.current()} disabled={dismissDisabled} data-testid="button-close-dialog">
+          <X size={18} aria-hidden="true" />
+        </button>
+      </div>
       {description && <p className="admin-dialog__description" id={`${id}-desc`}>{description}</p>}
       {children}
     </div>

@@ -63,35 +63,44 @@
 
 /* Add Follow-up modal */
 .fup-backdrop {
-  position: fixed; inset: 0; z-index: 60;
-  background: rgba(15, 23, 42, 0.52);
+  position: fixed; inset: 0; z-index: 80;
+  background: var(--admin-backdrop, rgba(29, 33, 35, .48));
+  backdrop-filter: blur(2px);
   display: grid; place-items: center; padding: 16px;
+  overscroll-behavior: contain;
   overflow-y: auto;
 }
 .fup-modal {
+  box-sizing: border-box;
   width: min(560px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   background: var(--admin-surface);
   color: var(--admin-text);
   border: 1px solid var(--admin-border);
   border-radius: 14px;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
-  padding: 20px 22px;
-  display: grid; gap: 14px;
+  box-shadow: var(--shadow, 0 22px 48px rgba(37, 40, 43, .16));
+  padding: 24px;
+  display: grid; gap: 16px;
 }
 .fup-modal__head {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 14px; border-bottom: 1px solid var(--admin-border);
 }
-.fup-modal__head h2 { margin: 0; font-size: 19px; }
-.fup-modal__sub { margin: 4px 0 0; font-size: 13px; color: var(--admin-text-soft); }
+.fup-modal__head h2 { margin: 0; font-family: var(--font-display, var(--font-sans, inherit)); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; }
+.fup-modal__sub { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--admin-text-soft); }
 .fup-modal__close {
-  border: 1px solid var(--admin-border); background: transparent; color: var(--admin-text);
-  border-radius: 8px; width: 34px; height: 34px; display: inline-grid; place-items: center; cursor: pointer;
+  flex: none; margin: -4px -6px 0 0;
+  border: 1px solid transparent; background: transparent; color: var(--admin-text-soft);
+  border-radius: 8px; width: 36px; height: 36px; display: inline-grid; place-items: center; cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
 }
-.fup-modal__close:hover { background: var(--admin-table-head); }
+.fup-modal__close:hover:not(:disabled) { background: var(--admin-state-hover); color: var(--admin-text); }
+.fup-modal__close:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 
 .fup-form-grid {
   border: 0; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
 }
 .fup-span { grid-column: 1 / -1; }
 .fup-patient-chip {
@@ -100,7 +109,8 @@
   background: var(--admin-table-head); font-size: 13px;
 }
 .fup-modal__actions {
-  display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 4px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px;
+  margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--admin-border);
 }
 
 @media (max-width: 960px) {
@@ -109,5 +119,7 @@
 @media (max-width: 600px) {
   .fup-filters { grid-template-columns: 1fr; }
   .fup-form-grid { grid-template-columns: 1fr; }
-  .fup-modal { padding: 16px; }
+  .fup-modal { padding: 18px; }
+  .fup-modal__actions { justify-content: stretch; }
+  .fup-modal__actions > .admin-button { flex: 1 1 140px; }
 }

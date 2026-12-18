@@ -30,10 +30,11 @@
 .imm-batch-review--saved p { flex: none; font-size: .8125rem; line-height: 1.5; }
 .imm-batch-review--saved > p:not(.imm-batch-review__notice) { color: var(--admin-text-soft); }
 .imm-batch-review__body > .imm-batch-review--saved { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; }
-.admin-dialog.imm-batch-review__dialog { box-sizing: border-box; width: min(1040px, 100%); max-height: calc(100dvh - 32px); min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 20px; overflow: hidden; color: var(--admin-text); }
-.imm-batch-review__dialog > h2 { margin: 0 0 8px; flex: none; overflow-wrap: anywhere; }
+.admin-dialog.imm-batch-review__dialog { box-sizing: border-box; width: min(1040px, 100%); max-height: calc(100dvh - 32px); min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 24px; overflow: hidden; color: var(--admin-text); }
+.imm-batch-review__dialog > .admin-dialog__top { flex: none; }
+.imm-batch-review__dialog .admin-dialog__top h2 { margin: 0; overflow-wrap: anywhere; }
 /* Override the enclosing .order-approval p flex basis on this header only. */
-.imm-batch-review__dialog > .admin-dialog__eyebrow { flex: none; margin: 0; color: var(--admin-accent); overflow-wrap: anywhere; }
+.imm-batch-review__dialog .admin-dialog__eyebrow { flex: none; margin: 0 0 5px; color: var(--admin-accent); overflow-wrap: anywhere; }
 .imm-batch-review__body { flex: 0 1 auto; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; overflow: auto; overscroll-behavior: contain; }
 .imm-batch-review__body p { margin: 0; overflow-wrap: anywhere; }
 .imm-batch-review__notice p { margin-top: 6px; }

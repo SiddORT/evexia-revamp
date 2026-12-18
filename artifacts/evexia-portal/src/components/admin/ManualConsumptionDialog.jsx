@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Dialog from './Dialog.jsx';
-import './stockAdjustment.css';
 import { businessTextError } from '../../services/masterValidation.js';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import {
@@ -141,14 +140,12 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
 
   return (
     <Dialog
-      className="stock-adjust"
+      className="admin-dialog--wide admin-dialog--scroll"
+      eyebrow="Inventory / Consumption"
       title="Add manual consumption"
       onClose={close}
-      description={
-        <span className="sa-note">
-          Deducts usable allergen stock from the selected lot and storage location. Saved consumption entries are append-only.
-        </span>
-      }
+      dismissDisabled={busy}
+      description="Deducts usable allergen stock from the selected lot and storage location. Saved consumption entries are append-only."
       footer={
         <>
           <button
@@ -172,7 +169,7 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
         </>
       }
     >
-      <div className="sa-body" role="region" aria-label="Manual consumption form" tabIndex={0}>
+      <div className="admin-dialog__body" role="region" aria-label="Manual consumption form" tabIndex={0}>
         {loadError && (
           <div className="admin-feedback admin-feedback--error inv-banner" role="alert" data-testid="status-manual-consumption-load-error">
             <p>{loadError}</p>
@@ -201,9 +198,9 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
           </div>
         ) : (
           allergens && (
-            <form id="manual-consumption-form" className="adjust-form" onSubmit={handleSubmit} noValidate>
-              <label className="adjust-field">
-                <span className="sa-label">
+            <form id="manual-consumption-form" className="admin-dialog__grid" onSubmit={handleSubmit} noValidate>
+              <label className="admin-dialog__field">
+                <span className="admin-dialog__label">
                   Allergen <em>(required)</em>
                 </span>
                 <select
@@ -224,11 +221,11 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
                     </option>
                   ))}
                 </select>
-                {errors.allergen && <small className="adjust-error" role="alert">{errors.allergen}</small>}
+                {errors.allergen && <small className="admin-dialog__error" role="alert">{errors.allergen}</small>}
               </label>
 
-              <label className="adjust-field">
-                <span className="sa-label">
+              <label className="admin-dialog__field">
+                <span className="admin-dialog__label">
                   Lot and storage location <em>(required)</em>
                 </span>
                 <select
@@ -261,12 +258,12 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
                     );
                   })}
                 </select>
-                {lotsError && <small className="adjust-error" role="alert">{lotsError}</small>}
-                {errors.lot && <small className="adjust-error" role="alert">{errors.lot}</small>}
+                {lotsError && <small className="admin-dialog__error" role="alert">{lotsError}</small>}
+                {errors.lot && <small className="admin-dialog__error" role="alert">{errors.lot}</small>}
               </label>
 
-              <label className="adjust-field">
-                <span className="sa-label">
+              <label className="admin-dialog__field">
+                <span className="admin-dialog__label">
                   Quantity (ml) <em>(required)</em>
                 </span>
                 <input
@@ -282,11 +279,11 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
                   disabled={busy}
                   data-testid="input-manual-consumption-quantity"
                 />
-                {errors.quantity && <small className="adjust-error" role="alert">{errors.quantity}</small>}
+                {errors.quantity && <small className="admin-dialog__error" role="alert">{errors.quantity}</small>}
               </label>
 
-              <label className="adjust-field">
-                <span className="sa-label">
+              <label className="admin-dialog__field">
+                <span className="admin-dialog__label">
                   Immunotherapy order <em>(optional)</em>
                 </span>
                 <select
@@ -311,8 +308,8 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
               </label>
 
               {selectedOrder && selectedOrder.suborders.length > 0 && (
-                <label className="adjust-field">
-                  <span className="sa-label">
+                <label className="admin-dialog__field admin-dialog__span-full">
+                  <span className="admin-dialog__label">
                     Suborder <em>(optional)</em>
                   </span>
                   <select
@@ -335,8 +332,8 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
                 </label>
               )}
 
-              <label className="adjust-field">
-                <span className="sa-label">
+              <label className="admin-dialog__field admin-dialog__span-full">
+                <span className="admin-dialog__label">
                   Reason / notes <em>(required)</em>
                 </span>
                 <textarea
@@ -353,7 +350,7 @@ export default function ManualConsumptionDialog({ onClose, onCreated }) {
                   disabled={busy}
                   data-testid="input-manual-consumption-reason"
                 />
-                {errors.reason && <small className="adjust-error" role="alert">{errors.reason}</small>}
+                {errors.reason && <small className="admin-dialog__error" role="alert">{errors.reason}</small>}
               </label>
             </form>
           )
