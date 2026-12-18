@@ -93,7 +93,6 @@ export default function SptOrders() {
           renderActions={(actions) => <div className="admin-page-head">
           <div>
             <h1>SPT</h1>
-            <p className="admin-page-head__description">Review SPT orders by doctor, MR and status.</p>
           </div>
           <div className="spt-actions-top">
             {actions}
