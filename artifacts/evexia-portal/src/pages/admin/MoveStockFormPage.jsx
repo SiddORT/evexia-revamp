@@ -704,11 +704,9 @@ export default function MoveStockFormPage() {
       <div className="ms-review-content" data-testid="panel-move-review" aria-busy={busy === 'save'} role="region" aria-label="Movement review content" tabIndex={0}>
         {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
         {uncertainKey && <p className="admin-feedback admin-feedback--error" role="status">A save outcome is unchecked. Check it before saving again; your draft is preserved.</p>}
-        <dl className="movement-locations">
+        <dl className="ms-review-summary">
           <div><dt>Source</dt><dd>{review.movement.source?.name || 'Unallocated'}</dd></div>
           <div><dt>Destination</dt><dd>{review.movement.destination?.name}</dd></div>
-        </dl>
-        <dl className="movement-facts movement-context">
           <div><dt>Movement date</dt><dd>{displayDate(review.movement.date)}</dd></div>
           <div><dt>Delivered by</dt><dd>{review.movement.deliveredBy}</dd></div>
         </dl>
@@ -717,9 +715,11 @@ export default function MoveStockFormPage() {
           {review.movement.lines.map((l) => { const diluted = Boolean(l.dilutionFactor); const allergenCode = l.itemKind !== 'combo' ? (l.allergenCode || listed.get(l.lotId)?.allergenCode || picked[l.lotId]?.lot?.allergenCode || '') : ''; return <article className="movement-item" key={l.lotId}>
             <header className="movement-item__header">
               <h4>{l.productName}</h4>
-              {allergenCode && <p className="movement-support">Allergen ID: {allergenCode}</p>}
-              <p className="movement-item__batch">{l.batchNo ? `Batch ${l.batchNo}` : 'Batch unavailable'}</p>
-              <p className="movement-support">{moveLotOriginLabel(l)}</p>
+              <div className="movement-item__meta">
+                {allergenCode && <span className="movement-support">Allergen ID: {allergenCode}</span>}
+                <span className="movement-item__batch">{l.batchNo ? `Batch ${l.batchNo}` : 'Batch unavailable'}</span>
+                <span className="movement-support">{moveLotOriginLabel(l)}</span>
+              </div>
             </header>
             <dl className="movement-facts movement-quantities">
               <div><dt>Consumed quantity</dt><dd>{l.quantity} {l.unit || 'ml'}</dd></div>

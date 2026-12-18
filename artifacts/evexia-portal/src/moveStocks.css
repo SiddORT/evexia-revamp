@@ -295,22 +295,59 @@
 .ms-dilute legend { font-size: 0.85em; font-weight: 600; padding: 0; }
 .ms-dilute__choices { display: flex; gap: 1rem; }
 .ms-dilute__choices label { display: inline-flex; align-items: center; gap: 0.35rem; }
-.admin-dialog.ms-review-dialog { width: min(940px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; min-height: 0; overflow: hidden; color: var(--admin-text); }
+.admin-dialog.ms-review-dialog { width: min(940px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 16px 20px; color: var(--admin-text); }
 .ms-review-dialog > .admin-dialog__top,
 .ms-review-dialog > .admin-dialog__description,
 .ms-review-dialog > .admin-dialog__actions { flex-shrink: 0; }
+.admin-dialog.ms-review-dialog > .admin-dialog__top { padding-bottom: 10px; }
+.ms-review-dialog > .admin-dialog__top .admin-dialog__eyebrow { margin: 0 0 2px; font-size: 10.5px; }
+.ms-review-dialog > .admin-dialog__top h2 { font-size: 18px; line-height: 1.25; }
 .ms-review-dialog > .admin-dialog__top > .admin-icon-button { flex: none; }
-.ms-review-dialog > .admin-dialog__description { margin: 12px 0 18px; color: var(--admin-text-soft); }
-.ms-review-dialog .ms-review-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
-.ms-review-dialog > .admin-dialog__actions { flex-wrap: wrap; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--admin-border); }
+.ms-review-dialog > .admin-dialog__description { margin: 8px 0 12px; font-size: 12.5px; line-height: 1.45; color: var(--admin-text-soft); }
+.ms-review-dialog .ms-review-content { display: grid; gap: 12px; min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 2px 2px; scrollbar-gutter: stable; }
+.ms-review-dialog .ms-review-content:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
+.ms-review-dialog .ms-review-content .admin-feedback { margin: 0; padding: 8px 12px; }
+.ms-review-dialog .ms-review-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 16px; margin: 0; padding: 10px 14px; border: 1px solid var(--admin-border); border-radius: 9px; background: var(--admin-state-soft); }
+.ms-review-dialog .ms-review-summary > div,
+.ms-review-dialog .movement-facts > div { min-width: 0; }
+.ms-review-dialog :is(.ms-review-summary, .movement-facts) dt { font-size: 11px; font-weight: 500; line-height: 1.3; color: var(--admin-text-soft); margin-bottom: 2px; }
+.ms-review-dialog :is(.ms-review-summary, .movement-facts) dd { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ms-review-dialog .movement-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 0; }
+.ms-review-dialog .movement-items { display: grid; gap: 10px; min-width: 0; }
+.ms-review-dialog .movement-items > h3 { margin: 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--admin-text-soft); }
+.ms-review-dialog .movement-item { display: grid; gap: 10px; min-width: 0; border: 1px solid var(--admin-border); border-radius: 9px; padding: 12px 14px; background: var(--admin-surface); overflow-wrap: anywhere; }
+.ms-review-dialog .movement-item__header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-bottom: 8px; border-bottom: 1px solid var(--admin-border); }
+.ms-review-dialog .movement-item__header h4 { margin: 0; font-size: 15px; line-height: 1.3; color: var(--admin-text); }
+.ms-review-dialog .movement-item__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
+.ms-review-dialog .movement-item__batch { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--admin-text); }
+.ms-review-dialog .movement-support { margin: 0; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--admin-text-soft); overflow-wrap: anywhere; }
+.ms-review-dialog .movement-quantities { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.ms-review-dialog .movement-quantities dd { font-size: 14.5px; }
+.ms-review-dialog .movement-balances { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ms-review-dialog .movement-balances > section { min-width: 0; border-radius: 7px; padding: 8px 10px; background: var(--admin-state-soft); }
+.ms-review-dialog .movement-balances h5 { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--admin-text-soft); }
+.ms-review-dialog .movement-supporting { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); padding-top: 8px; border-top: 1px solid var(--admin-border); }
+.ms-review-dialog > .admin-dialog__actions { flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--admin-border); }
 .ms-review-dialog > .admin-dialog__actions .admin-button { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .ms-review-dialog .ms-review-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .ms-review-dialog .movement-balances { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 480px) {
-  .admin-dialog.ms-review-dialog { padding: 16px; }
+  .admin-dialog.ms-review-dialog { padding: 14px; }
+  .ms-review-dialog .movement-item { padding: 10px 12px; }
   .ms-review-dialog > .admin-dialog__actions .admin-button { flex: 1 1 160px; justify-content: center; }
+}
+@media (max-width: 360px) {
+  .ms-review-dialog .ms-review-summary,
+  .ms-review-dialog .movement-facts { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-height: 540px) {
   .admin-dialog.ms-review-dialog { padding: 12px; }
-  .ms-review-dialog > .admin-dialog__description { margin: 8px 0; max-height: 15dvh; overflow-y: auto; }
+  .admin-dialog.ms-review-dialog > .admin-dialog__top { padding-bottom: 8px; }
+  .ms-review-dialog > .admin-dialog__description { margin: 6px 0 8px; max-height: 15dvh; overflow-y: auto; }
   .ms-review-dialog > .admin-dialog__actions { margin-top: 8px; padding-top: 8px; max-height: 32dvh; overflow-y: auto; }
 }
 .ms-reserve-compact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 260px; }
