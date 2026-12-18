@@ -4,6 +4,7 @@ import { Plus, RefreshCw, Search } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
@@ -93,16 +94,28 @@ export default function LowStockAlerts() {
         </div>
         <div className="admin-filter low-stock-filter">
           <label htmlFor="low-stock-type">Type</label>
-          <select id="low-stock-type" className="admin-select" value={itemKind} onChange={(e) => { setItemKind(e.target.value); setPage(1); }} data-testid="select-low-stock-type">
-            {ITEM_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
+          <SearchableSelect
+            viewportMenu
+            id="low-stock-type"
+            label="Type"
+            value={itemKind}
+            options={ITEM_TYPE_OPTIONS}
+            placeholder="All"
+            clearable={itemKind !== 'all'}
+            onChange={(value) => { setItemKind(value || 'all'); setPage(1); }}
+          />
         </div>
         <div className="admin-filter low-stock-filter">
           <label htmlFor="low-stock-category">Category</label>
-          <select id="low-stock-category" className="admin-select" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }} data-testid="select-low-stock-category">
-            <option value="">All categories</option>
-            {categoryOptions.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
+          <SearchableSelect
+            viewportMenu
+            id="low-stock-category"
+            label="Category"
+            value={category}
+            options={[{ value: '', label: 'All categories' }, ...categoryOptions.map((item) => ({ value: item, label: item }))]}
+            placeholder="All categories"
+            onChange={(value) => { setCategory(value); setPage(1); }}
+          />
         </div>
         <MasterFilterReset disabled={!hasFilters} onClick={resetFilters} testId="button-reset-low-stock-filters" />
       </div>

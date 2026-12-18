@@ -6,6 +6,7 @@ import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import FinishedDisposalAction from '../../components/admin/FinishedDisposalAction.jsx';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
@@ -34,6 +35,11 @@ const GROUPS = [
   { value: 'today', label: 'Today (unusable)' },
   { value: 'next15', label: 'Tomorrow to day 15' },
   { value: 'six_months', label: 'Through six calendar months (warning)' },
+];
+const PRODUCT_TYPES = [
+  { value: 'all', label: 'All' },
+  { value: 'allergens', label: 'Allergens' },
+  { value: 'finished', label: 'Finished products' },
 ];
 
 export default function ExpiryInventory({ kind }) {
@@ -226,8 +232,8 @@ function ExpiryWorkspace({ kind }) {
               <button type="button" className="admin-button admin-button--secondary" onClick={() => { setNotice(''); load({ reconcile: true }); }} disabled={loading} data-testid="button-refresh-expiry"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
               <div className="admin-filter stock-search"><div className="admin-search"><Search size={16} aria-hidden="true" />
                 <input type="search" aria-label="Search expiry records" maxLength={200} value={search} placeholder="Product, batch, location or category" onChange={(e) => setSearch(e.target.value)} data-testid="input-search-expiry" /></div></div>
-              <div className="admin-filter disposal-product-type"><label htmlFor="expiry-product-type">Product type</label><select id="expiry-product-type" className="admin-select" value={productType} onChange={(e) => { setProductType(e.target.value); setOffset(0); }}>
-                <option value="all">All</option><option value="allergens">Allergens</option><option value="finished">Finished products</option></select></div>
+              <div className="admin-filter disposal-product-type"><label htmlFor="expiry-product-type">Product type</label>
+                <SearchableSelect viewportMenu id="expiry-product-type" label="Product type" value={productType} options={PRODUCT_TYPES} placeholder="All" clearable={productType !== 'all'} onChange={(value) => { setProductType(value || 'all'); setOffset(0); }} /></div>
             </div>
             {resetFilters}
           </div>
@@ -239,9 +245,8 @@ function ExpiryWorkspace({ kind }) {
               <button type="button" className="admin-button admin-button--secondary" onClick={() => { setNotice(''); load({ reconcile: true }); }} disabled={loading} data-testid="button-refresh-expiry"><RefreshCw size={15} aria-hidden="true" /> Refresh</button>
               <div className="admin-filter stock-search"><div className="admin-search"><Search size={16} aria-hidden="true" />
                 <input type="search" aria-label="Search expiry records" maxLength={200} value={search} placeholder="Product, batch, location or category" onChange={(e) => setSearch(e.target.value)} data-testid="input-search-expiry" /></div></div>
-              <div className="admin-filter"><label htmlFor="expiry-group" className="sr-only">Window</label>
-                <select id="expiry-group" className="admin-select" value={group} onChange={(e) => { setGroup(e.target.value); setOffset(0); }} data-testid="select-expiry-group">
-                  {GROUPS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select></div>
+              <div className="admin-filter expiry-window-filter"><label htmlFor="expiry-group" className="sr-only">Window</label>
+                <SearchableSelect viewportMenu id="expiry-group" label="Window" value={group} options={GROUPS} placeholder="All expiring" clearable={group !== 'all'} onChange={(value) => { setGroup(value || 'all'); setOffset(0); }} /></div>
             </div>
             {resetFilters}
           </div></div>

@@ -17,6 +17,7 @@ import StockLedger from '../../components/admin/StockLedger.jsx';
 import StockAdjustment from '../../components/admin/StockAdjustment.jsx';
 import StockStatusReport from '../../components/admin/StockStatusReport.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import { exportStockCSV, isSuperAdmin, listStock, STOCK_STATUSES } from '../../services/serverInventory.js';
 import { CONSUMPTION_PATH, MANUAL_ADJUSTMENTS_PATH, STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
 import { hasRemainingQuantity, remainingBatchExpiries } from '../../services/stockLotPresentation.js';
@@ -211,11 +212,9 @@ export default function StockStatus() {
           <summary><Filter size={15} aria-hidden="true" /> Filter records{activeFilters.length > 0 && ` · ${activeFilters.length} active`}<ChevronDown size={15} aria-hidden="true" /></summary>
           <div className="stock-filters">
         <div className="admin-filter"><label htmlFor="stock-status">Stock Status</label>
-          <select id="stock-status" className="admin-select" value={stockStatus} onChange={(event) => changeFilter(setStockStatus, event.target.value)}>
-            {STOCK_STATUSES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
+          <SearchableSelect viewportMenu id="stock-status" label="Stock Status" value={stockStatus} options={STOCK_STATUSES} placeholder="All statuses" clearable={stockStatus !== 'all'} onChange={(value) => changeFilter(setStockStatus, value || 'all')} /></div>
         <div className="admin-filter"><label htmlFor="stock-category">Allergen Category</label>
-          <select id="stock-category" className="admin-select" value={category} onChange={(event) => changeFilter(setCategory, event.target.value)}>
-            <option value="">All categories</option>{options.categories.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
+          <SearchableSelect viewportMenu id="stock-category" label="Allergen Category" value={category} options={[{ value: '', label: 'All categories' }, ...options.categories]} placeholder="All categories" onChange={(value) => changeFilter(setCategory, value)} /></div>
         <div className="admin-filter stock-product"><label htmlFor="stock-product">Allergens</label>
           <StockAllergenSelect values={productIds} options={options.allergens} onChange={(values) => changeFilter(setProductIds, values)} /></div>
           </div>

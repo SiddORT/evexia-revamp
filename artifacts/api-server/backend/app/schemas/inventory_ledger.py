@@ -104,6 +104,20 @@ class AdjustmentPage(BaseModel):
     limit: int
 
 
+class AdjustmentFilterOption(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    value: str
+    label: str
+    concentration: str | None = None
+
+
+class AdjustmentFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    allergens: list[AdjustmentFilterOption]
+    locations: list[AdjustmentFilterOption]
+    batches: list[AdjustmentFilterOption]
+
+
 class AdjustmentImportRow(BaseModel):
     row: int
     allergen: str

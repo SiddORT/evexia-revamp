@@ -22,7 +22,7 @@ from app.services.immunotherapy import unseal
 from app.services.manual_consumption import MANUAL_PREFIX
 from app.services.order_consumption_evidence import amount, attributed, MAX_PARTS
 from app.services.export_presentation import build_uniform_xlsx, present_export
-from app.schemas.order_consumption import OrderConsumptionPage
+from app.schemas.order_consumption import OrderConsumptionFilters, OrderConsumptionPage
 
 PREFIX = "it-approval:"
 EXPORT_HEADERS = [
@@ -221,6 +221,53 @@ def listing(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
                                     offset=offset, limit=limit).model_dump(mode="json")
     try:
         # Read only committed evidence; no inventory initialization or repair.
+        return receipts.transaction(db, actor, work, capability=("stock_status", "consumption"))
+    except (ValueError, KeyError, TypeError, ArithmeticError, AttributeError, IndexError):
+        fail()
+    except DirectoryCryptoError:
+        raise inv.PRError("Encrypted consumption evidence is unavailable. No partial result is shown.",
+                          503, "inventory_consumption_unavailable") from None
+
+
+def filter_options(db, actor, *, from_date=None, to_date=None):
+    if from_date and to_date and from_date > to_date:
+        raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
+
+    def work(_, _receipt_crypto):
+        rows, _ = _collect_filtered(db, from_date=from_date, to_date=to_date)
+        suborders: set[str] = set()
+        allergens: dict[str, set[str]] = {}
+        batches: dict[str, str] = {}
+        locations: dict[str, set[str]] = {}
+        for r in rows:
+            if r["suborder"]:
+                suborders.add(r["suborder"])
+            if r["allergenId"]:
+                allergens.setdefault(r["allergenId"], set()).add(r["allergenName"])
+            if r["batchNo"]:
+                batches[r["batchNo"]] = r["batchNo"]
+            elif r["lotId"]:
+                batches.setdefault(r["lotId"], f"Lot {r['lotId'][:8]} (no batch)")
+            loc_key = r["locationId"] or r["locationName"]
+            if loc_key:
+                locations.setdefault(loc_key, set()).add(r["locationName"])
+        return OrderConsumptionFilters(
+            suborders=[dict(value=s, label=s) for s in sorted(suborders, key=str.casefold)],
+            allergens=sorted(
+                [dict(value=k, label=" / ".join(sorted(v, key=str.casefold))) for k, v in allergens.items()],
+                key=lambda o: o["label"].casefold(),
+            ),
+            batches=sorted(
+                [dict(value=k, label=v) for k, v in batches.items()],
+                key=lambda o: o["label"].casefold(),
+            ),
+            locations=sorted(
+                [dict(value=k, label=" / ".join(sorted(v, key=str.casefold))) for k, v in locations.items()],
+                key=lambda o: o["label"].casefold(),
+            ),
+        ).model_dump(mode="json")
+
+    try:
         return receipts.transaction(db, actor, work, capability=("stock_status", "consumption"))
     except (ValueError, KeyError, TypeError, ArithmeticError, AttributeError, IndexError):
         fail()

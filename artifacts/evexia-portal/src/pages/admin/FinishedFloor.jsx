@@ -4,6 +4,7 @@ import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
 import FinishedDisposalAction from '../../components/admin/FinishedDisposalAction.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { useOrderListFreshness } from '../../services/orderFreshness.js';
@@ -14,6 +15,16 @@ import { formatAllergenConcentration } from '../../services/allergenConcentratio
 import '../../inventoryServer.css';
 import '../../stockStatus.css';
 import './FinishedFloor.css';
+
+const STATE_OPTIONS = [
+  { value: '', label: 'All bottles' },
+  { value: 'available', label: 'Available' },
+  { value: 'expired', label: 'Expired unused' },
+  { value: 'used', label: 'Used' },
+  { value: 'disposal', label: 'Pending disposal' },
+  { value: 'disposed', label: 'Disposed' },
+  { value: 'unavailable', label: 'Unavailable return evidence' },
+];
 
 export default function FinishedFloor() {
   const can = useResourceActions('finished_floor');
@@ -84,9 +95,8 @@ function Floor() {
     {pending && <div role="alert" className="admin-feedback admin-feedback--error">An earlier inventory action is unresolved. <button type="button" className="admin-button" onClick={recover}>Check outcome</button></div>}
     <section className="admin-panel stock-panel finished-floor-panel"><div className="finished-floor-toolbar">
       <button type="button" className="admin-button admin-button--secondary" disabled={state.loading} onClick={() => refresh((n) => n + 1)}>Refresh</button>
-      <div className="admin-filter finished-floor-filter"><label htmlFor="finished-floor-state">State</label><select id="finished-floor-state" className="admin-select" value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0); }}>
-      {[['', 'All bottles'], ['available', 'Available'], ['expired', 'Expired unused'], ['used', 'Used'], ['disposal', 'Pending disposal'], ['disposed', 'Disposed'], ['unavailable', 'Unavailable return evidence']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </select></div>
+      <div className="admin-filter finished-floor-filter"><label htmlFor="finished-floor-state">State</label>
+        <SearchableSelect viewportMenu id="finished-floor-state" label="State" value={status} options={STATE_OPTIONS} placeholder="All bottles" onChange={(value) => { setStatus(value); setOffset(0); }} /></div>
       <Link className="admin-button admin-button--secondary finished-floor-disposal" href="/admin/inventory/disposal?product_type=finished">Disposal</Link>
     </div>
       {state.loading ? <p role="status">Loading finished bottles…</p> : state.error ? <div role="alert"><p>{state.error}</p><button type="button" className="admin-button" onClick={() => refresh((n) => n + 1)}>Retry</button></div>

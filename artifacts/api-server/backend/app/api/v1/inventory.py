@@ -22,11 +22,12 @@ from app.schemas.order_consumption import (
     ManualConsumptionChoices,
     ManualConsumptionCreate,
     ManualConsumptionSaved,
+    OrderConsumptionFilters,
     OrderConsumptionPage,
 )
 from app.schemas.inventory_ledger import (
     AdjustmentInput, AdjustmentCreate, AdjustmentReview, AdjustmentSaved,
-    AdjustmentChoices, AdjustmentReconciliation, AdjustmentPage,
+    AdjustmentChoices, AdjustmentFilters, AdjustmentReconciliation, AdjustmentPage,
     AdjustmentImportReview, AdjustmentImportResult, LedgerPage,
 )
 
@@ -64,6 +65,14 @@ def consumption(response: Response, query: str = Query("", max_length=200),
     response.headers["Cache-Control"] = "no-store, private"
     return listing(db, actor, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
                    batch=batch, location=location, from_date=from_date, to_date=to_date, offset=offset, limit=limit)
+
+
+@router.get("/consumption/filter-options", response_model=OrderConsumptionFilters, operation_id="getOrderConsumptionFilters")
+def consumption_filter_options(response: Response, from_date: date | None = None, to_date: date | None = None,
+                               actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
+    from app.services.order_consumption import filter_options
+    response.headers["Cache-Control"] = "no-store, private"
+    return filter_options(db, actor, from_date=from_date, to_date=to_date)
 
 
 @router.get("/consumption/export", operation_id="exportOrderConsumption", responses=FILE_RESPONSES, response_class=Response)
@@ -133,6 +142,13 @@ def adjustment_listing(response: Response, query: str = Query("", max_length=200
         direction=direction, location=location, batch=batch,
         from_date=from_date, to_date=to_date, offset=offset, limit=limit,
     )
+
+
+@router.get("/adjustments/filter-options", response_model=AdjustmentFilters, operation_id="getInventoryAdjustmentFilters")
+def adjustment_filter_options(response: Response, from_date: date | None = None, to_date: date | None = None,
+                              actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store, private"
+    return inventory_adjustments.filter_options(db, actor, from_date=from_date, to_date=to_date)
 
 
 @router.get("/adjustments/export", operation_id="exportInventoryAdjustments", responses=FILE_RESPONSES, response_class=Response)

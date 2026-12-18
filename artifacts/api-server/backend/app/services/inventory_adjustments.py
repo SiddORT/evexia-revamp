@@ -211,3 +211,56 @@ def listing(db, actor, *, query="", allergen_id=None, allergen="", direction="al
                     offset=offset, limit=limit)
 
     return inv.transaction(db, actor, work)
+
+
+def filter_options(db, actor, *, from_date=None, to_date=None):
+    if from_date and to_date and from_date > to_date:
+        raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
+
+    def work(_, crypto):
+        rows, _ = collect_filtered(db, crypto, from_date=from_date, to_date=to_date)
+        allergens: dict[str, set[str]] = {}
+        allergen_concentrations: dict[str, set[str]] = {}
+        locations: dict[str, set[str]] = {}
+        batches: dict[str, str] = {}
+        for r in rows:
+            pid = str(r.get("productId") or "")
+            pname = str(r.get("productName") or "").strip()
+            conc = str(r.get("concentration") or "").strip()
+            if pid and pname:
+                allergens.setdefault(pid, set()).add(pname)
+                if conc:
+                    allergen_concentrations.setdefault(pid, set()).add(conc)
+            loc_id = r.get("locationId")
+            loc_name = str(r.get("locationName") or "Unallocated").strip() or "Unallocated"
+            loc_key = str(loc_id) if loc_id else loc_name
+            locations.setdefault(loc_key, set()).add(loc_name)
+            batch_no = str(r.get("batchNo") or "").strip()
+            lot_id = str(r.get("lotId") or "").strip()
+            if batch_no:
+                batches[batch_no] = batch_no
+            elif lot_id:
+                batches.setdefault(lot_id, f"Lot {lot_id[:8]}")
+        return dict(
+            allergens=sorted(
+                [
+                    dict(
+                        value=k,
+                        label=" / ".join(sorted(v, key=str.casefold)),
+                        concentration=next(iter(allergen_concentrations[k])) if len(allergen_concentrations.get(k, ())) == 1 else None,
+                    )
+                    for k, v in allergens.items()
+                ],
+                key=lambda o: o["label"].casefold(),
+            ),
+            locations=sorted(
+                [dict(value=k, label=" / ".join(sorted(v, key=str.casefold))) for k, v in locations.items()],
+                key=lambda o: o["label"].casefold(),
+            ),
+            batches=sorted(
+                [dict(value=k, label=v) for k, v in batches.items()],
+                key=lambda o: o["label"].casefold(),
+            ),
+        )
+
+    return inv.transaction(db, actor, work)

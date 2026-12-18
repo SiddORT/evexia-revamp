@@ -45,10 +45,12 @@ export async function listOrderConsumption(params, signal) {
     throw new Error('Consumption returned unreadable information. No partial result is shown. Retry or ask the operator to reconcile the saved evidence.');
   }
 }
+export const orderConsumptionFilters = (params, signal) => request('/consumption/filter-options', { params: clean(params), signal });
 export const exportOrderConsumption = (params, signal) => request('/consumption/export', { params: clean(params), download: true, signal });
 export const manualConsumptionChoices = (allergenId, signal) => request('/consumption/choices', { params: clean({ allergen_id: allergenId || undefined }), signal });
 export const createManualConsumption = (body) => request('/consumption/manual', { body });
 export const listAdjustments = (params, signal) => request('/adjustments', { params: clean(params), signal });
+export const adjustmentFilters = (params, signal) => request('/adjustments/filter-options', { params: clean(params), signal });
 export const exportAdjustments = (params, signal) => request('/adjustments/export', { params: clean(params), download: true, signal });
 export const downloadAdjustmentSample = (signal) => request('/adjustments/sample', { download: true, signal });
 export const reviewAdjustmentImport = (file, signal) => request('/adjustments/import/review', { file, params: { filename: file.name }, signal });

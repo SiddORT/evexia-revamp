@@ -6,11 +6,12 @@ import DataTable from '../../components/admin/DataTable.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import ManualConsumptionDialog from '../../components/admin/ManualConsumptionDialog.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 import { canReadResource } from '../../auth/capabilities.js';
-import { exportOrderConsumption, listOrderConsumption } from '../../services/serverInventory.js';
+import { exportOrderConsumption, listOrderConsumption, orderConsumptionFilters } from '../../services/serverInventory.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { displayQuantity } from '../../services/quantities.js';
 import { STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusNavigation.js';
@@ -18,11 +19,12 @@ import '../../stockStatus.css';
 import '../../inventoryServer.css';
 
 const EMPTY = { query: '', suborder: '', allergen: '', batch: '', location: '', from_date: '', to_date: '' };
+const EMPTY_OPTIONS = { suborders: [], allergens: [], batches: [], locations: [] };
 const FILTER_FIELDS = [
-  ['suborder', 'Suborder', 'Suborder reference', 100],
-  ['allergen', 'Allergen (name or ID)', 'Allergen name or ID', 200],
-  ['batch', 'Batch', 'Batch number', 200],
-  ['location', 'Location', 'Storage location', 200],
+  ['suborder', 'Suborder', 'All suborders', 'suborders'],
+  ['allergen', 'Allergen', 'All allergens', 'allergens'],
+  ['batch', 'Batch', 'All batches', 'batches'],
+  ['location', 'Location', 'All locations', 'locations'],
 ];
 
 export default function OrderConsumption() {
@@ -53,6 +55,8 @@ function OrderConsumptionInner() {
   const [view, setView] = useState('table');
   const [tick, setTick] = useState(0);
   const [result, setResult] = useState(null);
+  const [filterOptions, setFilterOptions] = useState(EMPTY_OPTIONS);
+  const [optionsLoading, setOptionsLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState('');
   const [exportError, setExportError] = useState('');
@@ -91,6 +95,26 @@ function OrderConsumptionInner() {
     return () => c.abort();
   }, [requestKey, owner, params, dateError, filtersPending]);
 
+  useEffect(() => {
+    if (!owner || dateError) return undefined;
+    const c = new AbortController();
+    setOptionsLoading(true);
+    orderConsumptionFilters({ from_date: applied.from_date, to_date: applied.to_date }, c.signal)
+      .then((data) => {
+        if (!c.signal.aborted) {
+          setFilterOptions({
+            suborders: data?.suborders || [],
+            allergens: data?.allergens || [],
+            batches: data?.batches || [],
+            locations: data?.locations || [],
+          });
+          setOptionsLoading(false);
+        }
+      })
+      .catch(() => { if (!c.signal.aborted) setOptionsLoading(false); });
+    return () => c.abort();
+  }, [owner, applied.from_date, applied.to_date, dateError, tick]);
+
   const current = result?.key === requestKey ? result : null;
   const loading = !dateError && !current;
   const error = dateError || current?.error || '';
@@ -102,6 +126,11 @@ function OrderConsumptionInner() {
   const hasFilters = Boolean(Object.values(draft).some(Boolean));
   const activeCount = Object.entries(draft).filter(([k, v]) => k !== 'query' && v).length;
   const change = (key, value) => { setDraft((d) => ({ ...d, [key]: value })); setPage(1); };
+  const changeImmediate = (key, value) => {
+    setDraft((d) => ({ ...d, [key]: value }));
+    setApplied((a) => ({ ...a, [key]: value.trim() }));
+    setPage(1);
+  };
   const reset = () => { setDraft(EMPTY); setApplied(EMPTY); setPage(1); };
   const retry = () => setTick((t) => t + 1);
 
@@ -261,27 +290,38 @@ function OrderConsumptionInner() {
                 <ChevronDown size={15} aria-hidden="true" />
               </summary>
               <div className="stock-record-filters">
-                {FILTER_FIELDS.map(([key, label, placeholder, maxLength]) => (
-                  <div key={key} className="admin-filter">
-                    <label htmlFor={`consumption-filter-${key}`}>{label}</label>
-                    <input
-                      id={`consumption-filter-${key}`}
-                      className="stock-record-filters__control"
-                      maxLength={maxLength}
-                      value={draft[key]}
-                      placeholder={placeholder}
-                      onChange={(e) => change(key, e.target.value)}
-                      data-testid={`input-consumption-${key}`}
-                    />
-                  </div>
-                ))}
+                {FILTER_FIELDS.map(([key, label, allLabel, optionKey]) => {
+                  const list = filterOptions[optionKey] || [];
+                  const currentValue = draft[key];
+                  const hasSelected = currentValue && !list.some((o) => o.value === currentValue);
+                  const selectOptions = [
+                    { value: '', label: allLabel },
+                    ...(hasSelected ? [{ value: currentValue, label: currentValue }] : []),
+                    ...list,
+                  ];
+                  return (
+                    <div key={key} className="admin-filter">
+                      <label htmlFor={`consumption-filter-${key}`}>{label}</label>
+                      <SearchableSelect
+                        viewportMenu
+                        id={`consumption-filter-${key}`}
+                        label={label}
+                        value={currentValue}
+                        options={selectOptions}
+                        placeholder={allLabel}
+                        loading={optionsLoading}
+                        onChange={(value) => changeImmediate(key, value)}
+                      />
+                    </div>
+                  );
+                })}
                 <div className="admin-filter">
                   <label htmlFor="consumption-filter-from">From date (UTC)</label>
-                  <input id="consumption-filter-from" type="date" className="stock-record-filters__control" value={draft.from_date} max={draft.to_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('from_date', e.target.value)} data-testid="input-consumption-from" />
+                  <input id="consumption-filter-from" type="date" className="stock-record-filters__control" value={draft.from_date} max={draft.to_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => changeImmediate('from_date', e.target.value)} data-testid="input-consumption-from" />
                 </div>
                 <div className="admin-filter">
                   <label htmlFor="consumption-filter-to">To date (UTC)</label>
-                  <input id="consumption-filter-to" type="date" className="stock-record-filters__control" value={draft.to_date} min={draft.from_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('to_date', e.target.value)} data-testid="input-consumption-to" />
+                  <input id="consumption-filter-to" type="date" className="stock-record-filters__control" value={draft.to_date} min={draft.from_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => changeImmediate('to_date', e.target.value)} data-testid="input-consumption-to" />
                 </div>
               </div>
             </details>

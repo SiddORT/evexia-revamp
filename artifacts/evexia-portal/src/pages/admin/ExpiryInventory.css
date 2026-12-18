@@ -318,7 +318,9 @@
 .disposal-page .disposal-filter-group .stock-search { flex: 1 1 240px; max-width: 420px; }
 .disposal-page .disposal-product-type { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
 .disposal-page .disposal-product-type label { margin: 0; white-space: nowrap; font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); color: var(--portal-filter-label-color, var(--admin-text-soft)); text-transform: none; }
-.disposal-page .disposal-product-type .admin-select { width: auto; min-width: 150px; max-width: 100%; }
+.disposal-page .disposal-product-type .admin-select,
+.disposal-page .disposal-product-type .searchable-select { width: auto; min-width: 170px; max-width: 100%; }
+.expiry-page .expiry-window-filter { flex: 0 1 240px; min-width: 180px; }
 .disposal-page .disposal-toolbar :is(.admin-search, .admin-select) { height: 40px; box-sizing: border-box; }
 .disposal-page .disposal-toolbar .admin-button { flex: 0 1 auto; min-width: 0; max-width: 100%; height: auto; min-height: 40px; padding: 9px 12px; white-space: normal; overflow-wrap: anywhere; }
 .disposal-page .disposal-toolbar .admin-button > svg { flex: none; }
@@ -488,7 +490,8 @@
   .disposal-page .disposal-filter-group { flex-basis: 100%; }
   .disposal-page .disposal-filter-group .stock-search { max-width: none; }
   .disposal-page .disposal-product-type { flex: 1 1 100%; }
-  .disposal-page .disposal-product-type .admin-select { flex: 1 1 160px; }
+  .disposal-page .disposal-product-type .admin-select,
+  .disposal-page .disposal-product-type .searchable-select { flex: 1 1 160px; }
   .disposal-page .expiry-pager { padding: 12px; }
   .disposal-page .disposal-help-dialog > .admin-dialog__top { padding: 16px 16px 14px; }
   .disposal-page .disposal-help-body { padding: 16px; gap: 12px; }

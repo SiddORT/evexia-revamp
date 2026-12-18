@@ -11,6 +11,7 @@ import { useAdminDateFormatters } from '../../components/admin/adminPreferences.
 import DataTable from '../../components/admin/DataTable.jsx';
 import RowActions from '../../components/admin/RowActions.jsx';
 import PurchaseOrderReferenceSelect from '../../components/admin/PurchaseOrderReferenceSelect.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import {
   describeError, formatPaise, getPurchaseOrderAnalytics, getPurchaseOrderOverview, isPermissionError, listPurchaseOrderActivity,
@@ -20,6 +21,15 @@ import '../../purchaseOrders.css';
 
 const BASE = '/admin/inventory/purchase-orders';
 const DEFAULT_FILTERS = { status: 'open', vendor: null, product: null, from: '', to: '', sort: 'recent' };
+const PO_STATUS_OPTIONS = [
+  { value: 'open', label: 'Open' },
+  { value: 'deleted', label: 'Deleted' },
+  { value: 'all', label: 'All statuses' },
+];
+const PO_SORT_OPTIONS = [
+  { value: 'recent', label: 'Newest PO date' },
+  { value: 'oldest', label: 'Oldest PO date' },
+];
 const actorName = (actor) => typeof actor === 'string' ? actor : actor?.name || actor?.username || actor?.email || actor?.id || 'Unknown actor';
 const ACTION_LABEL = { created: 'Created by', updated: 'Updated by', deleted: 'Deleted by' };
 const idle = { status: 'loading', data: null, error: '', permission: false };
@@ -191,12 +201,12 @@ export default function PurchaseOrders() {
           <button type="button" className="admin-button admin-button--secondary" onClick={clearFilters} data-testid="button-clear-po-filters">Clear filters</button>
         </div>
         <div id="po-filter-panel" className="po-toolbar po-filter-panel" hidden={!filtersOpen} role="region" aria-label="Purchase order filters">
-          <div className="admin-filter"><label htmlFor="po-status">Status</label><select id="po-status" className="admin-select" value={filters.status} onChange={(event) => changeFilter({ status: event.target.value })} data-testid="select-po-status"><option value="open">Open</option><option value="deleted">Deleted</option><option value="all">All statuses</option></select></div>
+          <div className="admin-filter"><label htmlFor="po-status">Status</label><SearchableSelect viewportMenu id="po-status" label="Status" value={filters.status} options={PO_STATUS_OPTIONS} placeholder="Open" clearable={filters.status !== 'open'} onChange={(value) => changeFilter({ status: value || 'open' })} /></div>
           <div className="admin-filter"><label htmlFor="po-vendor">Vendor</label><PurchaseOrderReferenceSelect id="po-vendor" kind="vendors" source="filter-options" label="Vendor" selected={filters.vendor} placeholder="All vendors" onChange={(item) => changeFilter({ vendor: item })} /></div>
           <div className="admin-filter"><label htmlFor="po-product">Product</label><PurchaseOrderReferenceSelect id="po-product" kind="products" source="filter-options" label="Product" selected={filters.product} placeholder="All products" onChange={(item) => changeFilter({ product: item })} /></div>
           <div className="admin-filter"><label htmlFor="po-from">From PO date</label><input id="po-from" className="admin-select" type="date" value={filters.from} max={to || undefined} onChange={(event) => changeFilter({ from: event.target.value })} aria-invalid={Boolean(rangeError)} data-testid="input-po-from" /></div>
           <div className="admin-filter"><label htmlFor="po-to">To PO date</label><input id="po-to" className="admin-select" type="date" value={filters.to} min={from || undefined} onChange={(event) => changeFilter({ to: event.target.value })} aria-invalid={Boolean(rangeError)} data-testid="input-po-to" /></div>
-          <div className="admin-filter"><label htmlFor="po-sort">Sort</label><select id="po-sort" className="admin-select" value={filters.sort} onChange={(event) => changeFilter({ sort: event.target.value })} data-testid="select-po-sort"><option value="recent">Newest PO date</option><option value="oldest">Oldest PO date</option></select></div>
+          <div className="admin-filter"><label htmlFor="po-sort">Sort</label><SearchableSelect viewportMenu id="po-sort" label="Sort" value={filters.sort} options={PO_SORT_OPTIONS} placeholder="Newest PO date" clearable={false} onChange={(value) => changeFilter({ sort: value || 'recent' })} /></div>
         </div>
         {rangeError && <div className="admin-feedback admin-feedback--error" role="alert" style={{ margin: '0 18px 12px' }}>{rangeError}</div>}
         {receivingAccess.add && receivingEligibility.status === 'error' && <div className="admin-feedback admin-feedback--error" role="alert">

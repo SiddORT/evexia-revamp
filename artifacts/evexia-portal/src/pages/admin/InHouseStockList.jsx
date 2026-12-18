@@ -9,6 +9,7 @@ import InHousePendingBanner from '../../components/admin/InHousePendingBanner.js
 import InHouseStockDialog from '../../components/admin/InHouseStockDialog.jsx';
 import InfoDisclosure from '../../components/admin/InfoDisclosure.jsx';
 import ReferenceSelect from '../../components/admin/ReferenceSelect.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import { useAdminDateFormatters, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
@@ -22,6 +23,10 @@ import '../../openingStock.css';
 import './InHouseStockList.css';
 
 const BASE = '/admin/inventory/in-house-stock';
+const DATE_FIELD_OPTIONS = [
+  { value: 'recorded', label: 'Recorded date (UTC)' },
+  { value: 'expiry', label: 'Expiry date' },
+];
 
 export default function InHouseStockList() {
   const can = useResourceActions('in_house_stock');
@@ -136,9 +141,9 @@ function InHouseStockListInner() {
             fetchPage={listFilterAllergens} value={allergen?.value || ''} selected={allergen} placeholder="All allergens" showResultHint={false}
             onChange={(_value, option) => { setAllergen(option ? { value: option.value, label: option.label } : null); setPage(1); setExportMessage(null); }} />
         </div>
-        <label className="ms-field">Date range applies to<select className="mr-form__control" value={dates.date_field} onChange={(e) => changeDate('date_field', e.target.value)} data-testid="select-in-house-date-field">
-          <option value="recorded">Recorded date (UTC)</option><option value="expiry">Expiry date</option>
-        </select></label>
+        <div className="ms-field"><label htmlFor="in-house-date-field">Date range applies to</label>
+          <SearchableSelect viewportMenu id="in-house-date-field" label="Date range applies to" value={dates.date_field} options={DATE_FIELD_OPTIONS} placeholder="Recorded date (UTC)" clearable={false} onChange={(value) => changeDate('date_field', value || 'recorded')} />
+        </div>
         <label className="ms-field">From date<input className="mr-form__control" type="date" value={dates.from_date} max={dates.to_date || undefined} onChange={(e) => changeDate('from_date', e.target.value)} aria-invalid={Boolean(dateError)} data-testid="input-in-house-from-date" /></label>
         <label className="ms-field">To date<input className="mr-form__control" type="date" value={dates.to_date} min={dates.from_date || undefined} onChange={(e) => changeDate('to_date', e.target.value)} aria-invalid={Boolean(dateError)} data-testid="input-in-house-to-date" /></label>
       </div>

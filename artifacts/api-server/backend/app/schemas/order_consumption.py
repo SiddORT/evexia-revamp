@@ -36,6 +36,20 @@ class OrderConsumptionPage(BaseModel):
     limit: int
 
 
+class ConsumptionFilterOption(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    value: str
+    label: str
+
+
+class OrderConsumptionFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    suborders: list[ConsumptionFilterOption]
+    allergens: list[ConsumptionFilterOption]
+    batches: list[ConsumptionFilterOption]
+    locations: list[ConsumptionFilterOption]
+
+
 class ManualConsumptionAllergenChoice(BaseModel):
     model_config = ConfigDict(extra="forbid")
     productId: uuid.UUID

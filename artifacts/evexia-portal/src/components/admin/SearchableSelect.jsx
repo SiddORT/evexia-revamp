@@ -3,7 +3,7 @@ import { Check, ChevronDown, X } from 'lucide-react';
 import './searchableSelect.css';
 import useSelectViewportMenu from './useSelectViewportMenu.js';
 
-export default function SearchableSelect({ id, label, value, options, onChange, placeholder, invalid, describedBy, searchOptions, onSearch, preserveSearch = false, disabled = false, viewportMenu = false, multiple = false, values = [], emptyMessage = 'No matches found', loading = false, testId }) {
+export default function SearchableSelect({ id, label, value, options, onChange, placeholder, invalid, describedBy, searchOptions, onSearch, preserveSearch = false, disabled = false, viewportMenu = false, multiple = false, values = [], emptyMessage = 'No matches found', loading = false, testId, clearable = true }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(-1);
@@ -106,7 +106,7 @@ export default function SearchableSelect({ id, label, value, options, onChange, 
         onKeyDown={handleKeyDown}
         data-testid={testId || `select-${id}`}
       />
-      {!multiple && value && <button type="button" disabled={disabled} className="searchable-select__clear" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => { onChange(''); setQuery(''); setActive(-1); inputRef.current?.focus(); }}><X size={14} aria-hidden="true" /></button>}
+      {!multiple && clearable && value && <button type="button" disabled={disabled} className="searchable-select__clear" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => { onChange(''); setQuery(''); setActive(-1); inputRef.current?.focus(); }}><X size={14} aria-hidden="true" /></button>}
       <ChevronDown size={16} className="searchable-select__chevron" aria-hidden="true" onClick={() => { inputRef.current?.focus(); openMenu(); }} />
     </div>
     {open && <div ref={menuRef} style={viewportMenu ? menuStyle : undefined} id={`${id}-options`} role="listbox" aria-label={label} aria-multiselectable={multiple || undefined} className="searchable-select__menu">

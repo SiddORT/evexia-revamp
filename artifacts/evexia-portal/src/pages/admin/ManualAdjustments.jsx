@@ -6,10 +6,11 @@ import DataTable from '../../components/admin/DataTable.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import StockAdjustment from '../../components/admin/StockAdjustment.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { isSuperAdminIdentity } from '../../auth/capabilities.js';
-import { exportAdjustments, listAdjustments } from '../../services/serverInventory.js';
+import { adjustmentFilters, exportAdjustments, listAdjustments } from '../../services/serverInventory.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { displayQuantity } from '../../services/quantities.js';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
@@ -18,6 +19,12 @@ import '../../stockStatus.css';
 import '../../inventoryServer.css';
 
 const EMPTY = { query: '', allergen: '', direction: 'all', location: '', batch: '', from_date: '', to_date: '' };
+const EMPTY_OPTIONS = { allergens: [], locations: [], batches: [] };
+const DIRECTION_OPTIONS = [
+  { value: 'all', label: 'All directions' },
+  { value: 'add', label: 'Add' },
+  { value: 'reduce', label: 'Reduce' },
+];
 
 function urlAllergenId() {
   return new URLSearchParams(window.location.search).get('allergen_id') || '';
@@ -51,6 +58,8 @@ function ManualAdjustmentsInner() {
   const [pageSize, setPageSize] = useState(10);
   const [tick, setTick] = useState(0);
   const [result, setResult] = useState(null);
+  const [filterOptions, setFilterOptions] = useState(EMPTY_OPTIONS);
+  const [optionsLoading, setOptionsLoading] = useState(false);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -108,6 +117,28 @@ function ManualAdjustmentsInner() {
     return () => c.abort();
   }, [requestKey, owner, params, dateError, shortcutError, filtersPending]);
 
+  useEffect(() => {
+    if (!owner || dateError) return undefined;
+    const c = new AbortController();
+    setOptionsLoading(true);
+    adjustmentFilters({ from_date: applied.from_date, to_date: applied.to_date }, c.signal)
+      .then((data) => {
+        if (!c.signal.aborted) {
+          setFilterOptions({
+            allergens: (data?.allergens || []).map((o) => {
+              const conc = formatAllergenConcentration(o.concentration);
+              return { value: o.value, label: `${o.label}${conc ? ` - ${conc}` : ''}` };
+            }),
+            locations: data?.locations || [],
+            batches: data?.batches || [],
+          });
+          setOptionsLoading(false);
+        }
+      })
+      .catch(() => { if (!c.signal.aborted) setOptionsLoading(false); });
+    return () => c.abort();
+  }, [owner, applied.from_date, applied.to_date, dateError, tick]);
+
   const current = result?.key === requestKey ? result : null;
   const loading = !dateError && !shortcutError && !current;
   const error = dateError || shortcutError || current?.error || '';
@@ -130,7 +161,28 @@ function ManualAdjustmentsInner() {
     + Number(Boolean(allergenId));
 
   const activeAllergenItem = allergenId ? items.find((r) => r.productId === allergenId) : null;
+  const activeAllergenOption = allergenId ? filterOptions.allergens.find((o) => o.value === allergenId) : null;
+  const allergenSelectOptions = useMemo(() => {
+    const list = filterOptions.allergens;
+    const extra = draft.allergen && !list.some((o) => o.value === draft.allergen) ? [{ value: draft.allergen, label: draft.allergen }] : [];
+    return [{ value: '', label: 'All allergens' }, ...extra, ...list];
+  }, [filterOptions.allergens, draft.allergen]);
+  const locationSelectOptions = useMemo(() => {
+    const list = filterOptions.locations;
+    const extra = draft.location && !list.some((o) => o.value === draft.location) ? [{ value: draft.location, label: draft.location }] : [];
+    return [{ value: '', label: 'All locations' }, ...extra, ...list];
+  }, [filterOptions.locations, draft.location]);
+  const batchSelectOptions = useMemo(() => {
+    const list = filterOptions.batches;
+    const extra = draft.batch && !list.some((o) => o.value === draft.batch) ? [{ value: draft.batch, label: draft.batch }] : [];
+    return [{ value: '', label: 'All batches / lots' }, ...extra, ...list];
+  }, [filterOptions.batches, draft.batch]);
   const change = (key, value) => { setDraft((d) => ({ ...d, [key]: value })); setPage(1); };
+  const changeImmediate = (key, value) => {
+    setDraft((d) => ({ ...d, [key]: value }));
+    setApplied((a) => ({ ...a, [key]: typeof value === 'string' ? value.trim() : value }));
+    setPage(1);
+  };
   const reset = () => { setDraft(EMPTY); setApplied(EMPTY); setAllergenId(''); setPage(1); };
   const retry = () => setTick((t) => t + 1);
 
@@ -288,7 +340,7 @@ function ManualAdjustmentsInner() {
             </div>
             {allergenId && (
               <p className="stock-sub" data-testid="text-adjustments-allergen-id">
-                Filtered allergen: <strong>{activeAllergenItem ? activeAllergenItem.productName : 'Selected allergen'}</strong>{' '}
+                Filtered allergen: <strong>{activeAllergenItem ? activeAllergenItem.productName : activeAllergenOption ? activeAllergenOption.label : 'Selected allergen'}</strong>{' '}
                 <button type="button" className="admin-icon-button" aria-label="Clear allergen filter" onClick={() => { setAllergenId(''); setPage(1); }} data-testid="button-clear-adjustments-allergen">
                   <X size={14} />
                 </button>
@@ -302,31 +354,63 @@ function ManualAdjustmentsInner() {
               <div className="stock-record-filters">
                 <div className="admin-filter">
                   <label htmlFor="adjustments-filter-direction">Direction</label>
-                  <select id="adjustments-filter-direction" className="admin-select" value={draft.direction} onChange={(e) => change('direction', e.target.value)} data-testid="select-adjustments-direction">
-                    <option value="all">All directions</option>
-                    <option value="add">Add</option>
-                    <option value="reduce">Reduce</option>
-                  </select>
+                  <SearchableSelect
+                    viewportMenu
+                    id="adjustments-filter-direction"
+                    label="Direction"
+                    value={draft.direction}
+                    options={DIRECTION_OPTIONS}
+                    placeholder="All directions"
+                    clearable={draft.direction !== 'all'}
+                    onChange={(value) => changeImmediate('direction', value || 'all')}
+                  />
                 </div>
                 <div className="admin-filter">
-                  <label htmlFor="adjustments-filter-allergen">Allergen (name or ID)</label>
-                  <input id="adjustments-filter-allergen" className="stock-record-filters__control" maxLength={200} value={draft.allergen} placeholder="Allergen name or ID" onChange={(e) => change('allergen', e.target.value)} data-testid="input-adjustments-allergen" />
+                  <label htmlFor="adjustments-filter-allergen">Allergen</label>
+                  <SearchableSelect
+                    viewportMenu
+                    id="adjustments-filter-allergen"
+                    label="Allergen"
+                    value={draft.allergen}
+                    options={allergenSelectOptions}
+                    placeholder="All allergens"
+                    loading={optionsLoading}
+                    onChange={(value) => changeImmediate('allergen', value)}
+                  />
                 </div>
                 <div className="admin-filter">
-                  <label htmlFor="adjustments-filter-location">Location (name or ID)</label>
-                  <input id="adjustments-filter-location" className="stock-record-filters__control" maxLength={200} value={draft.location} placeholder="Location name or ID" onChange={(e) => change('location', e.target.value)} data-testid="input-adjustments-location" />
+                  <label htmlFor="adjustments-filter-location">Location</label>
+                  <SearchableSelect
+                    viewportMenu
+                    id="adjustments-filter-location"
+                    label="Location"
+                    value={draft.location}
+                    options={locationSelectOptions}
+                    placeholder="All locations"
+                    loading={optionsLoading}
+                    onChange={(value) => changeImmediate('location', value)}
+                  />
                 </div>
                 <div className="admin-filter">
                   <label htmlFor="adjustments-filter-batch">Batch or lot ID</label>
-                  <input id="adjustments-filter-batch" className="stock-record-filters__control" maxLength={200} value={draft.batch} placeholder="Batch number or lot ID" onChange={(e) => change('batch', e.target.value)} data-testid="input-adjustments-batch" />
+                  <SearchableSelect
+                    viewportMenu
+                    id="adjustments-filter-batch"
+                    label="Batch or lot ID"
+                    value={draft.batch}
+                    options={batchSelectOptions}
+                    placeholder="All batches / lots"
+                    loading={optionsLoading}
+                    onChange={(value) => changeImmediate('batch', value)}
+                  />
                 </div>
                 <div className="admin-filter">
                   <label htmlFor="adjustments-filter-from">From date (UTC)</label>
-                  <input id="adjustments-filter-from" type="date" className="stock-record-filters__control" value={draft.from_date} max={draft.to_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('from_date', e.target.value)} data-testid="input-adjustments-from" />
+                  <input id="adjustments-filter-from" type="date" className="stock-record-filters__control" value={draft.from_date} max={draft.to_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => changeImmediate('from_date', e.target.value)} data-testid="input-adjustments-from" />
                 </div>
                 <div className="admin-filter">
                   <label htmlFor="adjustments-filter-to">To date (UTC)</label>
-                  <input id="adjustments-filter-to" type="date" className="stock-record-filters__control" value={draft.to_date} min={draft.from_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => change('to_date', e.target.value)} data-testid="input-adjustments-to" />
+                  <input id="adjustments-filter-to" type="date" className="stock-record-filters__control" value={draft.to_date} min={draft.from_date || undefined} aria-invalid={Boolean(dateError)} onChange={(e) => changeImmediate('to_date', e.target.value)} data-testid="input-adjustments-to" />
                 </div>
               </div>
             </details>

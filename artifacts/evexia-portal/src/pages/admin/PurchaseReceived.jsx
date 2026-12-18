@@ -10,7 +10,7 @@ import DataTable from '../../components/admin/DataTable.jsx';
 import RowActions from '../../components/admin/RowActions.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import ReceiptRetryRecovery from '../../components/admin/ReceiptRetryRecovery.jsx';
-import SelectIndicator from '../../components/admin/SelectIndicator.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import { listPR, exportPR, activityPR, analyticsPR, filtersPR, pendingPR, sourcePR, exportPRCSV } from '../../services/serverPurchaseReceived.js';
 import { downloadBlob } from '../../services/downloads.js';
 import '../../purchaseOrders.css';
@@ -94,9 +94,21 @@ export default function PurchaseReceived() {
     { key: 'v', label: 'Vendor Details', render: (r) => <><strong>{r.vendorName}</strong><span className="po-secondary">{r.vendorPhone || 'No mobile on record'}</span></> },
     { key: 'a', label: 'Actions', render: actions },
   ];
-  const select = (id, label, value, onChange, choices) => <div className="admin-filter"><label htmlFor={id}>{label}</label>
-    <SelectIndicator><select id={id} className="admin-select" value={value} onChange={(e) => onChange(e.target.value)}>
-      {choices.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></SelectIndicator></div>;
+  const select = (id, label, value, onChange, choices, { defaultValue = '', clearable = true } = {}) => (
+    <div className="admin-filter">
+      <label htmlFor={id}>{label}</label>
+      <SearchableSelect
+        viewportMenu
+        id={id}
+        label={label}
+        value={value}
+        options={choices.map(([v, name]) => ({ value: v, label: name }))}
+        placeholder={choices[0]?.[1] || label}
+        clearable={clearable && value !== defaultValue}
+        onChange={(v) => onChange(v || defaultValue)}
+      />
+    </div>
+  );
   const pages = data?.filtered ? Math.ceil(data.filtered / pageSize) : 1;
   const pagination = <TablePagination indicated page={page} pageCount={pages} pageSize={pageSize} filtered={data?.filtered || 0} total={data?.total || 0}
     label={tab === 'activity' ? 'events' : 'receipts'} onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(Number(n)); setPage(1); }} testId="text-pr-count" />;
@@ -129,12 +141,12 @@ export default function PurchaseReceived() {
           {select('pr-vendor', 'Vendor', filters.vendorId, (v) => change('vendorId', v), [['', 'All vendors'], ...options.vendors.map((r) => [r.id, r.name])])}
           {select('pr-by', 'Received by', filters.receivedBy, (v) => change('receivedBy', v), [['', 'Anyone'], ...options.receivers.map((r) => [r.id, r.name])])}
           {select('pr-ful', 'PO status', filters.fulfillment, (v) => change('fulfillment', v), [['', 'All'], ...['Open', 'Partially Received', 'Closed'].map((s) => [s, s])])}
-          {select('pr-st', 'Record', filters.status, (v) => change('status', v), [['active', 'Active'], ['deleted', 'Deleted'], ['all', 'All']])}
-          {select('pr-sort', 'Sort', filters.sort, (v) => change('sort', v), [['recent', 'Newest first'], ['oldest', 'Oldest first'], ['number', 'PR number']])}
+          {select('pr-st', 'Record', filters.status, (v) => change('status', v), [['active', 'Active'], ['deleted', 'Deleted'], ['all', 'All']], { defaultValue: poId ? 'all' : 'active' })}
+          {select('pr-sort', 'Sort', filters.sort, (v) => change('sort', v), [['recent', 'Newest first'], ['oldest', 'Oldest first'], ['number', 'PR number']], { defaultValue: 'recent', clearable: false })}
         </div>
       </> : <div className="po-toolbar">
         {tab === 'activity' && <label className="admin-search"><Search size={16} /><span className="sr-only">Search activity</span><input type="search" value={searchActivity} onChange={(e) => { setSearchActivity(e.target.value); setPage(1); }} placeholder="Search PR, change or actor" /></label>}
-        {select('pr-scope', 'Include', scope, (v) => { setScope(v); setPage(1); }, [['active', 'Active receipts'], ['all', 'Active and deleted receipts'], ['deleted', 'Deleted receipts only']])}
+        {select('pr-scope', 'Include', scope, (v) => { setScope(v); setPage(1); }, [['active', 'Active receipts'], ['all', 'Active and deleted receipts'], ['deleted', 'Deleted receipts only']], { defaultValue: poId ? 'all' : 'active' })}
         <p>Full filtered server scope; date/vendor/receiver/search filters from Receipts remain applied. No product quantities are added together.</p>
       </div>}
       {error ? <div className="po-recovery" role="alert"><h2>Purchase received is unavailable</h2><p>{error} Existing records have not been changed.</p><button type="button" className="admin-button" onClick={refresh}>Try again</button></div>
