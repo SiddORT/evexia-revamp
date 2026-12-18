@@ -22,6 +22,13 @@
 .spot button:disabled, .spot input:disabled, .spot select:disabled, .spot textarea:disabled { cursor: not-allowed; }
 .spot-icon-btn:disabled, .spot-slot__pick:disabled, .spot-slot__meta button:disabled, .spot-rating button:disabled, .spot-chips:has(input:disabled) { opacity: .6; }
 .spot-label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--admin-text); }
+.spot-filter .spot-label {
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 .spot-label b { color: var(--admin-danger); }
 .spot-label em { font-weight: 400; color: var(--admin-text-soft); font-style: normal; }
 .spot-input { width: 100%; min-width: 0; box-sizing: border-box; min-height: 42px; border: 1px solid var(--admin-border); background: var(--admin-surface); color: var(--admin-text); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 12px; line-height: 1.5; }

@@ -80,6 +80,13 @@
 .mt-del { display: grid; gap: 8px; }
 @media (max-width: 560px) { .mt-row > .admin-button { flex: 1 1 100%; } }
 .mt-filters { display: grid; gap: 10px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.mt-filters .mt-field {
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 @media (max-width: 560px) { .mt-filters { grid-template-columns: 1fr; } }
 .mt-field select { height: 40px; padding: 0 10px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; font-size: 13px; font-weight: 400; }
 .mt-notes { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--admin-border); border-left: 3px solid var(--admin-warning); border-radius: 8px; background: var(--admin-state-link); }

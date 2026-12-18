@@ -41,6 +41,19 @@
 .kits-files li button { flex: none; min-height: 44px; }
 .kits-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 14px 18px; }
 .kits-filters .kits-field { flex: 1 1 150px; }
+.kits-filters .kits-field,
+.kits-filters .kits-field > label,
+.kits-listing .order-listing-filter-grid .kits-field,
+.kits-listing .order-listing-filter-grid .kits-field > label,
+.kits-listing .order-listing-extra .kits-field,
+.kits-listing .order-listing-extra .kits-field > label {
+  margin: 0;
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 .kits-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.76rem; border: 1px solid var(--admin-border); white-space: nowrap; }
 .kits-sub { display: block; font-size: 0.78rem; color: var(--admin-muted); }
 .kits-empty { display: grid; gap: 8px; justify-items: center; padding: 30px 12px; text-align: center; }

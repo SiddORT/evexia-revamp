@@ -334,7 +334,16 @@
   }
 }
 .admin-filter { display: grid; gap: 5px; }
-.admin-filter label { color: var(--ink-soft); font-size: 10px; font-weight: 700; }
+.admin-filter label:not(.sr-only):not(.pricing-sr-only),
+.admin-filter > span:first-child:not(.sr-only):not(.pricing-sr-only),
+.admin-filter > .admin-filter__label {
+  margin: 0;
+  color: var(--portal-filter-label-color, var(--admin-text-soft, var(--ink-soft)));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 .admin-table-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .admin-table-scroll:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: -2px; }
 .admin-table { width: 100%; min-width: 810px; border-collapse: collapse; text-align: left; }

@@ -1,11 +1,11 @@
 /* MR live dashboard — semantic Admin tokens only (Classic/Modern, light/dark). */
 .mrd { position: relative; display: grid; gap: 18px; min-width: 0; }
 .mrd-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
-.mrd-controls .mrw-field { font-size: 12px; font-weight: 700; }
-.mrd-controls .admin-select { width: auto; min-width: 130px; }
+.mrd-controls .mrw-field { color: var(--portal-filter-label-color, var(--admin-text-soft)); font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); text-transform: none; }
+.mrd-controls .admin-select { width: auto; min-width: 130px; font-weight: 400; color: var(--admin-text); }
 .mrd-filter-panel { background: var(--admin-state-row); }
 .mrd-filter-panel[hidden] { display: none; }
-.mrd-label { font-size: 12px; font-weight: 700; }
+.mrd-label { color: var(--portal-filter-label-color, var(--admin-text-soft)); font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); text-transform: none; }
 .mrd-seg { display: inline-flex; border: 1px solid var(--admin-border); border-radius: 8px; overflow: hidden; }
 .mrd-seg button, .mrd-toggle button { min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: var(--admin-surface); color: var(--admin-text-soft); font: inherit; font-weight: 700; font-size: 12px; cursor: pointer; }
 .mrd-seg button + button { border-left: 1px solid var(--admin-border); }

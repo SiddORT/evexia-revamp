@@ -61,7 +61,16 @@
   gap: 8px;
   align-items: end;
 }
-.stock-ledger .stock-field { min-width: 0; padding: 0; gap: 4px; font-size: 12px; }
+.stock-ledger .stock-field {
+  min-width: 0;
+  padding: 0;
+  gap: 4px;
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 .stock-ledger .ledger-filters :is(input, select) {
   box-sizing: border-box;
   width: 100%;

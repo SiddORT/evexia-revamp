@@ -118,6 +118,13 @@
 .sch-switch { display: inline-flex; padding: 3px; gap: 3px; border-radius: 10px; border: 1px solid var(--admin-border); margin-bottom: 0; }
 .sch-filter-bar { margin-bottom: 12px; }
 .sch-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.sch-filters .spot-label {
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 .sch-filter-field { flex: 1 1 220px; min-width: 0; }
 .sch-filter-field--status { flex: 0 1 180px; }
 .sch-table { width: 100%; min-width: 680px; table-layout: fixed; }

@@ -313,7 +313,7 @@
 .admin-mr-filters summary:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .admin-mr-filters__grid { display: grid; grid-template-columns: repeat(5, minmax(130px, 1fr)); gap: 12px; padding: 0 12px 12px; }
 .admin-mr-filters__grid > .admin-filter { min-width: 0; align-content: start; }
-.admin-mr-filters__grid > .admin-filter > label { margin: 0; line-height: 1.5; }
+.admin-mr-filters__grid > .admin-filter > label { margin: 0; line-height: var(--portal-filter-label-line-height, 1.4); }
 .admin-mr-filters__grid .searchable-control__control,
 .admin-mr-filters__grid .searchable-select__control { box-sizing: border-box; height: 40px; min-height: 40px; }
 .admin-mr-filters__grid .searchable-control__control input,

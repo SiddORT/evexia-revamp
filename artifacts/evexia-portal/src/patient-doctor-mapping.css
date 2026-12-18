@@ -11,11 +11,12 @@
 .patient-mapping .doctor-mapping__filter-grid label {
   min-height: 0;
   margin: 0;
-  color: var(--admin-text-soft);
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
   font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.4;
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
 }
 .patient-mapping .patient-mapping__search { width: 100%; min-width: 0; max-width: none; flex: none; }
 .patient-mapping__search svg { top: 50%; transform: translateY(-50%); }

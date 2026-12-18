@@ -22,8 +22,17 @@
 @media (prefers-reduced-motion: reduce) { .settle-filter-disclosure > summary svg:last-child { transition: none; } }
 .settle-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; padding: 16px; align-items: end; }
 .settle-filters fieldset { border: 1px solid var(--settle-line); border-radius: 10px; padding: 6px 10px 10px; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.settle-filters legend { font-size: 12px; font-weight: 700; color: var(--settle-soft); padding: 0 4px; }
-.settle-filters fieldset label { display: grid; gap: 4px; font-size: 12px; color: var(--settle-soft); }
+.settle-filters legend { font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); color: var(--portal-filter-label-color, var(--settle-soft)); text-transform: none; padding: 0 4px; }
+.settle-filters fieldset label { display: grid; gap: 4px; font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); color: var(--portal-filter-label-color, var(--settle-soft)); text-transform: none; }
+.settle-filters .kits-field > :is(label, span:first-child),
+.credit-filters .kits-field > :is(label, span:first-child) {
+  margin: 0;
+  color: var(--portal-filter-label-color, var(--settle-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 .settle-filters input[type="date"] { min-width: 0; width: 100%; }
 .settle-filters__actions { display: flex; gap: 8px; justify-content: flex-end; }
 .settle-filters__hint, .settle-filters .settle-err { grid-column: 1 / -1; margin: 0; }
@@ -107,7 +116,7 @@
 .settle-primary-filters { flex: 1 0 100%; padding: 0; width: 100%; }
 .settle-toolbar__err { margin: 8px 16px 0; }
 .settle-search { flex: 2 1 260px; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--settle-soft); }
-.settle-search input { flex: 1; min-width: 0; min-height: 42px; border: 0; background: transparent; color: var(--admin-text); font: inherit; }
+.settle-search input { flex: 1; min-width: 0; min-height: 42px; border: 0; background: transparent; color: var(--admin-text); font: inherit; font-weight: 400; }
 .settle-search:focus-within { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .settle-search input:focus-visible { outline: none; }
 .settle-action { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

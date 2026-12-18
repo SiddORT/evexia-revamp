@@ -59,6 +59,19 @@
 .imm-link-btn:focus-visible, .imm input:focus-visible, .imm select:focus-visible, .imm textarea:focus-visible, .imm-chip input:focus-visible + span { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .imm-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px 16px; border-bottom: 1px solid var(--admin-border); }
 .imm-field { display: grid; gap: 5px; min-width: 0; font-size: 11px; font-weight: 700; color: var(--admin-text-soft); }
+.imm-filters .imm-field,
+.imm-filters .imm-field > label,
+.imm-listing .order-listing-filter-grid .imm-field,
+.imm-listing .order-listing-filter-grid .imm-field > label,
+.imm-listing .order-listing-extra .imm-field,
+.imm-listing .order-listing-extra .imm-field > label {
+  margin: 0;
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 .imm-field--grow { flex: 1 1 220px; }
 .imm-input, .imm-field select, .imm-field input, .imm-field textarea, .imm-select { min-height: 40px; width: 100%; max-width: 100%; padding: 0 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; font-size: 13px; font-weight: 400; }
 .imm-field textarea { padding: 10px 12px; min-height: 84px; resize: vertical; }

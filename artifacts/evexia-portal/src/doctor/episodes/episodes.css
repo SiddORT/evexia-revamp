@@ -7,6 +7,13 @@
 .epi--list > .epi-card { padding: 14px 16px; gap: 10px; border-radius: 12px; }
 .epi-list-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .epi-list-filter > .spot-field { flex: 0 1 340px; min-width: 0; }
+.epi-list-filter .spot-label {
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 .epi--list .epi-list-filter .spot-label { margin-bottom: 4px; }
 .epi--list .epi-list-filter > .admin-button { min-height: 38px; padding: 6px 12px; }
 .epi-list-loading { margin: 0; font-size: 13px; color: var(--admin-text-soft); }

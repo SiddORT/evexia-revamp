@@ -22,7 +22,7 @@
 .patient-master__filter-grid { display: grid; grid-template-columns: repeat(4, minmax(130px, 1fr)); gap: 12px; padding: 0 12px 12px; }
 .patient-master__filter-grid .admin-select { width: 100%; min-width: 0; }
 .patient-master__filter-grid > .admin-filter { min-width: 0; align-content: start; }
-.patient-master__filter-grid > .admin-filter > label { margin: 0; line-height: 1.5; }
+.patient-master__filter-grid > .admin-filter > label { margin: 0; line-height: var(--portal-filter-label-line-height, 1.4); }
 /* Patient-only action layout: keep desktop row actions aligned on one line and mobile card labels wrappable. */
 .admin-mr-desktop .admin-table.patient-master__table { min-width: 1260px; }
 .admin-mr-desktop .admin-table.patient-master__table :is(th, td)[data-col="serial"] { width: 54px; text-align: center; white-space: nowrap; }

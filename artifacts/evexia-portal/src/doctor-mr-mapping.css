@@ -15,7 +15,14 @@
 .doctor-mapping__filter-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: start; }
 .doctor-mapping__filter-grid > .admin-filter { min-width: 0; align-content: start; }
 .doctor-mapping__filter-grid .admin-select { width: 100%; min-width: 0; }
-.doctor-mapping:not(.patient-mapping) .doctor-mapping__filter-grid > .admin-filter > label { margin: 0; line-height: 1.5; }
+.doctor-mapping:not(.patient-mapping) .doctor-mapping__filter-grid > .admin-filter > label {
+  margin: 0;
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 .doctor-mapping:not(.patient-mapping) .doctor-mapping__filter-grid .admin-select-indicator { width: 100%; }
 .doctor-mapping:not(.patient-mapping) .doctor-mapping__filter-grid .admin-select { box-sizing: border-box; height: 40px; min-height: 40px; }
 .doctor-mapping:not(.patient-mapping) .doctor-mapping__filter-grid :is(.searchable-control__control, .searchable-select__control) { box-sizing: border-box; height: 40px; min-height: 40px; }

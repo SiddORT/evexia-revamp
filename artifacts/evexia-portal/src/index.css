@@ -18,6 +18,9 @@
   --radius: 18px;
   --font-sans: 'DM Sans', sans-serif;
   --font-display: var(--font-sans);
+  --portal-filter-label-size: 12px;
+  --portal-filter-label-weight: 600;
+  --portal-filter-label-line-height: 1.4;
 }
 
 * { box-sizing: border-box; }

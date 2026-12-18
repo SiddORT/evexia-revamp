@@ -38,6 +38,13 @@
 .drf-bar__badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--admin-primary); color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .drf-bar__body { padding: 12px 14px 14px; border-top: 1px solid var(--admin-border); }
 .drf-bar__body[hidden] { display: none; }
+.drf-bar__body .spot-label {
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 
 /* View toggle */
 .drw-views { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-table-head); }

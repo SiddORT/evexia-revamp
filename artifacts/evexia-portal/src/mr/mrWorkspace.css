@@ -162,7 +162,21 @@ textarea.mrw-input { padding: 10px 12px; min-height: 88px; }
 .mrw-filter-toggle[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
 .mrw-filter-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 20px; background: var(--admin-state-soft); color: var(--admin-accent); font-size: 11px; }
 .mrw-filter-panel { background: var(--admin-state-row); }
-.mrw-filter-panel .mrw-field > span { font-size: 12px; font-weight: 700; }
+.mrw-filter-panel .mrw-field,
+.mrw-filter-panel .mrw-field > span:first-child,
+.mrw-filter-panel .mrw-field > label,
+.mrw-sales-filters .mrw-field,
+.mrw-sales-filters .mrw-field > span:first-child,
+.mrw-sales-filters .mrw-field > label {
+  margin: 0;
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
+.mrw-filter-panel .admin-select,
+.mrw-sales-filters .admin-select { font-weight: 400; color: var(--admin-text); }
 .mrw-filter-panel select:disabled { opacity: 1; color: var(--admin-text-soft); }
 .mrw-main { scroll-padding-bottom: 100px; }
 @media (max-width: 960px) {

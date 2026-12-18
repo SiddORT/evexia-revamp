@@ -317,7 +317,7 @@
 .disposal-page .disposal-filter-group { flex: 1 1 560px; max-width: none; align-items: center; gap: 10px; }
 .disposal-page .disposal-filter-group .stock-search { flex: 1 1 240px; max-width: 420px; }
 .disposal-page .disposal-product-type { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
-.disposal-page .disposal-product-type label { margin: 0; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--admin-text-soft); }
+.disposal-page .disposal-product-type label { margin: 0; white-space: nowrap; font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); color: var(--portal-filter-label-color, var(--admin-text-soft)); text-transform: none; }
 .disposal-page .disposal-product-type .admin-select { width: auto; min-width: 150px; max-width: 100%; }
 .disposal-page .disposal-toolbar :is(.admin-search, .admin-select) { height: 40px; box-sizing: border-box; }
 .disposal-page .disposal-toolbar .admin-button { flex: 0 1 auto; min-width: 0; max-width: 100%; height: auto; min-height: 40px; padding: 9px 12px; white-space: normal; overflow-wrap: anywhere; }

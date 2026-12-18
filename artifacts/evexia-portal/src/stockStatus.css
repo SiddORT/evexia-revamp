@@ -34,7 +34,7 @@
 .stock-toolbar--low-stock { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .stock-toolbar--low-stock .stock-search-group { flex: 1 1 320px; max-width: none; }
 .stock-toolbar--low-stock .low-stock-filter { flex: 0 1 180px; min-width: 150px; display: grid; gap: 4px; }
-.stock-toolbar--low-stock .low-stock-filter label { font-size: 11px; font-weight: 600; color: var(--admin-text-soft); }
+.stock-toolbar--low-stock .low-stock-filter label { margin: 0; font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); color: var(--portal-filter-label-color, var(--admin-text-soft)); text-transform: none; }
 .stock-toolbar--low-stock .low-stock-filter .admin-select { height: 40px; }
 .stock-toolbar--low-stock .master-filter-actions { margin-left: auto; flex: 0 0 auto; }
 .stock-toolbar--low-stock .master-filter-reset { min-height: 40px; height: 40px; }
@@ -53,7 +53,7 @@
    standard listing labels, and consistent 40px controls. */
 .stock-record-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; align-items: start; padding: 12px; border-top: 1px solid var(--admin-border); }
 .stock-record-filters > .admin-filter { display: grid; gap: 6px; min-width: 0; align-content: start; }
-.stock-record-filters > .admin-filter > label { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--admin-text-soft); }
+.stock-record-filters > .admin-filter > label { margin: 0; font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); color: var(--portal-filter-label-color, var(--admin-text-soft)); text-transform: none; }
 .stock-record-filters__control,
 .stock-record-filters .admin-select { box-sizing: border-box; width: 100%; min-width: 0; height: 40px; min-height: 40px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; font-size: 12px; outline: none; }
 .stock-record-filters__control { padding: 0 12px; }

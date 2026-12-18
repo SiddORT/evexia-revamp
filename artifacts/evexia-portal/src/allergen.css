@@ -134,7 +134,7 @@
 .admin-allergen-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; align-items: start; padding: 0 12px 12px; }
 .admin-allergen-panel { overflow: visible; }
 .admin-allergen-toolbar .admin-filter { display: grid; gap: 6px; min-width: 0; }
-.admin-allergen-toolbar .admin-filter > label { margin: 0; font-size: 12px; font-weight: 600; color: var(--admin-text-soft); }
+.admin-allergen-toolbar .admin-filter > label { margin: 0; font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); color: var(--portal-filter-label-color, var(--admin-text-soft)); text-transform: none; }
 .admin-allergen-filters__search { flex: 1 1 270px; max-width: 460px; }
 .admin-allergen-toolbar .admin-search { width: 100%; max-width: none; min-width: 0; min-height: 40px; box-sizing: border-box; }
 .admin-allergen-toolbar .admin-search input { min-width: 0; width: 100%; }

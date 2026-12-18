@@ -12,6 +12,13 @@
   margin-bottom: 0;
 }
 .fup-filters .spot-field { margin: 0; }
+.fup-filters .spot-label {
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 
 .fup-table { width: 100%; min-width: 860px; table-layout: fixed; }
 .fup-table th { padding: 10px 14px; white-space: nowrap; }

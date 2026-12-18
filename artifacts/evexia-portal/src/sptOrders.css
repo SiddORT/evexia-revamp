@@ -126,7 +126,17 @@
 .spt-listing .admin-button { min-height: 40px; font-size: 12px; line-height: 1.4; }
 .spt-listing .spt-boundary { padding: 10px 14px; }
 .spt-listing .spt-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .35fr); gap: 12px; }
-.spt-listing .spt-field { gap: 5px; font-size: 12px; color: var(--admin-text-soft); align-content: start; }
+.spt-listing .spt-field,
+.spt-listing .spt-field > label {
+  gap: 5px;
+  margin: 0;
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  text-transform: none;
+  align-content: start;
+}
 .spt-listing .spt-field :is(input, select) { min-width: 0; max-width: 100%; min-height: 40px; font-size: 13px; line-height: 1.4; }
 .spt-search { position: relative; display: block; min-width: 0; }
 .spt-search > svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--admin-muted); pointer-events: none; }

@@ -44,7 +44,14 @@
 .role-urls__bar { align-items: flex-end; margin-bottom: 18px; gap: 10px; }
 .role-urls__search { min-width: 0; flex: 1 1 220px; }
 .role-urls__label { display: block; color: var(--admin-text-soft); font-size: .8125rem; font-weight: 700; }
-.role-urls__search .role-urls__label { margin-bottom: 6px; }
+.role-urls__search .role-urls__label {
+  margin-bottom: 6px;
+  color: var(--portal-filter-label-color, var(--admin-text-soft));
+  font-size: var(--portal-filter-label-size, 12px);
+  font-weight: var(--portal-filter-label-weight, 600);
+  line-height: var(--portal-filter-label-line-height, 1.4);
+  text-transform: none;
+}
 .role-urls__field { display: flex; align-items: center; gap: 9px; min-width: 0; padding-left: 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text-soft); }
 .role-urls__field svg { flex: none; }
 .role-urls input:not([type=checkbox]), .role-urls select {
