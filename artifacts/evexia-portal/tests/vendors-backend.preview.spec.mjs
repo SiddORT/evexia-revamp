@@ -132,10 +132,12 @@ for (const mobile of [false, true]) {
     await page.getByRole('button', { name: 'Inactivate vendor', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByTestId('input-search-vendors').fill(record.vendorName);
-    await page.getByTestId('select-filter-vendors').selectOption('inactive');
+    await page.getByTestId('select-filter-vendors').click();
+    await page.getByRole('option', { name: 'Inactive', exact: true }).click();
     await expect(row()).toBeVisible();
     await expect(page.getByTestId('text-vendor-count')).toContainText('of 1');
-    await page.getByTestId('select-filter-vendors').selectOption('active');
+    await page.getByTestId('select-filter-vendors').click();
+    await page.getByRole('option', { name: 'Active', exact: true }).click();
     await expect(page.getByTestId('status-vendors-empty')).toBeVisible();
     await page.getByTestId('button-clear-vendor-filters').click();
     await expect(row()).toBeVisible();
@@ -203,7 +205,8 @@ test('vendor authenticated CSV/XLSX review, filtered full export menu, evidence 
       expect(files.at(-1).buffer.toString('utf8')).toContain('Dial Country,Status,Created By,Created At,Updated By,Updated At');
     } else expect(files.at(-1).buffer.subarray(0, 2).toString()).toBe('PK');
   }
-  await page.getByTestId('select-filter-vendors').selectOption('inactive');
+  await page.getByTestId('select-filter-vendors').click();
+  await page.getByRole('option', { name: 'Inactive', exact: true }).click();
   await expect(page.getByTestId('text-vendor-count')).toContainText('of 2');
   await page.getByTestId('button-import-vendors').click();
   for (const file of files) {

@@ -66,7 +66,8 @@ for (const mobile of [false, true]) {
     await page.getByTestId(`button-toggle-zone-${row.id}`).click();
     await page.getByTestId('button-confirm-action').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByTestId('select-filter-zones').selectOption('inactive');
+    await page.getByTestId('select-filter-zones').click();
+    await page.getByRole('option', { name: 'Inactive', exact: true }).click();
     await page.getByTestId('input-search-zones').fill(prefix);
     await expect(page.getByTestId('text-zone-count')).toContainText('of 1');
     await expect(page.getByTestId(`text-zone-name-${row.id}`)).toBeVisible();
@@ -106,7 +107,8 @@ test('review is inert, duplicate rows block confirmation, CSV/XLSX transfers and
   await page.getByTestId('button-confirm-action').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByTestId('input-search-zones').fill('Export synthetic');
-  await page.getByTestId('select-filter-zones').selectOption('active');
+  await page.getByTestId('select-filter-zones').click();
+  await page.getByRole('option', { name: 'Active', exact: true }).click();
   await page.getByLabel('Rows per page').selectOption('2');
   await expect(page.getByTestId('text-zone-count')).toContainText('of 3');
   await page.getByRole('button', { name: 'Next page', exact: true }).click();
@@ -449,7 +451,8 @@ for (const mobile of [false, true]) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByTestId(`text-zone-name-${row.id}`)).toHaveCount(0);
     await page.getByTestId('input-search-zones').fill(name);
-    await page.getByTestId('select-filter-zones').selectOption('inactive');
+    await page.getByTestId('select-filter-zones').click();
+    await page.getByRole('option', { name: 'Inactive', exact: true }).click();
     const trash = await page.evaluate(async (name) => (await (await import('/src/services/serverZones.js')).listDeletedZones({ query: name, status: 'inactive', limit: 10, offset: 0 })), name);
     expect(trash.filtered).toBe(1);
     const deleted = trash.items.find((zone) => zone.id === row.id);

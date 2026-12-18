@@ -9,6 +9,7 @@ import '../../components/admin/masterFilters.css';
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import DirectorySearchStatus from '../../components/admin/DirectorySearchStatus.jsx';
@@ -108,7 +109,7 @@ export default function OpeningBalanceMaster() {
     {error && !confirming && <div className="admin-feedback admin-feedback--error" role="alert">{error}</div>}
     <section className="admin-panel" aria-label="Opening balance list">
       <div className="admin-toolbar ob-toolbar master-filter-toolbar"><div className="admin-toolbar__fields"><button type="button" className="admin-button admin-button--secondary" onClick={state.retry} disabled={state.loading}><RefreshCw size={16} aria-hidden="true" /> Refresh records</button><label className="admin-search"><Search size={16} /><span className="sr-only">Search opening balances</span><input maxLength={200} value={query} placeholder="Search year, doctor, registration or amount" onChange={(e) => { setQuery(e.target.value); setPage(1); }} /></label>
-        <div className="admin-filter"><label htmlFor="ob-status" className="sr-only">Status</label><select id="ob-status" className="admin-select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+        <div className="admin-filter"><label htmlFor="ob-status" className="sr-only">Status</label><SearchableSelect viewportMenu id="ob-status" label="Status" value={status === 'all' ? '' : status} options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} onChange={(value) => { setStatus(value || 'all'); setPage(1); }} placeholder="All statuses" /></div>
       </div></div>
       {state.loading ? <p className="admin-empty" role="status">Loading shared opening balances…</p> : state.error ? <div className="admin-empty" role="alert"><p>{state.error}</p><button className="admin-button" onClick={state.retry}>Try again</button></div> : <>
         {state.items.length ? <><div className="ob-desktop"><DataTable columns={columns} rows={state.items} rowOffset={(page - 1) * pageSize} rowKey={(r) => r.id} label="Opening balance records" testIdPrefix="opening-balance" /></div>

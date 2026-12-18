@@ -327,14 +327,16 @@ for (const mobile of [false, true]) {
     await page.getByTestId(`button-toggle-storage-location-${row.id}`).click();
     await page.getByTestId('button-confirm-action').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByTestId('select-filter-storage-locations').selectOption('inactive');
+    await page.getByTestId('select-filter-storage-locations').click();
+    await page.getByRole('option', { name: 'Inactive', exact: true }).click();
     await page.getByTestId('input-search-storage-locations').fill('Building B upstairs');
     await expect(page.getByTestId('text-storage-location-count')).toContainText('of 1');
     await page.getByTestId(`button-toggle-storage-location-${row.id}`).click();
     await page.getByTestId('button-confirm-action').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByTestId(`text-storage-location-name-${row.id}`)).toHaveCount(0);
-    await page.getByTestId('select-filter-storage-locations').selectOption('all');
+    await page.getByTestId('select-filter-storage-locations').click();
+    await page.getByRole('option', { name: 'All statuses', exact: true }).click();
     await expect(page.getByTestId(`text-storage-location-name-${row.id}`)).toBeVisible();
     expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(legacy);
     await page.evaluate(() => localStorage.clear());

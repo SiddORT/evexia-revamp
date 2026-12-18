@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Filter, History, Link2, Link2Off, RefreshCw, Search, Shuffle, Waypoints } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import DirectorySearchStatus from '../../components/admin/DirectorySearchStatus.jsx';
@@ -253,11 +254,9 @@ export default function PatientDoctorMapping() {
                 <input id="patient-mapping-search" placeholder="Search Patient name or ID" value={search} maxLength={200} onChange={(event) => setSearch(event.target.value)} data-testid="input-search-patient-mappings" /></div>
             </div>
             <div className="admin-filter"><label className="doctor-mapping__label" htmlFor="patient-mapping-state">Mapping</label>
-              <select id="patient-mapping-state" className="admin-select" value={filters.mapping} onChange={(event) => set({ mapping: event.target.value, doctor: ['unmapped', 'unavailable'].includes(event.target.value) ? '' : filters.doctor })} data-testid="select-patient-mapping-state">
-                <option value="all">All assignments and unmapped</option><option value="mapped">Eligible Doctor assignments</option><option value="unavailable">Saved unavailable assignments</option><option value="unmapped">Unmapped only</option></select></div>
+              <SearchableSelect viewportMenu id="patient-mapping-state" label="Mapping" testId="select-patient-mapping-state" value={filters.mapping === 'all' ? '' : filters.mapping} options={[{ value: '', label: 'All assignments and unmapped' }, { value: 'mapped', label: 'Eligible Doctor assignments' }, { value: 'unavailable', label: 'Saved unavailable assignments' }, { value: 'unmapped', label: 'Unmapped only' }]} onChange={(value) => { const next = value || 'all'; set({ mapping: next, doctor: ['unmapped', 'unavailable'].includes(next) ? '' : filters.doctor }); }} placeholder="All assignments and unmapped" /></div>
             <div className="admin-filter"><label className="doctor-mapping__label" htmlFor="patient-mapping-status">Patient status</label>
-              <select id="patient-mapping-status" className="admin-select" value={filters.status} onChange={(event) => set({ status: event.target.value })} data-testid="select-patient-mapping-status">
-                <option value="all">All Patients</option><option value="active">Active Patients</option><option value="inactive">Inactive Patients</option></select></div>
+              <SearchableSelect viewportMenu id="patient-mapping-status" label="Patient status" testId="select-patient-mapping-status" value={filters.status === 'all' ? '' : filters.status} options={[{ value: '', label: 'All Patients' }, { value: 'active', label: 'Active Patients' }, { value: 'inactive', label: 'Inactive Patients' }]} onChange={(value) => set({ status: value || 'all' })} placeholder="All Patients" /></div>
             <div className="admin-filter patient-mapping__doctor-filter">
               <PatientDoctorSelect id="patient-mapping-filter-doctor" label="Current eligible Doctor" required={false} filter value={filters.doctor} blocked={['unmapped', 'unavailable'].includes(filters.mapping)} refreshKey={revision}
                 placeholder="All eligible Doctors" help={filters.mapping === 'unmapped' ? 'Unmapped Patients have no Doctor.'

@@ -9,6 +9,7 @@ import { formatAdminTimestamp, useAdminPreferences } from '../../components/admi
 import CategoryTagsFilter from '../../components/admin/CategoryTagsFilter.jsx';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import useServerProductCategories from '../../hooks/useServerProductCategories.js';
@@ -125,7 +126,7 @@ export default function ProductCategoryMaster() {
       <div className="admin-toolbar master-filter-toolbar"><button className="admin-button admin-button--secondary" disabled={loading} onClick={retry}>Refresh records</button><div className="admin-toolbar__fields">
         <label className="admin-search"><Search size={16} /><span className="sr-only">Search categories by name or description</span><input maxLength={200} value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search category or description" /></label>
         <CategoryTagsFilter value={selectedTags} onChange={updateTags} />
-        <div className="admin-filter"><label htmlFor="hq-filter" className="sr-only">Status</label><select id="hq-filter" className="admin-select" value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+        <div className="admin-filter"><label htmlFor="hq-filter" className="sr-only">Status</label><SearchableSelect viewportMenu id="hq-filter" label="Status" value={filter === 'all' ? '' : filter} options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} onChange={(value) => { setFilter(value || 'all'); setPage(1); }} placeholder="All statuses" /></div>
       </div></div>
       {selectedTags.length > 0 && <div className="category-tags-filter__bar" data-testid="active-category-tag-filters">
         <ul className="category-tags__chips" aria-label="Selected tag filters">

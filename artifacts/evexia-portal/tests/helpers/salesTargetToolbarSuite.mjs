@@ -127,7 +127,8 @@ export function registerSalesTargetToolbar(test, fixture) {
       await expect(page.getByTestId(`row-sales-target-${record.id}`)).toBeVisible();
       await sameRow(page, true);
       await toggle.click();
-      await status.selectOption('inactive');
+      await status.click();
+      await page.getByRole('option', { name: 'Inactive', exact: true }).click();
       await expect(feedback).toContainText('unapplied changes');
       await toggle.click();
       await expect(status).toBeHidden();
@@ -136,7 +137,7 @@ export function registerSalesTargetToolbar(test, fixture) {
       await refresh.click();
       await expect(refresh).toBeEnabled();
       await toggle.click();
-      await expect(status).toHaveValue('inactive');
+      await expect(status).toHaveValue('Inactive');
       await page.getByTestId('button-apply-sales-target-filters').click();
       await expect(page.getByTestId('status-sales-target-empty')).toBeVisible();
       await expect(feedback).toHaveText('Search section · name, inactive applied');

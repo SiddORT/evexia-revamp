@@ -8,6 +8,7 @@ import '../../components/admin/masterFilters.css';
 import { formatAdminTimestamp, useAdminPreferences } from '../../components/admin/adminPreferences.js';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import ZoneForm from '../../components/admin/ZoneForm.jsx';
@@ -154,9 +155,7 @@ function ZoneWorkspace({ user }) {
             </label>
             <div className="admin-filter">
               <label htmlFor="zone-filter" className="sr-only">Status</label>
-              <select id="zone-filter" className="admin-select" value={filter} onChange={(event) => { setFilter(event.target.value); pagination.resetPage(); }} data-testid="select-filter-zones">
-                <option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
-              </select>
+              <SearchableSelect viewportMenu id="zone-filter" label="Status" testId="select-filter-zones" value={filter === 'all' ? '' : filter} options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} onChange={(value) => { setFilter(value || 'all'); pagination.resetPage(); }} placeholder="All statuses" />
             </div>
           </div>
         </div>

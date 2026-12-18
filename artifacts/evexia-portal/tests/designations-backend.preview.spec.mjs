@@ -101,13 +101,15 @@ for (const mobile of [false, true]) {
     await page.getByTestId(`button-toggle-designation-${row.id}`).click();
     await page.getByTestId('button-confirm-action').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByTestId('select-filter-designations').selectOption('inactive');
+    await page.getByTestId('select-filter-designations').click();
+    await page.getByRole('option', { name: 'Inactive', exact: true }).click();
     await page.getByTestId('input-search-designations').fill('SYN');
     await expect(page.getByTestId(`text-designation-name-${row.id}`)).toBeVisible();
     await page.getByTestId(`button-toggle-designation-${row.id}`).click();
     await page.getByTestId('button-confirm-action').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByTestId('select-filter-designations').selectOption('active');
+    await page.getByTestId('select-filter-designations').click();
+    await page.getByRole('option', { name: 'Active', exact: true }).click();
     await expect(page.getByTestId(`text-designation-name-${row.id}`)).toBeVisible();
     await page.getByTestId(`button-delete-designation-${row.id}`).click();
     await page.getByTestId('button-confirm-action').click();

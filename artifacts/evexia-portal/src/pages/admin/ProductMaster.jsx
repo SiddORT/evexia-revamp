@@ -11,6 +11,7 @@ import { useResourceActions } from '../../auth/useMasterActions.js';
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import RowActions from '../../components/admin/RowActions.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import ProductDrawer from '../../components/admin/ProductDrawer.jsx';
@@ -143,7 +144,7 @@ export default function ProductMaster() {
           <div className="admin-allergen-filters product-master-filters">
             <div className="admin-filter"><label htmlFor="product-category">Category</label><ReferenceSelect id="product-category" label="Category" kind="categories" fetchPage={listProductFilterReferences} value={category?.value || ''} selected={category} onChange={(_v, option) => { setCategory(option || null); setPage(1); }} placeholder="All categories" /></div>
             <div className="admin-filter"><label htmlFor="product-allergens">Allergens</label><ReferenceSelect id="product-allergens" label="Allergens" kind="allergens" fetchPage={listProductFilterReferences} multiple selections={allergens} onChange={(options) => { setAllergens(options); setPage(1); }} placeholder="All allergens — search to select" /></div>
-            <div className="admin-filter"><label htmlFor="product-status">Status</label><select id="product-status" className="admin-select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} data-testid="select-product-status"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+            <div className="admin-filter"><label htmlFor="product-status">Status</label><SearchableSelect viewportMenu id="product-status" label="Status" testId="select-product-status" value={status === 'all' ? '' : status} options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} onChange={(value) => { setStatus(value || 'all'); setPage(1); }} placeholder="All statuses" /></div>
           </div>
         </details>
       </div>

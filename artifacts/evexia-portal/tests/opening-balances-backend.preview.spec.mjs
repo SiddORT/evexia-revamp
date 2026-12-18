@@ -223,7 +223,8 @@ test('Opening Balance shared import CSV/XLSX review, errors, filtered downloads 
   await page.goto(base() + path);
   await expect(page.locator('[data-testid="text-opening-balance-count"], section[aria-label="Encrypted search section"]')).toBeVisible();
   await filter(page, doctor.registrationNumber);
-  await page.getByLabel('Status', { exact: true }).selectOption('active');
+  await page.getByRole('combobox', { name: 'Status', exact: true }).click();
+  await page.getByRole('option', { name: 'Active', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Export data', exact: true })).toBeEnabled();
   const exports = [];
   for (const fmt of ['csv', 'xlsx']) {

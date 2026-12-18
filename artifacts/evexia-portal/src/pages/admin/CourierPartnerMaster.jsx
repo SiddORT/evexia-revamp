@@ -9,6 +9,7 @@ import { formatAdminTimestamp, useAdminPreferences } from '../../components/admi
 import ConfirmationDialog from '../../components/admin/ConfirmationDialog.jsx';
 import CourierPartnerForm from '../../components/admin/CourierPartnerForm.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import useCourierPartners from '../../hooks/useCourierPartners.js';
@@ -130,7 +131,7 @@ export default function CourierPartnerMaster() {
     <section className="admin-panel" aria-label="Courier partner list">
       <div className="admin-toolbar master-filter-toolbar"><button className="admin-button admin-button--secondary" disabled={loading} onClick={retry}>Refresh records</button><div className="admin-toolbar__fields">
         <label className="admin-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search courier partners by name</span><input maxLength={200} value={search} onChange={(event) => { setSearch(event.target.value); pagination.resetPage(); }} placeholder="Search by courier partner name" data-testid="input-search-courier-partners" /></label>
-        <div className="admin-filter"><label htmlFor="courier-partner-filter" className="sr-only">Status</label><select id="courier-partner-filter" className="admin-select" value={filter} onChange={(event) => { setFilter(event.target.value); pagination.resetPage(); }} data-testid="select-filter-courier-partners"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+        <div className="admin-filter"><label htmlFor="courier-partner-filter" className="sr-only">Status</label><SearchableSelect viewportMenu id="courier-partner-filter" label="Status" testId="select-filter-courier-partners" value={filter === 'all' ? '' : filter} options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} onChange={(value) => { setFilter(value || 'all'); pagination.resetPage(); }} placeholder="All statuses" /></div>
       </div></div>
       {loading ? <p className="admin-empty" role="status">Loading shared courier partners…</p> : error ? <div className="admin-empty" role="alert"><span className="admin-empty__icon"><Truck size={21} /></span><strong>Courier partners could not be loaded</strong><p>{error}</p><button className="admin-button" style={{ marginTop: 16 }} type="button" onClick={retry} data-testid="button-retry-courier-partners">Try again</button></div> : <>
         {records.length ? (cardView ? <div className="admin-zone-cards" role="list" aria-label="Courier partner records">

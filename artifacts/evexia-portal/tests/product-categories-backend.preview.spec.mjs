@@ -91,14 +91,16 @@ for (const mobile of [false, true]) {
     await page.getByRole('button', { name: `Inactivate ${name} Edited`, exact: true }).click();
     await page.getByTestId('button-confirm-action').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByLabel('Status', { exact: true }).selectOption('inactive');
+    await page.getByRole('combobox', { name: 'Status', exact: true }).click();
+    await page.getByRole('option', { name: 'Inactive', exact: true }).click();
     await expect(page.getByTestId('text-category-count')).toContainText('of 1');
     await page.screenshot({ path: info.outputPath(`category-${mobile ? 'mobile' : 'desktop'}.png`), fullPage: true });
     await page.getByRole('button', { name: `Activate ${name} Edited`, exact: true }).click();
     await page.getByTestId('button-confirm-action').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(record).toHaveCount(0);
-    await page.getByLabel('Status', { exact: true }).selectOption('all');
+    await page.getByRole('combobox', { name: 'Status', exact: true }).click();
+    await page.getByRole('option', { name: 'All statuses', exact: true }).click();
     await expect(record).toContainText(name + ' Edited');
     await page.getByRole('button', { name: `Delete ${name} Edited`, exact: true }).click();
     await expect(page.getByRole('dialog')).toContainText('Server deletion history is retained');
@@ -176,7 +178,8 @@ test('Category CSV/XLSX review, explicit atomic confirmation, filtered exports a
     { tags: 'Seasonal, Respiratory', status: 'inactive', name: 'Transfer South' },
   ]) {
     await page.getByPlaceholder('Search category, description or price').fill(name);
-    await page.getByLabel('Status', { exact: true }).selectOption(status);
+    await page.getByRole('combobox', { name: 'Status', exact: true }).click();
+    await page.getByRole('option', { name: status === 'active' ? 'Active' : status === 'inactive' ? 'Inactive' : 'All statuses', exact: true }).click();
     await expect(page.getByTestId('text-category-count')).toContainText('of 1');
     for (const format of ['csv', 'xlsx']) {
       const download = page.waitForEvent('download');

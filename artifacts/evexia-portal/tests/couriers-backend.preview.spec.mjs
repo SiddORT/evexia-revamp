@@ -78,14 +78,16 @@ for (const mobile of [false, true]) {
     await page.getByTestId(`button-toggle-courier-partner-${row.id}`).click();
     await page.getByTestId('button-confirm-action').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByTestId('select-filter-courier-partners').selectOption('inactive');
+    await page.getByTestId('select-filter-courier-partners').click();
+    await page.getByRole('option', { name: 'Inactive', exact: true }).click();
     await page.getByTestId('input-search-courier-partners').fill(name);
     await expect(page.getByTestId('text-courier-partner-count')).toContainText('of 1');
     await page.getByTestId(`button-toggle-courier-partner-${row.id}`).click();
     await page.getByTestId('button-confirm-action').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByTestId(`text-courier-partner-name-${row.id}`)).toHaveCount(0);
-    await page.getByTestId('select-filter-courier-partners').selectOption('all');
+    await page.getByTestId('select-filter-courier-partners').click();
+    await page.getByRole('option', { name: 'All statuses', exact: true }).click();
     await expect(page.getByTestId(`text-courier-partner-name-${row.id}`)).toBeVisible();
     await page.reload();
     await expect(page.getByTestId(`text-courier-partner-name-${row.id}`)).toBeVisible();
@@ -114,7 +116,8 @@ test('courier complete filtered CSV/XLSX export and explicit transactional impor
     await createCourier({ name: 'Unrelated export synthetic', status: 'active' });
   });
   await page.getByTestId('input-search-courier-partners').fill('Courier export synthetic');
-  await page.getByTestId('select-filter-courier-partners').selectOption('active');
+  await page.getByTestId('select-filter-courier-partners').click();
+  await page.getByRole('option', { name: 'Active', exact: true }).click();
   await page.getByLabel('Rows per page').selectOption('2');
   await expect(page.getByTestId('text-courier-partner-count')).toContainText('of 3');
   for (const format of ['csv', 'xlsx']) {

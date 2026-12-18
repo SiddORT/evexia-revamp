@@ -154,7 +154,8 @@ try {
       await page.keyboard.press('Enter');
       assert.notEqual(await filterDetails.getAttribute('open'), null);
       await measure('filters-open');
-      await page.getByTestId('select-mapping-status').selectOption('active');
+      await page.getByTestId('select-mapping-status').click();
+      await page.getByRole('option', { name: 'Active Doctors', exact: true }).click();
       await page.getByTestId('text-mapping-count').filter({ hasText: 'of 2 Doctors' }).waitFor();
       await filterToggle.click();
       assert.match(await filterToggle.innerText(), /1 active/);
@@ -212,7 +213,8 @@ try {
             await page.getByRole('option').filter({ hasText: label === 'Doctor' ? 'Doctor 4' : label === 'Current MR' ? 'MR-001' : 'Area / Parent HQ' }).click();
             await page.waitForFunction(({ key, expected }) => window.__mappingInspectionRequests.at(-1)?.[key] === expected, { key, expected });
           }
-          await page.getByTestId('select-mapping-status').selectOption('active');
+          await page.getByTestId('select-mapping-status').click();
+          await page.getByRole('option', { name: 'Active Doctors', exact: true }).click();
           await page.getByTestId('text-mapping-count').filter({ hasText: 'of 1 Doctors' }).waitFor();
           await filterToggle.click();
           assert.match(await filterToggle.innerText(), /6 active/);
@@ -222,7 +224,7 @@ try {
           await page.getByTestId('button-reset-mapping-filters').click();
           await page.getByTestId('text-mapping-count').filter({ hasText: 'of 3 Doctors' }).waitFor();
           assert.equal(await page.getByTestId('checkbox-filter-area-unset').isChecked(), false);
-          assert.equal(await page.getByTestId('select-mapping-status').inputValue(), 'all');
+          assert.equal(await page.getByTestId('select-mapping-status').inputValue(), 'All Doctors');
           await filterToggle.click();
         }
         await page.getByRole('combobox', { name: 'Rows per page' }).selectOption('2');

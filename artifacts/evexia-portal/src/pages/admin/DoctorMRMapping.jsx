@@ -3,7 +3,7 @@ import { useLocation, useSearch } from 'wouter';
 import { ChevronDown, Filter, History, MapPin, RefreshCw, Shuffle, Waypoints } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
-import SelectIndicator from '../../components/admin/SelectIndicator.jsx';
+import SearchableSelect from '../../components/admin/SearchableSelect.jsx';
 import StatusBadge from '../../components/admin/StatusBadge.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import DoctorMRSelect from '../../components/admin/DoctorMRSelect.jsx';
@@ -205,7 +205,7 @@ export default function DoctorMRMapping() {
           <div className="admin-filter"><MappingReferenceSelect refKind="headquarter" id="mapping-filter-hq" label="Current MR HQ" value={filters.hq} onChange={(hq) => set({ hq })} /></div>
           <div className="admin-filter"><MappingReferenceSelect refKind="zone" id="mapping-filter-zone" label="Current MR Zone" value={filters.zone} onChange={(zone) => set({ zone })} /></div>
           <div className="admin-filter"><label className="doctor-mapping__label" htmlFor="mapping-filter-status">Doctor status</label>
-            <SelectIndicator><select id="mapping-filter-status" className="admin-select" value={filters.status} onChange={(event) => set({ status: event.target.value })} data-testid="select-mapping-status"><option value="all">All Doctors</option><option value="active">Active Doctors</option><option value="inactive">Inactive Doctors</option></select></SelectIndicator></div>
+            <SearchableSelect viewportMenu id="mapping-filter-status" label="Doctor status" testId="select-mapping-status" value={filters.status === 'all' ? '' : filters.status} options={[{ value: '', label: 'All Doctors' }, { value: 'active', label: 'Active Doctors' }, { value: 'inactive', label: 'Inactive Doctors' }]} onChange={(value) => set({ status: value || 'all' })} placeholder="All Doctors" /></div>
           <div className="admin-filter"><DoctorMRSelect id="mapping-filter-mr" label="Current MR" labelClassName="doctor-mapping__label" required={false} value={filters.mr} onHydrate={hydrateMRs} onChange={(mr) => set({ mr })} testId="select-mapping-mr" /></div>
           <div className="admin-filter"><MappingReferenceSelect refKind="doctor" id="mapping-filter-doctor" label="Doctor" value={filters.doctor} onChange={(doctor) => set({ doctor })} /></div>
         </div>

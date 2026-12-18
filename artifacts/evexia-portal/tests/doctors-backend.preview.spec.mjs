@@ -220,7 +220,8 @@ test('Doctor server pagination/filter parity, atomic bulk actions, menus, live M
   await expect(page.getByTestId('status-doctor-feedback')).toContainText('Contact rule updated');
   expect((await get(page, first.id)).contactRequirement).toBe('optional');
   await page.getByTestId('button-toggle-doctor-filters').click();
-  await page.getByTestId('select-filter-doctor-status').selectOption('active');
+  await page.getByTestId('select-filter-doctor-status').click();
+  await page.getByRole('option', { name: 'Active', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Continue search', exact: true })).toBeEnabled();
   const trigger = page.getByTestId('button-export-doctors');
   await trigger.focus(); await page.keyboard.press('ArrowDown');

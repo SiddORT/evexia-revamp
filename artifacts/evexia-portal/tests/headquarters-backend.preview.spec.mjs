@@ -92,7 +92,8 @@ for (const mobile of [false, true]) {
     await page.getByRole('button', { name: `Inactivate ${name} Edited`, exact: true }).click();
     await page.getByTestId('button-confirm-action').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByLabel('Status', { exact: true }).selectOption('inactive');
+    await page.getByRole('combobox', { name: 'Status', exact: true }).click();
+    await page.getByRole('option', { name: 'Inactive', exact: true }).click();
     await page.getByPlaceholder('Search by HQ name or code').fill(expectedCode);
     await expect(page.getByTestId('text-headquarter-count')).toContainText('of 1');
     await page.screenshot({ path: info.outputPath(`headquarter-${mobile ? 'mobile' : 'desktop'}.png`), fullPage: true });
@@ -100,7 +101,8 @@ for (const mobile of [false, true]) {
     await page.getByTestId('button-confirm-action').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(record).toHaveCount(0);
-    await page.getByLabel('Status', { exact: true }).selectOption('all');
+    await page.getByRole('combobox', { name: 'Status', exact: true }).click();
+    await page.getByRole('option', { name: 'All statuses', exact: true }).click();
     await expect(record).toContainText(name + ' Edited');
     await page.getByRole('button', { name: `Delete ${name} Edited`, exact: true }).click();
     await expect(page.getByRole('dialog')).toContainText('Server deletion history is retained');
@@ -173,7 +175,8 @@ test('HQ CSV/XLSX review, override preservation, actual downloads, ledger and un
     }
   }
   await page.getByPlaceholder('Search by HQ name or code').fill('manual');
-  await page.getByLabel('Status', { exact: true }).selectOption('inactive');
+  await page.getByRole('combobox', { name: 'Status', exact: true }).click();
+  await page.getByRole('option', { name: 'Inactive', exact: true }).click();
   await expect(page.getByTestId('text-headquarter-count')).toContainText('of 1');
   for (const format of ['csv', 'xlsx']) {
     const download = page.waitForEvent('download');

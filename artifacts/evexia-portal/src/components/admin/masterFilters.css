@@ -7,6 +7,14 @@
   min-width: 0;
 }
 .master-filter-toolbar > .admin-toolbar__fields { min-width: 0; }
+.master-filter-toolbar .admin-toolbar__fields > .admin-filter:has(> .searchable-select) {
+  flex: 0 1 180px;
+  min-width: 160px;
+  max-width: 100%;
+}
+.master-filter-toolbar .admin-toolbar__fields > .admin-filter > .searchable-select {
+  width: 100%;
+}
 .admin-mr-toolbar.master-filter-toolbar > .admin-toolbar__fields { flex-basis: 760px; }
 .master-filter-actions {
   display: flex;
@@ -27,4 +35,11 @@
 @media (max-width: 700px) {
   .master-filter-toolbar > .admin-toolbar__fields { flex-basis: 100%; }
   .master-filter-toolbar > .master-filter-actions { flex-basis: 100%; width: 100%; }
+}
+@media (max-width: 600px) {
+  .master-filter-toolbar .admin-toolbar__fields > .admin-filter:has(> .searchable-select) {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
 }
