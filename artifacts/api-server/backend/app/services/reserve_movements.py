@@ -29,10 +29,10 @@ def require_actions(actor, lines):
         line = entry.model_dump(mode="json") if hasattr(entry, "model_dump") else entry
         if line.get("sourceKind") != "reserve":
             continue
-            # Requests carry dilute; saved acknowledgements may carry only a
-            # factor (or a null dilute). Either conversion indicator requires
-            # Convert again during reconciliation, never Transfer alone.
-            converted = line.get("dilute") is True or line.get("dilutionFactor") is not None
+        # Requests carry dilute; saved acknowledgements may carry only a
+        # factor (or a null dilute). Either conversion indicator requires
+        # Convert again during reconciliation, never Transfer alone.
+        converted = line.get("dilute") is True or line.get("dilutionFactor") is not None
         action = "convert" if converted else "transfer"
         if not allowed(actor, "in_house_stock", action):
             raise PRError(f"In-house Stock {action} permission is required. Your draft is preserved.",
