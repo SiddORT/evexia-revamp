@@ -3,14 +3,13 @@ import { Link, useLocation } from 'wouter';
 import { ArrowLeft, ChevronDown, Download, FileUp, Filter, Plus, RefreshCw, Search, X } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
-import Dialog from '../../components/admin/Dialog.jsx';
 import TablePagination from '../../components/admin/TablePagination.jsx';
 import MasterFilterReset from '../../components/admin/MasterFilterReset.jsx';
 import StockAdjustment from '../../components/admin/StockAdjustment.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { isSuperAdminIdentity } from '../../auth/capabilities.js';
-import { adjustmentChoices, exportAdjustments, listAdjustments, listStock } from '../../services/serverInventory.js';
+import { exportAdjustments, listAdjustments } from '../../services/serverInventory.js';
 import { downloadServerBlob } from '../../services/downloads.js';
 import { displayQuantity } from '../../services/quantities.js';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
@@ -57,13 +56,7 @@ function ManualAdjustmentsInner() {
   const [exporting, setExporting] = useState(false);
   const exportBusy = useRef(false);
 
-  const [adjustRow, setAdjustRow] = useState(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerLoading, setPickerLoading] = useState(false);
-  const [pickerError, setPickerError] = useState('');
-  const [pickerOptions, setPickerOptions] = useState([]);
-  const [pickerSelected, setPickerSelected] = useState('');
-  const [pickerSearch, setPickerSearch] = useState('');
+  const [adjustOpen, setAdjustOpen] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setApplied({
@@ -159,58 +152,23 @@ function ManualAdjustmentsInner() {
     }
   }
 
-  async function openNewAdjustment() {
+  const initialAdjustRow = useMemo(() => {
+    if (!allergenId || !STOCK_PRODUCT_ID.test(allergenId)) return null;
+    if (activeAllergenItem) {
+      return {
+        productId: activeAllergenItem.productId,
+        name: activeAllergenItem.productName,
+        concentration: activeAllergenItem.concentration,
+        unit: activeAllergenItem.unit || 'ml',
+        itemKind: 'allergen',
+      };
+    }
+    return { productId: allergenId, itemKind: 'allergen' };
+  }, [allergenId, activeAllergenItem]);
+
+  function openNewAdjustment() {
     setActionError('');
-    if (allergenId && STOCK_PRODUCT_ID.test(allergenId)) {
-      if (activeAllergenItem) {
-        setAdjustRow({
-          productId: activeAllergenItem.productId,
-          name: activeAllergenItem.productName,
-          concentration: activeAllergenItem.concentration,
-          unit: activeAllergenItem.unit || 'ml',
-          itemKind: 'allergen',
-        });
-        return;
-      }
-      try {
-        const data = await adjustmentChoices(allergenId);
-        if (data?.product) {
-          setAdjustRow({ ...data.product, itemKind: 'allergen' });
-          return;
-        }
-      } catch (e) {
-        setActionError(e.message || 'Selected allergen could not be loaded for adjustment.');
-        return;
-      }
-    }
-    setPickerOpen(true);
-    setPickerSelected('');
-    setPickerSearch('');
-    setPickerError('');
-    setPickerLoading(true);
-    try {
-      const data = await listStock({ snapshot: true, offset: 0, limit: 25 });
-      const rows = (data.snapshot || data.items || []).filter((r) => r.itemKind !== 'combo');
-      setPickerOptions(rows);
-    } catch (e) {
-      setPickerError(e.message || 'Active allergens could not be loaded.');
-    } finally {
-      setPickerLoading(false);
-    }
-  }
-
-  const filteredPickerOptions = useMemo(() => {
-    const q = pickerSearch.trim().toLowerCase();
-    if (!q) return pickerOptions;
-    return pickerOptions.filter((r) =>
-      `${r.name} ${r.concentration} ${r.productId}`.toLowerCase().includes(q));
-  }, [pickerOptions, pickerSearch]);
-
-  function confirmPicker() {
-    const picked = pickerOptions.find((r) => r.productId === pickerSelected);
-    if (!picked) return;
-    setPickerOpen(false);
-    setAdjustRow(picked);
+    setAdjustOpen(true);
   }
 
   const columns = [
@@ -293,7 +251,7 @@ function ManualAdjustmentsInner() {
             <button
               type="button"
               className="admin-button"
-              onClick={() => void openNewAdjustment()}
+              onClick={openNewAdjustment}
               data-testid="button-new-adjustment"
             >
               <Plus size={15} aria-hidden="true" /> New manual adjustment
@@ -408,61 +366,11 @@ function ManualAdjustmentsInner() {
           )}
         </section>
 
-        {pickerOpen && (
-          <Dialog
-            eyebrow="Super Admin only"
-            title="Select allergen for manual adjustment"
-            description="Choose an individual allergen to open the reviewed append-only adjustment dialog."
-            onClose={() => setPickerOpen(false)}
-            footer={
-              <>
-                <button type="button" className="admin-button admin-button--secondary" onClick={() => setPickerOpen(false)}>Cancel</button>
-                <button type="button" className="admin-button" disabled={!pickerSelected} onClick={confirmPicker} data-testid="button-confirm-allergen-picker">Continue</button>
-              </>
-            }
-          >
-            {pickerError ? (
-              <div className="admin-feedback admin-feedback--error" role="alert">{pickerError}</div>
-            ) : pickerLoading ? (
-              <div className="admin-empty" role="status"><strong>Loading allergens…</strong></div>
-            ) : (
-              <div className="adjust-form">
-                <label className="adjust-field">
-                  <span className="sa-label">Filter allergens</span>
-                  <input
-                    type="search"
-                    className="admin-input"
-                    value={pickerSearch}
-                    onChange={(e) => setPickerSearch(e.target.value)}
-                    placeholder="Search by allergen name or concentration"
-                    data-testid="input-picker-allergen-search"
-                  />
-                </label>
-                <label className="adjust-field">
-                  <span className="sa-label">Individual allergen <em>(required)</em></span>
-                  <select
-                    className="admin-select"
-                    value={pickerSelected}
-                    onChange={(e) => setPickerSelected(e.target.value)}
-                    data-testid="select-picker-allergen"
-                  >
-                    <option value="">Choose allergen</option>
-                    {filteredPickerOptions.map((item) => (
-                      <option key={item.productId} value={item.productId}>
-                        {item.name} · {formatAllergenConcentration(item.concentration)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            )}
-          </Dialog>
-        )}
-
-        {adjustRow && (
+        {adjustOpen && (
           <StockAdjustment
-            row={adjustRow}
-            onClose={() => setAdjustRow(null)}
+            row={initialAdjustRow}
+            allowAllergenSelect
+            onClose={() => setAdjustOpen(false)}
             onCommitted={() => {
               setNotice('Manual adjustment recorded.');
               setTick((t) => t + 1);
