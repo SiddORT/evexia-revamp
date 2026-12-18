@@ -151,7 +151,7 @@ function OrderForm({ order, mode }) {
       <div className="admin-page-head">
         <div>
           <h1>{readOnly ? `View ${record.number}` : record ? `Edit ${record.number}` : 'Add Order'}</h1>
-          <p className="admin-page-head__description">{readOnly ? 'Saved order details.' : 'Choose Doctor and patients. Amounts may be left blank for Admin pricing; submission is not approval. Partial pricing is not a zero total.'}</p>
+          {readOnly && <p className="admin-page-head__description">Saved order details.</p>}
         </div>
         <div className="spt-form-head__actions">
           {readOnly ? <>
@@ -184,27 +184,31 @@ function OrderForm({ order, mode }) {
         <h2 id="spt-h-details">Order details</h2>
         <div className="spt-grid">
           <div className={`spt-field${errors.doctorId ? ' spt-field--error' : ''}`}>
-            {readOnly ? <div className="spt-readonly"><strong>Doctor</strong><p>{record.doctorName || 'Not selected'}</p><p>{[record.doctor?.phone, record.doctor?.email].filter(Boolean).join(' · ')}</p></div> : <SptReferenceSelect disabled={busy || uncertain} id="spt-doctor" kind="doctors" label="Doctor" value={doctorId} saved={[record?.doctor]} onChange={(v) => { setDoctorId(v); setErrors((e) => ({ ...e, doctorId: undefined })); }} invalid={Boolean(errors.doctorId)} describedBy={errors.doctorId ? 'spt-err-doctor' : undefined} />}
+            {readOnly ? <div className="spt-readonly"><strong>Doctor</strong><p>{record.doctorName || 'Not selected'}</p><p>{[record.doctor?.phone, record.doctor?.email].filter(Boolean).join(' · ')}</p></div> : <SptReferenceSelect disabled={busy || uncertain} id="spt-doctor" kind="doctors" label="Doctor" placeholder="Select doctor" value={doctorId} saved={[record?.doctor]} onChange={(v) => { setDoctorId(v); setErrors((e) => ({ ...e, doctorId: undefined })); }} invalid={Boolean(errors.doctorId)} describedBy={errors.doctorId ? 'spt-err-doctor' : undefined} />}
             {errors.doctorId && <p className="spt-error" id="spt-err-doctor">{errors.doctorId}</p>}
           </div>
           <div className={`spt-field${errors.mrId ? ' spt-field--error' : ''}`}>
-            {readOnly || mr ? <div className="spt-readonly"><strong>MR</strong><p>{readOnly ? record.mrName || 'Not selected' : mr.name}</p><p>{readOnly ? [record.mr?.phone, record.mr?.email].filter(Boolean).join(' · ') : 'Your verified saved MR identity. Assignment cannot be changed.'}</p></div> : <SptReferenceSelect disabled={busy || uncertain} id="spt-mr" kind="mrs" label="MR" value={mrId} saved={[record?.mr]} onChange={(v) => { setMrId(v); setErrors((e) => ({ ...e, mrId: undefined })); }} invalid={Boolean(errors.mrId)} describedBy={errors.mrId ? 'spt-err-mr' : undefined} />}
+            {readOnly || mr ? <div className="spt-readonly"><strong>MR</strong><p>{readOnly ? record.mrName || 'Not selected' : mr.name}</p><p>{readOnly ? [record.mr?.phone, record.mr?.email].filter(Boolean).join(' · ') : 'Your verified saved MR identity. Assignment cannot be changed.'}</p></div> : <SptReferenceSelect disabled={busy || uncertain} id="spt-mr" kind="mrs" label="MR" placeholder="Select MR" value={mrId} saved={[record?.mr]} onChange={(v) => { setMrId(v); setErrors((e) => ({ ...e, mrId: undefined })); }} invalid={Boolean(errors.mrId)} describedBy={errors.mrId ? 'spt-err-mr' : undefined} />}
             {errors.mrId && <p className="spt-error" id="spt-err-mr">{errors.mrId}</p>}
           </div>
         </div>
       </section>
 
       <section className="spt-card" aria-labelledby="spt-h-patients">
-        <h2 id="spt-h-patients">Patients</h2>
+        <div className="spt-card__head">
+          <div className="spt-card__title">
+            <h2 id="spt-h-patients">Patients</h2>
+            <span className="spt-count-badge" data-testid="text-spt-patient-count">{patients.length === 1 ? '1 patient' : `${patients.length} patients`}</span>
+          </div>
+          {!readOnly && !mrPortal && <button type="button" ref={registerBtn} className="admin-button admin-button--secondary spt-register-toggle" onClick={openRegister} aria-expanded={registering} data-testid="button-spt-register"><UserPlus size={16} aria-hidden="true" />Register Patient</button>}
+        </div>
         {!readOnly && <>
-          <p className="spt-card__sub">Search by patient ID or name, check the details, then add.</p>
           <div className={`spt-picker${errors.patients ? ' spt-field--error' : ''}`}>
-            <SptReferenceSelect disabled={busy || uncertain} id="spt-patient" kind="patients" label="Find patient" value={pending} saved={registered}
+            <SptReferenceSelect disabled={busy || uncertain} id="spt-patient" kind="patients" label="Find patient" placeholder="Search by patient ID or name" value={pending} saved={registered}
               exclude={patients.map((p) => p.id)} onChange={setPending} onPerson={setPreview}
               invalid={Boolean(errors.patients)} describedBy={errors.patients ? 'spt-err-patients' : undefined} />
             <div className="spt-picker__actions">
               <button type="button" className="admin-button" onClick={add} disabled={!preview || patients.length >= 200} data-testid="button-spt-add-patient">Add patient</button>
-              {!mrPortal && <button type="button" ref={registerBtn} className="admin-button admin-button--secondary" onClick={openRegister} aria-expanded={registering} data-testid="button-spt-register"><UserPlus size={16} aria-hidden="true" />Register Patient</button>}
             </div>
           </div>
           {errors.patients && <p className="spt-error" id="spt-err-patients">{errors.patients}</p>}
@@ -215,7 +219,7 @@ function OrderForm({ order, mode }) {
           {!mrPortal && registering && <form className="spt-register" onSubmit={submitRegister} aria-labelledby="spt-h-reg" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); closeRegister(); } }} data-testid="form-spt-register">
             <h3 id="spt-h-reg">Register SPT patient</h3>
             {Object.keys(regErrors).length > 0 && <p role="alert" className="spt-error">Check the highlighted patient fields.</p>}
-            <p className="spt-card__sub" style={{ margin: 0 }}>Saved for future SPT orders only. This does not create a Patient Master record or login account.</p>
+            <p className="spt-card__sub">Saved for future SPT orders only. This does not create a Patient Master record or login account.</p>
             <div className="spt-grid spt-register__fields">
               <div className="spt-field"><label htmlFor="spt-reg-name">Patient name</label>
                 <input id="spt-reg-name" maxLength={100} ref={regName} className="spt-input" value={reg.name} onChange={(e) => setReg({ ...reg, name: e.target.value })} aria-invalid={Boolean(regErrors.name)} aria-describedby={regErrors.name ? 'spt-reg-name-err' : undefined} />
@@ -237,7 +241,7 @@ function OrderForm({ order, mode }) {
         {patients.length > 0 && <p className="spt-scroll-hint">Scroll horizontally to see all patient columns. Keyboard: focus the table region and use arrow keys.</p>}
         <div className="spt-patient-table">
         <DataTable columns={columns} rows={patients} rowKey={(p) => p.id} label="Selected patients (scrolls horizontally)" testIdPrefix="spt-patient"
-          empty={<div className="spt-empty"><strong>No patients added</strong><p>{readOnly ? 'This order has no patients.' : mrPortal ? 'Select an existing patient above.' : 'Select an existing patient above, or register an SPT patient.'}</p></div>} />
+          empty={<div className="spt-empty"><strong>No patients added</strong><p>{readOnly ? 'This order has no patients.' : mrPortal ? 'Search and add an existing patient above.' : 'Search and add an existing patient above, or use Register Patient.'}</p></div>} />
         </div>
         {patients.length > 0 && <div className="spt-total">
           <span>{readOnly ? 'Saved total' : 'Entry total'}</span><span className="spt-num" aria-live="polite" data-testid="text-spt-total">{readOnly ? record.total == null ? 'Pending pricing' : `INR ${record.total}` : money(total)}</span></div>}
@@ -249,6 +253,17 @@ function OrderForm({ order, mode }) {
           <textarea id="spt-remarks" aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'spt-remarks-error' : undefined} maxLength={4000} value={remarks} onChange={(e) => setRemarks(e.target.value)} disabled={readOnly} placeholder={readOnly ? 'No remarks' : 'Optional order remarks'} data-testid="input-spt-remarks" />{errors.remarks && <p id="spt-remarks-error" role="alert" className="spt-error">{errors.remarks}</p>}</div>
       </section>
       </fieldset>
+      <div className="spt-footer-bar">
+        <div className="spt-footer-bar__summary">
+          <strong>{patients.length === 1 ? '1 patient' : `${patients.length} patients`}</strong>
+          {patients.length > 0 && <span className="spt-footer-bar__total">{readOnly ? (record.total == null ? 'Pending pricing' : `INR ${record.total}`) : money(total)}</span>}
+        </div>
+        <div className="spt-actions">
+          {readOnly ? <Link href={BASE} className="admin-button">All orders</Link> : <>
+            {(!record || record.status === 'Draft') && <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button admin-button--secondary" onClick={() => save('Draft')} data-testid="button-spt-footer-save-draft">Save as Draft</button>}
+            <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button" onClick={() => save('Saved')} data-testid="button-spt-footer-save">{record?.status === 'Rejected' ? 'Save corrections (keep Rejected)' : !record || record.status === 'Draft' ? 'Submit order' : 'Save changes'}</button></>}
+        </div>
+      </div>
       {leaveDialog}
     </Shell>
   );
