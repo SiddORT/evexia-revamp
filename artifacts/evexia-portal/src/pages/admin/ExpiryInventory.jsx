@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { businessTextError } from '../../services/masterValidation.js';
 import { Link } from 'wouter';
-import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, History, IndianRupee, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, History, IndianRupee, Lock, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
 import DataTable from '../../components/admin/DataTable.jsx';
 import Dialog from '../../components/admin/Dialog.jsx';
@@ -249,11 +249,52 @@ function ExpiryWorkspace({ kind }) {
   </div></AdminLayout>;
 }
 
-function Facts({ row, date }) {
-  return <dl className="expiry-facts">{facts(row).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-    <div><dt>Expiry</dt><dd>{row.expiryDate ? date(row.expiryDate) : 'Unknown'}</dd></div>
-    <div><dt>Available</dt><dd className="inv-mono">{row.quantity} {row.unit}</dd></div>
-    <div><dt>Unit cost</dt><dd className="inv-mono">{row.unitCost == null ? 'Cost unavailable' : `${inr(row.unitCost)} (${provenanceLabel(row.costProvenance)})`}</dd></div></dl>;
+function defaultDisposalReason(row, date) {
+  const formattedDate = row.expiryDate ? date(row.expiryDate) : '';
+  if (row.status === 'expired') {
+    return formattedDate ? `Expired stock disposed (expired on ${formattedDate}).` : 'Expired stock disposed.';
+  }
+  if (row.status === 'today') {
+    return formattedDate ? `Stock expiring today (${formattedDate}) disposed as unusable.` : 'Stock expiring today disposed as unusable.';
+  }
+  if (row.status === 'unknown') {
+    return 'Disposal of stock with unknown expiry date.';
+  }
+  return formattedDate ? `Early flush of usable near-expiry stock (expires on ${formattedDate}).` : 'Early flush of usable near-expiry stock.';
+}
+
+function Facts({ row, date, early }) {
+  const statusText = STATUS_LABEL[row.status] || row.status;
+  return (
+    <section className={`disposal-summary${early ? ' disposal-summary--early' : ''}`} aria-label="Batch summary">
+      <div className="disposal-summary__head">
+        <span className="disposal-summary__eyebrow">Batch details</span>
+        <span className={`disposal-summary__status disposal-summary__status--${early ? 'early' : row.status}`}>{statusText}</span>
+      </div>
+      <dl className="expiry-facts disposal-summary__grid">
+        {facts(row).map(([k, v]) => (
+          <div key={k} className={k === 'Product' ? 'disposal-summary__item disposal-summary__item--product' : 'disposal-summary__item'}>
+            <dt>{k}</dt>
+            <dd className={k === 'Batch' ? 'inv-mono' : undefined}>{v}</dd>
+          </div>
+        ))}
+        <div className="disposal-summary__item disposal-summary__item--emphasis">
+          <dt>Expiry</dt>
+          <dd className="inv-mono">{row.expiryDate ? date(row.expiryDate) : 'Unknown'}</dd>
+        </div>
+        <div className="disposal-summary__item disposal-summary__item--emphasis">
+          <dt>Available</dt>
+          <dd className="inv-mono">{row.quantity} {row.unit}</dd>
+        </div>
+        <div className="disposal-summary__item disposal-summary__item--wide">
+          <dt>Unit cost</dt>
+          <dd className={row.unitCost == null ? 'disposal-summary__muted' : 'inv-mono'}>
+            {row.unitCost == null ? 'Cost unavailable' : `${inr(row.unitCost)} (${provenanceLabel(row.costProvenance)})`}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
 }
 
 function DisposeDialog({ row, date, blocked, onClose, onDone, onUncertain }) {
@@ -261,7 +302,7 @@ function DisposeDialog({ row, date, blocked, onClose, onDone, onUncertain }) {
   blocked = blocked || !can[row.status === 'today' || row.status === 'expired' ? 'dispose' : 'flush'];
   const early = row.status !== 'expired' && row.status !== 'today';
   const confirm = usePlatformConfirm();
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(() => defaultDisposalReason(row, date));
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -294,20 +335,29 @@ function DisposeDialog({ row, date, blocked, onClose, onDone, onUncertain }) {
       setMessage(`${cause.message || 'Nothing was disposed.'} Your entry is preserved.`);
     }
   }
-  return <Dialog eyebrow="Inventory / Disposal" title={early ? 'Flush usable near-expiry stock' : 'Dispose expired stock'} description="The server reviews the exact batch/location quantity, cost and reason before you confirm. Nothing is removed until you confirm." onClose={busy ? () => {} : onClose} dismissDisabled={busy}
+  return <Dialog eyebrow="Inventory / Disposal" title={early ? 'Flush usable near-expiry stock' : 'Dispose expired stock'} description="The server reviews the exact batch/location quantity, cost and reason before you confirm. Nothing is removed until you confirm." className="disposal-action-dialog" onClose={busy ? () => {} : onClose} dismissDisabled={busy}
     footer={<><button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={onClose} data-testid="button-cancel-dispose">Cancel</button>
       <button type="submit" form="expiry-dispose-form" className="admin-button admin-button--danger" disabled={busy || blocked} data-testid="button-review-dispose">{busy ? 'Working...' : 'Review disposal'}</button></>}>
-    {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
-    {blocked && <div className="admin-feedback admin-feedback--error" role="alert">An earlier expiry save must be checked before disposing.</div>}
-    <Facts row={row} date={date} />
-    <form id="expiry-dispose-form" onSubmit={submit} noValidate className="expiry-form"><fieldset disabled={busy || blocked}>
-      <div className="ms-field"><label htmlFor="dispose-qty">Quantity to dispose ({row.unit})</label>
-        <input id="dispose-qty" className="mr-form__control inv-mono" value={`${row.quantity} ${row.unit}`} readOnly aria-describedby="dispose-qty-hint" data-testid="text-dispose-quantity" />
-        <p id="dispose-qty-hint" className="mr-form__hint">Disposal always removes the entire remaining quantity. The server revalidates the exact remaining amount at review and save; if it changed, nothing is disposed and you must refresh.</p></div>
-      <div className="ms-field"><label htmlFor="dispose-reason">Reason <span className="mr-form__required">*</span></label>
-        <textarea id="dispose-reason" className="mr-form__control" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={Boolean(errors.reason)} aria-describedby={errors.reason ? 'dispose-reason-error' : undefined} placeholder="For example: expired 12 days ago, vials discarded under supervision" data-testid="input-dispose-reason" />
-        {errors.reason && <p id="dispose-reason-error" className="mr-form__error" role="alert">{errors.reason}</p>}</div>
-    </fieldset></form>
+    <div className="disposal-action-dialog__body">
+      {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}
+      {blocked && <div className="admin-feedback admin-feedback--error" role="alert">An earlier expiry save must be checked before disposing.</div>}
+      {early && <div className="disposal-early-notice" role="note">
+        <AlertTriangle size={16} aria-hidden="true" />
+        <p><strong>Early flush:</strong> This batch has not expired yet and remains usable until you confirm removal.</p>
+      </div>}
+      <Facts row={row} date={date} early={early} />
+      <form id="expiry-dispose-form" onSubmit={submit} noValidate className="expiry-form disposal-action-form"><fieldset disabled={busy || blocked}>
+        <div className="ms-field disposal-action-field"><label htmlFor="dispose-qty">Quantity to dispose ({row.unit})</label>
+          <div className="disposal-qty-wrap">
+            <input id="dispose-qty" className="mr-form__control inv-mono disposal-qty-input" value={`${row.quantity} ${row.unit}`} readOnly aria-describedby="dispose-qty-hint" data-testid="text-dispose-quantity" />
+            <span className="disposal-qty-lock" aria-hidden="true"><Lock size={13} /> Fixed</span>
+          </div>
+          <p id="dispose-qty-hint" className="mr-form__hint">Disposal always removes the entire remaining quantity. The server revalidates the exact remaining amount at review and save; if it changed, nothing is disposed and you must refresh.</p></div>
+        <div className="ms-field disposal-action-field"><label htmlFor="dispose-reason">Reason <span className="mr-form__required">*</span></label>
+          <textarea id="dispose-reason" className="mr-form__control disposal-reason-input" rows={3} maxLength={500} value={reason} onChange={(e) => { setReason(e.target.value); if (errors.reason) setErrors((prev) => ({ ...prev, reason: '' })); }} aria-invalid={Boolean(errors.reason)} aria-describedby={errors.reason ? 'dispose-reason-error' : undefined} placeholder="For example: expired 12 days ago, vials discarded under supervision" data-testid="input-dispose-reason" />
+          {errors.reason && <p id="dispose-reason-error" className="mr-form__error" role="alert">{errors.reason}</p>}</div>
+      </fieldset></form>
+    </div>
   </Dialog>;
 }
 

@@ -54,9 +54,243 @@
 .expiry-facts dd { margin: 0; overflow-wrap: anywhere; }
 .expiry-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 12px; }
 .expiry-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+
+/* Disposal / early-flush action modal (shared across Disposal and Expiring soon screens). */
+.admin-dialog.disposal-action-dialog {
+  width: min(100%, 600px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  padding: 0;
+  color: var(--admin-text);
+  box-sizing: border-box;
+}
+.disposal-action-dialog > .admin-dialog__top,
+.disposal-action-dialog > .admin-dialog__description,
+.disposal-action-dialog > .admin-dialog__actions { flex-shrink: 0; }
+.disposal-action-dialog > .admin-dialog__top {
+  padding: 22px 24px 0;
+  align-items: flex-start;
+}
+.disposal-action-dialog > .admin-dialog__top h2 {
+  font-size: clamp(21px, 2.6vw, 25px);
+  line-height: 1.2;
+}
+.disposal-action-dialog > .admin-dialog__top > .admin-icon-button { flex: none; }
+.disposal-action-dialog > .admin-dialog__description {
+  margin: 0;
+  padding: 8px 24px 16px;
+  border-bottom: 1px solid var(--admin-border);
+  color: var(--admin-text-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.disposal-action-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  padding: 18px 24px;
+}
+.disposal-action-dialog__body > .admin-feedback { margin: 0; }
+.disposal-early-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--admin-border);
+  border-left: 3px solid var(--admin-warning);
+  border-radius: 8px;
+  background: var(--admin-state-warm);
+  color: var(--admin-text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.disposal-early-notice > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--admin-warning);
+}
+.disposal-early-notice p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.disposal-summary {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-table-head);
+  min-width: 0;
+}
+.disposal-summary--early {
+  border-color: var(--admin-border);
+}
+.disposal-summary__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--admin-border);
+}
+.disposal-summary__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--admin-text-soft);
+}
+.disposal-summary__status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  background: var(--admin-state-warm);
+  color: var(--admin-warning);
+}
+.disposal-summary__status--expired,
+.disposal-summary__status--today {
+  background: var(--admin-state-soft);
+  color: var(--admin-danger);
+}
+.disposal-summary__status--unknown {
+  background: var(--admin-badge-inactive-bg);
+  color: var(--admin-badge-inactive-text);
+}
+.disposal-summary .disposal-summary__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 0;
+}
+.disposal-summary__item { min-width: 0; display: grid; gap: 3px; align-content: start; }
+.disposal-summary__item--product { grid-column: 1 / -1; }
+.disposal-summary__item--wide { grid-column: 1 / -1; }
+.disposal-summary__grid dt {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--admin-text-soft);
+  opacity: 1;
+}
+.disposal-summary__grid dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--admin-text);
+  overflow-wrap: anywhere;
+}
+.disposal-summary__item--product dd {
+  font-size: 15px;
+  font-weight: 700;
+}
+.disposal-summary__item--emphasis dd {
+  font-size: 14px;
+  font-weight: 700;
+}
+.disposal-summary__grid dd.disposal-summary__muted {
+  color: var(--admin-muted);
+  font-style: italic;
+  font-weight: 400;
+}
+.disposal-action-form fieldset { gap: 16px; }
+.disposal-action-field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.disposal-action-field > label {
+  color: var(--admin-text);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.disposal-qty-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.disposal-action-dialog .disposal-qty-input {
+  height: 42px;
+  padding: 0 84px 0 12px;
+  background: var(--admin-canvas);
+  border-style: dashed;
+  border-color: var(--admin-border);
+  color: var(--admin-text-soft);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: default;
+}
+.disposal-action-dialog .disposal-qty-input:focus-visible {
+  border-style: solid;
+}
+.disposal-qty-lock {
+  position: absolute;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--admin-border);
+  border-radius: 999px;
+  background: var(--admin-surface);
+  color: var(--admin-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  pointer-events: none;
+  user-select: none;
+}
+.disposal-action-dialog .disposal-reason-input {
+  height: auto;
+  min-height: 86px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.disposal-action-dialog > .admin-dialog__actions {
+  margin-top: 0;
+  padding: 14px 24px;
+  border-top: 1px solid var(--admin-border);
+  background: var(--admin-chrome);
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 @media (max-width: 767px) {
   .expiry-ledger { grid-template-columns: 1fr 1fr; }
   .expiry-facts { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .disposal-action-dialog > .admin-dialog__top { padding: 16px 18px 0; }
+  .disposal-action-dialog > .admin-dialog__description { padding: 8px 18px 12px; }
+  .disposal-action-dialog__body { padding: 14px 18px; gap: 14px; }
+  .disposal-summary { padding: 12px 14px; }
+  .disposal-summary .disposal-summary__grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .disposal-summary__item--product,
+  .disposal-summary__item--wide { grid-column: auto; }
+  .disposal-action-dialog > .admin-dialog__actions { padding: 12px 18px; }
+  .disposal-action-dialog > .admin-dialog__actions .admin-button { flex: 1 1 130px; }
+}
+@media (max-height: 480px) {
+  .disposal-action-dialog > .admin-dialog__top { padding-top: 12px; }
+  .disposal-action-dialog > .admin-dialog__description { padding-bottom: 10px; }
+  .disposal-action-dialog__body { padding-block: 12px; gap: 12px; }
+  .disposal-action-dialog > .admin-dialog__actions { padding-block: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .expiry-skeleton div { animation: none; } }
 
