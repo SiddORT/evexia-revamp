@@ -67,7 +67,7 @@
 .sch-item__time { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 13px; }
 .sch-item__time small { font-weight: 500; color: var(--admin-text-soft); }
 .sch-item__who { min-width: 0; overflow-wrap: anywhere; }
-.sch-pill { font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; overflow-wrap: anywhere; max-width: 140px; }
+.sch-pill { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; letter-spacing: .04em; line-height: 1.3; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; white-space: nowrap; max-width: 100%; }
 .sch-pill--pending { background: var(--orange-soft, #fbede4); color: #8a4413; }
 .sch-pill--confirmed { background: #e1efe9; color: #24574c; }
 .sch-pill--rejected { background: var(--red-soft, #f9e9e6); color: #8b3427; }
@@ -115,13 +115,44 @@
 .sch-field small { color: #8b3427; font-weight: 500; }
 .sch-small { justify-self: start; min-height: 36px !important; font-size: 12px; }
 .sch-submit { margin-top: 14px; width: 100%; }
-@media (prefers-reduced-motion: reduce) { .sch-skel li, .sch-skel span { animation: none; } .sch-day { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sch-skel li, .sch-skel span, .sch-spin { animation: none; } .sch-day { transition: none; } }
 
 .sch-refresh { display: inline-flex; align-items: center; gap: 6px; }
 .sch-switch { display: inline-flex; padding: 3px; gap: 3px; border-radius: 10px; border: 1px solid var(--admin-border); margin-bottom: 0; }
 .sch-filter-bar { margin-bottom: 12px; }
+.sch-list-feedback { margin: 0 0 12px; }
+
+/* Self-contained filter toolbar, search input, and table styles so MR routes
+   render identically to portal standards without depending on Doctor CSS. */
+:where(.sch) .drf-bar { border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-surface); }
+:where(.sch) .drf-bar__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; }
+:where(.sch) .drf-bar__left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+:where(.sch) .drf-bar__right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.sch .drf-bar__toggle { min-height: 36px; padding: 0 12px; gap: 6px; font-size: 13px; }
+.sch .drf-bar__clear { min-height: 36px; padding: 0 10px; gap: 4px; font-size: 12.5px; }
+:where(.sch) .drf-bar__badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--admin-primary, var(--accent, #c94a36)); color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+:where(.sch) .drf-bar__body { padding: 12px 14px 14px; border-top: 1px solid var(--admin-border); }
+:where(.sch) .drf-bar__body[hidden] { display: none; }
+
+:where(.sch) .drw-search { position: relative; flex: 1 1 260px; max-width: 420px; min-width: 0; }
+:where(.sch) .drw-search__icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--admin-muted, var(--admin-text-soft)); pointer-events: none; }
+:where(.sch) .drw-search input { display: block; width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px 0 36px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; font-size: 13px; outline: none; }
+:where(.sch) .drw-search input::placeholder { color: var(--admin-muted, var(--admin-text-soft)); opacity: 1; }
+:where(.sch) .drw-search input:focus { border-color: var(--admin-focus, var(--accent, #c94a36)); box-shadow: 0 0 0 3px var(--admin-focus-shadow, rgba(201, 74, 54, .16)); }
+
+:where(.sch) .spot-table-wrap { overflow-x: auto; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-surface); }
+:where(.sch) .spot-table-wrap:focus-visible { outline: 3px solid var(--accent, #c94a36); outline-offset: -2px; }
+:where(.sch) .spot-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+:where(.sch) .spot-table th { text-align: left; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--admin-text-soft); background: var(--admin-table-head, var(--admin-state-hover, rgba(0, 0, 0, .03))); }
+:where(.sch) .spot-table th,
+:where(.sch) .spot-table td { padding: 11px 14px; border-bottom: 1px solid var(--admin-border); vertical-align: middle; }
+:where(.sch) .spot-table tbody tr:last-child td { border-bottom: 0; }
+:where(.sch) .spot-table tbody tr:hover { background: var(--admin-state-row, var(--admin-state-hover, rgba(0, 0, 0, .025))); }
+
 .sch-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .sch-filters .spot-label {
+  display: block;
+  margin-bottom: 5px;
   color: var(--portal-filter-label-color, var(--admin-text-soft));
   font-size: var(--portal-filter-label-size, 12px);
   font-weight: var(--portal-filter-label-weight, 600);
@@ -130,16 +161,27 @@
 }
 .sch-filter-field { flex: 1 1 220px; min-width: 0; }
 .sch-filter-field--status { flex: 0 1 180px; }
-.sch-table { width: 100%; min-width: 680px; table-layout: fixed; }
+.sch-table { width: 100%; min-width: 780px; table-layout: auto; }
 .sch-table th { padding: 10px 14px; white-space: nowrap; }
 .sch-table td { padding: 11px 14px; vertical-align: middle; }
-.sch-table .sch-col-sr { width: 68px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--admin-text-soft); }
-.sch-table .sch-col-when { width: 185px; white-space: nowrap; }
-.sch-table .sch-col-patient { width: auto; overflow-wrap: anywhere; }
-.sch-table .sch-col-party { width: 22%; min-width: 140px; }
-.sch-table .sch-col-status { width: 118px; white-space: nowrap; }
-.sch-table .sch-col-actions { width: 92px; text-align: right; white-space: nowrap; }
-.sch-table-time { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11.5px; color: var(--admin-text-soft); font-variant-numeric: tabular-nums; }
+.sch-table .sch-col-sr { width: 64px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--admin-text-soft); }
+.sch-table .sch-col-when { min-width: 175px; white-space: nowrap; }
+.sch-table .sch-col-patient { min-width: 160px; overflow-wrap: anywhere; }
+.sch-table .sch-col-party { min-width: 140px; overflow-wrap: anywhere; }
+.sch-table .sch-col-status { width: 1%; white-space: nowrap; }
+.sch-table .sch-col-actions { width: 1%; text-align: right; white-space: nowrap; }
+.sch-table-date { display: block; font-weight: 500; }
+.sch-table-time { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 11.5px; color: var(--admin-text-soft); font-variant-numeric: tabular-nums; }
+.sch-patient-name { display: block; font-weight: 600; color: var(--admin-text); }
+.sch-patient-code { display: block; margin-top: 2px; font-size: 11px; color: var(--admin-text-soft); font-variant-numeric: tabular-nums; }
+.sch-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
+.sch button.sch-icon-btn { width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; justify-content: center; flex: none; }
+.sch button.sch-icon-btn--danger { color: var(--admin-danger, #b53d2a); }
+.sch button.sch-icon-btn--danger:hover:not(:disabled) { border-color: var(--admin-danger, #b53d2a); background: var(--admin-state-warm, var(--red-soft, #f9e9e6)); }
+.sch button.sch-icon-btn--success { color: var(--admin-badge-success-text, #2f6654); }
+.sch button.sch-icon-btn--success:hover:not(:disabled) { border-color: var(--admin-badge-success-text, #2f6654); background: var(--admin-badge-success-bg, rgba(79, 143, 122, .12)); }
+.sch-spin { animation: sch-spin .9s linear infinite; }
+@keyframes sch-spin { to { transform: rotate(360deg); } }
 .sch-switch button { min-height: 38px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--admin-text-soft); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .sch-switch button[aria-pressed="true"] { background: var(--admin-surface); color: var(--admin-text); box-shadow: inset 0 0 0 1px var(--accent, #c94a36); }
 .sch-switch button:focus-visible { outline: 3px solid var(--accent, #c94a36); outline-offset: 2px; }

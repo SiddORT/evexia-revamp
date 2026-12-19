@@ -6,7 +6,7 @@ import { releaseDoctorDownload } from '../../services/doctorDownloads.js';
 import { setNavigationGuard, continueNavigation } from '../../auth/navigationGuard.js';
 import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import SavedScheduleDetails from './SavedScheduleDetails.jsx';
-import { isElapsed, newRequestId, validRecord } from './schedulingUtils.js';
+import { newRequestId, validRecord } from './schedulingUtils.js';
 import {
   blankRow, buildPayload, draftFromResults, draftFromTemplate, emptyDraft, isAmbiguous, sameDraft, validateDraft, resultAdoption, completeResultTemplate,
 } from './allergyResults.js';
@@ -460,10 +460,8 @@ function ParticipantDetails({ role, id, view }) {
         </div>
         <div className="sch-actions">
           {role === 'mr' && appt.status === 'pending' && <>
-            {isElapsed(appt.scheduled_at)
-              ? <p className="sch-meta">This scheduled time has passed, so it can no longer be confirmed.</p>
-              : <button type="button" className="admin-button" disabled={!live || !!action.busy || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading} onClick={() => run('confirm', `/${id}/confirm`, { expected_version: appt.version }, 'Confirmation saved.')} data-testid="button-confirm-appointment">
-                {action.busy === 'confirm' ? 'Confirming…' : 'Confirm'}</button>}
+            <button type="button" className="admin-button" disabled={!live || !!action.busy || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading} onClick={() => run('confirm', `/${id}/confirm`, { expected_version: appt.version }, 'Confirmation saved.')} data-testid="button-confirm-appointment">
+              {action.busy === 'confirm' ? 'Confirming…' : 'Confirm'}</button>
             <button type="button" className="admin-button admin-button--danger" disabled={!live || !!action.busy || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading}
               onClick={async () => { if (await confirm('Reject this Allergy Test appointment? Rejected appointments cannot be confirmed or record results.', { title: 'Reject appointment', actionLabel: 'Reject', destructive: true })) void run('reject', `/${id}/reject`, { expected_version: appt.version }, 'Appointment rejected.'); }} data-testid="button-reject-appointment">
               {action.busy === 'reject' ? 'Rejecting…' : 'Reject'}</button>

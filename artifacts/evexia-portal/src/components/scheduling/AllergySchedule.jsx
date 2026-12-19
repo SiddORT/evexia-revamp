@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, Eye, List, RefreshCw, Search } from 'lucide-react';
+import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, List, Loader2, RefreshCw, Search, XCircle } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { allergyScheduleRequest, getSession, subscribeSession } from '../../auth/adminSession.js';
 import {
-  WEEKDAYS, addDays, addMonths, isElapsed, istDayKey, istTime, longDate, monthGrid, monthLabel, monthOf, todayIst, validRecord, weekday, scheduleReadFailure,
+  WEEKDAYS, addDays, addMonths, istDayKey, istTime, longDate, monthGrid, monthLabel, monthOf, todayIst, validRecord, weekday, scheduleReadFailure,
 } from './schedulingUtils.js';
 import BookingPanel from './BookingPanel.jsx';
 import useScheduleOptions from './useScheduleOptions.js';
@@ -159,7 +159,7 @@ export default function AllergySchedule({ role }) {
   }
 
   async function confirmRecord(rec) {
-    if (!canConfirm || !verified || confirming.current || (confirmState.id === rec.id && confirmState.ambiguous) || rec.status !== 'pending' || isElapsed(rec.scheduled_at)) return;
+    if (!canConfirm || !verified || confirming.current || (confirmState.id === rec.id && confirmState.ambiguous) || rec.status !== 'pending') return;
     confirming.current = true;
     setConfirmState({ id: rec.id, kind: 'confirm', busy: true, error: '', ambiguous: false, saved: false });
     try {
@@ -318,7 +318,28 @@ export default function AllergySchedule({ role }) {
             })}</tr>)}</tbody>
           </table>
           <p className="sch-hint">Hover or focus a populated card for saved details. F2 focuses its preview for scrolling; Escape dismisses it. Arrow keys move by day and week. Page Up and Page Down change month. <span className="sch-legend"><i className="sch-dot--pending" /> Pending <i className="sch-dot--confirmed" /> Confirmed <i className="sch-dot--rejected" /> Rejected</span></p>
-        </> : <div className="sch-month-list" data-testid="list-month">
+        </> : <>
+          {canConfirm && confirmState.id && confirmState.saved && (
+            <p className="sch-ok sch-list-feedback" role="status" data-testid="status-list-confirm-ok">
+              {confirmState.kind === 'reject' ? 'Appointment rejected.' : 'Confirmation saved.'}
+            </p>
+          )}
+          {canConfirm && confirmState.id && confirmState.error && (
+            <div className="sch-error sch-list-feedback" role="alert" data-testid="status-list-confirm-error">
+              <p>{confirmState.error}</p>
+              {confirmState.ambiguous && <p>The update may or may not have been saved. Refresh to reconcile before retrying.</p>}
+              <button
+                type="button"
+                className="admin-button admin-button--secondary"
+                disabled={!live || readBusy || confirmState.busy}
+                onClick={refresh}
+                data-testid="button-refresh-reconcile"
+              >
+                <RefreshCw size={14} aria-hidden="true" /> Refresh to reconcile
+              </button>
+            </div>
+          )}
+          <div className="sch-month-list" data-testid="list-month">
           {firstLoad ? <ul className="sch-skel" aria-hidden="true"><li /><li /><li /></ul>
             : !verified && sorted.length === 0 ? <p className="sch-meta">Month list unavailable until schedules are verified.</p>
             : sorted.length === 0 ? <div className="sch-empty"><p><strong>No Allergy Tests loaded for {monthLabel(month)}.</strong></p></div>
@@ -338,24 +359,56 @@ export default function AllergySchedule({ role }) {
                   <tbody>
                     {filteredList.map((r, index) => {
                       const dayKey = istDayKey(r.scheduled_at);
+                      const rowBusy = confirmState.busy && confirmState.id === r.id;
+                      const rowActionDisabled = !verified || confirmState.busy || (confirmState.id === r.id && confirmState.ambiguous);
                       return (
                         <tr key={r.id} data-testid={`row-allergy-${r.id}`}>
                           <td className="sch-col-sr">{index + 1}</td>
                           <td className="sch-col-when">
-                            <span>{longDate(dayKey)}{dayKey === today ? ' (today)' : ''}</span>
+                            <span className="sch-table-date">{longDate(dayKey)}{dayKey === today ? ' (today)' : ''}</span>
                             <span className="sch-table-time"><Clock size={12} aria-hidden="true" /> {istTime(r.scheduled_at)} IST</span>
                           </td>
                           <td className="sch-col-patient">
-                            <strong>{r.patient_name}</strong>
-                            {r.patient_code && <span className="epi-patient-code">{r.patient_code}</span>}
+                            <strong className="sch-patient-name">{r.patient_name}</strong>
+                            {r.patient_code && <span className="epi-patient-code sch-patient-code">{r.patient_code}</span>}
                           </td>
                           <td className="sch-col-party">{role === 'mr' ? r.doctor_name : r.mr_name}</td>
                           <td className="sch-col-status"><StatusPill status={r.status} /></td>
                           <td className="sch-col-actions">
-                            <div className="drw-row-actions">
+                            <div className="drw-row-actions sch-row-actions">
+                              {canConfirm && r.status === 'pending' && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="admin-button admin-button--secondary drw-icon-btn drw-icon-btn--success sch-icon-btn sch-icon-btn--success"
+                                    disabled={rowActionDisabled}
+                                    title="Confirm appointment"
+                                    aria-label={`Confirm allergy test for ${r.patient_name}`}
+                                    onClick={() => void confirmRecord(r)}
+                                    data-testid={`button-list-confirm-${r.id}`}
+                                  >
+                                    {rowBusy && confirmState.kind === 'confirm'
+                                      ? <Loader2 size={16} className="sch-spin" aria-hidden="true" />
+                                      : <CheckCircle2 size={16} aria-hidden="true" />}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="admin-button admin-button--secondary drw-icon-btn drw-icon-btn--danger sch-icon-btn sch-icon-btn--danger"
+                                    disabled={rowActionDisabled}
+                                    title="Reject appointment"
+                                    aria-label={`Reject allergy test for ${r.patient_name}`}
+                                    onClick={() => void rejectRecord(r)}
+                                    data-testid={`button-list-reject-${r.id}`}
+                                  >
+                                    {rowBusy && confirmState.kind === 'reject'
+                                      ? <Loader2 size={16} className="sch-spin" aria-hidden="true" />
+                                      : <XCircle size={16} aria-hidden="true" />}
+                                  </button>
+                                </>
+                              )}
                               <button
                                 type="button"
-                                className="admin-button admin-button--secondary drw-icon-btn"
+                                className="admin-button admin-button--secondary drw-icon-btn sch-icon-btn"
                                 title="View details"
                                 aria-label={`View allergy test details for ${r.patient_name}`}
                                 onClick={() => openRecord(r)}
@@ -371,7 +424,8 @@ export default function AllergySchedule({ role }) {
                   </tbody>
                 </table>
               </div>}
-        </div>}
+          </div>
+        </>}
         {coverage}
       </section>
 
@@ -406,11 +460,9 @@ export default function AllergySchedule({ role }) {
             <button type="button" className="admin-button admin-button--secondary" disabled={!live || readBusy || confirmState.busy} onClick={refresh} data-testid="button-refresh-reconcile"><RefreshCw size={14} aria-hidden="true" /> Refresh to reconcile</button>
           </div>}
           {canConfirm && detail.status === 'pending' && <div className="sch-actions">
-            {isElapsed(detail.scheduled_at)
-              ? <p className="sch-meta">This scheduled time has passed, so it can no longer be confirmed.</p>
-              : <button type="button" className="admin-button" disabled={!verified || !sorted.some((r) => r.id === detail.id) || confirmState.busy || (confirmState.id === detail.id && confirmState.ambiguous)}
-                onClick={() => confirmRecord(detail)} data-testid="button-confirm-appointment">
-                {confirmState.id === detail.id && confirmState.busy && confirmState.kind === 'confirm' ? 'Confirming…' : 'Confirm'}</button>}
+            <button type="button" className="admin-button" disabled={!verified || !sorted.some((r) => r.id === detail.id) || confirmState.busy || (confirmState.id === detail.id && confirmState.ambiguous)}
+              onClick={() => confirmRecord(detail)} data-testid="button-confirm-appointment">
+              {confirmState.id === detail.id && confirmState.busy && confirmState.kind === 'confirm' ? 'Confirming…' : 'Confirm'}</button>
             <button type="button" className="admin-button admin-button--danger" disabled={!verified || !sorted.some((r) => r.id === detail.id) || confirmState.busy || (confirmState.id === detail.id && confirmState.ambiguous)}
               onClick={() => rejectRecord(detail)} data-testid="button-reject-appointment">
               {confirmState.id === detail.id && confirmState.busy && confirmState.kind === 'reject' ? 'Rejecting…' : 'Reject'}</button>
