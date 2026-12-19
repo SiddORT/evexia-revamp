@@ -86,7 +86,7 @@ async function beforePlacement(path, options, resource) {
       totalSuborderMrps = groups.map((g) => `₹${g.amount}`).join(' + ');
     }
     const warnings = preview.stockAdvice.filter((advice) => advice.state !== 'healthy');
-    const accepted = await confirmEligibility('Review the saved financial facts before confirming. Your draft remains available if you return to the order.', {
+    const accepted = await confirmEligibility('Review the order total, suborder quantities, and account limits before confirming.', {
       title: 'Immunotherapy financial confirmation',
       actionLabel: body.refreshQuote ? 'Confirm refreshed quote' : saveAction,
       cancelLabel: 'Return to order', destructive: false,
