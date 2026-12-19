@@ -2031,7 +2031,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     && /^\/[0-9a-f-]{36}\/irn$/i.test(path))
     || (resource === 'immunotherapy-orders' && /^\/[0-9a-f-]{36}\/irn\/correct$/i.test(path));
   const eligibilityPreview = ['immunotherapy-orders', 'kits-orders', 'spt-orders', 'lupin-orders'].includes(resource) && path === '/eligibility';
-  const kitsFinancialRead = resource === 'kits-orders'
+  const orderFinancialRead = ['kits-orders', 'spt-orders'].includes(resource)
     && /^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/financial-review$/i.test(path);
   const immBatchRead = resource === 'immunotherapy-orders'
     && /^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/batch-review$/i.test(path);
@@ -2042,7 +2042,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     && (path === '/consumption' || path === '/consumption/choices' || path === '/consumption/filter-options');
   const adjustmentFilterRead = resource === 'inventory' && path === '/adjustments/filter-options';
   const manualConsumptionWrite = resource === 'inventory' && (path === '/consumption/manual' || /^\/consumption\/manual\/[0-9a-f-]{36}\/edit$/i.test(path));
-  if ((!allowed.test(path) && !combinationOperation && !pricingTransfer && !eligibilityPreview && !kitsFinancialRead && !immBatchRead && !mrFinancialSummaryRead && !freeKitSettingsOperation)
+  if ((!allowed.test(path) && !combinationOperation && !pricingTransfer && !eligibilityPreview && !orderFinancialRead && !immBatchRead && !mrFinancialSummaryRead && !freeKitSettingsOperation)
       || ((consumptionRead || adjustmentFilterRead) && (body !== undefined || file !== undefined || download || (method !== undefined && method !== 'GET')))
       || (manualConsumptionWrite && (body === undefined || file !== undefined || download || (method !== undefined && method !== 'POST')))
       || (immBatchRead && (body !== undefined || file !== undefined || download || method !== undefined
@@ -2051,7 +2051,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       || (freeKitSettingsOperation && (file !== undefined || download || method !== undefined))
       || (mrFinancialSummaryRead && (body !== undefined || file !== undefined
         || (download !== undefined && download !== false) || (method !== undefined && method !== 'GET')))
-      || (kitsFinancialRead && (body !== undefined || file !== undefined || download || method !== undefined))
+      || (orderFinancialRead && (body !== undefined || file !== undefined || download || method !== undefined))
       || ((immunotherapyDecision || lupinDecision || eligibilityPreview) && body === undefined)
       || (irnWrite && (body === undefined || file !== undefined || download
         || (method !== undefined && method !== 'POST')))) {

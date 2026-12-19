@@ -55,6 +55,7 @@ function OrderForm({ order, mode }) {
   const registerBtn = useRef(null);
   const regName = useRef(null);
   const summaryRef = useRef(null);
+  const headingRef = useRef(null);
 
   const [preview, setPreview] = useState(null);
   const [registered, setRegistered] = useState([]);
@@ -190,19 +191,35 @@ function OrderForm({ order, mode }) {
   const mrMeta = readOnly
     ? [record?.mr?.phone, record?.mr?.email].filter(Boolean).join(' · ')
     : 'Your verified saved MR identity. Assignment cannot be changed.';
+  const decisionProps = record ? {
+    kind: 'spt',
+    order: decisionRecord,
+    request,
+    editing: !readOnly,
+    proposedValues: orderInput(values, record.status),
+    dirty: !readOnly && initialDraft.current !== JSON.stringify(values),
+    blocked: busy || uncertain,
+    onLockChange: setReviewBusy,
+    onApproved: (saved) => {
+      setDecisionRecord(saved);
+      if (readOnly || initialDraft.current === JSON.stringify(values)) setRecord(saved);
+    },
+  } : null;
 
   return (
     <Shell entry={!readOnly} breadcrumb={{ label: record?.number }}>
       <div className="admin-page-head">
         <div>
-          <h1>{readOnly ? `View ${record.number}` : record ? `Edit ${record.number}` : 'Add Order'}</h1>
+          <h1 ref={headingRef} tabIndex={-1}>{readOnly ? `View ${record.number}` : record ? `Edit ${record.number}` : 'Add Order'}</h1>
           {readOnly && <p className="admin-page-head__description">Saved order details.</p>}
         </div>
         <div className="spt-form-head__actions">
           {readOnly ? <>
-            <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-spt-back"><ArrowLeft size={16} aria-hidden="true" />All orders</Link>
+            {decisionProps && !mrPortal && <OrderApproval {...decisionProps} presentation="header-actions" returnFocusRef={headingRef} />}
             {record && can.edit && editableRecord && <Link href={`${BASE}/${record.id}/edit`} className="admin-button">{record.status === 'Draft' ? 'Resume draft' : 'Edit order'}</Link>}
+            <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-spt-back"><ArrowLeft size={16} aria-hidden="true" />All orders</Link>
           </> : <>
+            {decisionProps && !mrPortal && <OrderApproval {...decisionProps} presentation="header-actions" returnFocusRef={headingRef} />}
             {(!record || record.status === 'Draft') && <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button admin-button--secondary" onClick={() => save('Draft')} data-testid="button-spt-save-draft">Save as Draft</button>}
             <button type="button" disabled={busy || uncertain || reviewBusy} className="admin-button" onClick={() => save('Saved')} data-testid="button-spt-save">{record?.status === 'Rejected' ? 'Save corrections (keep Rejected)' : !record || record.status === 'Draft' ? 'Submit order' : 'Save changes'}</button>
             {!busy && !uncertain && !reviewBusy && <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-spt-back">Cancel</Link>}
@@ -339,18 +356,11 @@ function OrderForm({ order, mode }) {
           <textarea id="spt-remarks" aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'spt-remarks-error' : undefined} maxLength={4000} value={remarks} onChange={(e) => setRemarks(e.target.value)} disabled={readOnly} placeholder={readOnly ? 'No remarks' : 'Optional order remarks'} data-testid="input-spt-remarks" />{errors.remarks && <p id="spt-remarks-error" role="alert" className="spt-error">{errors.remarks}</p>}</div>
       </section>
       </fieldset>
-      {record && <section className="spt-card spt-review-card" aria-labelledby="spt-h-review">
+      {decisionProps && mrPortal && <section className="spt-card" aria-labelledby="spt-h-review">
         <div className="spt-card__head">
           <h2 id="spt-h-review">Order review &amp; decision</h2>
         </div>
-        <OrderApproval kind="spt" order={decisionRecord} request={request}
-          statusCapsule
-          proposedValues={orderInput(values, record.status)}
-          dirty={!readOnly && initialDraft.current !== JSON.stringify(values)} blocked={busy || uncertain}
-          onLockChange={setReviewBusy} onApproved={(saved) => {
-            setDecisionRecord(saved);
-            if (readOnly || initialDraft.current === JSON.stringify(values)) setRecord(saved);
-          }} />
+        <OrderApproval {...decisionProps} statusCapsule />
       </section>}
       {leaveDialog}
     </Shell>
