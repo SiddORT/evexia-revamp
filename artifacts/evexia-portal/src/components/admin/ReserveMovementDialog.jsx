@@ -43,7 +43,6 @@ export default function ReserveMovementDialog({ lot, sourceName, movementDate, a
         <dl className="ms-config-meta">
           <div><dt>Source</dt><dd>{sourceName}</dd></div>
           <div><dt>Batch</dt><dd>{lot.batchNo || 'unavailable'}</dd></div>
-          <div className="ms-config-meta__identifier"><dt>Reserve identifier</dt><dd>{lot.reserveId || lot.id}</dd></div>
           <div><dt>Concentration</dt><dd>{formatAllergenConcentration(lot.concentration) || 'unavailable'}</dd></div>
           <div><dt>Available quantity</dt><dd>{lot.available} {lot.unit || 'ml'}</dd></div>
           <div><dt>Expiry</dt><dd>{lot.expiryDate ? displayDate(lot.expiryDate) : 'unavailable'}</dd></div>
@@ -106,9 +105,7 @@ export default function ReserveMovementDialog({ lot, sourceName, movementDate, a
                 </div>
               </dl>
               <div className="ms-config-policy">
-                {draft.dilute
-                  ? <p>Quantity × fold · concentration ÷ fold.{expiryCustomized ? ' Custom post-dilution expiry.' : ' Default expiry: movement date + 2 years.'}</p>
-                  : <p><strong>Not diluted · remains reserve-only.</strong> Concentration and expiry unchanged.</p>}
+                {!draft.dilute && <p><strong>Not diluted · remains reserve-only.</strong> Concentration and expiry unchanged.</p>}
                 <p><strong>Source deducted:</strong> {String(draft.quantity).trim()} {lot.unit || 'ml'} only.</p>
               </div></>
             : <p className="ms-config-policy">{Object.values(calculated.errors)[0] || 'Enter quantity and choose Yes or No to calculate output.'}</p>}

@@ -404,7 +404,6 @@
 @media (max-width: 600px) {
   .admin-dialog.ms-config-dialog { padding: 16px; }
   .ms-config-dialog .ms-config-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ms-config-dialog .ms-config-meta__identifier { grid-column: 1 / -1; }
   .ms-config-dialog .ms-config-dilution-row { grid-template-columns: minmax(0, 1fr); }
   .ms-config-dialog > .admin-dialog__actions .admin-button { flex: 1 1 160px; }
 }
