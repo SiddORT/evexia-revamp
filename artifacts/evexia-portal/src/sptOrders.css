@@ -187,7 +187,6 @@
 .spt-listing .admin-table :is(th, td)[data-col="total"] { min-width: 110px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .spt-listing .admin-table :is(th, td)[data-col="status"] { min-width: 115px; white-space: nowrap; }
 .spt-listing .admin-table :is(th, td):is([data-col="createdDetails"], [data-col="updatedDetails"]) { min-width: 138px; white-space: normal; overflow-wrap: anywhere; }
-.spt-listing .admin-table :is(th, td)[data-col="action"] { width: 1%; white-space: nowrap; }
 .spt-listing .spt-empty { font-size: 13px; gap: 8px; }
 .spt-listing .spt-empty strong { font-size: 14px; }
 @media (max-width: 640px) {

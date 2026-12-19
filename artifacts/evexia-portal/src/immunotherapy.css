@@ -113,7 +113,6 @@
 .imm-listing .admin-table :is(th, td)[data-col="ship"] { min-width: 128px; white-space: normal; overflow-wrap: anywhere; }
 .imm-listing .admin-table :is(th, td)[data-col="status"] { min-width: 132px; }
 .imm-listing .admin-table :is(th, td):is([data-col="createdDetails"], [data-col="updatedDetails"]) { min-width: 138px; white-space: normal; overflow-wrap: anywhere; }
-.imm-listing .admin-table :is(th, td)[data-col="actions"] { width: 1%; white-space: nowrap; }
 .imm-cell-sub { display: block; color: var(--admin-muted); font-size: 11px; overflow-wrap: anywhere; }
 .imm-status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 50px; font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--admin-state-soft); color: var(--admin-text); }
 .imm-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }

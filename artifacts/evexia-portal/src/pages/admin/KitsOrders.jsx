@@ -94,7 +94,7 @@ export default function KitsOrders() {
     { key: 'who', label: 'Doctor / MR / Patient', render: (o) => <>{o.doctor.name}<span className="kits-sub">{o.orderFor === 'mr' ? 'MR order' : 'Doctor order'}</span><span className="kits-sub">MR: {o.mr?.name || 'Not selected'}</span><span className="kits-sub">Patient: {o.patient?.name || 'Not selected'}</span></> },
     { key: 'status', label: 'Status', render: (o) => <span className="kits-pill">{reviewLabel(o)}</span> },
     { key: 'pay', label: 'Payment status', render: (o) => <span className="kits-pill">{paymentStatusLabel(o)}</span> },
-    { key: 'act', label: 'Action', render: (o) => <RowActions recordLabel={o.number} className="kits-actions" actions={rowActions(o)} alwaysDropdown /> },
+    { key: 'act', label: 'Action', render: (o) => <RowActions recordLabel={o.number} className="order-row-actions" actions={rowActions(o)} /> },
   ];
   const columns = withAuditColumns(baseColumns, audit);
 

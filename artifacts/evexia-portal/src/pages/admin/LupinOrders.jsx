@@ -70,7 +70,7 @@ export default function LupinOrders() {
     { key: 'dm', label: 'Doctor / MR', render: (o) => <>{o.doctor.name}<span className="lupin-sub">{o.mr.name}</span></> },
     { key: 'status', label: 'Order status', render: (o) => <span className="lupin-pill">{reviewLabel(o)}</span> },
     { key: 'pay', label: 'Payment flag (legacy)', render: (o) => <span className={`lupin-pill${o.paymentStatus === 'Unpaid' ? ' lupin-pill--unpaid' : ''}`}>{o.paymentStatus}</span> },
-    { key: 'act', label: 'Action', render: (o) => <RowActions recordLabel={o.number} className="lupin-actions" actions={rowActions(o).filter(action => crowded(o) || action.key !== 'cancel')} /> },
+    { key: 'act', label: 'Action', render: (o) => <RowActions recordLabel={o.number} className="order-row-actions" actions={rowActions(o).filter(action => crowded(o) || action.key !== 'cancel')} /> },
   ];
   const columns = withAuditColumns(baseColumns, audit);
 

@@ -121,9 +121,9 @@ export default function ImmunotherapyOrders() {
     ] : []),
     { key: 'ship', label: 'Ship to', render: (o) => <>{shippingRecipient(o, snap.patients)?.name || '-'}<span className="imm-cell-sub">{o.shipping === 'doctor' ? 'Doctor' : 'Patient'}</span></> },
     { key: 'status', label: 'Status', render: (o) => <><StatusPill status={o.status} /><span className="imm-cell-sub">{reviewLabel(o)}</span>{o.poNumber && <span className="imm-cell-sub">PO: {o.poNumber}</span>}</> },
-    { key: 'actions', label: 'Actions', render: (o) => {
+    { key: 'actions', label: 'Action', render: (o) => {
       const cancel = can.cancel && cancellation.describeAction(o);
-      const render = (documents) => <RowActions recordLabel={o.number} alwaysDropdown actions={[
+      const render = (documents) => <RowActions recordLabel={o.number} className="order-row-actions" actions={[
         { key: 'view', label: `View ${o.number}`, menuLabel: 'View', icon: Eye, href: `${BASE}/${o.id}`, className: 'admin-icon-button order-view-action', testId: `link-imm-view-${o.id}` },
         can.edit && !orderLocked(o) && (portal !== 'mr' || mrEditable(o)) && { key: 'edit', label: `Edit ${o.number}`, menuLabel: 'Edit', icon: Pencil, href: `${BASE}/${o.id}/edit`, className: 'admin-icon-button order-view-action', testId: `link-imm-edit-${o.id}` },
         irn.describeAction(o),

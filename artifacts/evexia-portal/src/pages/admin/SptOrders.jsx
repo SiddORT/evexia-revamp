@@ -82,7 +82,7 @@ export default function SptOrders() {
     { key: 'count', label: 'Patients', render: (o) => o.patients.length },
     { key: 'total', label: 'Total (INR)', render: (o) => <span className="spt-num">{o.total ?? 'Pending pricing'}</span> },
     { key: 'status', label: 'Status', render: (o) => <span className={`admin-badge${o.status === 'Draft' ? ' admin-badge--inactive' : ''}`}>{reviewLabel(o)}</span> },
-    { key: 'action', label: 'Action', render: (o) => <RowActions recordLabel={o.number} className="spt-actions" actions={rowActions(o).filter(action => crowded(o) || action.key !== 'cancel')} /> },
+    { key: 'action', label: 'Action', render: (o) => <RowActions recordLabel={o.number} className="order-row-actions" actions={rowActions(o).filter(action => crowded(o) || action.key !== 'cancel')} /> },
   ];
   const columns = withAuditColumns(baseColumns, audit);
 

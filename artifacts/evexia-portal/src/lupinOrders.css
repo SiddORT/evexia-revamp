@@ -51,7 +51,6 @@
 .lupin-table .admin-table :is(th, td)[data-col="dm"] { min-width: 165px; white-space: normal; overflow-wrap: anywhere; }
 .lupin-table .admin-table :is(th, td):is([data-col="status"], [data-col="pay"]) { min-width: 118px; white-space: nowrap; }
 .lupin-table .admin-table :is(th, td):is([data-col="createdDetails"], [data-col="updatedDetails"]) { min-width: 138px; white-space: normal; overflow-wrap: anywhere; }
-.lupin-table .admin-table :is(th, td)[data-col="act"] { width: 1%; white-space: nowrap; }
 .lupin-empty { padding: 48px 20px; text-align: center; display: grid; gap: 8px; justify-items: center; color: var(--admin-text-soft); }
 .lupin-link { border: 0; background: none; color: var(--admin-accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0; text-align: left; }
 .lupin-section { padding: 18px 20px; display: grid; gap: 14px; }

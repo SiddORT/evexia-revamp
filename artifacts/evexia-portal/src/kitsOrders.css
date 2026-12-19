@@ -112,11 +112,8 @@
 .kits-orders-listing .admin-table :is(th, td)[data-col="who"] { width: 21%; min-width: 12rem; white-space: normal; overflow-wrap: anywhere; }
 .kits-orders-listing .admin-table :is(th, td)[data-col="status"] { width: 12%; min-width: 120px; white-space: nowrap; }
 .kits-orders-listing .admin-table :is(th, td)[data-col="pay"] { width: 14%; min-width: 140px; white-space: nowrap; }
-.kits-orders-listing .admin-table :is(th, td)[data-col="act"] { width: 84px; min-width: 84px; text-align: center; white-space: nowrap; }
 .kits-orders-listing .admin-table :is(th, td)[data-col="createdDetails"],
 .kits-orders-listing .admin-table :is(th, td)[data-col="updatedDetails"] { width: 13%; min-width: 156px; white-space: normal; overflow-wrap: anywhere; }
-.kits-orders-listing .admin-table td[data-col="act"] .kits-actions { flex-wrap: nowrap; justify-content: center; }
-.kits-orders-listing .admin-table td[data-col="act"] .kits-actions > * { flex: none; }
 .kits-orders-listing .kits-listing__items { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; list-style: none; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
 .kits-orders-listing .kits-listing__items > li { min-width: 0; }
 .kits-orders-listing .kits-listing__kit { display: grid; gap: 2px; min-width: 0; }

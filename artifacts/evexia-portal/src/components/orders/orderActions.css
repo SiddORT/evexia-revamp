@@ -1,9 +1,40 @@
-.admin-icon-button.order-view-action {
+.admin-icon-button.order-view-action,
+.order-row-actions .admin-icon-button {
   min-width: 44px;
   min-height: 44px;
   flex-shrink: 0;
 }
-.admin-icon-button.order-view-action:focus-visible {
+.admin-icon-button.order-view-action:focus-visible,
+.order-row-actions .admin-icon-button:focus-visible {
   outline: 2px solid var(--admin-focus);
   outline-offset: 2px;
+}
+/* Uniform non-wrapping row actions and Action column sizing across the four
+   order listing tables (Immunotherapy, Kits & Consumables, SPT, and Lupin). */
+.order-row-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.order-row-actions > * {
+  flex: none;
+}
+.admin-table .order-row-actions .admin-button {
+  white-space: nowrap;
+}
+.admin-table .order-row-actions .row-actions__trigger--icon-only {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+:is(.imm-listing, .kits-orders-listing, .spt-listing, .lupin-listing) .admin-table :is(th, td):is([data-col="action"], [data-col="actions"], [data-col="act"]) {
+  width: 148px;
+  min-width: 148px;
+  text-align: center;
+  white-space: nowrap;
 }
