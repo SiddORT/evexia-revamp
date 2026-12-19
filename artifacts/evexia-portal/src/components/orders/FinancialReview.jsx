@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
 
 const amount = (value) => value == null ? 'Pending pricing' : `₹${value}`;
@@ -42,7 +43,10 @@ export default function FinancialReview({ order, request, proposedValues, onEvid
   }, [disabled, onEvidence]);
   const data = state.data;
   const limitWarning = data && ['Reached', 'Exceeded'].includes(data.amountLimitState);
-  const refreshButton = <button type="button" className={compact ? 'admin-button admin-button--secondary order-approval__financial-refresh' : 'admin-button admin-button--secondary'} disabled={disabled || state.loading} onClick={() => { onEvidence(null); setRevision((n) => n + 1); }}>{state.error ? 'Retry financial review' : compact ? 'Refresh review' : 'Refresh financial evidence'}</button>;
+  const compactRefreshLabel = state.error ? 'Retry financial review' : 'Refresh review';
+  const refreshButton = compact
+    ? <button type="button" className="admin-button admin-button--secondary order-approval__financial-refresh" disabled={disabled || state.loading} aria-label={compactRefreshLabel} title={compactRefreshLabel} onClick={() => { onEvidence(null); setRevision((n) => n + 1); }}><RefreshCw size={15} aria-hidden="true" /></button>
+    : <button type="button" className="admin-button admin-button--secondary" disabled={disabled || state.loading} onClick={() => { onEvidence(null); setRevision((n) => n + 1); }}>{state.error ? 'Retry financial review' : 'Refresh financial evidence'}</button>;
   return <section className={compact ? 'order-approval__financial' : undefined} aria-label="MR financial review">
     {compact ? <div className="order-approval__financial-head">
       <h3>MR financial review</h3>
@@ -64,7 +68,7 @@ export default function FinancialReview({ order, request, proposedValues, onEvid
         <div><dt>Credited on this order (not cash)</dt><dd>{data.committedTargetCredits == null ? 'Not reported' : amount(data.committedTargetCredits)}</dd></div>
         <div className={compact ? `order-approval__financial-metric--total${limitWarning ? ' order-approval__financial-metric--alert' : ''}` : undefined}><dt>Resulting priced exposure</dt><dd>{amount(data.resultingExposure)}</dd></div>
       </dl>
-      {compact && <p role="status" className={`order-approval__financial-notice ${data.exposureComplete ? 'order-approval__financial-notice--success' : 'order-approval__financial-notice--warning'}`}>{data.exposureComplete ? 'Priced exposure history is complete.' : 'Exposure history is incomplete; pending orders are not zero.'}</p>}
+      {compact && !data.exposureComplete && <p role="status" className="order-approval__financial-notice order-approval__financial-notice--warning">Exposure history is incomplete; pending orders are not zero.</p>}
       {(!compact || limitWarning) && <p role="status" className={compact ? `order-approval__financial-notice ${data.amountLimitState === 'Exceeded' ? 'order-approval__financial-notice--error' : 'order-approval__financial-notice--warning'}` : undefined}>{data.amountLimitState === 'Reached' ? 'Payment limit exactly reached.'
         : data.amountLimitState === 'Exceeded' ? 'Payment limit exceeded.'
           : data.amountLimitState === 'Below limit' ? 'Priced exposure is below the payment limit.'
