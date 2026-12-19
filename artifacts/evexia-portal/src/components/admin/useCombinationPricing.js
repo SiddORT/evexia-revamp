@@ -67,7 +67,10 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
     setDraft((old) => ({ ...old, edits: { ...old.edits, [key]: value } })); setNotice('');
   }
   function date(value) {
-    if (!active.current && scoped.current === identity && currentPage && !latest.current.attempt && !latest.current.blocked) setDraft((old) => ({ ...old, effectiveFrom: value }));
+    if (!active.current && scoped.current === identity && currentPage && !latest.current.attempt && !latest.current.blocked) {
+      setDraft((old) => ({ ...old, effectiveFrom: value }));
+      setError('');
+    }
   }
   function rate(value) {
     if (active.current || scoped.current !== identity || !currentPage || latest.current.attempt || latest.current.blocked) return;
@@ -140,14 +143,18 @@ export default function useCombinationPricing(scope, owner, onSaved, mode) {
     } catch (cause) {
       if (sequence !== seq.current) return;
       if (cause.terminal) {
-        latest.current.attempt = null; setAttempt(null); setBlocked(true);
-        setError(`${cause.message} The exact submission was durably rejected; nothing in this batch was saved. Your draft is retained.`);
+        latest.current.attempt = null; setAttempt(null);
+        const editableRejection = ['combination_date', 'combination_empty'].includes(cause.code);
+        if (!editableRejection) setBlocked(true);
+        setError(editableRejection
+          ? cause.message
+          : `${cause.message} The exact submission was durably rejected; nothing in this batch was saved. Your draft is retained.`);
       } else if (state.attempt || cause.ambiguous || cause.malformed || !cause.status || cause.status >= 500 || [408, 429].includes(cause.status)) {
         setError('Save outcome is unknown. Editing and navigation are locked. Retry the same submission to recover its original atomic outcome.');
       } else {
         latest.current.attempt = null; setAttempt(null);
         setError(cause.message);
-        if (cause.status === 409) setBlocked(true);
+        if (cause.status === 409 && !['combination_date', 'combination_empty'].includes(cause.code)) setBlocked(true);
       }
     } finally {
       if (sequence === seq.current) { active.current = false; saving.current = false; setBusy(false); }
