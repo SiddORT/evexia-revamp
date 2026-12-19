@@ -4,7 +4,7 @@ import { reportingIdentityGuard } from '../../auth/adminSession.js';
 import InfoDisclosure from '../admin/InfoDisclosure.jsx';
 
 /** Current directory policy, not the immutable person snapshot on an old order. */
-export default function EffectiveDoctorDays({ doctorId, request, children }) {
+export default function EffectiveDoctorDays({ doctorId, request, compact = false, children }) {
   const infoId = useId();
   const [result, setResult] = useState(null), [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -49,6 +49,18 @@ export default function EffectiveDoctorDays({ doctorId, request, children }) {
       </InfoDisclosure>,
       feedback: feedback && <div className="kits-entry__limit-feedback" aria-live="polite">{feedback}</div>,
     });
+  }
+  if (compact) {
+    return <div className="effective-doctor-days--compact" aria-live="polite" data-testid="status-doctor-days-limit">
+      {!doctorId ? <span className="effective-doctor-days__text">Doctor limit: select a doctor</span>
+        : !current ? <span className="effective-doctor-days__text">Doctor limit: Loading…</span>
+          : current.error ? <span className="effective-doctor-days__text effective-doctor-days__text--error" role="alert">Doctor limit: {current.error}</span>
+            : <span className="effective-doctor-days__text">Doctor limit: <strong>{current.days === 0 ? '0 days (disabled)' : `${current.days} ${current.days === 1 ? 'day' : 'days'}`}</strong></span>}
+      <button type="button" className="effective-doctor-days__refresh" aria-label="Refresh Doctor limit" title="Refresh Doctor limit"
+        disabled={!doctorId} onClick={() => setRevision((n) => n + 1)} data-testid="button-refresh-doctor-limit">
+        <RefreshCw size={14} aria-hidden="true" />
+      </button>
+    </div>;
   }
   return <div className="mrw-notice" aria-live="polite">
     {!doctorId ? <p>Choose a Doctor to see the inherited Doctor Days Limit.</p> : !current ? <p>Loading the current inherited Doctor Days Limit…</p>

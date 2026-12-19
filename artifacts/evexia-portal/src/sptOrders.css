@@ -123,6 +123,12 @@
 .spt-form .spt-total { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 13px 16px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-table-head); }
 .spt-form .spt-total__label { font-size: 13px; font-weight: 700; color: var(--admin-text-soft); }
 .spt-form .spt-total__value { font-size: 15px; font-weight: 800; color: var(--admin-text); }
+.spt-form .effective-doctor-days--compact { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-self: start; max-width: 100%; padding: 6px 10px 6px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); font-size: 13px; line-height: 1.4; color: var(--admin-text-soft); }
+.spt-form .effective-doctor-days__text strong { color: var(--admin-text); font-weight: 700; }
+.spt-form .effective-doctor-days__text--error { color: var(--admin-danger); font-weight: 600; }
+.spt-form .effective-doctor-days__refresh { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; border: 1px solid var(--admin-border); border-radius: 6px; background: var(--admin-surface); color: var(--admin-text-soft); font: inherit; cursor: pointer; }
+.spt-form .effective-doctor-days__refresh:hover:not(:disabled) { background: var(--admin-state-hover); color: var(--admin-text); }
+.spt-form .effective-doctor-days__refresh:disabled { opacity: .55; cursor: not-allowed; }
 .spt-listing .spt-actions-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; max-width: 100%; }
 .spt-listing .order-transfers { margin-bottom: 0; }
 .spt-listing .order-listing-filter-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }

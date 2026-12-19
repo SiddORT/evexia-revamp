@@ -148,6 +148,9 @@ function OrderForm({ order, mode }) {
     : mr ? `Amount for ${patients.find((p) => key === `amount-${p.id}`)?.name || 'selected patient'}` : `Amount for ${key.replace('amount-', '')}`;
   const focusField = (key) => document.getElementById(key === 'doctorId' ? 'spt-doctor' : key === 'mrId' ? 'spt-mr' : key === 'patients' ? 'spt-patient' : `spt-${key}`)?.focus();
 
+  const canEditAmounts = !readOnly && !mrPortal;
+  const showAmountColumn = readOnly || !mrPortal || patients.some((p) => p.amount !== '' && p.amount != null);
+
   const columns = [
     {
       key: 'id',
@@ -164,17 +167,17 @@ function OrderForm({ order, mode }) {
     { key: 'name', label: 'Name', render: (p) => <strong className="spt-patient-name">{p.name}</strong> },
     { key: 'gender', label: 'Gender', render: (p) => formatGender(p.gender) },
     { key: 'age', label: 'Age', align: 'right', render: (p) => <span className="spt-num">{p.age}</span> },
-    {
+    ...(showAmountColumn ? [{
       key: 'amount',
       label: 'Amount (INR)',
       align: 'right',
-      render: (p) => readOnly ? <span className="spt-num spt-amount-value">{money(totalMinor([p]))}</span> : (
+      render: (p) => !canEditAmounts ? <span className="spt-num spt-amount-value">{money(totalMinor([p]))}</span> : (
         <div className="spt-amount-cell">
-          <input id={`spt-amount-${p.id}`} className="spt-input spt-amount" inputMode="decimal" aria-label={`Amount for ${p.name}`} readOnly={Boolean(mrPortal && record?.status !== 'Draft' && record?.patients.some((saved) => saved.id === p.id))} value={p.amount} onChange={(e) => setAmount(p.id, e.target.value)} aria-invalid={Boolean(errors[`amount-${p.id}`])} aria-describedby={errors[`amount-${p.id}`] ? `spt-err-${p.id}` : undefined} placeholder="0.00" data-testid={`input-spt-amount-${p.id}`} />
+          <input id={`spt-amount-${p.id}`} className="spt-input spt-amount" inputMode="decimal" aria-label={`Amount for ${p.name}`} value={p.amount} onChange={(e) => setAmount(p.id, e.target.value)} aria-invalid={Boolean(errors[`amount-${p.id}`])} aria-describedby={errors[`amount-${p.id}`] ? `spt-err-${p.id}` : undefined} placeholder="0.00" data-testid={`input-spt-amount-${p.id}`} />
           {errors[`amount-${p.id}`] && <p className="spt-error" id={`spt-err-${p.id}`}>{errors[`amount-${p.id}`]}</p>}
         </div>
       ),
-    },
+    }] : []),
     ...(!readOnly ? [{
       key: 'remove',
       label: 'Remove',
@@ -207,8 +210,9 @@ function OrderForm({ order, mode }) {
         </div>
       </div>
       {success && <p className="spt-notice" role="status">{success}</p>}
-      {mrPortal && !readOnly && <EffectiveDoctorDays doctorId={doctorId} request={request} />}
+      {mrPortal && !readOnly && <EffectiveDoctorDays doctorId={doctorId} request={request} compact />}
       {record && <OrderApproval kind="spt" order={decisionRecord} request={request}
+        statusCapsule
         proposedValues={orderInput(values, record.status)}
         dirty={!readOnly && initialDraft.current !== JSON.stringify(values)} blocked={busy || uncertain}
         onLockChange={setReviewBusy} onApproved={(saved) => {
@@ -322,12 +326,11 @@ function OrderForm({ order, mode }) {
             </div>
           </form>}
         </>}
-        {patients.length > 0 && <p className="spt-scroll-hint">Scroll horizontally to see all patient columns. Keyboard: focus the table region and use arrow keys.</p>}
         <div className="spt-patient-table">
         <DataTable columns={columns} rows={patients} rowKey={(p) => p.id} label="Selected patients (scrolls horizontally)" testIdPrefix="spt-patient"
           empty={<div className="spt-empty"><strong>No patients added</strong><p>{readOnly ? 'This order has no patients.' : mrPortal ? 'Search and add an existing patient above.' : 'Search and add an existing patient above, or use Register Patient.'}</p></div>} />
         </div>
-        {patients.length > 0 && <div className="spt-total">
+        {patients.length > 0 && (readOnly || !mrPortal || total !== null) && <div className="spt-total">
           <span className="spt-total__label">{readOnly ? 'Saved total' : 'Entry total'}</span>
           <span className="spt-num spt-total__value" aria-live="polite" data-testid="text-spt-total">{readOnly ? record.total == null ? 'Pending pricing' : `INR ${record.total}` : money(total)}</span>
         </div>}

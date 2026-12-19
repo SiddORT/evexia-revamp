@@ -141,6 +141,11 @@ def resolve(db, keys, body, previous, order_date):
         if doctor.mrId != body.mrId:
             raise ImmError("Doctor and MR must match the current master assignment.", 422, "spt_relationship")
     old = {(p["source"], p["id"]): p for p in previous["patients"]} if previous and not finalizing else {}
+    previous_amounts = {
+        (p["source"], p["id"]): (format(Decimal(p["amount"]), ".2f") if p.get("amount") not in ("", None) else "")
+        for p in previous["patients"]
+    } if previous else {}
+    is_mr = bool(scope_identity(db))
     value["patients"] = []
     total = Decimal("0")
     for p in body.patients:
@@ -158,10 +163,12 @@ def resolve(db, keys, body, previous, order_date):
                 if not assigned or assigned.mrId != body.mrId:
                     raise ImmError("Patient and MR must match the current Doctor assignment.", 422, "spt_relationship")
         data["amount"] = format(Decimal(p.amount), ".2f") if p.amount else ""
-        if retained and retained.get("amount") not in ("", None) and not p.amount:
+        if is_mr:
+            expected_amount = previous_amounts.get((p.source, str(p.id)), "")
+            if data["amount"] != expected_amount:
+                raise ImmError("Only Admin can add or edit patient amounts on SPT orders.", 403, "order_pricing")
+        elif retained and retained.get("amount") not in ("", None) and not p.amount:
             raise ImmError("Saved patient pricing cannot be cleared; enter valid reviewed pricing.", 422, "order_pricing")
-        if scope_identity(db) and retained and previous["status"] != "Draft" and data["amount"] != retained["amount"]:
-            raise ImmError("Retain saved pricing for existing patients; Admin must review repricing.", 403, "order_pricing")
         total += Decimal(p.amount or "0")
         value["patients"].append(data)
     value["total"] = format(total, ".2f") if body.patients and all(p.amount != "" for p in body.patients) else None

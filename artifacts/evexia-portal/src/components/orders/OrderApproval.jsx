@@ -12,7 +12,7 @@ import { useOrderCancellation } from './OrderCancellation.jsx';
 import { OrderIRNSummary } from './OrderIRN.jsx';
 import BatchAllocationReview, { SavedBatchConsumption, SavedBatchConsumptionDialog } from '../immunotherapy/BatchAllocationReview.jsx';
 
-export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel, savedConsumptionPresentation = 'inline' }) {
+export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel, savedConsumptionPresentation = 'inline', statusCapsule = false }) {
   const can = useOrderActions(kind);
   const { portal } = useOrderPortal();
   const { timestamp } = useAdminDateFormatters();
@@ -145,12 +145,13 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
       }
     } finally { sending.current = false; if (alive.current) setBusy(false); }
   }
-  return <section className={`order-approval${compact ? ' order-approval--kits' : ''}${batchesRequired && portal !== 'mr' ? ' order-approval--immunotherapy' : ''}`} aria-label="Admin order decision" ref={decisionFocus} tabIndex={-1}>
+  return <section className={`order-approval${compact ? ' order-approval--kits' : ''}${batchesRequired && portal !== 'mr' ? ' order-approval--immunotherapy' : ''}${statusCapsule ? ' order-approval--capsule' : ''}`} aria-label="Admin order decision" ref={decisionFocus} tabIndex={-1}>
     <OrderIRNSummary order={order} />
-    <OrderReviewStatus order={order} compact={compact} showReviewHistory={showReviewHistory && !adminImmunotherapy}
+    <OrderReviewStatus order={order} compact={compact} statusCapsule={statusCapsule} showReviewHistory={showReviewHistory && !adminImmunotherapy}
       statusLabel={pendingReview ? pendingReviewLabel : undefined} />
     {cancellation.dialog}
     {!pendingReview && (!compact || order.approval || order.rejection)
+      && (!statusCapsule || order.approval || order.rejection)
       && (kind !== 'immunotherapy' || order.approval || order.rejection || order.status === 'Draft' || !eligible) && <p>{order.approval
       ? <>Approved{order.approval.approvedAt ? ` · ${timestamp(order.approval.approvedAt)}` : ''}{order.approval.approvedBy ? ` · ${order.approval.approvedBy}` : ''}</>
       : order.rejection ? <>Rejected{order.rejection.rejectedAt ? ` · ${timestamp(order.rejection.rejectedAt)}` : ''}{order.rejection.rejectedBy ? ` · ${order.rejection.rejectedBy}` : ''}</>

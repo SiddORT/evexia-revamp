@@ -11,6 +11,21 @@
 .order-approval__dialog { box-sizing: border-box; width: min(100%, 450px); overflow-wrap: anywhere; }
 .order-approval:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 3px; }
 .order-review-status { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+.order-review-status--capsule { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.order-review-status--capsule > p,
+.order-review-status--capsule > div,
+.order-review-status--capsule > details { flex: 1 1 100%; }
+.order-status-capsule { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; background: var(--admin-state-soft); color: var(--admin-text); }
+.order-status-capsule::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.order-status-capsule[data-status="Saved"] { background: var(--admin-info-soft); color: var(--admin-success); }
+.order-status-capsule[data-status="Draft"],
+.order-status-capsule[data-status="Cancelled"] { background: var(--admin-badge-inactive-bg); color: var(--admin-badge-inactive-text); }
+.order-status-capsule[data-status="In process"] { background: var(--admin-state-soft); color: var(--admin-secondary); }
+.order-status-capsule[data-status="Shipped"] { background: var(--admin-state-link); color: var(--admin-sidebar-active); border: 1px solid var(--admin-border); }
+.order-status-capsule[data-status="Delivered"],
+.order-status-capsule[data-status="Approved"] { background: var(--admin-badge-success-bg); color: var(--admin-badge-success-text); }
+.order-status-capsule[data-status="Rejected"],
+.order-status-capsule[data-status="Returned"] { background: var(--admin-highlight-soft); color: var(--admin-danger); }
 .order-review-reason { white-space: pre-wrap; overflow-wrap: anywhere; }
 .order-approval__dialog textarea { display: block; box-sizing: border-box; width: 100%; min-height: 110px; margin-block: 8px 16px; }
 .order-approval > .order-approval__reason { flex: 1 1 100%; min-width: 0; max-width: 100%; color: var(--admin-text); overflow-wrap: anywhere; }

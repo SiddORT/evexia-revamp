@@ -12,16 +12,19 @@ export function reviewLabel(order) {
   return `${order.freeKit?.classification === 'Free kit' ? 'Free kit · ' : ''}${lifecycleLabel(order)}`;
 }
 
-export default function OrderReviewStatus({ order, compact = false, showReviewHistory = true, statusLabel }) {
+export default function OrderReviewStatus({ order, compact = false, statusCapsule = false, showReviewHistory = true, statusLabel }) {
   const { timestamp } = useAdminDateFormatters();
-  return <div className="order-review-status">
-    <p role="status">{statusLabel || reviewLabel(order)}</p>
+  const label = statusCapsule ? (statusLabel || order.status) : (statusLabel || reviewLabel(order));
+  return <div className={`order-review-status${statusCapsule ? ' order-review-status--capsule' : ''}`}>
+    {statusCapsule
+      ? <span className="order-status-capsule" data-status={order.status} role="status" data-testid="status-order-capsule">{label}</span>
+      : <p role="status">{label}</p>}
     {order.status === 'Cancelled' && <p>Cancelled by {order.cancellation?.actorId || 'Unavailable actor'}
       {order.cancellation?.at && <> · {timestamp(order.cancellation.at)}</>}
       {order.cancellation?.disposition && <> · {order.cancellation.disposition === 'restore' ? 'Restore inventory' : 'Add to Finished Floor'}</>}
       . Retained history only; cannot be edited or reopened.</p>}
     {order.cancellation?.inventoryChanged === false && <p>Cancellation had no inventory effect.</p>}
-    {!compact && order.pricingState === 'Pending pricing' && <p>Pending pricing · amount not recorded. Not a payment or approval.</p>}
+    {!compact && !statusCapsule && order.pricingState === 'Pending pricing' && <p>Pending pricing · amount not recorded. Not a payment or approval.</p>}
     {order.status === 'Rejected' && <div>
       <strong>Rejection reason</strong>
       <p className="order-review-reason">{order.rejection?.reason || 'Reason unavailable for this historical rejection.'}</p>
