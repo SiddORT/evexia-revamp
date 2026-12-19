@@ -42,17 +42,34 @@ def public_result(actor, resource, value):
         return child
     value = editability(value)
     if resource == "immunotherapy" and actor.role == "mr":
-        def material_summary(child):
+        hidden_keys = {
+            "pricingEvidence", "materialConsumption", "financialBreakdown",
+            "historicalGroups", "historicalTotalMinor", "historicalPricingBasis",
+            "orderValueHistory", "priceQuote", "proposedBalance", "resultingOutstanding",
+        }
+        def redact_mr_group(group):
+            if not isinstance(group, dict):
+                return group
+            cleaned = {k: v for k, v in group.items() if k != "mrp"}
+            if isinstance(cleaned.get("items"), list):
+                cleaned["items"] = [
+                    {ik: iv for ik, iv in item.items() if ik not in {"extract", "dilution", "rate", "clinicalAssignment"}}
+                    if isinstance(item, dict) else item
+                    for item in cleaned["items"]
+                ]
+            return cleaned
+        def redact_mr_it(child):
             if isinstance(child, list):
-                return [material_summary(item) for item in child]
+                return [redact_mr_it(item) for item in child]
             if isinstance(child, dict):
-                result = {key: material_summary(item) for key, item in child.items()}
-                if isinstance(result.get("materialConsumption"), dict):
-                    result["materialConsumption"] = {key: item for key, item in result["materialConsumption"].items()
-                                                     if key in {"status", "unit", "materials", "at"}}
+                result = {key: redact_mr_it(item) for key, item in child.items() if key not in hidden_keys}
+                if "totalMinor" in result:
+                    result["totalMinor"] = None
+                if isinstance(result.get("groups"), list):
+                    result["groups"] = [redact_mr_group(group) for group in result["groups"]]
                 return result
             return child
-        value = material_summary(value)
+        value = redact_mr_it(value)
     if resource == "kits":
         from app.services.capability_policy import is_super_admin
         if not is_super_admin(actor):

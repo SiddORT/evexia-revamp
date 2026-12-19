@@ -8,6 +8,28 @@ export default function ImmunotherapyFinancialReview({ review, ineligible }) {
       ? 'Saving changes does not approve this order.'
       : 'Placement awaits explicit Admin approval.';
 
+  if (review.mrOnly) {
+    return <div className="financial-review">
+      {(review.reasons.length > 0 || ineligible) && (
+        <section className={`financial-review__notice${ineligible ? ' financial-review__notice--blocked' : ''}`} aria-label="Eligibility">
+          <h3>{ineligible ? 'Unable to place this order' : 'Eligibility information'}</h3>
+          {ineligible && <p>Confirmation is disabled. Return to the order to review these restrictions.</p>}
+          {review.reasons.length > 0 && <ul>{review.reasons.map((message, index) => <li key={index}>{message}</li>)}</ul>}
+        </section>
+      )}
+
+      {review.stockAdvice.length > 0 && (
+        <p className="financial-review__stock-warning" role="note" aria-label="Stock warning">
+          Some items are not in stock. Delivery may take some time.
+        </p>
+      )}
+
+      <p className="financial-review__footnote" role="note">
+        {approvalNote} Stock is consumed only on approval.
+      </p>
+    </div>;
+  }
+
   return <div className="financial-review">
     {(review.reasons.length > 0 || ineligible) && (
       <section className={`financial-review__notice${ineligible ? ' financial-review__notice--blocked' : ''}`} aria-label="Eligibility">

@@ -105,6 +105,7 @@ export default function ImmunotherapyOrders() {
     } catch (e) { setError(e.message); }
   }
 
+  const mrPortal = portal === 'mr';
   const audit = useAuditColumns(portal);
   const baseColumns = [
     { key: 'sel', label: <input type="checkbox" className="imm-check" aria-label="Select eligible In process orders on this page" checked={allPage} disabled={!pageEligible.length} onChange={togglePage} data-testid="check-imm-page" />, render: (o) => <input type="checkbox" className="imm-check" aria-label={eligible(o) ? `Select ${o.number}` : `${o.number} is ${o.status}; only In process orders can be printed`} checked={selected.has(o.id)} disabled={!eligible(o)} onChange={() => toggle(o.id)} data-testid={`check-imm-${o.id}`} /> },
@@ -114,8 +115,10 @@ export default function ImmunotherapyOrders() {
     { key: 'patient', label: 'Patient', render: (o) => <><strong>{o.patient.name}</strong><span className="imm-cell-sub">{o.patient.phone}</span></> },
     { key: 'dm', label: 'Doctor / MR', render: (o) => <>{o.doctor.name}<span className="imm-cell-sub">{o.mr.name}</span></> },
     { key: 'dosage', label: 'Dosage', render: (o) => o.dosage },
-    { key: 'suborders', label: 'Suborders', render: (o) => o.pricingBasis === 'suborder_mrp_v1' ? o.groups.length : o.groups.reduce((count, group) => count + group.items.length, 0) },
-    { key: 'value', label: 'Value', render: (o) => <span className="imm-num">{money(orderTotalMinor(o))}</span> },
+    ...(!mrPortal ? [
+      { key: 'suborders', label: 'Suborders', render: (o) => o.pricingBasis === 'suborder_mrp_v1' ? o.groups.length : o.groups.reduce((count, group) => count + group.items.length, 0) },
+      { key: 'value', label: 'Value', render: (o) => <span className="imm-num">{money(orderTotalMinor(o))}</span> },
+    ] : []),
     { key: 'ship', label: 'Ship to', render: (o) => <>{shippingRecipient(o, snap.patients)?.name || '-'}<span className="imm-cell-sub">{o.shipping === 'doctor' ? 'Doctor' : 'Patient'}</span></> },
     { key: 'status', label: 'Status', render: (o) => <><StatusPill status={o.status} /><span className="imm-cell-sub">{reviewLabel(o)}</span>{o.poNumber && <span className="imm-cell-sub">PO: {o.poNumber}</span>}</> },
     { key: 'actions', label: 'Actions', render: (o) => {

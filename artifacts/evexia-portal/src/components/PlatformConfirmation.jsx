@@ -121,7 +121,7 @@ function Choice({ choice }) {
           </div>
           <p id={`${id}-description`} className="platform-confirm__description">{choice.description}</p>
         </header>
-        <div className="platform-confirm__review" role="region" aria-label="Financial review details" tabIndex={0} data-testid="financial-review-details">
+        <div className="platform-confirm__review" role="region" aria-label={choice.financialReview.mrOnly ? 'Order placement confirmation details' : 'Financial review details'} tabIndex={0} data-testid="financial-review-details">
           <ImmunotherapyFinancialReview review={choice.financialReview} ineligible={Boolean(choice.actionDisabled)} />
         </div>
       </> : <>

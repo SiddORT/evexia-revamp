@@ -20,7 +20,8 @@ function AllergenTableScroll({ enabled, suborderId, children }) {
 
 // Canonical suborder cards: header SUB id + MRP, expandable rows. No bottle UI.
 export default function SuborderCards({ groups, savedGroups = [], standards = [], onChange, errors, disabled, readOnly, admin, allergenOptions, allergens, allergenList, dosage, entries, setEntries, onUpdate, hideSuborders = false, compactAdminEdit = false, isNew = false, stock }) {
-  const showStockCol = !isNew || Boolean(stock);
+  const showQuantities = Boolean(admin);
+  const showStockCol = showQuantities && (!isNew || Boolean(stock));
   const [open, setOpen] = useState(() => new Set(groups.slice(0, 1).map((g) => g.id)));
   const confirm = usePlatformConfirm();
   const [msg, setMsg] = useState({});
@@ -48,7 +49,8 @@ export default function SuborderCards({ groups, savedGroups = [], standards = []
   const subLabel = (g, gi) => (isNew || /^BOT-/.test(g.id) || UUID.test(String(g.id || '')) ? `SUB ${gi + 1}` : g.id);
   async function remove(g, gi, it) {
     if (g.items.length <= 1) return;
-    if (!(await confirm(`Remove ${it.allergen?.name || 'this allergen'} from ${subLabel(g, gi)}? The change applies only after saving the order.`, { title: 'Remove allergen?', actionLabel: 'Remove allergen' }))) return;
+    const target = hideSuborders ? 'this order' : subLabel(g, gi);
+    if (!(await confirm(`Remove ${it.allergen?.name || 'this allergen'} from ${target}? The change applies only after saving the order.`, { title: 'Remove allergen?', actionLabel: 'Remove allergen' }))) return;
     upd(g.id, (x) => ({ ...x, items: x.items.filter((y) => y.allergenId !== it.allergenId) }));
     requestAnimationFrame(() => document.getElementById(`imm-sub-toggle-${g.id}`)?.focus());
   }
@@ -70,11 +72,11 @@ export default function SuborderCards({ groups, savedGroups = [], standards = []
             {(!isNew || standard != null) && <small>{standard == null ? 'No standard recorded' : `Standard: ₹${standard}${parseAmount(g.mrp) !== parseAmount(standard) ? ' · Edited' : ''}`}</small>}
           </label>
         </div>}
-        {errors[`mrp-${g.id}`] && <p className="imm-error" id={`imm-mrp-error-${gi}`} role="alert">{errors[`mrp-${g.id}`]}</p>}
+        {!hideSuborders && errors[`mrp-${g.id}`] && <p className="imm-error" id={`imm-mrp-error-${gi}`} role="alert">{errors[`mrp-${g.id}`]}</p>}
         {isOpen && <div className="imm-sub__body" id={`imm-sub-body-${gi}`}>
           <AllergenTableScroll enabled={compactAdminEdit || isNew} suborderId={label}>
-          <div className={`imm-sub__table${!showStockCol ? ' imm-sub__table--no-stock' : ''}`} role="table" aria-label={hideSuborders ? 'Allergen details' : `Allergens in suborder ${label}`}>
-            <div className={`imm-sub__row imm-sub__row--head${hideSuborders && gi > 0 ? ' imm-sub__row--continuation' : ''}`} role="row">{['Sr. No.', 'Allergen Name', 'Skin Test Result (mm)', ...(showStockCol ? ['Available quantity'] : []), 'Extract (ml)', 'Dilution (ml)', 'Action'].map((h) => <span role="columnheader" key={h}>{h}</span>)}</div>
+          <div className={`imm-sub__table${!showQuantities ? ' imm-sub__table--mr' : !showStockCol ? ' imm-sub__table--no-stock' : ''}`} role="table" aria-label={hideSuborders ? 'Allergen details' : `Allergens in suborder ${label}`}>
+            <div className={`imm-sub__row imm-sub__row--head${hideSuborders && gi > 0 ? ' imm-sub__row--continuation' : ''}`} role="row">{['Sr. No.', 'Allergen Name', 'Skin Test Result (mm)', ...(showStockCol ? ['Available quantity'] : []), ...(showQuantities ? ['Extract (ml)', 'Dilution (ml)'] : []), 'Action'].map((h) => <span role="columnheader" key={h}>{h}</span>)}</div>
             {g.items.map((it, ii) => { const k = `${g.id}-${it.allergenId}`; const rk = `result-${k}`;
               const a = allergenList.find((a) => a.id === it.allergenId);
               const concentration = formatAllergenConcentration(it.allergen?.concentration || a?.concentration || '');
@@ -83,20 +85,20 @@ export default function SuborderCards({ groups, savedGroups = [], standards = []
                 <span role="cell" data-label="Allergen" className="imm-sub__name">{it.allergen?.name || a?.name || 'Saved allergen'}
                   {concentration && <span className="imm-cell-sub">{isNew ? concentration : `Concentration: ${concentration}`}</span>}
                   {admin && !compactAdminEdit && !isNew && <ClinicalAssignment item={it} />}</span>
-                <span role={compactAdminEdit || isNew ? 'cell' : undefined} data-label="Skin Test Result (mm)">{disabled || readOnly ? it.result : <input inputMode="decimal" id={`imm-r-${gi}-${ii}`} aria-label={`Skin test result in mm for ${it.allergen?.name || 'allergen'} in ${label}`} value={it.result} aria-invalid={Boolean(errors[rk])} onChange={(ev) => updItem(g.id, it.allergenId, { result: ev.target.value })} />}{errors[rk] && <em className="imm-error" role="alert">{errors[rk]}</em>}</span>
+                <span role={compactAdminEdit || isNew ? 'cell' : undefined} data-label="Skin Test Result (mm)">{disabled || readOnly ? it.result : <input inputMode="decimal" id={`imm-r-${gi}-${ii}`} aria-label={hideSuborders ? `Skin test result in mm for ${it.allergen?.name || 'allergen'}` : `Skin test result in mm for ${it.allergen?.name || 'allergen'} in ${label}`} value={it.result} aria-invalid={Boolean(errors[rk])} onChange={(ev) => updItem(g.id, it.allergenId, { result: ev.target.value })} />}{errors[rk] && <em className="imm-error" role="alert">{errors[rk]}</em>}</span>
                 {showStockCol && <span role={compactAdminEdit ? 'cell' : undefined} data-label="Available quantity">{stock ? <AvailableStock stock={stock} materialId={it.allergenId} /> : 'Unavailable'}</span>}
-                {['extract', 'dilution'].map((f) => <span role={compactAdminEdit || isNew ? 'cell' : undefined} data-label={f === 'extract' ? 'Extract (ml)' : 'Dilution (ml)'} key={f}><>
+                {showQuantities && ['extract', 'dilution'].map((f) => <span role={compactAdminEdit || isNew ? 'cell' : undefined} data-label={f === 'extract' ? 'Extract (ml)' : 'Dilution (ml)'} key={f}><>
                   <input inputMode="decimal" id={`imm-${f}-${k}`} aria-label={`${f} quantity in ml for ${it.allergen?.name || 'allergen'} in ${label}`} value={it[f] ?? ''} disabled={disabled || readOnly} placeholder={isNew ? 'Auto / manual' : 'Not recorded'} aria-invalid={Boolean(errors[`${f}-${k}`])} onChange={(ev) => updItem(g.id, it.allergenId, { [f]: ev.target.value })} data-testid={`input-imm-${f}-${gi}-${ii}`} />
                   {it.clinicalAssignment && <small>Std: {it.clinicalAssignment[f] ?? '—'} ml
                     {it[f] != null && String(it[f]) !== String(it.clinicalAssignment[f]) ? ' · Edited' : ''}</small>}
                   {errors[`${f}-${k}`] && <em className="imm-error" role="alert">{errors[`${f}-${k}`]}</em>}</></span>)}
-                <span role={compactAdminEdit || isNew ? 'cell' : undefined} data-label="Action">{!disabled && !readOnly && g.items.length > 1 && <button type="button" className="admin-icon-button admin-icon-button--danger" aria-label={`Remove ${it.allergen?.name || 'allergen'} from suborder ${label}`} onClick={() => remove(g, gi, it)}><Trash2 size={16} aria-hidden="true" /></button>}</span>
+                <span role={compactAdminEdit || isNew ? 'cell' : undefined} data-label="Action">{!disabled && !readOnly && g.items.length > 1 && <button type="button" className="admin-icon-button admin-icon-button--danger" aria-label={hideSuborders ? `Remove ${it.allergen?.name || 'allergen'}` : `Remove ${it.allergen?.name || 'allergen'} from suborder ${label}`} onClick={() => remove(g, gi, it)}><Trash2 size={16} aria-hidden="true" /></button>}</span>
               </div>; })}
           </div>
           </AllergenTableScroll>
           {!disabled && !readOnly && <div className="imm-allergen-entry">
             <div className="imm-field"><label htmlFor={`imm-add-${gi}`}>Allergen Name</label>
-              <SearchableSelect viewportMenu id={`imm-add-${gi}`} label={`Allergen Name for suborder ${label}`} value={e.allergenId} options={allergenOptions} onSearch={allergens.onSearch} searchOptions={() => allergenOptions}
+              <SearchableSelect viewportMenu id={`imm-add-${gi}`} label={hideSuborders ? 'Allergen Name' : `Allergen Name for suborder ${label}`} value={e.allergenId} options={allergenOptions} onSearch={allergens.onSearch} searchOptions={() => allergenOptions}
                 onChange={(aid) => setEntries((s) => ({ ...s, [g.id]: { ...e, allergenId: aid, allergen: allergenList.find((a) => a.id === aid) } }))} placeholder="Select allergen" disabled={!dosage} /></div>
             <label className="imm-field">Skin Test Result (mm)<input inputMode="decimal" required value={e.result} disabled={!dosage} onChange={(ev) => setEntries((s) => ({ ...s, [g.id]: { ...e, result: ev.target.value } }))} /></label>
             <button type="button" className="admin-button" disabled={!dosage} onClick={() => add(g)} data-testid={`button-imm-add-allergen-${gi}`}><Plus size={15} aria-hidden="true" />Add Allergen</button>

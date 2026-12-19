@@ -115,9 +115,10 @@ def prepare_quote(db, keys, data, body, effective_date, previous):
                    and previous.get("pricingPolicy") not in POLICIES
                    and (values(data) != values(previous) or basis(data) != basis(previous)))
     if fresh or body.refreshQuote or changed or adoption or manual_edit:
+        from app.services.mr_orders import scope_identity
         count_refresh = bool(previous and previous.get("pricingPolicy") in POLICIES)
         quote(db, keys, data, effective_date, policy=COMBINATION_POLICY,
-              preserve_quantities=not body.refreshQuote)
+              preserve_quantities=not body.refreshQuote and not scope_identity(db))
         if count_refresh:
             data["pricingEvidence"]["previousQuote"] = deepcopy(previous["pricingEvidence"])
         return True

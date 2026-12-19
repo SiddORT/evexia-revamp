@@ -83,23 +83,13 @@ export default function MRPlacementAllergens({ groups, onChange, entries, setEnt
     {loading && <p role="status">Loading grouping metadata for saved draft selections…</p>}
     {metadataError && <div role="alert"><p>{metadataError} No selected results have been discarded.</p><button type="button" className="imm-link-btn" disabled={disabled || loading} onClick={() => setRevision((n) => n + 1)}>Retry grouping metadata</button></div>}
     {!items.length && <p className="imm-hint">{dosage ? 'No allergens added yet.' : 'Choose a dosage to add allergens.'}</p>}
-    <div className="imm-mr-sub-list">
-      {groups.filter((g) => g.items.length).map((g, gi) => <div className="imm-mr-sub-card" key={g.id}>
-        <div className="imm-mr-sub-card__head">
-          <strong className="imm-mr-sub-card__title">SUB {gi + 1}</strong>
-          <label className="imm-sub__mrp">MRP (INR)
-            <input inputMode="decimal" value={g.mrp ?? ''} disabled={disabled || loading} placeholder="Auto or manual"
-              aria-label={`SUB ${gi + 1} total MRP in INR`}
-              onChange={(e) => onChange(groups.map((group) => group.id === g.id ? { ...group, mrp: e.target.value } : group))} />
-            {g.standardMrp != null && <small>Standard: ₹{g.standardMrp}</small>}
-          </label>
-        </div>
-        {errors[`mrp-${g.id}`] && <p role="alert" className="imm-error imm-mr-sub-card__err">{errors[`mrp-${g.id}`]}</p>}
-        {errors[`group-${g.id}`] && <p className="imm-error imm-mr-sub-card__err" role="alert">{errors[`group-${g.id}`]}</p>}
+    {groups.map((g) => errors[`group-${g.id}`] ? <p key={`err-${g.id}`} className="imm-error" role="alert">{errors[`group-${g.id}`]}</p> : null)}
+    {items.length > 0 && <div className="imm-mr-sub-list">
+      <div className="imm-mr-sub-card">
         <div className="imm-mr-sub-card__body">
-          {g.items.map((item, ii) => {
+          {groups.flatMap((g, gi) => g.items.map((item, ii) => {
             const ek = `result-${g.id}-${item.allergenId}`;
-            return <div className="imm-mr-item" key={`${item.allergenId}-${ii}`}>
+            return <div className="imm-mr-item" key={`${g.id}-${item.allergenId}-${ii}`}>
               <div className="imm-item__name">{item.allergen?.name || 'Saved allergen'}
                 {item.allergen?.concentration?.trim() && <span className="imm-cell-sub">{formatAllergenConcentration(item.allergen.concentration)}</span>}
                 {!hasGroupingMetadata(item.allergen) && <span className="imm-cell-sub">Grouping metadata pending</span>}</div>
@@ -108,18 +98,12 @@ export default function MRPlacementAllergens({ groups, onChange, entries, setEnt
                   aria-invalid={Boolean(errors[ek])} aria-describedby={errors[ek] ? `${ek}-err` : undefined}
                   onChange={(e) => onChange(groups.map((group) => group.id !== g.id ? group : { ...group, items: group.items.map((i, index) => index === ii ? { ...i, result: e.target.value } : i) }))} />
                 {errors[ek] && <p id={`${ek}-err`} className="imm-error" role="alert">{errors[ek]}</p>}</div>
-              {['extract', 'dilution'].map((field) => <label key={field} className="imm-field">{field === 'extract' ? 'Extract (ml)' : 'Dilution (ml)'}
-                <input inputMode="decimal" value={item[field] ?? ''} disabled={disabled || loading} placeholder="Auto / manual"
-                  onChange={(e) => onChange(groups.map((group) => group.id === g.id ? { ...group, items: group.items.map((i, index) => index === ii ? { ...i, [field]: e.target.value } : i) } : group))} />
-                {item.clinicalAssignment && <small>Std: {item.clinicalAssignment[field] ?? '—'} ml</small>}
-                {errors[`${field}-${g.id}-${item.allergenId}`] && <em className="imm-error" role="alert">{errors[`${field}-${g.id}-${item.allergenId}`]}</em>}
-              </label>)}
               {!disabled && <button type="button" className="admin-icon-button admin-icon-button--danger imm-mr-item__remove" disabled={loading} aria-label={`Remove unsaved ${item.allergen?.name || 'allergen'}`}
                 onClick={() => onChange(arrangeMRSelections(groups.flatMap((group) => group.items.filter((_, index) => group.id !== g.id || index !== ii)), groups))}><Trash2 size={16} aria-hidden="true" /></button>}
             </div>;
-          })}
+          }))}
         </div>
-      </div>)}
-    </div>
+      </div>
+    </div>}
   </div>;
 }

@@ -386,7 +386,7 @@ function Editor({ order, mode, draft }) {
     } finally { busy.current = false; if (alive.current) setPending(''); }
   }
   async function loadDefaults() {
-    if (busy.current || dis || hasAllergenEntry) return;
+    if (mrPortal || busy.current || dis || hasAllergenEntry) return;
     busy.current = true; setPending('defaults'); setErrors({});
     try {
       const preview = await request('/eligibility', { body: {
@@ -450,13 +450,13 @@ function Editor({ order, mode, draft }) {
     // Resolve only a ready new entry, never a saved editor. One automatic
     // attempt per clinical selection prevents failure/retry loops. The button
     // remains an explicit retry; quoted defaults fill only still-empty fields.
-    if (!isNew || dis || hasAllergenEntry || defaultAttempt.current === defaultKey
+    if (!isNew || mrPortal || dis || hasAllergenEntry || defaultAttempt.current === defaultKey
         || !v.patientId || !v.doctorId || !v.mrId || !DOSES.includes(v.dosage)
         || skinResultError(v.histamine) || skinResultError(v.saline)
         || !v.attachments.length || v.groups.some((g) => !g.items.length)) return;
     defaultAttempt.current = defaultKey;
     loadDefaults();
-  }, [defaultKey, dis, hasAllergenEntry, isNew]);
+  }, [defaultKey, dis, hasAllergenEntry, isNew, mrPortal]);
   const hasUnsavedDraftChanges = persistent.saved && (JSON.stringify(v) !== JSON.stringify(persistent.saved.payload.values) || JSON.stringify(allergenEntries) !== JSON.stringify(persistent.saved.payload.allergenEntries || {}));
   const rf = (k, label, props = {}) => <label className="imm-field">{label}
     <input id={`imm-reg-${k}`} disabled={Boolean(pending)} ref={k === 'name' ? regNameRef : undefined} value={reg[k]} onChange={(e) => setReg({ ...reg, [k]: e.target.value })} aria-invalid={Boolean(regErrors[k])} aria-describedby={regErrors[k] ? `imm-reg-${k}-err` : undefined} data-testid={`input-imm-reg-${k}`} {...props} />
@@ -487,8 +487,8 @@ function Editor({ order, mode, draft }) {
       {hasUnsavedDraftChanges && <p className="imm-editor-draft-notices__unsaved" role="status">Unsaved changes. Save as Draft to keep them.</p>}
     </section>}
     {!compactAdminEdit && !isNew && <dl className="imm-facts"><div><dt>Order Batch No</dt><dd>{orderBatchLabel(order)}</dd></div></dl>}
-    {['configured_material_ml_v1', 'category_count_total_mrp_v1', 'configured_combination_mrp_v1'].includes(order?.pricingPolicy) && <>
-      {!compactAdminEdit && <MaterialPricingEvidence order={order} mr={mrPortal} />}
+    {!mrPortal && ['configured_material_ml_v1', 'category_count_total_mrp_v1', 'configured_combination_mrp_v1'].includes(order?.pricingPolicy) && <>
+      {!compactAdminEdit && <MaterialPricingEvidence order={order} mr={false} />}
     </>}
     {uncertain && <section className="imm-boundary imm-recovery" role="alert" tabIndex={-1} ref={summaryRef} aria-labelledby="imm-recovery-title">
       <h2 id="imm-recovery-title">Save outcome is unconfirmed</h2>
@@ -578,7 +578,7 @@ function Editor({ order, mode, draft }) {
         <section className="admin-panel imm-section" aria-labelledby="imm-h-allergens">
           <div className="imm-allergen-heading">
             <h2 id="imm-h-allergens" tabIndex={-1}>Allergen Details</h2>
-            {!readOnly && canonical && isNew && <button type="button" className="imm-link-btn imm-allergen-defaults-btn" disabled={dis || hasAllergenEntry} onClick={loadDefaults}>Load missing standard defaults</button>}
+            {!mrPortal && !readOnly && canonical && isNew && <button type="button" className="imm-link-btn imm-allergen-defaults-btn" disabled={dis || hasAllergenEntry} onClick={loadDefaults}>Load missing standard defaults</button>}
             {compactAdminEdit && canonical && <>
               <button type="button" className="admin-icon-button imm-allergen-refresh" onClick={editorStock.refresh}
                 title="Refresh stock" aria-label="Refresh allergen stock"
@@ -601,7 +601,7 @@ function Editor({ order, mode, draft }) {
           {mrPortal && isNew ? <MRPlacementAllergens groups={v.groups} onChange={(groups) => setV((current) => ({ ...current,
             groups: typeof groups === 'function' ? groups(current.groups) : groups }))} entries={allergenEntries} setEntries={setAllergenEntries}
             allergens={allergens} disabled={dis} dosage={v.dosage} errors={errors} />
-          : canonical ? <SuborderCards isNew={isNew} compactAdminEdit={compactAdminEdit} stock={compactAdminEdit ? editorStock : undefined} groups={v.groups} savedGroups={order?.groups} standards={order?.pricingEvidence?.groups} onChange={(groups) => set({ groups })} errors={errors} disabled={dis} readOnly={readOnly} admin={adminReview} hideSuborders={false}
+          : canonical ? <SuborderCards isNew={isNew} compactAdminEdit={compactAdminEdit} stock={compactAdminEdit ? editorStock : undefined} groups={v.groups} savedGroups={order?.groups} standards={order?.pricingEvidence?.groups} onChange={(groups) => set({ groups })} errors={errors} disabled={dis} readOnly={readOnly} admin={adminReview} hideSuborders={mrPortal}
             allergenOptions={allergenOptions} allergens={allergens} allergenList={ALLERGENS} dosage={v.dosage}
             entries={allergenEntries} setEntries={setAllergenEntries} onUpdate={() => save()} />
           : <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
@@ -670,7 +670,7 @@ function Editor({ order, mode, draft }) {
           <div><dt>Dosage</dt><dd>{v.dosage || 'Awaiting choice'}</dd></div>
           {order && <><div><dt>Order</dt><dd>{order.number}</dd></div><div><dt>Order date</dt><dd>{date(order.date)}</dd></div><div><dt>Status</dt><dd><StatusPill status={v.status} /></dd></div></>}
           <div><dt>Ship to ({v.shipping})</dt><dd data-testid="text-imm-recipient">{recipient?.name || 'Not chosen'}</dd></div>
-          <div><dt>Value</dt><dd>{money(total)}</dd></div>
+          {!mrPortal && <div><dt>Value</dt><dd>{money(total)}</dd></div>}
         </dl></div>}
         {adminReview && <div className="admin-panel imm-section"><h2>Pricing</h2>
           <div className="imm-totals">
@@ -692,7 +692,7 @@ function Editor({ order, mode, draft }) {
       <div className="admin-dialog__actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => setLeave(null)}>Keep editing</button>{!uncertain && !pending && !reviewBusy && <button type="button" className="admin-button" onClick={proceed}>Discard draft and leave</button>}</div>
     </ImmDialog>}
     {conflict && <ImmDialog title="Order changed — draft preserved" onClose={() => setConflict(null)} className="imm-dialog">
-      <ImmunotherapyConflictDetails order={conflict} patient={conflict.patient} doctor={conflict.doctor} mr={conflict.mr} />
+      <ImmunotherapyConflictDetails order={conflict} patient={conflict.patient} doctor={conflict.doctor} mr={conflict.mr} mrPortal={mrPortal} />
       <div className="admin-dialog__actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => setConflict(null)}>Keep draft without rebasing</button>
         <button type="button" className="admin-button" disabled={orderLocked(conflict) || (mrPortal && !mrEditable(conflict))} onClick={() => { saveBase.current = conflict; mutation.current = null; setConflict(null); setErrors({ form: 'Draft retained against the reviewed current version. Review your values and save explicitly.' }); }}>Use reviewed version and keep my draft</button></div>
     </ImmDialog>}

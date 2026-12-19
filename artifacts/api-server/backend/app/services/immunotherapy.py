@@ -143,6 +143,8 @@ def review_policy(db, body, previous):
             any(i.rate is not None for i in g.items) for g in body.groups
         ):
             raise ImmError("MR saves must retain the current review status and omit historical rates and PO number.", 403, "imm_admin_review")
+        if any(g.mrp is not None or any(i.extract is not None or i.dilution is not None for i in g.items) for g in body.groups):
+            raise ImmError("MR cannot set or override MRP, Extract, or Dilution. Admin manages pricing and clinical quantities.", 403, "imm_admin_review")
         from app.services.order_approval import protect
         protect(db, "immunotherapy", body, previous)
         return

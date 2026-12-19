@@ -274,6 +274,7 @@
 .imm-sub__body { padding: 8px 14px 14px; border-top: 1px solid var(--admin-border); min-width: 0; }
 .imm-sub__table { display: grid; }
 .imm-sub__row { display: grid; grid-template-columns: 3.5rem minmax(8rem, 2fr) minmax(5rem, 1fr) minmax(5rem, 1fr) minmax(6rem, 1.4fr) minmax(6rem, 1.4fr) 4rem; gap: 8px; align-items: start; padding: 8px 0; overflow-wrap: anywhere; }
+:where(.imm-sub__table--mr) .imm-sub__row { grid-template-columns: 3.5rem minmax(10rem, 2fr) minmax(8rem, 1fr) 4rem; }
 .imm-sub__row > span { min-width: 0; }
 .imm-sub input { min-height: 42px; padding: 8px; border: 1px solid var(--admin-border); border-radius: 7px; background: var(--admin-surface); color: var(--admin-text); font: inherit; min-width: 0; }
 .imm-sub__row input { width: 100%; min-width: 0; max-width: 100%; }
@@ -339,7 +340,7 @@
 .imm-mr-sub-card__title { font-size: 13px; font-weight: 700; color: var(--admin-text); }
 .imm-mr-sub-card__err { padding: 0 12px; margin: 6px 0 0; }
 .imm-mr-sub-card__body { display: grid; padding: 4px 12px 10px; }
-.imm-mr-item { display: grid; grid-template-columns: minmax(10rem, 1.8fr) repeat(3, minmax(5.25rem, 1fr)) 40px; gap: 8px 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--admin-border); }
+.imm-mr-item { display: grid; grid-template-columns: minmax(10rem, 1.8fr) minmax(8rem, 1fr) 40px; gap: 8px 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--admin-border); }
 .imm-mr-item:first-child { border-top: 0; }
 .imm-mr-item > * { min-width: 0; max-width: 100%; }
 .imm-mr-item .imm-item__name { padding-top: 4px; line-height: 1.4; }

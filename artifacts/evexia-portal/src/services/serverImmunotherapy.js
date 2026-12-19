@@ -88,9 +88,10 @@ export function orderInput(v) {
     finishedSelections: v.finishedSelections || [],
     patientId: v.patientId, doctorId: v.doctorId, mrId: v.mrId, dosage: v.dosage, histamine: v.histamine, saline: v.saline,
     ...(v.pricingBasis === SUBORDER_BASIS || (!mr && v.pricingBasis) ? { pricingBasis: v.pricingBasis } : {}),
-    groups: v.pricingBasis === SUBORDER_BASIS ? v.groups.map((g) => ({ id: g.id, mrp: g.mrp === '' ? null : g.mrp ?? null,
+    groups: v.pricingBasis === SUBORDER_BASIS ? v.groups.map((g) => ({ id: g.id,
+      ...(!mr ? { mrp: g.mrp === '' ? null : g.mrp ?? null } : {}),
       items: g.items.map(({ allergenId, result, extract, dilution }) => ({ allergenId, result,
-        extract: extract === '' ? null : extract ?? null, dilution: dilution === '' ? null : dilution ?? null })) }))
+        ...(!mr ? { extract: extract === '' ? null : extract ?? null, dilution: dilution === '' ? null : dilution ?? null } : {}) })) }))
     : v.groups.map((g) => ({ id: g.id, ...(!mr ? { mrp: g.mrp || null } : {}),
       items: g.items.map(({ allergenId, result, rate, suborderId }) => ({ allergenId, result,
         ...(suborderId ? { suborderId } : {}), ...(!mr ? { rate: rate || null } : {}) })) })),
@@ -140,25 +141,27 @@ export function orderErrors(v, hasPrescription, { mr = false, previous = null } 
     if (!group.items.length || group.items.length > 100) errors[`group-${group.id}`] = 'Add between one and 100 allergens to this group in Allergen Details.';
     else if (groupingError(group.items)) errors[`group-${group.id}`] = groupingError(group.items);
     else if (group.compositionPolicy === MR_GROUPING_POLICY && mrCompositionError(group.items)) errors[`group-${group.id}`] = mrCompositionError(group.items);
-    if (group.mrp != null && group.mrp !== '' && parseAmount(group.mrp) === null) errors[`mrp-${group.id}`] = PRICE_HELP;
+    if (!mr && group.mrp != null && group.mrp !== '' && parseAmount(group.mrp) === null) errors[`mrp-${group.id}`] = PRICE_HELP;
     for (const item of group.items) if (!mr && item.rate != null && item.rate !== '' && parseAmount(item.rate) === null) errors[`rate-${group.id}-${item.allergenId}`] = 'Enter a non-negative INR rate with up to ten whole digits and two decimal places.';
     for (const item of group.items) if (!RESULT.test(item.result)) errors[`result-${group.id}-${item.allergenId}`] = RESULT_HELP;
   }
   const suborder = v.pricingBasis === SUBORDER_BASIS;
   if (suborder) {
-    if (!mr && ['In process', 'Shipped', 'Delivered', 'Returned'].includes(v.status)) {
-      for (const group of v.groups) if (parseAmount(group.mrp) === null) errors[`mrp-${group.id}`] = 'Enter the header MRP before approval.';
-    }
-    for (const group of v.groups) for (const item of group.items) {
-      const k = `${group.id}-${item.allergenId}`;
-      if (quantityError(item.extract)) errors[`extract-${k}`] = QTY_HELP;
-      if (quantityError(item.dilution)) errors[`dilution-${k}`] = QTY_HELP;
-      if (['In process', 'Shipped', 'Delivered', 'Returned'].includes(v.status) && !mr) {
-        if (!item.extract) errors[`extract-${k}`] = 'Enter the extract quantity before approval.';
-        if (!item.dilution) errors[`dilution-${k}`] = 'Enter the dilution quantity before approval.';
+    if (!mr) {
+      if (['In process', 'Shipped', 'Delivered', 'Returned'].includes(v.status)) {
+        for (const group of v.groups) if (parseAmount(group.mrp) === null) errors[`mrp-${group.id}`] = 'Enter the header MRP before approval.';
       }
+      for (const group of v.groups) for (const item of group.items) {
+        const k = `${group.id}-${item.allergenId}`;
+        if (quantityError(item.extract)) errors[`extract-${k}`] = QTY_HELP;
+        if (quantityError(item.dilution)) errors[`dilution-${k}`] = QTY_HELP;
+        if (['In process', 'Shipped', 'Delivered', 'Returned'].includes(v.status)) {
+          if (!item.extract) errors[`extract-${k}`] = 'Enter the extract quantity before approval.';
+          if (!item.dilution) errors[`dilution-${k}`] = 'Enter the dilution quantity before approval.';
+        }
+      }
+      if (v.groups.reduce((n, g) => n + (parseAmount(g.mrp) ?? 0n), 0n) > 10000000000n) errors.groups = 'Order value must not exceed ₹10 crore.';
     }
-    if (v.groups.reduce((n, g) => n + (parseAmount(g.mrp) ?? 0n), 0n) > 10000000000n) errors.groups = 'Order value must not exceed ₹10 crore.';
     for (const k of Object.keys(errors)) if (k.startsWith('rate-')) delete errors[k];
     if (!mr && ['In process', 'Shipped', 'Delivered', 'Returned'].includes(v.status) && (!previous || ['Confirmed', 'Rejected'].includes(previous.status))) errors.status = 'Approve this order explicitly before moving it to fulfillment.';
     if (optionalPO(v.poNumber)?.length > 100) errors.poNumber = 'Use at most 100 characters.';

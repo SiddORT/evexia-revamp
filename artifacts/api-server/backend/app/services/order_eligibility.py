@@ -219,10 +219,15 @@ def _evaluate(db, keys, kind, data, *, row=None, order_date=None, previous=None)
                   oldestDoctorUnpaidDate=oldest_date.isoformat() if oldest_date and doctor_complete else None,
                   oldestDoctorUnpaidAgeDays=(business_date - oldest_date).days if oldest_date and doctor_complete else None)
     if limit and (outstanding + proposed >= limit if governed_it else outstanding + proposed > limit):
-        result["reasons"].append(dict(code="mr_payment_limit", limit=settlements.fmt(limit),
-            balance=settlements.fmt(outstanding), proposed=settlements.fmt(proposed),
-            message=f"MR Payment Limit ₹{limit:.2f}: existing unpaid balance ₹{outstanding:.2f} plus proposed unpaid amount ₹{proposed:.2f} totals ₹{outstanding + proposed:.2f}. " +
-                    ("This Immunotherapy exposure must be strictly below the limit; equality is not permitted." if governed_it else "This exceeds the limit.")))
+        if kind == "immunotherapy":
+            result["reasons"].append(dict(code="mr_payment_limit", limit=settlements.fmt(limit),
+                balance=settlements.fmt(outstanding),
+                message=f"MR Payment Limit ₹{limit:.2f}: existing unpaid balance ₹{outstanding:.2f} plus this Immunotherapy order reaches or exceeds the limit. "
+                        + ("This Immunotherapy exposure must be strictly below the limit; equality is not permitted." if governed_it else "This exceeds the limit.")))
+        else:
+            result["reasons"].append(dict(code="mr_payment_limit", limit=settlements.fmt(limit),
+                balance=settlements.fmt(outstanding), proposed=settlements.fmt(proposed),
+                message=f"MR Payment Limit ₹{limit:.2f}: existing unpaid balance ₹{outstanding:.2f} plus proposed unpaid amount ₹{proposed:.2f} totals ₹{outstanding + proposed:.2f}. This exceeds the limit."))
     if overdue:
         age, balance = max(overdue)
         result["reasons"].append(dict(code="mr_doctor_days_limit", limit=str(days), balance=settlements.fmt(balance),
@@ -341,7 +346,11 @@ def preview(db, actor, kind, body):
         if quoted:
             from app.services.immunotherapy_material_pricing import token
             result["quoteToken"] = token(data, row.date if row else values.orderDate or today(), current.user.id, dict(result))
-            result["priceQuote"] = data["pricingEvidence"]
+            if not (kind == "immunotherapy" and scope_identity(db)):
+                result["priceQuote"] = data["pricingEvidence"]
+        if kind == "immunotherapy" and scope_identity(db):
+            result.pop("proposedBalance", None)
+            result.pop("resultingOutstanding", None)
         result["stockAdvice"] = stock_advice(db, kind, data) if result["eligible"] and data["status"] in ACTIVE else []
         return result
     return service.transaction(db, actor, work)

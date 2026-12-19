@@ -4,13 +4,9 @@ import { ArrowLeft, Eye, Pencil } from 'lucide-react';
 import AdminLayout, { useOrderActions, useOrderBase, useOrderPortal } from '../orders/OrderPortalContext.jsx';
 import { useAdminDateFormatters } from '../admin/adminPreferences.js';
 import { DownloadOrderFile, OrderFileList } from '../orders/OrderFiles.jsx';
-import { downloadPrescription, money, mrEditable, orderLocked, orderTotalMinor, orderBatchLabel, parseAmount, prescriptionBlob, request } from '../../services/serverImmunotherapy.js';
+import { downloadPrescription, mrEditable, orderLocked, orderBatchLabel, prescriptionBlob, request } from '../../services/serverImmunotherapy.js';
 import OrderApproval from '../orders/OrderApproval.jsx';
 import PrescriptionViewer from './PrescriptionViewer.jsx';
-import { MR_GROUPING_POLICY } from '../../services/immunotherapyGrouping.js';
-import ClinicalAssignment from './ClinicalAssignment.jsx';
-import MaterialPricingEvidence from './MaterialPricingEvidence.jsx';
-import { displayQuantity } from '../../services/quantities.js';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import AdminSavedSuborders from './AdminSavedSuborders.jsx';
 import { SavedFinancialBreakdown } from './FinancialBreakdown.jsx';
@@ -44,8 +40,6 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
   const displayGroups = mrPortal && groups.length
     ? [{ id: 'mr-allergens', items: groups.flatMap((group) => group.items || []) }]
     : groups;
-  const canonical = order.pricingBasis === 'suborder_mrp_v1';
-  const legacy = (order.pricingBasis || 'legacy_bottle_mrp') === 'legacy_bottle_mrp';
   const [viewing, setViewing] = useState(null);
   const viewerOpener = useRef(null);
   return <AdminLayout title="IMMUNOTHERAPY" breadcrumb={{ label: order.number }}><div className="kits imm-saved-order">
@@ -64,43 +58,27 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
     {mrPortal ? <>
     <div className="kits-layout">
       <div className="kits-main">
-        <MaterialPricingEvidence order={order} mr={mrPortal} />
         <section className="admin-panel kits-panel" aria-labelledby="imm-s-order"><h2 id="imm-s-order">Order details</h2>
           <Facts compact rows={[
             ['Order number', order.number], ['Date', order.date ? date(order.date) : null], ['Status', order.status],
             ['Order Batch No', orderBatchLabel(order)],
             ['Patient', order.patient?.name], ['Doctor', order.doctor?.name], ['MR', order.mr?.name],
             ['Dosage', order.dosage], ['Histamine (mm)', order.histamine], ['Saline (mm)', order.saline],
-            // Keep MR's existing saved value/decision/PO presentation, without
-            // adding the Admin-only per-bottle and per-allergen financial detail.
-            ...(mrPortal ? [
-              ['Value', groups.length ? money(orderTotalMinor(order)) : 'Awaiting pricing'],
-              ['Saved review outcome', order.reviewDecision || (order.status === 'Confirmed' ? 'Awaiting Admin review' : 'Not recorded')],
-              ['Saved PO number', order.poNumber],
-            ] : []),
+            ['Saved review outcome', order.reviewDecision || (order.status === 'Confirmed' ? 'Awaiting Admin review' : 'Not recorded')],
+            ['Saved PO number', order.poNumber],
           ]} />
           <p className="kits-hint">Saved order facts only; order status is not evidence of treatment administration.</p>
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="imm-s-allergens"><h2 id="imm-s-allergens">Saved allergen composition and results</h2>
-          {!mrPortal && <p className="kits-hint">Saved SUB or original bottle membership and allergen details are retained; missing history is not inferred from current masters.</p>}
-          {displayGroups.length ? displayGroups.map((group, index) => <section className={mrPortal ? undefined : 'imm-saved-order__bottle'} key={group.id || index} aria-label={mrPortal ? 'Saved allergens' : `Saved group ${index + 1}`}>
-            {!mrPortal && <h3>{canonical ? `Suborder ${group.id}` : `Saved group ${index + 1}`}</h3>}
-            {!mrPortal && group.compositionPolicy === MR_GROUPING_POLICY && <p className="kits-hint">Saved MR category/Mix grouping. This membership and SUB identity do not change when masters change.</p>}
-            {!mrPortal && (legacy || canonical) && <Facts rows={legacy ? [['Legacy bottle MRP', money(parseAmount(group.mrp))]] : [[order.pricingPolicy === 'category_count_total_mrp_v1' ? 'Total Suborder MRP' : 'MRP', money(parseAmount(group.mrp))]]} />}
+          {displayGroups.length ? displayGroups.map((group, index) => <section key={group.id || index} aria-label="Saved allergens">
             {group.items?.length ? <ul className="imm-saved-order__allergens">{group.items.map((item, itemIndex) => <li key={`${item.allergenId}-${itemIndex}`}>
               <Facts compact rows={[
-                ...(!mrPortal && !canonical ? [['Suborder ID', item.suborderId || 'Not assigned']] : []), ['Allergen', item.allergen?.name],
-                ['Concentration', formatAllergenConcentration(item.allergen?.concentration)], ['Skin test result (mm)', item.result],
-                ...(canonical ? [['Extract (ml)', item.extract == null ? 'Not recorded' : displayQuantity(item.extract)], ['Dilution (ml)', item.dilution == null ? 'Not recorded' : displayQuantity(item.dilution)]]
-                  : !mrPortal ? [['Rate (INR)', money(parseAmount(item.rate))]] : []),
+                ['Allergen', item.allergen?.name],
+                ['Concentration', formatAllergenConcentration(item.allergen?.concentration)],
+                ['Skin test result (mm)', item.result],
               ]} />
-              {!mrPortal && <ClinicalAssignment item={item} />}
             </li>)}</ul> : <p className="kits-unavailable">No saved allergen details recorded.</p>}
           </section>) : <p className="kits-unavailable">Historical bottle composition not recorded.</p>}
-          {canonical && !mrPortal && order.historicalGroups?.length > 0 && <details className="imm-history"><summary>Original grouping and pricing provenance (read-only)</summary>
-            <p>Original pricing basis: {order.historicalPricingBasis || 'Not recorded'}. Original total: {money(order.historicalTotalMinor == null ? null : BigInt(order.historicalTotalMinor))}.</p>
-            {order.historicalGroups.map((g, gi) => <section key={g.id}><h3>Original group {gi + 1}</h3><p>Original bottle MRP: {g.mrp ?? 'Not recorded'}</p><ul>{g.items.map((i, n) => <li key={n}>{i.suborderId || 'Not assigned'} — {i.allergen?.name || 'Not recorded'}; original result {i.result ?? 'Not recorded'} mm; original rate INR {i.rate ?? 'Not recorded'}</li>)}</ul></section>)}
-          </details>}
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="imm-s-more"><h2 id="imm-s-more">Remarks and prescriptions</h2>
           <Facts rows={[['Remarks', order.remarks || 'None']]} />

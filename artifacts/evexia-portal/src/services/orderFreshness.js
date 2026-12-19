@@ -56,6 +56,7 @@ async function beforePlacement(path, options, resource) {
   const guard = reportingIdentityGuard();
   const serialized = JSON.stringify(body);
   const frozen = JSON.parse(serialized);
+  const isMr = getSession().user?.identity_kind === 'mr';
   const match = /^\/([0-9a-f-]{36})\/(edit|resubmit)$/i.exec(path);
   const immunotherapySave = resource === 'immunotherapy-orders' && match?.[2] !== 'resubmit';
   const saveAction = match ? 'Confirm & save changes' : 'Confirm & place order';
@@ -66,6 +67,36 @@ async function beforePlacement(path, options, resource) {
   guard();
   if (typeof preview?.eligible !== 'boolean' || !Array.isArray(preview.reasons) || !Array.isArray(preview.stockAdvice)) {
     throw eligibilityError('Eligibility could not be confirmed. Your draft and uploads remain here.', 'mr_eligibility_unavailable');
+  }
+  if (immunotherapySave && isMr) {
+    if (!preview.replay) {
+      if (!confirmEligibility) throw eligibilityError('Order confirmation is unavailable. Keep this draft open and retry.');
+      const warnings = preview.stockAdvice.filter((advice) => advice.state !== 'healthy');
+      const accepted = await confirmEligibility(
+        preview.eligible
+          ? 'Confirm your Immunotherapy order details before submitting for Admin review.'
+          : 'This order cannot be placed right now. Review the eligibility restrictions below.',
+        {
+          title: match ? 'Confirm Immunotherapy changes' : 'Confirm Immunotherapy order',
+          actionLabel: saveAction,
+          cancelLabel: 'Return to order', destructive: false,
+          actionDisabled: !preview.eligible,
+          financialReview: {
+            mrOnly: true,
+            savingExisting: Boolean(match),
+            reasons: [...new Set(preview.reasons.map((reason) => reason.message))],
+            stockAdvice: [...new Set(warnings.map((advice) => `${advice.name}: ${advice.message}`))],
+          },
+        },
+      );
+      if (!preview.eligible) throw eligibilityError(preview.reasons.map((reason) => reason.message).join(' '), preview.reasons[0]?.code);
+      if (!accepted) throw eligibilityError('Save cancelled. Your order details and verified uploads remain available.');
+      if (preview.quoteToken) frozen.quoteToken = preview.quoteToken;
+    }
+    guard();
+    if (JSON.stringify(body) !== serialized) throw eligibilityError('Order details changed during eligibility review. Review this draft again.');
+    options.signal?.throwIfAborted();
+    return { ...options, body: frozen };
   }
   if (preview.priceQuote) {
     if (!confirmEligibility || !preview.quoteToken) throw eligibilityError('Financial confirmation is unavailable. Keep this draft open and retry.');
