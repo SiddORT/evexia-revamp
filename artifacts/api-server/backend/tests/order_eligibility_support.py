@@ -38,9 +38,9 @@ def financial_seed():
     assert "/tmp/evexia-api-test." in os.environ["DATABASE_URL"]
     engine = session_factory().kw["bind"]
     from test_staff import admin_headers
-    from test_master_permissions import seed
+    from test_mrs import fields as mr_fields
     from test_doctors import add as add_doctor, fields as doctor_fields
-    from test_patients import add as add_patient, fields as patient_fields
+    from test_patients import add as add_patient, fields as patient_fields, seed_patient_language
     from mr_projection_fixture import seed_directory
 
     with Session(engine, expire_on_commit=False) as db:
@@ -50,11 +50,37 @@ def financial_seed():
         try:
             with TestClient(app, base_url="http://testserver") as api:
                 headers, admin = admin_headers(api, db)
-                _, rows = seed(api, headers, db)
+                seed_patient_language(db, admin.id)
+                def post_admin(path, body):
+                    response = api.post(f"/api/v1/admin/{path}", headers=headers, json=body)
+                    assert response.status_code == 201, response.text
+                    return response.json()
+                zone = post_admin("zones", dict(name="Zone for MRs", status="active"))
+                hq = post_admin("headquarters", dict(name="HQ for MRs", zone_id=zone["id"], status="active", areas=[]))
+                designation = post_admin("designations", dict(name="Medical Representative", shortName="MR", status="active"))
+                mr_body = mr_fields(hq["id"], zone["id"], coverageScope="zone")
+                mr_body["designation_id"] = designation["id"]
+                rows = {"mr": post_admin("mrs", mr_body)["record"]}
+                rows["doctor"] = add_doctor(api, headers, doctor_fields(rows["mr"], zoneId=zone["id"]))
+                rows["patient"] = add_patient(api, headers, patient_fields(rows["doctor"]))
                 doctor2 = add_doctor(api, headers, doctor_fields(
-                    rows["mr"], registrationNumber="ELIG-SECOND"))
+                    rows["mr"], zoneId=zone["id"], registrationNumber="ELIG-SECOND"))
                 patient2 = add_patient(api, headers, patient_fields(
                     rows["doctor"], name="Second financial fixture patient", phone="9000000091"))
+                from app.db.allergen_models import AllergenProduct
+                category = post_admin("product-categories", dict(
+                    name="Eligibility Category", description="", unit_price="1.00", status="active"))
+                location = post_admin("storage-locations", dict(
+                    name="Eligibility Location", address="Main Street", status="active"))
+                allergen = AllergenProduct(
+                    name="Eligibility Allergen", category_id=uuid.UUID(category["id"]),
+                    storage_location_id=uuid.UUID(location["id"]),
+                    category_name=category["name"], storage_location_name=location["name"],
+                    selling_price=None, gst=Decimal("12.00"), hsn_code=None,
+                    concentration="10 mg/mL", threshold_limit=Decimal("10"),
+                    mix=False, status="active", created_by=admin.id, updated_by=admin.id)
+                db.add(allergen)
+                db.flush()
                 other_mr = seed_directory(db, admin.id, 1)[0]
                 mr = db.get(MRProfile, uuid.UUID(rows["mr"]["id"]))
                 def actor(profile=None):
@@ -68,7 +94,8 @@ def financial_seed():
                     engine=engine, actor=actor(mr),
                     other=actor(db.get(MRProfile, other_mr)), admin=actor(),
                     doctor=uuid.UUID(rows["doctor"]["id"]), doctor2=uuid.UUID(doctor2["id"]),
-                    patients=[uuid.UUID(rows["patient"]["id"]), uuid.UUID(patient2["id"])])
+                    patients=[uuid.UUID(rows["patient"]["id"]), uuid.UUID(patient2["id"])],
+                    allergen=allergen.id)
                 db.commit()
         finally:
             app.dependency_overrides.clear()
@@ -80,8 +107,14 @@ def financial_store(financial_seed, monkeypatch):
     seed = financial_seed
     # Real mr_orders.authorize still locks policy -> financial -> graph and
     # checks the saved MR assignment. No mocked lock or financial read.
+    from app.services import immunotherapy_material_pricing, immunotherapy_prescriptions, order_financial_review
     monkeypatch.setattr(mr_orders, "revalidate_identity", lambda db, actor, lock: actor)
     monkeypatch.setattr(order_eligibility, "today", lambda: TODAY)
+    monkeypatch.setattr(order_financial_review, "today", lambda: TODAY)
+    monkeypatch.setattr(immunotherapy_prescriptions, "reserve_binding",
+                        lambda db, actor, file_ids, patient_id, record_id=None: record_id or uuid.uuid4())
+    monkeypatch.setattr(immunotherapy_material_pricing, "prepare_quote",
+                        lambda db, keys, data, values, effective_date, previous=None: False)
 
     def resolved(db, *args):
         body = next(arg for arg in args if hasattr(arg, "status"))
@@ -94,12 +127,21 @@ def financial_store(financial_seed, monkeypatch):
     for kind, service in SERVICES.items():
         monkeypatch.setattr(service, "resolve" if kind == "spt" else "resolved", resolved)
     # Every test commits independently; only this suite's synthetic database
-    # is cleared. CASCADE cannot reach a shared/development database (guard above).
-    tables = [s.Order.__tablename__ for s in SERVICES.values()]
-    tables += [s.Retry.__tablename__ for s in SERVICES.values()]
-    tables += ["settlement_entries", "settlement_batches", "settlement_rejections"]
+    # is cleared (disposable cluster guard above). Disable user triggers only
+    # for this cleanup transaction so guarded DELETEs on settlements and
+    # cancelled orders succeed without cascading into append-only inventory.
+    tables = [
+        "settlement_credit_reversals", "settlement_credit_notes", "settlement_credit_requests",
+        "settlement_entries", "settlement_batches", "settlement_rejections",
+        "free_kit_use", "kits_attachments", "kits_requests", "kits_orders",
+        "immunotherapy_items", "immunotherapy_attachments", "immunotherapy_requests", "immunotherapy_orders",
+        "spt_order_patients", "spt_requests", "spt_orders",
+        "lupin_order_patients", "lupin_attachments", "lupin_requests", "lupin_orders",
+    ]
     with seed.engine.begin() as conn:
-        conn.execute(text("TRUNCATE " + ", ".join(tables) + " CASCADE"))
+        conn.execute(text("SET LOCAL session_replication_role = 'replica'"))
+        for table in tables:
+            conn.execute(text(f"DELETE FROM {table}"))
     with Session(seed.engine) as db:
         for actor in (seed.actor, seed.other):
             row = db.get(MRDirectory, actor.mr.id)
@@ -126,6 +168,7 @@ class FinancialStore:
                     for i, p in enumerate(self.patients)]
         data = dict(status=status, doctorId=str(doctor), mrId=str(actor.mr.id),
                     patientId=str(self.patients[0]), paymentStatus="Unpaid",
+                    patient=dict(id=str(self.patients[0]), name="Patient 0"),
                     doctor=dict(id=str(doctor), name="Saved Doctor"),
                     mr=dict(id=str(actor.mr.id), name="Saved MR"),
                     patients=patients, patientIds=[str(p) for p in self.patients],
@@ -136,7 +179,8 @@ class FinancialStore:
                     saline="0", shipping="doctor")
         if kind == "immunotherapy":
             data["groups"] = [dict(id="fixture", mrp=amount, items=[
-                dict(allergenId=str(uuid.uuid4()), result="1", rate=amount)])]
+                dict(allergenId=str(self.allergen), result="1", rate=amount,
+                     allergen=dict(id=str(self.allergen), name="Eligibility Allergen"))])]
         if kind in ("lupin", "immunotherapy"):
             # Resubmission only needs saved prescription metadata at this seam.
             # Attachment verification itself is deliberately outside this suite.
@@ -158,7 +202,8 @@ class FinancialStore:
             patientId=self.patients[0], patientIds=self.patients, patientCount=1,
             patients=[SimpleNamespace(id=p, source="master") for p in self.patients],
             attachmentIds=[], groups=[], orderFor="doctor", orderDate=order_date,
-            status=status, paymentStatus="Unpaid")
+            status=status, paymentStatus="Unpaid", finishedSelections=[],
+            refreshQuote=False, model_fields_set=set(), pricing=None, businessParking=None)
 
     def place(self, kind, body=None, *, actor=None, key=None, identity=None, expected=None,
               hook=None, before=None):
@@ -213,6 +258,16 @@ class FinancialStore:
                 expected_version=order["version"], expected_paid=paid, amount=amount)])
         with Session(self.engine) as db:
             return settlements.post(db, actor or self.actor, body)
+
+    def review(self, kind, identity, *, actor=None):
+        from app.services import order_financial_review
+        with Session(self.engine) as db:
+            return order_financial_review.saved_review(db, actor or self.admin, uuid.UUID(str(identity)), kind)
+
+    def dashboard(self, *, actor=None, offset=0, limit=25):
+        from app.services import order_financial_review
+        with Session(self.engine) as db:
+            return order_financial_review.dashboard(db, actor or self.actor, offset=offset, limit=limit)
 
     def counts(self):
         with Session(self.engine) as db:

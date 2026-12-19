@@ -5,7 +5,8 @@ from app.db.doctor_models import DoctorDirectory
 from app.db.mr_models import MRDirectory
 from app.services.immunotherapy import ImmError
 from app.services import settlements
-from app.services.order_eligibility import ACTIVE, EXCLUDED, today
+from app.services.order_eligibility import ACTIVE, APPROVED, EXCLUDED, today
+from app.services.order_lifecycle import is_approved
 
 DEFERRED = frozenset({"kits", "spt", "lupin"})
 
@@ -52,7 +53,7 @@ def effective_days(db, doctor_id):
 
 
 def obligations(db, keys, mr_id, *, exclude=None, doctor_id=None):
-    """Bounded, owner-scoped saved orders and committed allocations, once per order."""
+    """Bounded, owner-scoped Admin-approved saved orders and committed allocations, once per order."""
     from app.services.shipments import SOURCES
     candidates, scope, scanned = [], defaultdict(list), 0
     for label, source in SOURCES.items():
@@ -72,12 +73,18 @@ def obligations(db, keys, mr_id, *, exclude=None, doctor_id=None):
                 continue
             if row.status not in ACTIVE:
                 raise ImmError("A saved order's financial status is unavailable.", 409, "mr_eligibility_unavailable")
-            candidates.append((label, source, row))
+            saved = None
+            if row.status not in APPROVED:
+                saved = source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+                if not is_approved(row.status, saved):
+                    continue
+            candidates.append((label, source, row, saved))
             scope[label].append(row.id)
     receipts = settlements.history(db, keys, scope)
     result, pending = [], []
-    for label, source, row in candidates:
-        saved = source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
+    for label, source, row, saved in candidates:
+        if saved is None:
+            saved = source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
         from app.services.free_kits import is_free
         if label == "Kit" and is_free(saved):
             continue

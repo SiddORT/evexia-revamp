@@ -10,9 +10,11 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select, text
 from app.services.immunotherapy import ImmError
 from app.services.directory_inventory import DirectoryCryptoError
+from app.services.order_lifecycle import APPROVED_STATUSES, is_approved
 
 LOCK = 145580  # Same transaction lock as settlement posting.
 ACTIVE = frozenset({"Confirmed", "Saved", "Approved", "In process", "Shipped", "Delivered", "Returned"})
+APPROVED = APPROVED_STATUSES
 EXCLUDED = frozenset({"Draft", "Rejected", "Void", "Voided", "Cancelled", "Canceled"})
 LABELS = {"immunotherapy": "IT", "kits": "Kit", "spt": "SPT", "lupin": "Lupin"}
 
@@ -106,8 +108,11 @@ def _evaluate(db, keys, kind, data, *, row=None, order_date=None, previous=None)
 
     doctor_id = data.get("doctorId")
     candidates, scoped, scanned = [], defaultdict(list), 0
-    # Read by order, never a patient join. No date/status narrowing that could
-    # omit old, pending, delivered or returned unpaid obligations.
+    exposure_complete, doctor_complete = True, True
+    # Read by order, never a patient join. Existing exposure and Doctor aging
+    # count only Admin-approved orders (In process onward, including legacy
+    # approved snapshots), while retaining fail-closed unknown-status and
+    # missing-total checks on approved obligations.
     for label, source in SOURCES.items():
         clauses = [source.Order.mr_id == identity]
         if label == "Kit":
@@ -128,11 +133,26 @@ def _evaluate(db, keys, kind, data, *, row=None, order_date=None, previous=None)
                 continue
             if saved_row.status not in ACTIVE:
                 incomplete("A saved order has an unknown financial status.")
-            candidates.append((label, source, saved_row))
+            if row is not None and label == LABELS[kind] and saved_row.id == row.id:
+                scoped[label].append(saved_row.id)
+                continue  # Replacement, never old plus new.
+            saved = None
+            if saved_row.status not in APPROVED:
+                try:
+                    saved = source.unseal(keys, "orders", saved_row.id, saved_row.snapshot_ciphertext)
+                except (ImmError, DirectoryCryptoError):
+                    if not governed_it or limit or (days and str(saved_row.doctor_id) == str(doctor_id)):
+                        raise
+                    exposure_complete = False
+                    if str(saved_row.doctor_id) == str(doctor_id):
+                        doctor_complete = False
+                    continue
+                if not is_approved(saved_row.status, saved):
+                    continue
+            candidates.append((label, source, saved_row, saved))
             scoped[label].append(saved_row.id)
     if row is not None and row.id not in scoped[LABELS[kind]]:
         scoped[LABELS[kind]].append(row.id)
-    exposure_complete, doctor_complete = True, True
     if governed_it and not limit:
         # Disabled amount restriction must not become a requirement to repair
         # unrelated Doctors' financial history merely to place this IT order.
@@ -143,13 +163,14 @@ def _evaluate(db, keys, kind, data, *, row=None, order_date=None, previous=None)
         except (ImmError, DirectoryCryptoError, SQLAlchemyError):
             required_scope = defaultdict(list)
             if days:
-                for label, _, saved_row in candidates:
+                for label, _, saved_row, _ in candidates:
                     if str(saved_row.doctor_id) == str(doctor_id):
                         required_scope[label].append(saved_row.id)
                 if row:
                     required_scope[LABELS[kind]].append(row.id)
             receipts = settlements.history(db, keys, required_scope)
-            exposure_complete, doctor_complete = False, bool(days)
+            exposure_complete = False
+            doctor_complete = doctor_complete and bool(days)
     else:
         receipts = settlements.history(db, keys, scoped)
     outstanding = settlements.ZERO
@@ -180,11 +201,10 @@ def _evaluate(db, keys, kind, data, *, row=None, order_date=None, previous=None)
             if age >= days:
                 overdue.append((age, balance))
 
-    for label, source, saved_row in candidates:
-        if row is not None and label == LABELS[kind] and saved_row.id == row.id:
-            continue  # Replacement, never old plus new.
+    for label, source, saved_row, saved in candidates:
         try:
-            saved = source.unseal(keys, "orders", saved_row.id, saved_row.snapshot_ciphertext)
+            if saved is None:
+                saved = source.unseal(keys, "orders", saved_row.id, saved_row.snapshot_ciphertext)
             balance = remaining(label, saved, saved_row)
         except (ImmError, DirectoryCryptoError):
             if not governed_it or limit or (days and str(saved_row.doctor_id) == str(doctor_id)):

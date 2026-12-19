@@ -1,8 +1,21 @@
 """Read compatibility only. Never manufacture historical decision evidence."""
 
+APPROVED_STATUSES = frozenset({"Approved", "In process", "Shipped", "Delivered", "Returned"})
+
 
 def status(value):
     return "In process" if value == "Approved" else value
+
+
+def effective_status(value, saved=None):
+    current = status(value)
+    if current in {"Confirmed", "Saved"} and isinstance(saved, dict) and saved.get("approval"):
+        return "In process"
+    return current
+
+
+def is_approved(value, saved=None):
+    return effective_status(value, saved) in APPROVED_STATUSES
 
 
 def counts(values):

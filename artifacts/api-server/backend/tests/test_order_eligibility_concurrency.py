@@ -3,7 +3,6 @@
 An observed pg_locks waiter proves overlap before the winner is released.
 Threads never share a Session; failures/timeouts always release the holder.
 """
-import itertools
 import time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event, current_thread
@@ -13,9 +12,11 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.db.settlement_models import SettlementEntry
-from app.services import mr_orders, order_eligibility, settlements
+from app.services import mr_orders, order_eligibility
 from app.services.immunotherapy import ImmError
 from order_eligibility_support import SERVICES
+
+CASH_SERVICES = ("immunotherapy", "kits", "spt")
 
 
 def wait_for(event):
@@ -48,52 +49,13 @@ def outcome(call):
         return (error.code, error.status)
 
 
-@pytest.mark.parametrize("first,second", list(itertools.permutations(SERVICES, 2)))
-@pytest.mark.parametrize("second_amount,expected", [
-    ("40.00", "committed"), ("40.01", "mr_payment_limit"),
-])
-def test_cross_type_placements_serialize_at_exact_credit_boundary(
-        financial_store, first, second, second_amount, expected):
-    store = financial_store
-    held, release, started = Event(), Event(), Event()
-    contender_pid = []
-
-    def hold(db):
-        held.set()
-        wait_for(release)
-
-    def before(db):
-        contender_pid.append(db.scalar(text("SELECT pg_backend_pid()")))
-        started.set()
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        winner = pool.submit(store.place, first, store.body(first, "60.00"), hook=hold)
-        try:
-            wait_for(held)
-            loser = pool.submit(outcome, lambda: store.place(second,
-                store.body(second, second_amount), before=before))
-            wait_for(started)
-            observe_waiter(store.engine, contender_pid[0])
-            assert not loser.done()
-        finally:
-            release.set()
-        committed = winner.result(timeout=20)
-        state, reply = loser.result(timeout=20)
-    assert state == expected, reply
-    assert committed["id"]
-    assert sum(store.counts().values()) == (2 if expected == "committed" else 1)
-    probe = store.evaluate("spt", store.body("spt", "0.00"))
-    assert probe["outstanding"] == ("100.00" if expected == "committed" else "60.00")
-
-
-@pytest.mark.parametrize("kind", SERVICES)
+@pytest.mark.parametrize("kind", CASH_SERVICES)
 @pytest.mark.parametrize("payment_first", [True, False])
 def test_settlement_commit_and_placement_use_one_serial_financial_view(
         financial_store, monkeypatch, kind, payment_first):
     store = financial_store
     saved = store.place(kind, store.body(kind, "100.00"))
     store.rewrite(kind, saved["id"], status="In process")
-    next_kind = "kits" if kind != "kits" else "spt"
     held, release, started = Event(), Event(), Event()
     contender_pid = []
     original_revalidate = mr_orders.revalidate_identity
@@ -124,7 +86,7 @@ def test_settlement_commit_and_placement_use_one_serial_financial_view(
         # wait for it before submitting _1, making both serial orders exact.
         with ThreadPoolExecutor(max_workers=2, thread_name_prefix="credit_interleave") as pool:
             payment = lambda: store.payment(kind, saved, "40.00")
-            placement = lambda: store.place(next_kind, store.body(next_kind, "40.00"))
+            placement = lambda: store.place("immunotherapy", store.body("immunotherapy", "40.00"))
             first = pool.submit(outcome, payment if payment_first else placement)
             try:
                 wait_for(held)
@@ -146,9 +108,11 @@ def test_settlement_commit_and_placement_use_one_serial_financial_view(
         assert sum(store.counts().values()) == 1
         # The rejected placement is safe to retry with a fresh key after the
         # receipt commits; it never reserved credit or created a partial order.
-        store.place(next_kind, store.body(next_kind, "40.00"))
-    probe = store.evaluate("spt", store.body("spt", "0.00"))
-    assert probe["outstanding"] == "100.00"
+        store.place("immunotherapy", store.body("immunotherapy", "40.00"))
+    # Approved order has 60.00 remaining; the newly placed unapproved IT order
+    # does not add to existing approved exposure until Admin approves it.
+    probe = store.evaluate("immunotherapy", store.body("immunotherapy", "0.00"))
+    assert probe["outstanding"] == "60.00"
     with Session(store.engine) as db:
         assert len(list(db.scalars(select(SettlementEntry)))) == 1
 

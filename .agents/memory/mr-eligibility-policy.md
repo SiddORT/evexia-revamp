@@ -12,7 +12,14 @@ Reassignment changes the effective setting, not historical ownership or payments
 No Doctor override or separate MR-wide payment-days field is authorized.
 Each zero setting independently means no restriction. Days start at the saved
 order date while a positive balance remains; reaching the effective days limit
-blocks new MR orders for that Doctor. The separately authorized configured-price
+blocks new MR orders for that Doctor. Existing unpaid exposure and Doctor aging
+in MR eligibility checks, Admin financial review, and the MR blocked-doctors
+dashboard count only Admin-approved orders (In process, Shipped, Delivered,
+Returned, legacy Approved, and legacy approved Confirmed/Saved snapshots) minus
+committed payments and active credits; unapproved Confirmed/Saved orders
+awaiting Admin review or pricing do not block placement/edits or inflate
+eligibility exposure, while approved orders missing an authoritative total still
+fail closed. The separately authorized configured-price
 MR Immunotherapy workflow retains its existing quote and amount policy, whose
 positive payment limit uses strict `<`. Allergen
 stock warnings stay advisory at placement; that supported IT workflow consumes
