@@ -22,10 +22,22 @@ function safeList(data) {
     })),
   };
 }
-const EVENT_NAMES = { order_placed: 'Order placed', order_confirmed: 'Order confirmed', order_rejected: 'Order rejected', order_resubmitted: 'Order resubmitted', order_shipped: 'Order shipped', order_delivered: 'Order delivered', order_returned: 'Order returned', order_transaction: 'Order transaction' };
+const EVENT_NAMES = { order_placed: 'Order placed', order_confirmed: 'Order confirmed', order_rejected: 'Order rejected', order_resubmitted: 'Order resubmitted', order_shipped: 'Order shipped', order_delivered: 'Order delivered', order_returned: 'Order returned', order_transaction: 'Transaction recorded' };
 const eventName = (e) => EVENT_NAMES[e] || (/^[a-z_]+$/.test(e) ? e.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : e) || 'Order update';
 const when = (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); };
 const kindLabel = (k) => ({ immunotherapy: 'Immunotherapy', spt: 'SPT', lupin: 'Lupin', kits: 'Kits & Consumables' })[k] || 'Order';
+const distinctStatus = (title, status) => {
+  const s = (status || '').trim();
+  if (!s) return '';
+  const t = (title || '').trim().toLowerCase();
+  const sl = s.toLowerCase();
+  return t === sl || t.endsWith(` ${sl}`) ? '' : s;
+};
+const rowLabel = (n, title) => {
+  const detail = (n.message || '').trim();
+  const detailPart = detail ? ` ${detail}${/[.!?]$/.test(detail) ? '' : '.'}` : '';
+  return `${n.read ? '' : 'Unread. '}${title} for ${kindLabel(n.kind)} order ${n.number}.${detailPart} Open order.`;
+};
 
 /**
  * Account-scoped bell. Parent must key this component by identity so state is
@@ -153,10 +165,13 @@ export default function NotificationBell({ portal }) {
       {error && <div className="nb__error" role="alert"><CircleAlert size={15} aria-hidden="true" /><span>{error}{data ? ' Showing last loaded list.' : ''}</span><button type="button" onClick={() => void load()} data-testid="button-notifications-retry">Retry</button></div>}
       {loading && !data && <ul className="nb__list" aria-busy="true" aria-label="Loading notifications">{[0, 1, 2].map((i) => <li key={i} className="nb__skel"><span /><span /></li>)}</ul>}
       {data && !data.items.length && <div className="nb__empty" data-testid="status-notifications-empty"><Bell size={22} aria-hidden="true" /><strong>No order activity yet</strong><span>Placed, confirmed, shipped and other order events you can access appear here.</span></div>}
-      {data && data.items.length > 0 && <ul className="nb__list" aria-label="Recent order notifications">{data.items.map((n) => <li key={n.id} className={`nb__item${n.read ? '' : ' nb__item--unread'}`} data-testid={`row-notification-${n.id}`}>
-        <button type="button" className="nb__open" disabled={busyId === n.id} onClick={() => void openTarget(n)} aria-label={`${n.read ? '' : 'Unread. '}${n.message || `${eventName(n.event)} for ${kindLabel(n.kind)} order ${n.number}.`} Open order.`} data-testid={`button-open-notification-${n.id}`}>
-          <span className="nb__line"><strong>{eventName(n.event)}</strong><span className="nb__kind">{kindLabel(n.kind)}</span></span>
-          <span className="nb__meta">#{n.number}{n.status ? ` · ${n.status}` : ''}{n.mrName ? ` · ${n.mrName}` : ''}{n.amount ? ` · ${n.amount}` : ''}</span>
+      {data && data.items.length > 0 && <ul className="nb__list" aria-label="Recent order notifications">{data.items.map((n) => {
+        const title = eventName(n.event);
+        const status = distinctStatus(title, n.status);
+        return <li key={n.id} className={`nb__item${n.read ? '' : ' nb__item--unread'}`} data-testid={`row-notification-${n.id}`}>
+        <button type="button" className="nb__open" disabled={busyId === n.id} onClick={() => void openTarget(n)} aria-label={rowLabel(n, title)} data-testid={`button-open-notification-${n.id}`}>
+          <span className="nb__line"><strong>{title}</strong><span className="nb__kind">{kindLabel(n.kind)}</span></span>
+          <span className="nb__meta">#{n.number}{status ? ` · ${status}` : ''}{n.mrName ? ` · ${n.mrName}` : ''}{n.amount ? ` · ${n.amount}` : ''}</span>
           {n.message && <span className="nb__message">{n.message}</span>}
           <span className="nb__time">{when(n.createdAt)}</span>
         </button>
@@ -164,7 +179,8 @@ export default function NotificationBell({ portal }) {
           {n.read ? <span className="nb__ring" aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}
         </button>
         {rowError[n.id] && <p className="nb__row-error" role="alert">{rowError[n.id]}</p>}
-      </li>)}</ul>}
+      </li>;
+      })}</ul>}
     </div>}
   </div>;
 }

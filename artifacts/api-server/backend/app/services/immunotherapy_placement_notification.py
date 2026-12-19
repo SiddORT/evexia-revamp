@@ -84,7 +84,7 @@ def values(payload):
 
 
 def message(payload):
-    from app.services.order_event_contract import substitute
-    if not payload.get("patientName") or not payload.get("placementDate"):
+    patient = payload.get("patientName")
+    if not isinstance(patient, str) or not patient.strip() or not payload.get("placementDate"):
         return None
-    return substitute(TEXT, values(payload))
+    return f"Patient: {patient.strip()}"

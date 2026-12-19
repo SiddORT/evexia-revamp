@@ -1,4 +1,3 @@
-.nb__message { display: block; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
 .nb { position: relative; display: inline-flex; }
 .nb__trigger { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface, transparent); color: var(--admin-text-soft); cursor: pointer; transition: background .15s, color .15s; }
 .nb__trigger:hover, .nb__trigger[aria-expanded="true"] { background: var(--admin-state-soft); color: var(--admin-accent); }
@@ -27,6 +26,7 @@
 .nb__item:not(.nb__item--unread) .nb__line strong { font-weight: 600; color: var(--admin-text-soft); }
 .nb__kind { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--admin-text-soft); white-space: nowrap; }
 .nb__meta { font-size: 12px; color: var(--admin-text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nb__message { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 12px; line-height: 1.35; color: var(--admin-text-soft); }
 .nb__time { font-size: 11px; color: var(--admin-text-soft); opacity: .8; }
 .nb__mark { display: grid; place-items: center; width: 30px; height: 30px; margin-right: 4px; border: 1px solid var(--admin-border); border-radius: 50%; background: transparent; color: var(--admin-accent); cursor: pointer; }
 .nb__mark:hover { background: var(--admin-state-soft); }
