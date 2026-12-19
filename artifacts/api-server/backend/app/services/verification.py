@@ -188,6 +188,7 @@ try:
 
     elif mode == "pdf":
         from pypdf import PdfReader
+        from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject
 
         try:
             reader = PdfReader(
@@ -201,6 +202,49 @@ try:
             object_count = sum(len(table) for table in xref_tables if isinstance(table, dict))
             if object_count > 100_000:
                 raise Rejected("pdf_object_limit")
+            forbidden = {
+                "/Encrypt",
+                "/JavaScript",
+                "/JS",
+                "/EmbeddedFile",
+                "/EmbeddedFiles",
+                "/Launch",
+                "/OpenAction",
+                "/AA",
+            }
+            visited = set()
+            budget = [0]
+
+            def inspect(value, depth=0):
+                budget[0] += 1
+                if depth > 40 or budget[0] > 100_000:
+                    raise Rejected("pdf_object_limit")
+                if isinstance(value, IndirectObject):
+                    key = (value.idnum, value.generation)
+                    if key in visited:
+                        return
+                    visited.add(key)
+                    inspect(value.get_object(), depth + 1)
+                    return
+                if isinstance(value, NameObject) and str(value) in forbidden:
+                    raise Rejected("active_pdf")
+                if isinstance(value, DictionaryObject):
+                    for key, item in value.items():
+                        inspect(key, depth + 1)
+                        inspect(item, depth + 1)
+                elif isinstance(value, ArrayObject):
+                    for item in value:
+                        inspect(item, depth + 1)
+
+            inspect(reader.trailer)
+            for generation, table in reader.xref.items():
+                if not isinstance(table, dict):
+                    continue
+                for identifier in table:
+                    if identifier:
+                        inspect(IndirectObject(identifier, generation, reader))
+            for identifier in reader.xref_objStm:
+                inspect(IndirectObject(identifier, 0, reader))
             pages = reader.pages
             page_count = len(pages)
             if page_count < 1:
@@ -265,6 +309,8 @@ def _parse_in_isolated_worker(data: bytes, extension: str) -> None:
     result = completed.stdout.decode("ascii", errors="ignore").strip()
     if completed.returncode != 0 or result != "OK":
         error_messages = {
+            "active_pdf": "PDF contains unsupported active or embedded content",
+            "encrypted_pdf": "PDF contains unsupported active or embedded content",
             "image_dimensions": "Image dimensions exceed the parser limit",
             "pdf_page_limit": "PDF exceeds the page-count limit",
             "pdf_object_limit": "PDF exceeds the object-count limit",
@@ -275,11 +321,23 @@ def _parse_in_isolated_worker(data: bytes, extension: str) -> None:
         raise ValueError(f"{message} (parser_status={result or 'empty'}, exit={completed.returncode})")
 
 
+_PDF_STREAM_RE = re.compile(rb"\bstream(?:\r\n|\n).*?endstream\b", re.DOTALL)
+_PDF_ACTIVE_CONTENT_RE = re.compile(
+    rb"/(?:Encrypt|JavaScript|JS|EmbeddedFile|EmbeddedFiles|Launch|OpenAction|AA)\b"
+)
+
+
+def _strip_pdf_streams(data: bytes) -> bytes:
+    return _PDF_STREAM_RE.sub(b"stream\nendstream", data)
+
+
 def _validate_format(data: bytes, extension: str, content_type: str) -> None:
     if content_type == "application/pdf":
-        # Conservative active-content policy. Structural validity is independently
-        # established by pypdf inside the isolated parser worker.
-        if re.search(rb"/(?:Encrypt|JavaScript|JS|EmbeddedFile|Launch|OpenAction|AA)\b", data):
+        # Conservative active-content policy on non-stream PDF structure and comments.
+        # Stream payloads are excluded here to avoid false positives on binary image
+        # streams; parsed PDF objects (including object streams) are inspected inside
+        # the isolated pypdf parser worker.
+        if _PDF_ACTIVE_CONTENT_RE.search(_strip_pdf_streams(data)):
             raise ValueError("PDF contains unsupported active or embedded content")
     _parse_in_isolated_worker(data, extension)
 

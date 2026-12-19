@@ -6,8 +6,15 @@ import zlib
 import pytest
 from PIL import Image
 from pypdf import PdfWriter
+from pypdf.generic import (
+    DecodedStreamObject,
+    DictionaryObject,
+    NameObject,
+    NumberObject,
+)
 
 from app.core.config import Settings
+from app.services.stellergo_pdf import _diagnostic_reason
 from app.services.verification import ClamdScanner, validated_extension, verify
 
 
@@ -208,6 +215,120 @@ def test_verify_rejects_malformed_or_active_pdf_and_excessive_pages():
             "application/pdf",
             make_settings(max_upload_bytes=4 * 1024 * 1024),
         )
+
+
+def _pdf_with_image_stream(stream_payload: bytes) -> bytes:
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=100, height=100)
+    image_stream = DecodedStreamObject()
+    image_stream.set_data(stream_payload)
+    image_stream.update(
+        {
+            NameObject("/Type"): NameObject("/XObject"),
+            NameObject("/Subtype"): NameObject("/Image"),
+            NameObject("/Width"): NumberObject(1),
+            NameObject("/Height"): NumberObject(1),
+            NameObject("/ColorSpace"): NameObject("/DeviceRGB"),
+            NameObject("/BitsPerComponent"): NumberObject(8),
+            NameObject("/Filter"): NameObject("/DCTDecode"),
+        }
+    )
+    image_ref = writer._add_object(image_stream)
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/XObject"): DictionaryObject({NameObject("/Im0"): image_ref})}
+    )
+    content = io.BytesIO()
+    writer.write(content)
+    return content.getvalue()
+
+
+def _pdf_with_compressed_active_object_stream() -> bytes:
+    # Build a minimal valid PDF 1.5 with an /ObjStm (FlateDecode compressed)
+    # containing an object with /OpenAction and /JS so raw-byte scanning cannot see them.
+    objstm_body = b"4 0 << /Type /Catalog /Pages 2 0 R /OpenAction << /S /JavaScript /JS (alert(1)) >> >>"
+    compressed = zlib.compress(objstm_body)
+    parts = [b"%PDF-1.5\n"]
+    offsets = {}
+
+    def add_obj(num: int, body: bytes) -> None:
+        offsets[num] = sum(len(p) for p in parts)
+        parts.append(f"{num} 0 obj\n".encode("ascii") + body + b"\nendobj\n")
+
+    add_obj(2, b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
+    add_obj(3, b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] >>")
+    add_obj(
+        5,
+        f"<< /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /Length {len(compressed)} >>\nstream\n".encode(
+            "ascii"
+        )
+        + compressed
+        + b"\nendstream",
+    )
+
+    xref_offset = sum(len(p) for p in parts)
+    # Cross-reference stream (object 6) with entries for objects 0..6
+    # Entry format /W [1 2 1]: type (1B), field2 (2B), field3 (1B)
+    xref_entries = b"".join(
+        [
+            struct.pack(">BHB", 0, 0, 255),  # 0: free
+            struct.pack(">BHB", 0, 0, 0),  # 1: free
+            struct.pack(">BHB", 1, offsets[2], 0),  # 2: normal
+            struct.pack(">BHB", 1, offsets[3], 0),  # 3: normal
+            struct.pack(">BHB", 2, 5, 0),  # 4: compressed in ObjStm 5, index 0
+            struct.pack(">BHB", 1, offsets[5], 0),  # 5: ObjStm
+            struct.pack(">BHB", 1, xref_offset, 0),  # 6: XRef stream itself
+        ]
+    )
+    add_obj(
+        6,
+        f"<< /Type /XRef /Size 7 /W [1 2 1] /Root 4 0 R /Length {len(xref_entries)} >>\nstream\n".encode(
+            "ascii"
+        )
+        + xref_entries
+        + b"\nendstream",
+    )
+    parts.append(f"startxref\n{xref_offset}\n%%EOF\n".encode("ascii"))
+    return b"".join(parts)
+
+
+def test_verify_allows_active_like_bytes_in_image_stream_and_rejects_real_active_pdfs():
+    jpeg_with_tokens = jpeg_bytes()[:-2] + b"\x00/JS /AA /JavaScript /OpenAction /Launch\x00" + b"\xff\xd9"
+    safe_pdf = _pdf_with_image_stream(jpeg_with_tokens)
+    assert b"/JS" in safe_pdf and b"/AA" in safe_pdf
+    result = verify(
+        io.BytesIO(safe_pdf),
+        "stellergo.pdf",
+        "application/pdf",
+        make_settings(max_upload_bytes=1024 * 1024),
+    )
+    assert result.extension == "pdf"
+    assert result.size == len(safe_pdf)
+
+    # Real active PDF with compressed object stream (hidden from raw-byte regex) must be rejected.
+    compressed_active = _pdf_with_compressed_active_object_stream()
+    assert b"/OpenAction" not in compressed_active and b"/JS" not in compressed_active
+    with pytest.raises(ValueError, match="active"):
+        verify(
+            io.BytesIO(compressed_active),
+            "compressed-active.pdf",
+            "application/pdf",
+            make_settings(max_upload_bytes=1024 * 1024),
+        )
+
+
+def test_stellergo_pdf_diagnostic_reason_is_sanitized():
+    assert (
+        _diagnostic_reason(
+            "verify",
+            ValueError("PDF contains unsupported active or embedded content (parser_status=active_pdf, exit=0)"),
+        )
+        == "parser_active_pdf"
+    )
+    assert _diagnostic_reason("scanner", ValueError("Unverified PDF"), "unavailable") == "scanner_unavailable"
+    assert (
+        _diagnostic_reason("storage_put", OSError("/private/storage/secret/path/file.pdf permission denied"))
+        == "storage_put_failed"
+    )
 
 
 def test_clamd_recognizes_typical_found_response(monkeypatch):
