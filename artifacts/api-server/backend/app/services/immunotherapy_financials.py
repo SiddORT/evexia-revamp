@@ -6,6 +6,23 @@ from decimal import Decimal
 from app.schemas.immunotherapy import ImmFinancialInput, ImmFinancialRecord
 
 FIELDS = ("taxableAmount", "preDiscountAmount", "gstAmount", "discountAmount", "finalPayable")
+OPTIONAL_AMOUNT_FIELDS = ("discountValue", "roundOffAmount", "lastAmount")
+COMPARE_FIELDS = (
+    "version",
+    *FIELDS,
+    "discountType",
+    "discountValue",
+    "roundOffEnabled",
+    "roundOffAmount",
+    "lastAmount",
+)
+
+
+def _format_decimal(value):
+    dec = Decimal(value)
+    if dec == 0:
+        dec = Decimal("0.00")
+    return format(dec, ".2f")
 
 
 def checked(value, total_minor=None, *, saved=False, require_total_minor=True):
@@ -20,12 +37,12 @@ def checked(value, total_minor=None, *, saved=False, require_total_minor=True):
 
 
 def payable_decimal(saved):
-    """Authoritative IT payable: saved financialBreakdown.finalPayable, else totalMinor."""
+    """Authoritative IT payable: saved financialBreakdown.lastAmount (or finalPayable), else totalMinor."""
     evidence = saved.get("financialBreakdown")
     if evidence is not None:
         is_record = isinstance(evidence, dict) and any(k in evidence for k in ("source", "recordedBy", "recordedAt"))
         model = checked(evidence, saved.get("totalMinor"), saved=is_record, require_total_minor=False)
-        return Decimal(model.finalPayable)
+        return Decimal(model.lastAmount if model.lastAmount is not None else model.finalPayable)
     minor = saved.get("totalMinor")
     if minor is None:
         return None
@@ -66,11 +83,15 @@ def retain(data, body, previous, *, mr=False):
     try:
         value = checked(body.financialBreakdown, data.get("totalMinor"))
     except (ValueError, TypeError, ArithmeticError):
-        raise ImmError("Enter all five financial amounts, including explicit zero where confirmed. Pre-discount amount + GST − discount must equal final payable. No amount was changed.",
+        raise ImmError("Enter a complete reconciled financial breakdown. Pre-discount amount + GST − discount must equal final payable, and final payable + round off must equal last amount. No amount was changed.",
                        422, "imm_financial_reconcile") from None
-    data["financialBreakdown"] = value.model_dump()
+    data["financialBreakdown"] = value.model_dump(exclude_none=True)
     for field in FIELDS:
-        data["financialBreakdown"][field] = format(Decimal(getattr(value, field)), ".2f")
+        data["financialBreakdown"][field] = _format_decimal(getattr(value, field))
+    for field in OPTIONAL_AMOUNT_FIELDS:
+        raw = getattr(value, field)
+        if raw is not None:
+            data["financialBreakdown"][field] = _format_decimal(raw)
 
 
 def record(data, previous, actor_id):
@@ -80,13 +101,13 @@ def record(data, previous, actor_id):
     if evidence is None:
         return
     try:
-        checked({k: evidence[k] for k in ("version", *FIELDS)}, data.get("totalMinor"))
+        checked({k: evidence[k] for k in COMPARE_FIELDS if k in evidence and evidence[k] is not None}, data.get("totalMinor"))
     except (ValueError, KeyError, TypeError, ArithmeticError):
         from app.services.immunotherapy import ImmError
         raise ImmError("Final pricing differs from the financial breakdown. Reconcile all amounts explicitly; no order change was saved.",
                        422, "imm_financial_reconcile") from None
     old = (previous or {}).get("financialBreakdown")
-    if old and all(evidence.get(k) == old.get(k) for k in ("version", *FIELDS)):
+    if old and all(evidence.get(k) == old.get(k) for k in COMPARE_FIELDS):
         data["financialBreakdown"] = deepcopy(old)
         return
     evidence.update(source="admin_manual_v1", recordedBy=str(actor_id), recordedAt=utcnow().isoformat())

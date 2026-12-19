@@ -120,6 +120,11 @@
   padding-block: 5px;
 }
 
+.imm-fb__row--roundoff th {
+  color: var(--admin-text);
+  font-weight: 500;
+}
+
 .imm-fb__row--payable th,
 .imm-fb__row--payable td {
   border-top: 1.5px solid var(--admin-border);
@@ -135,11 +140,82 @@
   cursor: pointer;
 }
 
+.imm-fb__discount-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.imm-fb__mode {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--admin-state-soft);
+}
+
+.imm-fb__mode-btn {
+  min-width: 26px;
+  min-height: 30px;
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+  color: var(--admin-text-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.imm-fb__mode-btn + .imm-fb__mode-btn {
+  border-left: 1px solid var(--admin-border);
+}
+
+.imm-fb__mode-btn--active {
+  background: var(--admin-primary);
+  color: #ffffff;
+}
+
+.imm-fb__mode-btn:focus-visible {
+  outline: 2px solid var(--admin-focus);
+  outline-offset: -2px;
+}
+
+.imm-fb__mode-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.imm-fb__check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.imm-fb__checkbox {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--admin-primary);
+  cursor: pointer;
+}
+
+.imm-fb__checkbox:disabled {
+  cursor: not-allowed;
+}
+
 .imm-fb__input-wrap {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  width: min(124px, 100%);
+  width: min(104px, 100%);
   min-width: 0;
   padding: 0 8px;
   min-height: 32px;

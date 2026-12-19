@@ -1,4 +1,5 @@
 const MAX_MINOR = 10000000000n;
+const MAX_PERCENT_HUNDREDTHS = 10000n;
 
 export function parseMinorDecimal(text) {
   if (typeof text !== 'string' || !/^\d{1,10}(?:\.\d{1,2})?$/.test(text)) return null;
@@ -6,9 +7,32 @@ export function parseMinorDecimal(text) {
   return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
 }
 
+export function parseSignedMinorDecimal(text) {
+  if (typeof text !== 'string' || !/^-?\d{1,10}(?:\.\d{1,2})?$/.test(text)) return null;
+  const negative = text.startsWith('-');
+  const unsigned = negative ? text.slice(1) : text;
+  const [whole, fraction = ''] = unsigned.split('.');
+  const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+  return negative && minor !== 0n ? -minor : minor;
+}
+
 export function formatMinorDecimal(minor) {
   if (minor === null || minor === undefined || minor < 0n) return '';
   return `${minor / 100n}.${String(minor % 100n).padStart(2, '0')}`;
+}
+
+export function formatSignedMinorDecimal(minor) {
+  if (minor === null || minor === undefined) return '';
+  if (minor === 0n) return '0.00';
+  if (minor < 0n) return `-${formatMinorDecimal(-minor)}`;
+  return formatMinorDecimal(minor);
+}
+
+export function parsePercentHundredths(text) {
+  if (typeof text !== 'string' || !/^\d{1,3}(?:\.\d{1,2})?$/.test(text)) return null;
+  const [whole, fraction = ''] = text.split('.');
+  const hundredths = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+  return hundredths > MAX_PERCENT_HUNDREDTHS ? null : hundredths;
 }
 
 export function formatRatePercent(rateString) {
@@ -26,48 +50,127 @@ export function computeGstMinor(subtotalMinor, rateString) {
   return (subtotalMinor * rateHundredths + 5000n) / 10000n;
 }
 
-function computeFinalPayableString(baseMinor, gstMinor, discountRaw) {
-  if (baseMinor === null || gstMinor === null) return '';
-  const discountMinor = discountRaw === '' ? 0n : parseMinorDecimal(discountRaw);
-  if (discountMinor === null || discountMinor > MAX_MINOR) return '';
-  const computed = baseMinor + gstMinor - discountMinor;
-  if (computed < 0n || computed > MAX_MINOR) return '';
-  return formatMinorDecimal(computed);
+export function computeDiscountMinor(baseMinor, gstMinor, discountType = 'flat', discountValueRaw = '0.00') {
+  const type = discountType === 'percent' ? 'percent' : 'flat';
+  const raw = discountValueRaw === undefined || discountValueRaw === null ? '' : String(discountValueRaw);
+  if (type === 'percent') {
+    if (baseMinor === null || gstMinor === null) return null;
+    if (raw === '') return 0n;
+    const pct = parsePercentHundredths(raw);
+    if (pct === null) return null;
+    return ((baseMinor + gstMinor) * pct + 5000n) / 10000n;
+  }
+  if (raw === '') return 0n;
+  const flat = parseMinorDecimal(raw);
+  if (flat === null || flat > MAX_MINOR) return null;
+  return flat;
 }
 
-export function prefillBreakdown(subtotalMinor, rateString, discountRaw = '0.00') {
+export function computeRoundOff(finalMinor, roundOffEnabled = false) {
+  if (finalMinor === null || finalMinor === undefined || finalMinor < 0n) {
+    return { roundOffAmount: '', lastAmount: '' };
+  }
+  if (!roundOffEnabled) {
+    return {
+      roundOffAmount: '0.00',
+      lastAmount: formatMinorDecimal(finalMinor),
+    };
+  }
+  const remainder = finalMinor % 100n;
+  const roundedMinor = remainder >= 50n
+    ? finalMinor + (100n - remainder)
+    : finalMinor - remainder;
+  if (roundedMinor > MAX_MINOR) {
+    return { roundOffAmount: '', lastAmount: '' };
+  }
+  return {
+    roundOffAmount: formatSignedMinorDecimal(roundedMinor - finalMinor),
+    lastAmount: formatMinorDecimal(roundedMinor),
+  };
+}
+
+function buildBreakdown({
+  taxableAmount = '',
+  preDiscountAmount = '',
+  gstAmount = '',
+  discountType = 'flat',
+  discountValue = '0.00',
+  roundOffEnabled = false,
+}) {
+  const type = discountType === 'percent' ? 'percent' : 'flat';
+  const rawValue = discountValue === undefined || discountValue === null ? '' : String(discountValue);
+  const baseMinor = parseMinorDecimal(preDiscountAmount);
+  const gstMinor = parseMinorDecimal(gstAmount);
+  const discountMinor = computeDiscountMinor(baseMinor, gstMinor, type, rawValue);
+  const discountAmount = discountMinor !== null ? formatMinorDecimal(discountMinor) : '';
+  const finalMinor = (
+    baseMinor !== null
+    && gstMinor !== null
+    && discountMinor !== null
+    && discountMinor <= baseMinor + gstMinor
+    && (baseMinor + gstMinor - discountMinor) <= MAX_MINOR
+  )
+    ? baseMinor + gstMinor - discountMinor
+    : null;
+  const finalPayable = finalMinor !== null ? formatMinorDecimal(finalMinor) : '';
+  const { roundOffAmount, lastAmount } = computeRoundOff(finalMinor, Boolean(roundOffEnabled));
+  return {
+    version: 1,
+    taxableAmount,
+    preDiscountAmount,
+    gstAmount,
+    discountType: type,
+    discountValue: rawValue,
+    discountAmount,
+    finalPayable,
+    roundOffEnabled: Boolean(roundOffEnabled),
+    roundOffAmount,
+    lastAmount,
+  };
+}
+
+export function prefillBreakdown(subtotalMinor, rateString, options = '0.00') {
   if (subtotalMinor === null || subtotalMinor === undefined || subtotalMinor < 0n) return null;
   const gstMinor = computeGstMinor(subtotalMinor, rateString);
   if (gstMinor === null) return null;
   const grossMinor = subtotalMinor + gstMinor;
   if (subtotalMinor > MAX_MINOR || gstMinor > MAX_MINOR || grossMinor > MAX_MINOR) return null;
   const sub = formatMinorDecimal(subtotalMinor);
-  const discount = discountRaw === undefined || discountRaw === null ? '0.00' : String(discountRaw);
-  return {
-    version: 1,
+  const config = typeof options === 'object' && options !== null
+    ? options
+    : { discountType: 'flat', discountValue: options ?? '0.00', roundOffEnabled: false };
+  return buildBreakdown({
     taxableAmount: sub,
     preDiscountAmount: sub,
     gstAmount: formatMinorDecimal(gstMinor),
-    discountAmount: discount,
-    finalPayable: computeFinalPayableString(subtotalMinor, gstMinor, discount),
-  };
+    discountType: config.discountType ?? 'flat',
+    discountValue: config.discountValue ?? '0.00',
+    roundOffEnabled: Boolean(config.roundOffEnabled),
+  });
+}
+
+export function recalculateBreakdownEdit(current, patch = {}) {
+  const discountType = patch.discountType !== undefined
+    ? patch.discountType
+    : (current?.discountType === 'percent' ? 'percent' : 'flat');
+  const discountValue = patch.discountValue !== undefined
+    ? patch.discountValue
+    : (current?.discountValue !== undefined ? current.discountValue : (current?.discountAmount ?? '0.00'));
+  const roundOffEnabled = patch.roundOffEnabled !== undefined
+    ? Boolean(patch.roundOffEnabled)
+    : Boolean(current?.roundOffEnabled);
+  return buildBreakdown({
+    taxableAmount: current?.taxableAmount ?? '',
+    preDiscountAmount: current?.preDiscountAmount ?? '',
+    gstAmount: current?.gstAmount ?? '',
+    discountType,
+    discountValue,
+    roundOffEnabled,
+  });
 }
 
 export function recalculateDiscountEdit(current, rawDiscount) {
-  const discount = rawDiscount === undefined || rawDiscount === null ? '' : String(rawDiscount);
-  const taxableAmount = current?.taxableAmount ?? '';
-  const preDiscountAmount = current?.preDiscountAmount ?? '';
-  const gstAmount = current?.gstAmount ?? '';
-  const baseMinor = parseMinorDecimal(preDiscountAmount);
-  const gstMinor = parseMinorDecimal(gstAmount);
-  return {
-    version: 1,
-    taxableAmount,
-    preDiscountAmount,
-    gstAmount,
-    discountAmount: discount,
-    finalPayable: computeFinalPayableString(baseMinor, gstMinor, discount),
-  };
+  return recalculateBreakdownEdit(current, { discountValue: rawDiscount });
 }
 
 export function resolveCommercialBreakdown({
@@ -79,41 +182,55 @@ export function resolveCommercialBreakdown({
 }) {
   if (saved && !subtotalChanged) {
     if (!draft) return saved;
-    return recalculateDiscountEdit(saved, draft.discountAmount);
+    return recalculateBreakdownEdit(saved, {
+      discountType: draft.discountType,
+      discountValue: draft.discountValue !== undefined ? draft.discountValue : draft.discountAmount,
+      roundOffEnabled: draft.roundOffEnabled,
+    });
   }
 
-  const discountRaw = draft
-    ? draft.discountAmount
+  const discountType = draft?.discountType
+    ?? saved?.discountType
+    ?? 'flat';
+  const discountValue = draft
+    ? (draft.discountValue !== undefined ? draft.discountValue : draft.discountAmount)
     : saved
-      ? saved.discountAmount
+      ? (saved.discountValue !== undefined ? saved.discountValue : saved.discountAmount)
       : '0.00';
+  const roundOffEnabled = draft
+    ? Boolean(draft.roundOffEnabled)
+    : Boolean(saved?.roundOffEnabled);
 
   if (total === null || total === undefined) {
     if (!draft && !saved) return null;
-    return {
-      version: 1,
+    return buildBreakdown({
       taxableAmount: '',
       preDiscountAmount: '',
       gstAmount: '',
-      discountAmount: discountRaw ?? '',
-      finalPayable: '',
-    };
+      discountType,
+      discountValue: discountValue ?? '',
+      roundOffEnabled,
+    });
   }
 
   if (gstRate) {
-    const derived = prefillBreakdown(total, gstRate, discountRaw);
+    const derived = prefillBreakdown(total, gstRate, {
+      discountType,
+      discountValue: discountValue ?? '0.00',
+      roundOffEnabled,
+    });
     if (derived) return derived;
   }
 
   const sub = total <= MAX_MINOR ? formatMinorDecimal(total) : '';
-  return {
-    version: 1,
+  return buildBreakdown({
     taxableAmount: sub,
     preDiscountAmount: sub,
     gstAmount: '',
-    discountAmount: discountRaw ?? '0.00',
-    finalPayable: '',
-  };
+    discountType,
+    discountValue: discountValue ?? '0.00',
+    roundOffEnabled,
+  });
 }
 
 export function shouldPersistCommercialBreakdown({
@@ -130,30 +247,47 @@ export function shouldPersistCommercialBreakdown({
 
 export function normalizeBreakdownForSave(breakdown) {
   if (!breakdown) return undefined;
-  const rawDiscount = breakdown.discountAmount === '' || breakdown.discountAmount === undefined || breakdown.discountAmount === null
+  const discountType = breakdown.discountType === 'percent' ? 'percent' : 'flat';
+  const rawInput = breakdown.discountValue !== undefined ? breakdown.discountValue : breakdown.discountAmount;
+  const rawValue = rawInput === '' || rawInput === undefined || rawInput === null
     ? '0.00'
-    : String(breakdown.discountAmount);
-  const parsedDiscount = parseMinorDecimal(rawDiscount);
-  const discountAmount = parsedDiscount !== null && parsedDiscount <= MAX_MINOR
-    ? formatMinorDecimal(parsedDiscount)
-    : rawDiscount;
-  const baseMinor = parseMinorDecimal(breakdown.preDiscountAmount);
-  const gstMinor = parseMinorDecimal(breakdown.gstAmount);
-  const finalPayable = computeFinalPayableString(baseMinor, gstMinor, discountAmount);
-  return {
-    version: 1,
+    : String(rawInput);
+
+  let normalizedValue = rawValue;
+  if (discountType === 'percent') {
+    const parsedPct = parsePercentHundredths(rawValue);
+    if (parsedPct !== null) normalizedValue = formatMinorDecimal(parsedPct);
+  } else {
+    const parsedFlat = parseMinorDecimal(rawValue);
+    if (parsedFlat !== null && parsedFlat <= MAX_MINOR) {
+      normalizedValue = formatMinorDecimal(parsedFlat);
+    }
+  }
+
+  return buildBreakdown({
     taxableAmount: breakdown.taxableAmount ?? '',
     preDiscountAmount: breakdown.preDiscountAmount ?? '',
     gstAmount: breakdown.gstAmount ?? '',
-    discountAmount,
-    finalPayable,
-  };
+    discountType,
+    discountValue: normalizedValue,
+    roundOffEnabled: Boolean(breakdown.roundOffEnabled),
+  });
 }
 
 export function discountInputError(breakdown) {
   if (!breakdown) return '';
-  const raw = breakdown.discountAmount;
+  const discountType = breakdown.discountType === 'percent' ? 'percent' : 'flat';
+  const raw = breakdown.discountValue !== undefined ? breakdown.discountValue : breakdown.discountAmount;
   if (raw === '' || raw === undefined || raw === null) return '';
+
+  if (discountType === 'percent') {
+    const pct = parsePercentHundredths(String(raw));
+    if (pct === null) {
+      return 'Enter a valid Discount percentage between 0 and 100, with up to two decimals.';
+    }
+    return '';
+  }
+
   const discount = parseMinorDecimal(String(raw));
   if (discount === null || discount > MAX_MINOR) {
     return 'Enter a valid non-negative Discount in INR, with up to two decimals and at most ₹10 crore.';
@@ -171,9 +305,26 @@ export function breakdownError(value, total) {
   if (total === null) {
     return 'Enter SUB MRPs before saving a financial breakdown.';
   }
+  const discountType = value.discountType ?? 'flat';
+  if (discountType !== 'flat' && discountType !== 'percent') {
+    return 'Choose either flat (INR) or percentage (%) for Discount.';
+  }
+  const rawDiscountValue = value.discountValue !== undefined ? value.discountValue : value.discountAmount;
+  if (discountType === 'percent') {
+    const pct = parsePercentHundredths(String(rawDiscountValue ?? ''));
+    if (pct === null) {
+      return 'Enter a valid Discount percentage between 0 and 100, with up to two decimals.';
+    }
+  } else {
+    const flat = parseMinorDecimal(String(rawDiscountValue ?? ''));
+    if (flat === null || flat > MAX_MINOR) {
+      return 'Enter a valid non-negative Discount in INR, with up to two decimals and at most ₹10 crore.';
+    }
+  }
+
   const discount = parseMinorDecimal(value.discountAmount);
   if (discount === null || discount > MAX_MINOR) {
-    return 'Enter a valid non-negative Discount in INR, with up to two decimals and at most ₹10 crore.';
+    return 'Discount amount could not be calculated. Review SUB MRPs, GST Settings, and Discount.';
   }
   const taxable = parseMinorDecimal(value.taxableAmount);
   const base = parseMinorDecimal(value.preDiscountAmount);
@@ -187,11 +338,38 @@ export function breakdownError(value, total) {
   if (discount > base + gst) {
     return 'Discount cannot exceed Subtotal + Applicable GST (Final payable cannot be negative).';
   }
+  const expectedDiscount = computeDiscountMinor(base, gst, discountType, rawDiscountValue);
+  if (expectedDiscount === null || expectedDiscount !== discount) {
+    return 'Discount amount does not match the selected Discount mode and value.';
+  }
   const final = parseMinorDecimal(value.finalPayable);
   if (final === null || final > MAX_MINOR) {
     return 'Final payable could not be calculated. Review SUB MRPs, GST Settings, and Discount.';
   }
-  return base + gst - discount !== final
-    ? 'Subtotal + Applicable GST − Discount must equal Final payable.'
-    : '';
+  if (base + gst - discount !== final) {
+    return 'Subtotal + Applicable GST − Discount amount must equal Final payable.';
+  }
+
+  const hasRoundOffFields = (
+    value.roundOffEnabled !== undefined
+    || value.roundOffAmount !== undefined
+    || value.lastAmount !== undefined
+  );
+  if (hasRoundOffFields) {
+    const expectedRound = computeRoundOff(final, Boolean(value.roundOffEnabled));
+    const roundOff = parseSignedMinorDecimal(value.roundOffAmount);
+    const last = parseMinorDecimal(value.lastAmount);
+    if (
+      roundOff === null
+      || last === null
+      || last > MAX_MINOR
+      || value.roundOffAmount !== expectedRound.roundOffAmount
+      || value.lastAmount !== expectedRound.lastAmount
+      || final + roundOff !== last
+    ) {
+      return 'Round off and Last amount do not reconcile with Final payable.';
+    }
+  }
+
+  return '';
 }

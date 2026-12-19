@@ -20,7 +20,7 @@ import ImmunotherapyOrderSummary from '../../components/immunotherapy/Immunother
 import MaterialPricingEvidence from '../../components/immunotherapy/MaterialPricingEvidence.jsx';
 import { useOrderGSTReference } from '../../components/immunotherapy/AdminPricingGST.jsx';
 import FinancialBreakdown, { commercialLines } from '../../components/immunotherapy/FinancialBreakdown.jsx';
-import { normalizeBreakdownForSave, recalculateDiscountEdit, resolveCommercialBreakdown, shouldPersistCommercialBreakdown } from '../../services/immunotherapyFinancials.js';
+import { normalizeBreakdownForSave, recalculateBreakdownEdit, resolveCommercialBreakdown, shouldPersistCommercialBreakdown } from '../../services/immunotherapyFinancials.js';
 import ImmunotherapyConflictDetails from '../../components/immunotherapy/ImmunotherapyConflictDetails.jsx';
 import SuborderCards from '../../components/immunotherapy/SuborderCards.jsx';
 import ReturnedBottleChoices from '../../components/immunotherapy/ReturnedBottleChoices.jsx';
@@ -726,7 +726,13 @@ function Editor({ order, mode, draft }) {
             subtotalChanged={subtotalChanged}
             disabled={dis}
             onDiscountChange={(rawDiscount) => set({
-              financialBreakdown: recalculateDiscountEdit(resolvedBreakdown, rawDiscount),
+              financialBreakdown: recalculateBreakdownEdit(resolvedBreakdown, { discountValue: rawDiscount }),
+            })}
+            onDiscountTypeChange={(discountType) => set({
+              financialBreakdown: recalculateBreakdownEdit(resolvedBreakdown, { discountType }),
+            })}
+            onRoundOffChange={(roundOffEnabled) => set({
+              financialBreakdown: recalculateBreakdownEdit(resolvedBreakdown, { roundOffEnabled }),
             })}
             onReset={() => set({ financialBreakdown: undefined })}
             error={errors.financialBreakdown}

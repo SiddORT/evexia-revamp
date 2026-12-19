@@ -1,6 +1,6 @@
 """Untrusted writes contain references and clinical values, never identity snapshots."""
 import uuid
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import date
 from typing import Literal, Annotated
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator, AfterValidator
@@ -10,6 +10,7 @@ from app.schemas.master_validation import BusinessWriteFields
 
 Result = Annotated[str, Field(pattern=r"^\d{1,6}(?:\.\d{1,2})?$")]
 Amount = Annotated[str, Field(pattern=r"^\d{1,10}(?:\.\d{1,2})?$")]
+SignedAmount = Annotated[str, Field(pattern=r"^-?\d{1,10}(?:\.\d{1,2})?$")]
 def volume(value):
     integer, separator, fraction = value.partition(".")
     return quantity_string((integer.lstrip("0") or "0") + (separator + fraction if separator else ""),
@@ -110,14 +111,60 @@ class ImmFinancialInput(Strict):
     gstAmount: Amount
     discountAmount: Amount
     finalPayable: Amount
+    discountType: Literal["flat", "percent"] | None = None
+    discountValue: Amount | None = None
+    roundOffEnabled: bool | None = None
+    roundOffAmount: SignedAmount | None = None
+    lastAmount: Amount | None = None
 
     @model_validator(mode="after")
     def reconcile(self):
         fields = ("taxableAmount", "preDiscountAmount", "gstAmount", "discountAmount", "finalPayable")
         if any(Decimal(getattr(self, f)) > Decimal("100000000") for f in fields):
             raise ValueError("Each amount must not exceed INR 10 crore")
-        if Decimal(self.preDiscountAmount) + Decimal(self.gstAmount) - Decimal(self.discountAmount) != Decimal(self.finalPayable):
+        base = Decimal(self.preDiscountAmount)
+        gst = Decimal(self.gstAmount)
+        discount = Decimal(self.discountAmount)
+        final = Decimal(self.finalPayable)
+        if base + gst - discount != final:
             raise ValueError("Pre-discount amount plus GST minus discount must equal final payable")
+
+        if (self.discountType is None) != (self.discountValue is None):
+            raise ValueError("Discount type and discount value must both be provided or both omitted")
+        if self.discountType == "flat":
+            val = Decimal(self.discountValue)
+            if val > Decimal("100000000"):
+                raise ValueError("Discount value must not exceed INR 10 crore")
+            if val != discount:
+                raise ValueError("Flat discount value must equal discount amount")
+        elif self.discountType == "percent":
+            val = Decimal(self.discountValue)
+            if val > Decimal("100"):
+                raise ValueError("Percentage discount must not exceed 100%")
+            expected_discount = ((base + gst) * val / Decimal("100")).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            if expected_discount != discount:
+                raise ValueError("Percentage discount does not match discount amount")
+
+        round_fields = (self.roundOffEnabled, self.roundOffAmount, self.lastAmount)
+        if any(v is not None for v in round_fields):
+            if not all(v is not None for v in round_fields):
+                raise ValueError("Round-off enabled, round-off amount, and last amount must all be provided together")
+            adj = Decimal(self.roundOffAmount)
+            last = Decimal(self.lastAmount)
+            if last > Decimal("100000000"):
+                raise ValueError("Last amount must not exceed INR 10 crore")
+            if self.roundOffEnabled:
+                expected_last = final.quantize(Decimal("1"), rounding=ROUND_HALF_UP).quantize(Decimal("0.01"))
+                expected_adj = (expected_last - final).quantize(Decimal("0.01"))
+                if adj != expected_adj or last != expected_last:
+                    raise ValueError("Round-off adjustment and last amount must match nearest-rupee half-up rounding")
+            else:
+                if adj != Decimal("0.00") or last != final:
+                    raise ValueError("When round-off is disabled, round-off amount must be 0.00 and last amount must equal final payable")
+            if final + adj != last:
+                raise ValueError("Final payable plus round-off must equal last amount")
         return self
 
 

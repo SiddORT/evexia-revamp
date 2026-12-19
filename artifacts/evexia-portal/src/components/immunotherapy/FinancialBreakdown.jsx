@@ -2,7 +2,9 @@ import { money, parseAmount, SUBORDER_BASIS } from '../../services/serverImmunot
 import {
   computeGstMinor,
   discountInputError,
+  formatRatePercent,
   parseMinorDecimal,
+  parseSignedMinorDecimal,
 } from '../../services/immunotherapyFinancials.js';
 import InfoDisclosure from '../admin/InfoDisclosure.jsx';
 import './financialBreakdown.css';
@@ -41,10 +43,33 @@ function formatAmountCell(value, fallback = '—') {
   return minor === null ? <span className="imm-fb__muted">{fallback}</span> : money(minor);
 }
 
+function formatSignedMoney(minor) {
+  if (minor === null || minor === undefined) return null;
+  if (minor === 0n) return money(0n);
+  return minor > 0n ? `+${money(minor)}` : `-${money(-minor)}`;
+}
+
+function formatSignedAmountCell(value, fallback = '—') {
+  const minor = typeof value === 'bigint' ? value : parseSignedMinorDecimal(value);
+  return minor === null ? <span className="imm-fb__muted">{fallback}</span> : formatSignedMoney(minor);
+}
+
+function savedDiscountLabel(evidence) {
+  if (!evidence?.discountType) return 'Discount';
+  if (evidence.discountType === 'percent' && evidence.discountValue != null) {
+    const pctLabel = formatRatePercent(evidence.discountValue) || `${evidence.discountValue}%`;
+    return `Discount (${pctLabel})`;
+  }
+  return 'Discount (Flat)';
+}
+
 export function SavedFinancialBreakdown({ order = null, evidence }) {
   const lines = order ? commercialLines(order.groups, order.pricingBasis || 'legacy_bottle_mrp') : [];
   const showTaxable = Boolean(
     evidence?.taxableAmount && evidence.taxableAmount !== evidence.preDiscountAmount,
+  );
+  const hasRoundOff = Boolean(
+    evidence && (evidence.lastAmount != null || evidence.roundOffAmount != null || evidence.roundOffEnabled != null),
   );
 
   return (
@@ -54,7 +79,7 @@ export function SavedFinancialBreakdown({ order = null, evidence }) {
           id="imm-saved-commercial-info"
           title="Financial breakdown"
           testId="button-imm-saved-commercial-info"
-          text="Recorded commercial breakdown for this saved order. Final payable = Subtotal + Applicable GST − Discount."
+          text="Recorded commercial breakdown for this saved order. Final payable = Subtotal + Applicable GST − Discount amount. Last amount = Final payable + Round off."
         >
           <h2>Financial breakdown</h2>
         </InfoDisclosure>
@@ -93,16 +118,31 @@ export function SavedFinancialBreakdown({ order = null, evidence }) {
                 <td>{formatAmountCell(evidence.gstAmount)}</td>
               </tr>
               <tr className="imm-fb__row" data-testid="card-imm-saved-financial-discountAmount">
-                <th scope="row">Discount</th>
+                <th scope="row">{savedDiscountLabel(evidence)}</th>
                 <td>{formatAmountCell(evidence.discountAmount)}</td>
               </tr>
               <tr
-                className="imm-fb__row imm-fb__row--payable"
+                className={`imm-fb__row ${hasRoundOff ? 'imm-fb__row--subtotal' : 'imm-fb__row--payable'}`}
                 data-testid="card-imm-saved-financial-finalPayable"
               >
                 <th scope="row">Final payable</th>
                 <td>{formatAmountCell(evidence.finalPayable)}</td>
               </tr>
+              {hasRoundOff && (
+                <>
+                  <tr className="imm-fb__row" data-testid="card-imm-saved-financial-roundOff">
+                    <th scope="row">Round off{evidence.roundOffEnabled === false ? ' (Off)' : ''}</th>
+                    <td>{formatSignedAmountCell(evidence.roundOffAmount ?? '0.00')}</td>
+                  </tr>
+                  <tr
+                    className="imm-fb__row imm-fb__row--payable"
+                    data-testid="card-imm-saved-financial-lastAmount"
+                  >
+                    <th scope="row">Last amount</th>
+                    <td>{formatAmountCell(evidence.lastAmount ?? evidence.finalPayable)}</td>
+                  </tr>
+                </>
+              )}
             </tbody>
           </table>
           {evidence.recordedAt && (
@@ -126,6 +166,8 @@ export default function FinancialBreakdown({
   subtotalChanged = false,
   disabled = false,
   onDiscountChange,
+  onDiscountTypeChange,
+  onRoundOffChange,
   onReset,
   error = '',
 }) {
@@ -167,7 +209,7 @@ export default function FinancialBreakdown({
   const activeError = liveError || error;
 
   const infoParts = [
-    'SUB MRP subtotal, Applicable GST, and Final payable are calculated automatically. Final payable = Subtotal + Applicable GST − Discount.',
+    'SUB MRP subtotal, Applicable GST, Discount amount, Final payable, Round off, and Last amount are calculated automatically. Percentage discount applies to Subtotal + Applicable GST. Final payable = Subtotal + Applicable GST − Discount amount. Last amount = Final payable + Round off.',
   ];
   if (gst?.rateLabel) {
     infoParts.push(
@@ -181,8 +223,21 @@ export default function FinancialBreakdown({
     infoParts.push('GST Settings could not be loaded. Use Retry GST.');
   }
 
+  const discountType = breakdown?.discountType === 'percent' ? 'percent' : 'flat';
+  const discountValue = breakdown?.discountValue !== undefined
+    ? breakdown.discountValue
+    : (breakdown?.discountAmount ?? '');
+  const roundOffEnabled = Boolean(breakdown?.roundOffEnabled);
+
   const gstMinor = parseAmount(breakdown?.gstAmount);
+  const discountAmountMinor = parseAmount(breakdown?.discountAmount);
   const finalMinor = parseAmount(breakdown?.finalPayable);
+  const roundOffMinor = breakdown?.roundOffAmount !== undefined
+    ? parseSignedMinorDecimal(breakdown.roundOffAmount)
+    : (finalMinor !== null ? 0n : null);
+  const lastMinor = breakdown?.lastAmount !== undefined
+    ? parseAmount(breakdown.lastAmount)
+    : finalMinor;
   const subtotalValue = breakdown?.preDiscountAmount ? parseAmount(breakdown.preDiscountAmount) : total;
 
   const renderGstValue = () => {
@@ -194,15 +249,23 @@ export default function FinancialBreakdown({
     return <span className="imm-fb__muted">—</span>;
   };
 
-  const renderFinalValue = () => {
-    if (finalMinor !== null && !liveError) return money(finalMinor);
+  const renderCalculatedAmount = (minor) => {
     if (liveError) return <span className="imm-fb__warn">Invalid</span>;
+    if (minor !== null) return money(minor);
     if (total === null) return <span className="imm-fb__muted">Awaiting pricing</span>;
+    return <span className="imm-fb__muted">—</span>;
+  };
+
+  const renderRoundOffValue = () => {
+    if (liveError) return <span className="imm-fb__warn">Invalid</span>;
+    if (roundOffMinor !== null) return formatSignedMoney(roundOffMinor);
+    if (total === null) return <span className="imm-fb__muted">—</span>;
     return <span className="imm-fb__muted">—</span>;
   };
 
   const footerMeta = isSaved && saved?.recordedAt ? `Saved ${shortRecordedDate(saved.recordedAt)}` : '';
   const showFooter = Boolean(footerMeta || gst?.canRetry || (value && onReset));
+  const controlsDisabled = disabled || total === null;
 
   return (
     <section
@@ -242,34 +305,90 @@ export default function FinancialBreakdown({
           </tr>
           <tr
             className={`imm-fb__row imm-fb__row--discount${activeError ? ' imm-fb__row--error' : ''}`}
-            data-testid="row-imm-financial-discountAmount"
+            data-testid="row-imm-financial-discountInput"
           >
             <th scope="row">
               <label className="imm-fb__input-label" htmlFor="imm-fin-discountAmount">Discount</label>
             </th>
             <td>
-              <div className="imm-fb__input-wrap">
-                <span className="imm-fb__currency" aria-hidden="true">₹</span>
-                <input
-                  id="imm-fin-discountAmount"
-                  className="imm-fb__input"
-                  type="text"
-                  inputMode="decimal"
-                  maxLength={14}
-                  placeholder="0.00"
-                  value={breakdown?.discountAmount ?? ''}
-                  disabled={disabled || total === null}
-                  aria-describedby={activeError ? 'imm-financial-error' : undefined}
-                  aria-invalid={Boolean(activeError)}
-                  data-testid="input-imm-financial-discountAmount"
-                  onChange={(event) => onDiscountChange(event.target.value)}
-                />
+              <div className="imm-fb__discount-control">
+                <div className="imm-fb__mode" role="group" aria-label="Discount mode">
+                  <button
+                    type="button"
+                    className={`imm-fb__mode-btn${discountType === 'flat' ? ' imm-fb__mode-btn--active' : ''}`}
+                    aria-pressed={discountType === 'flat'}
+                    aria-label="Flat discount in INR"
+                    disabled={controlsDisabled}
+                    data-testid="button-imm-discount-type-flat"
+                    onClick={() => onDiscountTypeChange?.('flat')}
+                  >
+                    ₹
+                  </button>
+                  <button
+                    type="button"
+                    className={`imm-fb__mode-btn${discountType === 'percent' ? ' imm-fb__mode-btn--active' : ''}`}
+                    aria-pressed={discountType === 'percent'}
+                    aria-label="Percentage discount"
+                    disabled={controlsDisabled}
+                    data-testid="button-imm-discount-type-percent"
+                    onClick={() => onDiscountTypeChange?.('percent')}
+                  >
+                    %
+                  </button>
+                </div>
+                <div className="imm-fb__input-wrap">
+                  {discountType === 'flat' && (
+                    <span className="imm-fb__currency" aria-hidden="true">₹</span>
+                  )}
+                  <input
+                    id="imm-fin-discountAmount"
+                    className="imm-fb__input"
+                    type="text"
+                    inputMode="decimal"
+                    maxLength={discountType === 'percent' ? 6 : 14}
+                    placeholder="0.00"
+                    value={discountValue}
+                    disabled={controlsDisabled}
+                    aria-describedby={activeError ? 'imm-financial-error' : undefined}
+                    aria-invalid={Boolean(activeError)}
+                    data-testid="input-imm-financial-discountAmount"
+                    onChange={(event) => onDiscountChange(event.target.value)}
+                  />
+                  {discountType === 'percent' && (
+                    <span className="imm-fb__currency" aria-hidden="true">%</span>
+                  )}
+                </div>
               </div>
             </td>
           </tr>
-          <tr className="imm-fb__row imm-fb__row--payable" data-testid="row-imm-financial-finalPayable">
+          <tr className="imm-fb__row" data-testid="row-imm-financial-discountAmount">
+            <th scope="row">Discount amount</th>
+            <td data-testid="text-imm-financial-discountAmount">{renderCalculatedAmount(discountAmountMinor)}</td>
+          </tr>
+          <tr className="imm-fb__row imm-fb__row--subtotal" data-testid="row-imm-financial-finalPayable">
             <th scope="row">Final payable</th>
-            <td data-testid="text-imm-financial-finalPayable">{renderFinalValue()}</td>
+            <td data-testid="text-imm-financial-finalPayable">{renderCalculatedAmount(finalMinor)}</td>
+          </tr>
+          <tr className="imm-fb__row imm-fb__row--roundoff" data-testid="row-imm-financial-roundOff">
+            <th scope="row">
+              <label className="imm-fb__check-label" htmlFor="imm-fin-roundOff">
+                <input
+                  id="imm-fin-roundOff"
+                  className="imm-fb__checkbox"
+                  type="checkbox"
+                  checked={roundOffEnabled}
+                  disabled={controlsDisabled}
+                  data-testid="checkbox-imm-financial-roundOff"
+                  onChange={(event) => onRoundOffChange?.(event.target.checked)}
+                />
+                <span>Round off</span>
+              </label>
+            </th>
+            <td data-testid="text-imm-financial-roundOff">{renderRoundOffValue()}</td>
+          </tr>
+          <tr className="imm-fb__row imm-fb__row--payable" data-testid="row-imm-financial-lastAmount">
+            <th scope="row">Last amount</th>
+            <td data-testid="text-imm-financial-lastAmount">{renderCalculatedAmount(lastMinor)}</td>
           </tr>
         </tbody>
       </table>
@@ -303,7 +422,7 @@ export default function FinancialBreakdown({
                 data-testid="button-imm-reset-breakdown"
                 onClick={onReset}
               >
-                {saved ? 'Discard edits' : 'Reset discount'}
+                {saved ? 'Discard edits' : 'Reset pricing'}
               </button>
             )}
           </div>
