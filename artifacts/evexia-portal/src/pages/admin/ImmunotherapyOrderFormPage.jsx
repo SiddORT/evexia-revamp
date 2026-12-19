@@ -18,8 +18,9 @@ import usePreviousOrderDosage from '../../hooks/usePreviousOrderDosage.js';
 import ReferenceState from '../../components/immunotherapy/ReferenceState.jsx';
 import ImmunotherapyOrderSummary from '../../components/immunotherapy/ImmunotherapyOrderSummary.jsx';
 import MaterialPricingEvidence from '../../components/immunotherapy/MaterialPricingEvidence.jsx';
-import AdminPricingGST from '../../components/immunotherapy/AdminPricingGST.jsx';
+import { useOrderGSTReference } from '../../components/immunotherapy/AdminPricingGST.jsx';
 import FinancialBreakdown from '../../components/immunotherapy/FinancialBreakdown.jsx';
+import { prefillBreakdown } from '../../services/immunotherapyFinancials.js';
 import ImmunotherapyConflictDetails from '../../components/immunotherapy/ImmunotherapyConflictDetails.jsx';
 import SuborderCards from '../../components/immunotherapy/SuborderCards.jsx';
 import ReturnedBottleChoices from '../../components/immunotherapy/ReturnedBottleChoices.jsx';
@@ -231,6 +232,15 @@ function Editor({ order, mode, draft }) {
   const convert = () => { const r = convertToSuborders(v.groups, v.pricingBasis); if (r.error) { setConvertMsg(r.error); return; } setConvertMsg(''); set({ groups: r.groups, pricingBasis: SUBORDER_BASIS }); };
   const [viewing, setViewing] = useState(null);
   const adminReview = !mrPortal;
+  const gstRef = useOrderGSTReference({
+    ownerId: owner.current,
+    orderDate: order?.date || null,
+    enabled: adminReview,
+  });
+  const prefilledBreakdown = useMemo(
+    () => (adminReview && gstRef.rate ? prefillBreakdown(total, gstRef.rate) : null),
+    [adminReview, total, gstRef.rate],
+  );
   const doctor = DOCTORS.find((d) => d.id === v.doctorId);
   const recipientFor = (shipping) => {
     if (order && shipping === order.shipping && v[`${shipping}Id`] === order[`${shipping}Id`]) return order.recipient;
@@ -347,7 +357,12 @@ function Editor({ order, mode, draft }) {
     if (uploads.some((u) => ['queued', 'uploading'].includes(u.state))) { setErrors({ attachments: 'Wait for uploads to finish. Only verified prescriptions count.' }); requestAnimationFrame(() => summaryRef.current?.focus()); return; }
     // An unconfirmed submission must retain its exact payload/key, not be
     // revalidated or changed into a different mutation during a safe retry.
-    const submission = { ...v, refreshQuote: false,
+    const effectiveBreakdown = !mrPortal
+      ? (v.financialBreakdown || (!order?.financialBreakdown ? prefilledBreakdown : undefined))
+      : undefined;
+    const submission = { ...v,
+      ...(effectiveBreakdown ? { financialBreakdown: effectiveBreakdown } : {}),
+      refreshQuote: false,
       ...(decision ? { status: decision === 'approve' ? 'In process' : 'Rejected', decision } : {}) };
     if (!mutation.current) {
       const problems = orderErrors(submission, v.attachments.some((f) => verifiedFiles.current.get(f.id) === v.patientId), { mr: mrPortal, previous: saveBase.current });
@@ -685,12 +700,19 @@ function Editor({ order, mode, draft }) {
             {canonical ? v.groups.map((g, gi) => <div key={g.id}><span>{/^BOT-/.test(g.id) ? `SUB ${gi + 1}` : g.id}</span><span>{money(parseAmount(g.mrp))}</span></div>)
               : legacy ? v.groups.map((g) => <div key={g.id}><span>{g.id} (historical)</span><span>{money(parseAmount(g.mrp))}</span></div>)
                 : v.groups.flatMap((g) => g.items.map((i) => <div key={`${g.id}-${i.allergenId}`}><span>{i.suborderId || 'Pending save'}</span><span>{money(parseAmount(i.rate))}</span></div>))}
-            {compactAdminEdit ? <AdminPricingGST ownerId={owner.current} subtotal={total} draft={dirty} />
-              : <div className="imm-total"><span>Total{dirty ? ' (draft)' : ''}</span><span data-testid="text-imm-total">{money(total)}</span></div>}
+            <div className="imm-total"><span>SUB MRP subtotal{dirty ? ' (draft)' : ''}</span><span data-testid="text-imm-total">{money(total)}</span></div>
           </div>
-          <FinancialBreakdown compact={isNew} value={v.financialBreakdown} saved={order?.financialBreakdown} total={total}
-            disabled={dis} onChange={(financialBreakdown) => set({ financialBreakdown })}
-            error={errors.financialBreakdown} />
+          <FinancialBreakdown
+            value={v.financialBreakdown}
+            saved={order?.financialBreakdown}
+            prefilled={prefilledBreakdown}
+            total={total}
+            gst={gstRef}
+            subtotalChanged={Boolean(order && order.financialBreakdown && total !== orderTotalMinor(order))}
+            disabled={dis}
+            onChange={(financialBreakdown) => set({ financialBreakdown })}
+            error={errors.financialBreakdown}
+          />
         </div>}
         {adminReview && order && <><ReviewPerson title="Patient (historical)" person={order.patient} patient compact={compactAdminEdit} /><ReviewPerson title="Billing doctor (historical)" person={order.doctor} compact={compactAdminEdit} />{compactAdminEdit && <ReviewPerson title="MR (historical)" person={order.mr} compact />}</>}
       </aside>

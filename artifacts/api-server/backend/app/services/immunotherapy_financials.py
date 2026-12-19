@@ -1,4 +1,4 @@
-"""Manual reporting evidence in the existing encrypted order, never a new payable."""
+"""Confirmed financial breakdown in the existing encrypted order."""
 from copy import deepcopy
 from datetime import datetime
 from decimal import Decimal
@@ -8,15 +8,36 @@ from app.schemas.immunotherapy import ImmFinancialInput, ImmFinancialRecord
 FIELDS = ("taxableAmount", "preDiscountAmount", "gstAmount", "discountAmount", "finalPayable")
 
 
-def checked(value, total_minor, *, saved=False):
+def checked(value, total_minor=None, *, saved=False, require_total_minor=True):
     model = (ImmFinancialRecord if saved else ImmFinancialInput).model_validate(value)
-    if type(total_minor) is not int or Decimal(model.finalPayable) * 100 != total_minor:
-        raise ValueError("Breakdown does not reconcile to saved payable")
+    if require_total_minor and (type(total_minor) is not int or total_minor < 0):
+        raise ValueError("Order subtotal must be priced before recording a financial breakdown")
     if saved:
         timestamp = datetime.fromisoformat(model.recordedAt)
         if timestamp.tzinfo is None:
             raise ValueError("Missing server timestamp")
     return model
+
+
+def payable_decimal(saved):
+    """Authoritative IT payable: saved financialBreakdown.finalPayable, else totalMinor."""
+    evidence = saved.get("financialBreakdown")
+    if evidence is not None:
+        is_record = isinstance(evidence, dict) and any(k in evidence for k in ("source", "recordedBy", "recordedAt"))
+        model = checked(evidence, saved.get("totalMinor"), saved=is_record, require_total_minor=False)
+        return Decimal(model.finalPayable)
+    minor = saved.get("totalMinor")
+    if minor is None:
+        return None
+    if isinstance(minor, bool) or not isinstance(minor, int) or minor < 0:
+        raise ValueError("Invalid saved Immunotherapy total")
+    return (Decimal(minor) / Decimal(100)).quantize(Decimal(".01"))
+
+
+def payable_minor(saved):
+    """Authoritative IT payable in minor units (paise), or None when unpriced."""
+    amount = payable_decimal(saved)
+    return None if amount is None else int(amount * 100)
 
 
 def retain(data, body, previous, *, mr=False):
@@ -30,7 +51,10 @@ def retain(data, body, previous, *, mr=False):
         data["financialBreakdownHistory"] = deepcopy(previous["financialBreakdownHistory"])
     if not supplied:
         if old is not None:
+            subtotal_changed = previous is not None and data.get("totalMinor") != previous.get("totalMinor")
             try:
+                if subtotal_changed:
+                    raise ValueError("SUB MRP subtotal changed without updating financial breakdown")
                 checked(old, data.get("totalMinor"), saved=True)
             except (ValueError, TypeError, ArithmeticError):
                 raise ImmError("Saved financial evidence no longer reconciles. An authorized Admin must explicitly enter a complete reconciled breakdown; no change was saved.",
@@ -42,7 +66,7 @@ def retain(data, body, previous, *, mr=False):
     try:
         value = checked(body.financialBreakdown, data.get("totalMinor"))
     except (ValueError, TypeError, ArithmeticError):
-        raise ImmError("Enter all five financial amounts, including explicit zero where confirmed. Pre-discount amount + GST − discount and final payable must equal the order payable. No amount was changed.",
+        raise ImmError("Enter all five financial amounts, including explicit zero where confirmed. Pre-discount amount + GST − discount must equal final payable. No amount was changed.",
                        422, "imm_financial_reconcile") from None
     data["financialBreakdown"] = value.model_dump()
     for field in FIELDS:

@@ -76,12 +76,12 @@ def saved_total(kind, saved):
     if kind in {"SPT", "Lupin"} and saved.get("pricingState") == "Pending pricing" and saved.get("total") is not None:
         fail("Pending-pricing evidence conflicts with the saved total.", 503, "settlement_saved_value")
     if kind == "IT":
-        minor = saved.get("totalMinor")
-        if minor is None:
-            return None
-        if isinstance(minor, bool) or not isinstance(minor, int):
+        from app.services.immunotherapy_financials import payable_decimal
+        try:
+            amount = payable_decimal(saved)
+        except (ValueError, TypeError, ArithmeticError):
             fail("The saved Immunotherapy total is unreadable.", 503, "settlement_saved_value")
-        return exact(Decimal(minor) / 100)
+        return None if amount is None else exact(amount)
     price = (saved.get("pricing") or {}).get("total") if kind == "Kit" else saved.get("total")
     return None if price is None else exact(price)
 

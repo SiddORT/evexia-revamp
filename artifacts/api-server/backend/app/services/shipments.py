@@ -70,8 +70,9 @@ def projection(kind, row, saved):
     recipient = recipient if isinstance(recipient, dict) else {}
     price = (saved.get("pricing") or {}).get("total") if kind == "Kit" else saved.get("total")
     if kind == "IT":
-        minor = saved.get("totalMinor")
-        price = format(Decimal(minor) / 100, ".2f") if minor is not None else None
+        from app.services.immunotherapy_financials import payable_decimal
+        amount = payable_decimal(saved)
+        price = format(amount, ".2f") if amount is not None else None
     # Amounts are saved exact decimal text, never recalculated using current rates.
     value = str(price) if price is not None and not free else None
     def name(key):

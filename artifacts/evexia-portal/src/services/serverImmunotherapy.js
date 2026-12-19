@@ -243,7 +243,7 @@ export function saveErrors(cause, v) {
     else if (key === 'status') errors.status = 'Choose a listed order status.';
     else if (key === 'remarks') errors.remarks = code === 'business_text' ? BUSINESS_TEXT_GUIDANCE : 'Use at most 4,000 characters.';
     else if (key === 'poNumber') errors.poNumber = 'Leave PO number blank, or use at most 100 characters.';
-    else if (key === 'financialBreakdown' || key.startsWith('financialBreakdown.')) errors.financialBreakdown = 'Enter a complete reconciled financial breakdown, with explicit zero only where confirmed. All amounts must match the existing payable.';
+    else if (key === 'financialBreakdown' || key.startsWith('financialBreakdown.')) errors.financialBreakdown = 'Enter a complete reconciled financial breakdown where Pre-discount amount + GST − discount equals Final payable.';
     else if (key === 'pricingBasis') errors.groups = 'Use a supported saved pricing basis. Admin review changes require explicit suborder-MRP adoption.';
     else if (/^attachmentIds(?:\.\d+)?$/.test(key)) errors.attachments = PRESCRIPTION_HELP;
     else if (key === 'groups') errors.groups = 'Use one to 100 saved groups, retaining their internal IDs, and at most 1,000 allergen suborders.';

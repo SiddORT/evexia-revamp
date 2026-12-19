@@ -76,16 +76,26 @@ def resolve(db, order_date):
     return dict(**selected(periods, day), policy_revision=version, order_date=day)
 
 
-def reference(db, actor):
+def reference(db, actor, *, order_date=None):
     """Minimum consumer read; never grants shared settings or historical policy."""
     try:
         from app.services.capability_policy import authorize_options
         authorize_options(db, actor, (("setting_gst", None), ("pricing_rule", None), ("immunotherapy", None)),
                           error=AllergenError)
         lock(db)
-        result = view(db)
-        result = {key: result[key] for key in (
-            "configured", "version", "requires_confirmation", "business_date", "current")}
+        version, _, periods, conflict = state(db)
+        business_date = today().isoformat()
+        target_date = (
+            order_date.isoformat() if isinstance(order_date, date)
+            else order_date or business_date
+        )
+        result = dict(
+            configured=version > 0,
+            version=version,
+            requires_confirmation=conflict,
+            business_date=business_date,
+            current=selected(periods, target_date),
+        )
         db.commit()
         return result
     except SQLAlchemyError:

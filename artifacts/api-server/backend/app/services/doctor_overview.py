@@ -35,10 +35,8 @@ def minor_value(kind, snapshot):
     if not isinstance(snapshot, dict):
         raise ValueError("Invalid saved order snapshot")
     if kind == "immunotherapy":
-        amount = snapshot.get("totalMinor")
-        if amount is not None and (type(amount) is not int or amount < 0):
-            raise ValueError("Invalid saved minor units")
-        return amount
+        from app.services.immunotherapy_financials import payable_minor
+        return payable_minor(snapshot)
     if kind == "kits":
         price = snapshot.get("pricing")
         if price is None:

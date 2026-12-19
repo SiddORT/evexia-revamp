@@ -1,4 +1,5 @@
 """Independent protected settings endpoints; not order capabilities."""
+from datetime import date
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from app.api.deps import current_identity
@@ -10,8 +11,9 @@ router = APIRouter(prefix="/admin/gst-settings", tags=["GST Settings"])
 
 
 @router.get("/reference", response_model=GSTReference, operation_id="getGSTReference")
-def consumer_reference(actor=Depends(current_identity), db: Session = Depends(get_db)):
-    return reference(db, actor)
+def consumer_reference(order_date: date | None = Query(None), actor=Depends(current_identity),
+                       db: Session = Depends(get_db)):
+    return reference(db, actor, order_date=order_date)
 
 
 @router.get("", response_model=GSTSettingsView, operation_id="getGSTSettings")

@@ -42,8 +42,9 @@ function validPeriods(periods) {
 }
 
 export const loadGSTSettings = async (signal) => checked(await purchaseOrderRequest('', { signal }, 'gst-settings'));
-export async function loadGSTReference(signal) {
-  const value = await purchaseOrderRequest('/reference', { signal }, 'gst-settings');
+export async function loadGSTReference(signal, orderDate = null) {
+  const params = orderDate && validGSTDate(orderDate) ? { order_date: orderDate } : undefined;
+  const value = await purchaseOrderRequest('/reference', { signal, ...(params ? { params } : {}) }, 'gst-settings');
   if (!value || typeof value.configured !== 'boolean' || typeof value.requires_confirmation !== 'boolean'
     || !Number.isSafeInteger(value.version) || value.version < 0 || !validGSTDate(value.business_date)
     || !validGSTDate(value.current?.applicable_from) || !validGSTRate(value.current?.rate)) {
