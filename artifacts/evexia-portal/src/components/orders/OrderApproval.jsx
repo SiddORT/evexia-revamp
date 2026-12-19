@@ -44,6 +44,7 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
   const batchesReady = !batchesRequired || Boolean(currentBatches && ['ready', 'not_applicable'].includes(currentBatches.state));
   const headerActions = presentation === 'header-actions';
   const compact = kind === 'kits' && portal !== 'mr';
+  const adminLupin = kind === 'lupin' && portal !== 'mr';
   const deferred = ['kits', 'spt', 'lupin'].includes(kind);
   const freeKit = kind === 'kits' && order.freeKit?.classification === 'Free kit';
   const reviewRequired = deferred && Boolean(order.mrId) && !freeKit;
@@ -54,9 +55,9 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
   const eligibility = order.decisionEligibility;
   const eligible = Boolean(eligibility?.canReject);
   const pendingReview = Boolean(pendingReviewLabel && order.status === 'Confirmed' && !order.approval && !order.rejection);
-  const pricingReady = freeKit || !(compact || headerActions)
+  const pricingReady = freeKit || !(compact || headerActions || adminLupin)
     || (kind === 'kits' ? Boolean(order.pricing && eligibility?.canApprove) : Boolean(eligibility?.canApprove));
-  const currentFinancial = !(compact || headerActions) ? financial
+  const currentFinancial = !(compact || headerActions || adminLupin) ? financial
     : financial?.orderId === order.id && financial?.version === order.version
       && financial.reviewValues === '' ? financial : null;
   const owner = useRef(getSession().user?.id).current;
@@ -89,11 +90,16 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
       onClick={() => setSavedBatchesOpen(true)}>Review batches</button>}
     {batchAction}
     {permitted && <>
-      <button type="button" className="admin-button" ref={approveTrigger} disabled={busy || checkingMatches || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || !batchesReady || (reviewRequired && !currentFinancial))} onClick={() => startApprove()}>{checkingMatches ? 'Checking matches…' : busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}</button>
+      <button type="button" className="admin-button" ref={approveTrigger} disabled={busy || checkingMatches || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || !batchesReady || (!adminLupin && reviewRequired && !currentFinancial))} onClick={() => startApprove()}>{checkingMatches ? 'Checking matches…' : busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}</button>
       <button type="button" className="admin-button admin-button--danger" disabled={busy || checkingMatches || blocked || uncertain || !eligible || Boolean(conflict)} onClick={() => { setReason(''); setIgnoreDraft(false); setConfirmReject(true); }}>Reject order</button>
     </>}
   </div>;
   async function startApprove() {
+    if (adminLupin) {
+      if (!uncertain) setError('');
+      setConfirmKitsApprove(true);
+      return;
+    }
     if (!adminImmunotherapy || uncertain || submission.current) {
       return decide('approve');
     }
@@ -311,7 +317,7 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
         try {
           const current = await request(`/${order.id}`);
           if (!alive.current || getSession().user?.id !== owner) return;
-          setConflict((compact || headerActions) ? `Saved status: ${current.status}. Open the latest saved view before deciding. Your displayed values have not been replaced.`
+          setConflict((compact || headerActions || adminLupin) ? `Saved status: ${current.status}. Open the latest saved view before deciding. Your displayed values have not been replaced.`
             : `Saved state: ${current.status} · version ${current.version}. Reopen the saved view before deciding; this page has not replaced your displayed values.`);
         } catch { /* Keep the explicit conflict when the saved read is unavailable. */ }
       }
@@ -339,19 +345,45 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
     </div>
   </ImmDialog>;
 
+  const closeApprove = () => {
+    if (busy || uncertain) return;
+    setConfirmKitsApprove(false);
+    setFinancial(null);
+    setError('');
+  };
+  const unavailableText = eligible
+    ? (kind === 'kits'
+      ? (editing || order.pricing ? 'Save valid pricing before approval.' : 'Use Edit order and pricing before approval.')
+      : kind === 'lupin'
+        ? (editing ? 'Save valid pricing before approval.' : 'Use Edit order to save pricing before approval.')
+        : (editing ? 'Save valid patient amounts before approval.' : 'Use Edit order to save pricing before approval.'))
+    : 'This order is already decided or closed.';
+  const compactApproveDialog = confirmKitsApprove && <ImmDialog title="Approve order?" eyebrow={order.number}
+    description={freeKit ? 'Approve this saved Free kit. It remains permanently locked with no charge or invoice. Nothing changes until you confirm.' : 'Review MR financial evidence and confirm approval of this saved order. Nothing changes until you confirm.'}
+    onClose={closeApprove} dismissDisabled={busy || uncertain}
+    className="order-approval__dialog order-approval__dialog--kits-approve" testId={`dialog-${kind}-approve`} returnFocusRef={approveTrigger}>
+    <div className="order-approval__dialog-body">
+      {!eligibility && <p role="status" className="order-approval__dialog-banner order-approval__dialog-banner--status">Decision availability could not be loaded. Reopen the saved order.</p>}
+      {eligibility?.approvalUnavailable && !(dirty && eligible) && <p role="status" className="order-approval__dialog-banner order-approval__dialog-banner--status">{unavailableText}</p>}
+      {dirty && <p role="status" className="order-approval__dialog-banner order-approval__dialog-banner--warning">Save changes before approval. Your unsaved edits are not included in this approval.</p>}
+      {reviewRequired && eligible && (pricingReady || dirty) && <FinancialReview order={order} request={request}
+        compact refreshKey={financialRevision}
+        proposedValues={dirty ? proposedValues : null} onEvidence={setFinancial} disabled={busy || uncertain || blocked} />}
+      {error && <p role="alert" className="order-approval__dialog-banner order-approval__dialog-banner--error">{error}{uncertain && ' Keep this page open and retry the unchanged decision. Do not start a different decision.'}</p>}
+      {conflict && <p role="status" className="order-approval__dialog-banner order-approval__dialog-banner--warning">{conflict}</p>}
+    </div>
+    <div className="admin-dialog__actions order-approval__actions">
+      <button type="button" className="admin-button admin-button--secondary" disabled={busy || uncertain} onClick={closeApprove}>Cancel</button>
+      <button type="button" className="admin-button"
+        disabled={busy || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || (reviewRequired && !currentFinancial))}
+        onClick={() => decide('approve')} data-testid={`${kind}-confirm-approve`}>
+        {busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Confirm approval'}
+      </button>
+    </div>
+  </ImmDialog>;
+
   if (headerActions) {
     if (!permitted || (!eligible && !uncertain)) return null;
-    const closeApprove = () => {
-      if (busy || uncertain) return;
-      setConfirmKitsApprove(false);
-      setFinancial(null);
-      setError('');
-    };
-    const unavailableText = eligible
-      ? (kind === 'kits'
-        ? (editing || order.pricing ? 'Save valid pricing before approval.' : 'Use Edit order and pricing before approval.')
-        : (editing ? 'Save valid patient amounts before approval.' : 'Use Edit order to save pricing before approval.'))
-      : 'This order is already decided or closed.';
     return <>
       <button type="button" className="admin-button" ref={approveTrigger}
         disabled={busy || blocked || (uncertain && submission.current?.decision !== 'approve')}
@@ -365,29 +397,7 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
         data-testid={`${kind}-reject-order`}>
         Reject order
       </button>
-      {confirmKitsApprove && <ImmDialog title="Approve order?" eyebrow={order.number}
-        description={freeKit ? 'Approve this saved Free kit. It remains permanently locked with no charge or invoice. Nothing changes until you confirm.' : 'Review MR financial evidence and confirm approval of this saved order. Nothing changes until you confirm.'}
-        onClose={closeApprove} dismissDisabled={busy || uncertain}
-        className="order-approval__dialog order-approval__dialog--kits-approve" testId={`dialog-${kind}-approve`} returnFocusRef={approveTrigger}>
-        <div className="order-approval__dialog-body">
-          {!eligibility && <p role="status" className="order-approval__dialog-banner order-approval__dialog-banner--status">Decision availability could not be loaded. Reopen the saved order.</p>}
-          {eligibility?.approvalUnavailable && !(dirty && eligible) && <p role="status" className="order-approval__dialog-banner order-approval__dialog-banner--status">{unavailableText}</p>}
-          {dirty && <p role="status" className="order-approval__dialog-banner order-approval__dialog-banner--warning">Save changes before approval. Your unsaved edits are not included in this approval.</p>}
-          {reviewRequired && eligible && (pricingReady || dirty) && <FinancialReview order={order} request={request}
-            compact refreshKey={financialRevision}
-            proposedValues={dirty ? proposedValues : null} onEvidence={setFinancial} disabled={busy || uncertain || blocked} />}
-          {error && <p role="alert" className="order-approval__dialog-banner order-approval__dialog-banner--error">{error}{uncertain && ' Keep this page open and retry the unchanged decision. Do not start a different decision.'}</p>}
-          {conflict && <p role="status" className="order-approval__dialog-banner order-approval__dialog-banner--warning">{conflict}</p>}
-        </div>
-        <div className="admin-dialog__actions order-approval__actions">
-          <button type="button" className="admin-button admin-button--secondary" disabled={busy || uncertain} onClick={closeApprove}>Cancel</button>
-          <button type="button" className="admin-button"
-            disabled={busy || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || (reviewRequired && !currentFinancial))}
-            onClick={() => decide('approve')} data-testid={`${kind}-confirm-approve`}>
-            {busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Confirm approval'}
-          </button>
-        </div>
-      </ImmDialog>}
+      {compactApproveDialog}
       {rejectDialog}
     </>;
   }
@@ -396,11 +406,11 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
     ? <>Approved{order.approval.approvedAt ? ` · ${timestamp(order.approval.approvedAt)}` : ''}{order.approval.approvedBy ? ` · ${order.approval.approvedBy}` : ''}</>
     : order.rejection ? <>Rejected{order.rejection.rejectedAt ? ` · ${timestamp(order.rejection.rejectedAt)}` : ''}{order.rejection.rejectedBy ? ` · ${order.rejection.rejectedBy}` : ''}</>
       : order.status === 'Draft' ? 'Draft · not submitted'
-        : eligible && kind !== 'immunotherapy' ? 'Submitted · awaiting Admin decision' : null;
+        : eligible && kind !== 'immunotherapy' && !adminLupin ? 'Submitted · awaiting Admin decision' : null;
   return <section className={`order-approval${compact ? ' order-approval--kits' : ''}${batchesRequired && portal !== 'mr' ? ' order-approval--immunotherapy' : ''}${statusCapsule ? ' order-approval--capsule' : ''}`} aria-label="Admin order decision" ref={decisionFocus} tabIndex={-1}>
     <OrderIRNSummary order={order} />
     <OrderReviewStatus order={order} compact={compact} statusCapsule={statusCapsule} showReviewHistory={showReviewHistory && !adminImmunotherapy}
-      statusLabel={pendingReview ? pendingReviewLabel : undefined} />
+      statusLabel={pendingReview ? pendingReviewLabel : undefined} showPendingPricing={!adminLupin} />
     {cancellation.dialog}
     {!pendingReview && (!compact || order.approval || order.rejection)
       && (!statusCapsule || order.approval || order.rejection)
@@ -410,11 +420,11 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
         ? savedBatchesOpen && <SavedBatchConsumptionDialog order={order}
           onClose={() => setSavedBatchesOpen(false)} returnFocusRef={savedBatchesTrigger} />
         : <SavedBatchConsumption consumption={order.materialConsumption} />)}
-      {reviewRequired && eligible && (pricingReady || (compact && dirty)) && <FinancialReview order={order} request={request}
+      {!adminLupin && reviewRequired && eligible && (pricingReady || (compact && dirty)) && <FinancialReview order={order} request={request}
         compact={compact} refreshKey={financialRevision}
         proposedValues={dirty ? proposedValues : null} onEvidence={setFinancial} disabled={busy || uncertain || blocked} />}
       {!eligibility && <p role="status">{compact ? 'Decision availability could not be loaded. Reopen the saved order.' : 'Decision availability is unavailable. Refresh the saved view; a compatible server/schema is required.'}</p>}
-      {eligibility?.approvalUnavailable && !(compact && dirty && eligible)
+      {!adminLupin && eligibility?.approvalUnavailable && !(compact && dirty && eligible)
         && !(adminImmunotherapy && eligibility.approvalUnavailable === 'This order has already been decided or is closed.') && <p role="status">{compact
         ? eligible ? editing || order.pricing ? 'Save valid pricing before approval.' : 'Use Edit order and pricing before approval.' : 'This order is already decided or closed.'
         : eligibility.approvalUnavailable}</p>}
@@ -430,8 +440,9 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
       <button type="button" className="admin-button" disabled={busy || blocked || dirty || Boolean(conflict) || !resubmittable}
         onClick={() => decide('resubmit')}>{busy ? 'Resubmitting…' : uncertain ? 'Retry unchanged resubmission' : 'Resubmit for review'}</button>
     </>}
-    {error && <p role="alert">{error}{uncertain && ' Keep this page open and retry the unchanged decision. Do not start a different decision.'}</p>}
-    {conflict && <p role="status">{conflict}</p>}
+    {!confirmKitsApprove && error && <p role="alert">{error}{uncertain && ' Keep this page open and retry the unchanged decision. Do not start a different decision.'}</p>}
+    {!confirmKitsApprove && conflict && <p role="status">{conflict}</p>}
+    {compactApproveDialog}
     {confirmApprove && <ImmDialog title="Matching returned finished products" eyebrow={order.number}
       description="Available returned finished bottles match this order. Choose a returned bottle or keep Prepare new for each suborder before moving this order to In process."
       onClose={() => { if (!busy && !uncertain) { setConfirmApprove(null); setError(''); } }}

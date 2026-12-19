@@ -2031,7 +2031,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     && /^\/[0-9a-f-]{36}\/irn$/i.test(path))
     || (resource === 'immunotherapy-orders' && /^\/[0-9a-f-]{36}\/irn\/correct$/i.test(path));
   const eligibilityPreview = ['immunotherapy-orders', 'kits-orders', 'spt-orders', 'lupin-orders'].includes(resource) && path === '/eligibility';
-  const orderFinancialRead = ['kits-orders', 'spt-orders'].includes(resource)
+  const orderFinancialRead = ['kits-orders', 'spt-orders', 'lupin-orders'].includes(resource)
     && /^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/financial-review$/i.test(path);
   const immBatchRead = resource === 'immunotherapy-orders'
     && /^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/batch-review$/i.test(path);

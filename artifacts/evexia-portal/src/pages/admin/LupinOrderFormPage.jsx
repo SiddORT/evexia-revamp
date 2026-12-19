@@ -290,9 +290,9 @@ function Form({ order: initialOrder, draft }) {
       <section className="admin-panel lupin-section" aria-labelledby="lupin-h-det">
         <div className="lupin-section__head"><h2 id="lupin-h-det">Order details</h2></div>
         <div className="lupin-entry__identity">
-          <KitsReferenceSelect historicalPerson={order?.doctor} requester={request} fieldClass="lupin-field" id="lupin-doctorId" kind="doctors" label="Doctor" placeholder="Select doctor" required invalid={Boolean(errors.doctorId)} value={v.doctorId} onChange={chooseDoctor} onPerson={(p) => { if (!mr && p?.mrId) set({ mrId: p.mrId }); }} disabled={locked} />
+          <KitsReferenceSelect historicalPerson={order?.doctor} requester={request} fieldClass="lupin-field" id="lupin-doctorId" kind="doctors" label="Doctor" placeholder="Select doctor" required invalid={Boolean(errors.doctorId)} value={v.doctorId} onChange={chooseDoctor} onPerson={(p) => { if (!mr && p?.mrId) set({ mrId: p.mrId }); }} disabled={locked} showClearAction={false} />
           {mr ? <div className="lupin-field"><label htmlFor="lupin-mrId">MR <span aria-hidden="true">*</span></label><input id="lupin-mrId" readOnly value={mr.name} /></div>
-            : <KitsReferenceSelect requester={request} fieldClass="lupin-field" id="lupin-mrId" kind="mrs" label="MR" placeholder="Select MR" required invalid={Boolean(errors.mrId)} value={v.mrId} onChange={(id) => set({ mrId: id })} disabled={locked} />}
+            : <KitsReferenceSelect requester={request} fieldClass="lupin-field" id="lupin-mrId" kind="mrs" label="MR" placeholder="Select MR" required invalid={Boolean(errors.mrId)} value={v.mrId} onChange={(id) => set({ mrId: id })} disabled={locked} showClearAction={false} />}
         </div>
         <div className="lupin-entry__amounts">
           {field('patientCount', 'No. of Patients', { inputMode: 'numeric', maxLength: 7, placeholder: 'Enter count' })}
@@ -326,7 +326,7 @@ function Form({ order: initialOrder, draft }) {
                 <span className="lupin-badge lupin-badge--optional">Optional</span>
               </div>
             </div>
-            <KitsReferenceSelect requester={request} fieldClass="lupin-field" id="lupin-patient" kind="patients" label="Find an existing Patient" placeholder={v.doctorId ? 'Search existing patients' : 'Select a doctor first'} value={patientChoice} onChange={setPatientChoice} onPerson={addPatient} disabled={locked || !v.doctorId} />
+            <KitsReferenceSelect requester={request} fieldClass="lupin-field" id="lupin-patient" kind="patients" label="Find an existing Patient" placeholder={v.doctorId ? 'Search existing patients' : 'Select a doctor first'} value={patientChoice} onChange={setPatientChoice} onPerson={addPatient} disabled={locked || !v.doctorId} showClearAction={false} />
             <Err text={errors.patients} />
             {linked.length > 0 && <ul className="lupin-files" aria-label="Selected Patients">{linked.map((p) => <li key={p.id}><span>{p.name}{p.code && <span className="lupin-sub">{p.code}</span>}</span>
               <button type="button" className="lupin-link" aria-label={`Remove Patient ${p.name}`} onClick={() => { setLinked((current) => current.filter((x) => x.id !== p.id)); set({ patientIds: v.patientIds.filter((id) => id !== p.id) }); }}>Remove</button></li>)}</ul>}
