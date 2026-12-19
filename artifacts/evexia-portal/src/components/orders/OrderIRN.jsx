@@ -51,7 +51,6 @@ function IRNDialog({ order: initial, owner, kind, request, onClose, onSaved, ret
   const [order, setOrder] = useState(initial), [number, setNumber] = useState('');
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState(''), [conflict, setConflict] = useState(false);
-  const [savedNotice, setSavedNotice] = useState(false);
   const [editing, setEditing] = useState(false);
   const input = useRef(null), editButton = useRef(null), closeButton = useRef(null);
   const focusAfterRefresh = useRef(false);
@@ -62,9 +61,9 @@ function IRNDialog({ order: initial, owner, kind, request, onClose, onSaved, ret
   useEffect(() => {
     if (locked) return;
     if (editing) input.current?.focus();
-    else if (savedNotice || focusAfterRefresh.current) (editButton.current || closeButton.current)?.focus();
+    else if (focusAfterRefresh.current) (editButton.current || closeButton.current)?.focus();
     focusAfterRefresh.current = false;
-  }, [editing, savedNotice, locked]);
+  }, [editing, locked]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
     if (!locked) return undefined;
@@ -104,8 +103,9 @@ function IRNDialog({ order: initial, owner, kind, request, onClose, onSaved, ret
         const cause = new Error('The IRN save could not be confirmed. Retry the unchanged save.');
         cause.ambiguous = true; throw cause;
       }
-      operation.current = null; setUncertain(false); setOrder(saved); setSavedNotice(true); setEditing(false);
+      operation.current = null; setUncertain(false);
       onSaved(saved);
+      onClose();
     } catch (cause) {
       if (!active()) return;
       // Only the server's durable rejection marker can resolve an earlier
@@ -156,7 +156,6 @@ function IRNDialog({ order: initial, owner, kind, request, onClose, onSaved, ret
             onChange={(event) => setNumber(event.target.value)} />
           {number && invalidNumber(number) && <small role="status">Enter 1–256 plain-text characters without controls, line breaks or markup.</small>}
         </label>}
-        {savedNotice && <p role="status">IRN save confirmed. Showing the current saved value.</p>}
         {error && <p role="alert">{error}</p>}
         {!order.irn && !order.irnCanRecord && <p role="status">This saved order no longer accepts an IRN.</p>}
         {editing && !canCorrect && <p role="status">This order no longer permits IRN correction. Your entered text is preserved.</p>}
@@ -165,7 +164,7 @@ function IRNDialog({ order: initial, owner, kind, request, onClose, onSaved, ret
           {conflict && !uncertain && <button type="button" className="admin-button admin-button--secondary" disabled={busy} onClick={refresh} data-testid="button-irn-refresh">Refresh saved order</button>}
           {order.irn && !editing && canCorrect && <button ref={editButton} type="button" className="admin-button"
             disabled={locked || conflict} data-testid="button-irn-edit" onClick={() => {
-              setNumber(order.irn.number); setSavedNotice(false); setError(''); setEditing(true);
+              setNumber(order.irn.number); setError(''); setEditing(true);
             }}>Edit</button>}
           {editing && <button type="button" className="admin-button admin-button--secondary"
             disabled={locked} data-testid="button-irn-cancel" onClick={() => {
