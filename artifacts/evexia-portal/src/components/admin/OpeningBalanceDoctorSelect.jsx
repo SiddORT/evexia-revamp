@@ -123,7 +123,7 @@ export default function OpeningBalanceDoctorSelect({ value, record, disabled, er
     <div className={`searchable-select${open ? ' searchable-select--open' : ''}`}>
       <div className="searchable-select__control">
         <input ref={input} id="opening-balance-doctor" type="text" role="combobox" aria-required="true" aria-invalid={Boolean(error)}
-          disabled={disabled} aria-describedby={[value && 'ob-doctor-selection', error && 'ob-doctor-error'].filter(Boolean).join(' ') || undefined} aria-autocomplete="list" aria-haspopup="listbox"
+          disabled={disabled} aria-describedby={error ? 'ob-doctor-error' : undefined} aria-autocomplete="list" aria-haspopup="listbox"
           aria-expanded={open} aria-controls={open ? 'ob-doctor-options' : undefined}
           aria-activedescendant={open && choices[active] ? `ob-doctor-option-${active}` : undefined}
           autoComplete="off" value={open ? query : label} title={label}
@@ -148,7 +148,6 @@ export default function OpeningBalanceDoctorSelect({ value, record, disabled, er
         </div>}
       </div>}
     </div>
-    {value && label && <p id="ob-doctor-selection" className="ob-form__hint">{label}</p>}
     {error && <p className="mr-form__error" id="ob-doctor-error" role="alert">{error}</p>}
   </div>;
 }

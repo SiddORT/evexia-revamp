@@ -55,8 +55,6 @@
 @keyframes ob-shimmer { to { background-position: -200% 0; } }
 .ob-form { max-width: 100%; }
 .ob-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.ob-form__hint { margin: 0; font-size: 11px; line-height: 1.4; color: var(--admin-text-soft); }
-.ob-form__hint:empty { display: none; }
 .ob-form__audit { display: flex; gap: 26px; flex-wrap: wrap; padding: 16px 0 0; border-top: 1px solid var(--admin-border, #dbe4df); font-size: .77rem; color: var(--admin-muted, #687772); }
 .ob-form__audit strong { color: var(--admin-text, #253d36); }
 .ob-mobile { display: none; }
@@ -115,7 +113,6 @@
 .ob-doctor .searchable-select__control { min-height: 40px; }
 .ob-doctor .searchable-select__control input { min-height: 38px; box-sizing: border-box; }
 .ob-doctor .ob-doctor__menu { position: fixed; right: auto; z-index: 90; margin: 0; box-sizing: border-box; overscroll-behavior: contain; }
-.ob-doctor .ob-form__hint { overflow-wrap: anywhere; }
 .ob-doctor__menu .admin-button { min-width: 0; max-width: 100%; }
 .ob-doctor__paging { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px; }
 .ob-doctor__paging .admin-button { flex: 1 1 8em; min-width: 0; }
