@@ -145,6 +145,11 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
       }
     } finally { sending.current = false; if (alive.current) setBusy(false); }
   }
+  const approvalSummary = order.approval
+    ? <>Approved{order.approval.approvedAt ? ` · ${timestamp(order.approval.approvedAt)}` : ''}{order.approval.approvedBy ? ` · ${order.approval.approvedBy}` : ''}</>
+    : order.rejection ? <>Rejected{order.rejection.rejectedAt ? ` · ${timestamp(order.rejection.rejectedAt)}` : ''}{order.rejection.rejectedBy ? ` · ${order.rejection.rejectedBy}` : ''}</>
+      : order.status === 'Draft' ? 'Draft · not submitted'
+        : eligible && kind !== 'immunotherapy' ? 'Submitted · awaiting Admin decision' : null;
   return <section className={`order-approval${compact ? ' order-approval--kits' : ''}${batchesRequired && portal !== 'mr' ? ' order-approval--immunotherapy' : ''}${statusCapsule ? ' order-approval--capsule' : ''}`} aria-label="Admin order decision" ref={decisionFocus} tabIndex={-1}>
     <OrderIRNSummary order={order} />
     <OrderReviewStatus order={order} compact={compact} statusCapsule={statusCapsule} showReviewHistory={showReviewHistory && !adminImmunotherapy}
@@ -152,11 +157,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
     {cancellation.dialog}
     {!pendingReview && (!compact || order.approval || order.rejection)
       && (!statusCapsule || order.approval || order.rejection)
-      && (kind !== 'immunotherapy' || order.approval || order.rejection || order.status === 'Draft' || !eligible) && <p>{order.approval
-      ? <>Approved{order.approval.approvedAt ? ` · ${timestamp(order.approval.approvedAt)}` : ''}{order.approval.approvedBy ? ` · ${order.approval.approvedBy}` : ''}</>
-      : order.rejection ? <>Rejected{order.rejection.rejectedAt ? ` · ${timestamp(order.rejection.rejectedAt)}` : ''}{order.rejection.rejectedBy ? ` · ${order.rejection.rejectedBy}` : ''}</>
-        : order.status === 'Draft' ? 'Draft · not submitted'
-          : eligible ? 'Submitted · awaiting Admin decision' : 'No recorded approval evidence'}</p>}
+      && approvalSummary && <p>{approvalSummary}</p>}
     {permitted && <>
       {batchesRequired && order.materialConsumption && (savedBatchesInDialog
         ? savedBatchesOpen && <SavedBatchConsumptionDialog order={order}

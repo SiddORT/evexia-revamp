@@ -14,8 +14,8 @@ import '../../kitsOrders.css';
 import './immunotherapyOrderSummary.css';
 
 const saved = (value) => value === null || value === undefined || value === '' ? 'Not recorded' : value;
-function Facts({ rows, compact = false }) {
-  return <dl className={`kits-facts${compact ? ' imm-saved-order__facts-grid' : ''}`}>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{saved(value)}</dd></div>)}</dl>;
+function Facts({ rows, compact = false, className = '' }) {
+  return <dl className={`kits-facts${compact ? ' imm-saved-order__facts-grid' : ''}${className ? ` ${className}` : ''}`}>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{saved(value)}</dd></div>)}</dl>;
 }
 function Person({ person, patient = false }) {
   if (!person) return <p className="kits-unavailable">Historical details not recorded.</p>;
@@ -44,8 +44,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
   const viewerOpener = useRef(null);
   return <AdminLayout title="IMMUNOTHERAPY" breadcrumb={{ label: order.number }}><div className="kits imm-saved-order">
     <div className="admin-page-head">
-      <div><h1>Order {order.number}</h1>
-        {mrPortal && <p className="admin-page-head__description">Read-only saved order with historical clinical, shipping and personal details.</p>}</div>
+      <div><h1>Order {order.number}</h1></div>
       <div className="imm-saved-order__actions">
         <Link href={BASE} className="admin-button admin-button--secondary" data-testid="button-imm-back"><ArrowLeft size={15} aria-hidden="true" />Back</Link>
         {can.edit && !orderLocked(order) && (!mrPortal || mrEditable(order)) && <Link href={`${BASE}/${order.id}/edit`} className="admin-button" data-testid="link-imm-to-edit"><Pencil size={15} aria-hidden="true" />Edit</Link>}
@@ -67,12 +66,11 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
             ['Saved review outcome', order.reviewDecision || (order.status === 'Confirmed' ? 'Awaiting Admin review' : 'Not recorded')],
             ['Saved PO number', order.poNumber],
           ]} />
-          <p className="kits-hint">Saved order facts only; order status is not evidence of treatment administration.</p>
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="imm-s-allergens"><h2 id="imm-s-allergens">Saved allergen composition and results</h2>
           {displayGroups.length ? displayGroups.map((group, index) => <section key={group.id || index} aria-label="Saved allergens">
             {group.items?.length ? <ul className="imm-saved-order__allergens">{group.items.map((item, itemIndex) => <li key={`${item.allergenId}-${itemIndex}`}>
-              <Facts compact rows={[
+              <Facts className="imm-saved-order__allergen-row" rows={[
                 ['Allergen', item.allergen?.name],
                 ['Concentration', formatAllergenConcentration(item.allergen?.concentration)],
                 ['Skin test result (mm)', item.result],
