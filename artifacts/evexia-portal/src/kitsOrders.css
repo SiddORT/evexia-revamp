@@ -98,34 +98,36 @@
 .kits-entry .kits-file-remove:disabled { opacity: .6; cursor: not-allowed; }
 /* Listing-owned layout: direct entry must not rely on another order route's CSS. */
 .kits-listing { gap: 16px; }
-.kits-listing .admin-table { table-layout: auto; }
-.kits-listing .admin-table tr.kits-row--parking > td { background: color-mix(in srgb, #39875a 10%, var(--admin-surface)); }
-.kits-listing .admin-table tr.kits-row--parking:hover > td { background: color-mix(in srgb, #39875a 16%, var(--admin-surface)); }
+/* Kits & Consumables table column widths are scoped to .kits-orders-listing so
+   Shipments and Immunotherapy Drafts (which also share .kits-listing) are unaffected. */
+.kits-orders-listing .admin-table { table-layout: auto; min-width: 1020px; }
+.kits-orders-listing .admin-table tr.kits-row--parking > td { background: color-mix(in srgb, #39875a 10%, var(--admin-surface)); }
+.kits-orders-listing .admin-table tr.kits-row--parking:hover > td { background: color-mix(in srgb, #39875a 16%, var(--admin-surface)); }
 /* Keyed by data-col so conditional Cancellation and Admin-only audit columns
    never shift widths onto Sr. No., Order, Order details, or Action. */
-.kits-listing .admin-table :is(th, td)[data-col="cancellation"] { width: 78px; text-align: center; white-space: nowrap; }
-.kits-listing .admin-table :is(th, td)[data-col="sr"] { width: 56px; text-align: center; white-space: nowrap; }
-.kits-listing .admin-table :is(th, td)[data-col="number"] { width: 1%; min-width: 128px; white-space: nowrap; }
-.kits-listing .admin-table :is(th, td)[data-col="items"] { width: 38%; min-width: 24rem; max-width: none; white-space: normal; overflow-wrap: anywhere; }
-.kits-listing .admin-table :is(th, td)[data-col="who"] { width: 20%; min-width: 12rem; white-space: normal; overflow-wrap: anywhere; }
-.kits-listing .admin-table :is(th, td)[data-col="status"],
-.kits-listing .admin-table :is(th, td)[data-col="pay"],
-.kits-listing .admin-table :is(th, td)[data-col="act"] { width: 1%; white-space: nowrap; }
-.kits-listing .admin-table :is(th, td)[data-col="createdDetails"],
-.kits-listing .admin-table :is(th, td)[data-col="updatedDetails"] { min-width: 138px; white-space: normal; overflow-wrap: anywhere; }
-.kits-listing .admin-table td[data-col="act"] .kits-actions { flex-wrap: nowrap; }
-.kits-listing .admin-table td[data-col="act"] .kits-actions > * { flex: none; }
-.kits-listing .kits-listing__items { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; list-style: none; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
-.kits-listing .kits-listing__items > li { min-width: 0; }
-.kits-listing .kits-listing__kit { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 12px; }
-.kits-listing .kits-listing__items dl { margin: 0; min-width: 0; }
-.kits-listing .kits-listing__kit-facts { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; align-items: baseline; gap: 12px; }
-.kits-listing .kits-listing__consumables { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 20px; }
-.kits-listing .kits-listing__items dl > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: .35em; min-width: 0; }
-.kits-listing .kits-listing__items dt { color: var(--admin-text-soft); font-weight: 400; white-space: nowrap; }
-.kits-listing .kits-listing__items dd { margin: 0; min-width: 0; color: var(--admin-text); font-weight: 600; }
-.kits-listing .kits-listing__items strong { color: var(--admin-text); font-weight: 600; }
-.kits-listing .kits-listing__custom { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kits-orders-listing .admin-table :is(th, td)[data-col="cancellation"] { width: 78px; min-width: 78px; text-align: center; white-space: nowrap; }
+.kits-orders-listing .admin-table :is(th, td)[data-col="sr"] { width: 64px; min-width: 64px; text-align: center; white-space: nowrap; }
+.kits-orders-listing .admin-table :is(th, td)[data-col="number"] { width: 12%; min-width: 128px; white-space: nowrap; }
+.kits-orders-listing .admin-table :is(th, td)[data-col="items"] { width: 28%; min-width: 20rem; max-width: none; white-space: normal; overflow-wrap: anywhere; }
+.kits-orders-listing .admin-table :is(th, td)[data-col="who"] { width: 21%; min-width: 12rem; white-space: normal; overflow-wrap: anywhere; }
+.kits-orders-listing .admin-table :is(th, td)[data-col="status"] { width: 12%; min-width: 120px; white-space: nowrap; }
+.kits-orders-listing .admin-table :is(th, td)[data-col="pay"] { width: 14%; min-width: 140px; white-space: nowrap; }
+.kits-orders-listing .admin-table :is(th, td)[data-col="act"] { width: 84px; min-width: 84px; text-align: center; white-space: nowrap; }
+.kits-orders-listing .admin-table :is(th, td)[data-col="createdDetails"],
+.kits-orders-listing .admin-table :is(th, td)[data-col="updatedDetails"] { width: 13%; min-width: 156px; white-space: normal; overflow-wrap: anywhere; }
+.kits-orders-listing .admin-table td[data-col="act"] .kits-actions { flex-wrap: nowrap; justify-content: center; }
+.kits-orders-listing .admin-table td[data-col="act"] .kits-actions > * { flex: none; }
+.kits-orders-listing .kits-listing__items { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; list-style: none; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+.kits-orders-listing .kits-listing__items > li { min-width: 0; }
+.kits-orders-listing .kits-listing__kit { display: grid; gap: 2px; min-width: 0; }
+.kits-orders-listing .kits-listing__items dl { margin: 0; min-width: 0; }
+.kits-orders-listing .kits-listing__kit-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
+.kits-orders-listing .kits-listing__consumables { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
+.kits-orders-listing .kits-listing__items dl > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: .35em; min-width: 0; max-width: 100%; }
+.kits-orders-listing .kits-listing__items dt { color: var(--admin-text-soft); font-weight: 400; white-space: nowrap; }
+.kits-orders-listing .kits-listing__items dd { margin: 0; min-width: 0; color: var(--admin-text); font-weight: 600; }
+.kits-orders-listing .kits-listing__items strong { color: var(--admin-text); font-weight: 600; }
+.kits-orders-listing .kits-listing__custom { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .kits-listing .order-transfers { margin-bottom: 0; }
 .kits-listing .admin-page-head { align-items: flex-end; gap: 16px 24px; }
 .kits-listing .admin-page-head > :first-child { flex: 1 1 340px; }

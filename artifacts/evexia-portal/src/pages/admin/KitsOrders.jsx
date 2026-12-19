@@ -98,7 +98,7 @@ export default function KitsOrders() {
   ];
   const columns = withAuditColumns(baseColumns, audit);
 
-  return <AdminLayout title="KITS & CONSUMABLES"><div className="kits kits-listing">
+  return <AdminLayout title="KITS & CONSUMABLES"><div className="kits kits-listing kits-orders-listing">
     <OrderListingHeader kind="kits" rows={result.items} adapter={createKitsTransferAdapter(applied, refresh)} total={result.filtered ?? result.total}
       renderActions={(actions) => <div className="admin-page-head">
         <div><h1>Kits &amp; Consumables</h1><p className="admin-page-head__description">Skin prick kits, lancets, applicators and trays ordered for doctors and MRs.</p></div>
