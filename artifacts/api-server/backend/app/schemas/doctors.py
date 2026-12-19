@@ -355,6 +355,9 @@ class MRDoctorOrderPage(BaseModel):
     items: list[MRDoctorOrderRow]
     nextCursor: str | None
     limit: int
+    offset: int = 0
+    total: int = 0
+    filtered: int = 0
 
 
 class SingleLocation(BaseModel):

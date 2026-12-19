@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'wouter';
 import { contactReadScope, getSession, reportingIdentityGuard, subscribeSession } from '../auth/adminSession.js';
+import TablePagination from '../components/admin/TablePagination.jsx';
 import { getDoctorOrders } from '../services/serverDoctors.js';
 import { statusPill, useDate } from './common.jsx';
 
@@ -12,31 +13,48 @@ const TYPES = {
 };
 const STATUSES = new Set(['Confirmed', 'In process', 'Shipped', 'Delivered', 'Rejected', 'Returned', 'Saved']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HEADERS = ['Order number', 'Order type', 'Saved date', 'Status', 'Action'];
+const HEADERS = ['Sr No', 'Order number', 'Order type', 'Saved date', 'Status', 'Action'];
 
-function readPage(value) {
-  if (!value || !Array.isArray(value.items) || value.items.length > 20 || value.limit !== 20
-      || !(value.nextCursor === null || (typeof value.nextCursor === 'string' && value.nextCursor.length > 0 && value.nextCursor.length <= 512))
+function readPage(value, expectedLimit) {
+  if (!value || !Array.isArray(value.items) || value.items.length > expectedLimit || value.limit !== expectedLimit
+      || !Number.isInteger(value.total) || value.total < 0
+      || !Number.isInteger(value.filtered) || value.filtered < 0 || value.filtered > value.total
       || value.items.some((row) => !row || !Object.hasOwn(TYPES, row.kind)
         || !UUID.test(row.id) || typeof row.number !== 'string' || !row.number.trim()
         || !STATUSES.has(row.status)
         || !(row.date === null || (typeof row.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.date))))) {
     throw new Error('Saved order information could not be read. Please retry.');
   }
-  return { items: value.items, nextCursor: value.nextCursor };
+  return { items: value.items, total: value.total, filtered: value.filtered };
 }
 
 function OrderPages({ doctorId }) {
   const date = useDate();
-  const [cursors, setCursors] = useState([null]);
-  const [page, setPage] = useState(0);
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState(null);
-  const cursor = cursors[page];
-  const requestKey = JSON.stringify([doctorId, cursor, revision]);
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (trimmed === query) return undefined;
+    const timer = setTimeout(() => {
+      setQuery(trimmed);
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search, query]);
+
+  const offset = (page - 1) * pageSize;
+  const requestKey = JSON.stringify([doctorId, query, pageSize, offset, revision]);
   // Tag state so a render after navigation cannot show the previous page.
   const current = result?.key === requestKey ? result : null;
   const loading = !current || current.loading;
+  const total = current?.total ?? 0;
+  const filtered = current?.filtered ?? 0;
+  const pageCount = Math.max(1, Math.ceil(filtered / pageSize));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,7 +62,10 @@ function OrderPages({ doctorId }) {
     setResult({ key: requestKey, loading: true });
     (async () => {
       try {
-        const value = readPage(await getDoctorOrders(doctorId, { limit: 20, cursor }, controller.signal));
+        const value = readPage(
+          await getDoctorOrders(doctorId, { limit: pageSize, offset, query }, controller.signal),
+          pageSize,
+        );
         guard();
         if (!controller.signal.aborted) setResult({ key: requestKey, loading: false, ...value });
       } catch (cause) {
@@ -54,29 +75,44 @@ function OrderPages({ doctorId }) {
       }
     })();
     return () => controller.abort();
-  }, [doctorId, cursor, requestKey]);
+  }, [doctorId, query, pageSize, offset, requestKey]);
 
-  const refresh = () => { setPage(0); setCursors([null]); setRevision((value) => value + 1); };
-  const next = () => {
-    if (loading || !current?.nextCursor) return;
-    setCursors((old) => [...old.slice(0, page + 1), current.nextCursor]);
-    setPage((value) => value + 1);
-  };
+  useEffect(() => {
+    if (!loading && !current?.error && page > pageCount) setPage(pageCount);
+  }, [loading, current?.error, page, pageCount]);
+
+  const refresh = () => setRevision((value) => value + 1);
+
   return <section className="mrw-card mrw-do-section mrw-do-orders" aria-labelledby="doctor-orders-heading" aria-busy={loading}>
-    <div className="mrw-do-orders-head"><h2 id="doctor-orders-heading">Orders</h2>
-      <button type="button" className="admin-button admin-button--secondary" onClick={refresh} disabled={loading}>Refresh orders</button>
+    <div className="mrw-do-orders-head">
+      <h2 id="doctor-orders-heading">Orders</h2>
+      <div className="mrw-do-orders-tools">
+        <input
+          type="search"
+          className="mrw-input mrw-do-orders-search"
+          maxLength={200}
+          aria-label="Search doctor orders"
+          placeholder="Search order number, type, or status"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          data-testid="input-doctor-orders-search"
+        />
+        <button type="button" className="admin-button admin-button--secondary" onClick={refresh} disabled={loading}>Refresh orders</button>
+      </div>
     </div>
-    <p className="mrw-notice">Your saved orders for this Doctor, newest saved order date first. Up to 20 per page; use Next for more. SPT drafts and Kits supplied to an MR are excluded.</p>
     {loading ? <p role="status">Loading saved orders…</p>
-      : current.error ? <div role="alert"><p>{current.error}</p><button type="button" className="admin-button" onClick={() => setRevision((value) => value + 1)}>Retry orders</button></div>
-        : !current.items.length ? <p role="status">{page === 0 ? 'No saved orders for this Doctor in your MR scope.' : 'No orders remain on this page. Go back or refresh orders.'}</p>
+      : current.error ? <div role="alert"><p>{current.error}</p><button type="button" className="admin-button" onClick={refresh}>Retry orders</button></div>
+        : !current.items.length ? <p role="status">{query ? 'No saved orders match this search.' : 'No saved orders for this Doctor in your MR scope.'}</p>
           : <table className="mrw-table mrw-do-orders-table" role="table">
-            <caption className="sr-only">Saved orders for this Doctor owned by your MR account. This is one page, not a full-history total.</caption>
+            <caption className="sr-only">Saved orders for this Doctor owned by your MR account.</caption>
             <thead role="rowgroup"><tr role="row">{HEADERS.map((label) => <th key={label} scope="col" role="columnheader">{label}</th>)}</tr></thead>
-            <tbody role="rowgroup">{current.items.map((row) => {
+            <tbody role="rowgroup">{current.items.map((row, rowIndex) => {
               const fields = [
-                <strong>{row.number}</strong>, TYPES[row.kind][0],
-                row.date ? date(row.date) : 'Unavailable', statusPill(row.status),
+                offset + rowIndex + 1,
+                <strong>{row.number}</strong>,
+                TYPES[row.kind][0],
+                row.date ? date(row.date) : 'Unavailable',
+                statusPill(row.status),
                 <Link className="admin-button admin-button--secondary" href={`/mr/orders/${TYPES[row.kind][1]}/${row.id}`}
                   aria-label={`View ${TYPES[row.kind][0]} order ${row.number}`}>View</Link>,
               ];
@@ -85,11 +121,19 @@ function OrderPages({ doctorId }) {
               </td>)}</tr>;
             })}</tbody>
           </table>}
-    <nav className="mrw-do-orders-pages" aria-label="Doctor orders pagination">
-      <button type="button" className="admin-button admin-button--secondary" disabled={loading || page === 0} onClick={() => setPage((value) => value - 1)}>Previous</button>
-      <span role="status" aria-live="polite">Page {page + 1}{!loading && !current?.error && !current?.nextCursor ? ' · End of results' : ''}</span>
-      <button type="button" className="admin-button admin-button--secondary" disabled={loading || Boolean(current?.error) || !current?.nextCursor} onClick={next}>Next</button>
-    </nav>
+    {!current?.error && <TablePagination
+      page={page}
+      pageSize={pageSize}
+      pageCount={pageCount}
+      filtered={filtered}
+      total={total}
+      label={filtered === 1 ? 'order' : 'orders'}
+      onPageChange={setPage}
+      onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
+      disabled={loading}
+      pending={loading}
+      testId="text-doctor-orders-count"
+    />}
   </section>;
 }
 

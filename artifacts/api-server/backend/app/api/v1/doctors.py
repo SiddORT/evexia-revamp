@@ -241,10 +241,12 @@ def detail(doctor_id: uuid.UUID, actor=Depends(manager), db: Session = Depends(g
 @router.get("/{doctor_id}/orders", response_model=MRDoctorOrderPage, operation_id="listMRDoctorSavedOrders")
 def orders(doctor_id: uuid.UUID, response: Response, limit: int = Query(20, ge=1, le=50),
            cursor: str | None = Query(None, min_length=1, max_length=512),
+           query: str = Query("", max_length=200),
+           offset: int = Query(0, ge=0, le=1000000),
            actor=Depends(manager), db: Session = Depends(get_db)):
     from app.services import doctor_orders
     response.headers["Cache-Control"] = "no-store"
-    return doctor_orders.listing(db, actor, doctor_id, limit, cursor)
+    return doctor_orders.listing(db, actor, doctor_id, limit, cursor, query=query, offset=offset)
 
 
 @router.post("/{doctor_id}/edit", response_model=DoctorResponse, operation_id="editDoctorDirectory")

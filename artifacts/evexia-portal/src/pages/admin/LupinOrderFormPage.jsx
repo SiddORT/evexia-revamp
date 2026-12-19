@@ -270,7 +270,7 @@ function Form({ order: initialOrder, draft }) {
     </div>
     {!eligible && <p role="alert">This order cannot be edited. Saved details remain viewable; any mounted draft is preserved.</p>}
     {!can.upload_attachment && <p role="status">Upload Attachment permission is required for this form's mandatory attachment. Your draft remains in this tab.</p>}
-    {mr && <EffectiveDoctorDays doctorId={v.doctorId} request={request} />}
+    {mr && <EffectiveDoctorDays doctorId={v.doctorId} request={request} compact />}
     {policyError && <p role="alert">{policyError} <button type="button" className="lupin-link" onClick={() => setPolicyRevision((n) => n + 1)}>Retry upload policy</button></p>}
     {order && <OrderApproval kind="lupin" order={decisionRecord} request={request}
       proposedValues={orderInput(v)}

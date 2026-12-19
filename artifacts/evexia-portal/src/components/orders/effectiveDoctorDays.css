@@ -1,0 +1,47 @@
+.effective-doctor-days--compact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 6px 10px 6px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-surface);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--admin-text-soft);
+}
+.effective-doctor-days__text strong {
+  color: var(--admin-text);
+  font-weight: 700;
+}
+.effective-doctor-days__text--error {
+  color: var(--admin-danger);
+  font-weight: 600;
+}
+.effective-doctor-days__refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  background: var(--admin-surface);
+  color: var(--admin-text-soft);
+  font: inherit;
+  cursor: pointer;
+}
+.effective-doctor-days__refresh:hover:not(:disabled) {
+  background: var(--admin-state-hover);
+  color: var(--admin-text);
+}
+.effective-doctor-days__refresh:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

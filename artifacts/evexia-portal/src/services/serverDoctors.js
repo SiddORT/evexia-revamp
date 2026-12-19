@@ -4,7 +4,12 @@ import { downloadServerBlob } from './downloads.js';
 const clean = (params = {}) => Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '' && value !== 'all'));
 export const listDoctors = (params, signal) => doctorRequest('', { params: clean(params), signal });
 export const getDoctor = (id, signal) => doctorRequest(`/${id}`, { signal });
-export const getDoctorOrders = (id, params, signal) => doctorRequest(`/${id}/orders`, { params: clean(params), signal });
+export const getDoctorOrders = (id, params = {}, signal) => {
+  const { query, ...rest } = params || {};
+  const cleaned = clean(rest);
+  if (query !== undefined && query !== null && query !== '') cleaned.query = query;
+  return doctorRequest(`/${id}/orders`, { params: cleaned, signal });
+};
 export const doctorFilters = (signal) => doctorRequest('/filters', { signal });
 export const doctorMRChoices = (params, signal) => doctorRequest('/references', { params: clean(params), signal });
 // Exact Doctor location reference choices (zones / headquarters / areas), strictly

@@ -2412,7 +2412,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     } else if (!data?.id || !data?.number || !Number.isInteger(data.version)
       || !data.doctor || !data.mr || !Array.isArray(data.patients)
       || !Array.isArray(data.attachments) || !Number.isInteger(data.patientCount)
-      || typeof data.price !== 'string' || typeof data.total !== 'string') throw uncertain();
+      || !((data.price === null && data.total === null) || (typeof data.price === 'string' && typeof data.total === 'string'))) throw uncertain();
   } else if (mutation && responseResource === 'kits-orders') {
     if (path === '/import/commit') {
       if (data?.imported !== body.entries.length || !Array.isArray(data.orders)) throw uncertain();

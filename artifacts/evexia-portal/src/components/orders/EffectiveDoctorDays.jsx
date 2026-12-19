@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { reportingIdentityGuard } from '../../auth/adminSession.js';
 import InfoDisclosure from '../admin/InfoDisclosure.jsx';
+import './effectiveDoctorDays.css';
 
 /** Current directory policy, not the immutable person snapshot on an old order. */
 export default function EffectiveDoctorDays({ doctorId, request, compact = false, children }) {
