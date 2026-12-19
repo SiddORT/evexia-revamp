@@ -84,7 +84,7 @@ export default function AllergenLibrary() {
           </div>
         </div>
         {activation.recovery}
-        {seed.feedback}
+        {seed.modal}
         {exporting.message && <div className="admin-feedback" role="status" data-testid="status-library-export">{exporting.message}</div>}
         {exporting.error && <div className="stg-banner stg-banner--error" role="alert" data-testid="status-library-export-error"><strong>Export failed</strong><span>{exporting.error}</span></div>}
         <p className="stg-meta">Exports include all matches, up to 1,000 entries and 2 MiB; larger results are refused, never truncated. Photos are excluded.</p>
