@@ -14,6 +14,8 @@ import NotificationBell from '../notifications/NotificationBell.jsx';
 import ActivityRecordingStatus from '../../activity/ActivityRecordingStatus.jsx';
 import { ORDER_DESTINATIONS } from '../../config/orders.js';
 import PortalBreadcrumbs from '../navigation/PortalBreadcrumbs.jsx';
+import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
+import { registerEligibilityConfirmation } from '../../services/orderFreshness.js';
 
 const SIDEBAR_PREFERENCE_KEY = 'evexia.admin.sidebar.collapsed';
 const isDesignationPath = (path) => path === '/admin/masters/designations' || path.startsWith('/admin/masters/designations/') || path === '/admin/masters/import/designation';
@@ -108,6 +110,8 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const title = currentMeta ? currentMeta.title : fallbackTitle;
   const breadcrumb = currentMeta ? currentMeta.breadcrumb : fallbackBreadcrumb;
   const staff = isStaffIdentity(user);
+  const confirm = usePlatformConfirm();
+  useEffect(() => (active ? registerEligibilityConfirmation(confirm) : undefined), [active, confirm, user?.id]);
   useEffect(() => {
     if (active) recordPageVisit(location);
   }, [active, location, user?.id]);
