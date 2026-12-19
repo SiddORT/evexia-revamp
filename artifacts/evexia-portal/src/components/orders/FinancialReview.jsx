@@ -41,29 +41,36 @@ export default function FinancialReview({ order, request, proposedValues, onEvid
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [disabled, onEvidence]);
   const data = state.data;
+  const limitWarning = data && ['Reached', 'Exceeded'].includes(data.amountLimitState);
+  const refreshButton = <button type="button" className={compact ? 'admin-button admin-button--secondary order-approval__financial-refresh' : 'admin-button admin-button--secondary'} disabled={disabled || state.loading} onClick={() => { onEvidence(null); setRevision((n) => n + 1); }}>{state.error ? 'Retry financial review' : compact ? 'Refresh review' : 'Refresh financial evidence'}</button>;
   return <section className={compact ? 'order-approval__financial' : undefined} aria-label="MR financial review">
-    <h3>MR financial review</h3>
-    {!compact && <p>{serialized ? 'Proposed entry preview — save pricing before approval.' : `Saved version ${order.version}.`} Pricing alone does not approve the order.</p>}
-    <button type="button" className="admin-button admin-button--secondary" disabled={disabled || state.loading} onClick={() => { onEvidence(null); setRevision((n) => n + 1); }}>{state.error ? 'Retry financial review' : compact ? 'Refresh review' : 'Refresh financial evidence'}</button>
-    {state.loading && <p role="status">{compact ? 'Loading financial review…' : 'Loading saved orders, MR settings and committed payments…'}</p>}
-    {state.error && <p role="alert">{compact ? 'Financial review could not be loaded. Retry before approving.' : `Financial evidence unavailable: ${state.error} No unrestricted balance has been assumed. Retry the financial review.`}</p>}
+    {compact ? <div className="order-approval__financial-head">
+      <h3>MR financial review</h3>
+      {refreshButton}
+    </div> : <>
+      <h3>MR financial review</h3>
+      <p>{serialized ? 'Proposed entry preview — save pricing before approval.' : `Saved version ${order.version}.`} Pricing alone does not approve the order.</p>
+      {refreshButton}
+    </>}
+    {state.loading && <p role="status" className={compact ? 'order-approval__financial-notice order-approval__financial-notice--loading' : undefined}>{compact ? 'Loading financial review…' : 'Loading saved orders, MR settings and committed payments…'}</p>}
+    {state.error && <p role="alert" className={compact ? 'order-approval__financial-notice order-approval__financial-notice--error' : undefined}>{compact ? 'Financial review could not be loaded. Retry before approving.' : `Financial evidence unavailable: ${state.error} No unrestricted balance has been assumed. Retry the financial review.`}</p>}
     {data && <>
-      <dl>
+      <dl className={compact ? 'order-approval__financial-grid' : undefined}>
         <div><dt>{compact ? 'MR payment limit' : 'MR Payment Limit'}</dt><dd>{amount(data.paymentLimit)}{data.paymentLimit === '0.00' ? ' · disabled' : ''}</dd></div>
         <div><dt>{compact ? 'Other priced outstanding' : 'Existing priced unpaid exposure, excluding this order'}</dt><dd>{amount(data.outstanding)}</dd></div>
         <div><dt>{compact ? serialized ? 'Entered order payable total' : 'Saved order payable total'
           : serialized ? 'Entered total' : 'Saved order total'}</dt><dd>{amount(data.proposedAmount)}</dd></div>
         <div><dt>Paid (cash) on this order</dt><dd>{amount(data.committedTargetPayments)}</dd></div>
         <div><dt>Credited on this order (not cash)</dt><dd>{data.committedTargetCredits == null ? 'Not reported' : amount(data.committedTargetCredits)}</dd></div>
-        <div><dt>Resulting priced exposure</dt><dd>{amount(data.resultingExposure)}</dd></div>
+        <div className={compact ? `order-approval__financial-metric--total${limitWarning ? ' order-approval__financial-metric--alert' : ''}` : undefined}><dt>Resulting priced exposure</dt><dd>{amount(data.resultingExposure)}</dd></div>
       </dl>
-      {compact && <p role="status">{data.exposureComplete ? 'Priced exposure history is complete.' : 'Exposure history is incomplete; pending orders are not zero.'}</p>}
-      {(!compact || ['Reached', 'Exceeded'].includes(data.amountLimitState)) && <p role="status">{data.amountLimitState === 'Reached' ? 'Payment limit exactly reached.'
+      {compact && <p role="status" className={`order-approval__financial-notice ${data.exposureComplete ? 'order-approval__financial-notice--success' : 'order-approval__financial-notice--warning'}`}>{data.exposureComplete ? 'Priced exposure history is complete.' : 'Exposure history is incomplete; pending orders are not zero.'}</p>}
+      {(!compact || limitWarning) && <p role="status" className={compact ? `order-approval__financial-notice ${data.amountLimitState === 'Exceeded' ? 'order-approval__financial-notice--error' : 'order-approval__financial-notice--warning'}` : undefined}>{data.amountLimitState === 'Reached' ? 'Payment limit exactly reached.'
         : data.amountLimitState === 'Exceeded' ? 'Payment limit exceeded.'
           : data.amountLimitState === 'Below limit' ? 'Priced exposure is below the payment limit.'
             : data.amountLimitState === 'Disabled' ? 'Amount restriction disabled.' : 'Order is pending pricing.'}
         {' '}{compact ? 'Review before deciding; this warning does not automatically reject the order.' : 'Amount warnings do not automatically reject this order. Admin must make an explicit decision with a reason.'}</p>}
-      {data.pendingPricingOrders.length > 0 ? <div role="status">
+      {data.pendingPricingOrders.length > 0 ? <div role="status" className={compact ? 'order-approval__financial-notice order-approval__financial-notice--warning order-approval__financial-pending' : undefined}>
         <strong>Exposure is incomplete: other pending-pricing orders are not zero.</strong>
         <ul>{data.pendingPricingOrders.map((item) => <li key={`${item.kind}:${item.id}`}>{item.number} · {item.date} · Pending pricing</li>)}</ul>
       </div> : !compact && <p>No other pending-pricing orders were found in the scoped history.</p>}

@@ -8,13 +8,25 @@
 .order-approval > .order-cancellation-notice,
 .order-approval > .imm-batch-review__status { flex: 1 1 100%; min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
 .order-approval > .imm-batch-review__status { font-size: .8125rem; color: var(--admin-text-soft); }
-.order-approval__dialog { box-sizing: border-box; width: min(100%, 450px); overflow-wrap: anywhere; }
-.order-approval__dialog--kits-approve { width: min(100%, 580px); display: grid; gap: 14px; }
-.order-approval__dialog--kits-approve p { margin: 0; font-size: .875rem; line-height: 1.5; }
-.order-approval__dialog--kits-approve .order-approval__reason { display: grid; gap: 6px; font-size: .85rem; font-weight: 600; color: var(--admin-text); }
-.order-approval__dialog--kits-approve .order-approval__reason textarea { margin-block: 0; min-height: 92px; padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; font-weight: 400; line-height: 1.5; resize: vertical; }
-.order-approval__dialog--kits-approve .order-approval__reason textarea:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; border-color: var(--admin-focus); }
-.order-approval__dialog--kits-approve .order-approval__actions { justify-content: flex-end; }
+.order-approval__dialog { box-sizing: border-box; width: min(100%, 492px); overflow-wrap: anywhere; }
+.order-approval__dialog--kits-approve { width: min(100%, 580px); }
+.order-approval__dialog .admin-dialog__eyebrow { margin: 0 0 5px; flex: none; }
+.order-approval__dialog .admin-dialog__description { margin: 14px 0 18px; flex: none; }
+.order-approval__dialog .admin-dialog__actions > .admin-button { min-height: 40px; }
+.order-approval__dialog-body { display: grid; gap: 14px; min-width: 0; }
+.order-approval__dialog-body:empty { display: none; }
+.order-approval__dialog-banner { margin: 0; flex: none; padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-link); color: var(--admin-text); font-size: 12.5px; line-height: 1.5; }
+.order-approval__dialog-banner--warning { background: var(--admin-state-warm); border-color: var(--admin-border); border-inline-start: 3px solid var(--admin-warning); color: var(--admin-text); }
+.order-approval__dialog-banner--error { background: var(--admin-state-soft); border-color: var(--admin-border); border-inline-start: 3px solid var(--admin-danger); color: var(--admin-danger); font-weight: 600; }
+.order-approval__dialog .admin-dialog__field textarea { min-height: 112px; margin: 0; padding: 10px 12px; line-height: 1.5; }
+.order-approval__field--invalid textarea,
+.order-approval__dialog .admin-dialog__field textarea[aria-invalid="true"] { border-color: var(--admin-danger); }
+.order-approval__field--invalid textarea:focus,
+.order-approval__dialog .admin-dialog__field textarea[aria-invalid="true"]:focus { border-color: var(--admin-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-danger) 20%, transparent); }
+.order-approval__checkbox { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-row); color: var(--admin-text); font-size: 12.5px; line-height: 1.45; cursor: pointer; }
+.order-approval__checkbox input[type="checkbox"] { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--admin-primary); cursor: pointer; }
+.order-approval__checkbox input[type="checkbox"]:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.order-approval__checkbox:has(input:disabled) { opacity: .72; cursor: not-allowed; }
 .order-approval:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 3px; }
 .order-review-status { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
 .order-review-status--capsule { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -33,16 +45,32 @@
 .order-status-capsule[data-status="Rejected"],
 .order-status-capsule[data-status="Returned"] { background: var(--admin-highlight-soft); color: var(--admin-danger); }
 .order-review-reason { white-space: pre-wrap; overflow-wrap: anywhere; }
-.order-approval__dialog textarea { display: block; box-sizing: border-box; width: 100%; min-height: 110px; margin-block: 8px 16px; }
 .order-approval > .order-approval__reason { flex: 1 1 100%; min-width: 0; max-width: 100%; color: var(--admin-text); overflow-wrap: anywhere; }
 .order-approval .order-approval__reason textarea { display: block; box-sizing: border-box; width: min(100%, 640px); min-width: 0; max-width: 100%; min-height: 96px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--admin-text-soft); border-radius: 8px; background: var(--admin-chrome); color: var(--admin-text); font: inherit; font-weight: 400; line-height: 1.5; resize: vertical; }
 .order-approval .order-approval__reason textarea:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; border-color: var(--admin-focus); }
 .order-approval--kits { align-items: flex-start; gap: 10px; }
 .order-approval--kits > .order-approval__financial { flex: 1 1 100%; min-width: 0; }
-.order-approval__financial h3 { margin: 0 0 8px; }
-.order-approval__financial dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 16px; margin: 10px 0; }
-.order-approval__financial dt { font-size: .85em; color: var(--admin-text-soft); }
-.order-approval__financial dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+.order-approval__financial { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-state-row); min-width: 0; }
+.order-approval__financial-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.order-approval__financial h3 { margin: 0; font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; color: var(--admin-text); }
+.order-approval__financial-refresh,
+.order-approval .order-approval__financial-refresh { min-height: 32px; height: 32px; padding: 0 11px; border-radius: 7px; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.order-approval__financial-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-border); overflow: hidden; }
+.order-approval__financial-grid > div { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 10px 12px; background: var(--admin-surface); }
+.order-approval__financial-grid > .order-approval__financial-metric--total { background: var(--admin-state-link); }
+.order-approval__financial-grid dt { font-size: 11.5px; font-weight: 500; line-height: 1.35; color: var(--admin-text-soft); }
+.order-approval__financial-grid dd { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--admin-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.order-approval__financial-grid > .order-approval__financial-metric--alert dd { color: var(--admin-danger); }
+.order-approval__financial-notice { margin: 0; padding: 9px 11px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font-size: 12px; line-height: 1.45; }
+.order-approval__financial-notice--loading { color: var(--admin-text-soft); }
+.order-approval__financial-notice--success { background: var(--admin-badge-success-bg); border-color: transparent; color: var(--admin-badge-success-text); font-weight: 600; }
+.order-approval__financial-notice--warning { background: var(--admin-state-warm); border-color: var(--admin-border); border-inline-start: 3px solid var(--admin-warning); color: var(--admin-text); }
+.order-approval__financial-notice--error { background: var(--admin-state-soft); border-color: var(--admin-border); border-inline-start: 3px solid var(--admin-danger); color: var(--admin-danger); font-weight: 600; }
+.order-approval__financial-pending strong { display: block; font-size: 12px; line-height: 1.4; }
+.order-approval__financial-pending ul { margin: 6px 0 0; padding-inline-start: 18px; display: grid; gap: 3px; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .order-approval__financial-grid { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Admin Immunotherapy: keep evidence/messages on separate rows above the shared
    compact toolbar. The toolbar's buttons must not become grid-stretched items. */
