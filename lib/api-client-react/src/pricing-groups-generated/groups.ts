@@ -16,12 +16,14 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CombinationSavedAllergens,
   CombinationSavedCategories,
   CombinationSavedGroupDetails,
   CombinationSavedGroupPage,
   ErrorEnvelope,
   GetSavedCombinationGroupDetailsParams,
   ListSavedCombinationGroupsParams,
+  ListSavedPricingAllergensParams,
   ListSavedPricingCategoriesParams
 } from './groups.schemas';
 
@@ -302,6 +304,90 @@ export function useListSavedPricingCategories<TData = Awaited<ReturnType<typeof 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getListSavedPricingCategoriesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListSavedPricingAllergensUrl = (params?: ListSavedPricingAllergensParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/pricing-rules/combinations/saved-allergens?${stringifiedParams}` : `/api/v1/admin/pricing-rules/combinations/saved-allergens`
+}
+
+/**
+ * @summary Saved Allergens
+ */
+export const listSavedPricingAllergens = async (params?: ListSavedPricingAllergensParams, options?: Parameters<typeof customFetch>[1]): Promise<CombinationSavedAllergens> => {
+
+  return customFetch<CombinationSavedAllergens>(getListSavedPricingAllergensUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSavedPricingAllergensQueryKey = (params?: ListSavedPricingAllergensParams,) => {
+    return [
+    `/api/v1/admin/pricing-rules/combinations/saved-allergens`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSavedPricingAllergensQueryOptions = <TData = Awaited<ReturnType<typeof listSavedPricingAllergens>>, TError = ErrorType<ErrorEnvelope>>(params?: ListSavedPricingAllergensParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSavedPricingAllergens>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSavedPricingAllergensQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSavedPricingAllergens>>> = ({ signal }) => listSavedPricingAllergens(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSavedPricingAllergens>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSavedPricingAllergensQueryResult = NonNullable<Awaited<ReturnType<typeof listSavedPricingAllergens>>>
+export type ListSavedPricingAllergensQueryError = ErrorType<ErrorEnvelope>
+
+
+/**
+ * @summary Saved Allergens
+ */
+
+export function useListSavedPricingAllergens<TData = Awaited<ReturnType<typeof listSavedPricingAllergens>>, TError = ErrorType<ErrorEnvelope>>(
+ params?: ListSavedPricingAllergensParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSavedPricingAllergens>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSavedPricingAllergensQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

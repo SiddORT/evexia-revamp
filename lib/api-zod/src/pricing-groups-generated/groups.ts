@@ -7,35 +7,49 @@
  */
 import * as zod from 'zod';
 
+export const listSavedCombinationGroupsQueryQueryDefault = ``;
 export const listSavedCombinationGroupsQueryQueryMax = 100;
+export const listSavedCombinationGroupsQueryStatusDefault = `all`;
 export const listSavedCombinationGroupsQueryOffsetDefault = 0;
 export const listSavedCombinationGroupsQueryOffsetMin = 0;
 export const listSavedCombinationGroupsQueryOffsetMax = 1000000;
 export const listSavedCombinationGroupsQueryLimitDefault = 10;
 export const listSavedCombinationGroupsQueryLimitMax = 100;
+export const getSavedCombinationGroupDetailsQueryQueryDefault = ``;
 export const getSavedCombinationGroupDetailsQueryQueryMax = 100;
+export const getSavedCombinationGroupDetailsQueryStatusDefault = `all`;
 export const getSavedCombinationGroupDetailsQueryOffsetDefault = 0;
 export const getSavedCombinationGroupDetailsQueryOffsetMin = 0;
 export const getSavedCombinationGroupDetailsQueryOffsetMax = 1000000;
 export const getSavedCombinationGroupDetailsQueryLimitDefault = 10;
 export const getSavedCombinationGroupDetailsQueryLimitMax = 100;
+export const getSavedCombinationGroupDetailsResponseItemsItemLatestRuleSizeOneMax = 3;
 export const getSavedCombinationGroupDetailsResponseItemsItemLatestTotalMrpMax = 15;
+export const getSavedCombinationGroupDetailsResponseItemsItemLatestTotalMrpRegExp = new RegExp('^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$');
+export const listSavedPricingCategoriesQueryQueryDefault = ``;
 export const listSavedPricingCategoriesQueryQueryMax = 100;
 export const listSavedPricingCategoriesQueryOffsetDefault = 0;
 export const listSavedPricingCategoriesQueryOffsetMin = 0;
 export const listSavedPricingCategoriesQueryOffsetMax = 1000000;
 export const listSavedPricingCategoriesQueryLimitDefault = 50;
 export const listSavedPricingCategoriesQueryLimitMax = 100;
+export const listSavedPricingAllergensQueryQueryDefault = ``;
+export const listSavedPricingAllergensQueryQueryMax = 100;
+export const listSavedPricingAllergensQueryOffsetDefault = 0;
+export const listSavedPricingAllergensQueryOffsetMin = 0;
+export const listSavedPricingAllergensQueryOffsetMax = 1000000;
+export const listSavedPricingAllergensQueryLimitDefault = 50;
+export const listSavedPricingAllergensQueryLimitMax = 100;
 
 
 
 /**
  * @summary Saved Combination Groups
  */
-export const listSavedCombinationGroupsQueryQueryDefault = ``;
 
 
-export const listSavedCombinationGroupsQueryStatusDefault = `all`;
+
+
 
 
 
@@ -50,6 +64,7 @@ export const ListSavedCombinationGroupsQueryParams = zod.object({
   "status": zod.enum(['all', 'active', 'inactive']).default(listSavedCombinationGroupsQueryStatusDefault),
   "dosage": zod.union([zod.enum(['PD', 'DD', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8']),zod.null()]).optional(),
   "categoryId": zod.union([zod.string().uuid(),zod.null()]).optional(),
+  "allergenId": zod.union([zod.string().uuid(),zod.null()]).optional(),
   "offset": zod.number().int().min(listSavedCombinationGroupsQueryOffsetMin).max(listSavedCombinationGroupsQueryOffsetMax).default(listSavedCombinationGroupsQueryOffsetDefault),
   "limit": zod.number().int().min(1).max(listSavedCombinationGroupsQueryLimitMax).default(listSavedCombinationGroupsQueryLimitDefault)
 })
@@ -83,10 +98,10 @@ export const GetSavedCombinationGroupDetailsParams = zod.object({
   "dosage": zod.enum(['PD', 'DD', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8'])
 })
 
-export const getSavedCombinationGroupDetailsQueryQueryDefault = ``;
 
 
-export const getSavedCombinationGroupDetailsQueryStatusDefault = `all`;
+
+
 
 
 
@@ -99,6 +114,7 @@ export const getSavedCombinationGroupDetailsQueryStatusDefault = `all`;
 export const GetSavedCombinationGroupDetailsQueryParams = zod.object({
   "query": zod.string().max(getSavedCombinationGroupDetailsQueryQueryMax).default(getSavedCombinationGroupDetailsQueryQueryDefault),
   "status": zod.enum(['all', 'active', 'inactive']).default(getSavedCombinationGroupDetailsQueryStatusDefault),
+  "allergenId": zod.union([zod.string().uuid(),zod.null()]).optional(),
   "offset": zod.number().int().min(getSavedCombinationGroupDetailsQueryOffsetMin).max(getSavedCombinationGroupDetailsQueryOffsetMax).default(getSavedCombinationGroupDetailsQueryOffsetDefault),
   "limit": zod.number().int().min(1).max(getSavedCombinationGroupDetailsQueryLimitMax).default(getSavedCombinationGroupDetailsQueryLimitDefault)
 })
@@ -106,7 +122,9 @@ export const GetSavedCombinationGroupDetailsQueryParams = zod.object({
 
 
 
-export const getSavedCombinationGroupDetailsResponseItemsItemLatestTotalMrpRegExp = new RegExp('^(?:0|[1-9][0-9]{0,11})\\.[0-9]{2}$');
+
+
+
 
 
 
@@ -117,12 +135,14 @@ export const GetSavedCombinationGroupDetailsResponse = zod.object({
   "items": zod.array(zod.object({
   "latest": zod.object({
   "actorId": zod.string().uuid(),
+  "allergenType": zod.union([zod.enum(['both', 'mix', 'no-mix']),zod.null()]).optional(),
   "categoryId": zod.string().uuid(),
   "categoryName": zod.string(),
   "dosage": zod.enum(['PD', 'DD', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8']),
   "effectiveFrom": zod.string().date(),
   "id": zod.string().uuid(),
   "memberIds": zod.array(zod.string().uuid()),
+  "memberKey": zod.union([zod.string(),zod.null()]).optional(),
   "members": zod.array(zod.object({
   "id": zod.string().uuid(),
   "mix": zod.boolean(),
@@ -130,6 +150,7 @@ export const GetSavedCombinationGroupDetailsResponse = zod.object({
   "version": zod.number().int()
 })),
   "recordedAt": zod.string().datetime({"offset":true}),
+  "ruleSize": zod.union([zod.number().int().min(1).max(getSavedCombinationGroupDetailsResponseItemsItemLatestRuleSizeOneMax),zod.null()]).optional(),
   "totalMrp": zod.string().max(getSavedCombinationGroupDetailsResponseItemsItemLatestTotalMrpMax).regex(getSavedCombinationGroupDetailsResponseItemsItemLatestTotalMrpRegExp),
   "version": zod.number().int()
 }),
@@ -147,7 +168,7 @@ export const GetSavedCombinationGroupDetailsResponse = zod.object({
 /**
  * @summary Saved Categories
  */
-export const listSavedPricingCategoriesQueryQueryDefault = ``;
+
 
 
 
@@ -166,6 +187,42 @@ export const ListSavedPricingCategoriesQueryParams = zod.object({
 })
 
 export const ListSavedPricingCategoriesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string()
+})),
+  "limit": zod.number().int(),
+  "nextOffset": zod.union([zod.number().int(),zod.null()]),
+  "offset": zod.number().int(),
+  "query": zod.string(),
+  "total": zod.number().int()
+})
+
+
+/**
+ * @summary Saved Allergens
+ */
+
+
+
+
+
+
+
+
+
+
+
+
+export const ListSavedPricingAllergensQueryParams = zod.object({
+  "query": zod.string().max(listSavedPricingAllergensQueryQueryMax).default(listSavedPricingAllergensQueryQueryDefault),
+  "categoryId": zod.union([zod.string().uuid(),zod.null()]).optional(),
+  "offset": zod.number().int().min(listSavedPricingAllergensQueryOffsetMin).max(listSavedPricingAllergensQueryOffsetMax).default(listSavedPricingAllergensQueryOffsetDefault),
+  "limit": zod.number().int().min(1).max(listSavedPricingAllergensQueryLimitMax).default(listSavedPricingAllergensQueryLimitDefault)
+})
+
+export const ListSavedPricingAllergensResponse = zod.object({
+  "categoryId": zod.union([zod.string().uuid(),zod.null()]).optional(),
   "items": zod.array(zod.object({
   "id": zod.string().uuid(),
   "name": zod.string()

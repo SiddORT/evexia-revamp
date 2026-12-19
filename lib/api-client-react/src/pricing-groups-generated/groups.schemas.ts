@@ -107,6 +107,15 @@ export const CombinationSavedGroupDetailsStatus = {
   inactive: 'inactive',
 } as const;
 
+export type CombinationRevisionAllergenType = typeof CombinationRevisionAllergenType[keyof typeof CombinationRevisionAllergenType] | null;
+
+
+export const CombinationRevisionAllergenType = {
+  both: 'both',
+  mix: 'mix',
+  'no-mix': 'no-mix',
+} as const;
+
 export type CombinationRevisionDosage = typeof CombinationRevisionDosage[keyof typeof CombinationRevisionDosage];
 
 
@@ -132,14 +141,17 @@ export interface CombinationMember {
 
 export interface CombinationRevision {
   actorId: string;
+  allergenType?: CombinationRevisionAllergenType;
   categoryId: string;
   categoryName: string;
   dosage: CombinationRevisionDosage;
   effectiveFrom: string;
   id: string;
   memberIds: string[];
+  memberKey?: string | null;
   members: CombinationMember[];
   recordedAt: string;
+  ruleSize?: number | null;
   /**
      * @maxLength 15
      * @pattern ^(?:0|[1-9][0-9]{0,11})\.[0-9]{2}$
@@ -189,6 +201,21 @@ export interface CombinationSavedCategories {
   total: number;
 }
 
+export interface CombinationSavedAllergen {
+  id: string;
+  name: string;
+}
+
+export interface CombinationSavedAllergens {
+  categoryId?: string | null;
+  items: CombinationSavedAllergen[];
+  limit: number;
+  nextOffset: number | null;
+  offset: number;
+  query: string;
+  total: number;
+}
+
 export type ListSavedCombinationGroupsParams = {
 /**
  * @maxLength 100
@@ -197,6 +224,7 @@ query?: string;
 status?: ListSavedCombinationGroupsStatus;
 dosage?: ListSavedCombinationGroupsDosage;
 categoryId?: string | null;
+allergenId?: string | null;
 /**
  * @minimum 0
  * @maximum 1000000
@@ -240,6 +268,7 @@ export type GetSavedCombinationGroupDetailsParams = {
  */
 query?: string;
 status?: GetSavedCombinationGroupDetailsStatus;
+allergenId?: string | null;
 /**
  * @minimum 0
  * @maximum 1000000
@@ -266,6 +295,24 @@ export type ListSavedPricingCategoriesParams = {
  * @maxLength 100
  */
 query?: string;
+/**
+ * @minimum 0
+ * @maximum 1000000
+ */
+offset?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+};
+
+export type ListSavedPricingAllergensParams = {
+/**
+ * @maxLength 100
+ */
+query?: string;
+categoryId?: string | null;
 /**
  * @minimum 0
  * @maximum 1000000

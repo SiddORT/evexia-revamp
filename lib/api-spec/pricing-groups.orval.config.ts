@@ -9,6 +9,7 @@ const routes = [
   "/v1/admin/pricing-rules/combinations/groups",
   "/v1/admin/pricing-rules/combinations/groups/{category_id}/{dosage}",
   "/v1/admin/pricing-rules/combinations/saved-categories",
+  "/v1/admin/pricing-rules/combinations/saved-allergens",
 ];
 const schemas: Record<string, unknown> = {};
 function collect(value: unknown) {

@@ -250,7 +250,10 @@ def main() -> None:
                         "/v1/mr/sales-achievement/direct-reports/availability"))
                     or (args.scope == "combination-groups" and path in (
                         "/v1/admin/pricing-rules/combinations/groups",
-                        "/v1/admin/pricing-rules/combinations/groups/{category_id}/{dosage}"))
+                        "/v1/admin/pricing-rules/combinations/groups/{category_id}/{dosage}",
+                        "/v1/admin/pricing-rules/combinations/saved-categories",
+                        "/v1/admin/pricing-rules/combinations/saved-allergens",
+                        "/v1/admin/pricing-rules/combinations/export"))
                     or (args.scope == "order-irns" and path.endswith("/irn") and
                         any(path.startswith(f"/v1/admin/{kind}-orders/") for kind in
                             ("kits", "spt", "lupin", "immunotherapy")))

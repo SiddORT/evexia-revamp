@@ -1,6 +1,6 @@
 """Saved-key configuration directory. Never imported by order consumers."""
 import uuid
-from sqlalchemy import select, text, func, and_, case
+from sqlalchemy import select, text, func, and_, case, any_, literal
 from sqlalchemy.orm import aliased
 from app.core.security import utcnow
 from app.db.models import AuditEvent
@@ -121,7 +121,42 @@ def saved_categories(db, actor, query, offset, limit):
     return transaction(db, actor, work)
 
 
-def grouped_listing(db, actor, query, status, offset, limit, dosage=None, category_id=None):
+def member_contains(column, allergen_id):
+    return literal(str(allergen_id)) == any_(func.string_to_array(column, ","))
+
+
+def saved_allergens(db, actor, query, offset, limit, category_id=None):
+    """Saved allergen identities from latest recorded revisions, optionally scoped by category."""
+    def work(_, crypto):
+        rate, _state, base = directory(db)
+        stmt = base.where(~rate.member_key.like("category-rule-%"))
+        if category_id is not None:
+            stmt = stmt.where(rate.category_id == category_id)
+        require_safe_search(db, stmt)
+        seen = {}
+        for row, _active, _version in db.execute(stmt.execution_options(yield_per=100)):
+            revision = project(row, crypto)
+            snap = (row.recorded_at, str(row.id))
+            for member in revision["members"]:
+                aid = member["id"]
+                existing = seen.get(aid)
+                if existing is None or snap > existing[0]:
+                    seen[aid] = (snap, member["name"])
+        term = query.strip().casefold()
+        matched = sorted(
+            ((aid, name) for aid, (_snap, name) in seen.items() if not term or term in name.casefold()),
+            key=lambda item: (item[1].casefold(), item[0]),
+        )
+        total = len(matched)
+        items = [dict(id=aid, name=name) for aid, name in matched[offset:offset + limit]]
+        return dict(items=items, total=total, query=query.strip(),
+                    categoryId=str(category_id) if category_id else None,
+                    offset=offset, limit=limit,
+                    nextOffset=offset + limit if offset + limit < total else None)
+    return transaction(db, actor, work)
+
+
+def grouped_listing(db, actor, query, status, offset, limit, dosage=None, category_id=None, allergen_id=None):
     def work(_, crypto):
         rate, state, base = directory(db)
         total = db.scalar(select(func.count()).select_from(
@@ -131,6 +166,8 @@ def grouped_listing(db, actor, query, status, offset, limit, dosage=None, catego
             stmt = stmt.where(rate.dosage == dosage)
         if category_id is not None:
             stmt = stmt.where(rate.category_id == category_id)
+        if allergen_id is not None:
+            stmt = stmt.where(member_contains(rate.member_key, allergen_id))
         term = query.strip().casefold()
         if term:
             require_safe_search(db, base)
@@ -167,16 +204,19 @@ def grouped_listing(db, actor, query, status, offset, limit, dosage=None, catego
                      for row, count in rows]
         return dict(items=items, total=total, filtered=filtered, offset=offset, limit=limit,
                     query=query.strip(), status=status, dosage=dosage,
-                    categoryId=str(category_id) if category_id else None)
+                    categoryId=str(category_id) if category_id else None,
+                    allergenId=str(allergen_id) if allergen_id else None)
     return transaction(db, actor, work)
 
 
-def group_details(db, actor, category_id, dosage, query, status, offset, limit):
+def group_details(db, actor, category_id, dosage, query, status, offset, limit, allergen_id=None):
     def work(_, crypto):
         rate, state, base = directory(db)
         scoped = base.where(rate.category_id == category_id, rate.dosage == dosage)
         total = db.scalar(select(func.count()).select_from(scoped.subquery()))
         stmt = scoped if status == "all" else scoped.where(state.status == status)
+        if allergen_id is not None:
+            stmt = stmt.where(member_contains(rate.member_key, allergen_id))
         stmt = stmt.order_by(rate.member_key)
         term = query.strip().casefold()
         if term:
@@ -194,7 +234,8 @@ def group_details(db, actor, category_id, dosage, query, status, offset, limit):
             items = [dict(latest=project(row, crypto), status=active, statusVersion=version)
                      for row, active, version in db.execute(stmt.offset(offset).limit(limit))]
         return dict(items=items, total=total, filtered=filtered, offset=offset, limit=limit,
-                    categoryId=str(category_id), dosage=dosage, query=query.strip(), status=status)
+                    categoryId=str(category_id), dosage=dosage, query=query.strip(), status=status,
+                    allergenId=str(allergen_id) if allergen_id else None)
     return transaction(db, actor, work)
 
 

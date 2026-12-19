@@ -294,7 +294,7 @@ def sample(db, actor, format):
         ["Pollens", "B1", "Grass Pollen", "", "", "100.00", "2027-01-01", "active"]], format, "PricingRules"), action="import")
 
 
-def export(db, actor, query, status, dosage, category_id):
+def export(db, actor, query, status, dosage, category_id, allergen_id=None):
     def work(_, crypto):
         rate, state, stmt = rules.directory(db)
         if status != "all":
@@ -303,6 +303,8 @@ def export(db, actor, query, status, dosage, category_id):
             stmt = stmt.where(rate.dosage == dosage)
         if category_id:
             stmt = stmt.where(rate.category_id == category_id)
+        if allergen_id:
+            stmt = stmt.where(rules.member_contains(rate.member_key, allergen_id))
         if query.strip():
             rules.require_safe_search(db, stmt)
         rows = [SIMPLE_HEADERS]
@@ -312,7 +314,7 @@ def export(db, actor, query, status, dosage, category_id):
             if query.strip() and not rules.matches_saved(revision, query.strip().casefold()):
                 continue
             if len(rows) > EXPORT_LIMIT:
-                pricing.fail("Export exceeds 1,000 exact rules. Narrow search, dosage, category or status; no partial file was produced.", "transfer_limit", 422)
+                pricing.fail("Export exceeds 1,000 exact rules. Narrow search, dosage, category, allergen or status; no partial file was produced.", "transfer_limit", 422)
             if revision["members"]:
                 members = [safe_text(m["name"]) for m in revision["members"]]
             else:

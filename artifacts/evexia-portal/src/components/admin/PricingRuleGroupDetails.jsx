@@ -12,7 +12,7 @@ import { pricingRuleDisplay } from '../../services/pricingRuleDisplay.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { useResourceActions } from '../../auth/useMasterActions.js';
 
-export default function PricingRuleGroupDetails({ group, query, status, reload, locked, notice, onClose,
+export default function PricingRuleGroupDetails({ group, query, status, allergenId = null, reload, locked, notice, onClose,
   onEdit, onStatus, onHistory, onRefresh, returnFocusRef, refreshRef }) {
   const can = useResourceActions('pricing_rule');
   const prefs = useAdminPreferences();
@@ -40,7 +40,7 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
   }, [gstKey]);
   // Ownership includes every input and refresh generation. Old responses cannot
   // render even in the interval before effect cleanup aborts the prior request.
-  const key = JSON.stringify([group.categoryId, group.dosage, query, status, page, pageSize, reload, retry]);
+  const key = JSON.stringify([group.categoryId, group.dosage, query, status, allergenId || '', page, pageSize, reload, retry]);
   const current = response?.key === key ? response : null;
   const loading = !current;
   const error = current?.error;
@@ -50,12 +50,12 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
   useEffect(() => {
     const ctl = new AbortController();
     getSavedCombinationGroupDetails(group.categoryId, group.dosage, {
-      query, status, offset: (page - 1) * pageSize, limit: pageSize,
+      query, status, ...(allergenId ? { allergenId } : {}), offset: (page - 1) * pageSize, limit: pageSize,
     }, ctl.signal)
       .then((value) => { if (!ctl.signal.aborted) setResponse({ key, value }); })
       .catch((cause) => { if (!ctl.signal.aborted) setResponse({ key, error: cause.message }); });
     return () => ctl.abort();
-  }, [key, group.categoryId, group.dosage, query, status, page, pageSize]);
+  }, [key, group.categoryId, group.dosage, query, status, allergenId, page, pageSize]);
   useEffect(() => {
     if (current?.value && page > pageCount) setPage(pageCount);
   }, [current, page, pageCount]);
@@ -99,7 +99,7 @@ export default function PricingRuleGroupDetails({ group, query, status, reload, 
       <div className="admin-toolbar pricing-group-toolbar" ref={refreshRef} tabIndex={-1}>
         <p role="status" className="pricing-rules-note">
           {loading ? 'Loading…' : error ? 'Unavailable' :
-            `${result.filtered} ${query || status !== 'all' ? 'matching ' : ''}rule${result.filtered === 1 ? '' : 's'}${query || status !== 'all' ? ` · ${result.total} total` : ''}`}
+            `${result.filtered} ${query || status !== 'all' || allergenId ? 'matching ' : ''}rule${result.filtered === 1 ? '' : 's'}${query || status !== 'all' || allergenId ? ` · ${result.total} total` : ''}`}
           {' · '}
           {gstLoading ? 'GST: Loading…'
             : gstCurrent.error ? 'GST: Unavailable'

@@ -15,6 +15,7 @@ from app.schemas.combination_pricing import (
     CombinationSavedGroupPage, CombinationSavedGroupDetails,
     PricingScopeCategories, CombinationBulkGenerate, CombinationBulkSave,
     CombinationBulkPage, CombinationBulkResult, AllergenType, CombinationSavedCategories,
+    CombinationSavedAllergens,
 )
 from app.schemas.immunotherapy_extract import Dosage
 from app.schemas.pricing_transfer import PricingTransferReview, PricingTransferResult, PricingTransferRecovery
@@ -26,8 +27,8 @@ from app.services.locations import LocationError
 router = APIRouter(prefix="/admin/pricing-rules", tags=["IT Pricing Rules"])
 manager = operation_router("pricing_rule", {
     **dict.fromkeys(("scope_categories", "bulk_generate", "saved_combination_groups", "saved_categories",
-                     "saved_combination_group_details", "saved_combination_rules", "saved_combination_rule",
-                     "categories", "allergens", "generate"), None),
+                     "saved_allergens", "saved_combination_group_details", "saved_combination_rules",
+                     "saved_combination_rule", "categories", "allergens", "generate"), None),
     "export_rules": "export", "sample_rules": "import", "review_rules": "import",
     "import_rules": "import", "recover_rules": "import", "bulk_save": "edit", "save": "edit",
     "combination_rule_status": "status", "combination_rule_status_history": "history", "history": "history",
@@ -54,10 +55,11 @@ def transfer_download(db, actor, initiation_id, format, operation, data):
 def export_rules(query: str = Query("", max_length=100),
                  status: Literal["all", "active", "inactive"] = "all",
                  dosage: Dosage | None = None, categoryId: uuid.UUID | None = None,
+                 allergenId: uuid.UUID | None = None,
                  actor: Identity = Depends(manager), db: Session = Depends(get_db),
                  initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
     return transfer_download(db, actor, initiation_id, "csv", "export",
-        pricing_transfer.export(db, actor, query, status, dosage, categoryId))
+        pricing_transfer.export(db, actor, query, status, dosage, categoryId, allergenId))
 
 
 @router.get("/combinations/sample", operation_id="downloadPricingRulesSample", responses=TRANSFER_DOWNLOAD)
@@ -122,9 +124,10 @@ def bulk_save(body: CombinationBulkSave, actor: Identity = Depends(manager), db:
 def saved_combination_groups(query: str = Query("", max_length=100),
                              status: Literal["all", "active", "inactive"] = "all",
                              dosage: Dosage | None = None, categoryId: uuid.UUID | None = None,
+                             allergenId: uuid.UUID | None = None,
                              offset: int = Query(0, ge=0, le=1000000), limit: int = Query(10, ge=1, le=100),
                              actor: Identity = Depends(manager), db: Session = Depends(get_db)):
-    return combination_rules.grouped_listing(db, actor, query, status, offset, limit, dosage, categoryId)
+    return combination_rules.grouped_listing(db, actor, query, status, offset, limit, dosage, categoryId, allergenId)
 
 
 @router.get("/combinations/saved-categories", response_model=CombinationSavedCategories,
@@ -135,14 +138,24 @@ def saved_categories(query: str = Query("", max_length=100),
     return combination_rules.saved_categories(db, actor, query, offset, limit)
 
 
+@router.get("/combinations/saved-allergens", response_model=CombinationSavedAllergens,
+            operation_id="listSavedPricingAllergens")
+def saved_allergens(query: str = Query("", max_length=100),
+                    categoryId: uuid.UUID | None = None,
+                    offset: int = Query(0, ge=0, le=1000000), limit: int = Query(50, ge=1, le=100),
+                    actor: Identity = Depends(manager), db: Session = Depends(get_db)):
+    return combination_rules.saved_allergens(db, actor, query, offset, limit, categoryId)
+
+
 @router.get("/combinations/groups/{category_id}/{dosage}", response_model=CombinationSavedGroupDetails,
             operation_id="getSavedCombinationGroupDetails")
 def saved_combination_group_details(category_id: uuid.UUID, dosage: Dosage,
                                     query: str = Query("", max_length=100),
                                     status: Literal["all", "active", "inactive"] = "all",
+                                    allergenId: uuid.UUID | None = None,
                                     offset: int = Query(0, ge=0, le=1000000), limit: int = Query(10, ge=1, le=100),
                                     actor: Identity = Depends(manager), db: Session = Depends(get_db)):
-    return combination_rules.group_details(db, actor, category_id, dosage, query, status, offset, limit)
+    return combination_rules.group_details(db, actor, category_id, dosage, query, status, offset, limit, allergenId)
 
 
 @router.get("/combinations/rules", response_model=CombinationSavedPage, operation_id="listSavedCombinationRules")

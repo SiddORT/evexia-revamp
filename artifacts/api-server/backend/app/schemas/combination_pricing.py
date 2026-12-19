@@ -338,6 +338,7 @@ class CombinationSavedGroupPage(Strict):
     status: Literal["all", "active", "inactive"]
     dosage: Dosage | None = None
     categoryId: uuid.UUID | None = None
+    allergenId: uuid.UUID | None = None
 
 
 class CombinationSavedCategory(Strict):
@@ -354,11 +355,27 @@ class CombinationSavedCategories(Strict):
     nextOffset: int | None
 
 
+class CombinationSavedAllergen(Strict):
+    id: uuid.UUID
+    name: str
+
+
+class CombinationSavedAllergens(Strict):
+    items: list[CombinationSavedAllergen]
+    total: int
+    offset: int
+    limit: int
+    query: str
+    categoryId: uuid.UUID | None = None
+    nextOffset: int | None
+
+
 class CombinationSavedGroupDetails(CombinationSavedPage):
     categoryId: uuid.UUID
     dosage: Dosage
     query: str
     status: Literal["all", "active", "inactive"]
+    allergenId: uuid.UUID | None = None
 
 
 class CombinationStatusInput(Strict):

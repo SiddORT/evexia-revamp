@@ -259,7 +259,8 @@ function groupedPage(page, params) {
 export async function listSavedCombinationGroups(params, signal) {
   const page = await request('/groups', { params, signal });
   groupedPage(page, params);
-  if (page.categoryId !== (params.categoryId || null) || page.dosage !== (params.dosage || null)) malformed();
+  if (page.categoryId !== (params.categoryId || null) || page.dosage !== (params.dosage || null)
+    || page.allergenId !== (params.allergenId || null)) malformed();
   page.items.forEach((g) => {
     if (!uuid(g.categoryId) || !DOSAGES.includes(g.dosage) || typeof g.categoryName !== 'string'
       || !g.categoryName.trim() || !integer(g.combinationCount) || g.combinationCount < 1
@@ -280,14 +281,29 @@ export async function savedPricingCategories(query, offset, signal) {
     || new Set(page.items.map((r) => r.id)).size !== page.items.length) malformed();
   return page;
 }
+export async function savedPricingAllergens(query, offset, categoryId, signal) {
+  const limit = 50;
+  const params = { query, offset, limit, ...(categoryId ? { categoryId } : {}) };
+  const page = await request('/saved-allergens', { params, signal });
+  if (!page || !Array.isArray(page.items) || !integer(page.total)
+    || page.offset !== offset || page.limit !== limit || page.query !== query.trim()
+    || page.categoryId !== (categoryId || null)
+    || page.items.length !== Math.min(limit, Math.max(0, page.total - offset))
+    || page.nextOffset !== (offset + limit < page.total ? offset + limit : null)
+    || page.items.some((r) => !uuid(r.id) || typeof r.name !== 'string' || !r.name.trim())
+    || new Set(page.items.map((r) => r.id)).size !== page.items.length) malformed();
+  return page;
+}
 export async function getSavedCombinationGroupDetails(categoryId, dosage, params, signal) {
   const page = await request(`/groups/${categoryId}/${dosage}`, { params, signal });
   groupedPage(page, params);
-  if (page.categoryId !== categoryId || page.dosage !== dosage) malformed();
+  if (page.categoryId !== categoryId || page.dosage !== dosage
+    || page.allergenId !== (params.allergenId || null)) malformed();
   page.items.forEach((value) => {
     savedRule(value);
     if (value.latest.categoryId !== categoryId || value.latest.dosage !== dosage
-      || (params.status !== 'all' && value.status !== params.status)) malformed();
+      || (params.status !== 'all' && value.status !== params.status)
+      || (params.allergenId && !value.latest.memberIds.includes(params.allergenId))) malformed();
   });
   if (new Set(page.items.map((r) => revisionKey(r.latest))).size !== page.items.length) malformed();
   return page;

@@ -8,6 +8,7 @@ import MasterFilterReset from './MasterFilterReset.jsx';
 import ConfirmationDialog from './ConfirmationDialog.jsx';
 import CombinationPricingHistory from './CombinationPricingHistory.jsx';
 import PricingSavedCategoryFilter from './PricingSavedCategoryFilter.jsx';
+import PricingSavedAllergenFilter from './PricingSavedAllergenFilter.jsx';
 import PricingStableRegion from './PricingStableRegion.jsx';
 import SearchableSelect from './SearchableSelect.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
@@ -26,6 +27,7 @@ export default function SavedPricingRules() {
   const [status, setStatus] = useState('all');
   const [dosage, setDosage] = useState('');
   const [category, setCategory] = useState(null);
+  const [allergen, setAllergen] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
   const [page, setPage] = useState(1);
@@ -48,7 +50,7 @@ export default function SavedPricingRules() {
   const [exporting, setExporting] = useState(false);
   const [transferError, setTransferError] = useState('');
   const exportController = useRef(null);
-  const readKey = JSON.stringify([query, status, dosage, category?.id, page, pageSize, reload]);
+  const readKey = JSON.stringify([query, status, dosage, category?.id, allergen?.id, page, pageSize, reload]);
   const current = response?.key === readKey ? response : null;
   const loading = !current;
   const error = current?.error || '';
@@ -70,11 +72,12 @@ export default function SavedPricingRules() {
     const ctl = new AbortController(); controller.current = ctl;
     const timer = setTimeout(() => listSavedCombinationGroups({
       query: query.trim(), status, ...(dosage ? { dosage } : {}), ...(category ? { categoryId: category.id } : {}),
+      ...(allergen ? { allergenId: allergen.id } : {}),
       offset: (page - 1) * pageSize, limit: pageSize,
     }, ctl.signal).then((value) => { if (!ctl.signal.aborted) setResponse({ key: readKey, value }); })
       .catch((cause) => { if (!ctl.signal.aborted) setResponse({ key: readKey, error: cause.message }); }), query ? 250 : 0);
     return () => { clearTimeout(timer); ctl.abort(); };
-  }, [readKey, query, status, dosage, category?.id, page, pageSize]);
+  }, [readKey, query, status, dosage, category?.id, allergen?.id, page, pageSize]);
   const pageCount = Math.max(1, Math.ceil(result.filtered / pageSize));
   const clamping = !loading && !error && page > pageCount;
   useEffect(() => { if (!loading && !error && page > pageCount) setPage(pageCount); }, [loading, error, page, pageCount]);
@@ -90,7 +93,8 @@ export default function SavedPricingRules() {
     action.current.busy = true; setExporting(true); setTransferError('');
     try {
       const blob = await pricingTransferExport({ query: query.trim(), status,
-        ...(dosage ? { dosage } : {}), ...(category ? { categoryId: category.id } : {}) }, ctl.signal);
+        ...(dosage ? { dosage } : {}), ...(category ? { categoryId: category.id } : {}),
+        ...(allergen ? { allergenId: allergen.id } : {}) }, ctl.signal);
       guard();
       if (alive.current && !ctl.signal.aborted) downloadPricingTransfer(blob, 'csv');
     } catch (cause) {
@@ -183,17 +187,22 @@ export default function SavedPricingRules() {
           <span className="pricing-sr-only">Search saved categories, allergens or dosage</span>
           <input type="search" maxLength={100} value={query} disabled={locked} placeholder="Search category, allergens or dosage"
             onChange={(e) => filter(() => setQuery(e.target.value))} /></label>
+           <PricingSavedCategoryFilter value={category} disabled={locked} onChange={(next) => filter(() => {
+             setCategory(next);
+             if ((next?.id || null) !== (category?.id || null)) setAllergen(null);
+           })} />
+           <PricingSavedAllergenFilter value={allergen} categoryId={category?.id || null} disabled={locked}
+             onChange={(next) => filter(() => setAllergen(next))} />
            <div className="admin-filter pricing-status-filter"><label className="pricing-sr-only" htmlFor="pricing-dosage-filter">Dosage</label>
              <SearchableSelect id="pricing-dosage-filter" label="Dosage" value={dosage} disabled={locked}
                options={[{ value: '', label: 'All dosages' }, ...DOSAGES.map((d) => ({ value: d, label: d }))]}
                onChange={(v) => filter(() => setDosage(v))} placeholder="All dosages" viewportMenu /></div>
-           <PricingSavedCategoryFilter value={category} disabled={locked} onChange={(next) => filter(() => setCategory(next))} />
            <div className="admin-filter pricing-status-filter"><label className="pricing-sr-only" htmlFor="pricing-status">Status</label>
             <SearchableSelect id="pricing-status" label="Status" value={status === 'all' ? '' : status} disabled={locked}
               options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]}
               onChange={(v) => filter(() => setStatus(v || 'all'))} placeholder="All statuses" viewportMenu /></div></div>
-        <MasterFilterReset disabled={locked || (!query && status === 'all' && !dosage && !category)}
-          onClick={() => filter(() => { setQuery(''); setStatus('all'); setDosage(''); setCategory(null); })} />
+        <MasterFilterReset disabled={locked || (!query && status === 'all' && !dosage && !category && !allergen)}
+          onClick={() => filter(() => { setQuery(''); setStatus('all'); setDosage(''); setCategory(null); setAllergen(null); })} />
       </div>
       <p className="pricing-loading-status" role="status">{loading || clamping ? 'Loading…' : ''}</p>
       <PricingStableRegion pending={loading || clamping}>
@@ -212,7 +221,7 @@ export default function SavedPricingRules() {
         onPageSizeChange={(n) => filter(() => setPageSize(n))} />
     </section>
     {group && <PricingRuleGroupDetails key={`${group.dosage}:${group.categoryId}`} group={group}
-      query={query.trim()} status={status} reload={reload} locked={locked} notice={notice} onClose={closeGroup}
+      query={query.trim()} status={status} allergenId={allergen?.id || null} reload={reload} locked={locked} notice={notice} onClose={closeGroup}
       returnFocusRef={groupTrigger} refreshRef={detailRefresh} onRefresh={refresh}
       onEdit={(r) => { if (!action.current.busy && !action.current.attempt) navigate(`/admin/pricing-rules/${r.latest.id}/edit`); }}
       onStatus={(r, trigger) => { if (action.current.busy || action.current.attempt) return;
