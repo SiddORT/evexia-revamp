@@ -70,10 +70,8 @@ export default function SptOrders() {
     irn.describeAction(o),
     can.cancel && cancellation.describeAction(o),
   ].filter(Boolean);
-  const crowded = (o) => rowActions(o).length > 3;
   const audit = useAuditColumns(portal);
   const baseColumns = [
-    ...(can.cancel ? [{ key: 'cancellation', label: 'Cancellation', render: (o) => !crowded(o) && cancellation.action(o) }] : []),
     { key: 'sr', label: 'Sr. No.', render: (_o, i) => i + 1 },
     { key: 'number', label: 'Order no.', render: (o) => <strong>{o.number}</strong> },
     { key: 'date', label: applied.status === 'Draft' ? 'Draft saved' : 'Date', render: (o) => o.status === 'Draft' ? (o.draftSavedAt ? timestamp(o.draftSavedAt) : 'Saved time unavailable') : date(o.date) },
@@ -82,7 +80,7 @@ export default function SptOrders() {
     { key: 'count', label: 'Patients', render: (o) => o.patients.length },
     { key: 'total', label: 'Total (INR)', render: (o) => <span className="spt-num">{o.total ?? 'Pending pricing'}</span> },
     { key: 'status', label: 'Status', render: (o) => <span className={`admin-badge${o.status === 'Draft' ? ' admin-badge--inactive' : ''}`}>{reviewLabel(o)}</span> },
-    { key: 'action', label: 'Action', render: (o) => <RowActions recordLabel={o.number} className="order-row-actions" actions={rowActions(o).filter(action => crowded(o) || action.key !== 'cancel')} /> },
+    { key: 'action', label: 'Action', render: (o) => <RowActions recordLabel={o.number} className="order-row-actions" actions={rowActions(o)} /> },
   ];
   const columns = withAuditColumns(baseColumns, audit);
 

@@ -69,7 +69,7 @@ export default function FinancialReview({ order, request, proposedValues, onEvid
         : data.amountLimitState === 'Exceeded' ? 'Payment limit exceeded.'
           : data.amountLimitState === 'Below limit' ? 'Priced exposure is below the payment limit.'
             : data.amountLimitState === 'Disabled' ? 'Amount restriction disabled.' : 'Order is pending pricing.'}
-        {' '}{compact ? 'Review before deciding; this warning does not automatically reject the order.' : 'Amount warnings do not automatically reject this order. Admin must make an explicit decision with a reason.'}</p>}
+        {' '}{compact ? 'Review before deciding; this warning does not automatically reject the order.' : 'Amount warnings do not automatically reject this order. Admin must make an explicit decision.'}</p>}
       {data.pendingPricingOrders.length > 0 ? <div role="status" className={compact ? 'order-approval__financial-notice order-approval__financial-notice--warning order-approval__financial-pending' : undefined}>
         <strong>Exposure is incomplete: other pending-pricing orders are not zero.</strong>
         <ul>{data.pendingPricingOrders.map((item) => <li key={`${item.kind}:${item.id}`}>{item.number} · {item.date} · Pending pricing</li>)}</ul>

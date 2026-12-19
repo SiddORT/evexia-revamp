@@ -211,14 +211,6 @@ function OrderForm({ order, mode }) {
       </div>
       {success && <p className="spt-notice" role="status">{success}</p>}
       {mrPortal && !readOnly && <EffectiveDoctorDays doctorId={doctorId} request={request} compact />}
-      {record && <OrderApproval kind="spt" order={decisionRecord} request={request}
-        statusCapsule
-        proposedValues={orderInput(values, record.status)}
-        dirty={!readOnly && initialDraft.current !== JSON.stringify(values)} blocked={busy || uncertain}
-        onLockChange={setReviewBusy} onApproved={(saved) => {
-          setDecisionRecord(saved);
-          if (readOnly || initialDraft.current === JSON.stringify(values)) setRecord(saved);
-        }} />}
       {busy && <p role="status">Saving on the server… Keep this page open.</p>}
       {errorList.length > 0 && <div className="spt-summary" role="alert" tabIndex={-1} ref={summaryRef} data-testid="status-spt-errors">
         <strong>Please fix the following before saving:</strong>
@@ -347,6 +339,19 @@ function OrderForm({ order, mode }) {
           <textarea id="spt-remarks" aria-invalid={Boolean(errors.remarks)} aria-describedby={errors.remarks ? 'spt-remarks-error' : undefined} maxLength={4000} value={remarks} onChange={(e) => setRemarks(e.target.value)} disabled={readOnly} placeholder={readOnly ? 'No remarks' : 'Optional order remarks'} data-testid="input-spt-remarks" />{errors.remarks && <p id="spt-remarks-error" role="alert" className="spt-error">{errors.remarks}</p>}</div>
       </section>
       </fieldset>
+      {record && <section className="spt-card spt-review-card" aria-labelledby="spt-h-review">
+        <div className="spt-card__head">
+          <h2 id="spt-h-review">Order review &amp; decision</h2>
+        </div>
+        <OrderApproval kind="spt" order={decisionRecord} request={request}
+          statusCapsule
+          proposedValues={orderInput(values, record.status)}
+          dirty={!readOnly && initialDraft.current !== JSON.stringify(values)} blocked={busy || uncertain}
+          onLockChange={setReviewBusy} onApproved={(saved) => {
+            setDecisionRecord(saved);
+            if (readOnly || initialDraft.current === JSON.stringify(values)) setRecord(saved);
+          }} />
+      </section>}
       {leaveDialog}
     </Shell>
   );

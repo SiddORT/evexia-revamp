@@ -45,9 +45,6 @@
 .order-status-capsule[data-status="Rejected"],
 .order-status-capsule[data-status="Returned"] { background: var(--admin-highlight-soft); color: var(--admin-danger); }
 .order-review-reason { white-space: pre-wrap; overflow-wrap: anywhere; }
-.order-approval > .order-approval__reason { flex: 1 1 100%; min-width: 0; max-width: 100%; color: var(--admin-text); overflow-wrap: anywhere; }
-.order-approval .order-approval__reason textarea { display: block; box-sizing: border-box; width: min(100%, 640px); min-width: 0; max-width: 100%; min-height: 96px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--admin-text-soft); border-radius: 8px; background: var(--admin-chrome); color: var(--admin-text); font: inherit; font-weight: 400; line-height: 1.5; resize: vertical; }
-.order-approval .order-approval__reason textarea:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; border-color: var(--admin-focus); }
 .order-approval--kits { align-items: flex-start; gap: 10px; }
 .order-approval--kits > .order-approval__financial { flex: 1 1 100%; min-width: 0; }
 .order-approval__financial { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-state-row); min-width: 0; }

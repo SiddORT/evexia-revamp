@@ -123,6 +123,28 @@
 .spt-form .spt-total { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 13px 16px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-table-head); }
 .spt-form .spt-total__label { font-size: 13px; font-weight: 700; color: var(--admin-text-soft); }
 .spt-form .spt-total__value { font-size: 15px; font-weight: 800; color: var(--admin-text); }
+.spt-form .spt-review-card .order-approval { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 14px; padding-top: 0; border-top: 0; }
+.spt-form .spt-review-card .order-approval > p { flex: none; margin: 0; font-size: 13px; line-height: 1.5; color: var(--admin-text-soft); }
+.spt-form .spt-review-card .order-approval > p[role="status"] { padding: 10px 14px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-link); color: var(--admin-text-soft); }
+.spt-form .spt-review-card .order-approval > p[role="alert"] { padding: 10px 14px; border: 1px solid var(--admin-danger); border-left: 3px solid var(--admin-danger); border-radius: 8px; background: var(--admin-highlight-soft); color: var(--admin-danger); }
+.spt-form .spt-review-card .order-review-status { display: grid; gap: 8px; justify-items: start; font-size: 13px; line-height: 1.5; color: var(--admin-text-soft); }
+.spt-form .spt-review-card .order-review-status > p,
+.spt-form .spt-review-card .order-review-status > div,
+.spt-form .spt-review-card .order-review-status > details { width: 100%; margin: 0; }
+.spt-form .spt-review-card .order-review-status ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.spt-form .spt-review-card .order-approval > section[aria-label="MR financial review"] { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-state-link); min-width: 0; }
+.spt-form .spt-review-card .order-approval > section[aria-label="MR financial review"] > h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--admin-text); }
+.spt-form .spt-review-card .order-approval > section[aria-label="MR financial review"] p { flex: none; margin: 0; font-size: 13px; line-height: 1.5; color: var(--admin-text-soft); }
+.spt-form .spt-review-card .order-approval > section[aria-label="MR financial review"] > .admin-button { justify-self: start; min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.spt-form .spt-review-card .order-approval > section[aria-label="MR financial review"] dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 14px; margin: 0; }
+.spt-form .spt-review-card .order-approval > section[aria-label="MR financial review"] dl > div { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); min-width: 0; }
+.spt-form .spt-review-card .order-approval > section[aria-label="MR financial review"] dt { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--admin-muted); line-height: 1.35; }
+.spt-form .spt-review-card .order-approval > section[aria-label="MR financial review"] dd { margin: 0; font-size: 14px; font-weight: 700; color: var(--admin-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.spt-form .spt-review-card .order-approval > section[aria-label="MR financial review"] [role="alert"] { padding: 10px 12px; border: 1px solid var(--admin-danger); border-left: 3px solid var(--admin-danger); border-radius: 8px; background: var(--admin-highlight-soft); color: var(--admin-danger); }
+.spt-form .spt-review-card .order-approval > section[aria-label="MR financial review"] [role="status"] { font-size: 13px; line-height: 1.5; color: var(--admin-text-soft); }
+.spt-form .spt-review-card .order-approval > section[aria-label="MR financial review"] ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.spt-form .spt-review-card .order-approval__toolbar { justify-content: flex-end; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px solid var(--admin-border); }
+.spt-form .spt-review-card .order-approval__toolbar > .admin-button { min-height: 40px; font-size: 13px; }
 .spt-listing .spt-actions-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; max-width: 100%; }
 .spt-listing .order-transfers { margin-bottom: 0; }
 .spt-listing .order-listing-filter-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
@@ -139,6 +161,8 @@
   .spt-form .spt-picker { grid-template-columns: 1fr; }
   .spt-form .spt-picker__actions, .spt-form:not(.spt-entry) .spt-picker__actions { padding-top: 0; }
   .spt-form .spt-picker__actions .admin-button { flex: 1 1 100%; }
+  .spt-form .spt-review-card .order-approval__toolbar { justify-content: stretch; }
+  .spt-form .spt-review-card .order-approval__toolbar > .admin-button { flex: 1 1 100%; }
 }
 .spt-entry .spt-register { min-width: 0; }
 .spt-entry .spt-register h3 { font-size: 14px; }
@@ -172,7 +196,6 @@
 .spt-listing-bar .spt-scroll-hint { padding: 0; }
 .spt-listing .admin-table { min-width: 960px; }
 .spt-listing .admin-table td { overflow-wrap: anywhere; }
-.spt-listing .admin-table :is(th, td)[data-col="cancellation"] { width: 78px; text-align: center; white-space: nowrap; }
 .spt-listing .admin-table :is(th, td)[data-col="sr"] { width: 56px; text-align: center; white-space: nowrap; }
 .spt-listing .admin-table :is(th, td)[data-col="number"] { min-width: 122px; white-space: nowrap; }
 .spt-listing .admin-table :is(th, td)[data-col="date"] { min-width: 112px; white-space: nowrap; }
