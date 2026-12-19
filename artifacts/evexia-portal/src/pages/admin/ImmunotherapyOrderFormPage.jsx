@@ -9,7 +9,7 @@ import ImmDialog from '../../components/immunotherapy/ImmDialog.jsx';
 import PrescriptionViewer from '../../components/immunotherapy/PrescriptionViewer.jsx';
 import { StatusPill } from './ImmunotherapyOrders.jsx';
 import { continueNavigation, setNavigationGuard } from '../../auth/navigationGuard.js';
-import { DOSES, GENDERS, PRELIMINARY_DOSES, STATUSES, request, orderInput, prepareOrderSave, submitOrderSave, downloadPrescription, groupingError, money, newGroup, orderErrors, saveErrors, parseAmount, totalMinor, orderTotalMinor, orderBatchLabel, prescriptionBlob, skinResultError, mrEditable, orderLocked, convertToSuborders, SUBORDER_BASIS } from '../../services/serverImmunotherapy.js';
+import { DOSES, GENDERS, PRELIMINARY_DOSES, STATUSES, request, fromOrder, orderInput, prepareOrderSave, submitOrderSave, downloadPrescription, groupingError, money, newGroup, orderErrors, saveErrors, parseAmount, totalMinor, orderTotalMinor, orderBatchLabel, prescriptionBlob, skinResultError, mrEditable, orderLocked, convertToSuborders, SUBORDER_BASIS } from '../../services/serverImmunotherapy.js';
 import { createPatient, patientLanguageChoices } from '../../services/serverPatients.js';
 import { getSession, subscribeSession } from '../../auth/adminSession.js';
 import usePrescriptionSelections from '../../hooks/usePrescriptionSelections.js';
@@ -37,7 +37,6 @@ import '../../components/immunotherapy/adminSavedEditor.css';
 
 const blankReg = () => ({ name: '', dateOfBirth: '', instructionsLanguage: '', gender: '', phone: '', dialCountry: 'IN', address: { line1: '', line2: '', landmark: '', pincode: '', city: '', state: '', country: 'India' }, doctorId: '' });
 const blank = () => ({ patientId: '', doctorId: '', mrId: '', dosage: '', histamine: '', saline: '', groups: [newGroup()], remarks: '', attachments: [], shipping: 'patient', status: 'Confirmed', poNumber: '', pricingBasis: SUBORDER_BASIS });
-const fromOrder = (o) => structuredClone({ finishedSelections: o.finishedSelections || [], patientId: o.patientId, doctorId: o.doctorId, mrId: o.mrId, dosage: o.dosage, histamine: o.histamine, saline: o.saline, groups: o.groups, remarks: o.remarks || '', attachments: o.attachments || [], shipping: o.shipping, status: o.status, poNumber: o.poNumber || '', pricingBasis: o.pricingBasis || 'legacy_bottle_mrp' });
 const addr = (a) => a ? [a.line1, a.line2, a.landmark, a.city, a.state, a.pincode, a.country].filter(Boolean).join(', ') : '';
 const nameOf = (list, id) => list.find((x) => x.id === id)?.name || '';
 const patientLabel = (p, mrPortal) => mrPortal
@@ -500,7 +499,17 @@ function Editor({ order, mode, draft }) {
     {order && <OrderApproval kind="immunotherapy" order={decisionRecord} request={request}
       savedConsumptionPresentation={compactAdminEdit ? 'dialog' : 'inline'}
       dirty={dirty || hasAllergenEntry || uploads.length > 0} blocked={Boolean(pending) || uncertain || Boolean(reg)}
-      onLockChange={setReviewBusy} onApproved={(saved) => {
+      onLockChange={setReviewBusy}
+      onOrderUpdated={(saved) => {
+        setDecisionRecord(saved);
+        saveBase.current = saved;
+        if (!dirty && !hasAllergenEntry && !uploads.length) {
+          const synced = fromOrder(saved);
+          initial.current = synced;
+          setV(synced);
+        }
+      }}
+      onApproved={(saved) => {
         setDecisionRecord(saved);
         if (!dirty && !hasAllergenEntry && !uploads.length) { dirtyRef.current = false; navigate(`${BASE}/${saved.id}`); }
       }} />}
@@ -588,6 +597,7 @@ function Editor({ order, mode, draft }) {
                 : stockMissing ? 'Some quantities unavailable (not zero).'
                 : ''}</span>
             </>}
+            {!mrPortal && !readOnly && <ReturnedBottleChoices values={v} order={decisionRecord} disabled={dis} onChange={(finishedSelections) => set({ finishedSelections })} />}
           </div>
           {!canonical && adminReview && order && !readOnly && <div className="imm-reprice">
             <strong>{legacy ? 'Legacy pricing is shown read-only' : 'Previous grouping is shown read-only'}</strong>
@@ -597,7 +607,6 @@ function Editor({ order, mode, draft }) {
           </div>}
           {!readOnly && <ReferenceState source={allergens} label="allergens" />}
           <Err id="imm-groups-err" text={errors.groups} />
-          {!mrPortal && !readOnly && !isNew && <ReturnedBottleChoices values={v} order={order} disabled={dis} onChange={(finishedSelections) => set({ finishedSelections })} />}
           {mrPortal && isNew ? <MRPlacementAllergens groups={v.groups} onChange={(groups) => setV((current) => ({ ...current,
             groups: typeof groups === 'function' ? groups(current.groups) : groups }))} entries={allergenEntries} setEntries={setAllergenEntries}
             allergens={allergens} disabled={dis} dosage={v.dosage} errors={errors} />
@@ -632,7 +641,6 @@ function Editor({ order, mode, draft }) {
                   </div>; })}
               </div>; })}
           </div>}
-          {!mrPortal && !readOnly && isNew && <ReturnedBottleChoices isNew values={v} order={order} disabled={dis} onChange={(finishedSelections) => set({ finishedSelections })} />}
         </section>
 
         <section className="admin-panel imm-section" aria-labelledby="imm-h-more"><h2 id="imm-h-more">{compactAdminEdit ? 'Remarks and prescriptions' : 'Details and shipping'}</h2>

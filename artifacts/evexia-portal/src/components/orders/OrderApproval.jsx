@@ -10,17 +10,20 @@ import OrderReviewStatus from './OrderReviewStatus.jsx';
 import FinancialReview from './FinancialReview.jsx';
 import { useOrderCancellation } from './OrderCancellation.jsx';
 import { OrderIRNSummary } from './OrderIRN.jsx';
-import BatchAllocationReview, { SavedBatchConsumption, SavedBatchConsumptionDialog } from '../immunotherapy/BatchAllocationReview.jsx';
+import BatchAllocationReview, { SavedBatchConsumption, SavedBatchConsumptionDialog, fetchBatchReview } from '../immunotherapy/BatchAllocationReview.jsx';
+import { ReturnedBottleMatchList, finishedSelectionsEqual, hasAvailableFinishedMatches } from '../immunotherapy/ReturnedBottleChoices.jsx';
+import { finishedMatchInput, fromOrder, prepareOrderSave, submitOrderSave } from '../../services/serverImmunotherapy.js';
 
-export default function OrderApproval({ kind, order, request, onApproved, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel, savedConsumptionPresentation = 'inline', statusCapsule = false }) {
+export default function OrderApproval({ kind, order, request, onApproved, onOrderUpdated, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel, savedConsumptionPresentation = 'inline', statusCapsule = false }) {
   const can = useOrderActions(kind);
   const { portal } = useOrderPortal();
   const { timestamp } = useAdminDateFormatters();
-  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [busy, setBusy] = useState(false), [checkingMatches, setCheckingMatches] = useState(false), [error, setError] = useState('');
   const [uncertain, setUncertain] = useState(false);
   const [cancelLocked, setCancelLocked] = useState(false);
   const blocked = externallyBlocked || cancelLocked;
   const [confirmReject, setConfirmReject] = useState(false);
+  const [confirmApprove, setConfirmApprove] = useState(null);
   const [reason, setReason] = useState(''), [ignoreDraft, setIgnoreDraft] = useState(false);
   const [conflict, setConflict] = useState('');
   const [financial, setFinancial] = useState(null), [approvalReason, setApprovalReason] = useState('');
@@ -28,6 +31,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   const [batchReview, setBatchReview] = useState(null), [batchRevision, setBatchRevision] = useState(0);
   const [savedBatchesOpen, setSavedBatchesOpen] = useState(false);
   const savedBatchesTrigger = useRef(null);
+  const approveTrigger = useRef(null);
   const session = useSyncExternalStore(subscribeSession, getSession);
   const accountKey = `${session.user?.id || ''}:${sessionEpoch()}`;
   const batchesRequired = kind === 'immunotherapy';
@@ -55,9 +59,9 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
-    onLockChange?.(busy || uncertain || cancelLocked);
+    onLockChange?.(busy || checkingMatches || uncertain || cancelLocked);
     return () => onLockChange?.(false);
-  }, [busy, uncertain, cancelLocked, onLockChange]);
+  }, [busy, checkingMatches, uncertain, cancelLocked, onLockChange]);
   const resubmittable = portal === 'mr' && order.status === 'Rejected' && order.mrEditable && order.correctionSaved;
   useEffect(() => {
     if (!busy && !uncertain) return undefined;
@@ -81,10 +85,173 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
       onClick={() => setSavedBatchesOpen(true)}>Review batches</button>}
     {batchAction}
     {permitted && <>
-      <button type="button" className="admin-button" disabled={busy || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || !batchesReady || (deferred && approvalReason.length > 2000) || (reviewRequired && !currentFinancial))} onClick={() => decide('approve')}>{busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}</button>
-      <button type="button" className="admin-button admin-button--danger" disabled={busy || blocked || uncertain || !eligible || Boolean(conflict)} onClick={() => { setReason(''); setIgnoreDraft(false); setConfirmReject(true); }}>Reject order</button>
+      <button type="button" className="admin-button" ref={approveTrigger} disabled={busy || checkingMatches || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || !batchesReady || (deferred && approvalReason.length > 2000) || (reviewRequired && !currentFinancial))} onClick={() => startApprove()}>{checkingMatches ? 'Checking matches…' : busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}</button>
+      <button type="button" className="admin-button admin-button--danger" disabled={busy || checkingMatches || blocked || uncertain || !eligible || Boolean(conflict)} onClick={() => { setReason(''); setIgnoreDraft(false); setConfirmReject(true); }}>Reject order</button>
     </>}
   </div>;
+  async function startApprove() {
+    if (!adminImmunotherapy || uncertain || submission.current) {
+      return decide('approve');
+    }
+    if (sending.current || blocked || !permitted || conflict) return;
+    if (!owner || getSession().user?.id !== owner) {
+      setError('The signed-in account changed. This account cannot send or recover the original operation.'); return;
+    }
+    if (!eligibility?.canApprove || !batchesReady || dirty) return;
+    sending.current = true; setCheckingMatches(true); onLockChange?.(true); setError('');
+    try {
+      const data = await request('/finished-matches', {
+        body: { values: finishedMatchInput(fromOrder(order)), orderId: order.id, expected_version: order.version },
+        params: { offset: 0, limit: 10 },
+      });
+      if (!alive.current || getSession().user?.id !== owner) return;
+      if (!hasAvailableFinishedMatches(data)) {
+        sending.current = false;
+        setCheckingMatches(false);
+        return decide('approve');
+      }
+      setConfirmApprove({
+        data,
+        offset: 0,
+        selections: structuredClone(order.finishedSelections || []),
+        loading: false,
+        error: '',
+      });
+    } catch (cause) {
+      if (!alive.current || getSession().user?.id !== owner) return;
+      setError(cause.message || 'Could not check matching returned finished products. Try again.');
+      if (cause.status === 409) {
+        setConflict('The saved order changed. Reopen its saved view separately before making a decision.');
+        try {
+          const current = await request(`/${order.id}`);
+          if (!alive.current || getSession().user?.id !== owner) return;
+          setConflict(`Saved state: ${current.status} · version ${current.version}. Reopen the saved view before deciding; this page has not replaced your displayed values.`);
+        } catch { /* Keep the explicit conflict when the saved read is unavailable. */ }
+      }
+    } finally {
+      sending.current = false;
+      if (alive.current) setCheckingMatches(false);
+    }
+  }
+  async function loadApproveMatches(nextOffset) {
+    if (!confirmApprove || busy || uncertain || confirmApprove.loading) return;
+    if (!owner || getSession().user?.id !== owner) {
+      setError('The signed-in account changed. This account cannot send or recover the original operation.'); return;
+    }
+    setConfirmApprove((cur) => cur ? { ...cur, loading: true, error: '' } : cur);
+    try {
+      const data = await request('/finished-matches', {
+        body: { values: finishedMatchInput(fromOrder(order)), orderId: order.id, expected_version: order.version },
+        params: { offset: nextOffset, limit: 10 },
+      });
+      if (!alive.current || getSession().user?.id !== owner) return;
+      setConfirmApprove((cur) => cur ? { ...cur, data, offset: nextOffset, loading: false, error: '' } : cur);
+    } catch (cause) {
+      if (!alive.current || getSession().user?.id !== owner) return;
+      setConfirmApprove((cur) => cur ? { ...cur, loading: false, error: cause.message || 'Returned-product matching unavailable.' } : cur);
+    }
+  }
+  const chooseApproveBottle = (group, unitId) => {
+    setConfirmApprove((cur) => {
+      if (!cur) return cur;
+      const others = cur.selections.filter((s) => s.groupIndex !== group.groupIndex);
+      return {
+        ...cur,
+        selections: unitId ? [...others, { groupIndex: group.groupIndex, unitId, recipeToken: group.recipeToken }] : others,
+      };
+    });
+    setError('');
+  };
+  async function confirmApproveOrder() {
+    if (!confirmApprove) return;
+    if (uncertain && submission.current?.decision === 'approve') {
+      return decide('approve');
+    }
+    if (finishedSelectionsEqual(confirmApprove.selections, order.finishedSelections || [])) {
+      return decide('approve');
+    }
+    if (sending.current || blocked || !permitted || conflict || dirty) return;
+    if (!owner || getSession().user?.id !== owner) {
+      setError('The signed-in account changed. This account cannot send or recover the original operation.'); return;
+    }
+    sending.current = true; setBusy(true); onLockChange?.(true); setError('');
+    try {
+      const nextValues = { ...fromOrder(order), finishedSelections: confirmApprove.selections };
+      const editSubmission = prepareOrderSave(nextValues, order, crypto.randomUUID());
+      const updatedOrder = await submitOrderSave(editSubmission);
+      if (!alive.current || getSession().user?.id !== owner) return;
+      if (updatedOrder?.id !== order.id || !Number.isSafeInteger(updatedOrder.version) || updatedOrder.version <= order.version) {
+        throw new Error('Could not confirm saving returned bottle selections. Reload the saved order before retrying.');
+      }
+      onOrderUpdated?.(updatedOrder);
+      setConfirmApprove((cur) => cur ? { ...cur, selections: structuredClone(updatedOrder.finishedSelections || []) } : cur);
+
+      const review = await fetchBatchReview(request, updatedOrder.id, updatedOrder.version);
+      if (!alive.current || getSession().user?.id !== owner) return;
+      setBatchReview({ ...review, accountKey });
+      if (review.state === 'insufficient') {
+        const details = review.shortages.map((s) => `${s.name} (short ${s.quantityMl} ml)`).join(', ');
+        setError(details ? `Stock shortage — approval blocked: ${details}` : 'Stock shortage — approval blocked.');
+        return;
+      }
+      if (!['ready', 'not_applicable'].includes(review.state)) {
+        setError('Batch review is not ready for approval. Review batches and retry.');
+        return;
+      }
+
+      submission.current = {
+        owner,
+        decision: 'approve',
+        body: {
+          expected_version: updatedOrder.version,
+          idempotencyKey: crypto.randomUUID(),
+          batchReviewToken: review.token,
+        },
+      };
+      const operation = submission.current;
+      const approved = await request(`/${updatedOrder.id}/approve`, { body: operation.body });
+      if (!alive.current || getSession().user?.id !== operation.owner) return;
+      if (approved?.id !== updatedOrder.id || !Number.isSafeInteger(approved.version) || approved.version <= operation.body.expected_version) {
+        const failure = new Error('The decision response could not be confirmed. Retry the identical operation.');
+        failure.ambiguous = true; throw failure;
+      }
+      submission.current = null; setUncertain(false); setConfirmApprove(null); onApproved(approved);
+    } catch (cause) {
+      if (!alive.current || getSession().user?.id !== owner) return;
+      const operation = submission.current;
+      if (operation) {
+        const terminalBatchRejection = batchesRequired && operation.decision === 'approve' && cause.terminal;
+        const keep = (uncertain || Boolean(cause.ambiguous)) && !terminalBatchRejection;
+        setUncertain(keep);
+        if (!keep) submission.current = null;
+        setError(cause.message || 'Decision was not confirmed.');
+        if (!keep && ['imm_batch_review_stale', 'imm_stock_insufficient'].includes(cause.code)) {
+          setBatchReview(null); setBatchRevision((n) => n + 1);
+        }
+        if (!keep && cause.status === 409 && !['imm_batch_review_stale', 'imm_stock_insufficient'].includes(cause.code)) {
+          setConflict('The saved order changed. Reopen its saved view separately before making a decision.');
+          try {
+            const current = await request(`/${order.id}`);
+            if (!alive.current || getSession().user?.id !== owner) return;
+            setConflict(`Saved state: ${current.status} · version ${current.version}. Reopen the saved view before deciding; this page has not replaced your displayed values.`);
+          } catch { /* Keep the explicit conflict when the saved read is unavailable. */ }
+        }
+      } else {
+        setError(cause.message || 'Could not update returned bottle selections.');
+        if (cause.status === 409 && cause.code === 'imm_stale') {
+          setConflict('The saved order changed. Reopen its saved view separately before making a decision.');
+          try {
+            const current = await request(`/${order.id}`);
+            if (!alive.current || getSession().user?.id !== owner) return;
+            setConflict(`Saved state: ${current.status} · version ${current.version}. Reopen the saved view before deciding; this page has not replaced your displayed values.`);
+          } catch { /* Keep the explicit conflict when the saved read is unavailable. */ }
+        }
+      }
+    } finally {
+      sending.current = false;
+      if (alive.current) setBusy(false);
+    }
+  }
   async function decide(decision) {
     if (sending.current || blocked || (!permitted && decision !== 'resubmit') || (conflict && !uncertain)) return;
     if (!submission.current && decision !== 'resubmit') {
@@ -119,7 +286,7 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
         const failure = new Error('The decision response could not be confirmed. Retry the identical operation.');
         failure.ambiguous = true; throw failure;
       }
-      submission.current = null; setUncertain(false); setConfirmReject(false); onApproved(saved);
+      submission.current = null; setUncertain(false); setConfirmReject(false); setConfirmApprove(null); onApproved(saved);
     } catch (cause) {
       if (!alive.current || getSession().user?.id !== operation.owner) return;
       // Only a serialized, persisted IT-approval rejection can resolve an
@@ -193,6 +360,33 @@ export default function OrderApproval({ kind, order, request, onApproved, dirty 
     </>}
     {error && <p role="alert">{error}{uncertain && ' Keep this page open and retry the unchanged decision. Do not start a different decision.'}</p>}
     {conflict && <p role="status">{conflict}</p>}
+    {confirmApprove && <ImmDialog title="Matching returned finished products" eyebrow={order.number}
+      description="Available returned finished bottles match this order. Choose a returned bottle or keep Prepare new for each suborder before moving this order to In process."
+      onClose={() => { if (!busy && !uncertain) { setConfirmApprove(null); setError(''); } }}
+      dismissDisabled={busy || uncertain}
+      className="imm-returned-dialog" testId="dialog-imm-approve-finished" returnFocusRef={approveTrigger}>
+      <div className="imm-returned-dialog__body" aria-busy={Boolean(confirmApprove.loading || busy)}>
+        {error && <p role="alert" className="imm-batch-review__notice imm-batch-review__error">{error}{uncertain && ' Keep this page open and retry the unchanged decision. Do not start a different decision.'}</p>}
+        {conflict && <p role="status" className="imm-batch-review__notice">{conflict}</p>}
+        {confirmApprove.error && <div className="imm-returned-match-unavailable"><span role="alert">{confirmApprove.error}</span><button type="button" className="imm-link-btn" disabled={busy || uncertain || confirmApprove.loading} onClick={() => loadApproveMatches(confirmApprove.offset)}>Retry suggestions</button></div>}
+        <ReturnedBottleMatchList
+          data={confirmApprove.data}
+          order={order}
+          selections={confirmApprove.selections}
+          disabled={busy || uncertain || confirmApprove.loading}
+          offset={confirmApprove.offset}
+          onChoose={chooseApproveBottle}
+          onPrev={() => loadApproveMatches(Math.max(0, confirmApprove.offset - 10))}
+          onNext={() => loadApproveMatches(confirmApprove.offset + 10)}
+          onRefresh={() => loadApproveMatches(confirmApprove.offset)}
+          showPendingNotice={false}
+        />
+      </div>
+      <div className="imm-returned-dialog__actions">
+        <button type="button" className="admin-button admin-button--secondary" disabled={busy || uncertain} onClick={() => { setConfirmApprove(null); setError(''); }} data-testid="button-imm-approve-finished-cancel">Cancel</button>
+        <button type="button" className="admin-button" disabled={busy || blocked || Boolean(conflict) || confirmApprove.loading} onClick={() => confirmApproveOrder()} data-testid="button-imm-approve-finished-confirm">{busy ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Confirm approval'}</button>
+      </div>
+    </ImmDialog>}
     {confirmReject && <ImmDialog title="Reject order?" eyebrow={order.number}
       description={freeKit ? 'Reject this saved Free kit with a reason. It remains permanently locked and its quota slots are not refunded. Nothing changes until you confirm.' : 'Reject the saved submission and return it to its owning MR for corrections. Pricing is not required. Nothing changes until you confirm.'}
       onClose={() => { if (!busy && !uncertain) setConfirmReject(false); }} className="order-approval__dialog" returnFocusRef={decisionFocus}>

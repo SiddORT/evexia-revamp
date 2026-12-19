@@ -346,12 +346,6 @@
 .imm-mr-item .imm-field small { font-size: 11px; font-weight: 400; color: var(--admin-muted); }
 .imm-mr-item__remove { width: 40px; min-height: 40px; margin-top: 23px; justify-self: end; }
 
-.imm-returned-subsection { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--admin-border); display: grid; gap: 8px; min-width: 0; }
-.imm-returned-subsection > h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--admin-text); }
-.imm-returned-list { display: grid; gap: 8px; }
-.imm-returned-card { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-state-row); min-width: 0; }
-.imm-returned-card strong { font-size: 12px; color: var(--admin-text); }
-.imm-returned-actions { margin-top: 2px; }
 
 .imm-financial-disclosure { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--admin-border); }
 .imm-financial-disclosure > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--admin-text-soft); padding: 4px 0; list-style-position: inside; }

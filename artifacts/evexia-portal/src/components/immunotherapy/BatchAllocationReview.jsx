@@ -53,6 +53,32 @@ export function SavedBatchConsumptionDialog({ order, onClose, returnFocusRef }) 
   </ImmDialog>;
 }
 
+export async function fetchBatchReview(request, orderId, version, signal) {
+  const value = await request(`/${orderId}/batch-review`, { params: { expected_version: version }, signal });
+  const qty = (v) => typeof v === 'string' && /^(?:0|[1-9][0-9]*)\.[0-9]{2}$/.test(v);
+  if (value?.orderId !== orderId || value.version !== version
+    || value.policy !== 'it_longer_life_six_calendar_months_v1' || value.timezone !== 'Asia/Kolkata'
+    || !['ready', 'insufficient', 'not_applicable'].includes(value.state)
+    || !/^[0-9a-f]{64}$/.test(value.token || '')
+    || !/^\d{4}-\d{2}-\d{2}$/.test(value.businessDate || '') || !/^\d{4}-\d{2}-\d{2}$/.test(value.cutoffDate || '')
+    || !Array.isArray(value.materials) || !Array.isArray(value.allocations)
+    || !Array.isArray(value.warnings) || !Array.isArray(value.shortages)
+    || value.materials.some((m) => !m.materialId || typeof m.name !== 'string' || !qty(m.quantityMl) || !qty(m.shortageMl) || !qty(m.fallbackMl))
+    || value.allocations.some((a) => !value.materials.some((m) => m.materialId === a.materialId)
+      || !a.lotId || !a.locationId || typeof a.locationName !== 'string' || !qty(a.quantityMl)
+      || typeof a.fallback !== 'boolean' || !/^\d{4}-\d{2}-\d{2}$/.test(a.expiryDate || ''))
+    || value.allocations.some((a) => a.inHouseDiluted != null && a.inHouseDiluted !== true)
+    || value.warnings.some((w) => typeof w.message !== 'string' || typeof w.name !== 'string'
+      || !value.materials.some((m) => m.materialId === w.materialId) || !qty(w.fallbackMl))
+    || value.shortages.some((s) => typeof s.message !== 'string' || typeof s.name !== 'string'
+      || !value.materials.some((m) => m.materialId === s.materialId) || !qty(s.quantityMl))
+    || (value.state === 'ready' && value.shortages.length)
+    || (value.state === 'not_applicable' && (value.materials.length || value.allocations.length || value.warnings.length || value.shortages.length))) {
+    throw new Error('Unreadable batch review. Retry.');
+  }
+  return value;
+}
+
 export default function BatchAllocationReview({ order, request, disabled, onEvidence, refreshKey, accountKey, renderActions }) {
   const [result, setResult] = useState(null), [error, setError] = useState('');
   const [loading, setLoading] = useState(true), [revision, setRevision] = useState(0);
@@ -72,30 +98,9 @@ export default function BatchAllocationReview({ order, request, disabled, onEvid
       }
     });
     setLoading(true); setResult(null); setError(''); onEvidence(null);
-    request(`/${order.id}/batch-review`, { params: { expected_version: order.version }, signal: controller.signal })
+    fetchBatchReview(request, order.id, order.version, controller.signal)
       .then((value) => {
         if (!current()) return;
-        const qty = (v) => typeof v === 'string' && /^(?:0|[1-9][0-9]*)\.[0-9]{2}$/.test(v);
-        if (value?.orderId !== order.id || value.version !== order.version
-          || value.policy !== 'it_longer_life_six_calendar_months_v1' || value.timezone !== 'Asia/Kolkata'
-          || !['ready', 'insufficient', 'not_applicable'].includes(value.state)
-          || !/^[0-9a-f]{64}$/.test(value.token || '')
-          || !/^\d{4}-\d{2}-\d{2}$/.test(value.businessDate || '') || !/^\d{4}-\d{2}-\d{2}$/.test(value.cutoffDate || '')
-          || !Array.isArray(value.materials) || !Array.isArray(value.allocations)
-          || !Array.isArray(value.warnings) || !Array.isArray(value.shortages)
-          || value.materials.some((m) => !m.materialId || typeof m.name !== 'string' || !qty(m.quantityMl) || !qty(m.shortageMl) || !qty(m.fallbackMl))
-          || value.allocations.some((a) => !value.materials.some((m) => m.materialId === a.materialId)
-            || !a.lotId || !a.locationId || typeof a.locationName !== 'string' || !qty(a.quantityMl)
-            || typeof a.fallback !== 'boolean' || !/^\d{4}-\d{2}-\d{2}$/.test(a.expiryDate || ''))
-          || value.allocations.some((a) => a.inHouseDiluted != null && a.inHouseDiluted !== true)
-          || value.warnings.some((w) => typeof w.message !== 'string' || typeof w.name !== 'string'
-            || !value.materials.some((m) => m.materialId === w.materialId) || !qty(w.fallbackMl))
-          || value.shortages.some((s) => typeof s.message !== 'string' || typeof s.name !== 'string'
-            || !value.materials.some((m) => m.materialId === s.materialId) || !qty(s.quantityMl))
-          || (value.state === 'ready' && value.shortages.length)
-          || (value.state === 'not_applicable' && (value.materials.length || value.allocations.length || value.warnings.length || value.shortages.length))) {
-          throw new Error('Unreadable batch review. Retry.');
-        }
         setResult(value); onEvidence({ ...value, accountKey });
       })
       .catch((cause) => { if (current()) { setError(cause.message || 'Could not load batches. Retry.'); onEvidence(null); } })

@@ -80,6 +80,22 @@ export async function previousOrderDosage(patientId, signal) {
   return data;
 }
 export function shippingRecipient(order) { return order.recipient || order[order.shipping] || null; }
+export const fromOrder = (o) => structuredClone({
+  finishedSelections: o.finishedSelections || [],
+  patientId: o.patientId,
+  doctorId: o.doctorId,
+  mrId: o.mrId,
+  dosage: o.dosage,
+  histamine: o.histamine,
+  saline: o.saline,
+  groups: o.groups,
+  remarks: o.remarks || '',
+  attachments: o.attachments || [],
+  shipping: o.shipping,
+  status: o.status,
+  poNumber: o.poNumber || '',
+  pricingBasis: o.pricingBasis || 'legacy_bottle_mrp',
+});
 export function orderInput(v) {
   const mr = getSession().user?.identity_kind === 'mr';
   return Object.fromEntries(Object.entries({
@@ -99,6 +115,20 @@ export function orderInput(v) {
     ...(!mr ? { poNumber: optionalPO(v.poNumber), ...(v.decision ? { decision: v.decision } : {}) } : {}),
     attachmentIds: v.attachments.map((f) => f.id),
   }));
+}
+export function finishedMatchInput(v) {
+  const input = orderInput(v);
+  delete input.finishedSelections;
+  // Match reads are independent of prescriptions and remarks, which do not
+  // alter formulation. Reference ownership is still checked on the server.
+  return { ...input, attachmentIds: [], remarks: '' };
+}
+export function isReadyForFinishedMatch(input) {
+  return Boolean(
+    input.patientId && input.doctorId && input.mrId && input.dosage &&
+    input.histamine !== '' && input.saline !== '' &&
+    input.groups?.length > 0 && input.groups.every((g) => g.items.length > 0)
+  );
 }
 // Capture wire values once: retrying never re-derives portal fields or version.
 export const prepareOrderSave = (v, order, key) => ({
