@@ -1,45 +1,23 @@
 import { moneyText } from '../../services/kitsPricing.js';
-import { useEffect, useState } from 'react';
-import { loadKitsGST } from '../../services/serverKits.js';
 import KitsContributionSummary from './KitsContributionSummary.jsx';
 
-function CurrentGST() {
-  const [evidence, setEvidence] = useState(null), [error, setError] = useState(''), [refresh, setRefresh] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController(); setEvidence(null); setError('');
-    loadKitsGST(null, controller.signal).then(setEvidence).catch((cause) => {
-      if (!controller.signal.aborted) setError(cause.message);
-    });
-    return () => controller.abort();
-  }, [refresh]);
-  return <p className="kits-hint" role={error ? 'alert' : 'status'}>
-    {evidence ? `Today's applicable policy (${evidence.order_date}): ${evidence.rate}%. This is not the GST charged on this saved order.`
-      : error ? `Today's applicable policy is unavailable. ${error}` : "Loading today's applicable GST policy…"}{' '}
-    <button type="button" className="kits-link" onClick={() => setRefresh((n) => n + 1)}>Refresh current policy</button>
-  </p>;
-}
-
-function AdditionalInformation({ order, compact = false }) {
-  if (compact && order.businessParking == null && !order.poNumber) return null;
+function AdditionalInformation({ order }) {
   return <section className="kpr-additional" aria-label="Parking and PO">
     <h3>Parking and PO</h3>
-    {!compact && <p className="kits-hint">Business Parking is an independent amount, not a deduction or part of the order total.</p>}
     <dl className="kpr-totals kpr-extra">
       <div><dt>Business Parking</dt><dd>{order.businessParking == null ? 'Not set' : moneyText(order.businessParking)}</dd></div>
-      <div><dt>PO Number</dt><dd>{order.poNumber || '-'}</dd></div>
+      <div><dt>PO Number</dt><dd>{order.poNumber || 'Not set'}</dd></div>
     </dl>
   </section>;
 }
 
-export default function KitsPricingSummary({ order, compact = false, showContribution = true }) {
+export default function KitsPricingSummary({ order, showContribution = true }) {
   if (order?.freeKit?.classification === 'Free kit') return <div className="kpr kpr-free" role="status"><strong>Free kit</strong><p>No charge, invoice or financial contribution. Editing and pricing are permanently locked.</p></div>;
   const p = order?.pricing;
   const k = order?.kit || {};
   if (!p) return <div className="kpr kpr-empty" data-testid="kits-pricing-unpriced">
-    <p>{compact ? 'Rates have not been added yet.' : 'Not yet priced. No historical totals have been assumed.'}</p>
-    {!compact && <><p>Actual applied GST: unavailable — no saved pricing evidence.</p><CurrentGST /></>}
-    <AdditionalInformation order={order} compact={compact} />
-    {showContribution && <KitsContributionSummary contribution={order.financialContribution} />}</div>;
+    <AdditionalInformation order={order} />
+  </div>;
   const L = p.lineAmounts || {};
   const rows = [];
   if (k.product || k.volume || k.quantity) rows.push(['Stallergo Skin Prick Kit', k.product === 'Customized' ? `Customized (${k.custom})` : k.product, k.volume, k.quantity, p.kitRate, L.kit]);
@@ -61,10 +39,8 @@ export default function KitsPricingSummary({ order, compact = false, showContrib
       <div><dt>{p.taxPercentage == null ? 'Actual applied GST: rate unavailable' : `Actual applied GST (${p.taxPercentage}%)`}</dt><dd>{moneyText(p.gst)}</dd></div>
       <div className="kpr-total"><dt>Total amount</dt><dd>{moneyText(p.total)}</dd></div>
     </dl>
-    {!compact && <><p className="kits-hint">{p.gstPolicy ? `Saved GST policy revision ${p.gstPolicy.policy_revision} · Effective from ${p.gstPolicy.applicable_from === '0001-01-01' ? 'opening period' : p.gstPolicy.applicable_from} · Order date ${p.gstPolicy.order_date}.`
-      : 'Policy revision and effective boundary were not saved with this historical price. The saved rate and amounts above are actual order evidence, not inferred from current policy.'}</p>
-    <CurrentGST /></>}</section>
-    <AdditionalInformation order={order} compact={compact} />
-    {showContribution && <KitsContributionSummary contribution={order.financialContribution} />}
+    </section>
+    <AdditionalInformation order={order} />
+    {showContribution && <KitsContributionSummary contribution={order.financialContribution} hideSavedNotes />}
   </div>;
 }

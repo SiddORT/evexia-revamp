@@ -290,7 +290,6 @@
 .kits-saved__meta-grid > div { min-width: 0; }
 .kits-saved__meta-grid dt { margin-bottom: 2px; font-size: 0.72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--admin-muted); }
 .kits-saved__meta-grid dd { margin: 0; font-size: 0.88rem; font-weight: 500; color: var(--admin-text); overflow-wrap: anywhere; }
-.kits-saved__payment-hint { margin-top: 12px; line-height: 1.5; }
 .kits-saved__subsection { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--admin-border); }
 .kits-saved__subsection h3 { margin: 0 0 10px; font-size: 0.85rem; font-weight: 600; color: var(--admin-text); }
 .kits-saved__remarks { margin: 0; font-size: 0.88rem; line-height: 1.6; color: var(--admin-text); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -334,6 +333,7 @@
 .kits-saved .kpr-totals > .kpr-total { margin-top: 8px; padding-top: 14px; border-top: 2px solid var(--admin-border); border-bottom: 0; font-size: 1.05em; }
 .kits-saved .kpr-total :is(dt, dd) { color: var(--admin-text); font-weight: 600; }
 .kits-saved .kpr-additional { min-width: 0; padding-top: 18px; border-top: 1px solid var(--admin-border); }
+.kits-saved .kpr-additional:first-child { padding-top: 0; border-top: 0; }
 .kits-saved .kpr-additional .kits-hint { margin-bottom: 10px; line-height: 1.5; }
 .kits-saved .kpr-extra > div:last-child { border-bottom: 0; }
 @container kits-saved (min-width: 52rem) {

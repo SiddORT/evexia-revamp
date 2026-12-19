@@ -100,7 +100,6 @@ function Summary({ order: initialOrder }) {
           <span className="kits-pill kits-pill--status" data-testid="kits-summary-status">{order.status}</span>
           <span className="kits-pill kits-pill--payment">Payment: {paymentStatusLabel(order)}</span>
         </div>
-        {portal === 'mr' && <p className="admin-page-head__description">Read-only saved order with historical billing, shipping and personal details.</p>}
       </div>
       <div className="kits-actions-top">
         {canEditOrder && <Link href={`${BASE}/${order.id}/edit`} className="admin-button">{portal === 'mr' ? 'Edit order' : 'Edit order and pricing'}</Link>}
@@ -120,7 +119,6 @@ function Summary({ order: initialOrder }) {
             <div><dt>Patient</dt><dd>{order.patient?.name || 'Not selected'}</dd></div>
             <div><dt>Payment status (Accounts ledger)</dt><dd>{paymentStatusLabel(order)}</dd></div>
           </dl>
-          {portal === 'mr' && <p className="kits-hint kits-saved__payment-hint">Payment status uses saved totals and recorded Accounts allocations, including unverified payments. Verification is separate and never records another payment. Unavailable means the payment position cannot be established; no zero balance is assumed.</p>}
           {order.freeKit && !showPricing && <p role="status" className="kits-saved__free-notice"><strong>Free kit</strong> · No charge, invoice or financial contribution. Editing and pricing are permanently locked.</p>}
           {!hasPricedItemsTable && <div className="kits-saved__subsection">
             <h3>Ordered items</h3>
@@ -139,7 +137,7 @@ function Summary({ order: initialOrder }) {
         </section>
         {showPricing && <section className="admin-panel kits-panel" aria-labelledby="kits-s-pricing">
           <h2 id="kits-s-pricing">Order items and pricing</h2>
-          <KitsPricingSummary order={order} compact={portal !== 'mr'} showContribution={portal !== 'admin'} />
+          <KitsPricingSummary order={order} showContribution={portal !== 'admin'} />
         </section>}
         {portal === 'admin' && <KitsParkingEditor order={order} onSaved={setOrder} />}
       </div>
