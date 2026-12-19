@@ -170,10 +170,13 @@ def resolved(db, actor, keys, body, previous=None):
     value["price"] = format(Decimal(body.price), ".2f") if body.price is not None else None
     if previous and previous.get("price") is not None and body.price is None:
         raise ImmError("Saved per-test pricing cannot be cleared; enter valid reviewed pricing.", 422, "order_pricing")
-    if scope_identity(db) and previous:
-        if value["price"] != previous["price"]:
-            raise ImmError("MR corrections must retain the saved Admin price.", 403, "order_pricing")
-        value["price"] = previous["price"]
+    if scope_identity(db):
+        if previous:
+            if value["price"] != previous["price"]:
+                raise ImmError("MR corrections must retain the saved Admin price.", 403, "order_pricing")
+            value["price"] = previous["price"]
+        elif body.price is not None:
+            raise ImmError("Only Admin can set per-test pricing on Lupin orders.", 403, "order_pricing")
     value["total"] = format(Decimal(body.patientCount) * Decimal(body.price), ".2f") if body.price is not None else None
     value["pricingState"] = "Pending pricing" if value["total"] is None else "Priced"
     previous_files = {a["id"]: a for a in previous["attachments"]} if previous else {}

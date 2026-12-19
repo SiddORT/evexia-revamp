@@ -9,7 +9,7 @@ import ImmDialog from '../../components/immunotherapy/ImmDialog.jsx';
 import PrescriptionViewer from '../../components/immunotherapy/PrescriptionViewer.jsx';
 import { getSession, reportingIdentityGuard, subscribeSession } from '../../auth/adminSession.js';
 import { continueNavigation, setNavigationGuard } from '../../auth/navigationGuard.js';
-import { request, blankOrder, totalMinor, money, amountMoney, validateAttachments, fileSize, orderInput, uploadAttachment, downloadAttachment, attachmentBlob, removeUpload } from '../../services/serverLupin.js';
+import { request, blankOrder, totalMinor, money, amountMoney, validateAttachments, fileSize, orderInput, sanitizeLupinValues, uploadAttachment, downloadAttachment, attachmentBlob, removeUpload } from '../../services/serverLupin.js';
 import '../../lupinOrders.css';
 import { businessTextErrors } from '../../services/masterValidation.js';
 import '../../orderEntry.css';
@@ -92,8 +92,12 @@ function Form({ order: initialOrder, draft }) {
   const can = useOrderActions('lupin');
   const BASE = useOrderBase('lupin');
   const { mr, portal } = useOrderPortal();
+  const isMr = portal === 'mr';
   const [, navigate] = useLocation();
-  const [v, setV] = useState(() => order ? { ...order, patientCount: String(order.patientCount) } : draft?.payload.values || { ...blankOrder(), mrId: mr?.id || '' }), [linked, setLinked] = useState(order?.patients || draft?.payload.linked || []), [patientChoice, setPatientChoice] = useState('');
+  const [v, setV] = useState(() => sanitizeLupinValues(
+    order ? { ...order, patientCount: String(order.patientCount) } : (draft?.payload.values || { ...blankOrder(), mrId: mr?.id || '' }),
+    { isMr, savedOrder: order },
+  )), [linked, setLinked] = useState(order?.patients || draft?.payload.linked || []), [patientChoice, setPatientChoice] = useState('');
   const [errors, setErrors] = useState({}), [fileMsg, setFileMsg] = useState(''), [progress, setProgress] = useState('');
   const [policy, setPolicy] = useState(null), [policyError, setPolicyError] = useState(''), [policyRevision, setPolicyRevision] = useState(0);
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false), [leave, setLeave] = useState(null);
@@ -184,7 +188,7 @@ function Form({ order: initialOrder, draft }) {
       if (!v.doctorId) errs.doctorId = 'Choose a real eligible Doctor.';
       if (!v.mrId) errs.mrId = 'Choose the Doctor’s assigned MR.';
       if (!/^\d{1,7}$/.test(v.patientCount) || Number(v.patientCount) < 1 || Number(v.patientCount) > 1000000) errs.patientCount = 'Enter a whole count from 1 to 1,000,000.';
-      if (v.price && totalMinor(v.patientCount, v.price) === null && !errs.patientCount) errs.price = 'Enter positive INR text with up to nine whole digits and two decimal places, or leave blank for Admin pricing.';
+      if (!isMr && v.price && totalMinor(v.patientCount, v.price) === null && !errs.patientCount) errs.price = 'Enter positive INR text with up to nine whole digits and two decimal places, or leave blank for Admin pricing.';
       if (!v.attachments.length) errs.attachments = 'Select at least one private attachment.';
       if (fileMsg) errs.attachments = 'Rejected files were not selected. Dismiss the file error or choose valid files before saving.';
       if (v.remarks.length > 4000) errs.remarks = 'Use at most 4,000 characters.';
@@ -213,13 +217,14 @@ function Form({ order: initialOrder, draft }) {
         }
         if (asDraft) {
           if (fileMsg) throw new Error('Resolve or dismiss rejected files before saving a draft.');
-          const saved = await persistent.persist({ values: { ...v, attachments }, linked });
+          const saved = await persistent.persist({ values: sanitizeLupinValues({ ...v, attachments }, { isMr }), linked });
           guard();
-          setV(saved.payload.values); initial.current = JSON.stringify(saved.payload.values);
+          const nextValues = sanitizeLupinValues(saved.payload.values, { isMr });
+          setV(nextValues); initial.current = JSON.stringify(nextValues);
           uploads.current.clear(); uploadKeys.current.clear(); failedUploads.current.clear();
           return;
         }
-        submission.current = { ...orderInput({ ...v, attachments }), ...(order ? { expected_version: order.version } : {}), idempotencyKey: crypto.randomUUID() };
+        submission.current = { ...orderInput(sanitizeLupinValues({ ...v, attachments }, { isMr, savedOrder: order })), ...(order ? { expected_version: order.version } : {}), idempotencyKey: crypto.randomUUID() };
       }
       setProgress('Saving order…');
       const saved = order ? await request(`/${order.id}/edit`, { body: submission.current })
@@ -279,7 +284,7 @@ function Form({ order: initialOrder, draft }) {
       }} />}
     {uncertain && <p className="lupin-notice" role="alert">Order outcome is unconfirmed. Editing is locked. Retry the unchanged save to recover the same order without a duplicate.</p>}
     {!order && persistent.notice}
-    {!order && persistent.saved && JSON.stringify(v) !== JSON.stringify(persistent.saved.payload.values) && <p role="status">Unsaved changes. Save as Draft to keep them.</p>}
+    {!order && persistent.saved && JSON.stringify(v) !== JSON.stringify(sanitizeLupinValues(persistent.saved.payload.values, { isMr })) && <p role="status">Unsaved changes. Save as Draft to keep them.</p>}
     {Object.keys(errors).length > 0 && <div className="lupin-errors" role="alert" tabIndex={-1} ref={summary} data-testid="lupin-errors"><strong>{persistent.unknown ? 'Draft save unconfirmed' : uncertain ? 'Order save unconfirmed' : 'Save needs attention'}</strong><ul>{Object.entries(errors).map(([key, text]) => <li key={key}>{text}</li>)}</ul></div>}
     <fieldset disabled={locked} className="lupin-form-fields">
       <section className="admin-panel lupin-section" aria-labelledby="lupin-h-det">
@@ -291,8 +296,10 @@ function Form({ order: initialOrder, draft }) {
         </div>
         <div className="lupin-entry__amounts">
           {field('patientCount', 'No. of Patients', { inputMode: 'numeric', maxLength: 7, placeholder: 'Enter count' })}
-          {field('price', 'Price (per Test, INR)', { inputMode: 'decimal', maxLength: 32, placeholder: 'Optional', readOnly: Boolean(mr && order) })}
-          <div className="lupin-field lupin-field--total"><label htmlFor="lupin-total">Total Amount (₹)</label><input id="lupin-total" readOnly value={money(totalMinor(v.patientCount, v.price))} aria-live="polite" data-testid="lupin-total" /></div>
+          {!isMr && <>
+            {field('price', 'Price (per Test, INR)', { inputMode: 'decimal', maxLength: 32, placeholder: 'Optional' })}
+            <div className="lupin-field lupin-field--total"><label htmlFor="lupin-total">Total Amount (₹)</label><input id="lupin-total" readOnly value={money(totalMinor(v.patientCount, v.price))} aria-live="polite" data-testid="lupin-total" /></div>
+          </>}
         </div>
       </section>
       <div className="lupin-entry__lower">

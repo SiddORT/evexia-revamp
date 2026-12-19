@@ -25,6 +25,10 @@ export const amountMoney = (value) => {
   const [whole, fraction = ''] = String(value).split('.');
   return money(BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0')));
 };
+export function sanitizeLupinValues(v, { isMr = false, savedOrder = null } = {}) {
+  if (!isMr) return v;
+  return { ...v, price: savedOrder ? (savedOrder.price ?? '') : '' };
+}
 export function orderInput(v) {
   return {
     doctorId: v.doctorId, mrId: v.mrId, patientIds: v.patientIds || [],
