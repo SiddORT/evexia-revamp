@@ -255,7 +255,6 @@ function SavedPreview({ id }) {
         <div className="stg-head">
           <div>
             <h1>{t?.name || 'Template Preview'}</h1>
-            <p>{ready ? 'Showing the stored PDF for this saved version. Download and print use exactly this file.' : 'Prepared from the saved version, never from an unsaved draft or the current library.'}</p>
           </div>
           <div className="stg-actions">
             {latest && <form className="stg-version stg-actions" onSubmit={viewVersion} aria-label="Choose saved version">

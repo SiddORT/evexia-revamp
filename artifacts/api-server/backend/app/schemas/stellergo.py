@@ -217,6 +217,8 @@ class StellergoTemplate(BaseModel):
     updated_at: str
     created_by: UUID
     updated_by: UUID
+    created_by_name: str | None = None
+    updated_by_name: str | None = None
 
 
 class StellergoPage(BaseModel):

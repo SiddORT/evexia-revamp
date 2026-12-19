@@ -6,12 +6,19 @@ export const LIMITS = { name: 160, heading: 160, text: 240 };
 export const codepoints = (value) => [...(value || '')].length;
 export const COVER_FIELDS = ['Date', 'Name', 'Age', 'Sex', 'Telephone', 'Referred By', 'Histamine', 'Saline', 'Reporting Doctor', 'Signature'];
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const humanActor = (value) => (typeof value === 'string' && value.trim() && !UUID_RE.test(value.trim()) ? value.trim() : '');
+
 // `timestamp` must come from useAdminDateFormatters().
-export function stamp(t, timestamp) {
+export function stamp(t, timestamp, { includeVersion = true } = {}) {
   const raw = t.updated_at || t.saved_at || t.created_at;
   const when = raw ? timestamp(raw) : '';
-  const who = t.updated_by_name || t.updated_by || t.saved_by || t.created_by_name || t.created_by;
+  const who = humanActor(t.updated_by_name) || humanActor(t.created_by_name);
   if (!when && !who) return '';
+  if (!includeVersion) {
+    if (who && when) return `By ${who} on ${when}`;
+    return who ? `By ${who}` : when;
+  }
   return `Version ${t.version} saved${who ? ` by ${who}` : ''}${when ? ` on ${when}` : ''}`;
 }
 
@@ -19,7 +26,7 @@ export function stamp(t, timestamp) {
 // `full` opens the complete table (used before an explicit rebase).
 export function SavedSummary({ template: t, compact = false, full = false }) {
   const { timestamp } = useAdminDateFormatters();
-  const line = stamp(t, timestamp);
+  const line = stamp(t, timestamp, { includeVersion: !compact });
   return (
     <div>
       <dl className="stg-dl">

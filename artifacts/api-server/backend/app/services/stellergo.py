@@ -16,6 +16,7 @@ from app.services.auth import revalidate_identity
 from app.services.capability_policy import is_super_admin
 from app.services.storage import get_storage
 from app.services.verification import verify
+from app.services.zones import label as actor_label
 
 
 logger = logging.getLogger(__name__)
@@ -118,6 +119,16 @@ def language_labels(db, actor, ids):
     return dict(items=items, total=len(items), limit=len(ids), offset=0)
 
 
+def _actor_name(db, raw_id):
+    if not raw_id:
+        return None
+    try:
+        user_id = raw_id if isinstance(raw_id, uuid.UUID) else uuid.UUID(str(raw_id))
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return actor_label(db, user_id)
+
+
 def listing(db, actor, limit, offset):
     authorize(db, actor)
     latest = select(StellergoTemplateRow.id, func.max(StellergoTemplateRow.version).label("v")).group_by(
@@ -126,11 +137,18 @@ def listing(db, actor, limit, offset):
     rows = db.scalars(select(StellergoTemplateRow).join(latest, and_(
         StellergoTemplateRow.id == latest.c.id, StellergoTemplateRow.version == latest.c.v)
     ).order_by(StellergoTemplateRow.id).limit(limit).offset(offset))
-    return dict(items=[view(r) for r in rows], total=total, limit=limit, offset=offset)
+    return dict(items=[view(db, r) for r in rows], total=total, limit=limit, offset=offset)
 
 
-def view(row):
-    return dict(row.snapshot, source_digest=row.source_digest, pdf=row.pdf)
+def view(db, row):
+    snap = row.snapshot
+    return dict(
+        snap,
+        source_digest=row.source_digest,
+        pdf=row.pdf,
+        created_by_name=_actor_name(db, snap.get("created_by")),
+        updated_by_name=_actor_name(db, snap.get("updated_by")),
+    )
 
 
 def version_row(db, template_id, version=None, *, lock=False):
@@ -148,7 +166,7 @@ def version_row(db, template_id, version=None, *, lock=False):
 
 def detail(db, actor, template_id, version=None):
     authorize(db, actor)
-    return view(version_row(db, template_id, version))
+    return view(db, version_row(db, template_id, version))
 
 
 def digest(value):
@@ -168,7 +186,7 @@ def save(db, actor, body):
         receipt = next(r for r in saved.receipts if r["id"] == str(body.request_id))
         if receipt["actor_id"] != str(current.user.id) or saved.id != body.id or receipt["digest"] != request_digest:
             fail("This save reference belongs to a different request. Inspect saved versions before creating a new save.", 409)
-        return view(saved)
+        return view(db, saved)
     if not all(isinstance(item, StellergoSelection) for item in body.items):
         fail("Select reviewed allergens from the reusable library. Legacy row bodies are supported only for successful-save recovery.", 409)
     row = db.scalar(select(StellergoTemplateRow).where(StellergoTemplateRow.id == body.id).order_by(
@@ -223,7 +241,7 @@ def save(db, actor, body):
                        snapshot=snapshot)], pdf=dict(status="pending"))
     db.add(row)
     db.commit()
-    return view(row)
+    return view(db, row)
 
 
 def upload(db, actor, scope, expected_revision, data, filename, content_type, settings, *, commit=True):

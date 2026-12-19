@@ -5,7 +5,7 @@ import { listLanguageChoices } from '../../../services/stellergoTemplates.js';
 const LIMIT = 25;
 
 // One of three ordered language slots. Searchable, paged, abortable.
-export default function LanguageSlotPicker({ index, value, takenIds, onChoose, invalid, disabled, label, chooseLabel, loadChoices = listLanguageChoices, filter = false }) {
+export default function LanguageSlotPicker({ index, value, takenIds, onChoose, invalid, disabled, label, chooseLabel, loadChoices = listLanguageChoices, filter = false, dragHandle = null }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);
@@ -39,7 +39,14 @@ export default function LanguageSlotPicker({ index, value, takenIds, onChoose, i
   return (
     <div className={filter ? 'stg-language-filter stg-field' : 'stg-slot'} data-filled={!!value?.id} ref={boxRef} onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); closeToTrigger(); } }}
       onBlur={filter ? (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); } : undefined}>
-      <span className={filter ? undefined : 'stg-slot__n'} id={`stg-lang-label-${index}`}>{label || `Column ${index + 1}`}</span>
+      {filter ? (
+        <span id={`stg-lang-label-${index}`}>{label || `Column ${index + 1}`}</span>
+      ) : (
+        <div className="stg-slot__head">
+          <span className="stg-slot__n" id={`stg-lang-label-${index}`}>{label || `Column ${index + 1}`}</span>
+          {dragHandle}
+        </div>
+      )}
       {!filter && <span className="stg-slot__name" data-testid={`text-language-slot-${index}`}>{value?.name || <span className="stg-meta">Not chosen</span>}</span>}
       <button ref={triggerRef} type="button" className={filter ? 'stg-language-filter__trigger' : 'admin-button admin-button--secondary'} disabled={disabled} aria-expanded={open} aria-controls={open ? listId : undefined} aria-invalid={invalid || undefined}
         aria-labelledby={filter ? `stg-lang-label-${index} stg-lang-value-${index}` : undefined}

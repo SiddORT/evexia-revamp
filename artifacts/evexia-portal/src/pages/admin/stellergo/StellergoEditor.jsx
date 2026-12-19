@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, RefreshCw, X } from 'lucide-react';
+import { BookOpen, GripVertical, RefreshCw, X } from 'lucide-react';
 import AdminLayout from '../../../components/admin/AdminLayout.jsx';
 import ConfirmationDialog from '../../../components/admin/ConfirmationDialog.jsx';
 import { continueNavigation, setNavigationGuard } from '../../../auth/navigationGuard.js';
@@ -14,6 +14,8 @@ import { businessTextErrors } from '../../../services/masterValidation.js';
 
 const blankDraft = () => ({ id: crypto.randomUUID(), version: 0, name: '', heading: '', languages: [null, null, null], items: [] });
 const fromSaved = (t) => ({ id: t.id, version: t.version, name: t.name, heading: t.heading,
+  created_at: t.created_at, updated_at: t.updated_at,
+  created_by_name: t.created_by_name, updated_by_name: t.updated_by_name,
   languages: t.languages.map((l) => ({ id: l.id, name: l.name })),
   // Reopened rows keep their frozen snapshot texts/photos until an explicit per-row refresh.
   items: t.items.map((i) => ({ id: i.id, revision: i.revision, texts: { ...i.texts }, photo_id: i.photo_id, source: 'snapshot' })) });
@@ -61,6 +63,10 @@ export default function StellergoEditor({ id }) {
   const [leave, setLeave] = useState(null);
   const [notice, setNotice] = useState('');
   const [catalogue, setCatalogue] = useState(null);
+  const [dragLang, setDragLang] = useState({ from: null, over: null });
+  const [dragRow, setDragRow] = useState({ from: null, over: null });
+  const dragLangFrom = useRef(null);
+  const dragRowFrom = useRef(null);
   const alive = useRef(true);
   const saveRef = useRef(null);
   const busy = useRef(false);
@@ -131,12 +137,22 @@ export default function StellergoEditor({ id }) {
 
   const patch = (fn) => { if (frozenRef.current) return; setDraft((d) => fn(d)); };
   const setLang = (i, lang) => patch((d) => { const languages = [...d.languages]; languages[i] = lang; return { ...d, languages }; });
-  const moveLanguage = (index, delta) => patch((d) => {
+  const reorderLanguage = (from, to) => patch((d) => {
+    if (from === to || from < 0 || to < 0 || from >= d.languages.length || to >= d.languages.length) return d;
     const languages = [...d.languages];
-    [languages[index], languages[index + delta]] = [languages[index + delta], languages[index]];
+    const [moved] = languages.splice(from, 1);
+    languages.splice(to, 0, moved);
     return { ...d, languages };
   });
-  const move = (index, delta) => patch((d) => { const items = [...d.items]; const [r] = items.splice(index, 1); items.splice(index + delta, 0, r); return { ...d, items }; });
+  const reorderItem = (from, to) => patch((d) => {
+    if (from === to || from < 0 || to < 0 || from >= d.items.length || to >= d.items.length) return d;
+    const items = [...d.items];
+    const [moved] = items.splice(from, 1);
+    items.splice(to, 0, moved);
+    return { ...d, items };
+  });
+  const clearLangDrag = () => { dragLangFrom.current = null; setDragLang({ from: null, over: null }); };
+  const clearRowDrag = () => { dragRowFrom.current = null; setDragRow({ from: null, over: null }); };
   const addAllergen = (a) => {
     if (!allergenEligible(a)) { setNotice('This entry is inactive or incomplete. Review the library; nothing was added.'); return; }
     patch((d) => (d.items.some((r) => r.id === a.id) || d.items.length >= 200 ? d : { ...d, items: [...d.items, fromLibrary(a)] }));
@@ -255,7 +271,15 @@ export default function StellergoEditor({ id }) {
     const t = snapshot.data;
     if (!t || outcome?.kind !== 'conflict' || busy.current) return;
     captured.current = null;
-    setDraft((d) => ({ ...d, version: t.version })); setSavedIds(new Set(t.items.map((i) => i.id)));
+    setDraft((d) => ({
+      ...d,
+      version: t.version,
+      created_at: t.created_at,
+      updated_at: t.updated_at,
+      created_by_name: t.created_by_name,
+      updated_by_name: t.updated_by_name,
+    }));
+    setSavedIds(new Set(t.items.map((i) => i.id)));
     setOutcome(null); setSnapshot({ loading: false, data: null, error: '' });
     setNotice(`Draft now targets saved version ${t.version}. Saving will replace it with version ${t.version + 1}.`);
   }
@@ -283,7 +307,6 @@ export default function StellergoEditor({ id }) {
         <div className="stg-head">
           <div>
             <h1>{title}</h1>
-            <p>Blank allergy report template. Rows come from the allergen library; patient details and results are filled on paper.</p>
             <span className="stg-meta">{draft.version ? `Editing from saved version ${draft.version}` : 'Not saved yet'}{dirty ? ' · Unsaved changes' : ''}</span>
           </div>
           <div className="stg-actions">
@@ -351,16 +374,58 @@ export default function StellergoEditor({ id }) {
         </section>
 
         <section className="stg-section">
-          <header><h2>Languages</h2><span className="stg-meta">Exactly three, in column order. Text is never translated automatically.</span></header>
+          <header><h2>Languages</h2><span className="stg-meta">Exactly three, in column order. Drag to reorder. Text is never translated automatically.</span></header>
           <div className="stg-section__body">
-            <div className="stg-slots">
+            <div className="stg-slots" onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragLang((s) => (s.over === null ? s : { ...s, over: null })); }}>
               {draft.languages.map((l, i) => (
-                <div key={i}>
-                  <LanguageSlotPicker index={i} value={l} takenIds={takenIds} invalid={!!shown(`lang:${i}`)} disabled={frozen} onChoose={(lang) => setLang(i, lang)} />
-                  <div className="stg-actions" style={{ marginTop: 6 }}>
-                    <button type="button" className="admin-icon-button" aria-label={`Move language column ${i + 1} earlier`} disabled={frozen || i === 0} onClick={() => moveLanguage(i, -1)}><ArrowLeft size={15} aria-hidden="true" /></button>
-                    <button type="button" className="admin-icon-button" aria-label={`Move language column ${i + 1} later`} disabled={frozen || i === 2} onClick={() => moveLanguage(i, 1)}><ArrowRight size={15} aria-hidden="true" /></button>
-                  </div>
+                <div
+                  key={i}
+                  className="stg-slot-wrap"
+                  draggable={!frozen}
+                  data-dragging={dragLang.from === i || undefined}
+                  data-drag-over={(dragLang.over === i && dragLang.from !== null && dragLang.from !== i) || undefined}
+                  data-testid={`slot-language-${i}`}
+                  onDragStart={(e) => {
+                    if (frozen || e.target.closest('.stg-picker, input, textarea')) { e.preventDefault(); return; }
+                    dragLangFrom.current = i;
+                    setDragLang({ from: i, over: i });
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('application/x-stellergo-lang', String(i));
+                  }}
+                  onDragOver={(e) => {
+                    if (frozen || dragLangFrom.current === null) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    setDragLang((s) => (s.over === i ? s : { ...s, over: i }));
+                  }}
+                  onDrop={(e) => {
+                    if (frozen || dragLangFrom.current === null) return;
+                    e.preventDefault();
+                    const from = dragLangFrom.current;
+                    clearLangDrag();
+                    if (from !== null && from !== i) reorderLanguage(from, i);
+                  }}
+                  onDragEnd={clearLangDrag}
+                >
+                  <LanguageSlotPicker
+                    index={i}
+                    value={l}
+                    takenIds={takenIds}
+                    invalid={!!shown(`lang:${i}`)}
+                    disabled={frozen}
+                    onChoose={(lang) => setLang(i, lang)}
+                    dragHandle={
+                      <span
+                        className="stg-drag-handle"
+                        data-disabled={frozen || undefined}
+                        title={frozen ? undefined : `Drag to reorder column ${i + 1}`}
+                        aria-label={`Drag to reorder language column ${i + 1}`}
+                        data-testid={`drag-language-${i}`}
+                      >
+                        <GripVertical size={15} aria-hidden="true" />
+                      </span>
+                    }
+                  />
                   {shown(`lang:${i}`) && <span className="stg-err">{shown(`lang:${i}`)}</span>}
                 </div>
               ))}
@@ -370,7 +435,7 @@ export default function StellergoEditor({ id }) {
         </section>
 
         <section className="stg-section">
-          <header><h2>Test items</h2><span className="stg-meta">{draft.items.length} {draft.items.length === 1 ? 'row' : 'rows'} · Wheal and Erythema columns print blank</span></header>
+          <header><h2>Test items</h2><span className="stg-meta">{draft.items.length} {draft.items.length === 1 ? 'row' : 'rows'} · Drag rows to reorder · Wheal and Erythema columns print blank</span></header>
           <div className="admin-table-scroll" tabIndex={0} aria-label="Test item rows">
             <table className="stg-grid">
               <thead><tr>
@@ -378,13 +443,58 @@ export default function StellergoEditor({ id }) {
                 {draft.languages.map((l, i) => <th key={i} scope="col">{l?.name || `Language ${i + 1}`}</th>)}
                 <th scope="col">Photo</th><th scope="col">Library revision</th><th scope="col"><span className="sr-only">Row controls</span></th>
               </tr></thead>
-              <tbody>
+              <tbody onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragRow((s) => (s.over === null ? s : { ...s, over: null })); }}>
                 {draft.items.map((row, index) => {
                   const isNew = !savedIds.has(row.id);
                   const label = itemLabel(row, draft.languages);
+                  const canDragRow = !frozen && draft.items.length > 1;
+                  const dropEdge = dragRow.over === index && dragRow.from !== null && dragRow.from !== index
+                    ? (dragRow.from < index ? 'after' : 'before')
+                    : undefined;
                   return (
-                    <tr key={row.id} data-new={isNew} data-testid={`row-item-${row.id}`}>
-                      <td className="stg-serial">{index + 1}</td>
+                    <tr
+                      key={row.id}
+                      draggable={canDragRow}
+                      data-new={isNew}
+                      data-dragging={dragRow.from === index || undefined}
+                      data-drag-over={dropEdge}
+                      data-testid={`row-item-${row.id}`}
+                      onDragStart={(e) => {
+                        if (!canDragRow || e.target.closest('button, a, input, textarea')) { e.preventDefault(); return; }
+                        dragRowFrom.current = index;
+                        setDragRow({ from: index, over: index });
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('application/x-stellergo-row', row.id);
+                      }}
+                      onDragOver={(e) => {
+                        if (frozen || dragRowFrom.current === null) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        setDragRow((s) => (s.over === index ? s : { ...s, over: index }));
+                      }}
+                      onDrop={(e) => {
+                        if (frozen || dragRowFrom.current === null) return;
+                        e.preventDefault();
+                        const from = dragRowFrom.current;
+                        clearRowDrag();
+                        if (from !== null && from !== index) reorderItem(from, index);
+                      }}
+                      onDragEnd={clearRowDrag}
+                    >
+                      <td className="stg-serial">
+                        <span className="stg-serial__inner">
+                          <span
+                            className="stg-drag-handle"
+                            data-disabled={!canDragRow || undefined}
+                            title={canDragRow ? `Drag to reorder row ${index + 1}` : undefined}
+                            aria-label={`Drag to reorder row ${index + 1}`}
+                            data-testid={`drag-row-${row.id}`}
+                          >
+                            <GripVertical size={15} aria-hidden="true" />
+                          </span>
+                          <span>{index + 1}</span>
+                        </span>
+                      </td>
                       {draft.languages.map((l, i) => (
                         <td key={i} className="stg-cell">
                           {l?.id ? <>
@@ -411,8 +521,6 @@ export default function StellergoEditor({ id }) {
                       </td>
                       <td>
                         <div className="stg-ctrl">
-                          <button type="button" className="admin-icon-button" aria-label={`Move row ${index + 1} up`} disabled={index === 0 || frozen} onClick={() => move(index, -1)} data-testid={`button-move-up-${row.id}`}><ArrowUp size={15} aria-hidden="true" /></button>
-                          <button type="button" className="admin-icon-button" aria-label={`Move row ${index + 1} down`} disabled={index === draft.items.length - 1 || frozen} onClick={() => move(index, 1)} data-testid={`button-move-down-${row.id}`}><ArrowDown size={15} aria-hidden="true" /></button>
                           {isNew && <button type="button" className="admin-icon-button" aria-label={`Remove unsaved row ${index + 1}`} disabled={!!pending[row.id] || frozen} onClick={() => removeUnsaved(row.id)} data-testid={`button-remove-row-${row.id}`}><X size={15} aria-hidden="true" /></button>}
                         </div>
                       </td>

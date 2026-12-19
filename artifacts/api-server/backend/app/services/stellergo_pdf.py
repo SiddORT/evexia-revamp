@@ -22,7 +22,7 @@ def failed(db, actor, template_id, version, body):
     if row.pdf["status"] != "ready":
         row.pdf = dict(status="failed", failure="Rendering failed. The template is saved; explicitly retry PDF generation.")
         db.commit()
-    return view(row)
+    return view(db, row)
 
 
 def persist(db, actor, template_id, version, source_digest, renderer, data, settings):
@@ -30,7 +30,7 @@ def persist(db, actor, template_id, version, source_digest, renderer, data, sett
     # The row lock serializes verification and publication. Ready is terminal,
     # including delayed duplicate submissions with different bytes.
     if row.pdf["status"] == "ready":
-        return view(row)
+        return view(db, row)
     if renderer != RENDERER:
         fail("Unsupported Stellergo renderer identity.", 422)
     try:
@@ -52,7 +52,7 @@ def persist(db, actor, template_id, version, source_digest, renderer, data, sett
         # No provider/parser exception text or private paths reach the client.
         row.pdf = dict(status="failed", failure="PDF verification or private storage failed. The template is saved; explicitly retry PDF generation.")
     db.commit()
-    return view(row)
+    return view(db, row)
 
 
 def read(db, actor, template_id, version, settings):
