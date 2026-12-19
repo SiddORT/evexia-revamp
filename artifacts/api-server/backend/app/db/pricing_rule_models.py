@@ -23,7 +23,6 @@ class CombinationTariff(Base):
     """Exact member/dosage total MRP revisions used by new order quotations."""
     __tablename__ = "it_combination_tariffs"
     __table_args__ = (
-        UniqueConstraint("category_id", "dosage", "member_key", "effective_from", name="uq_it_combination_date"),
         UniqueConstraint("category_id", "dosage", "member_key", "version", name="uq_it_combination_version"),
         CheckConstraint("version >= 1", name="ck_it_combination_version"),
         CheckConstraint("dosage IN ('PD','DD','B1','B2','B3','B4','B5','B6','B7','B8')", name="ck_it_combination_dosage"),

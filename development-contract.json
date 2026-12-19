@@ -1,5 +1,5 @@
 {
   "format": 1,
   "contract": "evexia-preview-2026-10",
-  "schema": "0153_adjustment_consumption_edits"
+  "schema": "0154_pricing_same_date_revisions"
 }

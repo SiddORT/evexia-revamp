@@ -32,7 +32,6 @@ def ready(db):
         """), dict(name=name, kind=kind)):
             raise RuntimeError("Immutable combination history guards required")
     for name, columns in (
-        ("uq_it_combination_date", ["category_id", "dosage", "member_key", "effective_from"]),
         ("uq_it_combination_version", ["category_id", "dosage", "member_key", "version"]),
     ):
         actual = db.execute(text("""
@@ -420,13 +419,6 @@ def save(db, actor, body):
             amounts.update(edits)
             if not amounts:
                 fail("Enter at least one explicit rate. Blank is not zero.", "empty")
-            # Check every category before adding any row to this transaction.
-            conflict = db.scalar(select(Tariff.id).where(
-                tuple_(Tariff.category_id, Tariff.dosage, Tariff.member_key).in_([
-                    (group_category_id(body, key, groups[key]), target_dosage(body, key), key.split(":")[-1]) for key in amounts]),
-                Tariff.effective_from == body.effectiveFrom).limit(1))
-            if conflict:
-                fail("At least one combination already has a revision on this date. Nothing was saved; choose a different date.", "date")
         except PricingRuleError as error:
             if error.status >= 500:
                 raise
