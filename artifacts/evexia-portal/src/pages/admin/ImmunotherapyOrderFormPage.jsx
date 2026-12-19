@@ -484,7 +484,7 @@ function Editor({ order, mode, draft }) {
     </div>
     {isNew && (persistent.notice || hasUnsavedDraftChanges) && <section className="imm-editor-draft-notices" aria-label="Draft save information">
       {persistent.notice}
-      {hasUnsavedDraftChanges && <p className="imm-editor-draft-notices__unsaved" role="status">Unsaved changes — use Save as Draft again to keep these edits after leaving.</p>}
+      {hasUnsavedDraftChanges && <p className="imm-editor-draft-notices__unsaved" role="status">Unsaved changes. Save as Draft to keep them.</p>}
     </section>}
     {!compactAdminEdit && !isNew && <dl className="imm-facts"><div><dt>Order Batch No</dt><dd>{orderBatchLabel(order)}</dd></div></dl>}
     {['configured_material_ml_v1', 'category_count_total_mrp_v1', 'configured_combination_mrp_v1'].includes(order?.pricingPolicy) && <>

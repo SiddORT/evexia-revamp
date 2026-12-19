@@ -57,7 +57,7 @@ export function usePersistentOrderDraft(kind, loaded) {
       const url = new URL(window.location.href);
       url.searchParams.set('draft', result.id);
       window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-      setNotice('Draft saved on the server. You can resume it from Drafts after reload or login. This is not a submitted order.');
+      setNotice('Draft saved. Resume from Drafts.');
       return result;
     } catch (cause) {
       // An uncertain write retains its exact request until confirmed. A failed
