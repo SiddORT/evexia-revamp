@@ -160,6 +160,45 @@ def summaries(db, actor, doctor_ids):
     return result
 
 
+def opening_balances(db, doctor_ids):
+    """Return each Doctor's active non-deleted opening balance.
+
+    Prefers the current Indian financial year (April–March in Asia/Kolkata)
+    and falls back to the most recent active financial year otherwise.
+    """
+    if not doctor_ids:
+        return {}
+    from app.db.opening_balance_models import OpeningBalance
+    from app.services.mr_sales import current_year
+    fy = current_year()
+    rows = db.execute(
+        select(
+            OpeningBalance.doctorId,
+            OpeningBalance.amount,
+            OpeningBalance.startYear,
+            OpeningBalance.endYear,
+        )
+        .where(
+            OpeningBalance.doctorId.in_(doctor_ids),
+            OpeningBalance.deleted_at.is_(None),
+            OpeningBalance.status == "active",
+        )
+        .order_by(
+            case((OpeningBalance.startYear == fy, 0), else_=1),
+            OpeningBalance.startYear.desc(),
+        )
+    )
+    result = {}
+    for doctor_id, amount, start_year, end_year in rows:
+        if doctor_id not in result:
+            result[doctor_id] = dict(
+                amount=format(amount, ".2f"),
+                startYear=start_year,
+                endYear=end_year,
+            )
+    return result
+
+
 def unavailable(item, reason):
     item.update(valueAvailability="unavailable", valueUnavailableReason=reason,
                 knownValueMinor=None, pricedOrders=None, unpricedOrders=None)

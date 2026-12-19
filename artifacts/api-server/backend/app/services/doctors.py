@@ -195,10 +195,13 @@ def listing(db, actor, query="", status="all", zone_id="", mr_id="", state="", l
         context = doctor_context(db, [row.id for row in rows])
         result = dict(items=[read_projection(db, current, row, context) for row in rows], total=total, filtered=filtered, limit=limit, offset=offset, **meta)
         if current.role == "mr" and rows:
-            from app.services.doctor_overview import summaries
-            overview = summaries(db, current, [row.id for row in rows])
+            from app.services.doctor_overview import opening_balances, summaries
+            doctor_ids = [row.id for row in rows]
+            overview = summaries(db, current, doctor_ids)
+            balances = opening_balances(db, doctor_ids)
             for item, row in zip(result["items"], rows):
                 item["orderSummary"] = overview[row.id]
+                item["openingBalance"] = balances.get(row.id)
         db.commit()
         return result
     return transaction(db, work)
@@ -217,7 +220,11 @@ def find(db, record_id, lock=False, actor=None):
 def detail(db, actor, record_id):
     def work():
         current = authorize(db, actor, lock=False)
-        result = read_projection(db, current, find(db, record_id, actor=current))
+        row = find(db, record_id, actor=current)
+        result = read_projection(db, current, row)
+        if current.role == "mr":
+            from app.services.doctor_overview import opening_balances
+            result["openingBalance"] = opening_balances(db, [row.id]).get(row.id)
         # The MR detail has its own bounded order rows; do not decrypt the
         # aggregate price history for a presentation which no longer uses it.
         db.commit()

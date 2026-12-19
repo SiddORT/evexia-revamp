@@ -274,6 +274,13 @@ class MRDoctorOverview(BaseModel):
     domains: list[MRDoctorOverviewDomain]
 
 
+class MRDoctorOpeningBalance(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    amount: str
+    startYear: int
+    endYear: int
+
+
 class MRDoctorRead(BaseModel):
     """Read-only MR presentation DTO, deliberately independent of write validators.
 
@@ -325,6 +332,7 @@ class MRDoctorRead(BaseModel):
     updatedAt: datetime
     recordUpdate: RecordUpdate | None = None
     orderSummary: MRDoctorOverview | None = Field(default=None, description="MR-scoped saved-order summary on list/detail reads only. Not a payment ledger.")
+    openingBalance: MRDoctorOpeningBalance | None = Field(default=None, description="Saved active opening balance (current Indian financial year preferred, else most recent active financial year).")
 
 
 class MRDoctorReadPage(SearchSection):

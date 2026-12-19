@@ -36,7 +36,7 @@ export function DoctorList() {
   const serial = (index) => (data.partial ? index + 1 : (page - 1) * pageSize + index + 1);
   const reset = () => { setSearch(''); setQuery(''); setStatus(''); setZoneId(''); setHeadquarterId(''); setPage(1); };
   return <>
-    <Head title="My Doctors" text="Assigned doctors, saved-order coverage and configured business limits." />
+    <Head title="My Doctors" text="Assigned doctors, opening balances, saved orders, and configured limits." />
     <div className="mrw-bar mrw-doctor-bar">
       <button type="button" className="admin-button admin-button--secondary" onClick={data.retry} disabled={data.loading}>Refresh</button>
       <input type="search" maxLength={200} aria-label="Search doctors" placeholder="Search name, registration, clinic or contact" value={search} onChange={(event) => setSearch(event.target.value)} />
