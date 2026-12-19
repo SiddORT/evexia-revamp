@@ -80,18 +80,17 @@ export default function PricingSavedAllergenFilter({ value, categoryId, onChange
             className={`searchable-select__option${index === active ? ' searchable-select__option--active' : ''}`}
             onMouseDown={(e) => e.preventDefault()} onClick={() => choose(item)}>{item.name}</div>)}
         </div>
-        <small className="searchable-select__empty">Saved snapshot labels; current master names/status may differ.</small>
-        <div role={current?.error ? 'alert' : 'status'} className="searchable-select__empty">
-          {!current ? 'Loading saved allergens…' : current.error || `${items.length} shown · ${current.value.total} matching saved allergens`}
-        </div>
+        {(!current || current.error) && <div role={current?.error ? 'alert' : 'status'} className="searchable-select__empty">
+          {!current ? 'Loading saved allergens…' : current.error}
+        </div>}
         {current?.error && <button type="button" className="admin-button admin-button--secondary"
           onClick={() => setRetry((n) => n + 1)}>Retry allergens</button>}
-        <div className="pricing-multi__scope-actions">
+        {(offset > 0 || (current?.value && current.value.nextOffset !== null)) && <div className="pricing-multi__scope-actions">
           <button type="button" className="admin-button admin-button--secondary" disabled={!current || !offset}
             onClick={() => { input.current?.focus({ preventScroll: true }); setOffset((n) => Math.max(0, n - 50)); setActive(-1); }}>Previous allergens</button>
           <button type="button" className="admin-button admin-button--secondary" disabled={!current?.value || current.value.nextOffset === null}
             onClick={() => { input.current?.focus({ preventScroll: true }); setOffset(current.value.nextOffset); setActive(-1); }}>Next allergens</button>
-        </div>
+        </div>}
       </div>}
     </div>
   </div>;
