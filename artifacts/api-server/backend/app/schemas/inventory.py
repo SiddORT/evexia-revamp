@@ -224,6 +224,8 @@ class MovementLineView(InventoryProvenance):
     lineId: uuid.UUID | None
     productId: uuid.UUID
     productName: str
+    categoryId: uuid.UUID | None = None
+    categoryName: str | None = None
     batchNo: str | None
     expiryDate: date | None
     receivedDate: date | None
@@ -306,6 +308,8 @@ class InventoryReference(InventoryProvenance):
     productId: uuid.UUID | None = None
     productName: str | None = None
     allergenCode: str | None = None
+    categoryId: uuid.UUID | None = None
+    categoryName: str | None = None
     batchNo: str | None = None
     expiryDate: date | None = None
     receiptId: uuid.UUID | None = None

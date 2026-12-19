@@ -60,36 +60,38 @@ def _xlsx_download_response(db, actor, data, initiation_id, source, kind, filena
 @router.get("/consumption", response_model=OrderConsumptionPage, operation_id="listOrderConsumption")
 def consumption(response: Response, query: str = Query("", max_length=200),
                 suborder: str = Query("", max_length=100), allergen: str = Query("", max_length=200),
-                allergen_id: uuid.UUID | None = None, batch: str = Query("", max_length=200),
+                allergen_id: uuid.UUID | None = None, category: str = Query("", max_length=200),
+                batch: str = Query("", max_length=200),
                 location: str = Query("", max_length=200), from_date: date | None = None, to_date: date | None = None,
                 offset: int = Query(0, ge=0, le=1000000), limit: int = Query(25, ge=1, le=25),
                 actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     from app.services.order_consumption import listing
     response.headers["Cache-Control"] = "no-store, private"
     return listing(db, actor, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
-                   batch=batch, location=location, from_date=from_date, to_date=to_date, offset=offset, limit=limit)
+                   category=category, batch=batch, location=location, from_date=from_date, to_date=to_date, offset=offset, limit=limit)
 
 
 @router.get("/consumption/filter-options", response_model=OrderConsumptionFilters, operation_id="getOrderConsumptionFilters")
 def consumption_filter_options(response: Response, allergen: str = Query("", max_length=200),
-                               allergen_id: uuid.UUID | None = None,
+                               allergen_id: uuid.UUID | None = None, category: str = Query("", max_length=200),
                                from_date: date | None = None, to_date: date | None = None,
                                actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     from app.services.order_consumption import filter_options
     response.headers["Cache-Control"] = "no-store, private"
-    return filter_options(db, actor, allergen=allergen, allergen_id=allergen_id, from_date=from_date, to_date=to_date)
+    return filter_options(db, actor, allergen=allergen, allergen_id=allergen_id, category=category, from_date=from_date, to_date=to_date)
 
 
 @router.get("/consumption/export", operation_id="exportOrderConsumption", responses=FILE_RESPONSES, response_class=Response)
 def consumption_export(query: str = Query("", max_length=200),
                        suborder: str = Query("", max_length=100), allergen: str = Query("", max_length=200),
-                       allergen_id: uuid.UUID | None = None, batch: str = Query("", max_length=200),
+                       allergen_id: uuid.UUID | None = None, category: str = Query("", max_length=200),
+                       batch: str = Query("", max_length=200),
                        location: str = Query("", max_length=200), from_date: date | None = None, to_date: date | None = None,
                        actor: Identity = Depends(current_identity), db: Session = Depends(get_db),
                        initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
     from app.services.order_consumption import export_xlsx
     data = export_xlsx(db, actor, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
-                       batch=batch, location=location, from_date=from_date, to_date=to_date)
+                       category=category, batch=batch, location=location, from_date=from_date, to_date=to_date)
     return _xlsx_download_response(db, actor, data, initiation_id, "order_consumption", "export", "evexia-consumption.xlsx")
 
 
@@ -144,6 +146,7 @@ def adjustment_choices(product_id: uuid.UUID, actor: Identity = Depends(current_
 @router.get("/adjustments", response_model=AdjustmentPage, operation_id="listInventoryAdjustments")
 def adjustment_listing(response: Response, query: str = Query("", max_length=200),
                        allergen_id: uuid.UUID | None = None, allergen: str = Query("", max_length=200),
+                       category: str = Query("", max_length=200),
                        direction: Literal["all", "add", "reduce"] = "all",
                        location: str = Query("", max_length=200), batch: str = Query("", max_length=200),
                        from_date: date | None = None, to_date: date | None = None,
@@ -152,7 +155,7 @@ def adjustment_listing(response: Response, query: str = Query("", max_length=200
     response.headers["Cache-Control"] = "no-store, private"
     return inventory_adjustments.listing(
         db, actor, query=query, allergen_id=allergen_id, allergen=allergen,
-        direction=direction, location=location, batch=batch,
+        category=category, direction=direction, location=location, batch=batch,
         from_date=from_date, to_date=to_date, offset=offset, limit=limit,
     )
 
@@ -160,17 +163,19 @@ def adjustment_listing(response: Response, query: str = Query("", max_length=200
 @router.get("/adjustments/filter-options", response_model=AdjustmentFilters, operation_id="getInventoryAdjustmentFilters")
 def adjustment_filter_options(response: Response, allergen_id: uuid.UUID | None = None,
                               allergen: str = Query("", max_length=200),
+                              category: str = Query("", max_length=200),
                               from_date: date | None = None, to_date: date | None = None,
                               actor: Identity = Depends(current_identity), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store, private"
     return inventory_adjustments.filter_options(
-        db, actor, allergen_id=allergen_id, allergen=allergen, from_date=from_date, to_date=to_date,
+        db, actor, allergen_id=allergen_id, allergen=allergen, category=category, from_date=from_date, to_date=to_date,
     )
 
 
 @router.get("/adjustments/export", operation_id="exportInventoryAdjustments", responses=FILE_RESPONSES, response_class=Response)
 def adjustment_export(query: str = Query("", max_length=200),
                       allergen_id: uuid.UUID | None = None, allergen: str = Query("", max_length=200),
+                      category: str = Query("", max_length=200),
                       direction: Literal["all", "add", "reduce"] = "all",
                       location: str = Query("", max_length=200), batch: str = Query("", max_length=200),
                       from_date: date | None = None, to_date: date | None = None,
@@ -178,7 +183,7 @@ def adjustment_export(query: str = Query("", max_length=200),
                       initiation_id: uuid.UUID | None = Header(None, alias="X-Download-Initiation")):
     data = inventory_adjustments_transfer.export_xlsx(
         db, actor, query=query, allergen_id=allergen_id, allergen=allergen,
-        direction=direction, location=location, batch=batch,
+        category=category, direction=direction, location=location, batch=batch,
         from_date=from_date, to_date=to_date,
     )
     return _xlsx_download_response(db, actor, data, initiation_id, "manual_adjustment", "export", "evexia-manual-adjustments.xlsx")
@@ -275,7 +280,7 @@ def initialization(offset: int = Query(0, ge=0, le=1000000), limit: int = Query(
 
 
 @router.get("/references/{kind}", response_model=InventoryReferencePage, response_model_exclude_none=True, operation_id="getInventoryReferences")
-def references(kind: Literal["locations", "staff", "lots", "movement-sources", "movement-destinations", "movement-allergens"], query: str = Query("", max_length=200),
+def references(kind: Literal["locations", "staff", "lots", "movement-sources", "movement-destinations", "movement-allergens", "movement-categories"], query: str = Query("", max_length=200),
                source_id: uuid.UUID | None = None, offset: int = Query(0, ge=0, le=1000000),
                limit: int = Query(25, ge=1, le=100), unallocated: bool = False,
                purpose: Literal["movement", "opening_stock"] = "movement",
@@ -289,6 +294,7 @@ def listing(query: str = Query("", max_length=200), offset: int = Query(0, ge=0,
             limit: int = Query(10, ge=1, le=100), source_id: uuid.UUID | None = None,
             destination_id: uuid.UUID | None = None, unallocated: bool = False,
             allergen_ids: str = Query("", max_length=4000),
+            category_id: uuid.UUID | None = None,
             actor: Identity = Depends(movement_reader), db: Session = Depends(get_db)):
     if source_id and unallocated:
         raise service.PRError("Choose a real source or Unallocated, not both.", 422, "inventory_source")
@@ -299,7 +305,7 @@ def listing(query: str = Query("", max_length=200), offset: int = Query(0, ge=0,
     except ValueError:
         raise service.PRError("Choose up to 100 valid allergen identifiers.", 422, "inventory_filter") from None
     return service.movements(db, actor, query, offset, limit, source_id=source_id,
-        destination_id=destination_id, unallocated=unallocated, allergen_ids=selected)
+        destination_id=destination_id, unallocated=unallocated, allergen_ids=selected, category_id=category_id)
 
 
 @router.get("/requests/{key}", response_model=MovementReconciliation, operation_id="reconcileInventoryMovement")

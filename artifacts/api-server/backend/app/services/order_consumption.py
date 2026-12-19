@@ -92,8 +92,13 @@ def order_rows(order, snapshot, postings, lots):
         batch = allocation.get("batchNo")
         if batch is not None and not isinstance(batch, str):
             fail()
+        raw_cat_id = allocation.get("categoryId")
+        raw_cat_name = allocation.get("categoryName") or allocation.get("category")
+        cat_id = str(raw_cat_id).strip() if raw_cat_id is not None and str(raw_cat_id).strip() else None
+        cat_name = raw_cat_name.strip() if isinstance(raw_cat_name, str) and raw_cat_name.strip() else None
         resolved.append(dict(
             allergenId=mid, allergenName=text(allocation["name"]),
+            categoryId=cat_id, categoryName=cat_name,
             lotId=lot_id, batchNo=batch or None, locationId=location_id,
             locationName=text(allocation["locationName"]), orderId=str(order.id),
             orderNumber=text(order.number), unit=consumption["unit"],
@@ -152,11 +157,17 @@ def _collect_manual_rows(db, *, from_date=None, to_date=None):
             fail()
         raw_code = data.get("allergenCode")
         allergen_code = raw_code.strip() if isinstance(raw_code, str) and raw_code.strip() else None
+        raw_cat_id = data.get("categoryId")
+        raw_cat_name = data.get("categoryName") or data.get("category")
+        cat_id = str(raw_cat_id).strip() if raw_cat_id is not None and str(raw_cat_id).strip() else None
+        cat_name = raw_cat_name.strip() if isinstance(raw_cat_name, str) and raw_cat_name.strip() else None
         rows.append(dict(
             id=f"manual:{rec.id}",
             allergenId=str(data["allergenId"]),
             allergenCode=allergen_code,
             allergenName=text(data["allergenName"]),
+            categoryId=cat_id,
+            categoryName=cat_name,
             lotId=str(expected_lot_id),
             batchNo=data.get("batchNo") or None,
             locationId=str(expected_loc_id) if expected_loc_id else None,
@@ -179,7 +190,7 @@ def _collect_manual_rows(db, *, from_date=None, to_date=None):
 
 
 def _collect_filtered(db, *, query="", suborder="", allergen="", allergen_id=None,
-                      batch="", location="", from_date=None, to_date=None):
+                      category="", batch="", location="", from_date=None, to_date=None):
     statement = select(Posting).where(Posting.source_key.startswith(PREFIX, autoescape=True))
     if from_date:
         statement = statement.where(Posting.created_at >= datetime.combine(from_date, time.min, timezone.utc))
@@ -216,6 +227,7 @@ def _collect_filtered(db, *, query="", suborder="", allergen="", allergen_id=Non
     # filters affect filtered and page rows together.
     rows = [r for r in rows if (not from_date or r["consumedAt"].astimezone(timezone.utc).date() >= from_date)
             and (not to_date or r["consumedAt"].astimezone(timezone.utc).date() <= to_date)]
+    rows = _attach_allergen_metadata(db, rows)
     total = len(rows)
 
     def matches(needle, *values):
@@ -225,6 +237,7 @@ def _collect_filtered(db, *, query="", suborder="", allergen="", allergen_id=Non
             and (not suborder.strip() or (r["suborder"] is not None and matches(suborder, r["suborder"])))
             and (allergen_id is None or r["allergenId"] == str(allergen_id))
             and matches(allergen, r["allergenName"], r["allergenId"])
+            and matches(category, r.get("categoryName"), r.get("categoryId"))
             and matches(batch, r["batchNo"], r["lotId"])
             and matches(location, r["locationName"], r["locationId"])]
     rows.sort(key=lambda r: r["id"])
@@ -232,11 +245,13 @@ def _collect_filtered(db, *, query="", suborder="", allergen="", allergen_id=Non
     return rows, total
 
 
-def _attach_allergen_codes(db, rows):
+def _attach_allergen_metadata(db, rows):
     missing_ids = {
         uuid.UUID(r["allergenId"])
         for r in rows
-        if not r.get("allergenCode") and r.get("allergenId")
+        if r.get("allergenId") and (
+            not r.get("allergenCode") or not r.get("categoryId") or not r.get("categoryName")
+        )
     }
     if not missing_ids:
         return rows
@@ -246,27 +261,37 @@ def _attach_allergen_codes(db, rows):
         .where(AllergenProduct.id.in_(missing_ids))
         .order_by(AllergenProduct.id),
     )
-    codes = {
-        str(p.id): (p.code.strip() if isinstance(p.code, str) and p.code.strip() else None)
+    meta_by_id = {
+        str(p.id): (
+            p.code.strip() if isinstance(p.code, str) and p.code.strip() else None,
+            str(p.category_id) if p.category_id else None,
+            p.category_name.strip() if isinstance(p.category_name, str) and p.category_name.strip() else None,
+        )
         for p in products
     }
-    return [
-        r if r.get("allergenCode") else {**r, "allergenCode": codes.get(r["allergenId"])}
-        for r in rows
-    ]
+    enriched = []
+    for r in rows:
+        code, cat_id, cat_name = meta_by_id.get(r["allergenId"], (None, None, None))
+        enriched.append({
+            **r,
+            "allergenCode": r.get("allergenCode") or code,
+            "categoryId": r.get("categoryId") or cat_id,
+            "categoryName": r.get("categoryName") or cat_name,
+        })
+    return enriched
 
 
 def listing(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
-            batch="", location="", from_date=None, to_date=None, offset=0, limit=25):
+            category="", batch="", location="", from_date=None, to_date=None, offset=0, limit=25):
     if from_date and to_date and from_date > to_date:
         raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
 
     def work(_, _receipt_crypto):
         rows, total = _collect_filtered(
             db, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
-            batch=batch, location=location, from_date=from_date, to_date=to_date,
+            category=category, batch=batch, location=location, from_date=from_date, to_date=to_date,
         )
-        page_rows = _attach_allergen_codes(db, rows[offset:offset + limit])
+        page_rows = rows[offset:offset + limit]
         return OrderConsumptionPage(items=page_rows, filtered=len(rows), total=total,
                                     offset=offset, limit=limit).model_dump(mode="json")
     try:
@@ -279,13 +304,25 @@ def listing(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
                           503, "inventory_consumption_unavailable") from None
 
 
-def filter_options(db, actor, *, allergen="", allergen_id=None, from_date=None, to_date=None):
+def filter_options(db, actor, *, allergen="", allergen_id=None, category="", from_date=None, to_date=None):
     if from_date and to_date and from_date > to_date:
         raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
 
     allergen_needle = (allergen or "").strip().casefold()
+    category_needle = (category or "").strip().casefold()
+
+    def matches_category(row):
+        if not category_needle:
+            return True
+        return any(
+            category_needle in str(v).casefold()
+            for v in (row.get("categoryName"), row.get("categoryId"))
+            if v is not None
+        )
 
     def matches_allergen(row):
+        if not matches_category(row):
+            return False
         if allergen_id is not None and row["allergenId"] != str(allergen_id):
             return False
         if allergen_needle and not any(
@@ -300,12 +337,17 @@ def filter_options(db, actor, *, allergen="", allergen_id=None, from_date=None, 
         rows, _ = _collect_filtered(db, from_date=from_date, to_date=to_date)
         suborders: set[str] = set()
         allergens: dict[str, set[str]] = {}
+        categories: dict[str, set[str]] = {}
         batches: dict[str, str] = {}
         locations: dict[str, set[str]] = {}
         for r in rows:
             if r["suborder"]:
                 suborders.add(r["suborder"])
-            if r["allergenId"]:
+            cat_key = r.get("categoryId") or r.get("categoryName")
+            cat_name = r.get("categoryName")
+            if cat_key and cat_name:
+                categories.setdefault(cat_key, set()).add(cat_name)
+            if r["allergenId"] and matches_category(r):
                 allergens.setdefault(r["allergenId"], set()).add(r["allergenName"])
             if matches_allergen(r):
                 if r["batchNo"]:
@@ -319,6 +361,10 @@ def filter_options(db, actor, *, allergen="", allergen_id=None, from_date=None, 
             suborders=[dict(value=s, label=s) for s in sorted(suborders, key=str.casefold)],
             allergens=sorted(
                 [dict(value=k, label=" / ".join(sorted(v, key=str.casefold))) for k, v in allergens.items()],
+                key=lambda o: o["label"].casefold(),
+            ),
+            categories=sorted(
+                [dict(value=k, label=" / ".join(sorted(v, key=str.casefold))) for k, v in categories.items()],
                 key=lambda o: o["label"].casefold(),
             ),
             batches=sorted(
@@ -342,14 +388,14 @@ def filter_options(db, actor, *, allergen="", allergen_id=None, from_date=None, 
 
 @present_export
 def export_xlsx(db, actor, *, query="", suborder="", allergen="", allergen_id=None,
-                batch="", location="", from_date=None, to_date=None):
+                category="", batch="", location="", from_date=None, to_date=None):
     if from_date and to_date and from_date > to_date:
         raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
 
     def work(_, _receipt_crypto):
         rows, _ = _collect_filtered(
             db, query=query, suborder=suborder, allergen=allergen, allergen_id=allergen_id,
-            batch=batch, location=location, from_date=from_date, to_date=to_date,
+            category=category, batch=batch, location=location, from_date=from_date, to_date=to_date,
         )
         table = [
             [

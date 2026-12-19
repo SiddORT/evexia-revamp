@@ -18,8 +18,8 @@ import { MANUAL_ADJUSTMENTS_PATH, STOCK_PRODUCT_ID, STOCK_STATUS_PATH, stockList
 import '../../stockStatus.css';
 import '../../inventoryServer.css';
 
-const EMPTY = { query: '', allergen: '', direction: 'all', location: '', batch: '', from_date: '', to_date: '' };
-const EMPTY_OPTIONS = { allergens: [], locations: [], batches: [] };
+const EMPTY = { query: '', category: '', allergen: '', direction: 'all', location: '', batch: '', from_date: '', to_date: '' };
+const EMPTY_OPTIONS = { categories: [], allergens: [], locations: [], batches: [] };
 const DIRECTION_OPTIONS = [
   { value: 'all', label: 'All directions' },
   { value: 'add', label: 'Add' },
@@ -77,6 +77,7 @@ function ManualAdjustmentsInner() {
     const t = setTimeout(() => setApplied({
       ...draft,
       query: draft.query.trim(),
+      category: draft.category.trim(),
       allergen: draft.allergen.trim(),
       location: draft.location.trim(),
       batch: draft.batch.trim(),
@@ -97,13 +98,14 @@ function ManualAdjustmentsInner() {
     return () => window.removeEventListener('popstate', sync);
   }, []);
 
-  const filtersPending = ['query', 'allergen', 'location', 'batch'].some((k) => draft[k].trim() !== applied[k])
+  const filtersPending = ['query', 'category', 'allergen', 'location', 'batch'].some((k) => draft[k].trim() !== applied[k])
     || draft.direction !== applied.direction || draft.from_date !== applied.from_date || draft.to_date !== applied.to_date;
   const dateError = draft.from_date && draft.to_date && draft.from_date > draft.to_date ? 'From date must be on or before To date.' : '';
   const shortcutError = allergenId && !STOCK_PRODUCT_ID.test(allergenId) ? 'Invalid allergen reference. Reset the filters or return to Stock Status.' : '';
   const filterParams = useMemo(() => ({
     query: applied.query,
     allergen_id: allergenId,
+    category: applied.category,
     allergen: applied.allergen,
     direction: applied.direction,
     location: applied.location,
@@ -131,6 +133,7 @@ function ManualAdjustmentsInner() {
     adjustmentFilters({
       from_date: applied.from_date,
       to_date: applied.to_date,
+      category: applied.category,
       allergen: applied.allergen,
       allergen_id: allergenId || undefined,
     }, c.signal)
@@ -138,6 +141,7 @@ function ManualAdjustmentsInner() {
         if (!c.signal.aborted) {
           const nextBatches = data?.batches || [];
           setFilterOptions({
+            categories: data?.categories || [],
             allergens: (data?.allergens || []).map((o) => {
               const conc = formatAllergenConcentration(o.concentration);
               return { value: o.value, label: `${o.label}${conc ? ` - ${conc}` : ''}` };
@@ -161,7 +165,7 @@ function ManualAdjustmentsInner() {
         }
       });
     return () => c.abort();
-  }, [owner, applied.from_date, applied.to_date, applied.allergen, allergenId, dateError, shortcutError, tick, optionsTick]);
+  }, [owner, applied.from_date, applied.to_date, applied.category, applied.allergen, allergenId, dateError, shortcutError, tick, optionsTick]);
 
   const current = result?.key === requestKey ? result : null;
   const loading = !dateError && !shortcutError && !current;
@@ -173,10 +177,11 @@ function ManualAdjustmentsInner() {
 
   const hasFilters = Boolean(
     allergenId
-    || draft.query || draft.allergen || draft.direction !== 'all'
+    || draft.query || draft.category || draft.allergen || draft.direction !== 'all'
     || draft.location || draft.batch || draft.from_date || draft.to_date,
   );
-  const activeCount = Number(Boolean(draft.allergen))
+  const activeCount = Number(Boolean(draft.category))
+    + Number(Boolean(draft.allergen))
     + Number(draft.direction !== 'all')
     + Number(Boolean(draft.location))
     + Number(Boolean(draft.batch))
@@ -186,6 +191,11 @@ function ManualAdjustmentsInner() {
 
   const activeAllergenItem = allergenId ? items.find((r) => r.productId === allergenId) : null;
   const activeAllergenOption = allergenId ? filterOptions.allergens.find((o) => o.value === allergenId) : null;
+  const categorySelectOptions = useMemo(() => {
+    const list = filterOptions.categories;
+    const extra = draft.category && !list.some((o) => o.value === draft.category) ? [{ value: draft.category, label: draft.category }] : [];
+    return [{ value: '', label: 'All categories' }, ...extra, ...list];
+  }, [filterOptions.categories, draft.category]);
   const allergenSelectOptions = useMemo(() => {
     const list = filterOptions.allergens;
     const extra = draft.allergen && !list.some((o) => o.value === draft.allergen) ? [{ value: draft.allergen, label: draft.allergen }] : [];
@@ -261,10 +271,15 @@ function ManualAdjustmentsInner() {
       key: 'allergen',
       label: 'Allergen',
       render: (r) => (
-        <>
+        <div className="stock-product-identity">
           <strong className="admin-table__name">{r.productName}</strong>
+          {r.categoryName && (
+            <span className="stock-sub" data-testid={`text-adjustment-allergen-category-${r.id}`}>
+              {r.categoryName}
+            </span>
+          )}
           <span className="stock-sub">{formatAllergenConcentration(r.concentration)}</span>
-        </>
+        </div>
       ),
     },
     {
@@ -412,6 +427,19 @@ function ManualAdjustmentsInner() {
                     placeholder="All directions"
                     clearable={draft.direction !== 'all'}
                     onChange={(value) => changeImmediate('direction', value || 'all')}
+                  />
+                </div>
+                <div className="admin-filter">
+                  <label htmlFor="adjustments-filter-category">Allergen Category</label>
+                  <SearchableSelect
+                    viewportMenu
+                    id="adjustments-filter-category"
+                    label="Allergen Category"
+                    value={draft.category}
+                    options={categorySelectOptions}
+                    placeholder="All categories"
+                    loading={optionsLoading}
+                    onChange={(value) => changeImmediate('category', value)}
                   />
                 </div>
                 <div className="admin-filter">

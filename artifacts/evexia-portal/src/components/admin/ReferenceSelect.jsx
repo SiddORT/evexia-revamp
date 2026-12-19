@@ -6,7 +6,7 @@ import '../../inventoryServer.css';
 const PAGE = 50;
 
 /** Server-searched, server-paged choices. "Load more" keeps later choices reachable. */
-export default function ReferenceSelect({ id, label, kind, extra, value, selected, onChange, exclude, pinned = [], placeholder, invalid, describedBy, fetchPage, disabled = false, showResultHint = true, multiple = false, selections = [], maxSelections = 100, refreshKey = 0, conciseItemLabels = false, explicitLoadState = false }) {
+export default function ReferenceSelect({ id, label, kind, extra, value, selected, onChange, exclude, pinned = [], placeholder, invalid, describedBy, fetchPage, disabled = false, showResultHint = true, showSelectionSummary = true, multiple = false, selections = [], maxSelections = 100, refreshKey = 0, conciseItemLabels = false, explicitLoadState = false }) {
   const [query, setQuery] = useState('');
   const [state, setState] = useState({ items: [], filtered: 0, loading: true, error: '' });
   const [tick, setTick] = useState(0);
@@ -63,16 +63,16 @@ export default function ReferenceSelect({ id, label, kind, extra, value, selecte
       else if (selections.some((o) => o.value === v)) onChange(selections.filter((o) => o.value !== v));
       else if (selections.length < maxSelections && option) onChange([...selections, option]);
     }} placeholder={placeholder} invalid={invalid} describedBy={explicitLoadState ? [describedBy, statusId].filter(Boolean).join(' ') : describedBy} disabled={disabled} />
-    {multiple && <div className="product-filter-selections">
-      <span className="searchable-select__selection" aria-live="polite">{selections.length ? `${selections.length} selected (maximum ${maxSelections}). Match any selected allergen.` : 'All allergens'}</span>
+    {multiple && (showSelectionSummary || selections.length > 0) && <div className="product-filter-selections">
+      {showSelectionSummary && <span className="searchable-select__selection" aria-live="polite">{selections.length ? `${selections.length} selected (maximum ${maxSelections}). Match any selected allergen.` : 'All allergens'}</span>}
       {selections.map((o) => <button type="button" disabled={disabled} className="admin-button admin-button--secondary" key={o.value} aria-label={`Remove ${o.label} from allergen filters`} onClick={() => onChange(selections.filter((s) => s.value !== o.value))}><span>{o.label}</span><X size={14} aria-hidden="true" /></button>)}
       {selections.length > 0 && <button type="button" disabled={disabled} className="admin-button admin-button--secondary" onClick={() => onChange([])}>Clear all allergens</button>}
     </div>}
-    <div id={explicitLoadState ? statusId : undefined} className="inv-more" aria-live="polite">
+    {(explicitLoadState || state.loading || state.error || (showResultHint && state.filtered > 0) || hasMore) && <div id={explicitLoadState ? statusId : undefined} className="inv-more" aria-live="polite">
       {state.loading && <span>Loading choices…</span>}
       {state.error && <><span role="alert">{explicitLoadState ? `Choices could not be loaded. ${state.error}` : state.error}</span><button type="button" className="admin-button admin-button--secondary" onClick={() => (state.items.length ? run(state.items.length, false) : setTick((t) => t + 1))}>Retry</button></>}
       {showResultHint && !state.loading && !state.error && state.filtered > 0 && <span>Showing {state.items.length} of {state.filtered}. Search to narrow.</span>}
       {hasMore && !state.loading && !(explicitLoadState && state.error) && <button type="button" className="admin-button admin-button--secondary" onClick={() => run(state.items.length, false)}>Load more</button>}
-    </div>
+    </div>}
   </div>;
 }

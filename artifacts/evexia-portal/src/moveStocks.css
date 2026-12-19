@@ -11,7 +11,10 @@
 .move-stocks-page .ms-table-wrap .admin-table :is(th, td)[data-col="items"] { width: 11%; text-align: right; font-variant-numeric: tabular-nums; }
 .move-stocks-page .ms-table-wrap .admin-table :is(th, td)[data-col="act"] { width: 13%; text-align: center; }
 .move-stocks-page .ms-row-actions { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.move-stocks-page .ms-list-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.move-stocks-page .ms-list-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 960px) {
+  .move-stocks-page .ms-list-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .move-stocks-page .ms-list-filters > .admin-filter { min-width: 0; }
 .move-stocks-page .product-filter-selections { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .move-stocks-page .product-filter-selections > span { flex-basis: 100%; }

@@ -40,6 +40,7 @@ function matchesLotQuery(lot, query, displayDate) {
   if (!needle) return true;
   const haystack = [
     lot.productName,
+    lot.itemKind !== 'combo' ? lot.categoryName : '',
     lot.itemKind !== 'combo' ? lot.allergenCode : '',
     lot.batchNo,
     moveLotOriginLabel(lot),
@@ -66,6 +67,7 @@ function matchesGroupHeader(group, needle) {
   if (!needle) return true;
   const haystack = [
     group.productName,
+    group.itemKind !== 'combo' ? group.categoryName : '',
     group.itemKind !== 'combo' ? group.allergenCode : 'assembled combo',
   ]
     .filter(Boolean)
@@ -86,12 +88,14 @@ function groupLots(rows) {
         itemKind: lot.itemKind === 'combo' ? 'combo' : 'allergen',
         productId: lot.productId || null,
         productName: lot.productName || lot.name || 'Unnamed product',
+        categoryName: lot.itemKind !== 'combo' ? (lot.categoryName || '') : '',
         allergenCode: lot.itemKind !== 'combo' ? (lot.allergenCode || '') : '',
         rows: [],
       };
       map.set(key, group);
-    } else if (group.itemKind !== 'combo' && !group.allergenCode && lot.allergenCode) {
-      group.allergenCode = lot.allergenCode;
+    } else if (group.itemKind !== 'combo') {
+      if (!group.allergenCode && lot.allergenCode) group.allergenCode = lot.allergenCode;
+      if (!group.categoryName && lot.categoryName) group.categoryName = lot.categoryName;
     }
     group.rows.push(row);
   }
@@ -617,6 +621,11 @@ export default function MoveStockFormPage({ params } = {}) {
                         </span>
                         <span className="ms-group-toggle__content">
                           <span className="ms-group-toggle__title">{group.productName}</span>
+                          {group.itemKind !== 'combo' && group.categoryName && (
+                            <span className="stock-sub" data-testid={`text-move-group-category-${group.productId || srNo}`}>
+                              {group.categoryName}
+                            </span>
+                          )}
                           <span className="ms-group-toggle__meta">
                             {group.itemKind === 'combo'
                               ? <span className="ms-badge ms-badge--combo">Assembled combo</span>
@@ -774,9 +783,16 @@ export default function MoveStockFormPage({ params } = {}) {
         </dl>
         <section className="movement-items" aria-label="Reviewed lines">
           <h3>Items to move</h3>
-          {review.movement.lines.map((l) => { const diluted = Boolean(l.dilutionFactor); const allergenCode = l.itemKind !== 'combo' ? (l.allergenCode || listed.get(l.lotId)?.allergenCode || picked[l.lotId]?.lot?.allergenCode || '') : ''; return <article className="movement-item" key={l.lotId}>
+          {review.movement.lines.map((l) => { const diluted = Boolean(l.dilutionFactor); const allergenCode = l.itemKind !== 'combo' ? (l.allergenCode || listed.get(l.lotId)?.allergenCode || picked[l.lotId]?.lot?.allergenCode || '') : ''; const categoryName = l.itemKind !== 'combo' ? (l.categoryName || listed.get(l.lotId)?.categoryName || picked[l.lotId]?.lot?.categoryName || '') : ''; return <article className="movement-item" key={l.lotId}>
             <header className="movement-item__header">
-              <h4>{l.productName}</h4>
+              <div>
+                <h4>{l.productName}</h4>
+                {categoryName && (
+                  <span className="movement-support" data-testid={`text-move-review-category-${l.lotId}`}>
+                    {categoryName}
+                  </span>
+                )}
+              </div>
               <div className="movement-item__meta">
                 {allergenCode && <span className="movement-support">Allergen ID: {allergenCode}</span>}
                 <span className="movement-item__batch">{l.batchNo ? `Batch ${l.batchNo}` : 'Batch unavailable'}</span>

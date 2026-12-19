@@ -77,6 +77,8 @@ class AdjustmentSnapshot(AdjustmentInput):
     master_read = True
     productName: str
     concentration: str
+    categoryId: str | None = None
+    categoryName: str | None = None
     productVersion: int
     locationVersion: int | None
     locationName: str
@@ -126,6 +128,7 @@ class AdjustmentFilterOption(BaseModel):
 class AdjustmentFilters(BaseModel):
     model_config = ConfigDict(extra="forbid")
     allergens: list[AdjustmentFilterOption]
+    categories: list[AdjustmentFilterOption]
     locations: list[AdjustmentFilterOption]
     batches: list[AdjustmentFilterOption]
 

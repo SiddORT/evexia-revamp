@@ -16484,6 +16484,7 @@ export const ListInventoryMovementsQueryParams = zod.object({
     .string()
     .max(listInventoryMovementsQueryAllergenIdsMax)
     .default(listInventoryMovementsQueryAllergenIdsDefault),
+  category_id: zod.union([zod.coerce.string().uuid(), zod.null()]).optional(),
 });
 
 export const listInventoryMovementsResponseItemsItemLinesItemItemKindDefault = `allergen`;
@@ -16526,6 +16527,8 @@ export const ListInventoryMovementsResponse = zod.object({
           assembledQuantity: zod.union([zod.string(), zod.null()]).optional(),
           assemblyId: zod.union([zod.string().uuid(), zod.null()]).optional(),
           batchNo: zod.union([zod.string(), zod.null()]),
+          categoryId: zod.union([zod.string().uuid(), zod.null()]).optional(),
+          categoryName: zod.union([zod.string(), zod.null()]).optional(),
           comboProductId: zod
             .union([zod.string().uuid(), zod.null()])
             .optional(),
@@ -17282,6 +17285,7 @@ export const GetInventoryReferencesParams = zod.object({
     "movement-sources",
     "movement-destinations",
     "movement-allergens",
+    "movement-categories",
   ]),
 });
 
@@ -17326,6 +17330,8 @@ export const GetInventoryReferencesResponse = zod.object({
       assemblyId: zod.union([zod.string().uuid(), zod.null()]).optional(),
       available: zod.union([zod.string(), zod.null()]).optional(),
       batchNo: zod.union([zod.string(), zod.null()]).optional(),
+      categoryId: zod.union([zod.string().uuid(), zod.null()]).optional(),
+      categoryName: zod.union([zod.string(), zod.null()]).optional(),
       comboProductId: zod.union([zod.string().uuid(), zod.null()]).optional(),
       concentration: zod.union([zod.string(), zod.null()]).optional(),
       destinationLotId: zod.union([zod.string().uuid(), zod.null()]).optional(),
@@ -17467,6 +17473,8 @@ export const ReconcileInventoryMovementResponse = zod.object({
           assembledQuantity: zod.union([zod.string(), zod.null()]).optional(),
           assemblyId: zod.union([zod.string().uuid(), zod.null()]).optional(),
           batchNo: zod.union([zod.string(), zod.null()]),
+          categoryId: zod.union([zod.string().uuid(), zod.null()]).optional(),
+          categoryName: zod.union([zod.string(), zod.null()]).optional(),
           comboProductId: zod
             .union([zod.string().uuid(), zod.null()])
             .optional(),
@@ -17833,6 +17841,8 @@ export const ListInventoryStockResponse = zod.object({
           assembledQuantity: zod.union([zod.string(), zod.null()]).optional(),
           assemblyId: zod.union([zod.string().uuid(), zod.null()]).optional(),
           batchNo: zod.union([zod.string(), zod.null()]),
+          categoryId: zod.union([zod.string().uuid(), zod.null()]).optional(),
+          categoryName: zod.union([zod.string(), zod.null()]).optional(),
           comboProductId: zod
             .union([zod.string().uuid(), zod.null()])
             .optional(),

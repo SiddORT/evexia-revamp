@@ -30,6 +30,8 @@ export interface OrderConsumptionPortion {
   allergenName: string;
   attribution: OrderConsumptionPortionAttribution;
   batchNo: string | null;
+  categoryId?: string | null;
+  categoryName?: string | null;
   consumedAt: string;
   id: string;
   locationId: string | null;
@@ -85,6 +87,10 @@ suborder?: string;
  */
 allergen?: string;
 allergen_id?: string | null;
+/**
+ * @maxLength 200
+ */
+category?: string;
 /**
  * @maxLength 200
  */

@@ -469,6 +469,44 @@ def edit_commit(db, actor, record_id, body):
     return inv.transaction(db, actor, work, capability=EDIT_CAPABILITY)
 
 
+def _attach_categories(db, rows):
+    missing_ids = set()
+    for r in rows:
+        if r.get("categoryId") and r.get("categoryName"):
+            continue
+        pid = r.get("productId")
+        if pid:
+            try:
+                missing_ids.add(uuid.UUID(str(pid)))
+            except (ValueError, TypeError):
+                pass
+    if not missing_ids:
+        return rows
+    products = inv.bounded(
+        db,
+        select(AllergenProduct)
+        .where(AllergenProduct.id.in_(missing_ids))
+        .order_by(AllergenProduct.id),
+    )
+    by_id = {
+        str(p.id): (
+            str(p.category_id) if p.category_id else None,
+            p.category_name.strip() if isinstance(p.category_name, str) and p.category_name.strip() else None,
+        )
+        for p in products
+    }
+    enriched = []
+    for r in rows:
+        pid = str(r.get("productId") or "")
+        cat_id, cat_name = by_id.get(pid, (None, None))
+        enriched.append({
+            **r,
+            "categoryId": r.get("categoryId") or cat_id,
+            "categoryName": r.get("categoryName") or cat_name,
+        })
+    return enriched
+
+
 def detail(db, actor, key):
     def work(_, crypto):
         row = db.get(Adjustment, key)
@@ -478,11 +516,11 @@ def detail(db, actor, key):
             db,
             select(Revision).where(Revision.adjustment_id == row.id).order_by(Revision.version),
         )
-        return projection(row, crypto, revisions)
+        return _attach_categories(db, [projection(row, crypto, revisions)])[0]
     return inv.transaction(db, actor, work, capability=EDIT_CAPABILITY)
 
 
-def collect_filtered(db, crypto, *, query="", allergen_id=None, allergen="", direction="all",
+def collect_filtered(db, crypto, *, query="", allergen_id=None, allergen="", category="", direction="all",
                      location="", batch="", from_date=None, to_date=None):
     statement = select(Adjustment)
     if from_date:
@@ -500,7 +538,7 @@ def collect_filtered(db, crypto, *, query="", allergen_id=None, allergen="", dir
         )
         for rev in all_revs:
             revs_by_id.setdefault(rev.adjustment_id, []).append(rev)
-    rows = [projection(record, crypto, revs_by_id.get(record.id)) for record in records]
+    rows = _attach_categories(db, [projection(record, crypto, revs_by_id.get(record.id)) for record in records])
     total = len(rows)
 
     def matches(needle, *values):
@@ -514,13 +552,14 @@ def collect_filtered(db, crypto, *, query="", allergen_id=None, allergen="", dir
         and matches(query, r.get("productName"), r.get("productId"), r.get("concentration"),
                     r.get("locationName"), r.get("batchNo"), r.get("lotId"), r.get("reason"), r.get("actor"), r.get("id"))
         and matches(allergen, r.get("productName"), r.get("productId"), r.get("concentration"))
+        and matches(category, r.get("categoryName"), r.get("categoryId"))
         and matches(location, r.get("locationName"), r.get("locationId"))
         and matches(batch, r.get("batchNo"), r.get("lotId"))
     ]
     return filtered_rows, total
 
 
-def listing(db, actor, *, query="", allergen_id=None, allergen="", direction="all",
+def listing(db, actor, *, query="", allergen_id=None, allergen="", category="", direction="all",
             location="", batch="", from_date=None, to_date=None, offset=0, limit=25):
     if from_date and to_date and from_date > to_date:
         raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
@@ -528,7 +567,7 @@ def listing(db, actor, *, query="", allergen_id=None, allergen="", direction="al
     def work(_, crypto):
         rows, total = collect_filtered(
             db, crypto, query=query, allergen_id=allergen_id, allergen=allergen,
-            direction=direction, location=location, batch=batch,
+            category=category, direction=direction, location=location, batch=batch,
             from_date=from_date, to_date=to_date,
         )
         return dict(items=rows[offset:offset + limit], filtered=len(rows), total=total,
@@ -537,13 +576,25 @@ def listing(db, actor, *, query="", allergen_id=None, allergen="", direction="al
     return inv.transaction(db, actor, work, capability=EDIT_CAPABILITY)
 
 
-def filter_options(db, actor, *, allergen_id=None, allergen="", from_date=None, to_date=None):
+def filter_options(db, actor, *, allergen_id=None, allergen="", category="", from_date=None, to_date=None):
     if from_date and to_date and from_date > to_date:
         raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
 
     allergen_needle = (allergen or "").strip().casefold()
+    category_needle = (category or "").strip().casefold()
+
+    def matches_category(row):
+        if not category_needle:
+            return True
+        return any(
+            category_needle in str(v).casefold()
+            for v in (row.get("categoryName"), row.get("categoryId"))
+            if v is not None
+        )
 
     def matches_allergen(row):
+        if not matches_category(row):
+            return False
         if allergen_id is not None and str(row.get("productId") or "") != str(allergen_id):
             return False
         if allergen_needle and not any(
@@ -558,13 +609,19 @@ def filter_options(db, actor, *, allergen_id=None, allergen="", from_date=None, 
         rows, _ = collect_filtered(db, crypto, from_date=from_date, to_date=to_date)
         allergens: dict[str, set[str]] = {}
         allergen_concentrations: dict[str, set[str]] = {}
+        categories: dict[str, set[str]] = {}
         locations: dict[str, set[str]] = {}
         batches: dict[str, str] = {}
         for r in rows:
+            cat_id = r.get("categoryId")
+            cat_name = str(r.get("categoryName") or "").strip()
+            cat_key = str(cat_id) if cat_id else cat_name
+            if cat_key and cat_name:
+                categories.setdefault(cat_key, set()).add(cat_name)
             pid = str(r.get("productId") or "")
             pname = str(r.get("productName") or "").strip()
             conc = str(r.get("concentration") or "").strip()
-            if pid and pname:
+            if pid and pname and matches_category(r):
                 allergens.setdefault(pid, set()).add(pname)
                 if conc:
                     allergen_concentrations.setdefault(pid, set()).add(conc)
@@ -589,6 +646,10 @@ def filter_options(db, actor, *, allergen_id=None, allergen="", from_date=None, 
                     )
                     for k, v in allergens.items()
                 ],
+                key=lambda o: o["label"].casefold(),
+            ),
+            categories=sorted(
+                [dict(value=k, label=" / ".join(sorted(v, key=str.casefold))) for k, v in categories.items()],
                 key=lambda o: o["label"].casefold(),
             ),
             locations=sorted(

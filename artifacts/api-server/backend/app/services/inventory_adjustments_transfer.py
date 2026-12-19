@@ -88,7 +88,7 @@ def sample_xlsx():
 
 
 @present_export
-def export_xlsx(db, actor, *, query="", allergen_id=None, allergen="", direction="all",
+def export_xlsx(db, actor, *, query="", allergen_id=None, allergen="", category="", direction="all",
                 location="", batch="", from_date=None, to_date=None):
     if from_date and to_date and from_date > to_date:
         raise inv.PRError("From date must be on or before To date.", 422, "inventory_period")
@@ -96,7 +96,7 @@ def export_xlsx(db, actor, *, query="", allergen_id=None, allergen="", direction
     def work(_, crypto):
         rows, _ = service.collect_filtered(
             db, crypto, query=query, allergen_id=allergen_id, allergen=allergen,
-            direction=direction, location=location, batch=batch,
+            category=category, direction=direction, location=location, batch=batch,
             from_date=from_date, to_date=to_date,
         )
         table = [

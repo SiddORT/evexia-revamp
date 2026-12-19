@@ -710,18 +710,29 @@ def references(db, actor, kind, query="", offset=0, limit=25, source_id=None, un
             # Historical choices must not disappear when a catalogue row is
             # renamed, inactivated or deleted. Latest saved label per ID wins.
             rows = bounded(db, select(Movement).order_by(Movement.created_at.desc(), Movement.id))
-            choices = {}
+            visible = []
             for row in rows:
                 movement = crypto.open(row.id, "movement", row.payload_ciphertext)
-                if not reserve_visible(current, movement):
-                    continue
-                if kind == "movement-allergens":
-                    for key, name in movement_allergens(movement).items():
+                if reserve_visible(current, movement):
+                    visible.append(movement)
+            choices = {}
+            if kind == "movement-categories":
+                all_allergen_ids = set()
+                for movement in visible:
+                    all_allergen_ids.update(movement_allergens(movement).keys())
+                category_map = _allergen_category_map(db, all_allergen_ids)
+                for movement in visible:
+                    for key, name in movement_categories(movement, category_map).items():
                         choices.setdefault(key, name)
-                else:
-                    location = movement["source" if kind == "movement-sources" else "destination"]
-                    if location["id"] is not None:
-                        choices.setdefault(str(location["id"]), location["name"])
+            else:
+                for movement in visible:
+                    if kind == "movement-allergens":
+                        for key, name in movement_allergens(movement).items():
+                            choices.setdefault(key, name)
+                    else:
+                        location = movement["source" if kind == "movement-sources" else "destination"]
+                        if location["id"] is not None:
+                            choices.setdefault(str(location["id"]), location["name"])
             data = [dict(id=key, name=name) for key, name in choices.items()]
         elif kind == "staff":
             rows = bounded(db, select(StaffProfile).where(StaffProfile.status == "active", StaffProfile.deleted_at.is_(None)).order_by(StaffProfile.id))
@@ -792,25 +803,39 @@ def references(db, actor, kind, query="", offset=0, limit=25, source_id=None, un
                     except (ValueError, TypeError):
                         pass
             if allergen_ids:
-                codes = dict(db.execute(
-                    select(AllergenProduct.id, AllergenProduct.code)
-                    .where(AllergenProduct.id.in_(allergen_ids))
-                ).all())
+                product_meta = {
+                    pid: (
+                        code,
+                        str(cid) if cid else None,
+                        cname.strip() if isinstance(cname, str) and cname.strip() else None,
+                    )
+                    for pid, code, cid, cname in db.execute(
+                        select(AllergenProduct.id, AllergenProduct.code, AllergenProduct.category_id, AllergenProduct.category_name)
+                        .where(AllergenProduct.id.in_(allergen_ids))
+                    ).all()
+                }
                 for r in data:
                     if r.get("itemKind") == "allergen" and r.get("productId"):
                         try:
                             pid = uuid.UUID(str(r["productId"]))
                         except (ValueError, TypeError):
                             continue
-                        code = codes.get(pid)
-                        if code:
-                            r["allergenCode"] = code
+                        meta = product_meta.get(pid)
+                        if meta:
+                            code, cid, cname = meta
+                            if code:
+                                r["allergenCode"] = code
+                            if cid and not r.get("categoryId"):
+                                r["categoryId"] = cid
+                            if cname and not r.get("categoryName"):
+                                r["categoryName"] = cname
         needle = query.strip().casefold()
         data = sorted(
             [
                 r for r in data
                 if needle in r["name"].casefold()
                 or (r.get("allergenCode") and needle in r["allergenCode"].casefold())
+                or (r.get("categoryName") and needle in r["categoryName"].casefold())
             ],
             key=lambda r: (r["name"], r["id"]),
         )
@@ -1201,8 +1226,77 @@ def movement_allergens(movement):
     return result
 
 
+def _allergen_category_map(db, raw_ids):
+    uuids = set()
+    for raw in raw_ids:
+        if raw:
+            try:
+                uuids.add(uuid.UUID(str(raw)))
+            except (ValueError, TypeError):
+                pass
+    if not uuids:
+        return {}
+    rows = db.execute(
+        select(AllergenProduct.id, AllergenProduct.category_id, AllergenProduct.category_name)
+        .where(AllergenProduct.id.in_(uuids))
+    ).all()
+    return {
+        str(pid): (
+            str(cid) if cid else None,
+            cname.strip() if isinstance(cname, str) and cname.strip() else None,
+        )
+        for pid, cid, cname in rows
+    }
+
+
+def movement_categories(movement, category_map):
+    """Match saved allergen categories, including saved assembly recipe members.
+
+    Finished-product openings without saved recipe evidence are not attributed
+    to current catalogue recipes.
+    """
+    result = {}
+    for line in movement.get("lines") or []:
+        if line.get("itemKind") == "combo" or line.get("comboProductId"):
+            for member in (line.get("recipe") or {}).get("members", []):
+                aid = str(member.get("allergenId") or "")
+                cid = str(member.get("categoryId") or "").strip() or None
+                raw_name = member.get("categoryName") or member.get("category")
+                cname = raw_name.strip() if isinstance(raw_name, str) and raw_name.strip() else None
+                if not cid or not cname:
+                    fb_id, fb_name = category_map.get(aid, (None, None))
+                    cid = cid or fb_id
+                    cname = cname or fb_name
+                if cid and cname:
+                    result.setdefault(cid, cname)
+        else:
+            aid = str(line.get("productId") or "")
+            cid = str(line.get("categoryId") or "").strip() or None
+            raw_name = line.get("categoryName") or line.get("category")
+            cname = raw_name.strip() if isinstance(raw_name, str) and raw_name.strip() else None
+            if not cid or not cname:
+                fb_id, fb_name = category_map.get(aid, (None, None))
+                cid = cid or fb_id
+                cname = cname or fb_name
+            if cid and cname:
+                result.setdefault(cid, cname)
+    return result
+
+
+def _attach_movement_line_categories(movement, category_map):
+    for line in movement.get("lines") or []:
+        if line.get("itemKind") == "combo" or line.get("comboProductId"):
+            continue
+        aid = str(line.get("productId") or "")
+        fb_id, fb_name = category_map.get(aid, (None, None))
+        if not line.get("categoryId") and fb_id:
+            line["categoryId"] = fb_id
+        if not line.get("categoryName") and fb_name:
+            line["categoryName"] = fb_name
+
+
 def movements(db, actor, query="", offset=0, limit=10, record_id=None, section=None,
-              source_id=None, destination_id=None, unallocated=False, allergen_ids=None):
+              source_id=None, destination_id=None, unallocated=False, allergen_ids=None, category_id=None):
     def work(current, crypto):
         from app.services.capability_policy import allowed
         statement = select(Movement)
@@ -1212,6 +1306,10 @@ def movements(db, actor, query="", offset=0, limit=10, record_id=None, section=N
         by_id = {str(r.id): r for r in rows}
         data = [normalize_movement(crypto.open(r.id, "movement", r.payload_ciphertext)) for r in rows]
         data = [r for r in data if reserve_visible(current, r)]
+        all_allergen_ids = set()
+        for item in data:
+            all_allergen_ids.update(movement_allergens(item).keys())
+        category_map = _allergen_category_map(db, all_allergen_ids)
         if section is None:
             for item in data:
                 item.setdefault("version", 1)
@@ -1226,6 +1324,7 @@ def movements(db, actor, query="", offset=0, limit=10, record_id=None, section=N
                 raise PRError("Movement not found.", 404, "inventory_not_found")
             if section:
                 return data[0][section]
+            _attach_movement_line_categories(data[0], category_map)
             ed, rsn = movement_editability(db, crypto, by_id[data[0]["id"]], data[0])
             data[0]["editable"] = ed
             data[0]["editBlockedReason"] = rsn
@@ -1235,11 +1334,13 @@ def movements(db, actor, query="", offset=0, limit=10, record_id=None, section=N
             and (not unallocated or r["source"]["id"] is None)
             and (not destination_id or str(r["destination"]["id"]) == str(destination_id))
             and (not allergen_ids or allergen_ids.intersection(movement_allergens(r)))
+            and (not category_id or str(category_id) in movement_categories(r, category_map))
             and query.strip().casefold() in " ".join([
             r["source"]["name"], r["destination"]["name"], r["deliveredBy"],
             *[l["productName"] for l in r["lines"]]]).casefold()]
         page_items = data[offset:offset + limit]
         for item in page_items:
+            _attach_movement_line_categories(item, category_map)
             ed, rsn = movement_editability(db, crypto, by_id[item["id"]], item)
             item["editable"] = ed
             item["editBlockedReason"] = rsn

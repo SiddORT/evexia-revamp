@@ -18,10 +18,11 @@ import { STOCK_STATUS_PATH, stockListContext } from '../../services/stockStatusN
 import '../../stockStatus.css';
 import '../../inventoryServer.css';
 
-const EMPTY = { query: '', suborder: '', allergen: '', batch: '', location: '', from_date: '', to_date: '' };
-const EMPTY_OPTIONS = { suborders: [], allergens: [], batches: [], locations: [] };
+const EMPTY = { query: '', suborder: '', category: '', allergen: '', batch: '', location: '', from_date: '', to_date: '' };
+const EMPTY_OPTIONS = { suborders: [], categories: [], allergens: [], batches: [], locations: [] };
 const FILTER_FIELDS = [
   ['suborder', 'Suborder', 'All suborders', 'suborders'],
+  ['category', 'Allergen Category', 'All categories', 'categories'],
   ['allergen', 'Allergen', 'All allergens', 'allergens'],
   ['batch', 'Batch', 'All batches', 'batches'],
   ['location', 'Location', 'All locations', 'locations'],
@@ -75,6 +76,7 @@ function OrderConsumptionInner() {
       ...draft,
       query: draft.query.trim(),
       suborder: draft.suborder.trim(),
+      category: draft.category.trim(),
       allergen: draft.allergen.trim(),
       batch: draft.batch.trim(),
       location: draft.location.trim(),
@@ -109,6 +111,7 @@ function OrderConsumptionInner() {
     orderConsumptionFilters({
       from_date: applied.from_date,
       to_date: applied.to_date,
+      category: applied.category,
       allergen: applied.allergen,
     }, c.signal)
       .then((data) => {
@@ -116,6 +119,7 @@ function OrderConsumptionInner() {
           const nextBatches = data?.batches || [];
           setFilterOptions({
             suborders: data?.suborders || [],
+            categories: data?.categories || [],
             allergens: data?.allergens || [],
             batches: nextBatches,
             locations: data?.locations || [],
@@ -136,7 +140,7 @@ function OrderConsumptionInner() {
         }
       });
     return () => c.abort();
-  }, [owner, applied.from_date, applied.to_date, applied.allergen, dateError, tick, optionsTick]);
+  }, [owner, applied.from_date, applied.to_date, applied.category, applied.allergen, dateError, tick, optionsTick]);
 
   const current = result?.key === requestKey ? result : null;
   const loading = !dateError && !current;
@@ -241,6 +245,11 @@ function OrderConsumptionInner() {
       render: (r) => (
         <div className="stock-product-identity">
           <strong className="admin-table__name">{r.allergenName}</strong>
+          {r.categoryName && (
+            <span className="stock-sub" data-testid={`text-consumption-allergen-category-${r.id}`}>
+              {r.categoryName}
+            </span>
+          )}
           {r.allergenCode && (
             <span className="stock-allergen-code" data-testid={`text-consumption-allergen-code-${r.id}`}>
               {r.allergenCode}
@@ -455,6 +464,11 @@ function OrderConsumptionInner() {
                     <div className="consumption-card__identity">
                       <span className="consumption-card__serial">#{offset + i + 1}</span>
                       <h2 className="consumption-card__title">{r.allergenName}</h2>
+                      {r.categoryName && (
+                        <span className="stock-sub" data-testid={`text-consumption-allergen-category-${r.id}`}>
+                          {r.categoryName}
+                        </span>
+                      )}
                       {r.allergenCode && (
                         <span className="stock-allergen-code" data-testid={`text-consumption-allergen-code-${r.id}`}>
                           {r.allergenCode}

@@ -20,6 +20,9 @@ export const listOrderConsumptionQuerySuborderMax = 100;
 export const listOrderConsumptionQueryAllergenDefault = ``;
 export const listOrderConsumptionQueryAllergenMax = 200;
 
+export const listOrderConsumptionQueryCategoryDefault = ``;
+export const listOrderConsumptionQueryCategoryMax = 200;
+
 export const listOrderConsumptionQueryBatchDefault = ``;
 export const listOrderConsumptionQueryBatchMax = 200;
 
@@ -40,6 +43,7 @@ export const ListOrderConsumptionQueryParams = zod.object({
   "suborder": zod.string().max(listOrderConsumptionQuerySuborderMax).default(listOrderConsumptionQuerySuborderDefault),
   "allergen": zod.string().max(listOrderConsumptionQueryAllergenMax).default(listOrderConsumptionQueryAllergenDefault),
   "allergen_id": zod.union([zod.string().uuid(),zod.null()]).optional(),
+  "category": zod.string().max(listOrderConsumptionQueryCategoryMax).default(listOrderConsumptionQueryCategoryDefault),
   "batch": zod.string().max(listOrderConsumptionQueryBatchMax).default(listOrderConsumptionQueryBatchDefault),
   "location": zod.string().max(listOrderConsumptionQueryLocationMax).default(listOrderConsumptionQueryLocationDefault),
   "from_date": zod.union([zod.string().date(),zod.null()]).optional(),
@@ -48,23 +52,20 @@ export const ListOrderConsumptionQueryParams = zod.object({
   "limit": zod.number().int().min(1).max(listOrderConsumptionQueryLimitMax).default(listOrderConsumptionQueryLimitDefault)
 })
 
-export const listOrderConsumptionResponseItemsItemActorDefault = null;
-export const listOrderConsumptionResponseItemsItemAllergenCodeDefault = null;
-export const listOrderConsumptionResponseItemsItemReasonDefault = null;
 export const listOrderConsumptionResponseItemsItemSourceDefault = `order`;
 export const listOrderConsumptionResponseItemsItemVersionDefault = 1;
-export const listOrderConsumptionResponseItemsItemUpdatedAtDefault = null;
-export const listOrderConsumptionResponseItemsItemUpdatedByDefault = null;
 
 export const ListOrderConsumptionResponse = zod.object({
   "filtered": zod.number().int(),
   "items": zod.array(zod.object({
-  "actor": zod.union([zod.string(),zod.null()]).default(listOrderConsumptionResponseItemsItemActorDefault),
-  "allergenCode": zod.union([zod.string(),zod.null()]).default(listOrderConsumptionResponseItemsItemAllergenCodeDefault),
+  "actor": zod.union([zod.string(),zod.null()]).optional(),
+  "allergenCode": zod.union([zod.string(),zod.null()]).optional(),
   "allergenId": zod.string(),
   "allergenName": zod.string(),
   "attribution": zod.enum(['exact', 'unique_historical', 'unavailable', 'manual']),
   "batchNo": zod.union([zod.string(),zod.null()]),
+  "categoryId": zod.union([zod.string(),zod.null()]).optional(),
+  "categoryName": zod.union([zod.string(),zod.null()]).optional(),
   "consumedAt": zod.string().datetime({"offset":true}),
   "id": zod.string(),
   "locationId": zod.union([zod.string(),zod.null()]),
@@ -73,12 +74,12 @@ export const ListOrderConsumptionResponse = zod.object({
   "orderId": zod.union([zod.string(),zod.null()]),
   "orderNumber": zod.union([zod.string(),zod.null()]),
   "quantity": zod.string(),
-  "reason": zod.union([zod.string(),zod.null()]).default(listOrderConsumptionResponseItemsItemReasonDefault),
+  "reason": zod.union([zod.string(),zod.null()]).optional(),
   "source": zod.enum(['order', 'manual']).default(listOrderConsumptionResponseItemsItemSourceDefault),
   "suborder": zod.union([zod.string(),zod.null()]),
   "unit": zod.literal("ml"),
-  "updatedAt": zod.union([zod.string().datetime({"offset":true}),zod.null()]).default(listOrderConsumptionResponseItemsItemUpdatedAtDefault),
-  "updatedBy": zod.union([zod.string(),zod.null()]).default(listOrderConsumptionResponseItemsItemUpdatedByDefault),
+  "updatedAt": zod.union([zod.string().datetime({"offset":true}),zod.null()]).optional(),
+  "updatedBy": zod.union([zod.string(),zod.null()]).optional(),
   "version": zod.number().int().default(listOrderConsumptionResponseItemsItemVersionDefault)
 })),
   "limit": zod.number().int(),

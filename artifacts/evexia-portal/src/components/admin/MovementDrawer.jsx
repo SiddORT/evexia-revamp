@@ -110,6 +110,11 @@ export default function MovementDrawer({ id, onClose, onEdit, returnFocusTo }) {
                     <h4>{l.productName}</h4>
                     {l.itemKind === 'combo' && <span className="md-pill">Assembled combo</span>}
                   </div>
+                  {l.itemKind !== 'combo' && l.categoryName && (
+                    <span className="stock-sub" data-testid={`text-move-line-category-${l.lotId}`}>
+                      {l.categoryName}
+                    </span>
+                  )}
                   <div className="md-item__sub-row">
                     <span className="md-item__batch">{l.batchNo ? `Batch ${l.batchNo}` : l.source === 'opening' ? 'Opening stock' : 'Batch unavailable'}</span>
                     {l.source !== 'opening' && <span className="md-pill md-pill--soft">{origin}</span>}

@@ -147,6 +147,11 @@ export default function StockStatus() {
       render: (r) => (
         <div className="stock-product-identity">
           <strong className="admin-table__name">{r.name}</strong>
+          {r.itemKind !== 'combo' && r.category && (
+            <span className="stock-sub" data-testid={`text-stock-allergen-category-${r.productId}`}>
+              {r.category}
+            </span>
+          )}
           {r.itemKind === 'combo' ? (
             <span className="stock-sub">Assembled combo</span>
           ) : r.itemKind === 'in_house_reserve' ? (

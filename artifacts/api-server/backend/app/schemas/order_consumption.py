@@ -12,6 +12,8 @@ class OrderConsumptionPortion(BaseModel):
     allergenId: str
     allergenCode: str | None = None
     allergenName: str
+    categoryId: str | None = None
+    categoryName: str | None = None
     lotId: str
     batchNo: str | None
     locationId: str | None
@@ -50,6 +52,7 @@ class OrderConsumptionFilters(BaseModel):
     model_config = ConfigDict(extra="forbid")
     suborders: list[ConsumptionFilterOption]
     allergens: list[ConsumptionFilterOption]
+    categories: list[ConsumptionFilterOption]
     batches: list[ConsumptionFilterOption]
     locations: list[ConsumptionFilterOption]
 
