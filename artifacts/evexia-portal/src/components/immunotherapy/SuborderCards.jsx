@@ -72,7 +72,6 @@ export default function SuborderCards({ groups, savedGroups = [], standards = []
         </div>}
         {errors[`mrp-${g.id}`] && <p className="imm-error" id={`imm-mrp-error-${gi}`} role="alert">{errors[`mrp-${g.id}`]}</p>}
         {isOpen && <div className="imm-sub__body" id={`imm-sub-body-${gi}`}>
-          {!compactAdminEdit && !isNew && !hideSuborders && g.compositionPolicy === MR_GROUPING_POLICY && <p className="imm-hint">Saved MR grouping: up to three Mix allergens from one category; No Mix stays alone. Existing children retain their placement basis, even if masters change. Edits never repack or renumber saved SUBs.</p>}
           <AllergenTableScroll enabled={compactAdminEdit || isNew} suborderId={label}>
           <div className={`imm-sub__table${!showStockCol ? ' imm-sub__table--no-stock' : ''}`} role="table" aria-label={hideSuborders ? 'Allergen details' : `Allergens in suborder ${label}`}>
             <div className={`imm-sub__row imm-sub__row--head${hideSuborders && gi > 0 ? ' imm-sub__row--continuation' : ''}`} role="row">{['Sr. No.', 'Allergen Name', 'Skin Test Result (mm)', ...(showStockCol ? ['Available quantity'] : []), 'Extract (ml)', 'Dilution (ml)', 'Action'].map((h) => <span role="columnheader" key={h}>{h}</span>)}</div>
@@ -103,7 +102,7 @@ export default function SuborderCards({ groups, savedGroups = [], standards = []
             <button type="button" className="admin-button" disabled={!dosage} onClick={() => add(g)} data-testid={`button-imm-add-allergen-${gi}`}><Plus size={15} aria-hidden="true" />Add Allergen</button>
             {(e.allergenId || e.result) && <button type="button" className="imm-link-btn" onClick={() => setEntries((s) => ({ ...s, [g.id]: { allergenId: '', result: '' } }))}>Clear entry</button>}
           </div>}
-          {admin && !readOnly && !isNew && <div className="imm-sub__update"><p className="imm-hint">{compactAdminEdit ? 'Update saves all pending order edits, not only this SUB.' : 'Update saves this SUB’s MRP and all other pending order edits together, without a separate pricing approval. Extract and dilution may remain blank in a draft. Changes are saved only after the server confirms success; order status stays unchanged.'}</p><button type="button" className="admin-button" disabled={disabled} onClick={onUpdate} aria-label={`Update ${label} and all pending order edits`}>Update</button></div>}
+          {admin && !readOnly && !isNew && <div className="imm-sub__update"><button type="button" className="admin-button" disabled={disabled} onClick={onUpdate} aria-label={`Update ${label} and all pending order edits`}>Update</button></div>}
           {msg[g.id] && <p className="imm-error" role="alert">{msg[g.id]}</p>}
           {errors[`group-${g.id}`] && <p className="imm-error" role="alert">{errors[`group-${g.id}`]}</p>}
         </div>}
