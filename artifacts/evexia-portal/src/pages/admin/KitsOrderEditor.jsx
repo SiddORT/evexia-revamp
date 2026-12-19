@@ -204,7 +204,6 @@ export default function KitsOrderEditor({ order: initialOrder }) {
           <span className="kits-pill kits-pill--payment">Payment: {paymentStatusLabel(order)}</span>
           {!mrPortal && order.irn && <span className="kits-pill kits-pill--irn" data-testid="text-order-irn"><strong>IRN Number:</strong> {order.irn.number}</span>}
         </div>
-        {mrPortal && <p className="admin-page-head__description">Historical people, shipping and billing stay as saved unless you change them.</p>}
       </div>
       <div className="kits-actions-top">
         <button type="button" className="admin-button" disabled={!protectedOk || busy || reviewBusy || done} onClick={save}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save changes'}</button>
@@ -212,7 +211,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
       </div>
     </div>
     {!protectedOk && <p role="alert" className="kits-error">This order cannot be edited by your account. Your draft is preserved.</p>}
-    {mrPortal && <EffectiveDoctorDays doctorId={v.doctorId} request={request} />}
+    {mrPortal && <EffectiveDoctorDays doctorId={v.doctorId} request={request} compact />}
     {mrPortal && decisionReview}
     {done && <p role="status" className="kito-done">Order saved. <Link href={`${BASE}/${order.id}`} className="kits-link">View order</Link></p>}
     {errList.length > 0 && <div className="kits-errors" role="alert" tabIndex={-1} ref={summaryRef}><strong>{errors.save ? 'Order save needs attention' : 'Fix before saving'}</strong>
@@ -329,7 +328,6 @@ export default function KitsOrderEditor({ order: initialOrder }) {
             {mrPortal ? <label className="kits-field">MR<input readOnly value={order.mr?.name || ''} /></label> : <KitsReferenceSelect historicalPerson={order.mr} disabled={frozen} id="kito-mrId" kind="mrs" label="MR" value={v.mrId} onChange={(x) => set({ mrId: x })} onPerson={setMr} />}
             <KitsReferenceSelect historicalPerson={order.patient} disabled={frozen} id="kito-patientId" kind="patients" label="Patient (optional)" value={v.patientId} onChange={(x) => set({ patientId: x })} />
           </div>
-          <p className="kits-hint">Saved: {order.doctor?.name || '-'} / MR {order.mr?.name || 'none'} / Patient {order.patient?.name || 'none'}. Only a changed selection replaces the historical person.</p>
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="kito-ship"><h2 id="kito-ship">Shipping details</h2>
           <fieldset className="kits-radios"><legend>Ship to</legend>

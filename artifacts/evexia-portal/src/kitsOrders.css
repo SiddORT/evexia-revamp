@@ -252,6 +252,12 @@
 .kits-pill--payment{background:var(--admin-surface);color:var(--admin-text-soft)}
 .kito .kits-saved__head > div:first-child{min-width:0;max-width:100%}
 .kito .kits-pill--irn{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.kito .effective-doctor-days--compact{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;justify-self:start;max-width:100%;padding:6px 10px 6px 12px;border:1px solid var(--admin-border);border-radius:8px;background:var(--admin-surface);font-size:13px;line-height:1.4;color:var(--admin-text-soft)}
+.kito .effective-doctor-days__text strong{color:var(--admin-text);font-weight:700}
+.kito .effective-doctor-days__text--error{color:var(--admin-danger);font-weight:600}
+.kito .effective-doctor-days__refresh{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;padding:0;border:1px solid var(--admin-border);border-radius:6px;background:var(--admin-surface);color:var(--admin-text-soft);font:inherit;cursor:pointer}
+.kito .effective-doctor-days__refresh:hover:not(:disabled){background:var(--admin-state-hover);color:var(--admin-text)}
+.kito .effective-doctor-days__refresh:disabled{opacity:.55;cursor:not-allowed}
 .kits-contact{display:grid;gap:8px;min-width:0}
 .kits-contact__identity{display:grid;gap:2px}
 .kits-contact__name{margin:0;font-size:0.9rem;font-weight:600;color:var(--admin-text);line-height:1.4;overflow-wrap:anywhere}
