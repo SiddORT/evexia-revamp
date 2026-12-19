@@ -134,7 +134,7 @@
 - [MR sales achievement policy](mr-sales-achievement-policy.md) — approved orders count by saved order date/owner; collections and delivered-only accounting stay separate.
 - [Order draft privacy](order-draft-privacy.md) — incomplete entry is creator-private; normal order permissions do not authorize draft sharing or reassignment.
 - [Allergen concentration meaning](allergen-concentration-meaning.md) — display plain positive numeric concentrations and `mg/ml` variants as `<value> mg/mL` across all portal views while preserving raw values and custom/legacy units.
-- [MR Immunotherapy grouping](mr-immunotherapy-grouping-policy.md) — new MR placement only: category/Mix batches of three; saved membership and unrelated historical policy remain intact.
+- [MR Immunotherapy grouping](mr-immunotherapy-grouping-policy.md) — new MR placement and MR edits of Confirmed orders group into category/Mix batches of three; Admin and historical policy stay intact.
 - [Allergen expiry cost authority](allergen-expiry-cost-policy.md) — Kolkata expiry-day exclusion, actual cost only, immutable past loss and no automatic digest replay.
 - [Immunotherapy extract policy](immunotherapy-extract-policy.md) — smaller bottles use the same ranked table; configured values never authorize clinical inference or historical reapplication.
 - [Previous order dosage policy](previous-order-dosage-policy.md) — editable entry assistance uses authorized saved orders, not administration evidence; PD/DD stay optional and B8 has no successor.

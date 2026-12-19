@@ -229,8 +229,9 @@ def resolved(db, body, previous=None, *, matching=False):
     value.pop("orderDate", None)
     from app.services.immunotherapy_pricing import prepare, retain_provenance, RATE_BASIS, SUBORDER_BASIS
     from app.services.mr_orders import scope_identity
-    from app.services.immunotherapy_grouping import governed, placement, retain_basis
+    from app.services.immunotherapy_grouping import governed, placement, regroup_mr_edit, retain_basis
     new_mr = bool(scope_identity(db)) and not previous
+    mr_suborder_edit = bool(scope_identity(db)) and bool(previous) and previous.get("pricingBasis") == SUBORDER_BASIS
     if not previous:
         if any(i.rate is not None or i.suborderId is not None for g in body.groups for i in g.items):
             raise ImmError("New SUB children cannot supply historical rates or server-issued identities.",
@@ -268,12 +269,28 @@ def resolved(db, body, previous=None, *, matching=False):
     # deterministic UUID order before planning new or changed membership.
     # Saved children use their immutable basis, never today's master flags.
     grouped_edit = governed(previous)
-    old_members = {(g["id"], i["allergenId"]) for g in previous["groups"] for i in g["items"]} if grouped_edit else set()
-    needed = {i.allergenId for g in body.groups for i in g.items
-              if new_mr or (grouped_edit and (g.id, str(i.allergenId)) not in old_members)}
+    if mr_suborder_edit:
+        saved_basis_counts = {}
+        for g in previous["groups"]:
+            for i in g["items"]:
+                saved_basis = i.get("groupingBasis")
+                if isinstance(saved_basis, dict) and saved_basis.get("categoryId") and type(saved_basis.get("mix")) is bool:
+                    saved_basis_counts[i["allergenId"]] = saved_basis_counts.get(i["allergenId"], 0) + 1
+        submitted_counts = {}
+        for g in body.groups:
+            for i in g.items:
+                submitted_counts[i.allergenId] = submitted_counts.get(i.allergenId, 0) + 1
+        needed = {aid for aid, count in submitted_counts.items()
+                  if count > saved_basis_counts.get(str(aid), 0)}
+    else:
+        old_members = {(g["id"], i["allergenId"]) for g in previous["groups"] for i in g["items"]} if grouped_edit else set()
+        needed = {i.allergenId for g in body.groups for i in g.items
+                  if new_mr or (grouped_edit and (g.id, str(i.allergenId)) not in old_members)}
     grouping_masters = {str(aid): eligible(db, "allergens", aid) for aid in sorted(needed)}
     if new_mr:
         value["groups"] = placement(value["groups"], grouping_masters, ImmError)
+    elif mr_suborder_edit:
+        value["groups"] = regroup_mr_edit(value["groups"], previous, grouping_masters, ImmError)
     else:
         retain_basis(value["groups"], previous, grouping_masters, ImmError)
     # Retain each occurrence's actual saved snapshot. The same allergen in two

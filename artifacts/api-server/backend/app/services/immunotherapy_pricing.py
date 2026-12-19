@@ -114,6 +114,17 @@ def prepare_suborders(groups, previous, error, *, mr=False):
     converted = previous.get("pricingBasis") == SUBORDER_BASIS
     if mr and not converted:
         raise error("Only Admin can adopt suborder MRP.", 403, "imm_admin_review")
+    if mr and converted:
+        for group in groups:
+            group["mrp"] = None
+            for item in group["items"]:
+                if item.get("suborderId") is not None or item.get("rate") is not None:
+                    raise error("Suborder children have no separate SUB number or price.", 422, "imm_suborder")
+                item["extract"] = None
+                item["dilution"] = None
+                item.pop("rate", None)
+                item.pop("suborderId", None)
+        return groups
     old = {g["id"]: g for g in previous["groups"]} if converted else {}
     if not converted:
         for group in previous["groups"]:
@@ -132,15 +143,10 @@ def prepare_suborders(groups, previous, error, *, mr=False):
         if not converted and saved["items"][0]["allergenId"] not in {i["allergenId"] for i in group["items"]}:
             raise error("Each existing occurrence must remain the initial child of its own SUB during conversion.", 409, "imm_suborder")
         old_items = {i["allergenId"]: i for i in saved["items"]}
-        if mr and converted:
-            group["mrp"] = saved.get("mrp")
         for item in group["items"]:
             if item.get("suborderId") is not None or item.get("rate") is not None:
                 raise error("Suborder children have no separate SUB number or price.", 422, "imm_suborder")
             old_item = old_items.get(item["allergenId"], {})
-            if mr and converted:
-                item["extract"] = old_item.get("extract")
-                item["dilution"] = old_item.get("dilution")
             # Placement evidence stays immutable even after a manual override.
             # Never accept provenance from a client or reapply current settings.
             if old_item.get("clinicalAssignment"):
@@ -182,10 +188,10 @@ def issue(value, previous, order_number=None):
     used += [suborder_ordinal(g["id"]) for g in groups
              if re.fullmatch(r"(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)", g["id"])]
     next_number = max([next_number, *[n + 1 for n in used]])
+    sub_id_pattern = r"(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)"
     if value.get("pricingBasis") == SUBORDER_BASIS:
-        if not previous:
-            from app.services.immunotherapy_grouping import POLICY
-            for group in value["groups"]:
+        for group in value["groups"]:
+            if not previous or not re.fullmatch(sub_id_pattern, group["id"]):
                 if not order_number or not value.get("pricingEvidence"):
                     raise ValueError("Only authoritative quoted placement can issue initial headers")
                 group["id"] = suborder_number(order_number, next_number)

@@ -9,6 +9,14 @@ import ClinicalAssignment from './ClinicalAssignment.jsx';
 import AvailableStock from './AvailableStock.jsx';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MR_ENTRY_KEY = '__mr_edit__';
+
+function nextEntryGroupId(groups) {
+  const used = new Set(groups.map((g) => g.id));
+  let n = groups.length + 1;
+  while (used.has(`entry-group-${n}`)) n += 1;
+  return `entry-group-${n}`;
+}
 
 function AllergenTableScroll({ enabled, suborderId, children }) {
   if (!enabled) return children;
@@ -53,6 +61,69 @@ export default function SuborderCards({ groups, savedGroups = [], standards = []
     if (!(await confirm(`Remove ${it.allergen?.name || 'this allergen'} from ${target}? The change applies only after saving the order.`, { title: 'Remove allergen?', actionLabel: 'Remove allergen' }))) return;
     upd(g.id, (x) => ({ ...x, items: x.items.filter((y) => y.allergenId !== it.allergenId) }));
     requestAnimationFrame(() => document.getElementById(`imm-sub-toggle-${g.id}`)?.focus());
+  }
+  if (hideSuborders) {
+    const flatItems = groups.flatMap((g, gi) => g.items.map((it, ii) => ({ group: g, gi, item: it, ii })));
+    const e = entries[MR_ENTRY_KEY] || { allergenId: '', result: '' };
+    const updFlatItem = (gi, ii, patch) => onChange(groups.map((g, gIdx) => gIdx !== gi ? g : {
+      ...g, items: g.items.map((it, iIdx) => iIdx === ii ? { ...it, ...patch } : it),
+    }));
+    function addFlat() {
+      const candidate = { allergenId: e.allergenId, result: e.result, allergen: e.allergen, extract: null, dilution: null };
+      const problem = !DOSES.includes(dosage) ? 'Choose a dosage before adding an allergen.'
+        : !e.allergenId || !e.allergen ? 'Select an Allergen Name.'
+          : skinResultError(e.result || '')
+            || (flatItems.length >= 1000 ? 'Use at most 1,000 children per order.' : '');
+      if (problem) { setMsg((m) => ({ ...m, [MR_ENTRY_KEY]: problem })); return; }
+      setMsg((m) => ({ ...m, [MR_ENTRY_KEY]: '' }));
+      const last = groups[groups.length - 1];
+      if (last && last.items.length < 100 && !last.items.some((i) => i.allergenId === candidate.allergenId)) {
+        onChange(groups.map((g, idx) => idx === groups.length - 1 ? { ...g, items: [...g.items, candidate] } : g));
+      } else {
+        onChange([...groups, { id: nextEntryGroupId(groups), mrp: '', items: [candidate] }]);
+      }
+      setEntries((s) => ({ ...s, [MR_ENTRY_KEY]: { allergenId: '', result: '' } }));
+    }
+    async function removeFlat(gi, ii, it) {
+      if (flatItems.length <= 1) return;
+      if (!(await confirm(`Remove ${it.allergen?.name || 'this allergen'} from this order? The change applies only after saving the order.`, { title: 'Remove allergen?', actionLabel: 'Remove allergen' }))) return;
+      onChange(groups.map((g, gIdx) => gIdx !== gi ? g : { ...g, items: g.items.filter((_, iIdx) => iIdx !== ii) })
+        .filter((g) => g.items.length > 0));
+      requestAnimationFrame(() => document.getElementById('imm-add-0')?.focus());
+    }
+    const groupErrors = groups.map((g) => errors[`group-${g.id}`]).filter(Boolean);
+    return <div className="imm-sub-list imm-sub-list--flat" data-testid="list-imm-suborders">
+      <div className="imm-sub" data-testid="card-imm-suborder-0">
+        <div className="imm-sub__body" id="imm-sub-body-0">
+          <div className="imm-sub__table imm-sub__table--mr" role="table" aria-label="Allergen details">
+            <div className="imm-sub__row imm-sub__row--head" role="row">{['Sr. No.', 'Allergen Name', 'Skin Test Result (mm)', 'Action'].map((h) => <span role="columnheader" key={h}>{h}</span>)}</div>
+            {flatItems.map(({ group: g, gi, item: it, ii }, rowIndex) => {
+              const k = `${g.id}-${it.allergenId}`;
+              const rk = `result-${k}`;
+              const a = allergenList.find((x) => x.id === it.allergenId);
+              const concentration = formatAllergenConcentration(it.allergen?.concentration || a?.concentration || '');
+              return <div className="imm-sub__row" role="row" key={`${g.id}-${it.allergenId}-${ii}`}>
+                <span role="cell" data-label="Sr. No.">{rowIndex + 1}</span>
+                <span role="cell" data-label="Allergen" className="imm-sub__name">{it.allergen?.name || a?.name || 'Saved allergen'}
+                  {concentration && <span className="imm-cell-sub">{`Concentration: ${concentration}`}</span>}</span>
+                <span data-label="Skin Test Result (mm)">{disabled || readOnly ? it.result : <input inputMode="decimal" id={`imm-r-${gi}-${ii}`} aria-label={`Skin test result in mm for ${it.allergen?.name || 'allergen'}`} value={it.result} aria-invalid={Boolean(errors[rk])} onChange={(ev) => updFlatItem(gi, ii, { result: ev.target.value })} />}{errors[rk] && <em className="imm-error" role="alert">{errors[rk]}</em>}</span>
+                <span data-label="Action">{!disabled && !readOnly && flatItems.length > 1 && <button type="button" className="admin-icon-button admin-icon-button--danger" aria-label={`Remove ${it.allergen?.name || 'allergen'}`} onClick={() => removeFlat(gi, ii, it)}><Trash2 size={16} aria-hidden="true" /></button>}</span>
+              </div>;
+            })}
+          </div>
+          {!disabled && !readOnly && <div className="imm-allergen-entry">
+            <div className="imm-field"><label htmlFor="imm-add-0">Allergen Name</label>
+              <SearchableSelect viewportMenu id="imm-add-0" label="Allergen Name" value={e.allergenId} options={allergenOptions} onSearch={allergens.onSearch} searchOptions={() => allergenOptions}
+                onChange={(aid) => setEntries((s) => ({ ...s, [MR_ENTRY_KEY]: { ...e, allergenId: aid, allergen: allergenList.find((a) => a.id === aid) } }))} placeholder="Select allergen" disabled={!dosage} /></div>
+            <label className="imm-field">Skin Test Result (mm)<input inputMode="decimal" required value={e.result} disabled={!dosage} onChange={(ev) => setEntries((s) => ({ ...s, [MR_ENTRY_KEY]: { ...e, result: ev.target.value } }))} /></label>
+            <button type="button" className="admin-button" disabled={!dosage} onClick={addFlat} data-testid="button-imm-add-allergen-0"><Plus size={15} aria-hidden="true" />Add Allergen</button>
+            {(e.allergenId || e.result) && <button type="button" className="imm-link-btn" onClick={() => setEntries((s) => ({ ...s, [MR_ENTRY_KEY]: { allergenId: '', result: '' } }))}>Clear entry</button>}
+          </div>}
+          {msg[MR_ENTRY_KEY] && <p className="imm-error" role="alert">{msg[MR_ENTRY_KEY]}</p>}
+          {groupErrors.map((err, index) => <p className="imm-error" role="alert" key={index}>{err}</p>)}
+        </div>
+      </div>
+    </div>;
   }
   return <div className={`imm-sub-list${hideSuborders ? ' imm-sub-list--flat' : ''}`} data-testid="list-imm-suborders">
     {groups.map((g, gi) => {

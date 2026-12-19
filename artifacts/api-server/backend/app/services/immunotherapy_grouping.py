@@ -1,7 +1,9 @@
-"""New MR placement only. Historical compositions are never inferred or repacked."""
+"""MR category/Mix placement and MR edit regrouping. Historical compositions are never inferred."""
 from copy import deepcopy
+import re
 
 POLICY = "mr_category_mix_v1"
+SUB_ID_RE = re.compile(r"^(?:SUB(?:[0-9]{3,12}|-[0-9]{6,12})|IT-[0-9]{6,}[A-Z]+)$")
 
 
 def governed(previous):
@@ -67,6 +69,107 @@ def retain_basis(groups, previous, masters, error):
             item["groupingBasis"] = (deepcopy(retained["groupingBasis"]) if retained
                                      else metadata(masters[item["allergenId"]]))
         validate(group, error)
+
+
+def regroup_mr_edit(groups, previous, masters, error):
+    """Regroup MR edits of Confirmed suborder-MRP orders into category/Mix batches of three.
+
+    Retains existing server-issued SUB IDs where applicable and leaves newly formed
+    suborders with placeholder IDs for sequential issuance without recycling.
+    """
+    saved_queues = {}
+    for prev_g in previous["groups"]:
+        for prev_item in prev_g["items"]:
+            saved_basis = prev_item.get("groupingBasis")
+            if (isinstance(saved_basis, dict) and saved_basis.get("categoryId")
+                    and type(saved_basis.get("mix")) is bool):
+                saved_queues.setdefault(prev_item["allergenId"], []).append(prev_item)
+
+    result, batches = [], {}
+    for source in groups:
+        for raw in source["items"]:
+            if any(raw.get(field) is not None for field in ("suborderId", "rate")):
+                raise error("Suborder children have no separate SUB number or price.", 422, "imm_suborder")
+            item = deepcopy(raw)
+            item.pop("rate", None)
+            item.pop("suborderId", None)
+            aid = item["allergenId"]
+            prev_queue = saved_queues.get(aid)
+            saved_item = prev_queue.pop(0) if prev_queue else None
+            saved_basis = saved_item.get("groupingBasis") if saved_item else None
+            if (isinstance(saved_basis, dict) and saved_basis.get("categoryId")
+                    and type(saved_basis.get("mix")) is bool):
+                item["groupingBasis"] = deepcopy(saved_basis)
+            else:
+                item["groupingBasis"] = metadata(masters[aid])
+            basis = item["groupingBasis"]
+            group = batches.get(basis["categoryId"]) if basis["mix"] else None
+            if not group or len(group["items"]) == 3 or any(i["allergenId"] == aid for i in group["items"]):
+                group = {"id": f"placement-{len(result) + 1}", "mrp": None, "items": [],
+                         "compositionPolicy": POLICY}
+                result.append(group)
+                if basis["mix"]:
+                    batches[basis["categoryId"]] = group
+            group["items"].append(item)
+
+    prev_groups = [g for g in previous["groups"] if SUB_ID_RE.fullmatch(g.get("id", ""))]
+    claimed = set()
+    matched = {}
+
+    for idx, group in enumerate(result):
+        aids = [i["allergenId"] for i in group["items"]]
+        for prev_g in prev_groups:
+            if prev_g["id"] in claimed:
+                continue
+            if [i["allergenId"] for i in prev_g["items"]] == aids:
+                matched[idx] = prev_g
+                claimed.add(prev_g["id"])
+                break
+
+    for idx, group in enumerate(result):
+        if idx in matched:
+            continue
+        aid_set = {i["allergenId"] for i in group["items"]}
+        for prev_g in prev_groups:
+            if prev_g["id"] in claimed:
+                continue
+            if {i["allergenId"] for i in prev_g["items"]} == aid_set:
+                matched[idx] = prev_g
+                claimed.add(prev_g["id"])
+                break
+
+    for idx, group in enumerate(result):
+        if idx in matched:
+            continue
+        aid_set = {i["allergenId"] for i in group["items"]}
+        best, best_overlap = None, 0
+        for prev_g in prev_groups:
+            if prev_g["id"] in claimed:
+                continue
+            overlap = len(aid_set & {i["allergenId"] for i in prev_g["items"]})
+            if overlap > best_overlap:
+                best_overlap = overlap
+                best = prev_g
+        if best is not None:
+            matched[idx] = best
+            claimed.add(best["id"])
+
+    for idx, group in enumerate(result):
+        prev_g = matched.get(idx)
+        if prev_g is None:
+            continue
+        group["id"] = prev_g["id"]
+        group["mrp"] = prev_g.get("mrp")
+        old_items = {i["allergenId"]: i for i in prev_g["items"]}
+        for item in group["items"]:
+            old_item = old_items.get(item["allergenId"])
+            if old_item:
+                item["extract"] = old_item.get("extract")
+                item["dilution"] = old_item.get("dilution")
+                if old_item.get("clinicalAssignment"):
+                    item["clinicalAssignment"] = deepcopy(old_item["clinicalAssignment"])
+
+    return result
 
 
 def validate(group, error):

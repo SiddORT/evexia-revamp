@@ -422,11 +422,11 @@ function Editor({ order, mode, draft }) {
   const labelFor = (k) => {
     if (k === 'financialBreakdown') return 'Financial breakdown';
     if (ERROR_LABEL[k]) return ERROR_LABEL[k];
-    if (k.startsWith('group-')) return `Group ${gIndex(k.slice(6)) + 1}`;
+    if (k.startsWith('group-')) return mrPortal ? 'Allergen Details' : `Group ${gIndex(k.slice(6)) + 1}`;
     if (k.startsWith('mrp-')) return 'Suborder MRP (INR)';
     if (k.startsWith('extract-') || k.startsWith('dilution-')) return 'Clinical quantity (ml)';
     if (k.startsWith('rate-')) return 'Allergen rate (INR)';
-    if (k.startsWith('result-')) { const gi = v.groups.findIndex((g) => k.startsWith(`result-${g.id}-`)); const aid = gi >= 0 ? k.slice(`result-${v.groups[gi].id}-`.length) : ''; return `${nameOf(ALLERGENS, aid)} result (group ${gi + 1})`; }
+    if (k.startsWith('result-')) { const gi = v.groups.findIndex((g) => k.startsWith(`result-${g.id}-`)); const aid = gi >= 0 ? k.slice(`result-${v.groups[gi].id}-`.length) : ''; return mrPortal ? `${nameOf(ALLERGENS, aid)} result` : `${nameOf(ALLERGENS, aid)} result (group ${gi + 1})`; }
     return mrPortal ? 'Order field' : k;
   };
   const targetFor = (k) => {
@@ -435,7 +435,7 @@ function Editor({ order, mode, draft }) {
     if (k === 'groups') return 'imm-h-allergens';
     if (k === 'attachments') return readOnly || !can.upload_attachment || !policy || !v.patientId ? 'imm-files-hint' : 'imm-files';
     if (k === 'registration') return 'imm-reg-name';
-    if (k.startsWith('group-')) return `imm-add-${gIndex(k.slice(6))}`;
+    if (k.startsWith('group-')) return mrPortal && canonical && !isNew ? 'imm-add-0' : `imm-add-${gIndex(k.slice(6))}`;
     if (k.startsWith('mrp-')) return `imm-${k}`;
     if (k.startsWith('extract-') || k.startsWith('dilution-')) return `imm-${k}`;
     if (k.startsWith('rate-')) return `imm-${k}`;

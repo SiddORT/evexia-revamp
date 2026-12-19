@@ -137,10 +137,11 @@ export function orderErrors(v, hasPrescription, { mr = false, previous = null } 
   for (const field of ['histamine', 'saline']) if (!RESULT.test(v[field])) errors[field] = RESULT_HELP;
   if (!v.groups.length || v.groups.length > (v.pricingBasis === SUBORDER_BASIS ? 1000 : 100)) errors.groups = v.pricingBasis === SUBORDER_BASIS ? 'Use between one and 1,000 suborders.' : 'Use between one and 100 saved groups.';
   if (v.groups.reduce((n, g) => n + g.items.length, 0) > 1000) errors.groups = 'Use at most 1,000 allergen suborders across all saved groups.';
+  const mrSuborderEdit = Boolean(mr && previous && v.pricingBasis === SUBORDER_BASIS);
   for (const group of v.groups) {
     if (!group.items.length || group.items.length > 100) errors[`group-${group.id}`] = 'Add between one and 100 allergens to this group in Allergen Details.';
     else if (groupingError(group.items)) errors[`group-${group.id}`] = groupingError(group.items);
-    else if (group.compositionPolicy === MR_GROUPING_POLICY && mrCompositionError(group.items)) errors[`group-${group.id}`] = mrCompositionError(group.items);
+    else if (!mrSuborderEdit && group.compositionPolicy === MR_GROUPING_POLICY && mrCompositionError(group.items)) errors[`group-${group.id}`] = mrCompositionError(group.items);
     if (!mr && group.mrp != null && group.mrp !== '' && parseAmount(group.mrp) === null) errors[`mrp-${group.id}`] = PRICE_HELP;
     for (const item of group.items) if (!mr && item.rate != null && item.rate !== '' && parseAmount(item.rate) === null) errors[`rate-${group.id}-${item.allergenId}`] = 'Enter a non-negative INR rate with up to ten whole digits and two decimal places.';
     for (const item of group.items) if (!RESULT.test(item.result)) errors[`result-${group.id}-${item.allergenId}`] = RESULT_HELP;
