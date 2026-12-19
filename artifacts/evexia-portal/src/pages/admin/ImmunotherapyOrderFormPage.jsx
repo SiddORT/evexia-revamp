@@ -19,8 +19,8 @@ import ReferenceState from '../../components/immunotherapy/ReferenceState.jsx';
 import ImmunotherapyOrderSummary from '../../components/immunotherapy/ImmunotherapyOrderSummary.jsx';
 import MaterialPricingEvidence from '../../components/immunotherapy/MaterialPricingEvidence.jsx';
 import { useOrderGSTReference } from '../../components/immunotherapy/AdminPricingGST.jsx';
-import FinancialBreakdown from '../../components/immunotherapy/FinancialBreakdown.jsx';
-import { prefillBreakdown } from '../../services/immunotherapyFinancials.js';
+import FinancialBreakdown, { commercialLines } from '../../components/immunotherapy/FinancialBreakdown.jsx';
+import { normalizeBreakdownForSave, recalculateDiscountEdit, resolveCommercialBreakdown, shouldPersistCommercialBreakdown } from '../../services/immunotherapyFinancials.js';
 import ImmunotherapyConflictDetails from '../../components/immunotherapy/ImmunotherapyConflictDetails.jsx';
 import SuborderCards from '../../components/immunotherapy/SuborderCards.jsx';
 import ReturnedBottleChoices from '../../components/immunotherapy/ReturnedBottleChoices.jsx';
@@ -237,9 +237,22 @@ function Editor({ order, mode, draft }) {
     orderDate: order?.date || null,
     enabled: adminReview,
   });
-  const prefilledBreakdown = useMemo(
-    () => (adminReview && gstRef.rate ? prefillBreakdown(total, gstRef.rate) : null),
-    [adminReview, total, gstRef.rate],
+  const subtotalChanged = Boolean(order?.financialBreakdown && total !== orderTotalMinor(order));
+  const resolvedBreakdown = useMemo(
+    () => (adminReview
+      ? resolveCommercialBreakdown({
+          total,
+          gstRate: gstRef.rate,
+          saved: order?.financialBreakdown || null,
+          draft: v.financialBreakdown || null,
+          subtotalChanged,
+        })
+      : null),
+    [adminReview, total, gstRef.rate, order?.financialBreakdown, v.financialBreakdown, subtotalChanged],
+  );
+  const pricingLines = useMemo(
+    () => commercialLines(v.groups, v.pricingBasis),
+    [v.groups, v.pricingBasis],
   );
   const doctor = DOCTORS.find((d) => d.id === v.doctorId);
   const recipientFor = (shipping) => {
@@ -357,8 +370,15 @@ function Editor({ order, mode, draft }) {
     if (uploads.some((u) => ['queued', 'uploading'].includes(u.state))) { setErrors({ attachments: 'Wait for uploads to finish. Only verified prescriptions count.' }); requestAnimationFrame(() => summaryRef.current?.focus()); return; }
     // An unconfirmed submission must retain its exact payload/key, not be
     // revalidated or changed into a different mutation during a safe retry.
-    const effectiveBreakdown = !mrPortal
-      ? (v.financialBreakdown || (!order?.financialBreakdown ? prefilledBreakdown : undefined))
+    const shouldPersistBreakdown = shouldPersistCommercialBreakdown({
+      mrPortal,
+      draft: v.financialBreakdown || null,
+      saved: order?.financialBreakdown || null,
+      subtotalChanged,
+      resolved: resolvedBreakdown,
+    });
+    const effectiveBreakdown = shouldPersistBreakdown
+      ? normalizeBreakdownForSave(resolvedBreakdown)
       : undefined;
     const submission = { ...v,
       ...(effectiveBreakdown ? { financialBreakdown: effectiveBreakdown } : {}),
@@ -695,22 +715,20 @@ function Editor({ order, mode, draft }) {
           <div><dt>Ship to ({v.shipping})</dt><dd data-testid="text-imm-recipient">{recipient?.name || 'Not chosen'}</dd></div>
           {!mrPortal && <div><dt>Value</dt><dd>{money(total)}</dd></div>}
         </dl></div>}
-        {adminReview && <div className="admin-panel imm-section"><h2>Pricing</h2>
-          <div className="imm-totals">
-            {canonical ? v.groups.map((g, gi) => <div key={g.id}><span>{/^BOT-/.test(g.id) ? `SUB ${gi + 1}` : g.id}</span><span>{money(parseAmount(g.mrp))}</span></div>)
-              : legacy ? v.groups.map((g) => <div key={g.id}><span>{g.id} (historical)</span><span>{money(parseAmount(g.mrp))}</span></div>)
-                : v.groups.flatMap((g) => g.items.map((i) => <div key={`${g.id}-${i.allergenId}`}><span>{i.suborderId || 'Pending save'}</span><span>{money(parseAmount(i.rate))}</span></div>))}
-            <div className="imm-total"><span>SUB MRP subtotal{dirty ? ' (draft)' : ''}</span><span data-testid="text-imm-total">{money(total)}</span></div>
-          </div>
+        {adminReview && <div className="admin-panel imm-section">
           <FinancialBreakdown
+            lines={pricingLines}
+            breakdown={resolvedBreakdown}
             value={v.financialBreakdown}
             saved={order?.financialBreakdown}
-            prefilled={prefilledBreakdown}
             total={total}
             gst={gstRef}
-            subtotalChanged={Boolean(order && order.financialBreakdown && total !== orderTotalMinor(order))}
+            subtotalChanged={subtotalChanged}
             disabled={dis}
-            onChange={(financialBreakdown) => set({ financialBreakdown })}
+            onDiscountChange={(rawDiscount) => set({
+              financialBreakdown: recalculateDiscountEdit(resolvedBreakdown, rawDiscount),
+            })}
+            onReset={() => set({ financialBreakdown: undefined })}
             error={errors.financialBreakdown}
           />
         </div>}

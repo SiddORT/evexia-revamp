@@ -1,16 +1,11 @@
 .imm-fb {
   display: grid;
   gap: 10px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--admin-border);
   min-width: 0;
 }
 
 .imm-fb--summary {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
+  gap: 8px;
 }
 
 .imm-fb__head {
@@ -21,12 +16,17 @@
   gap: 6px 10px;
 }
 
+.imm-fb__head h2,
 .imm-fb__head h3 {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.35;
   color: var(--admin-text);
+}
+
+.imm-fb--summary .imm-fb__head h2 {
+  font-size: 15px;
 }
 
 .imm-fb__badge {
@@ -61,79 +61,88 @@
   border-color: var(--admin-border);
 }
 
-.imm-fb__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  min-width: 0;
-}
-
-.imm-fb__card {
-  display: grid;
-  gap: 4px;
-  padding: 8px 10px;
-  border: 1px solid var(--admin-border);
-  border-radius: 8px;
-  background: var(--admin-state-link);
-  min-width: 0;
-}
-
-.imm-fb__card--payable {
-  grid-column: 1 / -1;
-  background: var(--admin-surface);
-  border-color: var(--admin-primary);
-  border-width: 1.5px;
-}
-
-.imm-fb__card--error {
-  border-color: var(--admin-danger);
-}
-
-.imm-fb__label-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 6px;
-}
-
-.imm-fb__label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--admin-muted);
-  line-height: 1.3;
-}
-
-.imm-fb__card--payable .imm-fb__label {
-  color: var(--admin-text);
-  font-weight: 700;
-}
-
-.imm-fb__rate {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
+.imm-fb__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
   line-height: 1.4;
-  background: var(--admin-surface);
-  color: var(--admin-primary);
-  border: 1px solid var(--admin-border);
+}
+
+.imm-fb__row th,
+.imm-fb__row td {
+  padding: 6px 0;
+  vertical-align: middle;
+  border-bottom: 1px dashed var(--admin-border);
+}
+
+.imm-fb__row th {
+  font-weight: 500;
+  color: var(--admin-muted);
+  text-align: left;
+  padding-right: 10px;
+}
+
+.imm-fb__row td {
+  font-weight: 600;
+  color: var(--admin-text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.imm-fb__rate--warn {
-  color: var(--admin-danger);
+.imm-fb__row--sub th {
+  font-size: 12px;
+  color: var(--admin-text-soft);
+}
+
+.imm-fb__row--sub td {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.imm-fb__row--divider th,
+.imm-fb__row--divider td {
+  border-top: 1px solid var(--admin-border);
+  padding-top: 8px;
+}
+
+.imm-fb__row--subtotal th {
+  color: var(--admin-text);
+  font-weight: 600;
+}
+
+.imm-fb__row--discount th {
+  color: var(--admin-text);
+  font-weight: 600;
+}
+
+.imm-fb__row--discount td {
+  padding-block: 5px;
+}
+
+.imm-fb__row--payable th,
+.imm-fb__row--payable td {
+  border-top: 1.5px solid var(--admin-border);
+  border-bottom: 0;
+  padding-top: 9px;
+  padding-bottom: 2px;
+  color: var(--admin-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.imm-fb__input-label {
+  cursor: pointer;
 }
 
 .imm-fb__input-wrap {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
+  width: min(124px, 100%);
   min-width: 0;
   padding: 0 8px;
-  min-height: 34px;
+  min-height: 32px;
   border: 1px solid var(--admin-border);
   border-radius: 6px;
   background: var(--admin-surface);
@@ -144,7 +153,7 @@
   box-shadow: 0 0 0 2px var(--admin-focus-shadow);
 }
 
-.imm-fb__card--error .imm-fb__input-wrap {
+.imm-fb__row--error .imm-fb__input-wrap {
   border-color: var(--admin-danger);
 }
 
@@ -158,7 +167,7 @@
 .imm-fb__input {
   width: 100%;
   min-width: 0;
-  min-height: 32px;
+  min-height: 30px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -166,6 +175,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
@@ -173,22 +183,20 @@
   outline: none;
 }
 
-.imm-fb__card--payable .imm-fb__input {
-  font-size: 14px;
-  font-weight: 700;
+.imm-fb__input:disabled {
+  color: var(--admin-muted);
+  cursor: not-allowed;
 }
 
-.imm-fb__value {
-  font-size: 14px;
+.imm-fb__muted {
+  color: var(--admin-muted);
+  font-weight: 400;
+  font-style: italic;
+}
+
+.imm-fb__warn {
+  color: var(--admin-danger);
   font-weight: 600;
-  color: var(--admin-text);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.imm-fb__card--payable .imm-fb__value {
-  font-size: 16px;
-  font-weight: 700;
 }
 
 .imm-fb__footer {
@@ -212,10 +220,4 @@
   margin: 0;
   font-size: 12px;
   color: var(--admin-muted);
-}
-
-@media (max-width: 420px) {
-  .imm-fb__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

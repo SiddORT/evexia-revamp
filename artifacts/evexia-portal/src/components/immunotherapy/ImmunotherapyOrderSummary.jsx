@@ -118,7 +118,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
           ]} />
         </section>
         <AdminSavedSuborders order={order} />
-        <div className="admin-panel kits-panel"><SavedFinancialBreakdown evidence={order.financialBreakdown} /></div>
+        <div className="admin-panel kits-panel"><SavedFinancialBreakdown order={order} evidence={order.financialBreakdown} /></div>
         <section className="admin-panel kits-panel" aria-labelledby="imm-s-more"><h2 id="imm-s-more">Remarks and prescriptions</h2>
           <Facts rows={[['Remarks', order.remarks || 'None']]} />
           <h3>Private prescription files</h3>
