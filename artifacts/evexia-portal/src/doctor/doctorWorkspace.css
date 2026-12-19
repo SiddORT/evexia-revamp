@@ -139,3 +139,752 @@
   .drw-pager .mrw-actions { flex: 1 1 100%; }
   .drw .drw-pager .admin-button { flex: 1 1 0; min-height: 44px; }
 }
+
+/* ==========================================================================
+   Warm Glass & Soft Sky Aura — scoped strictly to Doctor Portal (.drw)
+   and Doctor Login (.auth-page--doctor). Preserves EVEXIA Classic & Modern
+   brand/semantic tokens while adding luminous sky-blue accents, frosted
+   glass surfaces, and lightweight pure-CSS motion.
+   ========================================================================== */
+
+.drw {
+  --drw-sky: #3b82f6;
+  --drw-sky-deep: #2563eb;
+  --drw-sky-soft: #e0f2fe;
+  --drw-sky-mist: #eff6ff;
+  --drw-warm-pearl: #fff7ed;
+  --drw-sky-ring: rgba(59, 130, 246, 0.22);
+  --drw-sky-border: rgba(59, 130, 246, 0.34);
+  --drw-sky-hover-bg: rgba(59, 130, 246, 0.08);
+  --drw-sky-row-hover: rgba(59, 130, 246, 0.055);
+  --drw-glass-nav: rgba(255, 255, 255, 0.78);
+  --drw-glass-menu: rgba(255, 255, 255, 0.90);
+  --drw-glass-card: rgba(255, 255, 255, 0.76);
+  --drw-glass-dense: rgba(255, 255, 255, 0.92);
+  --drw-glass-input: rgba(255, 255, 255, 0.94);
+  --drw-glass-subtle: rgba(239, 246, 255, 0.72);
+  --drw-glass-border: rgba(148, 163, 184, 0.30);
+  --drw-glass-specular: rgba(255, 255, 255, 0.88);
+  --drw-shadow-sm: 0 2px 10px rgba(30, 64, 175, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --drw-shadow-md: 0 8px 26px rgba(30, 64, 175, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --drw-shadow-lg: 0 18px 44px rgba(30, 64, 175, 0.13), 0 4px 12px rgba(15, 23, 42, 0.06);
+  --drw-shadow-hover: 0 12px 28px rgba(59, 130, 246, 0.14), 0 3px 8px rgba(15, 23, 42, 0.05);
+  --drw-blur: 14px;
+  --drw-blur-strong: 18px;
+  --drw-shimmer-a: rgba(224, 242, 254, 0.65);
+  --drw-shimmer-b: rgba(147, 197, 253, 0.38);
+  --drw-aura-base: #f4f8ff;
+  --drw-aura-gradient:
+    radial-gradient(62% 54% at 10% 8%, rgba(224, 242, 254, 0.92) 0%, rgba(239, 246, 255, 0.45) 48%, transparent 78%),
+    radial-gradient(56% 52% at 92% 14%, rgba(255, 247, 237, 0.95) 0%, rgba(254, 243, 199, 0.28) 46%, transparent 78%),
+    radial-gradient(58% 58% at 78% 88%, rgba(224, 242, 254, 0.78) 0%, rgba(59, 130, 246, 0.08) 46%, transparent 78%),
+    radial-gradient(52% 48% at 16% 84%, rgba(255, 247, 237, 0.85) 0%, transparent 74%),
+    linear-gradient(135deg, #eff6ff 0%, #f8fbff 46%, #fff7ed 100%);
+}
+
+.drw[data-admin-theme="modern"] {
+  --drw-aura-gradient:
+    radial-gradient(62% 54% at 10% 8%, rgba(224, 242, 254, 0.90) 0%, rgba(239, 246, 255, 0.42) 48%, transparent 78%),
+    radial-gradient(56% 52% at 92% 14%, rgba(243, 238, 252, 0.88) 0%, rgba(255, 247, 237, 0.48) 50%, transparent 78%),
+    radial-gradient(58% 58% at 78% 88%, rgba(224, 242, 254, 0.76) 0%, rgba(59, 130, 246, 0.08) 46%, transparent 78%),
+    radial-gradient(52% 48% at 16% 84%, rgba(255, 247, 237, 0.76) 0%, transparent 74%),
+    linear-gradient(135deg, #eff6ff 0%, #f7f8fc 50%, #fff7ed 100%);
+}
+
+.drw[data-admin-appearance="dark"] {
+  --drw-sky: #60a5fa;
+  --drw-sky-deep: #93c5fd;
+  --drw-sky-soft: rgba(59, 130, 246, 0.22);
+  --drw-sky-mist: #0f172a;
+  --drw-warm-pearl: #1b2234;
+  --drw-sky-ring: rgba(96, 165, 250, 0.30);
+  --drw-sky-border: rgba(96, 165, 250, 0.40);
+  --drw-sky-hover-bg: rgba(96, 165, 250, 0.13);
+  --drw-sky-row-hover: rgba(96, 165, 250, 0.085);
+  --drw-glass-nav: rgba(13, 21, 38, 0.78);
+  --drw-glass-menu: rgba(17, 26, 46, 0.92);
+  --drw-glass-card: rgba(20, 30, 50, 0.76);
+  --drw-glass-dense: rgba(22, 33, 54, 0.92);
+  --drw-glass-input: rgba(16, 25, 43, 0.94);
+  --drw-glass-subtle: rgba(30, 44, 72, 0.64);
+  --drw-glass-border: rgba(148, 163, 184, 0.22);
+  --drw-glass-specular: rgba(191, 219, 254, 0.14);
+  --drw-shadow-sm: 0 2px 10px rgba(2, 6, 23, 0.38);
+  --drw-shadow-md: 0 10px 28px rgba(2, 6, 23, 0.46), 0 0 0 1px rgba(96, 165, 250, 0.06);
+  --drw-shadow-lg: 0 22px 52px rgba(2, 6, 23, 0.62), 0 0 0 1px rgba(96, 165, 250, 0.10);
+  --drw-shadow-hover: 0 14px 34px rgba(2, 6, 23, 0.54), 0 0 22px rgba(59, 130, 246, 0.16);
+  --drw-shimmer-a: rgba(30, 48, 78, 0.72);
+  --drw-shimmer-b: rgba(96, 165, 250, 0.22);
+  --drw-aura-base: #0b1120;
+  --drw-aura-gradient:
+    radial-gradient(60% 52% at 12% 10%, rgba(30, 64, 175, 0.28) 0%, rgba(59, 130, 246, 0.08) 46%, transparent 76%),
+    radial-gradient(52% 48% at 88% 14%, rgba(230, 125, 56, 0.10) 0%, rgba(30, 41, 59, 0.25) 48%, transparent 76%),
+    radial-gradient(58% 54% at 80% 88%, rgba(37, 99, 235, 0.22) 0%, transparent 74%),
+    radial-gradient(48% 44% at 18% 82%, rgba(56, 189, 248, 0.12) 0%, transparent 72%),
+    linear-gradient(145deg, #0b1120 0%, #10192d 52%, #131c31 100%);
+}
+
+.drw[data-admin-theme="modern"][data-admin-appearance="dark"] {
+  --drw-aura-gradient:
+    radial-gradient(60% 52% at 12% 10%, rgba(30, 64, 175, 0.26) 0%, rgba(59, 130, 246, 0.08) 46%, transparent 76%),
+    radial-gradient(52% 48% at 88% 14%, rgba(167, 139, 250, 0.14) 0%, rgba(30, 41, 59, 0.25) 48%, transparent 76%),
+    radial-gradient(58% 54% at 80% 88%, rgba(24, 115, 104, 0.18) 0%, rgba(37, 99, 235, 0.12) 48%, transparent 76%),
+    radial-gradient(48% 44% at 18% 82%, rgba(56, 189, 248, 0.12) 0%, transparent 72%),
+    linear-gradient(145deg, #0b1120 0%, #111a30 52%, #171d35 100%);
+}
+
+/* Ambient luminous backdrop with gentle slow drift */
+.drw.mrw.admin-shell {
+  position: relative;
+  isolation: isolate;
+  background: var(--drw-aura-base);
+}
+
+.drw.mrw.admin-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--drw-aura-gradient);
+  background-size: 140% 140%;
+  background-position: 0% 0%;
+  animation: drw-aura-drift 28s ease-in-out infinite alternate;
+}
+
+@keyframes drw-aura-drift {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 60% 35%; }
+  100% { background-position: 100% 80%; }
+}
+
+/* Frosted glass sticky top navigation bar
+   Render blur on ::before so .mrw-top never becomes a containing block for
+   position: fixed descendants (such as the <=960px bottom .mrw-nav bar). */
+.drw .mrw-top {
+  background: transparent;
+  border-bottom: 1px solid var(--drw-glass-border);
+}
+
+.drw .mrw-top::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--drw-glass-nav);
+  backdrop-filter: blur(var(--drw-blur-strong)) saturate(1.35);
+  -webkit-backdrop-filter: blur(var(--drw-blur-strong)) saturate(1.35);
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-sm);
+}
+
+.drw .mrw-nav a,
+.drw .mrw-nav__orders {
+  border-radius: 10px 10px 2px 2px;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.drw .mrw-nav a:hover,
+.drw .mrw-nav__orders:hover {
+  background: var(--drw-sky-hover-bg);
+  color: var(--admin-text);
+}
+
+.drw .mrw-nav a[aria-current="page"],
+.drw .mrw-nav__orders[data-active="true"] {
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), 0 2px 10px rgba(59, 130, 246, 0.08);
+}
+
+.drw .mrw-nav__orders > svg:last-child {
+  transition: transform 180ms cubic-bezier(.16, 1, .3, 1);
+}
+
+/* Customer Spotlight dropdown & Profile menu */
+.drw .mrw-orders-subnav,
+.drw .mrw-menu {
+  background: var(--drw-glass-menu);
+  backdrop-filter: blur(var(--drw-blur-strong)) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--drw-blur-strong)) saturate(1.4);
+  border: 1px solid var(--drw-glass-border);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-lg);
+}
+
+.drw .mrw-orders-subnav:not([hidden]),
+.drw .mrw-menu {
+  animation: drw-menu-in 170ms cubic-bezier(.16, 1, .3, 1) both;
+  transform-origin: top right;
+}
+
+.drw .mrw-orders-subnav:not([hidden]) {
+  transform-origin: top left;
+}
+
+@keyframes drw-menu-in {
+  from { opacity: 0; transform: translateY(-5px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.drw .mrw-orders-subnav a,
+.drw .mrw-menu a,
+.drw .mrw-menu button {
+  transition: background 150ms ease, color 150ms ease, transform 140ms ease;
+}
+
+.drw .mrw-orders-subnav a:hover,
+.drw .mrw-menu a:hover,
+.drw .mrw-menu button:hover {
+  background: var(--drw-sky-hover-bg);
+}
+
+.drw .mrw-avatar {
+  background: var(--drw-glass-card);
+  border: 1px solid var(--drw-glass-border);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-sm);
+  transition: border-color 170ms ease, background 170ms ease, box-shadow 170ms ease, transform 150ms ease;
+}
+
+.drw .mrw-avatar:hover {
+  border-color: var(--drw-sky-border);
+  background: var(--drw-glass-dense);
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-hover);
+  transform: translateY(-1px);
+}
+
+.drw .mrw-avatar:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Breadcrumb bar */
+.drw .portal-breadcrumbs {
+  display: inline-flex;
+  justify-self: start;
+  max-width: 100%;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: var(--drw-glass-card);
+  backdrop-filter: blur(10px) saturate(1.25);
+  -webkit-backdrop-filter: blur(10px) saturate(1.25);
+  border: 1px solid var(--drw-glass-border);
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-sm);
+}
+
+.drw .portal-breadcrumbs a {
+  transition: color 150ms ease;
+}
+
+.drw .portal-breadcrumbs a:hover {
+  color: var(--drw-sky-deep);
+}
+
+/* Mobile bottom navigation glass bar
+   Render blur on ::before so .mrw-nav never becomes a containing block for
+   position: fixed .mrw-orders-subnav. */
+@media (max-width: 960px) {
+  .drw .mrw-nav {
+    background: transparent;
+    border-top: 1px solid var(--drw-glass-border);
+  }
+  .drw .mrw-nav::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--drw-glass-nav);
+    backdrop-filter: blur(var(--drw-blur-strong)) saturate(1.35);
+    -webkit-backdrop-filter: blur(var(--drw-blur-strong)) saturate(1.35);
+    box-shadow: 0 -6px 24px rgba(30, 64, 175, 0.10);
+  }
+  .drw .mrw-nav a,
+  .drw .mrw-nav__orders {
+    border-radius: 0;
+  }
+  .drw .mrw-orders-subnav:not([hidden]) {
+    transform-origin: bottom center;
+  }
+}
+
+/* Route entrance transition (preserves mounted keys/drafts) */
+.drw .mrw-main > *:not(.portal-breadcrumbs) {
+  animation: drw-fade-rise 260ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes drw-fade-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Airy frosted glass cards & panels (12px radius) */
+.drw .mrw-card,
+.drw .drf-bar:not(.drf-bar--flush),
+.drw .drw-patient-card,
+.drw .dst-card,
+.drw .spot-toolbar:not(.spot-toolbar--inner),
+.drw .spot-entry,
+.drw .spot-empty,
+.drw .sss-card,
+.drw .spc-group,
+.drw .spc-selbar,
+.drw .spt-opt,
+.drw .epi-card,
+.drw .epi-entry,
+.drw .sty-card,
+.drw .sch-outage,
+.drw .sch-item,
+.drw .sch-preview {
+  background: var(--drw-glass-card);
+  backdrop-filter: blur(var(--drw-blur)) saturate(1.3);
+  -webkit-backdrop-filter: blur(var(--drw-blur)) saturate(1.3);
+  border-color: var(--drw-glass-border);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-md);
+}
+
+.drw .epi--list > .epi-card,
+.drw .dst-card,
+.drw .sss-card,
+.drw .sty-card {
+  border-radius: 12px;
+}
+
+.drw .drf-bar--flush {
+  border-bottom-color: var(--drw-glass-border);
+}
+
+.drw .drf-bar__body {
+  border-top-color: var(--drw-glass-border);
+}
+
+.drw .drf-bar__body:not([hidden]) {
+  animation: drw-filter-open 180ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes drw-filter-open {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* High-legibility frosted glass (0.90–0.95) for dense clinical tables,
+   Patient 360 details, forms, and modals */
+.drw .admin-panel,
+.drw .drw-patients,
+.drw .mr-form-page,
+.drw .spot-table-wrap,
+.drw .spot-form,
+.drw .p360-id,
+.drw .p360-card,
+.drw .p360-finding,
+.drw .p360-report,
+.drw .atr-table-scroll,
+.drw .atr-report,
+.drw .fup-modal,
+.drw .sty-modal__panel,
+.drw .admin-dialog {
+  background: var(--drw-glass-dense);
+  backdrop-filter: blur(var(--drw-blur-strong)) saturate(1.25);
+  -webkit-backdrop-filter: blur(var(--drw-blur-strong)) saturate(1.25);
+  border-color: var(--drw-glass-border);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-md);
+}
+
+.drw .fup-modal,
+.drw .sty-modal__panel,
+.drw .admin-dialog {
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-lg);
+}
+
+.drw .fup-backdrop,
+.drw .sty-modal,
+.drw .admin-dialog-backdrop {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.drw .sty-modal__body,
+.drw .spd__foot {
+  background: transparent;
+}
+
+/* Subtle sky-tinted table headers, inner wells & row hover */
+.drw .admin-table th,
+.drw .spot-table th,
+.drw .mrw-table th,
+.drw .atr-table th,
+.drw .spc-group header,
+.drw .dst-sample,
+.drw .dst-error,
+.drw .drw-patient-card__sr,
+.drw .fup-patient-chip {
+  background: var(--drw-glass-subtle);
+}
+
+.drw .admin-table tbody tr,
+.drw .spot-table tbody tr,
+.drw .mrw-table tbody tr,
+.drw .atr-table tbody tr {
+  transition: background 130ms ease;
+}
+
+.drw .admin-table tbody tr:hover,
+.drw .spot-table tbody tr:hover,
+.drw .mrw-table tbody tr:hover,
+.drw .atr-table tbody tr:hover {
+  background: var(--drw-sky-row-hover);
+}
+
+/* View toggles & tabs */
+.drw .drw-views,
+.drw .sch-switch {
+  background: var(--drw-glass-subtle);
+  border-color: var(--drw-glass-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.drw .drw-views button,
+.drw .sch-switch button,
+.drw .spot-views button,
+.drw .p360-tabs button {
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.drw .drw-views button[aria-pressed="true"],
+.drw .sch-switch button[aria-pressed="true"] {
+  background: var(--drw-glass-dense);
+  border-color: var(--drw-sky-border);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.14);
+}
+
+.drw .spot-views button {
+  background: var(--drw-glass-card);
+  border-color: var(--drw-glass-border);
+}
+
+.drw .spot-views button:hover {
+  border-color: var(--drw-sky-border);
+  background: var(--drw-glass-dense);
+}
+
+.drw .p360-tabs button:hover {
+  color: var(--admin-text);
+  background: var(--drw-sky-hover-bg);
+  border-radius: 8px 8px 0 0;
+}
+
+/* Settings & Profile accents */
+.drw .dst-card__icon {
+  background: var(--drw-sky-soft);
+  color: var(--drw-sky-deep);
+  border: 1px solid var(--drw-sky-border);
+}
+
+.drw .dst-radio {
+  background: var(--drw-glass-input);
+  border-color: var(--drw-glass-border);
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 140ms ease;
+}
+
+.drw .dst-radio:hover {
+  border-color: var(--drw-sky-border);
+  box-shadow: var(--drw-shadow-sm);
+}
+
+/* High-legibility form inputs with soft sky-blue focus accent */
+.drw .drw-search input,
+.drw .spot-input,
+.drw .dst-field select,
+.drw .sch-field select,
+.drw .sch-field input,
+.drw .p360-range input,
+.drw .mrw-input,
+.drw .admin-select,
+.drw .searchable-select__control,
+.drw .admin-dialog__field :is(input, select, textarea) {
+  background: var(--drw-glass-input);
+  border-color: var(--drw-glass-border);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.drw .drw-search input:focus,
+.drw .spot-input:focus,
+.drw .dst-field select:focus,
+.drw .sch-field select:focus,
+.drw .sch-field input:focus,
+.drw .p360-range input:focus,
+.drw .mrw-input:focus,
+.drw .admin-select:focus,
+.drw .searchable-select__control:focus-within,
+.drw .admin-dialog__field :is(input, select, textarea):focus {
+  border-color: var(--drw-sky);
+  box-shadow: 0 0 0 3px var(--drw-sky-ring);
+}
+
+.drw .spot-input[aria-invalid="true"],
+.drw .sch-field [aria-invalid="true"] {
+  border-color: var(--admin-danger);
+}
+
+/* Keyboard focus visibility with soft sky accent */
+.drw *:focus-visible {
+  outline: 2px solid var(--drw-sky);
+  outline-offset: 2px;
+}
+
+/* Tactile button micro-interactions while preserving Classic/Modern CTA colors */
+.drw .admin-button {
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 170ms ease, transform 130ms ease;
+}
+
+.drw .admin-button:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(30, 64, 175, 0.12);
+}
+
+.drw .admin-button:not(:disabled):active {
+  transform: translateY(0) scale(0.985);
+}
+
+.drw .admin-button--secondary {
+  background: var(--drw-glass-dense);
+  border-color: var(--drw-glass-border);
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-sm);
+}
+
+.drw .admin-button--secondary:not(:disabled):hover {
+  background: var(--drw-glass-input);
+  border-color: var(--drw-sky-border);
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-hover);
+}
+
+/* Staggered card entrance + gentle hover-lift with soft sky-blue border glow */
+.drw .drw-patient-card,
+.drw .dst-card,
+.drw .spot-entry,
+.drw .sss-card,
+.drw .sty-card {
+  animation: drw-card-in 280ms cubic-bezier(.16, 1, .3, 1) both;
+  transition: transform 180ms cubic-bezier(.16, 1, .3, 1), border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.drw .drw-patient-card:nth-child(2),
+.drw .dst-card:nth-child(2),
+.drw .spot-entry:nth-child(2),
+.drw .sss-card:nth-child(2),
+.drw .sty-card:nth-child(2) { animation-delay: 35ms; }
+.drw .drw-patient-card:nth-child(3),
+.drw .dst-card:nth-child(3),
+.drw .spot-entry:nth-child(3),
+.drw .sss-card:nth-child(3),
+.drw .sty-card:nth-child(3) { animation-delay: 70ms; }
+.drw .drw-patient-card:nth-child(4),
+.drw .spot-entry:nth-child(4),
+.drw .sss-card:nth-child(4),
+.drw .sty-card:nth-child(4) { animation-delay: 105ms; }
+.drw .drw-patient-card:nth-child(5),
+.drw .spot-entry:nth-child(5),
+.drw .sss-card:nth-child(5),
+.drw .sty-card:nth-child(5) { animation-delay: 140ms; }
+.drw .drw-patient-card:nth-child(6),
+.drw .spot-entry:nth-child(6),
+.drw .sss-card:nth-child(6),
+.drw .sty-card:nth-child(6) { animation-delay: 175ms; }
+.drw .drw-patient-card:nth-child(n+7),
+.drw .spot-entry:nth-child(n+7),
+.drw .sss-card:nth-child(n+7) { animation-delay: 200ms; }
+
+@keyframes drw-card-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+.drw .drw-patient-card:hover,
+.drw .dst-card:hover,
+.drw .spot-entry:hover,
+.drw .sss-card:hover,
+.drw .sty-card:hover,
+.drw .sch-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--drw-sky-border);
+  box-shadow: inset 0 1px 0 var(--drw-glass-specular), var(--drw-shadow-hover);
+}
+
+.drw .sch-item {
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+/* Blue-tinted shimmer skeletons */
+.drw .drw-skel,
+.drw .spot-shimmer,
+.drw .epi-skel,
+.drw .sch-skel li,
+.drw .sch-skel span,
+.drw .p360-skel span {
+  background: linear-gradient(
+    90deg,
+    var(--drw-shimmer-a) 0%,
+    var(--drw-shimmer-b) 50%,
+    var(--drw-shimmer-a) 100%
+  );
+  background-size: 220% 100%;
+  animation: drw-shimmer 1.45s ease-in-out infinite;
+}
+
+@keyframes drw-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -120% 0; }
+}
+
+/* ==========================================================================
+   Doctor Login Glassmorphism Refresh (.auth-page--doctor)
+   Scoped strictly to the Doctor login screen; Admin and MR logins stay untouched.
+   ========================================================================== */
+
+.auth-page--doctor .auth-panel,
+.entry-theme[data-admin-theme="modern"].auth-page--doctor .auth-panel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #f4f8ff;
+}
+
+.auth-page--doctor .auth-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(64% 56% at 14% 12%, rgba(224, 242, 254, 0.94) 0%, rgba(239, 246, 255, 0.45) 48%, transparent 78%),
+    radial-gradient(58% 54% at 88% 16%, rgba(255, 247, 237, 0.96) 0%, rgba(254, 243, 199, 0.25) 48%, transparent 78%),
+    radial-gradient(60% 56% at 80% 88%, rgba(224, 242, 254, 0.80) 0%, rgba(59, 130, 246, 0.09) 48%, transparent 78%),
+    linear-gradient(145deg, #eff6ff 0%, #f8fbff 48%, #fff7ed 100%);
+  background-size: 140% 140%;
+  animation: drw-aura-drift 28s ease-in-out infinite alternate;
+}
+
+.auth-page--doctor .auth-form-wrap {
+  width: min(100%, 468px);
+  padding: clamp(24px, 3.4vw, 38px);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.80);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  border: 1px solid rgba(148, 163, 184, 0.30);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 20px 48px rgba(30, 64, 175, 0.11),
+    0 4px 12px rgba(15, 23, 42, 0.05);
+  animation: drw-fade-rise 300ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+.auth-page--doctor .auth-form-wrap__intro {
+  margin-bottom: 24px;
+}
+
+.auth-page--doctor .auth-form--doctor .field input {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(148, 163, 184, 0.38);
+}
+
+.auth-page--doctor .auth-form--doctor .field input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+}
+
+.auth-page--doctor .auth-form--doctor .submit-button {
+  box-shadow: 0 8px 20px rgba(30, 64, 175, 0.14);
+  transition: background 160ms ease, transform 140ms ease, box-shadow 160ms ease;
+}
+
+.auth-page--doctor .auth-form--doctor .submit-button:hover:not(:disabled) {
+  box-shadow: 0 10px 24px rgba(30, 64, 175, 0.18);
+}
+
+.auth-page--doctor .auth-form--doctor .submit-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.auth-page--doctor .auth-legal {
+  margin-top: 26px;
+}
+
+.drw-recovery {
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 28px rgba(30, 64, 175, 0.10);
+}
+
+@media (max-height: 800px) {
+  .auth-page--doctor .auth-form-wrap {
+    padding: 20px 30px;
+  }
+  .auth-page--doctor .auth-form-wrap__intro {
+    margin-bottom: 16px;
+  }
+  .auth-page--doctor .auth-legal {
+    margin-top: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .auth-page--doctor .auth-panel {
+    padding: 18px 14px 28px;
+  }
+  .auth-page--doctor .auth-form-wrap {
+    padding: 22px 18px;
+    border-radius: 14px;
+  }
+}
+
+/* Reduced-motion support */
+@media (prefers-reduced-motion: reduce) {
+  .drw.mrw.admin-shell::before,
+  .drw *,
+  .drw *::before,
+  .drw *::after,
+  .auth-page--doctor .auth-panel::before,
+  .auth-page--doctor *,
+  .auth-page--doctor *::before,
+  .auth-page--doctor *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .drw .drw-patient-card:hover,
+  .drw .dst-card:hover,
+  .drw .spot-entry:hover,
+  .drw .sss-card:hover,
+  .drw .sty-card:hover,
+  .drw .sch-item:hover,
+  .drw .mrw-avatar:hover,
+  .drw .admin-button:not(:disabled):hover,
+  .auth-page--doctor .auth-form--doctor .submit-button:hover:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+/* Clean printing without glass backdrop or mesh artifacts */
+@media print {
+  .drw.mrw.admin-shell {
+    background: #fff !important;
+  }
+  .drw.mrw.admin-shell::before {
+    display: none !important;
+  }
+  .drw .mrw-card,
+  .drw .admin-panel,
+  .drw .p360-card,
+  .drw .p360-id,
+  .drw .spot-table-wrap,
+  .drw .dst-card {
+    background: #fff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+}

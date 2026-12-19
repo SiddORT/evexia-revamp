@@ -5,6 +5,7 @@ import AuthLayout from '../components/auth/AuthLayout.jsx';
 import Field from '../components/auth/Field.jsx';
 import { getSession, loginDoctor } from '../auth/adminSession.js';
 import { roleConfig } from '../config/roles.js';
+import './doctorWorkspace.css';
 
 export function Login({ go, message = '' }) {
   const [email, setEmail] = useState('');
@@ -26,7 +27,7 @@ export function Login({ go, message = '' }) {
     } catch (cause) { setError(cause.message); }
     finally { setPassword(''); setBusy(false); submitting.current = false; }
   }
-  return <AuthLayout role={roleConfig.doctor}
+  return <AuthLayout role={roleConfig.doctor} className="auth-page--doctor"
     intro="Use the email saved in Doctor Master after accepting your administrator’s invitation."
     legal="Invitation-only Doctor access. There is no public registration or demo entry. For first-time setup, ask your administrator for an invitation. For an existing password, use Forgot password. Remember me keeps a bounded session cookie; otherwise it lasts for this browser session.">
       <form className="auth-form auth-form--doctor" onSubmit={submit} aria-busy={busy} data-testid="form-login-doctor">

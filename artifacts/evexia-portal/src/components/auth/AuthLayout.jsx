@@ -6,12 +6,12 @@ import { useAdminPreferences } from '../admin/adminPreferences.js';
 import '../../entryTheme.css';
 
 // Presentation only: each live portal retains its own authentication boundary.
-export default function AuthLayout({ role, children, legal, intro = role.intro, themed = true }) {
+export default function AuthLayout({ role, children, legal, intro = role.intro, themed = true, className = '' }) {
   const { theme } = useAdminPreferences();
   const hostRole = usePortalHost();
   const home = portalEntry(hostRole);
   return (
-    <main className={`auth-page app-shell${themed ? ' entry-theme' : ''}`} data-admin-theme={themed ? theme : undefined}>
+    <main className={`auth-page app-shell${themed ? ' entry-theme' : ''}${className ? ` ${className}` : ''}`} data-admin-theme={themed ? theme : undefined}>
       <section className="auth-visual" aria-label={`${role.title} introduction`}>
         <img src={`${import.meta.env.BASE_URL}${role.loginImage.replace(/^\//, '')}`} alt="" style={{ objectPosition: role.loginImagePosition }} />
         <div className="auth-visual__overlay">
