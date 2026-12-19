@@ -70,6 +70,7 @@
 .sch-pill { font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; overflow-wrap: anywhere; max-width: 140px; }
 .sch-pill--pending { background: var(--orange-soft, #fbede4); color: #8a4413; }
 .sch-pill--confirmed { background: #e1efe9; color: #24574c; }
+.sch-pill--rejected { background: var(--red-soft, #f9e9e6); color: #8b3427; }
 
 .sch-detail { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--admin-border); display: grid; gap: 12px; }
 .sch-detail h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--admin-text-soft); }
@@ -147,6 +148,10 @@
 .sch-ev i, .sch-day__dots i, .sch-legend i { flex: none; width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 .sch-ev--pending i, .sch-dot--pending { background: var(--orange, #e67d38); }
 .sch-ev--confirmed i, .sch-dot--confirmed { background: #2f6f62; }
+.sch-ev--rejected i, .sch-dot--rejected { background: var(--accent, #c94a36); }
+.sch-tpl-dl { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: 100%; }
+.sch-tpl-dl__select { width: min(220px, 100%); min-width: 160px; }
+.sch-tpl-dl__select .searchable-select__control { min-height: 38px; }
 .sch-ev--more { color: var(--admin-text-soft); }
 .sch-day__dots { display: none; gap: 3px; }
 .sch-legend { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; }

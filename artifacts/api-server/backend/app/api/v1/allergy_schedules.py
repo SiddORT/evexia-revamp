@@ -69,6 +69,13 @@ def confirm(appointment_id: UUID, body: Confirmation, background: BackgroundTask
     return result
 
 
+@router.post("/{appointment_id}/reject", response_model=Appointment, operation_id="rejectMRAllergyTest",
+             dependencies=[Depends(require_cookie_origin)])
+def reject(appointment_id: UUID, body: Confirmation,
+           actor=Depends(require_roles("mr")), db: Session = Depends(get_db)):
+    return service.reject(db, actor, appointment_id, body)
+
+
 @router.get("/{appointment_id}", response_model=AllergyResultDetails, operation_id="getAllergyResultDetails")
 def details(appointment_id: UUID, actor=Depends(participant), db: Session = Depends(get_db)):
     return results.detail(db, actor, appointment_id)
@@ -94,6 +101,25 @@ def entry_template(appointment_id: UUID, template_id: UUID, version: int,
     if not 1 <= version <= 2147483647:
         raise HTTPException(422, "Choose a saved template version.")
     return templates.detail(db, actor, appointment_id, template_id, version)
+
+
+@router.get("/{appointment_id}/templates/{template_id}/versions/{version}/pdf",
+            operation_id="downloadAllergyEntryTemplatePdf",
+            responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def entry_template_pdf(appointment_id: UUID, template_id: UUID, version: int,
+                       actor=Depends(participant), db: Session = Depends(get_db),
+                       settings: Settings = Depends(get_settings)):
+    if not 1 <= version <= 2147483647:
+        raise HTTPException(422, "Choose a saved template version.")
+    from app.services.files import quota
+    quota(db, actor, settings)
+    data, content_type = templates.pdf(db, actor, appointment_id, template_id, version, settings)
+    return Response(data, media_type=content_type, headers={
+        "Content-Disposition": f'attachment; filename="stellergo-{template_id}-v{version}.pdf"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none'",
+    })
 
 
 @router.post("/{appointment_id}/results", response_model=AllergyResultDetails, operation_id="saveAllergyTestResults",

@@ -58,7 +58,7 @@ def _ready(db):
     # Capability probe only: never apply this staged schema or accept arbitrary heads.
     db.execute(text("SELECT id,request_id,doctor_id,patient_id,mr_id,doctor_user_id,mr_user_id,"
                     "scheduled_at,status,version,created_by,created_at,confirmed_by,confirmed_at,"
-                    "payload_ciphertext FROM allergy_appointments LIMIT 0"))
+                    "rejected_by,rejected_at,payload_ciphertext FROM allergy_appointments LIMIT 0"))
     db.execute(text("SELECT id,appointment_id,event,actor_id,recorded_at,attempt_id "
                     "FROM allergy_appointment_events LIMIT 0"))
     for table, name, function, kind in (
@@ -268,6 +268,8 @@ def confirm(db, actor, appointment_id, body):
         result = public(row)
         db.commit()
         return result, None
+    if row.status == "rejected":
+        fail("This appointment was rejected and cannot be confirmed.")
     if row.version != body.expected_version:
         fail("Appointment changed. Refresh before confirming.")
     if row.scheduled_at <= utcnow():
@@ -281,3 +283,27 @@ def confirm(db, actor, appointment_id, body):
     result = public(row)
     db.commit()
     return result, event_id
+
+
+def reject(db, actor, appointment_id, body):
+    current = authorize(db, actor, mutation=True)
+    if current.role != "mr":
+        fail("Only the requested MR can reject.", 403)
+    row = db.scalar(select(Appointment).where(*scope(current), Appointment.id == appointment_id)
+                    .with_for_update().execution_options(populate_existing=True))
+    if not row:
+        fail("Appointment not found.", 404)
+    if row.status == "rejected":
+        result = public(row)
+        db.commit()
+        return result
+    if row.status == "confirmed":
+        fail("This appointment is already confirmed and cannot be rejected.")
+    if row.version != body.expected_version:
+        fail("Appointment changed. Refresh before rejecting.")
+    row.status, row.version = "rejected", 2
+    row.rejected_by, row.rejected_at = current.user.id, utcnow()
+    audit(db, current, row, "allergy_test_rejected")
+    result = public(row)
+    db.commit()
+    return result

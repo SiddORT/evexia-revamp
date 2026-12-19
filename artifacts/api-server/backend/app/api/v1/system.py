@@ -32,6 +32,8 @@ def readiness(db: Session = Depends(get_db)):
         # automatic upgrade target. It alters no identity/directory contracts.
         # Do not carry this predecessor exception into an unrelated future pin.
         accepted = [[SCHEMA_REVISION]]
+        if SCHEMA_REVISION == "0154_pricing_same_date_revisions":
+            accepted.append(["0155_allergy_appointment_rejection"])
         if SCHEMA_REVISION == "0153_adjustment_consumption_edits":
             accepted.append(["0154_pricing_same_date_revisions"])
         if SCHEMA_REVISION == "0152_movement_edit":
@@ -124,7 +126,7 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
-        if revisions in (["0153_adjustment_consumption_edits"], ["0154_pricing_same_date_revisions"]):
+        if revisions in (["0153_adjustment_consumption_edits"], ["0154_pricing_same_date_revisions"], ["0155_allergy_appointment_rejection"]):
             db.execute(text("SELECT id,adjustment_id,version,actor_id,event_id,created_at,payload_ciphertext FROM inventory_adjustment_revisions LIMIT 0"))
             db.execute(text("SELECT id,consumption_id,version,actor_id,event_id,created_at,payload_ciphertext FROM inventory_manual_consumption_revisions LIMIT 0"))
             db.execute(text("SELECT adjustment_revision FROM inventory_lots LIMIT 0"))

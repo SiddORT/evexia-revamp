@@ -1,7 +1,7 @@
 import { MapPin } from 'lucide-react';
 import { istDayKey, istTime, longDate } from './schedulingUtils.js';
 
-const STATUS = { pending: 'Pending confirmation', confirmed: 'Confirmed' };
+const STATUS = { pending: 'Pending confirmation', confirmed: 'Confirmed', rejected: 'Rejected' };
 
 export function StatusPill({ status }) {
   return <span className={`sch-pill sch-pill--${status}`} data-testid={`status-${status}`}>{STATUS[status] || status}</span>;

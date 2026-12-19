@@ -49,7 +49,7 @@ export function validRecord(r) {
   return !!r && typeof r === 'object' && typeof r.id === 'string' && UUID.test(r.id)
     && text(r.patient_name) && text(r.doctor_name) && text(r.mr_name) && text(r.venue, 1500)
     && typeof r.scheduled_at === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?([+-]\d{2}:\d{2}|Z)$/.test(r.scheduled_at)
-    && !!istDayKey(r.scheduled_at) && ['pending', 'confirmed'].includes(r.status)
+    && !!istDayKey(r.scheduled_at) && ['pending', 'confirmed', 'rejected'].includes(r.status)
     && r.version === (r.status === 'pending' ? 1 : 2);
 }
 export const isElapsed = (iso) => { const t = Date.parse(iso); return !Number.isFinite(t) || t <= Date.now(); };

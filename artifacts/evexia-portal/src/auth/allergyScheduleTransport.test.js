@@ -26,7 +26,7 @@ test('appointment transport admits narrow operations and raw PDF but never gener
   const requests = [];
   const api = await setup(doctor, async (url, options) => {
     requests.push({ url, options });
-    if (url.endsWith('/source')) return new Response('%PDF-synthetic', { headers: { 'Content-Type': 'application/pdf' } });
+    if (url.endsWith('/source') || url.endsWith('/pdf')) return new Response('%PDF-synthetic', { headers: { 'Content-Type': 'application/pdf' } });
     return json({ revision: 1 });
   });
   try {
@@ -37,16 +37,37 @@ test('appointment transport admits narrow operations and raw PDF but never gener
     assert.equal(requests[1].options.headers['Content-Type'], 'application/pdf');
     assert.match(requests[1].url, /request_id=/);
     assert.ok((await api.allergyScheduleRequest(`/${APPT}/reports/${REPORT}/source`, { binary: true })) instanceof Blob);
+    assert.ok((await api.allergyScheduleRequest(`/${APPT}/templates/${REPORT}/versions/1/pdf`, { binary: true })) instanceof Blob);
     await api.allergyScheduleRequest(`/${APPT}/results`, { method: 'POST', body: { reviewed: true } });
     for (const [path, options] of [
       [`/${APPT}/confirm`, { method: 'POST', body: { expected_version: 1 } }],
+      [`/${APPT}/reject`, { method: 'POST', body: { expected_version: 1 } }],
+      [`/${APPT}/templates/${REPORT}/versions/1/pdf`, {}],
+      [`/${APPT}/templates/${REPORT}/versions/2147483648/pdf`, { binary: true }],
       [`/${APPT}/reports/${REPORT}/source/delete`, {}],
       [`/${APPT}/reports`, { method: 'POST', body: { file_id: REPORT } }],
       [`/${APPT}/results`, { method: 'POST', file }],
       ['/files/' + REPORT, {}],
     ]) await assert.rejects(api.allergyScheduleRequest(path, options), /Unsupported/);
-    assert.equal(requests.length, 4);
+    assert.equal(requests.length, 5);
     assert.ok(requests.every(r => r.options.credentials === 'same-origin' && r.options.cache === 'no-store'));
+  } finally { await api.logoutAdmin(); }
+});
+
+test('MR can reject pending appointments and download ready template PDFs', async () => {
+  const requests = [];
+  const api = await setup(mr, async (url, options) => {
+    requests.push({ url, options });
+    if (url.endsWith('/pdf')) return new Response('%PDF-synthetic', { headers: { 'Content-Type': 'application/pdf' } });
+    return json({ id: APPT, status: 'rejected', version: 2 });
+  });
+  try {
+    const rejected = await api.allergyScheduleRequest(`/${APPT}/reject`, { method: 'POST', body: { expected_version: 1 } });
+    assert.equal(rejected.status, 'rejected');
+    assert.ok((await api.allergyScheduleRequest(`/${APPT}/templates/${REPORT}/versions/2/pdf`, { binary: true })) instanceof Blob);
+    assert.equal(requests.length, 2);
+    assert.match(requests[0].url, new RegExp(`/${APPT}/reject$`));
+    assert.match(requests[1].url, new RegExp(`/${APPT}/templates/${REPORT}/versions/2/pdf$`));
   } finally { await api.logoutAdmin(); }
 });
 

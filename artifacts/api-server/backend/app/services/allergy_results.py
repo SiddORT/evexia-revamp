@@ -75,6 +75,8 @@ def authorized(db, actor, appointment_id, *, writing=False, check_results=True):
 
 
 def require_confirmed(row):
+    if row.status == "rejected":
+        schedules.fail("This appointment was rejected and cannot record test activity.")
     if row.status != "confirmed":
         schedules.fail("The requested MR must confirm this appointment before recording test activity.")
 

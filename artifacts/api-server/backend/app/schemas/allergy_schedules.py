@@ -32,7 +32,7 @@ class Appointment(BaseModel):
     mr_name: str
     scheduled_at: datetime
     venue: str
-    status: Literal["pending", "confirmed"]
+    status: Literal["pending", "confirmed", "rejected"]
     version: int
 
 

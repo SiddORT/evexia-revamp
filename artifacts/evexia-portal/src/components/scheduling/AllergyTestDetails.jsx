@@ -17,6 +17,7 @@ import AllergyTemplateSelector, { validEntryTemplate } from './AllergyTemplateSe
 import AllergyFindings from './AllergyFindings.jsx';
 import AllergyMeasurementTable from './AllergyMeasurementTable.jsx';
 import { isAppointmentNavigation } from './allergyRoutes.js';
+import SearchableSelect from '../admin/SearchableSelect.jsx';
 
 const fmt = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST' : '—'; };
 const ROLE = { doctor: 'Doctor', mr: 'MR' };
@@ -70,6 +71,9 @@ function ParticipantDetails({ role, id, view }) {
   const [mappingBusy, setMappingBusy] = useState(false);
   const [templateLoad, setTemplateLoad] = useState({ busy: false, error: '', choice: null });
   const [source, setSource] = useState({ reportId: null, url: '', busy: false, error: '' });
+  const [readyTemplates, setReadyTemplates] = useState([]);
+  const [selectedTemplateKey, setSelectedTemplateKey] = useState('');
+  const [templateDownload, setTemplateDownload] = useState({ busy: false, error: '' });
   const gen = useRef(0);
   const ctrl = useRef(null);
   const inflight = useRef(false);
@@ -136,6 +140,38 @@ function ParticipantDetails({ role, id, view }) {
   }, [id, accept]);
 
   useEffect(() => { if (live && !data) void load(); }, [live, data, load]);
+  useEffect(() => {
+    if (!live || !data || data.results_available === false) return undefined;
+    const ac = new AbortController();
+    (async () => {
+      try {
+        const collected = [];
+        let offset = 0;
+        let total = 0;
+        do {
+          const page = await allergyScheduleRequest(`/${id}/templates`, { params: { limit: 25, offset }, signal: ac.signal });
+          if (ac.signal.aborted || getSession().user?.id !== owner.current) return;
+          if (!Array.isArray(page?.items) || !Number.isSafeInteger(page.total)) break;
+          total = page.total;
+          for (const item of page.items) {
+            if (item && item.pdf_ready === true && typeof item.id === 'string' && Number.isSafeInteger(item.version) && typeof item.name === 'string') {
+              collected.push({ id: item.id, version: item.version, name: item.name });
+            }
+          }
+          offset += page.items.length;
+          if (page.items.length === 0) break;
+        } while (offset < total && offset < 200);
+        if (ac.signal.aborted) return;
+        setReadyTemplates(collected);
+        setSelectedTemplateKey((prev) => (prev && collected.some((t) => `${t.id}:${t.version}` === prev)
+          ? prev
+          : (collected[0] ? `${collected[0].id}:${collected[0].version}` : '')));
+      } catch {
+        if (!ac.signal.aborted) setReadyTemplates([]);
+      }
+    })();
+    return () => ac.abort();
+  }, [live, data?.appointment?.id, data?.results_available, id]);
   useEffect(() => () => { ctrl.current?.abort(); templateController.current?.abort(); gen.current++; if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
   // Actor changed: drop the object URL and any held data immediately.
   useEffect(() => {
@@ -168,7 +204,7 @@ function ParticipantDetails({ role, id, view }) {
     try {
       const res = await allergyScheduleRequest(path, { method: 'POST', body });
       if (g !== gen.current || getSession().user?.id !== owner.current) return;
-      if (kind === 'confirm') { gen.current++; await load(); }
+      if (kind === 'confirm' || kind === 'reject') { gen.current++; await load(); }
       else if (!validDetail(res, id)) throw Object.assign(new Error('The response could not be verified.'), { status: undefined });
       else accept(res);
       setAction({ busy: '', error: '', ok: okText });
@@ -176,6 +212,32 @@ function ParticipantDetails({ role, id, view }) {
       if (g !== gen.current) return;
       setAction({ busy: '', ok: '', error: `${e?.message || 'Request failed.'}${isAmbiguous(e) ? ' It may or may not have been saved. Reload to reconcile before retrying.' : ''}` });
     } finally { inflight.current = false; }
+  }
+
+  async function downloadTemplatePdf(tpl) {
+    if (!live || !tpl || templateDownload.busy) return;
+    const g = gen.current;
+    setTemplateDownload({ busy: true, error: '' });
+    try {
+      const blob = await allergyScheduleRequest(`/${id}/templates/${tpl.id}/versions/${tpl.version}/pdf`, { binary: true });
+      if (g !== gen.current || getSession().user?.id !== owner.current) return;
+      if (!(blob instanceof Blob)) throw new Error('Template PDF could not be downloaded.');
+      const pdf = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+      const slug = tpl.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'stellergo-template';
+      const url = URL.createObjectURL(pdf);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${slug}-v${tpl.version}.pdf`;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setTemplateDownload({ busy: false, error: '' });
+    } catch (e) {
+      if (g !== gen.current) return;
+      setTemplateDownload({ busy: false, error: e?.message || 'Template PDF could not be downloaded.' });
+    }
   }
 
   async function saveResults(retry) {
@@ -328,24 +390,49 @@ function ParticipantDetails({ role, id, view }) {
     <Link href={base} className="admin-button" data-testid="link-back-schedules">Back to schedules</Link></div>;
 
   const appt = data?.appointment;
+  const isConfirmed = appt?.status === 'confirmed';
   const errors = validateDraft(draft);
   const invalid = Object.keys(errors).length > 0;
   const headerBusy = state.loading || save.busy || !!action.busy || templateLoad.busy || mappingBusy;
-  const editable = live && !!data && data.results_available !== false && !save.ambiguous && !headerBusy;
+  const editable = live && !!data && data.results_available !== false && isConfirmed && !save.ambiguous && !headerBusy;
   const results = data?.results;
   const canOpenInsights = live && !!data && data.results_available !== false && !!results && !headerBusy;
+  const chosenTemplate = readyTemplates.find((t) => `${t.id}:${t.version}` === selectedTemplateKey) || readyTemplates[0] || null;
 
   return <div className="sch atr" data-testid="page-allergy-detail">
     <div className="mrw-head sch-head">
       <div>
         <Link href={activeView === 'appointment' ? base : appointmentPath} className="atr-back" data-testid="link-back-schedules"><ArrowLeft size={15} aria-hidden="true" /> {activeView !== 'appointment' ? 'Back to appointment' : role === 'doctor' ? 'Schedule Allergy Test' : 'Allergy Tests Schedules'}</Link>
         <h1 ref={heading} tabIndex={-1}>{activeView === 'appointment' ? 'Allergy Test details' : activeView === 'insights' ? 'Saved result insights' : 'Record results'}</h1>
-        {activeView === 'appointment' && <p>Saved appointment and result status. All times IST.</p>}
       </div>
-      {activeView === 'appointment' ? (data && data.results_available !== false && <div className="sch-actions sch-head__actions">
-        <button type="button" className="admin-button sch-refresh" disabled={!editable}
+      {activeView === 'appointment' ? (data && data.results_available !== false && (readyTemplates.length > 0 || isConfirmed || !!results) && <div className="sch-actions sch-head__actions">
+        {readyTemplates.length === 1 && <button type="button" className="admin-button admin-button--secondary sch-refresh"
+          disabled={!live || templateDownload.busy} title={readyTemplates[0].name}
+          onClick={() => downloadTemplatePdf(readyTemplates[0])} data-testid="button-download-template">
+          <Download size={15} aria-hidden="true" /> {templateDownload.busy ? 'Downloading…' : 'Download template'}</button>}
+        {readyTemplates.length > 1 && <div className="sch-tpl-dl">
+          <div className="sch-tpl-dl__select">
+            <SearchableSelect
+              id="atr-download-template"
+              label="Stellergo template"
+              value={selectedTemplateKey}
+              options={readyTemplates.map((t) => ({ value: `${t.id}:${t.version}`, label: t.name }))}
+              onChange={setSelectedTemplateKey}
+              placeholder="Select template"
+              clearable={false}
+              viewportMenu
+              disabled={!live || templateDownload.busy}
+              testId="select-download-template"
+            />
+          </div>
+          <button type="button" className="admin-button admin-button--secondary sch-refresh"
+            disabled={!live || templateDownload.busy || !chosenTemplate}
+            onClick={() => chosenTemplate && downloadTemplatePdf(chosenTemplate)} data-testid="button-download-template">
+            <Download size={15} aria-hidden="true" /> {templateDownload.busy ? 'Downloading…' : 'Download template'}</button>
+        </div>}
+        {isConfirmed && <button type="button" className="admin-button sch-refresh" disabled={!editable}
           onClick={() => { if (editable && !inflight.current) navigate(`${appointmentPath}/results`); }} data-testid="button-record-results">
-          {results ? 'Edit results' : 'Record results'}</button>
+          {results ? 'Edit results' : 'Record results'}</button>}
         {results && <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!canOpenInsights}
           onClick={() => { if (canOpenInsights && !inflight.current) navigate(`${appointmentPath}/insights`); }} data-testid="button-get-insights">
           Get insights</button>}
@@ -353,6 +440,7 @@ function ParticipantDetails({ role, id, view }) {
         : <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!live || headerBusy} onClick={reloadSaved} data-testid="button-reload-detail">
           <RefreshCw size={15} aria-hidden="true" /> {state.loading ? 'Loading…' : 'Reload'}</button>}
     </div>
+    {templateDownload.error && <div className="sch-error" role="alert"><p>{templateDownload.error}</p></div>}
     {!live && <p className="sch-note" role="status">Session is being verified. Your draft is kept; actions are paused.</p>}
     {state.error && <div className="sch-error" role="alert"><p>{state.error}</p>
       <button type="button" className="admin-button admin-button--secondary" disabled={!live || state.loading || templateLoad.busy || mappingBusy || save.busy || !!action.busy} onClick={data ? reloadSaved : load} data-testid="button-retry-detail">Retry</button></div>}
@@ -366,35 +454,43 @@ function ParticipantDetails({ role, id, view }) {
         <div className="atr-conducted" data-testid="status-conducted">
           {data.results_available === false ? <p className="sch-meta">Conducted status is unavailable until the results capability is activated.</p>
             : data.conducted ? <p className="sch-ok"><CheckCircle2 size={14} aria-hidden="true" /> Conducted — marked by {ROLE[data.conducted.actor_role] || 'participant'} on {fmt(data.conducted.recorded_at)}.</p>
-            : appt.status === 'pending' ? <p className="sch-meta">Must be confirmed by the MR before it can be marked Conducted.</p>
+            : appt.status === 'rejected' ? <p className="sch-meta">Appointment rejected.</p>
+            : appt.status === 'pending' ? <p className="sch-meta">Pending MR confirmation.</p>
               : <p className="sch-meta">Not yet marked Conducted.</p>}
         </div>
         <div className="sch-actions">
-          {role === 'mr' && appt.status === 'pending' && (isElapsed(appt.scheduled_at)
-            ? <p className="sch-meta">This scheduled time has passed, so it can no longer be confirmed.</p>
-            : <button type="button" className="admin-button" disabled={!live || !!action.busy || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading} onClick={() => run('confirm', `/${id}/confirm`, { expected_version: appt.version }, 'Confirmation saved. Any notification is sent separately.')} data-testid="button-confirm-appointment">
-              {action.busy === 'confirm' ? 'Confirming…' : 'Confirm schedule'}</button>)}
+          {role === 'mr' && appt.status === 'pending' && <>
+            {isElapsed(appt.scheduled_at)
+              ? <p className="sch-meta">This scheduled time has passed, so it can no longer be confirmed.</p>
+              : <button type="button" className="admin-button" disabled={!live || !!action.busy || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading} onClick={() => run('confirm', `/${id}/confirm`, { expected_version: appt.version }, 'Confirmation saved.')} data-testid="button-confirm-appointment">
+                {action.busy === 'confirm' ? 'Confirming…' : 'Confirm'}</button>}
+            <button type="button" className="admin-button admin-button--danger" disabled={!live || !!action.busy || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading}
+              onClick={async () => { if (await confirm('Reject this Allergy Test appointment? Rejected appointments cannot be confirmed or record results.', { title: 'Reject appointment', actionLabel: 'Reject', destructive: true })) void run('reject', `/${id}/reject`, { expected_version: appt.version }, 'Appointment rejected.'); }} data-testid="button-reject-appointment">
+              {action.busy === 'reject' ? 'Rejecting…' : 'Reject'}</button>
+          </>}
           {data.results_available !== false && appt.status === 'confirmed' && !data.conducted && <button type="button" className="admin-button" disabled={!editable}
             onClick={async () => { if (await confirm('Mark this Allergy Test as Conducted? This is recorded with your role and time.', { title: 'Mark test Conducted', actionLabel: 'Mark Conducted', destructive: false })) void run('conducted', `/${id}/conducted`, { expected_version: appt.version }, 'Marked Conducted.'); }} data-testid="button-mark-conducted">
             {action.busy === 'conducted' ? 'Saving…' : 'Mark Conducted'}</button>}
         </div>
         {action.ok && <p className="sch-ok" role="status">{action.ok}</p>}
         {action.error && <div className="sch-error" role="alert"><p>{action.error}</p></div>}
-        {data.results_available !== false && <div className="atr-summary">
-          <h3>{results ? 'Saved results' : 'Record this appointment’s results'}</h3>
-          <p className="sch-meta">{results
-            ? `Participant-checked measurements saved ${fmt(results.recorded_at)}. Saving measurements does not establish clinical approval.`
-            : 'Enter measurements manually, confirm your review, and save.'}</p>
-          {dirty && <p className="sch-note">An unsaved draft is kept in this appointment workspace. {results ? 'Insights still reflect saved results only.' : 'Insights remain unavailable until results are saved.'}</p>}
-          {!results && <p className="sch-meta">Insights become available after results are saved.</p>}
-          {guarded && <p className="sch-meta">Work is retained while moving between this appointment’s views. Leaving the appointment or reloading may discard unsaved work.</p>}
+        {data.results_available !== false && (results || dirty) && <div className="atr-summary">
+          <h3>{results ? 'Saved results' : 'Unsaved result draft'}</h3>
+          {results && <p className="sch-meta">Saved {fmt(results.recorded_at)}.</p>}
+          {dirty && <p className="sch-note">Unsaved draft kept in this appointment.</p>}
         </div>}
       </section>
 
       {data.results_available === false ? <section className="mrw-card sch-note" role="status" data-testid="results-capability-unavailable">
         Reports, Conducted recording and result entry have not been activated on this database. Saved appointment details and MR confirmation remain available. No empty result history is being inferred.
        </section> : <>
-       {entering && <nav aria-label="Result recording progress"><ol className="atr-journey">
+       {entering && !isConfirmed && <section className="mrw-card sch-note" role="status" data-testid="status-results-locked">
+         <p>{appt.status === 'rejected'
+           ? 'This appointment was rejected. Results cannot be recorded.'
+           : 'This appointment must be confirmed by the MR before results can be recorded.'}</p>
+         <Link href={appointmentPath} className="admin-button admin-button--secondary">Back to appointment</Link>
+       </section>}
+       {entering && isConfirmed && <nav aria-label="Result recording progress"><ol className="atr-journey">
          <li><Link href={`${appointmentPath}/results`} aria-current="step">Enter results</Link></li>
          <li>{results ? <Link href={`${appointmentPath}/insights`}>Get insights · saved results</Link> : <span>Get insights · save first</span>}</li>
        </ol></nav>}
@@ -403,14 +499,14 @@ function ParticipantDetails({ role, id, view }) {
        {save.error && <div className="sch-error" role="alert"><p>{save.error}</p>
          {save.ambiguous && <><p>The save may have completed. Retry sends the identical frozen request, or reload to check. Editing stays paused until the outcome is established.</p>
            <button type="button" className="admin-button admin-button--secondary" disabled={!live || save.busy} onClick={() => saveResults(true)} data-testid="button-retry-save">Retry identical save</button></>}</div>}
-       <section hidden={!entering} className="mrw-card atr-template" aria-labelledby="atr-template-h">
+       <section hidden={!entering || !isConfirmed} className="mrw-card atr-template" aria-labelledby="atr-template-h">
          <h2 id="atr-template-h">Enter results</h2>
-         <AllergyTemplateSelector appointmentId={id} live={live && entering} disabled={!editable} selected={draft.template} onChoose={chooseTemplate} />
+         <AllergyTemplateSelector appointmentId={id} live={live && entering && isConfirmed} disabled={!editable} selected={draft.template} onChoose={chooseTemplate} />
          {templateLoad.busy && <p role="status">Preparing selected saved version… Your current form is kept until it is ready.</p>}
          {templateLoad.error && <div className="sch-error" role="alert"><p>{templateLoad.error}</p>
            <button type="button" className="admin-button admin-button--secondary" disabled={!editable} onClick={() => chooseTemplate(templateLoad.choice)}>Retry selected template</button></div>}
        </section>
-       <section hidden={!entering && activeView !== 'insights'} id="atr-report-entry" className="mrw-card atr-reports" aria-labelledby="atr-rep-h">
+       <section hidden={(!entering || !isConfirmed) && activeView !== 'insights'} id="atr-report-entry" className="mrw-card atr-reports" aria-labelledby="atr-rep-h">
         <details className="atr-evidence">
         <summary id="atr-rep-h">Saved original PDFs ({data.reports.length})</summary>
         {data.reports.length === 0 ? <div className="sch-empty"><p><strong>No original PDFs saved.</strong></p><p>Manual entry is available.</p></div>
@@ -438,13 +534,13 @@ function ParticipantDetails({ role, id, view }) {
         {results && <p className="sch-meta">Showing loaded saved results for this appointment only. Reload to check for newer saved results; this never saves your draft.</p>}
         {dirty && results && <p className="sch-note" role="status">Unsaved edits are not included. These insights reflect only saved results, not your current draft.</p>}
         {!results ? <div className="sch-empty"><p><strong>Insights are unavailable until results are saved.</strong></p>
-          <Link href={`${appointmentPath}/results`} className="admin-button">Record results</Link></div> : <>
-          <Link href={`${appointmentPath}/results`} className="admin-button admin-button--secondary">Edit results</Link>
+          {isConfirmed && <Link href={`${appointmentPath}/results`} className="admin-button">Record results</Link>}</div> : <>
+          {isConfirmed && <Link href={`${appointmentPath}/results`} className="admin-button admin-button--secondary">Edit results</Link>}
           <AllergyFindings results={results} />
         </>}
       </section>
 
-       <section hidden={!entering} id="atr-entry-form" className="mrw-card atr-entry" aria-labelledby="atr-ent-h">
+       <section hidden={!entering || !isConfirmed} id="atr-entry-form" className="mrw-card atr-entry" aria-labelledby="atr-ent-h">
         <p className="sch-eyebrow">{dirty ? 'Unsaved draft' : results ? 'Draft matches saved results' : 'Unsaved result form'}</p>
         <h2 id="atr-ent-h" ref={workHeading} tabIndex={-1}>Measurements</h2>
         <p className="sch-note">Check and correct every name, control and measurement below. Saving records participant checking only, not clinical approval.</p>

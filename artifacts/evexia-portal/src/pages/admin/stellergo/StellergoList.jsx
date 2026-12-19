@@ -49,7 +49,6 @@ export default function StellergoList() {
         <div className="stg-head">
           <div>
             <h1>Stellergo Kit Test</h1>
-            <p>Reusable blank allergy report templates. Each save creates a new numbered version; printed reports carry no patient data or results.</p>
           </div>
           <div className="stg-actions">
           <button type="button" className="admin-button admin-button--secondary" disabled={loading} onClick={() => setNonce((n) => n + 1)} data-testid="button-refresh-list"><RefreshCw size={15} aria-hidden="true" /> {loading ? 'Refreshing…' : 'Refresh'}</button>

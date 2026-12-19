@@ -94,6 +94,8 @@ def ready(db):
             or logging.getLogger("sqlalchemy.engine.Engine").isEnabledFor(logging.INFO)):
         raise AccountCryptoError()
     revisions = db.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+    if revisions == ["0155_allergy_appointment_rejection"]:
+        revisions = ["0154_pricing_same_date_revisions"]
     if revisions == ["0154_pricing_same_date_revisions"]:
         revisions = ["0153_adjustment_consumption_edits"]
     if revisions == ["0153_adjustment_consumption_edits"]:

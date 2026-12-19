@@ -100,6 +100,7 @@ class AllergyTemplateChoice(BaseModel):
     id: UUID
     version: int
     name: str
+    pdf_ready: bool = False
 
 
 class AllergyTemplatePage(BaseModel):

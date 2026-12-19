@@ -35,10 +35,11 @@ def choices(db, actor, appointment_id, limit, offset):
             StellergoTemplateRow.id).subquery()
         total = db.scalar(select(func.count()).select_from(latest))
         rows = db.execute(select(StellergoTemplateRow.id, StellergoTemplateRow.version,
-                                 StellergoTemplateRow.snapshot["name"].astext.label("name")).join(
+                                 StellergoTemplateRow.snapshot["name"].astext.label("name"),
+                                 StellergoTemplateRow.pdf["status"].astext.label("pdf_status")).join(
             latest, and_(StellergoTemplateRow.id == latest.c.id, StellergoTemplateRow.version == latest.c.version)
         ).order_by(StellergoTemplateRow.id).limit(limit).offset(offset))
-        return dict(items=[dict(id=r.id, version=r.version, name=r.name) for r in rows],
+        return dict(items=[dict(id=r.id, version=r.version, name=r.name, pdf_ready=r.pdf_status == "ready") for r in rows],
                     total=total, limit=limit, offset=offset)
     except SQLAlchemyError:
         storage_error(db)
@@ -50,6 +51,20 @@ def detail(db, actor, appointment_id, template_id, version):
         return projection(db, template_id, version)
     except SQLAlchemyError:
         storage_error(db)
+
+
+def pdf(db, actor, appointment_id, template_id, version, settings):
+    results.authorized(db, actor, appointment_id)
+    try:
+        row = db.get(StellergoTemplateRow, (template_id, version))
+    except SQLAlchemyError:
+        storage_error(db)
+    if not row:
+        schedules.fail("Saved template version not found.", 404)
+    if not isinstance(row.pdf, dict) or row.pdf.get("status") != "ready":
+        schedules.fail("This template version does not have a ready PDF.", 409)
+    from app.services.stellergo import read_private
+    return read_private(row.pdf, settings, "PDF")
 
 
 def evidence(db, selection, rows):

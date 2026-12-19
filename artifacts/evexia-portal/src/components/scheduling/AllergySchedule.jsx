@@ -11,10 +11,11 @@ import SavedScheduleDetails, { StatusPill } from './SavedScheduleDetails.jsx';
 import CalendarPreview, { useCalendarPreview } from './CalendarPreview.jsx';
 import DoctorFilterBar from '../../doctor/DoctorFilterBar.jsx';
 import SearchableSelect from '../admin/SearchableSelect.jsx';
+import { usePlatformConfirm } from '../PlatformConfirmation.jsx';
 import './scheduling.css';
 
 const PAGE = 100;
-const NO_CONFIRM = { id: null, busy: false, error: '', ambiguous: false, saved: false };
+const NO_CONFIRM = { id: null, kind: '', busy: false, error: '', ambiguous: false, saved: false };
 const sortAt = (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at);
 
 function validEnvelope(data, offset) {
@@ -29,6 +30,7 @@ export default function AllergySchedule({ role }) {
   const live = session.status === 'authenticated' && session.user?.identity_kind === role;
   const canConfirm = role === 'mr';
   const [, navigate] = useLocation();
+  const confirm = usePlatformConfirm();
   const [selected, setSelected] = useState(todayIst);
   const month = monthOf(selected);
   const [view, setView] = useState('calendar');
@@ -159,14 +161,29 @@ export default function AllergySchedule({ role }) {
   async function confirmRecord(rec) {
     if (!canConfirm || !verified || confirming.current || (confirmState.id === rec.id && confirmState.ambiguous) || rec.status !== 'pending' || isElapsed(rec.scheduled_at)) return;
     confirming.current = true;
-    setConfirmState({ id: rec.id, busy: true, error: '', ambiguous: false, saved: false });
+    setConfirmState({ id: rec.id, kind: 'confirm', busy: true, error: '', ambiguous: false, saved: false });
     try {
       const saved = await allergyScheduleRequest(`/${rec.id}/confirm`, { method: 'POST', body: { expected_version: rec.version } });
       if (!validRecord(saved) || saved.id !== rec.id) throw Object.assign(new Error('Confirmation could not be verified. Refresh to reconcile.'), { ambiguous: true });
       upsert(saved);
-      setConfirmState({ id: rec.id, busy: false, error: '', ambiguous: false, saved: true });
+      setConfirmState({ id: rec.id, kind: 'confirm', busy: false, error: '', ambiguous: false, saved: true });
     } catch (e) {
-      setConfirmState({ id: rec.id, busy: false, error: e?.message || 'Confirmation failed.', ambiguous: !!e?.ambiguous, saved: false });
+      setConfirmState({ id: rec.id, kind: 'confirm', busy: false, error: e?.message || 'Confirmation failed.', ambiguous: !!e?.ambiguous, saved: false });
+    } finally { confirming.current = false; }
+  }
+
+  async function rejectRecord(rec) {
+    if (!canConfirm || !verified || confirming.current || (confirmState.id === rec.id && confirmState.ambiguous) || rec.status !== 'pending') return;
+    if (!await confirm('Reject this Allergy Test appointment? Rejected appointments cannot be confirmed or record results.', { title: 'Reject appointment', actionLabel: 'Reject', destructive: true })) return;
+    confirming.current = true;
+    setConfirmState({ id: rec.id, kind: 'reject', busy: true, error: '', ambiguous: false, saved: false });
+    try {
+      const saved = await allergyScheduleRequest(`/${rec.id}/reject`, { method: 'POST', body: { expected_version: rec.version } });
+      if (!validRecord(saved) || saved.id !== rec.id) throw Object.assign(new Error('Rejection could not be verified. Refresh to reconcile.'), { ambiguous: true });
+      upsert(saved);
+      setConfirmState({ id: rec.id, kind: 'reject', busy: false, error: '', ambiguous: false, saved: true });
+    } catch (e) {
+      setConfirmState({ id: rec.id, kind: 'reject', busy: false, error: e?.message || 'Rejection failed.', ambiguous: !!e?.ambiguous, saved: false });
     } finally { confirming.current = false; }
   }
 
@@ -264,6 +281,7 @@ export default function AllergySchedule({ role }) {
                   { value: '', label: 'All statuses' },
                   { value: 'pending', label: 'Pending' },
                   { value: 'confirmed', label: 'Confirmed' },
+                  { value: 'rejected', label: 'Rejected' },
                 ]}
                 onChange={setListStatus}
                 placeholder="All statuses"
@@ -280,11 +298,13 @@ export default function AllergySchedule({ role }) {
             <tbody>{weeks.map((wk) => <tr key={wk[0]}>{wk.map((k) => {
               const recs = byDay.get(k) || [];
               const pend = recs.filter((r) => r.status === 'pending').length;
+              const conf = recs.filter((r) => r.status === 'confirmed').length;
+              const rej = recs.filter((r) => r.status === 'rejected').length;
               return <td key={k} role="gridcell" aria-selected={k === selected}>
                 <button type="button" data-day={k} tabIndex={k === selected ? 0 : -1}
                   {...calendarPreview.trigger(`day-${k}`, recs)}
                   className={`sch-day${monthOf(k) !== month ? ' is-out' : ''}${k === today ? ' is-today' : ''}${k === selected ? ' is-sel' : ''}`}
-                  aria-label={`${longDate(k)}${k === today ? ', today' : ''}${k === selected ? ', selected' : ''}${recs.length ? `, ${recs.length} scheduled, ${pend} pending, ${recs.length - pend} confirmed` : ''}${!verified ? ', schedules not currently verified' : !loadedAll ? ', partial month' : ''}`}
+                  aria-label={`${longDate(k)}${k === today ? ', today' : ''}${k === selected ? ', selected' : ''}${recs.length ? `, ${recs.length} scheduled, ${pend} pending, ${conf} confirmed${rej ? `, ${rej} rejected` : ''}` : ''}${!verified ? ', schedules not currently verified' : !loadedAll ? ', partial month' : ''}`}
                   aria-current={k === today ? 'date' : undefined}
                   onClick={() => move(k, false)} data-testid={`button-day-${k}`}>
                   <span className="sch-day__n">{Number(k.slice(8))}</span>
@@ -297,7 +317,7 @@ export default function AllergySchedule({ role }) {
               </td>;
             })}</tr>)}</tbody>
           </table>
-          <p className="sch-hint">Hover or focus a populated card for saved details. F2 focuses its preview for scrolling; Escape dismisses it. Arrow keys move by day and week. Page Up and Page Down change month. <span className="sch-legend"><i className="sch-dot--pending" /> Pending <i className="sch-dot--confirmed" /> Confirmed</span></p>
+          <p className="sch-hint">Hover or focus a populated card for saved details. F2 focuses its preview for scrolling; Escape dismisses it. Arrow keys move by day and week. Page Up and Page Down change month. <span className="sch-legend"><i className="sch-dot--pending" /> Pending <i className="sch-dot--confirmed" /> Confirmed <i className="sch-dot--rejected" /> Rejected</span></p>
         </> : <div className="sch-month-list" data-testid="list-month">
           {firstLoad ? <ul className="sch-skel" aria-hidden="true"><li /><li /><li /></ul>
             : !verified && sorted.length === 0 ? <p className="sch-meta">Month list unavailable until schedules are verified.</p>
@@ -379,17 +399,22 @@ export default function AllergySchedule({ role }) {
           <h3>Saved schedule</h3>
           {(!verified || !sorted.some((r) => r.id === detail.id)) && <p className="sch-note">Previously saved details — not currently verified.</p>}
           <SavedScheduleDetails record={detail} />
-          {canConfirm && confirmState.id === detail.id && confirmState.saved && <p className="sch-ok" role="status">Confirmation saved. Any notification is sent separately and is not guaranteed here.</p>}
+          {canConfirm && confirmState.id === detail.id && confirmState.saved && <p className="sch-ok" role="status">{confirmState.kind === 'reject' ? 'Appointment rejected.' : 'Confirmation saved.'}</p>}
           {canConfirm && confirmState.id === detail.id && confirmState.error && <div className="sch-error" role="alert">
             <p>{confirmState.error}</p>
-            {confirmState.ambiguous && <p>The confirmation may or may not have been saved. Refresh to reconcile before retrying.</p>}
+            {confirmState.ambiguous && <p>The update may or may not have been saved. Refresh to reconcile before retrying.</p>}
             <button type="button" className="admin-button admin-button--secondary" disabled={!live || readBusy || confirmState.busy} onClick={refresh} data-testid="button-refresh-reconcile"><RefreshCw size={14} aria-hidden="true" /> Refresh to reconcile</button>
           </div>}
-          {canConfirm && detail.status === 'pending' && (isElapsed(detail.scheduled_at)
-            ? <p className="sch-meta">This scheduled time has passed, so it can no longer be confirmed.</p>
-            : <button type="button" className="admin-button" disabled={!verified || !sorted.some((r) => r.id === detail.id) || confirmState.busy || (confirmState.id === detail.id && confirmState.ambiguous)}
-              onClick={() => confirmRecord(detail)} data-testid="button-confirm-appointment">
-              {confirmState.id === detail.id && confirmState.busy ? 'Confirming…' : confirmState.id === detail.id && confirmState.error ? 'Retry confirm' : 'Confirm schedule'}</button>)}
+          {canConfirm && detail.status === 'pending' && <div className="sch-actions">
+            {isElapsed(detail.scheduled_at)
+              ? <p className="sch-meta">This scheduled time has passed, so it can no longer be confirmed.</p>
+              : <button type="button" className="admin-button" disabled={!verified || !sorted.some((r) => r.id === detail.id) || confirmState.busy || (confirmState.id === detail.id && confirmState.ambiguous)}
+                onClick={() => confirmRecord(detail)} data-testid="button-confirm-appointment">
+                {confirmState.id === detail.id && confirmState.busy && confirmState.kind === 'confirm' ? 'Confirming…' : 'Confirm'}</button>}
+            <button type="button" className="admin-button admin-button--danger" disabled={!verified || !sorted.some((r) => r.id === detail.id) || confirmState.busy || (confirmState.id === detail.id && confirmState.ambiguous)}
+              onClick={() => rejectRecord(detail)} data-testid="button-reject-appointment">
+              {confirmState.id === detail.id && confirmState.busy && confirmState.kind === 'reject' ? 'Rejecting…' : 'Reject'}</button>
+          </div>}
         </div>}
       </section>}
     </div>

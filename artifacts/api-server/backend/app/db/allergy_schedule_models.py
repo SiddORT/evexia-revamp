@@ -10,10 +10,11 @@ class AllergyAppointment(Base):
     __tablename__ = "allergy_appointments"
     __table_args__ = (
         UniqueConstraint("created_by", "request_id", name="uq_allergy_actor_request"),
-        CheckConstraint("status IN ('pending','confirmed')", name="ck_allergy_status"),
+        CheckConstraint("status IN ('pending','confirmed','rejected')", name="ck_allergy_status"),
         CheckConstraint("created_by=doctor_user_id", name="ck_allergy_creator"),
-        CheckConstraint("(status='pending' AND version=1 AND confirmed_by IS NULL AND confirmed_at IS NULL) OR "
-                        "(status='confirmed' AND version=2 AND confirmed_by=mr_user_id AND confirmed_at IS NOT NULL)",
+        CheckConstraint("(status='pending' AND version=1 AND confirmed_by IS NULL AND confirmed_at IS NULL AND rejected_by IS NULL AND rejected_at IS NULL) OR "
+                        "(status='confirmed' AND version=2 AND confirmed_by=mr_user_id AND confirmed_at IS NOT NULL AND rejected_by IS NULL AND rejected_at IS NULL) OR "
+                        "(status='rejected' AND version=2 AND rejected_by=mr_user_id AND rejected_at IS NOT NULL AND confirmed_by IS NULL AND confirmed_at IS NULL)",
                         name="ck_allergy_transition"),
         CheckConstraint("payload_ciphertext LIKE 'v1:%'", name="ck_allergy_cipher"),
         Index("ix_allergy_doctor_month", "doctor_id", "scheduled_at", "id"),
@@ -33,6 +34,8 @@ class AllergyAppointment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rejected_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    rejected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     payload_ciphertext: Mapped[str] = mapped_column(Text)
 
 
