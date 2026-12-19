@@ -14,7 +14,7 @@ import BatchAllocationReview, { SavedBatchConsumption, SavedBatchConsumptionDial
 import { ReturnedBottleMatchList, finishedSelectionsEqual, hasAvailableFinishedMatches } from '../immunotherapy/ReturnedBottleChoices.jsx';
 import { finishedMatchInput, fromOrder, prepareOrderSave, submitOrderSave } from '../../services/serverImmunotherapy.js';
 
-export default function OrderApproval({ kind, order, request, onApproved, onOrderUpdated, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel, savedConsumptionPresentation = 'inline', statusCapsule = false, presentation = 'inline', returnFocusRef }) {
+export default function OrderApproval({ kind, order, request, onApproved, onOrderUpdated, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, pendingReviewLabel, savedConsumptionPresentation = 'inline', statusCapsule = false, presentation = 'inline', returnFocusRef }) {
   const can = useOrderActions(kind);
   const { portal } = useOrderPortal();
   const { timestamp } = useAdminDateFormatters();
@@ -421,9 +421,6 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
       order={order} request={request} accountKey={accountKey} refreshKey={batchRevision}
       onEvidence={setBatchReview} disabled={busy || uncertain || blocked} renderActions={renderActions} />
       : renderActions()}
-    {kind !== 'immunotherapy' && showSavedViewLink && !busy && !uncertain && (!compact || conflict || error) && <a className="admin-button admin-button--secondary" href={`/${portal}/orders/${kind === 'kits' ? 'kits-consumables' : kind}/${order.id}`} target="_blank" rel="noopener noreferrer">
-      Open latest saved view separately
-    </a>}
     {portal === 'mr' && order.status === 'Rejected' && !freeKit && <>
       {!order.correctionSaved && <p>Open Edit order and save your corrections before resubmitting.</p>}
       {dirty && <p>Save corrections before resubmitting. Unsaved changes are not submitted.</p>}

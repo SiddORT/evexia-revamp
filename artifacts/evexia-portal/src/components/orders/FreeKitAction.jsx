@@ -83,7 +83,6 @@ export default function FreeKitAction({ order, onSaved, showLockedNotice = true,
       <p>One order consumes one slot in both applicable periods, regardless of item quantities. Later rejection or fulfillment does not refund allowance. This cannot be undone.</p>
       {quote && !quote.eligible && <p role="alert">{quote.reason}</p>}
       {error && <p role="alert">{error}</p>}
-      <a href={window.location.href} target="_blank" rel="noopener noreferrer">Open latest saved view separately</a>
       <label><input type="checkbox" checked={confirmed} disabled={busy || uncertain || !quote?.eligible}
         onChange={(event) => setConfirmed(event.target.checked)} /> I understand the permanent edit/pricing lock and both quota charges.</label>
       <div className="admin-dialog__actions">
