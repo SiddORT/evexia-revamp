@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
+import { AlertCircle, Ban, ChevronDown, FlaskConical, ShieldCheck } from 'lucide-react';
 import Dialog from '../../../components/admin/Dialog.jsx';
 import { getLibrarySeedStatus, seedLibraryStep } from '../../../services/stellergoTemplates.js';
 
-const SUMMARY = 'Loads 200 reviewed source allergens (English, Marathi, Hindi) and 198 private photos into this development library.';
+const SUMMARY = 'Loads 200 reviewed allergens (English, Marathi, Hindi) and 198 private photos into this development library.';
 
-const RULES = [
-  { label: 'No overwrites', text: 'Existing entries, names, inactive status, photos, templates, and PDFs are never replaced.' },
-  { label: 'Reviewed gaps', text: 'Seven uncertain Marathi names stay blank; Histamine and Saline have no photo and cannot be used in new templates.' },
-  { label: 'Nothing invented', text: 'Missing selected-language names may print blank under current template rules; no translations or photos are generated.' },
-  { label: 'Development only', text: 'First-time setup, not a reset. Nothing writes until you confirm; adding Marathi is a separate Language Master action.' },
+const SAFEGUARDS = [
+  { icon: ShieldCheck, label: 'No overwrites', text: 'Existing entries, names, status, photos, templates, and PDFs stay untouched.' },
+  { icon: AlertCircle, label: 'Reviewed gaps', text: '7 uncertain Marathi names stay blank; Histamine and Saline have no photo.' },
+  { icon: Ban, label: 'Nothing invented', text: 'Missing language names may print blank; no translations or photos are generated.' },
+  { icon: FlaskConical, label: 'Development only', text: 'Manual first-time setup, not a reset. Adding Marathi stays in Language Master.' },
 ];
+
+function issueSummaryLabel(conflicts, incomplete) {
+  const parts = [];
+  if (conflicts > 0) parts.push(`${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'}`);
+  if (incomplete > 0) parts.push(`${incomplete} incomplete ${incomplete === 1 ? 'row' : 'rows'}`);
+  return parts.join(', ');
+}
 
 export default function useLibrarySeed(onRefresh, nonce, locked) {
   const [status, setStatus] = useState(null);
@@ -163,6 +171,29 @@ export default function useLibrarySeed(onRefresh, nonce, locked) {
   const totalRows = status?.source_rows || 200;
   const accountedRows = status ? totalRows - status.counts.pending : 0;
   const issueRows = status ? status.rows.filter((r) => r.outcome === 'conflicting' || r.incomplete) : [];
+  const conflictCount = status?.counts.conflicting || 0;
+  const incompleteCount = status?.counts.incomplete || 0;
+  const detailedIssueRows = issueRows.filter((r) => r.outcome === 'conflicting' || Boolean(r.reason?.trim()));
+  const compactIssueRows = issueRows.filter((r) => r.outcome !== 'conflicting' && !r.reason?.trim());
+  const compactGroups = [];
+  if (compactIssueRows.length > 0) {
+    const byOutcome = new Map();
+    for (const row of compactIssueRows) {
+      const list = byOutcome.get(row.outcome) || [];
+      list.push(row);
+      byOutcome.set(row.outcome, list);
+    }
+    for (const [outcome, rows] of byOutcome) {
+      compactGroups.push({ outcome, rows });
+    }
+  }
+  const stats = status ? [
+    { key: 'imported', label: 'Imported', value: status.counts.imported, tone: 'success' },
+    { key: 'skipped', label: 'Skipped', value: status.counts.skipped, tone: 'neutral' },
+    { key: 'pending', label: 'Pending', value: status.counts.pending, tone: 'primary' },
+    { key: 'conflicting', label: 'Conflicts', value: status.counts.conflicting, tone: 'danger' },
+    { key: 'incomplete', label: 'Incomplete', value: status.counts.incomplete, tone: 'warn' },
+  ] : [];
   const needsLanguageMaster = !!status?.blockers.some((b) => b.includes('Language Master'));
   const canConfirm = !!status?.can_seed && !loading && !error && !locked && !needsReconcile;
 
@@ -203,41 +234,45 @@ export default function useLibrarySeed(onRefresh, nonce, locked) {
           {pauseRequested ? 'Pausing…' : 'Pause after current row'}
         </button>
       ) : (
-        <>
-          {needsLanguageMaster && (
-            <Link href="/admin/languages" className="admin-button admin-button--secondary" onClick={() => setDialog(false)}>
-              Open Language Master
-            </Link>
-          )}
-          <button
-            type="button"
-            className="admin-button admin-button--secondary"
-            disabled={loading}
-            onClick={() => reconcile()}
-            data-testid="button-reconcile-library-seed"
-          >
-            {loading ? 'Checking…' : 'Reconcile status'}
-          </button>
-          <button
-            type="button"
-            className="admin-button admin-button--secondary"
-            onClick={() => setDialog(false)}
-            data-testid="button-cancel-confirmation"
-          >
-            {status?.can_seed && !needsReconcile ? 'Cancel' : 'Close'}
-          </button>
-          {status?.can_seed && !needsReconcile && (
+        <div className="stg-seed-footer">
+          <div className="stg-seed-footer__utility">
             <button
               type="button"
-              className="admin-button"
-              disabled={!canConfirm}
-              onClick={start}
-              data-testid="button-confirm-action"
+              className="admin-button admin-button--secondary"
+              disabled={loading}
+              onClick={() => reconcile()}
+              data-testid="button-reconcile-library-seed"
             >
-              {status.state === 'partial' ? 'Resume setup' : `Seed ${totalRows} source entries`}
+              {loading ? 'Checking…' : 'Reconcile status'}
             </button>
-          )}
-        </>
+            {needsLanguageMaster && (
+              <Link href="/admin/languages" className="admin-button admin-button--secondary" onClick={() => setDialog(false)}>
+                Open Language Master
+              </Link>
+            )}
+          </div>
+          <div className="stg-seed-footer__decision">
+            <button
+              type="button"
+              className="admin-button admin-button--secondary"
+              onClick={() => setDialog(false)}
+              data-testid="button-cancel-confirmation"
+            >
+              {status?.can_seed && !needsReconcile ? 'Cancel' : 'Close'}
+            </button>
+            {status?.can_seed && !needsReconcile && (
+              <button
+                type="button"
+                className="admin-button"
+                disabled={!canConfirm}
+                onClick={start}
+                data-testid="button-confirm-action"
+              >
+                {status.state === 'partial' ? 'Resume setup' : `Seed ${totalRows} entries`}
+              </button>
+            )}
+          </div>
+        </div>
       )}
     >
       <div className="admin-dialog__body stg-seed" data-testid="status-library-seed">
@@ -276,52 +311,84 @@ export default function useLibrarySeed(onRefresh, nonce, locked) {
 
         {status && (
           <div className="stg-seed-stats" role="status" aria-live="polite" aria-label="Setup source counts">
-            <div className="stg-seed-stat">
-              <span className="stg-seed-stat__value">{status.counts.imported}</span>
-              <span className="stg-seed-stat__label">Imported</span>
-            </div>
-            <div className="stg-seed-stat">
-              <span className="stg-seed-stat__value">{status.counts.skipped}</span>
-              <span className="stg-seed-stat__label">Skipped</span>
-            </div>
-            <div className="stg-seed-stat">
-              <span className="stg-seed-stat__value">{status.counts.pending}</span>
-              <span className="stg-seed-stat__label">Pending</span>
-            </div>
-            <div className={`stg-seed-stat${status.counts.conflicting > 0 ? ' stg-seed-stat--danger' : ''}`}>
-              <span className="stg-seed-stat__value">{status.counts.conflicting}</span>
-              <span className="stg-seed-stat__label">Conflicts</span>
-            </div>
-            <div className={`stg-seed-stat${status.counts.incomplete > 0 ? ' stg-seed-stat--warn' : ''}`}>
-              <span className="stg-seed-stat__value">{status.counts.incomplete}</span>
-              <span className="stg-seed-stat__label">Incomplete</span>
-            </div>
+            {stats.map(({ key, label: statLabel, value, tone }) => (
+              <div
+                key={key}
+                className={`stg-seed-stat${value === 0 ? ' stg-seed-stat--zero' : ` stg-seed-stat--${tone}`}`}
+              >
+                <span className="stg-seed-stat__value">{value}</span>
+                <span className="stg-seed-stat__label">{statLabel}</span>
+              </div>
+            ))}
           </div>
         )}
 
         {!running && (
-          <ul className="stg-seed-rules">
-            {RULES.map((rule) => (
-              <li key={rule.label}><strong>{rule.label}:</strong> {rule.text}</li>
+          <ul className="stg-seed-facts" aria-label="Setup safeguards">
+            {SAFEGUARDS.map(({ icon: Icon, label: factLabel, text }) => (
+              <li key={factLabel} className="stg-seed-fact">
+                <span className="stg-seed-fact__icon" aria-hidden="true">
+                  <Icon size={15} />
+                </span>
+                <div className="stg-seed-fact__copy">
+                  <strong className="stg-seed-fact__label">{factLabel}</strong>
+                  <span className="stg-seed-fact__text">{text}</span>
+                </div>
+              </li>
             ))}
           </ul>
         )}
 
         {status && issueRows.length > 0 && (
           <details className="stg-seed-details">
-            <summary>Review conflicting and incomplete source rows ({issueRows.length})</summary>
-            {status.counts.incomplete > 0 && (
-              <p className="stg-seed-details__note">
-                Incomplete rows reflect missing names or photos in saved entries, or reviewed source gaps. Blank language cells are allowed in templates; a verified photograph is still required.
-              </p>
-            )}
-            <ul className="stg-seed-rows">
-              {issueRows.map((r) => (
-                <li key={r.number}>
-                  Source row {r.number}: {r.outcome}{r.incomplete ? ', incomplete' : ''}{r.reason ? ` — ${r.reason}` : ''}.
-                </li>
+            <summary className="stg-seed-details__summary">
+              <span className="stg-seed-details__title">
+                <span
+                  className={`stg-seed-details__dot${conflictCount > 0 ? ' stg-seed-details__dot--danger' : ' stg-seed-details__dot--warn'}`}
+                  aria-hidden="true"
+                />
+                <span>Row issues</span>
+                <span className="stg-seed-details__counts">{issueSummaryLabel(conflictCount, incompleteCount)}</span>
+              </span>
+              <ChevronDown size={15} className="stg-seed-details__chevron" aria-hidden="true" />
+            </summary>
+            <div className="stg-seed-details__body">
+              {incompleteCount > 0 && (
+                <p className="stg-seed-details__note">
+                  Reflects reviewed source gaps or saved entries missing names or a verified photo. Blank names are allowed; a photo is required for templates.
+                </p>
+              )}
+              {detailedIssueRows.length > 0 && (
+                <ul className="stg-seed-rows">
+                  {detailedIssueRows.map((r) => (
+                    <li
+                      key={r.number}
+                      className={`stg-seed-row${r.outcome === 'conflicting' ? ' stg-seed-row--danger' : ''}`}
+                    >
+                      <span className="stg-seed-pill stg-seed-pill--row">#{r.number}</span>
+                      <span className="stg-seed-row__body">
+                        <span className="stg-seed-row__meta">
+                          {r.outcome}{r.incomplete ? ', incomplete' : ''}
+                        </span>
+                        {r.reason && <span className="stg-seed-row__reason">{r.reason}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {compactGroups.map(({ outcome, rows }) => (
+                <div key={outcome} className="stg-seed-pill-group">
+                  <span className="stg-seed-pill-group__label">
+                    {outcome.charAt(0).toUpperCase() + outcome.slice(1)}, incomplete ({rows.length})
+                  </span>
+                  <ul className="stg-seed-pills" aria-label={`${outcome} incomplete source rows`}>
+                    {rows.map((r) => (
+                      <li key={r.number} className="stg-seed-pill">#{r.number}</li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           </details>
         )}
       </div>
