@@ -206,12 +206,14 @@
 .kito-scroll:focus-visible{outline:2px solid var(--admin-focus);outline-offset:2px}
 .kito-table :is(th,td){border:0;border-bottom:1px solid var(--admin-border)}
 .kito-table tbody tr:last-child :is(th,td){border-bottom:0}
-.kito-table :is(th,td):nth-child(1){min-width:112px}
-.kito-table :is(th,td):nth-child(2){min-width:128px}
-.kito-table :is(th,td):nth-child(3){width:72px}
-.kito-table :is(th,td):nth-child(4){width:82px}
-.kito-table :is(th,td):nth-child(5){width:104px}
-.kito-table :is(th,td):nth-child(6){width:104px}
+.kito-table :is(thead,tbody) :is(th,td):nth-child(1){min-width:112px}
+.kito-table :is(thead,tbody) :is(th,td):nth-child(2){min-width:128px}
+.kito-table :is(thead,tbody) :is(th,td):nth-child(3){width:72px}
+.kito-table :is(thead,tbody) :is(th,td):nth-child(4){width:82px}
+.kito-table :is(thead,tbody) :is(th,td):nth-child(5){width:104px}
+.kito-table :is(thead,tbody) :is(th,td):nth-child(6){width:104px}
+.kito-table tfoot :is(th,td){border-top:2px solid var(--admin-border);border-bottom:0;background:var(--admin-state-link);font-weight:700;font-size:13px;color:var(--admin-text)}
+.kito-table tfoot th{text-align:right}
 .kito-product-cell{display:grid;gap:6px}
 .kito-cell--muted{color:var(--admin-muted);text-align:center}
 .kito-cell--amount{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
@@ -246,6 +248,11 @@
 
 /* Shared saved/edit header overview and compact contact cards */
 .kits-saved__head{align-items:flex-start;gap:12px 20px}
+.kits-saved__head .kits-actions-top{flex:0 1 auto;justify-content:flex-end;max-width:100%}
+.kits-saved__head .kits-actions-top .admin-button{max-width:100%;white-space:normal;text-align:center}
+@media (max-width: 700px){
+  .kits-saved__head .kits-actions-top{width:100%;justify-content:flex-start}
+}
 .kits-saved__meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:6px}
 .kits-saved__meta-date{font-size:0.84rem;color:var(--admin-text-soft)}
 .kits-pill--status{background:var(--admin-state-link);color:var(--admin-text);font-weight:600}

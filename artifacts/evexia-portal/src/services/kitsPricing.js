@@ -54,6 +54,21 @@ export function calculateKitsPricing(order, pricing, taxPercentage) {
   return { ...values, taxPercentage: text(tax), lineAmounts, gross: text(gross), discountAmount: text(discount),
     discounted: text(taxable), taxable: text(taxable), gst: text(gst), total: text(total) };
 }
+export function sumKitsLineAmounts(lineAmounts) {
+  if (!lineAmounts || typeof lineAmounts !== 'object') return null;
+  try {
+    let total = 0n;
+    for (const key of KEYS) {
+      const value = lineAmounts[key];
+      if (value == null || value === '') continue;
+      total += decimal(value, MAX_TOTAL).paise;
+    }
+    if (total > MAX_TOTAL) return null;
+    return text(total);
+  } catch {
+    return null;
+  }
+}
 export function moneyText(value) {
   if (value == null || value === '') return 'Not entered';
   // Preserve all digits, including totals larger than Number's exact range.

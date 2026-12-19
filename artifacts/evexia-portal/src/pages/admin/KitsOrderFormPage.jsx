@@ -19,6 +19,7 @@ import { DraftEntry, usePersistentOrderDraft } from '../../components/orders/Per
 import useOrderDraftNavigation from '../../components/orders/useOrderDraftNavigation.jsx';
 import FreeKitAction from '../../components/orders/FreeKitAction.jsx';
 import KitsParkingEditor from '../../components/orders/KitsParkingEditor.jsx';
+import OrderApproval from '../../components/orders/OrderApproval.jsx';
 
 const LABELS = { orderFor: 'Order for', doctorId: 'Doctor', mrId: 'MR', products: 'Products', 'kit-product': 'Kit product', 'kit-custom': 'Custom value', 'kit-volume': 'Kit volume', 'kit-quantity': 'Kit quantity', lancets: 'Lancets', applicators: 'Applicators', tray: 'Tray', shipping: 'Shipping', 'other-name': 'Recipient name', 'other-phone': 'Recipient phone', 'other-line1': 'Address line 1', 'other-country': 'Country', 'other-state': 'State', 'other-city': 'City', 'other-pincode': 'Pincode', attachments: 'Attachments' };
 const Err = ({ id, text }) => (text ? <p className="kits-error" id={id} role="alert">{text}</p> : null);
@@ -102,6 +103,7 @@ function Summary({ order: initialOrder }) {
         </div>
       </div>
       <div className="kits-actions-top">
+        {portal !== 'mr' && <OrderApproval kind="kits" order={order} request={request} presentation="header-actions" onApproved={setOrder} returnFocusRef={headingRef} />}
         {canEditOrder && <Link href={`${BASE}/${order.id}/edit`} className="admin-button">{portal === 'mr' ? 'Edit order' : 'Edit order and pricing'}</Link>}
         <FreeKitAction order={order} onSaved={setOrder} showLockedNotice={false} returnFocusRef={headingRef} />
         <Link href={BASE} className="admin-button admin-button--secondary" data-testid="kits-back"><ArrowLeft size={15} aria-hidden="true" />Back</Link>

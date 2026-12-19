@@ -14,7 +14,7 @@ import BatchAllocationReview, { SavedBatchConsumption, SavedBatchConsumptionDial
 import { ReturnedBottleMatchList, finishedSelectionsEqual, hasAvailableFinishedMatches } from '../immunotherapy/ReturnedBottleChoices.jsx';
 import { finishedMatchInput, fromOrder, prepareOrderSave, submitOrderSave } from '../../services/serverImmunotherapy.js';
 
-export default function OrderApproval({ kind, order, request, onApproved, onOrderUpdated, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel, savedConsumptionPresentation = 'inline', statusCapsule = false }) {
+export default function OrderApproval({ kind, order, request, onApproved, onOrderUpdated, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showSavedViewLink = true, pendingReviewLabel, savedConsumptionPresentation = 'inline', statusCapsule = false, presentation = 'inline', returnFocusRef }) {
   const can = useOrderActions(kind);
   const { portal } = useOrderPortal();
   const { timestamp } = useAdminDateFormatters();
@@ -24,6 +24,7 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
   const blocked = externallyBlocked || cancelLocked;
   const [confirmReject, setConfirmReject] = useState(false);
   const [confirmApprove, setConfirmApprove] = useState(null);
+  const [confirmKitsApprove, setConfirmKitsApprove] = useState(false);
   const [reason, setReason] = useState(''), [ignoreDraft, setIgnoreDraft] = useState(false);
   const [conflict, setConflict] = useState('');
   const [financial, setFinancial] = useState(null), [approvalReason, setApprovalReason] = useState('');
@@ -32,6 +33,7 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
   const [savedBatchesOpen, setSavedBatchesOpen] = useState(false);
   const savedBatchesTrigger = useRef(null);
   const approveTrigger = useRef(null);
+  const rejectTrigger = useRef(null);
   const session = useSyncExternalStore(subscribeSession, getSession);
   const accountKey = `${session.user?.id || ''}:${sessionEpoch()}`;
   const batchesRequired = kind === 'immunotherapy';
@@ -286,7 +288,8 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
         const failure = new Error('The decision response could not be confirmed. Retry the identical operation.');
         failure.ambiguous = true; throw failure;
       }
-      submission.current = null; setUncertain(false); setConfirmReject(false); setConfirmApprove(null); onApproved(saved);
+      submission.current = null; setUncertain(false); setConfirmReject(false); setConfirmApprove(null); setConfirmKitsApprove(false); setApprovalReason(''); setFinancial(null); onApproved(saved);
+      if (returnFocusRef?.current) requestAnimationFrame(() => returnFocusRef.current?.focus());
     } catch (cause) {
       if (!alive.current || getSession().user?.id !== operation.owner) return;
       // Only a serialized, persisted IT-approval rejection can resolve an
@@ -312,6 +315,75 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
       }
     } finally { sending.current = false; if (alive.current) setBusy(false); }
   }
+  const rejectDialog = confirmReject && <ImmDialog title="Reject order?" eyebrow={order.number}
+    description={freeKit ? 'Reject this saved Free kit with a reason. It remains permanently locked and its quota slots are not refunded. Nothing changes until you confirm.' : 'Reject the saved submission and return it to its owning MR for corrections. Pricing is not required. Nothing changes until you confirm.'}
+    onClose={() => { if (!busy && !uncertain) setConfirmReject(false); }} dismissDisabled={busy || uncertain} className="order-approval__dialog" returnFocusRef={presentation === 'header-actions' ? rejectTrigger : decisionFocus}>
+    {error && <p role="alert">{error}{uncertain && ' Keep this page open and retry the unchanged decision. Do not start a different decision.'}</p>}
+    {conflict && <p role="status">{conflict}</p>}
+    <label>Rejection reason (required, up to 2,000 characters)
+      <textarea id="order-rejection-reason" aria-invalid={Boolean(businessTextError(reason))} aria-describedby={businessTextError(reason) ? 'order-rejection-text-error' : undefined} value={reason} maxLength={2000} required disabled={busy || uncertain} onChange={(event) => setReason(event.target.value)} />
+      {businessTextError(reason) && <span id="order-rejection-text-error" role="alert">{businessTextError(reason)}</span>}
+    </label>
+    {dirty && <label><input type="checkbox" checked={ignoreDraft} disabled={busy || uncertain} onChange={(event) => setIgnoreDraft(event.target.checked)} />
+      Reject the saved version only. Keep my unsaved edits in this editor; do not save or discard them.
+    </label>}
+    <div className="order-approval__actions">
+      <button type="button" className="admin-button admin-button--secondary" disabled={busy || uncertain} onClick={() => setConfirmReject(false)}>Cancel</button>
+      <button type="button" className="admin-button admin-button--danger" disabled={busy || blocked || Boolean(conflict) || (!uncertain && (!reason.trim() || (dirty && !ignoreDraft)))} onClick={() => decide('reject')}>{busy ? 'Rejecting…' : uncertain ? 'Retry unchanged rejection' : 'Reject order'}</button>
+    </div>
+  </ImmDialog>;
+
+  if (presentation === 'header-actions') {
+    if (!permitted || (!eligible && !uncertain)) return null;
+    const closeApprove = () => {
+      if (busy || uncertain) return;
+      setConfirmKitsApprove(false);
+      setFinancial(null);
+      setError('');
+    };
+    return <>
+      <button type="button" className="admin-button" ref={approveTrigger}
+        disabled={busy || blocked || (uncertain && submission.current?.decision !== 'approve')}
+        onClick={() => { setError(''); setConfirmKitsApprove(true); }}
+        data-testid="kits-approve-order">
+        {busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Approve order'}
+      </button>
+      <button type="button" className="admin-button admin-button--danger" ref={rejectTrigger}
+        disabled={busy || blocked || uncertain || !eligible}
+        onClick={() => { setReason(''); setIgnoreDraft(false); setError(''); setConfirmReject(true); }}
+        data-testid="kits-reject-order">
+        Reject order
+      </button>
+      {confirmKitsApprove && <ImmDialog title="Approve order?" eyebrow={order.number}
+        description={freeKit ? 'Approve this saved Free kit. It remains permanently locked with no charge or invoice. Nothing changes until you confirm.' : 'Review MR financial evidence and confirm approval of this saved order. Nothing changes until you confirm.'}
+        onClose={closeApprove} dismissDisabled={busy || uncertain}
+        className="order-approval__dialog order-approval__dialog--kits-approve" testId="dialog-kits-approve" returnFocusRef={approveTrigger}>
+        {!eligibility && <p role="status">Decision availability could not be loaded. Reopen the saved order.</p>}
+        {eligibility?.approvalUnavailable && !(dirty && eligible) && <p role="status">{eligible ? (editing || order.pricing ? 'Save valid pricing before approval.' : 'Use Edit order and pricing before approval.') : 'This order is already decided or closed.'}</p>}
+        {dirty && <p role="status">Save changes before approval. Your unsaved edits are not included in this approval.</p>}
+        {reviewRequired && eligible && (pricingReady || dirty) && <FinancialReview order={order} request={request}
+          compact refreshKey={financialRevision}
+          proposedValues={dirty ? proposedValues : null} onEvidence={setFinancial} disabled={busy || uncertain || blocked} />}
+        {eligible && pricingReady && <label className="order-approval__reason">Approval reason (optional)
+          <textarea id="order-approval-reason" aria-invalid={Boolean(businessTextError(approvalReason))} aria-describedby={businessTextError(approvalReason) ? 'order-approval-text-error' : undefined} value={approvalReason} maxLength={2000} disabled={busy || uncertain || blocked}
+            onChange={(event) => setApprovalReason(event.target.value)} />
+          {businessTextError(approvalReason) && <span id="order-approval-text-error" role="alert">{businessTextError(approvalReason)}</span>}
+        </label>}
+        {error && <p role="alert">{error}{uncertain && ' Keep this page open and retry the unchanged decision. Do not start a different decision.'}</p>}
+        {conflict && <p role="status">{conflict}</p>}
+        <div className="order-approval__actions">
+          <button type="button" className="admin-button admin-button--secondary" disabled={busy || uncertain} onClick={closeApprove}>Cancel</button>
+          <button type="button" className="admin-button"
+            disabled={busy || blocked || dirty || Boolean(conflict) || (uncertain ? submission.current?.decision !== 'approve' : !eligibility?.canApprove || !pricingReady || approvalReason.length > 2000 || (reviewRequired && !currentFinancial))}
+            onClick={() => decide('approve')} data-testid="kits-confirm-approve">
+            {busy && submission.current?.decision === 'approve' ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Confirm approval'}
+          </button>
+        </div>
+      </ImmDialog>}
+      {rejectDialog}
+    </>;
+  }
+
   const approvalSummary = order.approval
     ? <>Approved{order.approval.approvedAt ? ` · ${timestamp(order.approval.approvedAt)}` : ''}{order.approval.approvedBy ? ` · ${order.approval.approvedBy}` : ''}</>
     : order.rejection ? <>Rejected{order.rejection.rejectedAt ? ` · ${timestamp(order.rejection.rejectedAt)}` : ''}{order.rejection.rejectedBy ? ` · ${order.rejection.rejectedBy}` : ''}</>
@@ -387,22 +459,6 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
         <button type="button" className="admin-button" disabled={busy || blocked || Boolean(conflict) || confirmApprove.loading} onClick={() => confirmApproveOrder()} data-testid="button-imm-approve-finished-confirm">{busy ? 'Approving…' : uncertain && submission.current?.decision === 'approve' ? 'Retry unchanged approval' : 'Confirm approval'}</button>
       </div>
     </ImmDialog>}
-    {confirmReject && <ImmDialog title="Reject order?" eyebrow={order.number}
-      description={freeKit ? 'Reject this saved Free kit with a reason. It remains permanently locked and its quota slots are not refunded. Nothing changes until you confirm.' : 'Reject the saved submission and return it to its owning MR for corrections. Pricing is not required. Nothing changes until you confirm.'}
-      onClose={() => { if (!busy && !uncertain) setConfirmReject(false); }} className="order-approval__dialog" returnFocusRef={decisionFocus}>
-      {error && <p role="alert">{error}</p>}
-      {conflict && <p role="status">{conflict}</p>}
-      <label>Rejection reason (required, up to 2,000 characters)
-        <textarea id="order-rejection-reason" aria-invalid={Boolean(businessTextError(reason))} aria-describedby={businessTextError(reason) ? 'order-rejection-text-error' : undefined} value={reason} maxLength={2000} required disabled={busy || uncertain} onChange={(event) => setReason(event.target.value)} />
-        {businessTextError(reason) && <span id="order-rejection-text-error" role="alert">{businessTextError(reason)}</span>}
-      </label>
-      {dirty && <label><input type="checkbox" checked={ignoreDraft} disabled={busy || uncertain} onChange={(event) => setIgnoreDraft(event.target.checked)} />
-        Reject the saved version only. Keep my unsaved edits in this editor; do not save or discard them.
-      </label>}
-      <div className="order-approval__actions">
-        <button type="button" className="admin-button admin-button--secondary" disabled={busy || uncertain} onClick={() => setConfirmReject(false)}>Cancel</button>
-        <button type="button" className="admin-button admin-button--danger" disabled={busy || blocked || Boolean(conflict) || (!uncertain && (!reason.trim() || (dirty && !ignoreDraft)))} onClick={() => decide('reject')}>{busy ? 'Rejecting…' : uncertain ? 'Retry unchanged rejection' : 'Reject order'}</button>
-      </div>
-    </ImmDialog>}
+    {rejectDialog}
   </section>;
 }

@@ -7,7 +7,7 @@ import { DownloadOrderFile, OrderFileList } from '../../components/orders/OrderF
 import { KIT_PRODUCTS, blankOrder, orderInput, downloadAttachment, attachmentBlob, updateOrder, request, uploadAttachment, validateAttachments, fileSize, loadKitsGST, paymentStatusLabel } from '../../services/serverKits.js';
 import MasterFilePicker from '../../components/admin/MasterFilePicker.jsx';
 import PrescriptionViewer from '../../components/immunotherapy/PrescriptionViewer.jsx';
-import { blankPricing, calculateKitsPricing, pricingInput, moneyText, normalizeKitsAmount } from '../../services/kitsPricing.js';
+import { blankPricing, calculateKitsPricing, pricingInput, moneyText, normalizeKitsAmount, sumKitsLineAmounts } from '../../services/kitsPricing.js';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import useOrderDraftNavigation from '../../components/orders/useOrderDraftNavigation.jsx';
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
@@ -72,6 +72,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
   const [files, setFiles] = useState([]), [policy, setPolicy] = useState(null), [policyError, setPolicyError] = useState('');
   const uploads = useRef(new Map());
   const viewerOpener = useRef(null);
+  const headingRef = useRef(null);
   const submission = useRef(null), saving = useRef(false), summaryRef = useRef(null);
   const [gstEvidence, setGSTEvidence] = useState(null), [gstError, setGSTError] = useState('');
   const [gstReload, setGSTReload] = useState(0);
@@ -122,6 +123,7 @@ export default function KitsOrderEditor({ order: initialOrder }) {
   }, [v, pricing, tax, pricingChanged, order.pricing]);
   const snap = calc.snap;
   const L = snap?.lineAmounts || {};
+  const itemsSubtotal = snap ? sumKitsLineAmounts(snap.lineAmounts) : null;
 
   const doctorChanged = v.doctorId !== order.doctorId;
   const mrChanged = v.mrId !== (order.mrId || '');
@@ -174,16 +176,26 @@ export default function KitsOrderEditor({ order: initialOrder }) {
   const errList = Object.entries(errors).filter(([, m]) => m);
   const rate = (key, label) => <input aria-label={`${label} rate (INR per unit)`} inputMode="decimal" value={pricing[key] ?? ''} onChange={(e) => setP({ [key]: e.target.value })} placeholder="Not entered" />;
   const count = (k, label) => <input aria-label={`${label} count`} inputMode="numeric" value={v[k]} onChange={(e) => set({ [k]: e.target.value })} placeholder="Count" />;
-  const decisionReview = <OrderApproval kind="kits" order={decisionRecord} request={request} editing
-    proposedValues={{ ...orderInput(v), ...(!mrPortal ? financialValues : {}) }}
-    dirty={repriceRequested || files.length > 0 || initialDraft.current !== JSON.stringify({ v, pricing, parking, po })}
-    blocked={busy || uncertain || done} onLockChange={setReviewBusy} onApproved={(saved) => {
+  const isDirty = repriceRequested || files.length > 0 || initialDraft.current !== JSON.stringify({ v, pricing, parking, po });
+  const decisionProps = {
+    kind: 'kits',
+    order: decisionRecord,
+    request,
+    editing: true,
+    proposedValues: { ...orderInput(v), ...(!mrPortal ? financialValues : {}) },
+    dirty: isDirty,
+    blocked: busy || uncertain || done,
+    onLockChange: setReviewBusy,
+    onApproved: (saved) => {
       setDecisionRecord(saved);
-      if (!files.length && initialDraft.current === JSON.stringify({ v, pricing, parking, po })) {
+      if (!files.length && !repriceRequested && initialDraft.current === JSON.stringify({ v, pricing, parking, po })) {
         const next = { ...v, status: saved.status, paymentStatus: saved.paymentStatus };
         setOrder(saved); setV(next); initialDraft.current = JSON.stringify({ v: next, pricing, parking, po });
       }
-    }} />;
+    },
+  };
+  const decisionReview = <OrderApproval {...decisionProps} />;
+  const decisionHeaderActions = <OrderApproval {...decisionProps} presentation="header-actions" returnFocusRef={headingRef} />;
 
   const canEditParking = Boolean(custom.kits_parking && order.parkingEditable);
   const otherAddressField = (k, label, full = false) => (
@@ -197,15 +209,16 @@ export default function KitsOrderEditor({ order: initialOrder }) {
   return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ label: order.number }}><div className="kits order-entry kits-entry kito">
     <div className="admin-page-head kits-saved__head">
       <div>
-        <h1>Edit order {order.number}</h1>
+        <h1 ref={headingRef} tabIndex={-1}>Edit order {order.number}</h1>
         <div className="kits-saved__meta">
           <span className="kits-saved__meta-date">Ordered {date(order.date)}</span>
-          <span className="kits-pill kits-pill--status">{order.status}</span>
-          <span className="kits-pill kits-pill--payment">Payment: {paymentStatusLabel(order)}</span>
+          <span className="kits-pill kits-pill--status" data-testid="kits-editor-status">{decisionRecord.status}</span>
+          <span className="kits-pill kits-pill--payment">Payment: {paymentStatusLabel(decisionRecord)}</span>
           {!mrPortal && order.irn && <span className="kits-pill kits-pill--irn" data-testid="text-order-irn"><strong>IRN Number:</strong> {order.irn.number}</span>}
         </div>
       </div>
       <div className="kits-actions-top">
+        {!mrPortal && decisionHeaderActions}
         <button type="button" className="admin-button" disabled={!protectedOk || busy || reviewBusy || done} onClick={save}>{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Save changes'}</button>
         {!busy && !uncertain && !done && <Link href={`${BASE}/${order.id}`} className="admin-button admin-button--secondary">Cancel</Link>}
       </div>
@@ -267,6 +280,12 @@ export default function KitsOrderEditor({ order: initialOrder }) {
                       {!mrPortal && <><td>{rate(r, l)}</td><td className="kito-cell--amount">{L[k] ? moneyText(L[k]) : '—'}</td></>}
                     </tr>)}
                 </tbody>
+                {!mrPortal && <tfoot>
+                  <tr data-testid="kits-editor-items-total">
+                    <th scope="row" colSpan={5}>Total</th>
+                    <td className="kito-cell--amount">{itemsSubtotal != null ? moneyText(itemsSubtotal) : '—'}</td>
+                  </tr>
+                </tfoot>}
               </table>
             </div>
           </div>
@@ -315,18 +334,17 @@ export default function KitsOrderEditor({ order: initialOrder }) {
         </section>
         {!mrPortal && <section className="admin-panel kits-panel" aria-labelledby="kito-bp"><h2 id="kito-bp">Parking and PO</h2>
           <div className="kits-grid">
-            {canEditParking && <div className="kits-field"><label htmlFor="kito-parking">Business Parking (INR)</label><input id="kito-parking" inputMode="decimal" aria-invalid={Boolean(errors.parking)} aria-describedby="kito-parking-hint" value={parking} onChange={(e) => setParking(e.target.value)} placeholder="Not entered" /></div>}
+            {canEditParking && <div className="kits-field"><label htmlFor="kito-parking">Business Parking (INR)</label><input id="kito-parking" inputMode="decimal" aria-invalid={Boolean(errors.parking)} aria-describedby={errors.parking ? 'kito-error-parking' : undefined} value={parking} onChange={(e) => setParking(e.target.value)} placeholder="Not entered" /></div>}
             <div className="kits-field"><label htmlFor="kito-po">PO Number (optional)</label><input id="kito-po" maxLength={200} value={po} onChange={(e) => setPo(e.target.value)} placeholder="Enter PO number" /></div>
           </div>
-          {canEditParking && <p id="kito-parking-hint" className="kits-hint">Independently entered contribution basis, never an invoice charge or deduction. Blank means unavailable; 0 is a real amount.</p>}
         </section>}
       </div>
       <div className="kits-side">
         <section className="admin-panel kits-panel" aria-labelledby="kito-people"><h2 id="kito-people">Doctor details</h2>
           <div className="kito-people-grid">
             <KitsReferenceSelect historicalPerson={order.doctor} showClearAction={false} disabled={frozen} id="kito-doctorId" kind="doctors" label="Doctor (billing)" value={v.doctorId} onChange={(x) => set({ doctorId: x })} onPerson={setDoctor} />
-            {mrPortal ? <label className="kits-field">MR<input readOnly value={order.mr?.name || ''} /></label> : <KitsReferenceSelect historicalPerson={order.mr} disabled={frozen} id="kito-mrId" kind="mrs" label="MR" value={v.mrId} onChange={(x) => set({ mrId: x })} onPerson={setMr} />}
-            <KitsReferenceSelect historicalPerson={order.patient} disabled={frozen} id="kito-patientId" kind="patients" label="Patient (optional)" value={v.patientId} onChange={(x) => set({ patientId: x })} />
+            {mrPortal ? <label className="kits-field">MR<input readOnly value={order.mr?.name || ''} /></label> : <KitsReferenceSelect historicalPerson={order.mr} showClearAction={false} disabled={frozen} id="kito-mrId" kind="mrs" label="MR" value={v.mrId} onChange={(x) => set({ mrId: x })} onPerson={setMr} />}
+            <KitsReferenceSelect historicalPerson={order.patient} showClearAction={false} disabled={frozen} id="kito-patientId" kind="patients" label="Patient (optional)" value={v.patientId} onChange={(x) => set({ patientId: x })} />
           </div>
         </section>
         <section className="admin-panel kits-panel" aria-labelledby="kito-ship"><h2 id="kito-ship">Shipping details</h2>
