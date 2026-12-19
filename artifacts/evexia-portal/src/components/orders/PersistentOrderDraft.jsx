@@ -24,8 +24,8 @@ export function DraftEntry({ kind, children }) {
       .catch((cause) => { if (!controller.signal.aborted) setError(cause.message); });
     return () => controller.abort();
   }, [id, kind, revision]);
-  if (id && !record) return <OrderPortalLayout title="ORDER DRAFT"><section className="admin-panel" aria-label="Order draft">
-    <h1>{error ? 'Draft unavailable' : 'Loading saved draft…'}</h1>
+  if (id && !record) return <OrderPortalLayout title="Order Draft"><section className="admin-panel" aria-label="Order draft">
+    <h1>{error ? 'Draft Unavailable' : 'Loading Saved Draft…'}</h1>
     {error && <><p role="alert">{error}</p><button type="button" className="admin-button" onClick={() => { setError(''); setRevision((n) => n + 1); }}>Retry</button></>}
     <Link className="admin-button admin-button--secondary" href={BASE}>Back to orders</Link>
   </section></OrderPortalLayout>;

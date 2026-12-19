@@ -109,10 +109,10 @@ export default function ProductCategoryImportPage({ openingBalance = false }) {
     }
     return <dl><div><dt>Allergen Category Name</dt><dd>{row.name || '—'}</dd></div><div><dt>Description</dt><dd>{row.description || '—'}</dd></div><div><dt>Tags</dt><dd>{row.tags?.length ? row.tags.join(', ') : '—'}</dd></div><div><dt>Status</dt><dd>{row.status || '—'}</dd></div></dl>;
   }
-  return <AdminLayout title={`Import ${title} Master`}>
+  return <AdminLayout title={`Import ${title} Data`}>
     <div className={`excel-import excel-import--${kind}`}>
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate(listPath)}><ArrowLeft size={16} aria-hidden="true" /> Back to {title} Master</button>
-    <div className="admin-page-head"><div><h1>Import {title} data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new {plural} and skip invalid rows—existing records are never overwritten.</p></div></div>
+    <div className="admin-page-head"><div><h1>Import {title} Data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new {plural} and skip invalid rows—existing records are never overwritten.</p></div></div>
     <MasterImportTabs kind={kind} />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="excel-sample-title">

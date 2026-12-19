@@ -250,11 +250,11 @@ function SavedPreview({ id }) {
   const currentPrep = prep.key === tKey ? prep : {};
   const currentStored = stored.key === tKey ? stored : {};
   return (
-    <AdminLayout title="Stellergo Kit Test" breadcrumb={{ label: t?.name || '', loading: saved.loading && !t }}>
+    <AdminLayout title={t?.name || 'Template Preview'} breadcrumb={{ label: t?.name || '', loading: saved.loading && !t }}>
       <div className="stg stg-preview">
         <div className="stg-head">
           <div>
-            <h1>{t?.name || 'Template preview'}</h1>
+            <h1>{t?.name || 'Template Preview'}</h1>
             <p>{ready ? 'Showing the stored PDF for this saved version. Download and print use exactly this file.' : 'Prepared from the saved version, never from an unsaved draft or the current library.'}</p>
           </div>
           <div className="stg-actions">

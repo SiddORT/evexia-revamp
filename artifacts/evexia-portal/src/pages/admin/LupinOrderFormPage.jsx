@@ -31,8 +31,8 @@ export default function LupinOrderFormPage({ id, mode = 'view' }) {
       .catch((e) => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
   }, [id, revision]);
-  if (id && !order) return <AdminLayout title="LUPIN" breadcrumb={{ loading: !error }}><div className="lupin"><div className="admin-panel lupin-empty" data-testid="empty-lupin-missing">
-    <h1>{error ? 'Order not available' : 'Loading saved order…'}</h1>
+  if (id && !order) return <AdminLayout title="Lupin" breadcrumb={{ loading: !error }}><div className="lupin"><div className="admin-panel lupin-empty" data-testid="empty-lupin-missing">
+    <h1>{error ? 'Order Not Available' : 'Loading Saved Order…'}</h1>
     {error && <><p role="alert">{error}</p><button type="button" className="admin-button" onClick={() => setRevision((n) => n + 1)}>Retry</button></>}
     <Link href={BASE} className="admin-button">Back to orders</Link>
   </div></div></AdminLayout>;
@@ -50,7 +50,7 @@ function Review({ order: initialOrder }) {
   const BASE = useOrderBase('lupin');
   const { date } = useAdminDateFormatters();
   const [error, setError] = useState(''), [downloading, setDownloading] = useState(false);
-  return <AdminLayout title="LUPIN" breadcrumb={{ label: order.number }}><div className="lupin lupin-review">
+  return <AdminLayout title="Lupin" breadcrumb={{ label: order.number }}><div className="lupin lupin-review">
     <div className="admin-page-head"><div><h1>Order {order.number}</h1></div>
       <div className="lupin-actions">{can.edit && (portal === 'mr' ? order.mrEditable : can.canEditRecord(order)) && <Link href={`${BASE}/${order.id}/edit`} className="admin-button">Edit order</Link>}
       <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-lupin-back"><ArrowLeft size={15} aria-hidden="true" />Back</Link></div></div>
@@ -259,7 +259,7 @@ function Form({ order: initialOrder, draft }) {
       <input id={`lupin-${key}`} value={v[key] ?? ''} onChange={(e) => set({ [key]: e.target.value })} required={required} aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `lupin-${key}-err` : undefined} data-testid={`input-lupin-${key}`} {...props} />
       <Err id={`lupin-${key}-err`} text={errors[key]} /></div>;
   };
-  return <AdminLayout title="LUPIN" breadcrumb={{ label: order?.number }}><form className="lupin order-entry lupin-entry" onSubmit={save} noValidate aria-label={order ? 'Edit Lupin Order' : 'Add Lupin Order'}>
+  return <AdminLayout title="Lupin" breadcrumb={{ label: order?.number }}><form className="lupin order-entry lupin-entry" onSubmit={save} noValidate aria-label={order ? 'Edit Lupin Order' : 'Add Lupin Order'}>
     <div className="admin-page-head">
       <div><h1>{order ? `Edit ${order.number}` : 'Add Lupin Order'}</h1></div>
       <div className="lupin-actions">

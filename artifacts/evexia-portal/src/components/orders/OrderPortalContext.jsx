@@ -51,7 +51,7 @@ export function MROrderBoundary({ children }) {
       }).catch((cause) => { if (!controller.signal.aborted) setError(cause.message); });
     return () => controller.abort();
   }, [revision, scope]);
-  if (!mr) return <><BreadcrumbRecord loading={!error} /><section className="mrw-card"><h1>{error ? 'MR orders unavailable' : 'Loading your MR identity…'}</h1>
+  if (!mr) return <><BreadcrumbRecord loading={!error} /><section className="mrw-card"><h1>{error ? 'MR Orders Unavailable' : 'Loading MR Identity…'}</h1>
     {error ? <><p role="alert">{error}</p><button type="button" className="admin-button" onClick={() => setRevision((n) => n + 1)}>Retry</button></> : <p role="status">Checking your saved MR assignment.</p>}
     <Link href="/mr/home">Back to dashboard</Link></section></>;
   return <Context.Provider value={{ portal: 'mr', mr }}>{children}</Context.Provider>;

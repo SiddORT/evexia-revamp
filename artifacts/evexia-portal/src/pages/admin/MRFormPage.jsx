@@ -21,7 +21,7 @@ export default function MRFormPage({ id }) {
   const [recovery, setRecovery] = useState('');
   const mounted = useRef(true);
   const busy = useRef(false);
-  const title = id ? 'Edit MR record' : 'Add MR record';
+  const title = id ? 'Edit MR' : 'Add MR';
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   useEffect(() => {

@@ -403,7 +403,7 @@ function ParticipantDetails({ role, id, view }) {
     <div className="mrw-head sch-head">
       <div>
         <Link href={activeView === 'appointment' ? base : appointmentPath} className="atr-back" data-testid="link-back-schedules"><ArrowLeft size={15} aria-hidden="true" /> {activeView !== 'appointment' ? 'Back to appointment' : role === 'doctor' ? 'Schedule Allergy Test' : 'Allergy Tests Schedules'}</Link>
-        <h1 ref={heading} tabIndex={-1}>{activeView === 'appointment' ? 'Allergy Test details' : activeView === 'insights' ? 'Saved result insights' : 'Record results'}</h1>
+        <h1 ref={heading} tabIndex={-1}>{activeView === 'appointment' ? 'Allergy Test Details' : activeView === 'insights' ? 'Saved Insights' : 'Record Results'}</h1>
       </div>
       {activeView === 'appointment' ? (data && data.results_available !== false && (readyTemplates.length > 0 || isConfirmed || !!results) && <div className="sch-actions sch-head__actions">
         {readyTemplates.length === 1 && <button type="button" className="admin-button admin-button--secondary sch-refresh"

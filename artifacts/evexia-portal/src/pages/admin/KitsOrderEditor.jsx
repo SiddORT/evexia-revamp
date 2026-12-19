@@ -206,10 +206,10 @@ export default function KitsOrderEditor({ order: initialOrder }) {
     </div>
   );
 
-  return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ label: order.number }}><div className="kits order-entry kits-entry kito">
+  return <AdminLayout title="Kits & Consumables" breadcrumb={{ label: order.number }}><div className="kits order-entry kits-entry kito">
     <div className="admin-page-head kits-saved__head">
       <div>
-        <h1 ref={headingRef} tabIndex={-1}>Edit order {order.number}</h1>
+        <h1 ref={headingRef} tabIndex={-1}>Edit Order {order.number}</h1>
         <div className="kits-saved__meta">
           <span className="kits-saved__meta-date">Ordered {date(order.date)}</span>
           <span className="kits-pill kits-pill--status" data-testid="kits-editor-status">{decisionRecord.status}</span>

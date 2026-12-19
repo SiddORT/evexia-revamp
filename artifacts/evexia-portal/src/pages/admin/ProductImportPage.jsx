@@ -92,9 +92,9 @@ export default function ProductImportPage() {
       setFile(null); if (picker.current) picker.current.value = '';
     } else setMessage('Earlier request checked. Review your retained file again before a new confirmation.');
   }
-  return <AdminLayout title="Import Product Master"><div className="excel-import">
+  return <AdminLayout title="Import Product Data"><div className="excel-import">
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/products')}><ArrowLeft size={16} aria-hidden="true" /> Back to Product Master</button>
-    <div className="admin-page-head"><div><h1>Import Product data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid complete recipes and skip invalid products—existing records are never overwritten.</p></div></div>
+    <div className="admin-page-head"><div><h1>Import Product Data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid complete recipes and skip invalid products—existing records are never overwritten.</p></div></div>
     <MasterImportTabs kind="product" />
     <ProductPendingBanner onResolved={resolved} />
     <div className="excel-import__steps">

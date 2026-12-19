@@ -23,7 +23,7 @@ export default function DoctorFormPage({ id }) {
     }
   }, [loading, error]);
   const doctor = id ? records.find((record) => String(record.id) === String(id)) : null;
-  const title = id ? 'Edit Doctor record' : 'Add Doctor record';
+  const title = id ? 'Edit Doctor' : 'Add Doctor';
 
   async function refresh() {
     if (hasLoaded && !await confirm('Reload the current saved record and discard changes in this form?', { actionLabel: 'Discard and reload' })) return;

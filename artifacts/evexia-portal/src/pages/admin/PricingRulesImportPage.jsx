@@ -125,10 +125,10 @@ function PricingImport() {
     ['Allergen 3', 8], ['Total MRP', 9], ['Effective From', 10], ['Status', 11],
   ];
   const values = (row) => <dl>{displayFields.map(([name, i]) => <div key={name}><dt>{name}</dt><dd>{row.values[i] || '—'}</dd></div>)}</dl>;
-  return <AdminLayout title="Import Pricing Rules"><div className="excel-import">
+  return <AdminLayout title="Import Pricing Rules Data"><div className="excel-import">
     <button type="button" className="excel-import__back" disabled={locked} onClick={() => navigate('/admin/pricing-rules')}><ArrowLeft size={16} aria-hidden="true" /> Back to Pricing Rules</button>
     <div className="admin-page-head"><div>
-      <h1>Import Pricing Rules data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new exact rules and skip invalid rows—existing exact keys are never overwritten, even when inactive or dated differently.</p>
+      <h1>Import Pricing Rules Data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new exact rules and skip invalid rows—existing exact keys are never overwritten, even when inactive or dated differently.</p>
     </div></div>
     <MasterImportTabs kind="pricing-rules" />
     <div className="excel-import__steps">

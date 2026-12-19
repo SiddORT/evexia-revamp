@@ -66,12 +66,11 @@ export default function AllergenLibrary() {
   const { loading, error, items, total } = state;
   const filtered = !!query.trim() || !!language || !!zone || status !== 'all';
   return (
-    <AdminLayout title="Stellergo Kit Test" breadcrumb={{ label: 'Allergen library' }}>
+    <AdminLayout title="Allergen Library">
       <div className="stg">
         <div className="stg-head">
           <div>
-            <h1>Allergen library</h1>
-            <p>Each entry holds its authored names and one verified photograph. Templates pick entries by revision; nothing is translated automatically.</p>
+            <h1>Allergen Library</h1>
           </div>
           <div className="stg-actions">
             <Link href={BASE} className="admin-button admin-button--secondary" data-testid="link-back-templates"><ArrowLeft size={15} aria-hidden="true" /> Templates</Link>
@@ -87,7 +86,6 @@ export default function AllergenLibrary() {
         {seed.modal}
         {exporting.message && <div className="admin-feedback" role="status" data-testid="status-library-export">{exporting.message}</div>}
         {exporting.error && <div className="stg-banner stg-banner--error" role="alert" data-testid="status-library-export-error"><strong>Export failed</strong><span>{exporting.error}</span></div>}
-        <p className="stg-meta">Exports include all matches, up to 1,000 entries and 2 MiB; larger results are refused, never truncated. Photos are excluded.</p>
         <section className="admin-panel stg-section">
           <div className="stg-section__body stg-library-filters">
             <label className="stg-field">Name search<input className="stg-search" type="search" placeholder="Search entries by name" value={query} maxLength={200}

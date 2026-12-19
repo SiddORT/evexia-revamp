@@ -260,15 +260,15 @@ export default function StellergoEditor({ id }) {
     setNotice(`Draft now targets saved version ${t.version}. Saving will replace it with version ${t.version + 1}.`);
   }
 
-  const title = id ? 'Edit Stellergo template' : 'New Stellergo template';
+  const title = id ? 'Edit Stellergo Template' : 'Add Stellergo Template';
   if (load.loading || (!draft && !load.error)) {
-    return <AdminLayout title="Stellergo Kit Test" breadcrumb={{ loading: true }}><div className="stg" aria-busy="true">
+    return <AdminLayout title={title} breadcrumb={{ loading: true }}><div className="stg" aria-busy="true">
       <div className="stg-skel" style={{ width: 260, height: 22 }} />
       {[0, 1, 2, 3].map((n) => <div key={n} className="stg-skel" style={{ height: 48 }} />)}
     </div></AdminLayout>;
   }
   if (load.error) {
-    return <AdminLayout title="Stellergo Kit Test" breadcrumb={{ label: '' }}><div className="admin-empty" role="alert">
+    return <AdminLayout title={title} breadcrumb={{ label: '' }}><div className="admin-empty" role="alert">
       <strong>Template could not be loaded</strong><p>{load.error}</p>
       <div className="stg-actions"><button type="button" className="admin-button" onClick={() => setLoad((s) => ({ ...s, nonce: s.nonce + 1 }))} data-testid="button-retry-load">Retry</button>
         <Link href={BASE} className="admin-button admin-button--secondary">Back to templates</Link></div>
@@ -278,7 +278,7 @@ export default function StellergoEditor({ id }) {
   const takenIds = draft.languages.map((l) => l?.id).filter(Boolean);
   const blocked = frozen || anyPending || outcome?.kind === 'unknown' || outcome?.kind === 'conflict';
   return (
-    <AdminLayout title="Stellergo Kit Test" breadcrumb={{ label: draft.name || (id ? 'Template' : ''), editing: !!id }}>
+    <AdminLayout title={title} breadcrumb={{ label: draft.name || (id ? 'Template' : ''), editing: !!id }}>
       <div className="stg">
         <div className="stg-head">
           <div>

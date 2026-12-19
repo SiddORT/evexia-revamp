@@ -197,8 +197,8 @@ export default function OpeningStockFormPage({ params }) {
     setReview(null); setMessage(own ? 'The earlier save was not committed. Your draft is preserved; review it again to save.' : 'The other save outcome was checked. Your draft is preserved; review it again.');
     setTick((t) => t + 1);
   };
-  return <AdminLayout title={editing ? 'Edit opening stock' : 'Add opening stock'} breadcrumb={{ label: original?.productName, loading: editing && !original && !loadError }}><div className="move-stocks-page opening-stock-form">
-    <div className="admin-page-head"><div><h1>{editing ? 'Edit opening stock' : 'Add opening stock'}</h1><p className="admin-page-head__description">{editing ? 'Correct an unused opening with an audited revision. Original values, creator and timestamps remain available.' : 'Record stock that existed before the system. Review the canonical values before committing.'}</p></div>
+  return <AdminLayout title={editing ? 'Edit Opening Stock' : 'Add Opening Stock'} breadcrumb={{ label: original?.productName, loading: editing && !original && !loadError }}><div className="move-stocks-page opening-stock-form">
+    <div className="admin-page-head"><div><h1>{editing ? 'Edit Opening Stock' : 'Add Opening Stock'}</h1><p className="admin-page-head__description">{editing ? 'Correct an unused opening with an audited revision. Original values, creator and timestamps remain available.' : 'Record stock that existed before the system. Review the canonical values before committing.'}</p></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={leave} disabled={busy === 'save'}><ArrowLeft size={16} /> All opening stock</button></div></div>
     {!review && <OpeningPendingBanner refreshSignal={tick} onResolved={resolvePending} />}
     {!review && message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}

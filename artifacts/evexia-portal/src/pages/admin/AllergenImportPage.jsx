@@ -127,11 +127,11 @@ export default function AllergenImportPage() {
   const valid = review?.rows.filter((row) => !row.errors.length) || [];
   const invalid = review?.rows.filter((row) => row.errors.length) || [];
   const rowValues = (row) => <dl>{ALLERGEN_COLUMNS.map(([field, label]) => <div key={field}><dt>{label}</dt><dd>{row[field] ?? '—'}</dd></div>)}</dl>;
-  return <AdminLayout title="Import Allergen data">
+  return <AdminLayout title="Import Allergen Data">
     <div className="excel-import excel-import--allergen">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/allergens')}><ArrowLeft size={16} aria-hidden="true" /> Back to Allergen Master</button>
       <div className="admin-page-head">
-        <div><h1>Import Allergen data</h1>
+        <div><h1>Import Allergen Data</h1>
           <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new allergens and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>

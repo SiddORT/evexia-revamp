@@ -125,14 +125,14 @@ export default function OpeningStockImportPage() {
     } finally { lock.current = false; setBusy(''); }
   }
   return (
-    <AdminLayout title="Import opening stock">
+    <AdminLayout title="Import Opening Stock">
       <div className="excel-import excel-import--opening-stock opening-stock-import">
         <button type="button" className="excel-import__back" disabled={busy === 'commit'} onClick={() => leaveGuard(BASE)}>
           <ArrowLeft size={16} aria-hidden="true" /> Back to Opening Stock
         </button>
         <div className="admin-page-head">
           <div>
-            <h1>Import opening stock</h1>
+            <h1>Import Opening Stock</h1>
             <p className="admin-page-head__description">Review checks your file without saving. Confirm to post valid new opening entries and skip invalid, untouched, or already-imported rows—saved openings are never overwritten.</p>
           </div>
         </div>

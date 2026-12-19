@@ -432,7 +432,7 @@ export function Editor({ order, onCancel, onSaved, onReload }) {
 
 export default function PurchaseOrderFormPage() {
   const [, navigate] = useLocation();
-  const title = 'New purchase order';
+  const title = 'Add Purchase Order';
   return <AdminLayout title={title}><div className="po-page po-page--new">
     <div className="admin-page-head"><h1>{title}</h1><div className="po-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => { if (!interceptNavigation({ kind: 'href', href: BASE })) navigate(BASE); }} data-testid="button-back-purchase-orders"><ArrowLeft size={16} aria-hidden="true" /> All orders</button></div></div>
     <Editor onCancel={() => navigate(BASE)} onSaved={() => navigate(BASE)} />

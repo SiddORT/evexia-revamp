@@ -368,7 +368,7 @@ export default function SptOrderFormPage({ id, mode = 'view' }) {
   if (loading) return <Shell breadcrumb={{ loading: true }}><div className="spt-card" role="status">Loading SPT order…</div></Shell>;
   if (id && (error || !order)) {
     return <Shell>
-      <div className="admin-page-head"><div><h1>Order unavailable</h1></div></div>
+      <div className="admin-page-head"><div><h1>Order Unavailable</h1></div></div>
       <div className="spt-card" role="alert" data-testid="status-spt-missing">
         <p style={{ margin: 0, lineHeight: 1.5 }}>{error || 'This order was not found on the server. Check the link or return to all orders.'}</p>
         <div className="spt-actions"><button type="button" className="admin-button" onClick={() => setRevision((n) => n + 1)}>Retry</button><Link href={BASE} className="admin-button">All orders</Link></div>

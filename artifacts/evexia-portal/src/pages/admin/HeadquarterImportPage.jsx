@@ -90,11 +90,11 @@ export default function HeadquarterImportPage() {
       <div><dt>Zone</dt><dd>{row.legacy ? 'No zone assigned (legacy file)' : (row.zone_name || 'Unavailable')}</dd></div></dl>
       <div className="admin-hq-review"><strong>Areas ({row.areas.length}) · file order</strong>{row.areas.length ? <ol>{row.areas.map((area) => <li key={area.row}>Row {area.row}: {area.name || '(missing name)'} — {area.code || '(not allocated)'}{area.generated ? ' (automatic code; allocated only if valid)' : ' (supplied code)'}</li>)}</ol> : <p>No areas{row.legacy ? ' (legacy file default)' : ' — requires one blank-area row'}.</p>}</div></>;
   }
-  return <AdminLayout title="Import Headquarter Master">
+  return <AdminLayout title="Import Headquarter Data">
     <div className="excel-import excel-import--headquarter">
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/headquarters')}><ArrowLeft size={16} aria-hidden="true" /> Back to Headquarter Master</button>
     <div className="admin-page-head">
-      <div><h1>Import Headquarter data</h1>
+      <div><h1>Import Headquarter Data</h1>
         <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new headquarters with their areas and skip invalid groups—existing records are never overwritten.</p>
       </div>
     </div>

@@ -125,11 +125,11 @@ export default function StorageLocationImportPage() {
   const valid = review?.rows.filter((row) => !row.errors.length) || [];
   const invalid = review?.rows.filter((row) => row.errors.length) || [];
   const rowValues = (row) => <dl><div><dt>Storage Location</dt><dd>{row.name || '—'}</dd></div><div><dt>PIN Code</dt><dd>{row.pincode || 'Not captured'}</dd></div><div><dt>Country Code</dt><dd>{row.countryCode || 'Not captured'}</dd></div><div><dt>State/UT</dt><dd>{row.state || 'Not captured'}</dd></div><div><dt>City</dt><dd>{row.city || 'Not captured'}</dd></div><div><dt>Address</dt><dd>{row.address || '—'}</dd></div><div><dt>Status</dt><dd>{row.status || '—'}</dd></div></dl>;
-  return <AdminLayout title="Import Storage Location data">
+  return <AdminLayout title="Import Storage Location Data">
     <div className="excel-import excel-import--storage-location">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/storage-locations')}><ArrowLeft size={16} aria-hidden="true" /> Back to Storage Location Master</button>
       <div className="admin-page-head">
-        <div><h1>Import Storage Location data</h1>
+        <div><h1>Import Storage Location Data</h1>
           <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new storage locations and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>

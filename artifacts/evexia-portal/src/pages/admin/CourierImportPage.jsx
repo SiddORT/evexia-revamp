@@ -101,11 +101,11 @@ export default function CourierImportPage() {
 
   const valid = review?.rows.filter((row) => !row.errors.length) || [];
   const invalid = review?.rows.filter((row) => row.errors.length) || [];
-  return <AdminLayout title="Import Courier Partner data">
+  return <AdminLayout title="Import Courier Partner Data">
     <div className="excel-import excel-import--courier">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/courier-partners')}><ArrowLeft size={16} aria-hidden="true" /> Back to Courier Partner Master</button>
       <div className="admin-page-head">
-        <div><h1>Import Courier Partner data</h1>
+        <div><h1>Import Courier Partner Data</h1>
           <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new courier partners and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>

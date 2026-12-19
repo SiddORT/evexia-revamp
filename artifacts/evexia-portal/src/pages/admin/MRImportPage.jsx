@@ -100,11 +100,11 @@ export default function MRImportPage() {
   const rows = review?.rows || [];
   const valid = rows.filter((row) => !row.errors.length);
   const invalid = rows.filter((row) => row.errors.length);
-  return <AdminLayout title="Import MR data">
+  return <AdminLayout title="Import MR Data">
     <div className="excel-import excel-import--mr">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/mrs')}><ArrowLeft size={16} aria-hidden="true" /> Back to MR Master</button>
       <div className="admin-page-head">
-        <div><h1>Import MR data</h1>
+        <div><h1>Import MR Data</h1>
           <p className="admin-page-head__description">Review checks your file without saving. Confirm to create valid new MRs with login accounts and skip invalid rows—existing records are never overwritten.</p></div>
       </div>
       <MasterImportTabs kind="mr" />

@@ -52,10 +52,10 @@ export default function StockStatusDetailPage({ id }) {
     && row.physicalUnallocatedQuantity != null && Array.isArray(row.physicalLots);
   const canLedger = can.read && can.protected && detailsAvailable && row.itemKind === 'allergen';
   const retry = <button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt((value) => value + 1)}>Retry</button>;
-  return <AdminLayout title="Stock details" breadcrumb={{ label: row?.name, loading: state.loading && can.read && valid }}><div className="stock-page stock-detail-page">
+  return <AdminLayout title={row?.name || 'Stock Details'} breadcrumb={{ label: row?.name, loading: state.loading && can.read && valid }}><div className="stock-page stock-detail-page">
     <div className="admin-page-head stock-detail-header">
       <div className="stock-detail-header__identity">
-        <h1 ref={heading} tabIndex={-1}>{row?.name || 'Stock details'}</h1>
+        <h1 ref={heading} tabIndex={-1}>{row?.name || 'Stock Details'}</h1>
         {row && <ul className="stock-detail-header__badges" aria-label="Product metadata">
           <li className={`stock-pill ${row.itemKind === 'combo' ? 'stock-pill--combo' : row.itemKind === 'in_house_reserve' ? 'stock-pill--reserve' : 'stock-pill--kind'}`}>
             {row.itemKind === 'combo' ? 'Assembled combo' : row.itemKind === 'in_house_reserve' ? 'In-house reserve' : 'Individual allergen'}

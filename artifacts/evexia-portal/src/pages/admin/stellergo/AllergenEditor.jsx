@@ -200,12 +200,12 @@ export default function AllergenEditor({ id }) {
   }
 
   if (load.loading || (!draft && !load.error)) {
-    return <AdminLayout title="Stellergo Kit Test" breadcrumb={{ loading: true }}><div className="stg" aria-busy="true">
+    return <AdminLayout title={id ? 'Edit Library Entry' : 'Add Library Entry'} breadcrumb={{ loading: true }}><div className="stg" aria-busy="true">
       <div className="stg-skel" style={{ width: 260, height: 22 }} />{[0, 1, 2].map((n) => <div key={n} className="stg-skel" style={{ height: 48 }} />)}
     </div></AdminLayout>;
   }
   if (load.error) {
-    return <AdminLayout title="Stellergo Kit Test" breadcrumb={{ label: '' }}><div className="admin-empty" role="alert">
+    return <AdminLayout title={id ? 'Edit Library Entry' : 'Add Library Entry'} breadcrumb={{ label: '' }}><div className="admin-empty" role="alert">
       <strong>Library entry could not be loaded</strong><p>{load.error}</p>
       <div className="stg-actions"><button type="button" className="admin-button" onClick={() => setLoad((s) => ({ ...s, nonce: s.nonce + 1 }))} data-testid="button-retry-load-allergen">Retry</button>
         <Link href={LIB} className="admin-button admin-button--secondary">Back to library</Link></div>
@@ -215,11 +215,11 @@ export default function AllergenEditor({ id }) {
   const taken = draft.rows.map((r) => r.id);
   const blocked = frozen || outcome?.kind === 'conflict';
   return (
-    <AdminLayout title="Stellergo Kit Test" breadcrumb={{ label: draft.name || 'Library entry', editing: !!id }}>
+    <AdminLayout title={draft.revision ? 'Edit Library Entry' : 'Add Library Entry'} breadcrumb={{ label: draft.name || 'Library Entry', editing: !!id }}>
       <div className="stg stg-allergen-editor">
         <div className="stg-head">
           <div>
-            <h1>{draft.revision ? 'Edit library entry' : 'New library entry'}</h1>
+            <h1>{draft.revision ? 'Edit Library Entry' : 'Add Library Entry'}</h1>
             <p>Review printed names in each language and attach one verified photograph. Only explicitly saved revisions enter the library.</p>
             <span className="stg-meta" data-testid="text-allergen-revision">{draft.revision ? `Revision ${draft.revision}` : 'Not saved yet'}{dirty ? ' · Unsaved changes' : ''}</span>
           </div>

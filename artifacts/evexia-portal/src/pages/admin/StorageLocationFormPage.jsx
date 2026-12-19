@@ -107,7 +107,7 @@ export default function StorageLocationFormPage({ id }) {
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [id, revision]);
-  const title = id ? 'Edit storage location' : 'Add storage location';
+  const title = id ? 'Edit Storage Location' : 'Add Storage Location';
 
   async function refresh(values) {
     if (!id) {

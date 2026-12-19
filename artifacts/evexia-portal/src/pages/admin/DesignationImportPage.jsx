@@ -127,11 +127,11 @@ export default function DesignationImportPage() {
   const valid = review?.rows.filter((row) => !row.errors.length) || [];
   const invalid = review?.rows.filter((row) => row.errors.length) || [];
   const rowValues = (row) => <dl>{DESIGNATION_COLUMNS.map(([field, label]) => <div key={field}><dt>{label}</dt><dd>{row.values[field] ?? '—'}</dd></div>)}</dl>;
-  return <AdminLayout title="Import Designation data">
+  return <AdminLayout title="Import Designation Data">
     <div className="excel-import excel-import--designation">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/designations')}><ArrowLeft size={16} aria-hidden="true" /> Back to Designation Master</button>
       <div className="admin-page-head">
-        <div><h1>Import Designation data</h1>
+        <div><h1>Import Designation Data</h1>
           <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new designations and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>

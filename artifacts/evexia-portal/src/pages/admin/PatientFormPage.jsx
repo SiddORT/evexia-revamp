@@ -31,7 +31,7 @@ export default function PatientFormPage({ id }) {
       ? { ...old, reloading: false, currentLoaded: true } : old);
   }, [loading, error]);
   const patient = id ? records.find((record) => record.id === id) : null;
-  const title = id ? 'Edit Patient record' : 'Add Patient record';
+  const title = id ? 'Edit Patient' : 'Add Patient';
   async function refresh() {
     if (loaded && !await confirm('Discard this draft and load the latest saved Patient?', { actionLabel: 'Discard and reload' })) return;
     setReconcile(null); setHistoryOpen(false);

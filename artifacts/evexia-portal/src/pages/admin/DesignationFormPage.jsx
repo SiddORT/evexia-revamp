@@ -93,7 +93,7 @@ export default function DesignationFormPage({ id }) {
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [id, revision]);
-  const title = id ? 'Edit designation' : 'Add designation';
+  const title = id ? 'Edit Designation' : 'Add Designation';
 
   async function refresh(values) {
     if (!id) {

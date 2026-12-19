@@ -360,7 +360,7 @@ export default function PurchaseReceivedFormPage({ id }) {
     setDraftDirty(false);
     setPendingPoId(null);
   }
-  const title = isNew ? 'New purchase received' : editing ? 'Edit purchase received' : record?.number || 'Purchase received';
+  const title = isNew ? 'Add Receipt' : editing ? 'Edit Receipt' : record?.number || 'Purchase Received';
 
   return <AdminLayout title={title} breadcrumb={{ label: record?.number, loading: !snapshot && !loadError, editing }}><div className={`po-page${!isNew && !editing ? ' pr-page--detail' : ''}`}>
     <div className="admin-page-head"><div><h1>{title}</h1><p className="admin-page-head__description">{isNew ? 'Record goods received against a saved purchase order.' : 'Review received batches, balances and recorded changes.'}</p></div><div className="po-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => go(BASE)} data-testid="button-back-pr"><ArrowLeft size={16} /> All receipts</button>{!isNew && !editing && <button type="button" className="admin-button admin-button--secondary" disabled={!!recovery.pending || !!recovery.error} onClick={refresh} data-testid="button-refresh-pr-detail"><RefreshCw size={15} /> Refresh</button>}</div></div>

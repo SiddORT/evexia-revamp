@@ -273,7 +273,7 @@ export default function AllergenFormPage({ id }) {
     guard();
     if (alive.current) navigate(`${LIST}?saved=${id ? 'updated' : 'added'}`);
   }
-  const title = id ? 'Edit product' : 'Add product';
+  const title = id ? 'Edit Allergen' : 'Add Allergen';
   return <AdminLayout title={title} breadcrumb={{ label: record && !error && record.id === id ? record.name : undefined, loading }}>
     <div className="admin-page-head"><div><h1>{title}</h1></div><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST)} data-testid="button-back-allergens"><ArrowLeft size={16} aria-hidden="true" /> Back to allergens</button></div>
     {loading ? <p role="status">Loading product…</p> : error || (id && !record) ? <section className="admin-panel admin-allergen-form__recovery" role="alert"><h2>Product could not be loaded</h2><p>{error || 'This product may have been deleted.'}</p><div className="mr-form__actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(LIST)}>Return to allergens</button><button type="button" className="admin-button" onClick={() => setRevision((v) => v + 1)} data-testid="button-refresh-allergen-form">Retry</button></div></section>

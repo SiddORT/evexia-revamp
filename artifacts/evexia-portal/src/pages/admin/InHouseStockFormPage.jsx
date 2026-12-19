@@ -132,7 +132,7 @@ function InHouseStockForm() {
     <input id={`ih-${k}`} className="mr-form__control" autoComplete="off" maxLength={max} value={draft[k]} onChange={(e) => set(k, e.target.value)} inputMode={extra.inputMode} required={extra.required}
       aria-invalid={Boolean(errors[k])} aria-describedby={desc(k)} data-testid={`input-in-house-${k}`} />{err(k)}</div>;
 
-  return <AdminLayout title="Add in-house stock"><div className="move-stocks-page opening-stock-form">
+  return <AdminLayout title="Add In-House Stock"><div className="move-stocks-page opening-stock-form">
     <div className="admin-page-head">
       <InfoDisclosure
         id="add-in-house-stock-info"
@@ -140,7 +140,7 @@ function InHouseStockForm() {
         testId="button-add-in-house-stock-info"
         text="In-house stock is reserve-only and is never allocated to orders. You will review the final values before the entry is saved."
       >
-        <h1>Add in-house stock</h1>
+        <h1>Add In-House Stock</h1>
       </InfoDisclosure>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={leave} disabled={busy === 'save'} data-testid="button-back-in-house"><ArrowLeft size={16} /> All in-house stock</button></div></div>
     {!review && <InHousePendingBanner refreshSignal={tick} onResolved={resolvePending} />}

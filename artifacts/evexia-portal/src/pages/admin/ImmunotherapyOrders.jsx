@@ -157,7 +157,7 @@ export default function ImmunotherapyOrders() {
 
   // Reuse the transfer render callback for one listing composition; its controls
   // and dialog focus refs remain owned by the existing transfer component.
-  return <AdminLayout title="IMMUNOTHERAPY"><div className={`imm${portal === 'admin' ? ' imm-admin-listing' : ''}`}>
+  return <AdminLayout title="Immunotherapy"><div className={`imm${portal === 'admin' ? ' imm-admin-listing' : ''}`}>
     <OrderListingHeader kind="immunotherapy" rows={rows} snapshot={snap} adapter={transferAdapter} total={result.filtered ?? result.total} renderActions={(actions) => <>
     <div className="admin-page-head imm-list-head">
       <div><h1>Immunotherapy</h1></div>

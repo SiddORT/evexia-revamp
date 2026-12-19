@@ -66,7 +66,7 @@ export function DoctorDetail({ id }) {
   const doctor = data.doctor?.id === id ? data.doctor : null;
   return <>
     <BreadcrumbRecord label={!data.error ? doctor?.name : undefined} loading={data.loading || (!doctor && !data.error)} />
-    <Head title={doctor && !data.error ? doctor.name : 'Doctor profile'} text="Read-only Doctor profile and your saved orders."><Link className="admin-button admin-button--secondary" href="/mr/doctors">Back to My Doctors</Link></Head>
+    <Head title={doctor && !data.error ? doctor.name : 'Doctor Profile'} text="Read-only Doctor profile and your saved orders."><Link className="admin-button admin-button--secondary" href="/mr/doctors">Back to My Doctors</Link></Head>
     {data.loading || (!doctor && !data.error) ? <p role="status">Loading doctor…</p> : data.error ? <div role="alert" className="mrw-card"><p>{data.error}</p><button className="admin-button" onClick={data.retry}>Retry</button></div> : doctor && <DoctorDetailView key={id} doctor={doctor} />}
   </>;
 }

@@ -32,6 +32,6 @@ export default function LiveOrders() {
     screen = <SptForm key={`${id}-${action || 'view'}`} id={id === 'new' ? undefined : id} mode={action === 'edit' ? 'edit' : 'view'} />;
   } else if (kind === 'lupin' && id && (parts.length === 2 || (parts.length === 3 && action === 'edit' && id !== 'new'))) {
     screen = <LupinForm key={`${id}-${action || 'view'}`} id={id === 'new' ? undefined : id} mode={action === 'edit' ? 'edit' : 'view'} />;
-  } else screen = <section className="mrw-card"><h1>Order page not found</h1><Link href="/mr/orders">Back to Orders</Link></section>;
+  } else screen = <section className="mrw-card"><h1>Order Page Not Found</h1><Link href="/mr/orders">Back to Orders</Link></section>;
   return <MROrderBoundary>{screen}</MROrderBoundary>;
 }

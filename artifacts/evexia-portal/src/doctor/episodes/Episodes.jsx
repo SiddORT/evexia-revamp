@@ -352,7 +352,7 @@ export default function Episodes({ onSaved }) {
   const itChoices = [{ value: '', label: 'None' }, ...it.items.map((s) => ({ value: itKey(s), label: itLabel(s) }))];
 
   return <div className="spot epi">
-    <div className="admin-page-head spot-head"><div><h1 tabIndex={-1} ref={title} id="epi-title">New episode</h1></div>
+    <div className="admin-page-head spot-head"><div><h1 tabIndex={-1} ref={title} id="epi-title">New Episode</h1></div>
       <Link href="/doctor/episodes" className="admin-button admin-button--secondary" data-testid="link-episode-list">Back to Episodes</Link></div>
     {saved && <div className="spot-notice" role="status" data-testid="status-episode-saved">Saved {fmt.timestamp(saved.createdAt)}.</div>}
     <div className="epi-layout">

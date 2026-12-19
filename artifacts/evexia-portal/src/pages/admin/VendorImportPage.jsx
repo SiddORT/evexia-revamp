@@ -137,11 +137,11 @@ export default function VendorImportPage() {
     return <dl>{previewColumns.map(([field, label]) => <div key={field}><dt>{label}</dt><dd>{row.values[field] || '—'}</dd></div>)}</dl>;
   };
 
-  return <AdminLayout title="Import Vendor data">
+  return <AdminLayout title="Import Vendor Data">
     <div className="excel-import excel-import--vendor">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/vendors')}><ArrowLeft size={16} aria-hidden="true" /> Back to Vendor Master</button>
       <div className="admin-page-head">
-        <div><h1>Import Vendor data</h1>
+        <div><h1>Import Vendor Data</h1>
           <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new vendors and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>

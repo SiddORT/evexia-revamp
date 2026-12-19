@@ -32,7 +32,7 @@ function ReadOnlyMaster({ master, id }) {
       .catch((error) => { if (!controller.signal.aborted) setState({ loading: false, record: null, error: error.message }); });
     return () => controller.abort();
   }, [master.key, id, attempt]);
-  return <AdminLayout title={`${master.label} details`}>
+  return <AdminLayout title={`${master.label} Details`}>
     <div className="admin-page-head"><div><p className="admin-page-head__eyebrow">Masters / Read-only details</p><h1>{master.label}</h1><p className="admin-page-head__description">Your role can read this record, but cannot edit it.</p></div><Link href={master.key === 'language' ? '/admin/languages' : `/admin/masters/${master.path}`} className="admin-button admin-button--secondary">Back to list</Link></div>
     <section className="admin-card" aria-busy={state.loading}>{state.loading ? <p role="status">Loading record…</p> : state.error
       ? <div role="alert"><p>{state.error}</p><button className="admin-button" onClick={() => setAttempt((value) => value + 1)}>Retry</button></div>

@@ -74,10 +74,10 @@ export default function LupinOrders() {
   ];
   const columns = withAuditColumns(baseColumns, audit);
 
-  return <AdminLayout title="LUPIN"><div className="lupin lupin-listing">
+  return <AdminLayout title="Lupin"><div className="lupin lupin-listing">
     <OrderListingHeader kind="lupin" rows={result.items} adapter={createLupinTransferAdapter(applied, refresh)} total={loading || error ? undefined : result.filtered ?? result.total}
       renderActions={(actions) => <div className="admin-page-head">
-        <div><h1>Order Management – Lupin</h1></div>
+        <div><h1>Lupin</h1></div>
         <div className="lupin-actions">
           {actions}
           <DraftOrdersLink from={BASE} testId="link-lupin-drafts" />

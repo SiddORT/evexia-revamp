@@ -148,12 +148,12 @@ function HsnImportWorkspace() {
   const valid = rows.filter((row) => !row.errors.length);
   const invalid = rows.filter((row) => row.errors.length);
 
-  return <AdminLayout title="Import HSN data">
+  return <AdminLayout title="Import HSN Data">
     <div className="excel-import">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/hsn')}><ArrowLeft size={16} aria-hidden="true" /> Back to HSN Master</button>
       <div className="admin-page-head">
         <div>
-          <h1>Import HSN data</h1>
+          <h1>Import HSN Data</h1>
           <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new HSN mappings and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>

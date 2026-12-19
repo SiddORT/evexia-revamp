@@ -24,7 +24,7 @@ import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import MRAccountsSettlements from './AccountsSettlements.jsx';
 import PortalBreadcrumbs, { BreadcrumbRecordProvider } from '../components/navigation/PortalBreadcrumbs.jsx';
 
-const NAV = [['Dashboard', '/mr/home', 'home', LayoutDashboard], ['Doctors', '/mr/doctors', 'doctors', Stethoscope], ['Orders', '/mr/orders', 'orders'], ['Targets', '/mr/targets', 'targets', Target], ['Accounts', '/mr/accounts', 'accounts'], ['Allergy Tests Schedules', '/mr/allergy-tests', 'allergy-tests', CalendarClock]];
+const NAV = [['Dashboard', '/mr/home', 'home', LayoutDashboard], ['My Doctors', '/mr/doctors', 'doctors', Stethoscope], ['Orders', '/mr/orders', 'orders'], ['Targets', '/mr/targets', 'targets', Target], ['Accounts', '/mr/accounts', 'accounts'], ['Allergy Tests Schedules', '/mr/allergy-tests', 'allergy-tests', CalendarClock]];
 const dec = (s) => { try { return decodeURIComponent(s); } catch { return ''; } };
 
 function Provider({ owner, children }) {

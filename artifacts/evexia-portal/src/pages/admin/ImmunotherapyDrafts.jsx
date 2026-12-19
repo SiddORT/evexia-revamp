@@ -80,7 +80,7 @@ export default function DraftOrders() {
   const back = resolveReturn(params.get('returnTo'), portal, user);
   const kinds = Object.keys(KINDS).filter((kind) => portal === 'mr'
     || (kind === 'spt' ? canReadResource(user, kind) : hasCapability(user, kind, 'add')));
-  return <OrderPortalLayout title="DRAFT ORDERS"><div className="imm kits kits-listing">
+  return <OrderPortalLayout title="Draft Orders"><div className="imm kits kits-listing">
     <div className="admin-page-head">
       <div><h1>Draft Orders</h1>
         <p className="admin-page-head__description">Resume incomplete Immunotherapy, SPT, Lupin and Kits &amp; Consumables orders. Private entry drafts are visible only to their creator; SPT drafts retain their existing order access rules.</p></div>

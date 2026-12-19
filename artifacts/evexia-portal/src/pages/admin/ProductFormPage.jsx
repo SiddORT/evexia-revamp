@@ -132,8 +132,8 @@ export default function ProductFormPage({ id }) {
     } finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
   const err = (k) => errors[k] && <p id={`pf-${k}-error`} className="mr-form__error" role="alert">{errors[k]}</p>;
-    return <AdminLayout title={isNew ? 'Add product' : 'Edit product'} breadcrumb={{ label: savedIdentity && !loadError && savedIdentity.id === id ? savedIdentity.name : undefined, loading }}><div className="move-stocks-page product-form-page">
-    <div className="admin-page-head"><div><h1>{isNew ? 'Add product' : 'Edit product'}</h1></div>
+    return <AdminLayout title={isNew ? 'Add Product' : 'Edit Product'} breadcrumb={{ label: savedIdentity && !loadError && savedIdentity.id === id ? savedIdentity.name : undefined, loading }}><div className="move-stocks-page product-form-page">
+    <div className="admin-page-head"><div><h1>{isNew ? 'Add Product' : 'Edit Product'}</h1></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => leave(BASE)} data-testid="button-back-products"><ArrowLeft size={16} /> All products</button></div></div>
     <ProductPendingBanner refreshSignal={tick} onResolved={(r) => { keyRef.current = null; setBlocked(false); setMessage(''); setTick((t) => t + 1); if (r.state === 'committed') navigate(BASE); }} />
     {message && <div className="admin-feedback admin-feedback--error" role="alert">{message}</div>}

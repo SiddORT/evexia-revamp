@@ -21,7 +21,7 @@ export default function SymptomImportPage() {
   const can = useResourceActions('symptom');
   if (!can.import) {
     return <AccessDenied
-      title="Import Symptom data"
+      title="Import Symptom Data"
       heading="Symptom import is not permitted"
       testId="status-symptom-import-denied"
       message="Your saved role does not include the Import permission under Masters > Symptom."
@@ -159,14 +159,14 @@ function SymptomImportWorkspace() {
   const valid = rows.filter((row) => !row.errors.length);
   const invalid = rows.filter((row) => row.errors.length);
 
-  return <AdminLayout title="Import Symptom data">
+  return <AdminLayout title="Import Symptom Data">
     <div className="excel-import">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/symptoms')}>
         <ArrowLeft size={16} aria-hidden="true" /> Back to Symptom Master
       </button>
       <div className="admin-page-head">
         <div>
-          <h1>Import Symptom data</h1>
+          <h1>Import Symptom Data</h1>
           <p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new symptoms and skip invalid rows—existing records are never overwritten.</p>
         </div>
       </div>

@@ -62,13 +62,13 @@ export default function KitsOrderFormPage({ id, mode = 'view' }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [id, revision, mode, can.edit]);
-  if (mode === 'edit' && !can.edit) return <AdminLayout title="KITS & CONSUMABLES"><div className="kits"><section className="admin-panel kits-panel"><h1>Edit access denied</h1><p role="alert">You do not have access to edit this order.</p><Link href={BASE}>Back to orders</Link></section></div></AdminLayout>;
+  if (mode === 'edit' && !can.edit) return <AdminLayout title="Kits & Consumables"><div className="kits"><section className="admin-panel kits-panel"><h1>Edit Access Denied</h1><p role="alert">You do not have access to edit this order.</p><Link href={BASE}>Back to orders</Link></section></div></AdminLayout>;
   if (id) {
-    if (!order) return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ loading: !error }}><div className="kits"><div className="admin-panel kits-panel kits-empty" data-testid="kits-missing">
-      <h1>{loading ? 'Loading saved order…' : 'Order not available'}</h1>{error && <p role="alert">{error}</p>}
+    if (!order) return <AdminLayout title="Kits & Consumables" breadcrumb={{ loading: !error }}><div className="kits"><div className="admin-panel kits-panel kits-empty" data-testid="kits-missing">
+      <h1>{loading ? 'Loading Saved Order…' : 'Order Not Available'}</h1>{error && <p role="alert">{error}</p>}
       {!loading && <button type="button" className="admin-button" onClick={() => setRevision((n) => n + 1)}>Retry</button>}
       <Link href={BASE} className="admin-button">Back to orders</Link></div></div></AdminLayout>;
-    if (mode === 'edit' && order.freeKit) return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ label: order.number }}><div className="kits"><h1>Free kit</h1><p>Editing and pricing are permanently locked.</p><Link href={`${BASE}/${order.id}`}>View saved order</Link></div></AdminLayout>;
+    if (mode === 'edit' && order.freeKit) return <AdminLayout title="Kits & Consumables" breadcrumb={{ label: order.number }}><div className="kits"><h1>Free Kit</h1><p>Editing and pricing are permanently locked.</p><Link href={`${BASE}/${order.id}`}>View saved order</Link></div></AdminLayout>;
     return mode === 'edit' ? <KitsOrderEditor order={order} /> : <Summary order={order} />;
   }
   return <DraftEntry kind="kits">{(draft) => <Form draft={draft} />}</DraftEntry>;
@@ -92,7 +92,7 @@ function Summary({ order: initialOrder }) {
   const hasPricedItemsTable = Boolean(showPricing && order.pricing && order.freeKit?.classification !== 'Free kit');
   const canEditOrder = !order.freeKit && (portal === 'mr' ? Boolean(can.edit && order.mrEditable) : Boolean(showPricing && can.canEditRecord(order)));
   const shippingLabel = SHIPPING_LABELS[order.shipping] || order.shipping;
-  return <AdminLayout title="KITS & CONSUMABLES" breadcrumb={{ label: order.number }}><div className="kits kits-saved">
+  return <AdminLayout title="Kits & Consumables" breadcrumb={{ label: order.number }}><div className="kits kits-saved">
     <div className="admin-page-head kits-saved__head">
       <div>
         <h1 ref={headingRef} tabIndex={-1}>Order {order.number}</h1>
@@ -275,8 +275,8 @@ function Form({ draft }) {
     <input {...inv(k)} inputMode="numeric" value={v[k]} onChange={(ev) => set({ [k]: ev.target.value })} placeholder="Count, optional" /><Err id={`kits-${k}-err`} text={e[k]} /></div>;
   const doctorSelect = (labelActions) => <KitsReferenceSelect showClearAction={false} disabled={busy || uncertain} id="kits-doctorId" kind="doctors" label="Doctor (billing)" labelActions={labelActions} value={v.doctorId} onChange={(x) => { set({ doctorId: x, patientId: '', mrId: authenticatedMR?.id || '' }); setMr(authenticatedMR); }} onPerson={setDoctor} />;
 
-  return <AdminLayout title="KITS & CONSUMABLES"><div className="kits order-entry kits-entry">
-    <div className="admin-page-head"><div><h1>Add order</h1></div>
+  return <AdminLayout title="Kits & Consumables"><div className="kits order-entry kits-entry">
+    <div className="admin-page-head"><div><h1>Add Order</h1></div>
       <div className="kits-actions-top">
         <button type="button" className="admin-button admin-button--secondary" disabled={!can.add || busy || uncertain} onClick={() => save(true)}>{busy ? 'Saving…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>
         <button type="button" className="admin-button" disabled={!can.add || !can.upload_attachment || busy || !policy || persistent.locked} onClick={() => save(false)} data-testid="kits-save">{busy ? 'Saving…' : uncertain ? 'Retry unchanged save' : 'Submit order'}</button>

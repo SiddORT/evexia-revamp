@@ -110,7 +110,7 @@ function CreditNotesView({ date }) {
 
   return <div className="settle credit-notes">
     <div className="admin-page-head">
-      <div><h1 tabIndex={-1}>Credit notes</h1>
+      <div><h1 tabIndex={-1}>Credit Notes</h1>
         <p className="admin-page-head__description">Every credit applied against an order, including reverted ones. Credits reduce balance but are never cash.</p></div>
       <div className="settle-top"><button ref={refreshRef} type="button" className="admin-button admin-button--secondary" onClick={() => setRevision((n) => n + 1)} data-testid="button-refresh-credits"><RefreshCw size={15} aria-hidden="true" />Refresh</button></div>
     </div>
@@ -166,6 +166,6 @@ function CreditNotesView({ date }) {
 export default function AccountsCreditNotes() {
   const { user } = useAdminSession();
   const { date } = useAdminDateFormatters();
-  if (!canReadResource(user, 'credit_note')) return <AdminLayout title="CREDIT NOTES"><section className="admin-panel settle-state" role="alert"><strong>Credit note access is not granted.</strong></section></AdminLayout>;
-  return <AdminLayout title="CREDIT NOTES"><CreditNotesView key={`${user?.id}:${contactReadScope(user)}`} date={(v) => (v ? date(v) : '')} /></AdminLayout>;
+  if (!canReadResource(user, 'credit_note')) return <AdminLayout title="Credit Notes"><section className="admin-panel settle-state" role="alert"><strong>Credit note access is not granted.</strong></section></AdminLayout>;
+  return <AdminLayout title="Credit Notes"><CreditNotesView key={`${user?.id}:${contactReadScope(user)}`} date={(v) => (v ? date(v) : '')} /></AdminLayout>;
 }

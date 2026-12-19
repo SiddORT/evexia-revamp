@@ -97,7 +97,7 @@ export default function Targets() {
   const data = report.data;
   const refresh = () => { report.refresh(); years.refresh(); };
   return <div className="mrw-targets">
-    <Head eyebrow="Targets" title="Sales targets and achievement" text="Your saved April–March target, portal-order achievement and quarterly history adjustment. Read-only.">
+    <Head eyebrow="Targets" title="Sales Targets & Achievement" text="Your saved April–March target, portal-order achievement and quarterly history adjustment. Read-only.">
       <ActionStrip label="Targets actions">
         <button type="button" className="admin-button admin-button--secondary mrw-target-action" onClick={refresh}>Refresh</button>
         <button type="button" className="admin-button admin-button--secondary mrw-filter-toggle mrw-target-action" onClick={() => setFiltersOpen((value) => !value)}

@@ -165,11 +165,11 @@ export default function LibraryImport() {
   }
 
   return (
-    <AdminLayout title="Stellergo Kit Test" breadcrumb={{ label: 'Import library entries' }}>
+    <AdminLayout title="Import Library Entries">
       <div className="stg stg-import">
         <div className="stg-head">
           <div>
-            <h1>Import library entries</h1>
+            <h1>Import Library Entries</h1>
             <p>Creates new entries from authored names only. Reviewing saves nothing. Existing entries are never overwritten, and imported entries have no photograph until you attach a verified one from each entry.</p>
           </div>
           <div className="stg-actions">

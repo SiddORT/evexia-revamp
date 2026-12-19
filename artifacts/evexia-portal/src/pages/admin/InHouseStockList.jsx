@@ -99,7 +99,7 @@ function InHouseStockListInner() {
         onClick={() => navigate(`/admin/inventory/move-stocks/new?reserve=${encodeURIComponent(r.id)}`)} data-testid={`button-move-in-house-${r.id}`}><ArrowRightLeft size={16} aria-hidden="true" /></button>
       <button type="button" className="admin-icon-button" aria-label={`View details, ${r.allergenName}`} title="Details" onClick={() => setViewing(r)} data-testid={`button-view-in-house-${r.id}`}><Eye size={16} /></button></div> },
   ];
-  return <AdminLayout title="In-house stock"><div className="opening-stock-master">
+  return <AdminLayout title="In-House Stock"><div className="opening-stock-master">
     <div className="admin-page-head in-house-stock-head">
       <InfoDisclosure
         id="in-house-stock-info"
@@ -107,7 +107,7 @@ function InHouseStockListInner() {
         testId="button-in-house-stock-info"
         text="In-house stock is reserve-only and is never allocated to orders. Entries are append-only and do not include selling prices, vendors, or dilution."
       >
-        <h1>In-house stock</h1>
+        <h1>In-House Stock</h1>
       </InfoDisclosure>
       <div className="admin-mr-head-actions">
         {can.export && <DropdownMenu.Root>

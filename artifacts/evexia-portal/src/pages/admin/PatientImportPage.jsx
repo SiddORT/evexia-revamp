@@ -86,9 +86,9 @@ export default function PatientImportPage() {
   const rows = review?.rows || [];
   const valid = rows.filter((row) => !row.errors.length);
   const invalid = rows.filter((row) => row.errors.length);
-  return <AdminLayout title="Import Patient data"><div className="excel-import excel-import--patient">
+  return <AdminLayout title="Import Patient Data"><div className="excel-import excel-import--patient">
     <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/patients')}><ArrowLeft size={16} /> Back to Patient Master</button>
-    <div className="admin-page-head"><div><h1>Import Patient data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new patients and skip invalid rows—existing records are never overwritten.</p></div></div>
+    <div className="admin-page-head"><div><h1>Import Patient Data</h1><p className="admin-page-head__description">Review checks your file without saving. Confirm to import valid new patients and skip invalid rows—existing records are never overwritten.</p></div></div>
     <MasterImportTabs kind="patient" />
     <div className="excel-import__steps">
       <section className="excel-import__card" aria-labelledby="patient-sample-title"><span className="excel-import__number">01</span><div className="excel-import__icon"><FileSpreadsheet size={23} /></div><h2 id="patient-sample-title">Download sample</h2>

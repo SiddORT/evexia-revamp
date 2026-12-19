@@ -156,8 +156,8 @@ export default function ProductAssemblyPage() {
   const err = (k) => errors[k] && <p id={`pa-${k}-error`} className="mr-form__error" role="alert">{errors[k]}</p>;
   const leave = useProductDraftNavigation({ dirty: Boolean(product || location || batchNo || expiryDate || Object.keys(picked).length || review), busy: Boolean(busy), uncertain: blocked });
   const a = review?.assembly;
-  return <AdminLayout title="Assemble combos"><div className="move-stocks-page">
-    <div className="admin-page-head"><div><h1>Assemble combos</h1><p className="admin-page-head__description">Consume allergen lots at one location to create whole combos. Review the exact totals before committing.</p></div>
+  return <AdminLayout title="Assemble Product"><div className="move-stocks-page">
+    <div className="admin-page-head"><div><h1>Assemble Product</h1><p className="admin-page-head__description">Consume allergen lots at one location to create whole combos. Review the exact totals before committing.</p></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => leave(BASE)}><ArrowLeft size={16} /> All products</button></div></div>
     <div className="admin-feedback ms-note" role="note">Assemblies are append-only. Components are consumed atomically; nothing is posted partially. Source batch and expiry stay visible on the combo lot.</div>
     <ProductPendingBanner refreshSignal={tick} onResolved={(r) => { keyRef.current = null; setBlocked(false); setMessage(''); setTick((t) => t + 1); if (r.state === 'committed') { navigate(BASE); return; } setReview(null); }} />

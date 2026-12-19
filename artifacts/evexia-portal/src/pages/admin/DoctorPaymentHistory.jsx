@@ -80,12 +80,12 @@ export default function DoctorPaymentHistory({ id }) {
     { key: 'status', label: 'Status', render: (payment) => <span className="doctor-payments__status">{display(payment.status)}</span> },
   ];
 
-  return <AdminLayout title="Doctor payment history">
+  return <AdminLayout title="Payment History">
     <div className="doctor-payments">
       <div className="admin-page-head">
         <div>
           <p className="admin-page-head__eyebrow">Masters / Doctor Master / Payments</p>
-          <h1>Payment history</h1>
+          <h1>Payment History</h1>
            <p className="admin-page-head__description">Review a doctor’s sample billing and receipts in this browser.</p>
         </div>
         <div className="doctor-payments__head-actions">

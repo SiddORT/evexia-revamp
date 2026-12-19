@@ -36,7 +36,7 @@ function Actions({ row, onAction }) {
 }
 
 function Denied() {
-  return <AdminLayout title="SHIPMENTS"><section className="admin-panel shipments-state" role="alert"><strong>Shipment access is not granted.</strong></section></AdminLayout>;
+  return <AdminLayout title="Shipments"><section className="admin-panel shipments-state" role="alert"><strong>Shipment access is not granted.</strong></section></AdminLayout>;
 }
 
 export default function Shipments() {
@@ -125,7 +125,7 @@ function ShipmentsPage() {
     { key: 'act', label: 'Action', render: (r) => <div className="shipment-actions">{viewBtn(r)}<Actions row={r} onAction={onAction} /></div> },
   ];
 
-  return <AdminLayout title="SHIPMENTS"><div className="kits kits-listing shipments">
+  return <AdminLayout title="Shipments"><div className="kits kits-listing shipments">
     <div className="admin-page-head">
       <div><h1>Shipments</h1><p className="admin-page-head__description">Dispatch saved Kits, Immunotherapy, Lupin and SPT orders, then track delivery and returns.</p></div>
       <div className="kits-actions-top">

@@ -184,7 +184,7 @@ export default function StockStatus() {
   const filtersCurrent = Boolean(snap) && search.trim() === appliedSearch && snap.filters === filters;
   const disabled = loading || silent || Boolean(loadError) || !snap || unavailable || !filtersCurrent;
   return <AdminLayout title="Stock Status"><div className="stock-page">
-    <div className="admin-page-head"><div><h1>Stock status</h1></div>
+    <div className="admin-page-head"><div><h1>Stock Status</h1></div>
     </div>
     {notice && <div className="admin-feedback" role="status" data-testid="status-stock-notice">{notice}</div>}
     {error && <div className="admin-feedback admin-feedback--error" role="alert" data-testid="status-stock-error">{error}</div>}

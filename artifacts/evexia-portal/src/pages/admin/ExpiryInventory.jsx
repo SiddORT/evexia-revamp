@@ -155,7 +155,7 @@ function ExpiryWorkspace({ kind }) {
   }
   const done = (msg) => { setDispose(null); setCost(null); setNotice(msg); load({ reconcile: true }); };
 
-  const title = kind === 'expiring' ? 'Expiring soon' : 'Disposal';
+  const title = kind === 'expiring' ? 'Expiring Stock' : 'Disposal';
   const navigation = <>
     <Link href={`${BASE}/stock-status`} state={returnState} className="admin-button admin-button--secondary" data-testid="link-expiry-stock-status"><ArrowLeft size={15} /> Stock status</Link>
     <Link href={`${BASE}/${kind === 'expiring' ? 'disposal?product_type=allergens' : 'expiring'}`} state={returnState} className="admin-button admin-button--secondary" data-testid="link-expiry-switch">{kind === 'expiring' ? <><AlertTriangle size={15} /> Disposal</> : <><History size={15} /> Expiring soon</>}</Link>

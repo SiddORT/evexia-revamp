@@ -506,8 +506,8 @@ export default function MoveStockFormPage({ params } = {}) {
   const staffFetch = (kind, params) => listReference(kind, params);
   const hasUnavailable = unavailable.length > 0;
 
-  return <AdminLayout title={isEdit ? 'Edit stock movement' : 'Move stock'}><div className="move-stocks-page">
-    <div className="admin-page-head"><div><h1>{isEdit ? 'Edit stock movement' : 'Move stock'}</h1></div>
+  return <AdminLayout title={isEdit ? 'Edit Stock Movement' : 'Add Stock Movement'}><div className="move-stocks-page">
+    <div className="admin-page-head"><div><h1>{isEdit ? 'Edit Stock Movement' : 'Add Stock Movement'}</h1></div>
       <div className="ms-head-actions"><button type="button" className="admin-button admin-button--secondary" onClick={() => navigate(BASE)} data-testid="button-back-move"><ArrowLeft size={16} /> All movements</button></div></div>
     {editState.loading && <div className="admin-feedback" role="status">Loading saved movement…</div>}
     {editState.error && <div className="admin-feedback admin-feedback--error" role="alert">{editState.error}</div>}

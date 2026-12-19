@@ -66,8 +66,8 @@ export default function ImmunotherapyOrderFormPage({ id, mode }) {
     request(`/${id}`, { signal: controller.signal }).then(setOrder).catch((e) => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
   }, [id, revision]);
-  if (id && !order) return <AdminLayout title="IMMUNOTHERAPY" breadcrumb={{ loading: !error }}><div className="imm admin-panel imm-empty">
-    <h1>{error ? 'Order unavailable' : 'Loading order…'}</h1>{error && <><p role="alert">{error}</p><button type="button" className="admin-button" onClick={() => setRevision((n) => n + 1)}>Retry</button></>}
+  if (id && !order) return <AdminLayout title="Immunotherapy" breadcrumb={{ loading: !error }}><div className="imm admin-panel imm-empty">
+    <h1>{error ? 'Order Unavailable' : 'Loading Order…'}</h1>{error && <><p role="alert">{error}</p><button type="button" className="admin-button" onClick={() => setRevision((n) => n + 1)}>Retry</button></>}
     <Link href={BASE}>Back to orders</Link></div></AdminLayout>;
   if (!id) return <DraftEntry kind="immunotherapy">{(draft) => <Editor order={null} mode="edit" draft={draft} />}</DraftEntry>;
   if (order && mode === 'view') return <ImmunotherapyOrderSummary key={order.id} order={order} />;
@@ -503,10 +503,10 @@ function Editor({ order, mode, draft }) {
     {['patient', 'doctor'].map((s) => <label className="imm-radio" key={s}><input id={`imm-ship-${s}`} type="radio" name="shipping" checked={v.shipping === s} disabled={dis} onChange={() => set({ shipping: s })} /><span>{s === 'patient' ? 'Patient' : 'Doctor'}<span className="imm-cell-sub">{recipientFor(s)?.name || 'Not chosen'}</span></span></label>)}</fieldset>
     <Err text={errors.shipping} /></>;
 
-  return <AdminLayout title="IMMUNOTHERAPY" breadcrumb={{ label: order?.number }}><div className={`imm imm-editor${compactAdminEdit ? ' imm-admin-edit' : ''}${isNew ? ' imm-editor--new' : ''}`}>
+  return <AdminLayout title="Immunotherapy" breadcrumb={{ label: order?.number }}><div className={`imm imm-editor${compactAdminEdit ? ' imm-admin-edit' : ''}${isNew ? ' imm-editor--new' : ''}`}>
     <div className={`admin-page-head${isNew ? ' imm-editor-head--new' : ''}`}>
       <div>
-        <h1>{isNew ? 'Add order' : `${readOnly ? 'Order' : 'Edit'} ${order.number}`}</h1></div>
+        <h1>{isNew ? 'Add Order' : `${readOnly ? 'Order' : 'Edit'} ${order.number}`}</h1></div>
       <div className="imm-actions">
         {!readOnly && <>
           {isNew && <button type="button" className="admin-button admin-button--secondary" disabled={readOnly || Boolean(pending) || uncertain || reviewBusy || persistent.busy} onClick={saveDraft}>{persistent.busy ? 'Saving draft…' : persistent.unknown ? 'Retry unchanged draft save' : 'Save as Draft'}</button>}

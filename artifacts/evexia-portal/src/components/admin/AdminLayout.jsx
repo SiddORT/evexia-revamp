@@ -24,8 +24,8 @@ const MASTER_GROUPS = [
   { label: 'Geography & Logistics', links: [
     { label: 'Zone Master', href: '/admin/masters/zones', testId: 'link-admin-zones', Icon: MapPinned },
     { label: 'Language Master', href: '/admin/languages', testId: 'link-admin-languages', Icon: Languages },
-    { label: 'Courier Partner', href: '/admin/masters/courier-partners', testId: 'link-admin-courier-partners', Icon: Truck },
-    { label: 'Storage Location', href: '/admin/masters/storage-locations', testId: 'link-admin-storage-locations', Icon: Warehouse, nested: true },
+    { label: 'Courier Partner Master', href: '/admin/masters/courier-partners', testId: 'link-admin-courier-partners', Icon: Truck },
+    { label: 'Storage Location Master', href: '/admin/masters/storage-locations', testId: 'link-admin-storage-locations', Icon: Warehouse, nested: true },
     { label: 'Headquarter Master', href: '/admin/masters/headquarters', testId: 'link-admin-headquarters', Icon: Building2, nested: true },
   ] },
   { label: 'People & Organization', links: [
@@ -37,7 +37,7 @@ const MASTER_GROUPS = [
     { label: 'Doctor Patient Mapping', href: '/admin/masters/doctor-patient-mapping', testId: 'link-admin-doctor-patient-mapping', Icon: Waypoints },
   ] },
   { label: 'Products & Supply', links: [
-    { label: 'Allergen Category', href: '/admin/masters/product-categories', testId: 'link-admin-product-categories', Icon: Boxes, nested: true },
+    { label: 'Allergen Category Master', href: '/admin/masters/product-categories', testId: 'link-admin-product-categories', Icon: Boxes, nested: true },
     { label: 'HSN Master', href: '/admin/masters/hsn', testId: 'link-admin-hsn', Icon: Hash },
     { label: 'Symptom Master', href: '/admin/masters/symptoms', testId: 'link-admin-symptoms', Icon: Activity },
     { label: 'Allergen Master', href: '/admin/masters/allergens', testId: 'link-admin-allergens', Icon: FlaskConical, nested: true },
@@ -47,7 +47,7 @@ const MASTER_GROUPS = [
   ] },
   { label: 'Finance & Performance', links: [
     { label: 'Sales Target Master', href: '/admin/masters/sales-targets', testId: 'link-admin-sales-targets', Icon: Target },
-    { label: 'Opening Balance', href: '/admin/masters/opening-balances', testId: 'link-admin-opening-balances', Icon: Landmark, nested: true },
+    { label: 'Opening Balance Master', href: '/admin/masters/opening-balances', testId: 'link-admin-opening-balances', Icon: Landmark, nested: true },
   ] },
 ];
 
@@ -337,7 +337,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
           </button>}
           {showSubnav && (
             <div id="admin-masters-subnav" className="admin-nav__sub">
-              {showAllMasters && <Link href="/admin/masters" className={`admin-nav__item${location === '/admin/masters' ? ' admin-nav__item--active' : ''}`} aria-label="All masters" title={isCollapsed ? 'All masters' : undefined} aria-current={location === '/admin/masters' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-masters"><LayoutGrid size={16} aria-hidden="true" /><span className="admin-nav__label">All masters</span></Link>}
+              {showAllMasters && <Link href="/admin/masters" className={`admin-nav__item${location === '/admin/masters' ? ' admin-nav__item--active' : ''}`} aria-label="All Masters" title={isCollapsed ? 'All Masters' : undefined} aria-current={location === '/admin/masters' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-masters"><LayoutGrid size={16} aria-hidden="true" /><span className="admin-nav__label">All Masters</span></Link>}
               {visibleGroups.map((group) => (
                 <section className="admin-nav__group" aria-label={group.label} key={group.label}>
                   <h2 className="admin-nav__group-heading">{group.label}</h2>
@@ -358,11 +358,11 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
             {showLowStock && <Link href="/admin/inventory/low-stock-alerts" className={`admin-nav__item${location === '/admin/inventory/low-stock-alerts' ? ' admin-nav__item--active' : ''}`} aria-label="Low Stock Alerts" aria-current={location === '/admin/inventory/low-stock-alerts' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-low-stock-alerts"><Boxes size={16} aria-hidden="true" /><span className="admin-nav__label">Low Stock Alerts</span></Link>}
             {showPO && <Link href="/admin/inventory/purchase-orders" className={`admin-nav__item${location.startsWith('/admin/inventory/purchase-orders') ? ' admin-nav__item--active' : ''}`} aria-label="Purchase Orders" aria-current={location === '/admin/inventory/purchase-orders' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-purchase-orders"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Purchase Orders</span></Link>}
             {showPR && <Link href="/admin/inventory/purchase-received" className={`admin-nav__item${location.startsWith('/admin/inventory/purchase-received') ? ' admin-nav__item--active' : ''}`} aria-label="Purchase Received" aria-current={location === '/admin/inventory/purchase-received' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-purchase-received"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Purchase Received</span></Link>}
-            {showMoveStocks && <Link href="/admin/inventory/move-stocks" className={`admin-nav__item${location.startsWith('/admin/inventory/move-stocks') ? ' admin-nav__item--active' : ''}`} aria-label="Move stocks" aria-current={location.startsWith('/admin/inventory/move-stocks') ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-move-stocks"><Boxes size={16} aria-hidden="true" /><span className="admin-nav__label">Move stocks</span></Link>}
+            {showMoveStocks && <Link href="/admin/inventory/move-stocks" className={`admin-nav__item${location.startsWith('/admin/inventory/move-stocks') ? ' admin-nav__item--active' : ''}`} aria-label="Move Stocks" aria-current={location.startsWith('/admin/inventory/move-stocks') ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-move-stocks"><Boxes size={16} aria-hidden="true" /><span className="admin-nav__label">Move Stocks</span></Link>}
             {showStockStatus && <Link href="/admin/inventory/stock-status" className={`admin-nav__item${location === '/admin/inventory/stock-status' || (location.startsWith('/admin/inventory/stock-status/') && location !== '/admin/inventory/stock-status/consumption') ? ' admin-nav__item--active' : ''}`} aria-label="Stock Status" aria-current={location === '/admin/inventory/stock-status' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-stock-status"><Boxes size={16} aria-hidden="true" /><span className="admin-nav__label">Stock Status</span></Link>}
             {showConsumption && <Link href="/admin/inventory/consumption" className={`admin-nav__item${location === '/admin/inventory/consumption' || location === '/admin/inventory/stock-status/consumption' ? ' admin-nav__item--active' : ''}`} aria-label="Consumption" aria-current={location === '/admin/inventory/consumption' || location === '/admin/inventory/stock-status/consumption' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-consumption"><History size={16} aria-hidden="true" /><span className="admin-nav__label">Consumption</span></Link>}
             {showManualAdjustments && <Link href="/admin/inventory/manual-adjustments" className={`admin-nav__item${location.startsWith('/admin/inventory/manual-adjustments') ? ' admin-nav__item--active' : ''}`} aria-label="Manual Adjustment" aria-current={location === '/admin/inventory/manual-adjustments' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-manual-adjustments"><SlidersHorizontal size={16} aria-hidden="true" /><span className="admin-nav__label">Manual Adjustment</span></Link>}
-            {showInHouse && <Link href="/admin/inventory/in-house-stock" className={`admin-nav__item${location.startsWith('/admin/inventory/in-house-stock') ? ' admin-nav__item--active' : ''}`} aria-label="In-house Stock" aria-current={location.startsWith('/admin/inventory/in-house-stock') ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-in-house-stock"><Archive size={16} aria-hidden="true" /><span className="admin-nav__label">In-house Stock</span></Link>}
+            {showInHouse && <Link href="/admin/inventory/in-house-stock" className={`admin-nav__item${location.startsWith('/admin/inventory/in-house-stock') ? ' admin-nav__item--active' : ''}`} aria-label="In-House Stock" aria-current={location.startsWith('/admin/inventory/in-house-stock') ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-in-house-stock"><Archive size={16} aria-hidden="true" /><span className="admin-nav__label">In-House Stock</span></Link>}
           </div>
           {showOrders && <button type="button" disabled={searching} className={`admin-nav__item${isOrdersPath(location) ? ' admin-nav__item--active' : ''}`} aria-label="Orders" title={isCollapsed ? 'Expand Orders' : undefined} aria-expanded={showOrdersSubnav} aria-controls="admin-orders-subnav" onClick={() => { if (isCollapsed) { toggleSidebar(); setOrdersOpen(true); } else setOrdersOpen((open) => !open); }} data-testid="button-toggle-orders">
             <ClipboardList size={17} aria-hidden="true" /><span className="admin-nav__label">Orders</span><ChevronDown size={15} className={`admin-nav__chevron${showOrdersSubnav ? ' admin-nav__chevron--open' : ''}`} aria-hidden="true" />
@@ -381,7 +381,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
           </button>}
           <div id="admin-accounts-subnav" className="admin-nav__sub" hidden={!showAccountsSubnav}>
             {showAccounts && canReadResource(user, 'settlement') && <Link href="/admin/accounts/settlements" className={`admin-nav__item${location === '/admin/accounts/settlements' ? ' admin-nav__item--active' : ''}`} aria-label="Accounts: Settlements" aria-current={location === '/admin/accounts/settlements' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-accounts-settlements"><Wallet size={16} aria-hidden="true" /><span className="admin-nav__label">Settlements</span></Link>}
-            {showAccounts && canReadResource(user, 'credit_note') && <Link href="/admin/accounts/credit-notes" className={`admin-nav__item${location === '/admin/accounts/credit-notes' ? ' admin-nav__item--active' : ''}`} aria-label="Accounts: Credit notes" aria-current={location === '/admin/accounts/credit-notes' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-accounts-credit-notes"><FileMinus size={16} aria-hidden="true" /><span className="admin-nav__label">Credit notes</span></Link>}
+            {showAccounts && canReadResource(user, 'credit_note') && <Link href="/admin/accounts/credit-notes" className={`admin-nav__item${location === '/admin/accounts/credit-notes' ? ' admin-nav__item--active' : ''}`} aria-label="Accounts: Credit Notes" aria-current={location === '/admin/accounts/credit-notes' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-accounts-credit-notes"><FileMinus size={16} aria-hidden="true" /><span className="admin-nav__label">Credit Notes</span></Link>}
           </div>
           {showUserManagement && <button type="button" disabled={searching} className={`admin-nav__item${isUserManagementPath(location) ? ' admin-nav__item--active' : ''}`} aria-label="User Management" title={isCollapsed ? 'Expand User Management' : undefined} aria-expanded={showUserSubnav} aria-controls="admin-user-management-subnav" onClick={() => { if (isCollapsed) { toggleSidebar(); setUserManagementOpen(true); } else setUserManagementOpen((open) => !open); }} data-testid="button-toggle-user-management">
             <UsersRound size={17} aria-hidden="true" /><span className="admin-nav__label">User Management</span><ChevronDown size={15} className={`admin-nav__chevron${showUserSubnav ? ' admin-nav__chevron--open' : ''}`} aria-hidden="true" />
@@ -403,7 +403,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
         <header className="admin-header admin-header--identity">
           <div className="admin-header__left">
             <button ref={menuRef} type="button" className="admin-header__menu" aria-label="Open navigation" aria-controls="admin-navigation" aria-expanded={drawerOpen} onClick={() => { restoreMenuFocusRef.current = false; setDrawerOpen(true); }} data-testid="button-open-navigation"><Menu size={20} /></button>
-            <span className="admin-header__label">Admin workspace</span>
+            <span className="admin-header__label">Admin Workspace</span>
             <span className="admin-header__divider" aria-hidden="true" />
             <span className="admin-header__page">{title}</span>
           </div>

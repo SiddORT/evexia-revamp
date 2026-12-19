@@ -81,12 +81,12 @@ function PreviewExcelImportPage({ kind }) {
 
   const valid = report?.entries.filter((row) => !row.errors.length) || [];
   const invalid = report?.entries.filter((row) => row.errors.length) || [];
-  return <AdminLayout title={`Import ${template.title} Excel`}>
+  return <AdminLayout title={`Import ${template.title} Data`}>
     <div className="excel-import">
       <button type="button" className="excel-import__back" onClick={() => navigate(routes[kind])}><ArrowLeft size={16} aria-hidden="true" /> Back to {template.title} Master</button>
       <div className="admin-page-head">
         <div>
-          <h1>Import {template.title} data</h1>
+          <h1>Import {template.title} Data</h1>
           <p className="admin-page-head__description">Download the sample, upload an Excel workbook, and review each row. Preview only—nothing is saved.</p>
         </div>
         <span className="excel-import__mock">UI preview · Nothing will be saved</span>

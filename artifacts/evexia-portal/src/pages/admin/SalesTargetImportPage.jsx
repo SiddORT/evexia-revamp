@@ -127,11 +127,11 @@ export default function SalesTargetImportPage() {
   const valid = review?.rows.filter((row) => !row.errors.length) || [];
   const invalid = review?.rows.filter((row) => row.errors.length) || [];
   const rowValues = (row) => <dl>{SALES_TARGET_HEADERS.map((label, i) => <div key={label}><dt>{label}</dt><dd>{row.values[SALES_TARGET_FIELDS[i]] || '—'}</dd></div>)}</dl>;
-  return <AdminLayout title="Import Sales Target data">
+  return <AdminLayout title="Import Sales Target Data">
     <div className="excel-import excel-import--sales-target">
       <button type="button" className="excel-import__back" disabled={pending === 'commit'} onClick={() => navigate('/admin/masters/sales-targets')}><ArrowLeft size={16} aria-hidden="true" /> Back to Sales Target Master</button>
       <div className="admin-page-head">
-        <div><h1>Import Sales Target data</h1>
+        <div><h1>Import Sales Target Data</h1>
           <p className="admin-page-head__description">Review checks your file without saving. Confirm to add valid new targets and skip invalid rows—existing targets are never overwritten.</p>
         </div>
       </div>

@@ -63,7 +63,7 @@ function OutstandingContent({ inputs }) {
   };
   return <div className="dash" aria-busy={busy}>
     <div className="admin-page-head dash-head">
-      <div><p className="admin-page-head__eyebrow">Super Admin report</p><h1>MR outstanding</h1>
+      <div><p className="admin-page-head__eyebrow">Super Admin report</p><h1>MR Outstanding</h1>
         <p className="admin-page-head__description">Dashboard Due · highest first · not ledger balance</p></div>
       <div className="dash-header-actions">
         <Link className="admin-button admin-button--secondary" href={data ? outstandingLocation(data, report.query.trim()).replace('/admin/mr-outstanding?', '/admin?') : `/admin?${new URLSearchParams({ ...inputs.filters, search: report.query.trim() })}`} data-testid="link-back-dashboard"><ArrowLeft size={14} aria-hidden="true" />Back to Dashboard</Link>
@@ -114,7 +114,7 @@ export default function MROutstanding() {
   const session = useAdminSession();
   const queryString = useSearch();
   if (session.status !== 'authenticated' || !isSuperAdminIdentity(session.user)) {
-    return <AdminLayout title="MR outstanding"><section className="admin-panel dash-report-message" role="alert">MR outstanding is restricted to the active Super Admin.</section></AdminLayout>;
+    return <AdminLayout title="MR Outstanding"><section className="admin-panel dash-report-message" role="alert">MR outstanding is restricted to the active Super Admin.</section></AdminLayout>;
   }
-  return <AdminLayout title="MR outstanding"><OutstandingContent key={`${session.user.id}/${sessionEpoch()}/${queryString}`} inputs={outstandingInputs(queryString)} /></AdminLayout>;
+  return <AdminLayout title="MR Outstanding"><OutstandingContent key={`${session.user.id}/${sessionEpoch()}/${queryString}`} inputs={outstandingInputs(queryString)} /></AdminLayout>;
 }

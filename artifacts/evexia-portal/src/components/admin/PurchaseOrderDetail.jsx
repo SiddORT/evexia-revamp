@@ -87,8 +87,8 @@ export default function PurchaseOrderDetail({ id }) {
     }
   }
 
-  return <AdminLayout title={order?.number || 'Purchase order'} breadcrumb={{ label: order?.number, loading: !order && !error, editing }}><div className="po-page po-page--detail">
-    <div className="admin-page-head"><div><h1>{order?.number || 'Purchase order'}</h1></div>
+  return <AdminLayout title={order?.number || 'Purchase Order'} breadcrumb={{ label: order?.number, loading: !order && !error, editing }}><div className="po-page po-page--detail">
+    <div className="admin-page-head"><div><h1>{order?.number || 'Purchase Order'}</h1></div>
       {!editing && <div className="po-head-actions">
         {order && !error && <>
           <ProcurementDocumentActions key={order.id} kind="po" record={order} renderActions={(actions) => (

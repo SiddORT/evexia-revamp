@@ -42,7 +42,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
     : groups;
   const [viewing, setViewing] = useState(null);
   const viewerOpener = useRef(null);
-  return <AdminLayout title="IMMUNOTHERAPY" breadcrumb={{ label: order.number }}><div className="kits imm-saved-order">
+  return <AdminLayout title="Immunotherapy" breadcrumb={{ label: order.number }}><div className="kits imm-saved-order">
     <div className="admin-page-head">
       <div><h1>Order {order.number}</h1></div>
       <div className="imm-saved-order__actions">
