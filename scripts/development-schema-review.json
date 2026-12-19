@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "target": "0154_pricing_same_date_revisions",
+  "target": "0155_allergy_appointment_rejection",
   "policy_sha256": "9597d63f2e4733cf566b98dabc6b1153f844b31f4c5731d8c95d0dde37f3f004",
   "revisions": {
     "0001_identity": "f45d8ef3e8084b3d4ce3e881a19f0bae000d0b985cabf9c56a147fb62b0dc0ca",
@@ -178,7 +178,8 @@
     "0151_manual_consumption": "8df808e2f884bcbde89aecc342ef66d12b5c77a5f1addd21676be3d2571b8baa",
     "0152_movement_edit": "e8ccdd22dac43fce60a5aa21b719f0fd60d0c4bf6da730fe7a6de38078bed889",
     "0153_adjustment_consumption_edits": "05ff1d0a915238c8195d47f236e8f91113f942d5890357eda00e2a256ed04869",
-    "0154_pricing_same_date_revisions": "13aa34fdfc2ab45522993bb99a7f7a5733c9220b673d6247461f14ea9e635d4a"
+    "0154_pricing_same_date_revisions": "13aa34fdfc2ab45522993bb99a7f7a5733c9220b673d6247461f14ea9e635d4a",
+    "0155_allergy_appointment_rejection": "043532e9a5a4094c4b1c7ab91e0e15e261e885d68fedd505499b6a2b065e5418"
   },
   "execution_sources": {
     "scripts/review-development-schema.py": "10624531c6c89f4c7f9d521099503c40243e050fb9ebd0869279459af73dd1a6",
