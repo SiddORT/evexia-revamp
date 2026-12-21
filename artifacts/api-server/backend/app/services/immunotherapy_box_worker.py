@@ -27,7 +27,7 @@ def claim(db, order_id=None, *, kind=None):
     now = utcnow()
     query = select(ImmLabelState).where(or_(
         (ImmLabelState.state == "pending") & (ImmLabelState.next_attempt <= now),
-        (ImmLabelState.state == "leased") & (ImmLabelState.lease_until < now),
+        (ImmLabelState.state == "leased") & (ImmLabelState.lease_until <= now),
     ))
     if order_id:
         query = query.where(ImmLabelState.order_id == order_id)

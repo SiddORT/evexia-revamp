@@ -357,6 +357,11 @@ def status_view(state, kind="box-labels", *, can_recover=False, explicit_only=Fa
             result["message"] = (f"{label} are waiting until {state.next_attempt.isoformat()} before another attempt is allowed."
                                   + (" This path requires an explicit attempt; refresh after that time."
                                     if explicit_only else ""))
+        elif kind == "box-labels":
+            result["message"] = (f"{label} are queued; no active preparation lease is recorded. "
+                                 + ("Choose Generate box labels to run one bounded attempt for this order."
+                                    if can_recover else "Ask an authorized administrator to prepare this approved order."))
+            result["preparationAction"] = "retry" if can_recover else None
         elif explicit_only:
             result["message"] = (f"{label} are queued; no active preparation lease is recorded. "
                                   + ("Choose Generate labels to run one bounded attempt for this order."

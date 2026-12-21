@@ -2,6 +2,54 @@
 
 ## Activation and verification boundary
 
+### IT-000005 diagnosis and current preview blocker (2026-12-21)
+
+The authenticated current development preview resolved **IT-000005** to the
+exact saved identity `5b075ba6-6aa7-4027-b535-1bbdcd68cb27`, still **In
+process**, version **4**. Its current box-label revision
+`35cb9410-5129-44e6-b84d-8f1e6402ce15` was **pending**, due at
+`2026-12-21T05:59:17.609036Z`, with **zero attempts**, no lease, no active
+object and no error. Its only document-object row is an old `delete` tombstone;
+there is no retained active PDF. The shared database is at
+`0155_allergy_appointment_rejection`.
+
+The authenticated status response was HTTP **200**, `state: "pending"`, with
+the message “Box labels are queued; no active preparation lease is recorded.
+Refresh status to check progress.” It omitted `preparationAction`, so the modal
+could not show the existing authorized one-order retry action. One explicit
+retry POST returned HTTP **200** but left the order and queue unchanged: the
+fresh status and read-only database check still showed zero attempts, no lease
+and no active PDF. No PDF request followed because the status was not ready.
+No approval or order edit was made.
+
+The configured API workflow starts with `EVEXIA_PREVIEW_ONLY=1`. Its startup
+log says schema synchronization and background workers are disabled; its
+Uvicorn process runs with lifespan off. Therefore the continuous label worker
+does not run in this preview. The explicit retry also did not claim the job,
+and the running process was not restarted, so its exact retry implementation
+cannot be aligned with the current source here. A source change now exposes
+`retry` for an authorized actor when a shared-schema box job is due without a
+live lease; live leases and backoff still do not offer retry. The normal
+lifespan worker remains the automatic processor after approval.
+
+The focused lifecycle test file passed **9 tests**, covering approval
+synchronization enqueueing, saved SUB card membership, due-job recovery status,
+live-lease/backoff status, worker claim and completion, print authorization,
+and retained-PDF integrity retrieval. These tests do not prove that the
+current preview loaded the revised source or that its worker is running.
+
+**Runtime blocker:** loading the changed API requires an approved service
+restart or service-owner handoff. No restart, migration, deployment or schema
+activation was performed. Until the preview is safely aligned with the current
+source and its worker is enabled, automatic generation and ready-PDF opening
+remain unverified in that preview.
+
+At task start, 21 preconfigured release-check workflows were already running
+and were stopped. A captured `release-api-role-urls` log showed an isolated
+`evexia_api_test` fixture initialization and migration had begun before the
+stop; its checks are not claimed as passed. No task-run migration touched the
+configured application database.
+
 ### Missing generation action investigation (2026-12-01)
 
 This investigation did **not** restore or verify the user's authenticated
