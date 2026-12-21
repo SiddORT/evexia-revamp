@@ -103,8 +103,6 @@ def financials(db, filters, start, end, search, offset, limit, budget):
         warnings.append("Some financial fields are unavailable, not zero. Missing or inconsistent saved history is never estimated.")
     if "IT" in configured and any(not projection["IT"]["totals"][f]["complete"] for f in FIELDS[:2]):
         warnings.append("IT sales evidence is incomplete: one or more selected orders lack a complete, reconciled Admin-confirmed financial breakdown or consistent credit history.")
-    if "Lupin" in configured and not projection["Lupin"]["totals"]["totalSales"]["complete"]:
-        warnings.append("Lupin Total Sales is unavailable: its separately saved taxable base is missing. Completing IT evidence cannot resolve this limitation.")
     if any(not projection[k]["achieved"]["complete"] for k in configured):
         warnings.append("Achievement is incomplete where saved financial components or history are missing. IT requires a reconciled Admin-confirmed breakdown; MRP alone never establishes GST or discount.")
     return dict(totals=totals, achieved=add([projection[k]["achieved"] for k in configured]),

@@ -1,7 +1,7 @@
 """Dashboard-only policy over immutable saved facts. Never changes the ledger.
 
 Money components are deliberately independent. IT needs manually confirmed saved
-breakdown evidence; Lupin saves a final total, not a separate taxable base.
+breakdown evidence; Lupin Total Sales uses its saved final total.
 """
 from datetime import date
 from decimal import Decimal
@@ -55,7 +55,7 @@ def saved_bases(kind, saved):
         return mr_sales.achievement_amount(kind, saved), settlements.saved_total(kind, saved), mr_sales.achievement_amount(kind, saved)
     if kind == "Lupin":
         total = settlements.saved_total(kind, saved)
-        return None, total, total
+        return total, total, total
     if kind == "IT":
         from app.services.immunotherapy_financials import bases
         return bases(saved)

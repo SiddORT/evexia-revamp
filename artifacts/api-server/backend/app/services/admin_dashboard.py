@@ -20,7 +20,7 @@ SCOPE = [
     "Orders linked to deleted MRs, Doctors or master Patients are excluded from all dashboard counts and financial values. Multi-patient orders are excluded in full if any linked master Patient is deleted; saved orders and payments are unchanged.",
     "Zone uses the saved MR owner's CURRENT saved assignments, including legacy multi-Zone assignments. Moving an MR changes historical Zone reporting. Missing attribution remains in All Zones only.",
     "Operational counts use saved order dates and saved MR ownership; Drafts are excluded. Financial sales and achievement require approval; Returned orders contribute neither.",
-    "All four types are configured. IT/Lupin Total Sales need a saved taxable base; KIT uses saved Parking. Gross uses saved final totals, never inferred GST/discount. Missing financial components remain unavailable.",
+    "All four types are configured. IT Total Sales uses its saved taxable amount; KIT uses saved Parking; Lupin uses its saved final total; SPT uses verified payments. Gross uses saved final totals, never inferred GST/discount. Missing financial components remain unavailable.",
     "Actual uses verified allocations for IT/KIT orders in the order-date period, saved final totals for Lupin, and verified payment-date allocations for SPT.",
     "Due includes IT/KIT/SPT only, using order dates and all-date history: payable minus verified allocations minus active credits. Returned payable obligations remain. Lupin never contributes Due.",
     "Achievement: IT (order amount + GST) minus twice saved discount; KIT Parking without discount deduction; Lupin saved final total; SPT verified payment-date allocations. IT MRP alone cannot establish GST/discount.",

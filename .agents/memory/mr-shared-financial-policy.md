@@ -10,11 +10,12 @@ and Delivered. Returned orders have no sales/achievement; do not deduct their
 credits again. Free KIT orders contribute no financial amounts.
 
 Before active credits: KIT Total Sales and achievement use Business Parking
-without any discount deduction. IT achievement is (saved pre-discount order
+without any discount deduction. Lupin Total Sales, Gross, Actual and
+achievement use its saved final total. IT achievement is (saved pre-discount order
 amount + GST) minus twice saved discount, never two further deductions from a
-total already discounted. Lupin achievement/Gross/Actual use saved final total
-without any cash prerequisite. IT/Lupin Total Sales require saved taxable
-amounts; Gross requires saved order + GST − discount. IT/KIT Actual uses verified
+total already discounted. Lupin uses its saved final total without any cash
+prerequisite. IT Total Sales requires a saved taxable amount; Gross requires
+saved order + GST − discount. IT/KIT Actual uses verified
 allocations against orders in the selected order-date range, regardless of
 payment date. SPT uses verified payment-period allocations for all sales metrics
 and achievement.
@@ -29,9 +30,10 @@ allocations minus active credits (unpaid plus unverified once). Preserve
 Returned payable obligations and existing saved ledger/enforcement definitions.
 Credits are noncash, not verified receipts.
 
-**Why:** The user explicitly superseded the older KIT/SPT-only configuration,
-credit-neutral achievement and SPT invoice/order-date achievement. The same
-matrix must hold on Admin, MR-self, direct-report and Targets surfaces.
+**Why:** The user explicitly confirmed the four-family Total Sales basis,
+including Lupin saved final totals, and superseded older KIT/SPT-only,
+credit-neutral achievement and SPT invoice/order-date achievement policies.
+The same matrix must hold on Admin, MR-self, direct-report and Targets surfaces.
 
 **How to apply:** Keep inclusive dates, saved ownership, financial locks,
 bounded complete scans, privacy, Admin Zone/deleted-master exclusions and
@@ -51,7 +53,7 @@ values. The user chose explicit Admin evidence rather than inferred history.
 
 **How to apply:** Preserve the reporting formulas above and the saved payable.
 Keep current-policy estimates separate from authoritative amounts, accept
-confirmed zero without turning unknown into zero, and retain Lupin's separate
-taxable-base limitation.
-Remove Lupin from cash entry/listings and reject new direct cash posts, while
+confirmed zero without turning unknown into zero. Lupin Total Sales uses its
+saved final total; this does not authorize Lupin cash entry or listings. Keep
+Lupin out of cash entry/listings and reject new direct cash posts, while
 preserving historical receipts and the separate protected credit-note workflow.

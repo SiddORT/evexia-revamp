@@ -115,7 +115,7 @@ export function FinancialCard({ icon: Icon, label, metric, contributions, field,
         <button type="button" className="mrd-link" onClick={onRetry} aria-label={`Retry ${label}`}>Retry</button></>}
     </div>
     <InfoDisclosure id={`${id}-scope`} title={label}
-      text={`All four order types are configured. Active credits reduce sales once; Returned and free Kits do not sell. Due includes IT/KIT/SPT only, including returned payable obligations. IT sales require an Admin-confirmed saved financial breakdown; incomplete legacy evidence is unavailable, not zero. Lupin's missing separate taxable base remains an independent limitation. ${contributions.map((row) => `${KIND_LABELS[row.kind]}: ${row.totals[field].complete ? salesMoney(row.totals[field].amount) : 'Unavailable'}`).join('; ')}.`}
+      text={`All four order types are configured. Total Sales uses IT's saved taxable amount, KIT Business Parking, Lupin's saved final total, and SPT verified payments. Active credits reduce sales once; Returned and free Kits do not sell. Due includes IT/KIT/SPT only, including returned payable obligations. IT sales require an Admin-confirmed saved financial breakdown; incomplete legacy evidence is unavailable, not zero. ${contributions.map((row) => `${KIND_LABELS[row.kind]}: ${row.totals[field].complete ? salesMoney(row.totals[field].amount) : 'Unavailable'}`).join('; ')}.`}
       testId={`button-${testId}-info`} />
   </article>;
 }

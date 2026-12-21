@@ -18,7 +18,8 @@ export const dashboardCalculations = {
       id: 'matrix', title: '2. Four-order formula and date-basis matrix',
       paragraphs: [
         'The matrix describes amounts BEFORE active credit deductions. Only Approved (displayed as In process), In process, Shipped and Delivered orders sell or achieve. Pending, Rejected, Draft and Returned do not sell or achieve. Financial obligations have a broader scope, described under Due.',
-        'Policy formulas requiring separate components are definitions, not evidence that those components exist. The current IT snapshot cannot separately establish GST and discount: IT Total, Gross and achievement therefore remain unavailable when an eligible IT contribution is present. Current Lupin has a saved final total but no separate taxable base, so its Total Sales remains unavailable. Never infer these from MRP, current rates, catalogue prices, a zero tax assumption or a final total.',
+        'Policy formulas requiring separate components are definitions, not evidence that those components exist. The current IT snapshot cannot separately establish GST and discount: IT Total, Gross and achievement therefore remain unavailable when an eligible IT contribution is present. Lupin Total Sales, Gross, Actual and achievement use its saved final total. Never infer missing IT components from MRP, current rates, catalogue prices or a zero tax assumption.',
+        'Fictional Total Sales example before active credits and SPT payments: saved IT taxable amount INR 13,523.82 + KIT Business Parking INR 8,000 + Lupin saved final total INR 2,700 = INR 24,223.82. Add eligible verified SPT payments, then subtract each applicable active credit once.',
       ],
       table: {
         columns: ['Family', 'Total Sales', 'Gross Sales', 'Actual Sales', 'Achievement', 'Date basis'],
@@ -26,7 +27,7 @@ export const dashboardCalculations = {
           ['IT', 'Saved taxable amount; currently unavailable', 'Pre-discount order amount + GST - discount; currently unavailable', 'Verified allocations, all payment dates', 'Pre-discount order amount + GST - (2 x discount); currently unavailable', 'Saved order date; Actual selects orders by that date, then all-date verified allocations'],
           ['KIT', 'Saved Business Parking', 'Saved final invoice total', 'Verified allocations, all payment dates', 'Saved Business Parking, no discount deduction', 'Saved order date, including selection of orders for Actual'],
           ['SPT', 'Verified payment allocations', 'Verified payment allocations', 'Verified payment allocations', 'Verified payment allocations', 'Saved payment date, including allocations on older orders; active credits use their issue dates'],
-          ['Lupin', 'Saved taxable base; currently unavailable', 'Saved final total', 'Saved final total; no cash prerequisite', 'Saved final total; no cash prerequisite', 'Saved order date'],
+          ['Lupin', 'Saved final total', 'Saved final total', 'Saved final total; no cash prerequisite', 'Saved final total; no cash prerequisite', 'Saved order date'],
         ],
       },
     },
@@ -104,7 +105,7 @@ export const dashboardCalculations = {
     {
       id: 'admin-cards', title: '9. Admin dashboard - Every card and summary',
       items: [
-        { title: 'Total Sales / Gross Sales / Actual Sales / Dashboard Due Amount', text: 'Use the four-family matrix, single credit deduction, status eligibility and Due definitions, within applied Admin scope. Missing IT GST/discount evidence or Lupin taxable base is not inferred. Unavailable family evidence prevents a complete combined field. These are not an export of account ledger balances.' },
+        { title: 'Total Sales / Gross Sales / Actual Sales / Dashboard Due Amount', text: 'Use the four-family matrix, single credit deduction, status eligibility and Due definitions, within applied Admin scope. Missing IT GST/discount evidence is not inferred. Lupin Total Sales, Gross, Actual and achievement use its saved final total. Unavailable family evidence prevents a complete combined field. These are not an export of account ledger balances.' },
         { title: 'Product Master records / Patients / Doctors / MRs', text: 'Ordinary nondeleted global directory totals, including active AND inactive records. Independent of all order filters, FY, MR and Zone. Products means Product Master records, not stock units, batches or allergens. These totals are not the MR Assigned Doctors/Patients cards.' },
         { title: 'Total Orders / Pending / In process / Shipped / Delivered / Rejected / Returned', text: 'Each order counts once under the Admin order-date and exclusion filters. Include free Kits and Kits-to-MR operationally. Status aliases are the same as MR counts. Each type disclosure divides that type count by that card own total, rounded half-up to two decimals; a zero total has 0.00% shares.' },
         { title: 'Sales by order type', text: 'Orders column uses order-date operational counts. Sales column is Total Sales, not Gross or receipts. Achieved uses the shared portal achievement matrix net of credits. The footer sums scoped configured families only. Unlike MR annual/quarter target summaries, this Admin achievement does NOT add manual historical Sales minus Returns; no Admin target percentage is implied.' },
@@ -128,7 +129,7 @@ export const dashboardCalculations = {
         { title: 'IT', text: 'Immunotherapy. Operational counts are orders, not the suborders or bottles within them.' },
         { title: 'KIT', text: 'Kits & Consumables (also displayed as Kit). Free kit is a saved, financially excluded classification.' },
         { title: 'SPT', text: 'The portal SPT order family. Its reporting sales and achievement use verified payment allocations and credit issue dates, not the invoice date.' },
-        { title: 'Lupin', text: 'The portal Lupin order family. Saved final totals establish Gross, Actual and achievement without a cash prerequisite; taxable Total Sales requires separate evidence.' },
+        { title: 'Lupin', text: 'The portal Lupin order family. Its saved final total establishes Total Sales, Gross, Actual and achievement without a cash prerequisite. Active credits reduce each applicable measure once.' },
         { title: 'Verified payments', text: 'Committed saved cash allocations whose verification status is Verified. Not verified allocations count as received cash in Doctor payments but do not reduce dashboard Due or establish Actual Sales.' },
         { title: 'Active credits', text: 'Saved noncash credit notes currently Active, netted once per measure under its family date rule. Reverted notes do not contribute.' },
         { title: 'Parking', text: 'Saved KIT Business Parking, an independent business amount used for KIT Total Sales and achievement. It is not the invoice total, cash collected or a newly calculated discount.' },

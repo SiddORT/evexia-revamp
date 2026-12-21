@@ -96,10 +96,10 @@ export default function DashboardContent({ inputs }) {
           <div className="dash-financial-help">
             <h2 id="dash-money" className="dash-sr">Financial overview</h2>
             <InfoDisclosure id="dash-money-help" title="financial scope" testId="button-dashboard-financial-info"
-              text="All four types are configured. IT requires a saved Admin-confirmed financial breakdown; missing legacy evidence stays unavailable, not zero. Lupin still lacks a separate taxable base. Active credits reduce each sales measure once; returned orders do not sell." />
+              text="All four types are configured. IT requires a saved Admin-confirmed financial breakdown; missing legacy evidence stays unavailable, not zero. Total Sales uses IT saved taxable amounts, KIT Parking, Lupin saved final totals, and SPT verified payments. Active credits reduce each sales measure once; returned orders do not sell." />
           </div>
           <div className="dash-grid">
-            <Metric icon={BadgeIndianRupee} label="Total Sales" value={money(data.totals.totalSales)} note="Taxable IT/Lupin + KIT Parking + SPT verified payments; net credits" testId="card-total-sales" />
+            <Metric icon={BadgeIndianRupee} label="Total Sales" value={money(data.totals.totalSales)} note="IT saved taxable + KIT Parking + Lupin saved final + SPT verified payments; net credits" testId="card-total-sales" />
             <Metric icon={Receipt} label="Gross Sales" value={money(data.totals.grossSales)} note="Saved final IT/KIT/Lupin totals + SPT verified payments; net credits" testId="card-gross-amount" />
             <Metric icon={Wallet} label="Actual Sales" value={money(data.totals.actualSales)} note="Verified IT/KIT + saved Lupin total + payment-date SPT; net credits" testId="card-actual-sales" />
             <Metric icon={ClipboardList} label="Dashboard Due Amount" value={money(data.totals.dueAmount)} note="IT/KIT/SPT order-date unpaid + unverified once; excludes Lupin" testId="card-due-amount" />

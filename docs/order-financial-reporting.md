@@ -60,9 +60,9 @@ remain mandatory.
   explicitly reconcile a complete breakdown. It does not itself rewrite SUB
   MRPs, payable, receipts, stock, clinical quantities or issued documents.
   Verified Actual and Due retain their independent saved-payable/history sources.
-- Lupin saves a final total (`patientCount × saved price`), not a separate
-  taxable base. Gross, Actual and achievement use that saved final total;
-  Total Sales is unavailable where the taxable component was not saved.
+- Lupin saves a final total (`patientCount × saved price`). Total Sales,
+  Gross, Actual and achievement use that saved final total; no separate taxable
+  base is required. Active credits reduce each applicable measure once.
 - KIT Parking needs no invoice. Gross needs the saved invoice. Verified Actual
   needs trustworthy allocations, and Due additionally needs the payable.
   A missing component does not erase an independently valid field.
