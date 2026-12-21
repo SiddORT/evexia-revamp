@@ -4,16 +4,18 @@ import { Files, Printer, Download } from 'lucide-react';
 import { useAdminPreferences } from '../admin/adminPreferences.js';
 import { IMMUNOTHERAPY_DOCUMENT_ACTIONS } from '../../services/immunotherapyDocumentActions.js';
 
-export default function ImmDocumentActions({ order, onChoose, labelsOnly = false, renderAction }) {
+export default function ImmDocumentActions({ order, onChoose, labelsOnly = false, invoiceOnly = false, renderAction }) {
   const { theme, appearance } = useAdminPreferences();
   const trigger = useRef(null);
   const pendingAction = useRef(null);
 
-  const choices = IMMUNOTHERAPY_DOCUMENT_ACTIONS.filter(action => !labelsOnly || ['box-labels', 'bottle-labels'].includes(action.key));
+  const choices = IMMUNOTHERAPY_DOCUMENT_ACTIONS.filter(action =>
+    (!labelsOnly || ['box-labels', 'bottle-labels'].includes(action.key)) &&
+    (!invoiceOnly || action.key === 'invoice'));
   if (renderAction) return renderAction({
     key: 'documents', label: `Documents for ${order.number}`, menuLabel: 'Documents', icon: Files,
     // The existing menu remains the inline control at the <=3 boundary.
-    inline: <ImmDocumentActions key="documents" order={order} onChoose={onChoose} labelsOnly={labelsOnly} />,
+    inline: <ImmDocumentActions key="documents" order={order} onChoose={onChoose} labelsOnly={labelsOnly} invoiceOnly={invoiceOnly} />,
     items: choices.map(action => ({
       key: action.key, label: action.label, icon: action.intent === 'print' ? Printer : Download,
       onSelect: (_event, returnFocusRef) => onChoose(action, order, returnFocusRef),

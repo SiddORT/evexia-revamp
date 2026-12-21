@@ -131,7 +131,7 @@ export default function ImmunotherapyOrders() {
         documents,
       ]} />;
       return (can.documents || can.print) && eligible(o)
-        ? <ImmDocumentActions order={o} labelsOnly={!can.documents} renderAction={render} onChoose={(action, order, returnFocusRef) => setDocumentRequest({ action, order: { id: order.id, number: order.number }, returnFocusRef })} />
+        ? <ImmDocumentActions order={o} labelsOnly={!can.documents} invoiceOnly={mrPortal} renderAction={render} onChoose={(action, order, returnFocusRef) => setDocumentRequest({ action, order: { id: order.id, number: order.number }, returnFocusRef })} />
         : render(null);
     } },
   ];  const columns = withAuditColumns(baseColumns, audit);
