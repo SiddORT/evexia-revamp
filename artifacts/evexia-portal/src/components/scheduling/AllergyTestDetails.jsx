@@ -67,7 +67,7 @@ function ParticipantDetails({ role, id, view }) {
   const [baseline, setBaseline] = useState(emptyDraft);
   const [reviewed, setReviewed] = useState(false);
   const [save, setSave] = useState({ busy: false, error: '', ambiguous: null, ok: '' });
-  const [action, setAction] = useState({ busy: '', error: '', ok: '' });
+  const [action, setAction] = useState({ busy: '', error: '', ok: '', reconcile: null });
   const [mappingBusy, setMappingBusy] = useState(false);
   const [templateLoad, setTemplateLoad] = useState({ busy: false, error: '', choice: null });
   const [source, setSource] = useState({ reportId: null, url: '', busy: false, error: '' });
@@ -181,7 +181,7 @@ function ParticipantDetails({ role, id, view }) {
   }, [sameActor]);
 
   // Unsaved draft guard: in-app navigation and tab close.
-  const guarded = dirty || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy;
+  const guarded = dirty || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || !!action.reconcile;
   useEffect(() => {
     if (!guarded) return undefined;
     const before = (e) => { e.preventDefault(); e.returnValue = ''; };
@@ -190,27 +190,81 @@ function ParticipantDetails({ role, id, view }) {
       // All recognized views of this appointment keep this exact state owner.
       // This also covers browser Back/Forward, whose request carries its target.
       if (isAppointmentNavigation(request.href, role, id)) return false;
-      void confirm('Leave this Allergy Test? Unsaved result entries will be discarded.').then((ok) => { if (ok) { off(); continueNavigation(request, navigate); } });
+      const message = action.reconcile
+        ? 'The appointment action outcome has not been verified. Leave only if you will reload the saved status before acting again.'
+        : 'Leave this Allergy Test? Unsaved result entries will be discarded.';
+      void confirm(message).then((ok) => { if (ok) { off(); continueNavigation(request, navigate); } });
       return true;
     });
     return () => { window.removeEventListener('beforeunload', before); off(); };
-  }, [guarded, confirm, navigate, role, id]);
+  }, [guarded, confirm, navigate, role, id, action.reconcile]);
 
   async function run(kind, path, body, okText) {
-    if (!live || inflight.current || saveRef.current.ambiguous) return;
+    if (!live || inflight.current || saveRef.current.ambiguous || action.reconcile) return;
     inflight.current = true;
     const g = gen.current;
-    setAction({ busy: kind, error: '', ok: '' });
+    setAction({ busy: kind, error: '', ok: '', reconcile: null });
     try {
       const res = await allergyScheduleRequest(path, { method: 'POST', body });
       if (g !== gen.current || getSession().user?.id !== owner.current) return;
-      if (kind === 'confirm' || kind === 'reject') { gen.current++; await load(); }
+      if (kind === 'confirm' || kind === 'reject') {
+        const expectedStatus = kind === 'confirm' ? 'confirmed' : 'rejected';
+        if (!validRecord(res) || res.id !== id || res.status !== expectedStatus) {
+          throw Object.assign(new Error('The saved appointment response could not be verified.'), { ambiguous: true });
+        }
+        setState((s) => s.data ? { ...s, data: { ...s.data, appointment: res } } : s);
+      }
       else if (!validDetail(res, id)) throw Object.assign(new Error('The response could not be verified.'), { status: undefined });
       else accept(res);
-      setAction({ busy: '', error: '', ok: okText });
+      setAction({ busy: '', error: '', ok: okText, reconcile: null });
     } catch (e) {
       if (g !== gen.current) return;
-      setAction({ busy: '', ok: '', error: `${e?.message || 'Request failed.'}${isAmbiguous(e) ? ' It may or may not have been saved. Reload to reconcile before retrying.' : ''}` });
+      const statusAction = kind === 'confirm' || kind === 'reject';
+      const uncertain = statusAction && (e?.ambiguous || isAmbiguous(e));
+      const stale = statusAction && e?.status === 409;
+      const reconcile = uncertain || stale ? kind : null;
+      setAction({
+        busy: '', ok: '', reconcile,
+        error: `${e?.message || 'Request failed.'}${uncertain
+          ? ' Its outcome is unresolved. Check the saved appointment status before acting again; no mutation was retried.'
+          : stale ? ' Check the saved appointment status before acting again.' : ''}`,
+      });
+    } finally { inflight.current = false; }
+  }
+
+  async function reconcileAction() {
+    if (!live || inflight.current || !action.reconcile) return;
+    inflight.current = true;
+    const g = gen.current;
+    const pendingAction = action.reconcile;
+    setAction((s) => ({ ...s, busy: 'reconcile', error: '', ok: '' }));
+    try {
+      const d = await allergyScheduleRequest(`/${id}`);
+      if (g !== gen.current) return;
+      const current = getSession();
+      const currentIdentity = role === 'doctor' ? current.user?.doctor_id : current.user?.mr_id;
+      if (current.status !== 'authenticated' || current.user?.id !== owner.current
+          || current.user?.identity_kind !== role || currentIdentity !== participantIdentity.current) {
+        setAction({
+          busy: '', ok: '', reconcile: pendingAction,
+          error: 'Your session changed before the saved status could be checked. The confirm/reject actions remain paused.',
+        });
+        return;
+      }
+      if (!validDetail(d, id)) throw new Error('Saved appointment status could not be verified.');
+      accept(d);
+      const statusMessage = d.appointment.status === 'confirmed'
+        ? 'Saved appointment status: Confirmed. No action or notification was replayed.'
+        : d.appointment.status === 'rejected'
+          ? 'Saved appointment status: Rejected. No action was replayed.'
+          : 'Saved appointment status is still Pending MR confirmation. No action was replayed; you may now choose an action.';
+      setAction({ busy: '', error: '', ok: statusMessage, reconcile: null });
+    } catch (e) {
+      if (g !== gen.current) return;
+      setAction({
+        busy: '', ok: '', reconcile: pendingAction,
+        error: `${e?.message || 'Saved appointment status could not be checked.'} The confirm/reject actions remain paused.`,
+      });
     } finally { inflight.current = false; }
   }
 
@@ -437,13 +491,13 @@ function ParticipantDetails({ role, id, view }) {
           onClick={() => { if (canOpenInsights && !inflight.current) navigate(`${appointmentPath}/insights`); }} data-testid="button-get-insights">
           Get insights</button>}
       </div>)
-        : <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!live || headerBusy} onClick={reloadSaved} data-testid="button-reload-detail">
-          <RefreshCw size={15} aria-hidden="true" /> {state.loading ? 'Loading…' : 'Reload'}</button>}
+        : <button type="button" className="admin-button admin-button--secondary sch-refresh" disabled={!live || headerBusy} onClick={action.reconcile ? reconcileAction : reloadSaved} data-testid={action.reconcile ? 'button-reconcile-appointment' : 'button-reload-detail'}>
+          <RefreshCw size={15} aria-hidden="true" /> {action.busy === 'reconcile' ? 'Checking saved status…' : action.reconcile ? 'Check saved status' : 'Reload'}</button>}
     </div>
     {templateDownload.error && <div className="sch-error" role="alert"><p>{templateDownload.error}</p></div>}
     {!live && <p className="sch-note" role="status">Session is being verified. Your draft is kept; actions are paused.</p>}
     {state.error && <div className="sch-error" role="alert"><p>{state.error}</p>
-      <button type="button" className="admin-button admin-button--secondary" disabled={!live || state.loading || templateLoad.busy || mappingBusy || save.busy || !!action.busy} onClick={data ? reloadSaved : load} data-testid="button-retry-detail">Retry</button></div>}
+      <button type="button" className="admin-button admin-button--secondary" disabled={!live || state.loading || templateLoad.busy || mappingBusy || save.busy || !!action.busy} onClick={action.reconcile ? reconcileAction : data ? reloadSaved : load} data-testid={action.reconcile ? 'button-reconcile-appointment' : 'button-retry-detail'}>{action.reconcile ? 'Check saved status' : 'Retry'}</button></div>}
     {!data && state.loading && <ul className="sch-skel" aria-hidden="true"><li /><li /><li /></ul>}
 
     {data && <div className="atr-layout" data-view={activeView} inert={!live ? true : undefined}>
@@ -460,9 +514,9 @@ function ParticipantDetails({ role, id, view }) {
         </div>
         <div className="sch-actions">
           {role === 'mr' && appt.status === 'pending' && <>
-            <button type="button" className="admin-button" disabled={!live || !!action.busy || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading} onClick={() => run('confirm', `/${id}/confirm`, { expected_version: appt.version }, 'Confirmation saved.')} data-testid="button-confirm-appointment">
+            <button type="button" className="admin-button" disabled={!live || !!action.busy || !!action.reconcile || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading} onClick={() => run('confirm', `/${id}/confirm`, { expected_version: appt.version }, 'Confirmation saved.')} data-testid="button-confirm-appointment">
               {action.busy === 'confirm' ? 'Confirming…' : 'Confirm'}</button>
-            <button type="button" className="admin-button admin-button--danger" disabled={!live || !!action.busy || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading}
+            <button type="button" className="admin-button admin-button--danger" disabled={!live || !!action.busy || !!action.reconcile || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading}
               onClick={async () => { if (await confirm('Reject this Allergy Test appointment? Rejected appointments cannot be confirmed or record results.', { title: 'Reject appointment', actionLabel: 'Reject', destructive: true })) void run('reject', `/${id}/reject`, { expected_version: appt.version }, 'Appointment rejected.'); }} data-testid="button-reject-appointment">
               {action.busy === 'reject' ? 'Rejecting…' : 'Reject'}</button>
           </>}
@@ -471,7 +525,11 @@ function ParticipantDetails({ role, id, view }) {
             {action.busy === 'conducted' ? 'Saving…' : 'Mark Conducted'}</button>}
         </div>
         {action.ok && <p className="sch-ok" role="status">{action.ok}</p>}
-        {action.error && <div className="sch-error" role="alert"><p>{action.error}</p></div>}
+        {action.error && <div className="sch-error" role="alert"><p>{action.error}</p>
+          {action.reconcile && <button type="button" className="admin-button admin-button--secondary" disabled={!live || !!action.busy} onClick={reconcileAction} data-testid="button-reconcile-appointment">
+            <RefreshCw size={14} aria-hidden="true" /> {action.busy === 'reconcile' ? 'Checking saved status…' : 'Check saved status'}
+          </button>}
+        </div>}
         {data.results_available !== false && (results || dirty) && <div className="atr-summary">
           <h3>{results ? 'Saved results' : 'Unsaved result draft'}</h3>
           {results && <p className="sch-meta">Saved {fmt(results.recorded_at)}.</p>}
