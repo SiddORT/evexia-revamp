@@ -15,6 +15,7 @@ import { getSession, subscribeSession } from '../../auth/adminSession.js';
 import usePrescriptionSelections from '../../hooks/usePrescriptionSelections.js';
 import useImmunotherapyReferences from '../../hooks/useImmunotherapyReferences.js';
 import usePreviousOrderDosage from '../../hooks/usePreviousOrderDosage.js';
+import { registerImmunotherapySaveReview } from '../../services/orderFreshness.js';
 import ReferenceState from '../../components/immunotherapy/ReferenceState.jsx';
 import ImmunotherapyOrderSummary from '../../components/immunotherapy/ImmunotherapyOrderSummary.jsx';
 import MaterialPricingEvidence from '../../components/immunotherapy/MaterialPricingEvidence.jsx';
@@ -40,6 +41,12 @@ const blankReg = () => ({ name: '', dateOfBirth: '', instructionsLanguage: '', g
 const blank = () => ({ patientId: '', doctorId: '', mrId: '', dosage: '', histamine: '', saline: '', groups: [newGroup()], remarks: '', attachments: [], shipping: 'patient', status: 'Confirmed', poNumber: '', pricingBasis: SUBORDER_BASIS });
 const addr = (a) => a ? [a.line1, a.line2, a.landmark, a.city, a.state, a.pincode, a.country].filter(Boolean).join(', ') : '';
 const nameOf = (list, id) => list.find((x) => x.id === id)?.name || '';
+const reviewAllergenName = (item, allergens) => {
+  const name = item.allergen?.name || allergens.find((allergen) => allergen.id === item.allergenId)?.name;
+  return typeof name === 'string' && name.trim() && name !== item.allergenId
+    && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(name.trim())
+    ? name : 'Saved allergen';
+};
 const patientLabel = (p, mrPortal) => mrPortal
   ? [p.name || 'Patient name unavailable', p.phone].filter(Boolean).join(' - ')
   : [p.name, p.code].filter(Boolean).join(' - ');
@@ -391,6 +398,22 @@ function Editor({ order, mode, draft }) {
     const wasUncertain = uncertain;
     busy.current = true; setPending('save'); setErrors({});
     if (!mutation.current) mutation.current = prepareOrderSave(submission, saveBase.current, crypto.randomUUID());
+    if (adminReview) {
+      registerImmunotherapySaveReview(mutation.current.body, {
+        basis: v.pricingBasis,
+        groups: v.groups.map((group, index) => ({
+          label: v.pricingBasis === SUBORDER_BASIS ? `SUB ${index + 1}` : `Saved group ${index + 1}`,
+          mrp: group.mrp,
+          items: group.items.map((item) => ({
+            name: reviewAllergenName(item, ALLERGENS),
+            rate: item.rate,
+            extract: item.extract,
+            dilution: item.dilution,
+          })),
+        })),
+        historicalQuantities: v.pricingBasis !== SUBORDER_BASIS,
+      });
+    }
     try {
       const saved = order ? await submitOrderSave(mutation.current)
         : await persistent.submit(mutation.current.body, () => submitOrderSave(mutation.current));

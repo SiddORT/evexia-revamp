@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { getSession, purchaseOrderRequest, reportingIdentityGuard } from '../auth/adminSession.js';
-import { normalizeQuantity } from './quantities.js';
 
 const EVENT = 'evexia:saved-order-change';
 const CHANNEL = 'evexia-order-refresh';
 let confirmEligibility = null;
+const immunotherapySaveReviews = new WeakMap();
 // Body objects are retained by existing uncertain-outcome editors. Once sent,
 // retries must go straight to server idempotent replay, not a new eligibility
 // decision that could hide a successful placement. Confirmed payloads remain
@@ -12,25 +12,32 @@ let confirmEligibility = null;
 const attempted = new WeakMap();
 const IMM_SAVE_WARNING = 'The entered MRP and Extract/Dilution quantities will be saved and may differ from current standards. Review the values below before continuing. Saving does not consume stock; stock is consumed only on explicit approval.';
 
-// No-quote saves retain existing values, including historical pricing bases.
-// This is display-only; it must never fill defaults or modify the frozen request.
-function retainedImmunotherapyValues(body) {
-  const amount = (value) => value == null || value === '' ? 'Not recorded' : `₹${value}`;
-  if (body.pricingBasis !== 'suborder_mrp_v1') {
-    return body.groups.map((group, index) => [
-      `Saved group ${index + 1}${body.pricingBasis === 'allergen_rates' ? '' : ` — MRP: ${amount(group.mrp)}`}`,
-      ...group.items.map((item) => `Allergen ${item.allergenId}${body.pricingBasis === 'allergen_rates' ? ` — rate: ${amount(item.rate)}` : ''}`),
-    ].join('\n')).join('\n\n') + '\n\nHistorical Extract/Dilution quantities remain unchanged; this save does not submit replacement quantities.';
+// Display context is memory-only and keyed to the exact frozen request body.
+// It never becomes part of the API payload or persistent storage.
+export function registerImmunotherapySaveReview(body, review) {
+  if (body && typeof body === 'object' && review && typeof review === 'object') {
+    immunotherapySaveReviews.set(body, review);
   }
-  const quantity = (value) => {
-    if (value == null || value === '') return 'Not recorded';
-    const [whole, fraction] = value.split('.');
-    return `${normalizeQuantity((whole.replace(/^0+/, '') || '0') + (fraction == null ? '' : `.${fraction}`), { maximum: '999999.999999' })} ml`;
+}
+
+function immunotherapySaveReview(body) {
+  const registered = immunotherapySaveReviews.get(body);
+  if (registered) return registered;
+  const basis = body.pricingBasis;
+  return {
+    basis,
+    groups: (Array.isArray(body.groups) ? body.groups : []).map((group, index) => ({
+      label: basis === 'suborder_mrp_v1' ? `SUB ${index + 1}` : `Saved group ${index + 1}`,
+      mrp: group.mrp,
+      items: (Array.isArray(group.items) ? group.items : []).map((item) => ({
+        name: 'Saved allergen',
+        rate: item.rate,
+        extract: item.extract,
+        dilution: item.dilution,
+      })),
+    })),
+    historicalQuantities: basis !== 'suborder_mrp_v1',
   };
-  return body.groups.map((group, index) => [
-    `SUB ${index + 1} — MRP: ${amount(group.mrp)}`,
-    ...group.items.map((item) => `Allergen ${item.allergenId}: Extract ${quantity(item.extract)}; Dilution ${quantity(item.dilution)}.`),
-  ].join('\n')).join('\n\n');
 }
 
 export function registerEligibilityConfirmation(confirm) {
@@ -119,7 +126,8 @@ async function beforePlacement(path, options, resource) {
     const warnings = preview.stockAdvice.filter((advice) => advice.state !== 'healthy');
     const accepted = await confirmEligibility('Review the order total, suborder quantities, and account limits before confirming.', {
       title: 'Immunotherapy financial confirmation',
-      actionLabel: body.refreshQuote ? 'Confirm refreshed quote' : saveAction,
+      actionLabel: immunotherapySave ? (match ? 'Save changes' : 'Save order')
+        : body.refreshQuote ? 'Confirm refreshed quote' : saveAction,
       cancelLabel: 'Return to order', destructive: false,
       actionDisabled: !preview.eligible,
       financialReview: {
@@ -141,6 +149,7 @@ async function beforePlacement(path, options, resource) {
         reasons: [...new Set(preview.reasons.map((reason) => reason.message))],
         stockAdvice: [...new Set(warnings.map((advice) => `${advice.name}: ${advice.message}`))],
         refreshQuote: Boolean(body.refreshQuote),
+        immunotherapySave,
         effectiveGroups: preview.priceQuote.groups.map((g, index) => ({
           amount: g.amount, standardAmount: g.standardAmount ?? g.tariff?.totalMrp ?? null,
           items: preview.priceQuote.basis.groups[index].map((i) => ({
@@ -160,8 +169,17 @@ async function beforePlacement(path, options, resource) {
   if (immunotherapySave && !preview.priceQuote && !preview.replay) {
     if (!confirmEligibility) throw eligibilityError('Save confirmation is unavailable. Keep this draft open and retry.');
     const accepted = await confirmEligibility(
-      `${IMM_SAVE_WARNING}\n\n${retainedImmunotherapyValues(frozen)}${warnings.length ? `\n\nStock advice (advisory only):\n${warnings.map((advice) => `${advice.name}: ${advice.message}`).join('\n')}` : ''}`,
-      { title: 'Review Immunotherapy values before saving', actionLabel: saveAction, cancelLabel: 'Return to order', destructive: false, preserveLines: true },
+      'Review the values this save will retain. Saving does not approve the order or consume stock.',
+      {
+        title: 'Review Immunotherapy values before saving',
+        actionLabel: match ? 'Save changes' : 'Save order',
+        cancelLabel: 'Return to order',
+        destructive: false,
+        financialReview: {
+          saveReview: immunotherapySaveReview(frozen),
+          stockAdvice: warnings.map((advice) => `${advice.name}: ${advice.message}`),
+        },
+      },
     );
     if (!accepted) throw eligibilityError('Save cancelled. Your order details and verified uploads remain available.');
   } else if (warnings.length && !preview.priceQuote) {

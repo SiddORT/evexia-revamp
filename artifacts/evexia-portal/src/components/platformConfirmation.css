@@ -314,6 +314,38 @@
   border: 1px solid var(--admin-border, var(--line, #e1e4e5)); border-radius: 10px; overflow: hidden;
   background: var(--admin-surface, #ffffff);
 }
+.financial-review__save-groups { display: grid; gap: 8px; }
+.financial-review__save-group {
+  min-width: 0; overflow: hidden; border: 1px solid var(--admin-border, var(--line, #e1e4e5));
+  border-radius: 9px; background: var(--admin-surface, #ffffff);
+}
+.financial-review__save-group-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; background: var(--admin-surface-soft, var(--paper-soft, #f7f9f8));
+  border-bottom: 1px solid var(--admin-border, var(--line, #e1e4e5));
+}
+.financial-review__save-group-head h3 { margin: 0; color: var(--admin-text, var(--ink, #1b2421)); text-transform: none; letter-spacing: 0; }
+.financial-review__save-group-head > div,
+.financial-review__save-item dl > div { display: grid; gap: 2px; min-width: 0; }
+.financial-review__save-items { display: grid; }
+.financial-review__save-item {
+  display: grid; grid-template-columns: minmax(130px, .8fr) minmax(0, 1.2fr);
+  align-items: center; gap: 12px; padding: 8px 12px;
+}
+.financial-review__save-item + .financial-review__save-item { border-top: 1px solid var(--admin-border-subtle, #eef0f1); }
+.financial-review__save-name { min-width: 0; overflow-wrap: anywhere; font-size: .8125rem; }
+.financial-review__save-item dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.financial-review__save-group-head dt,
+.financial-review__save-item dt { color: var(--admin-text-soft, var(--ink-soft, #5e6367)); font-size: .7rem; }
+.financial-review__save-group-head dd,
+.financial-review__save-item dd { margin: 0; overflow-wrap: anywhere; font-size: .78rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.financial-review__historical-note { padding: 8px 10px; border-left: 3px solid var(--admin-border, var(--line, #e1e4e5)); color: var(--admin-text-soft, var(--ink-soft, #5e6367)); font-size: .8rem; }
+.financial-review section.financial-review__stock-warning {
+  margin: 0; padding: 9px 12px; border-left: 3px solid var(--admin-warning, var(--orange, #e67d38));
+  border-radius: 6px; background: var(--admin-state-warm, var(--orange-soft, #fbede4)); font-size: .8rem;
+}
+.financial-review__stock-warning ul { margin: 6px 0 0; padding-left: 18px; }
+.financial-review__stock-warning p { margin: 5px 0 0; font-size: .75rem; }
 .financial-review__subcard-head {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 8px 12px; background: var(--admin-surface-soft, var(--paper-soft, #f7f9f8));
@@ -372,6 +404,9 @@
   .platform-confirm__review { padding: 16px; }
   .platform-confirm--financial .platform-confirm__actions { padding: 12px 16px; gap: 8px; }
   .financial-review__groups { grid-template-columns: minmax(0, 1fr); }
+  .financial-review__save-item { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .financial-review__save-item dl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .financial-review__save-group-head { align-items: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {
