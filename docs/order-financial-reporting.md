@@ -14,7 +14,7 @@ exclusions continue to apply.
 
 | Before credits | IT | KIT | Lupin | SPT |
 | --- | --- | --- | --- | --- |
-| Total Sales | Saved taxable amount | Saved Business Parking | Saved taxable amount | Verified allocations |
+| Total Sales | Saved taxable amount | Saved Business Parking | Saved final total | Verified allocations |
 | Gross Sales | Saved amount + GST − discount | Saved invoice payable | Saved final total | Verified allocations |
 | Actual Sales | Verified allocations | Verified allocations | Saved final total; no payment prerequisite | Verified allocations |
 | Achievement | (Saved amount + GST) − 2 × saved discount | Saved Parking; no discount deduction | Saved final total | Verified allocations |
