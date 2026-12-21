@@ -18,6 +18,18 @@ named validation steps. If the current completion infrastructure genuinely
 cannot finish the configured gate, preserve scoped test evidence and explicitly
 audit that limitation; never claim the unfinished full gate passed.
 
+The task-completion callback can start all configured project release checks
+even when an assigned task explicitly prohibits regression or release checks.
+
+**Why:** A presentation-only task requested no regression or release checks, but
+the completion callback still started the configured release suite and timed out
+after unrelated failures.
+
+**How to apply:** Before completing a task with an explicit validation boundary,
+use the callback's audited validation-skip reason rather than allowing the broad
+project gate to run. Report the skipped checks and any independently run focused
+build or static checks accurately.
+
 The tester's shell command may hit its timeout during slow isolated fixture
 startup, before any Playwright results exist. Detached shell launches there
 are not reliably retained. Use the main agent's supported background shell

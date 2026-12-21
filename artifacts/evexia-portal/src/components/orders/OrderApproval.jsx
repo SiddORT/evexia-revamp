@@ -14,7 +14,7 @@ import BatchAllocationReview, { SavedBatchConsumption, SavedBatchConsumptionDial
 import { ReturnedBottleMatchList, finishedSelectionsEqual, hasAvailableFinishedMatches } from '../immunotherapy/ReturnedBottleChoices.jsx';
 import { finishedMatchInput, fromOrder, prepareOrderSave, submitOrderSave } from '../../services/serverImmunotherapy.js';
 
-export default function OrderApproval({ kind, order, request, onApproved, onOrderUpdated, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, pendingReviewLabel, savedConsumptionPresentation = 'inline', statusCapsule = false, presentation = 'inline', returnFocusRef }) {
+export default function OrderApproval({ kind, order, request, onApproved, onOrderUpdated, dirty = false, blocked: externallyBlocked = false, onLockChange, proposedValues, editing = false, showReviewHistory = true, showReviewStatus = true, reviewHistoryDetails = false, pendingReviewLabel, savedConsumptionPresentation = 'inline', statusCapsule = false, presentation = 'inline', returnFocusRef }) {
   const can = useOrderActions(kind);
   const { portal } = useOrderPortal();
   const { timestamp } = useAdminDateFormatters();
@@ -409,10 +409,11 @@ export default function OrderApproval({ kind, order, request, onApproved, onOrde
         : eligible && kind !== 'immunotherapy' && !adminLupin ? 'Submitted · awaiting Admin decision' : null;
   return <section className={`order-approval${compact ? ' order-approval--kits' : ''}${batchesRequired && portal !== 'mr' ? ' order-approval--immunotherapy' : ''}${statusCapsule ? ' order-approval--capsule' : ''}`} aria-label="Admin order decision" ref={decisionFocus} tabIndex={-1}>
     <OrderIRNSummary order={order} />
-    <OrderReviewStatus order={order} compact={compact} statusCapsule={statusCapsule} showReviewHistory={showReviewHistory && !adminImmunotherapy}
+    <OrderReviewStatus order={order} compact={compact} statusCapsule={statusCapsule} showStatus={showReviewStatus}
+      includeReviewActors={reviewHistoryDetails} showReviewHistory={showReviewHistory && !adminImmunotherapy}
       statusLabel={pendingReview ? pendingReviewLabel : undefined} showPendingPricing={!adminLupin} />
     {cancellation.dialog}
-    {!pendingReview && (!compact || order.approval || order.rejection)
+    {!adminLupin && !pendingReview && (!compact || order.approval || order.rejection)
       && (!statusCapsule || order.approval || order.rejection)
       && approvalSummary && <p>{approvalSummary}</p>}
     {permitted && <>

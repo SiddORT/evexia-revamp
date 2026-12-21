@@ -12,13 +12,20 @@ export function reviewLabel(order) {
   return `${order.freeKit?.classification === 'Free kit' ? 'Free kit · ' : ''}${lifecycleLabel(order)}`;
 }
 
-export default function OrderReviewStatus({ order, compact = false, statusCapsule = false, showReviewHistory = true, statusLabel, showPendingPricing = true }) {
+export default function OrderReviewStatus({ order, compact = false, statusCapsule = false, showStatus = true, includeReviewActors = false, showReviewHistory = true, statusLabel, showPendingPricing = true }) {
   const { timestamp } = useAdminDateFormatters();
   const label = statusCapsule ? (statusLabel || order.status) : (statusLabel || reviewLabel(order));
+  const history = order.reviewHistory?.length ? order.reviewHistory
+    : includeReviewActors && (order.approval || order.rejection) ? [{
+      decision: order.approval ? 'approve' : 'reject',
+      actor: order.approval?.approvedBy || order.rejection?.rejectedBy,
+      at: order.approval?.approvedAt || order.rejection?.rejectedAt,
+      reason: order.rejection?.reason,
+    }] : [];
   return <div className={`order-review-status${statusCapsule ? ' order-review-status--capsule' : ''}`}>
-    {statusCapsule
+    {showStatus && (statusCapsule
       ? <span className="order-status-capsule" data-status={order.status} role="status" data-testid="status-order-capsule">{label}</span>
-      : <p role="status">{label}</p>}
+      : <p role="status">{label}</p>)}
     {order.status === 'Cancelled' && <p>Cancelled by {order.cancellation?.actorId || 'Unavailable actor'}
       {order.cancellation?.at && <> · {timestamp(order.cancellation.at)}</>}
       {order.cancellation?.disposition && <> · {order.cancellation.disposition === 'restore' ? 'Restore inventory' : 'Add to Finished Floor'}</>}
@@ -30,12 +37,17 @@ export default function OrderReviewStatus({ order, compact = false, statusCapsul
       <p className="order-review-reason">{order.rejection?.reason || 'Reason unavailable for this historical rejection.'}</p>
       {!compact && <p>{order.freeKit ? 'This Free kit remains locked. Its allowance is not refunded; correction and resubmission are unavailable.' : 'Saving corrections keeps this order Rejected. Only an explicit Resubmit for review sends it back to Admin.'}</p>}
     </div>}
-    {showReviewHistory && order.reviewHistory?.length > 0 && <details><summary>Review history</summary>
-      <ol>{order.reviewHistory.map((entry, index) => <li key={index}>
+    {showReviewHistory && history.length > 0 && <details><summary>Review history</summary>
+      <ol>{history.map((entry, index) => {
+        const eventAt = entry.at || entry.approvedAt || entry.rejectedAt;
+        const actor = entry.actor || entry.approvedBy || entry.rejectedBy;
+        return <li key={index}>
         {entry.decision === 'approve' ? 'Approved' : entry.decision === 'resubmit' ? 'Resubmitted for review' : 'Rejected'}
-        {entry.at ? ` · ${entry.at}` : entry.rejectedAt ? ` · ${entry.rejectedAt}` : ' · Date unavailable'}
+        {eventAt ? ` · ${includeReviewActors ? timestamp(eventAt) : eventAt}` : ' · Date unavailable'}
+        {includeReviewActors && actor && ` · ${actor}`}
         {(entry.reason || entry.decision === 'reject') && <p className="order-review-reason">{entry.reason || 'Reason unavailable for this historical rejection.'}</p>}
-      </li>)}</ol>
+      </li>;
+      })}</ol>
     </details>}
   </div>;
 }

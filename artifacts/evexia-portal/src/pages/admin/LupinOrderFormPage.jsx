@@ -60,9 +60,10 @@ function Review({ order: initialOrder }) {
         <div><dt>Date</dt><dd>{date(order.date)}</dd></div>
         <div><dt>Doctor</dt><dd>{order.doctor.name}</dd></div>
         <div><dt>MR</dt><dd>{order.mr.name}</dd></div>
-        <div><dt>Order status</dt><dd>{order.status}</dd></div><div><dt>Payment flag (legacy)</dt><dd>{order.paymentStatus}</dd></div>
+        <div><dt>Order status</dt><dd>{order.status}</dd></div>
       </dl>
-      <OrderApproval kind="lupin" order={order} request={request} onApproved={setOrder} />
+      <OrderApproval kind="lupin" order={order} request={request} onApproved={setOrder}
+        showReviewStatus={false} reviewHistoryDetails />
     </section>
     <section className="admin-panel lupin-section" aria-labelledby="lupin-pricing"><h2 id="lupin-pricing">Pricing</h2>
       <dl className="lupin-facts lupin-review-pricing">
