@@ -15,6 +15,7 @@ import { businessTextErrors } from '../../services/masterValidation.js';
 import '../../orderEntry.css';
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
 import EffectiveDoctorDays from '../../components/orders/EffectiveDoctorDays.jsx';
+import MRSettlementSummary from '../../components/orders/MRSettlementSummary.jsx';
 import { DraftEntry, usePersistentOrderDraft } from '../../components/orders/PersistentOrderDraft.jsx';
 
 const Err = ({ id, text }) => text ? <p className="lupin-error" id={id} role="alert">{text}</p> : null;
@@ -72,6 +73,7 @@ function Review({ order: initialOrder }) {
         <div className="lupin-review-total"><dt>Total amount</dt><dd data-testid="text-lupin-review-total">{amountMoney(order.total)}</dd></div>
       </dl>
     </section>
+    {portal === 'mr' && <MRSettlementSummary kind="Lupin" orderId={order.id} />}
     {order.patients.length > 0 && <section className="admin-panel lupin-section"><h2>Linked Patients</h2>
       <ul className="lupin-files">{order.patients.map((p) => <li key={p.id}><span>{p.name}{p.code && <span className="lupin-sub">{p.code}</span>}</span></li>)}</ul></section>}
     <section className="admin-panel lupin-section" aria-labelledby="lupin-saved-files"><h2 id="lupin-saved-files">Saved attachments</h2>{order.attachments.length ? <ul className="lupin-files" aria-label="Saved attachments">{order.attachments.map((f) => <li key={f.id}><span><Paperclip size={16} aria-hidden="true" /> {f.name}{!f.restricted && <span className="lupin-sub">{fileSize(f.size)}</span>}</span>

@@ -11,6 +11,7 @@ import '../../sptOrders.css';
 import '../../orderEntry.css';
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
 import EffectiveDoctorDays from '../../components/orders/EffectiveDoctorDays.jsx';
+import MRSettlementSummary from '../../components/orders/MRSettlementSummary.jsx';
 
 function Shell({ children, entry = false, breadcrumb }) {
   return <AdminLayout title="SPT" breadcrumb={breadcrumb}><div className={`spt spt-form${entry ? ' order-entry spt-entry' : ''}`}>{children}</div></AdminLayout>;
@@ -227,6 +228,7 @@ function OrderForm({ order, mode }) {
         </div>
       </div>
       {success && <p className="spt-notice" role="status">{success}</p>}
+      {mrPortal && readOnly && record && <MRSettlementSummary kind="SPT" orderId={record.id} />}
       {mrPortal && !readOnly && <EffectiveDoctorDays doctorId={doctorId} request={request} compact />}
       {busy && <p role="status">Saving on the server… Keep this page open.</p>}
       {errorList.length > 0 && <div className="spt-summary" role="alert" tabIndex={-1} ref={summaryRef} data-testid="status-spt-errors">

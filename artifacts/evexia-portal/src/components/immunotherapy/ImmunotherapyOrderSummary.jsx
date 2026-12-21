@@ -10,6 +10,7 @@ import PrescriptionViewer from './PrescriptionViewer.jsx';
 import { formatAllergenConcentration } from '../../services/allergenConcentrations.js';
 import AdminSavedSuborders from './AdminSavedSuborders.jsx';
 import { SavedFinancialBreakdown } from './FinancialBreakdown.jsx';
+import MRSettlementSummary from '../orders/MRSettlementSummary.jsx';
 import '../../kitsOrders.css';
 import './immunotherapyOrderSummary.css';
 
@@ -66,6 +67,7 @@ export default function ImmunotherapyOrderSummary({ order: initialOrder }) {
             ['Saved PO number', order.poNumber],
           ]} />
         </section>
+        <MRSettlementSummary kind="IT" orderId={order.id} />
         <section className="admin-panel kits-panel" aria-labelledby="imm-s-allergens"><h2 id="imm-s-allergens">Saved allergen composition and results</h2>
           {displayGroups.length ? displayGroups.map((group, index) => <section key={group.id || index} aria-label="Saved allergens">
             {group.items?.length ? <ul className="imm-saved-order__allergens">{group.items.map((item, itemIndex) => <li key={`${item.allergenId}-${itemIndex}`}>

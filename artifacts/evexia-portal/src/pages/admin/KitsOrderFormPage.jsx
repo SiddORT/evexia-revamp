@@ -20,6 +20,7 @@ import useOrderDraftNavigation from '../../components/orders/useOrderDraftNaviga
 import FreeKitAction from '../../components/orders/FreeKitAction.jsx';
 import KitsParkingEditor from '../../components/orders/KitsParkingEditor.jsx';
 import OrderApproval from '../../components/orders/OrderApproval.jsx';
+import MRSettlementSummary from '../../components/orders/MRSettlementSummary.jsx';
 
 const LABELS = { orderFor: 'Order for', doctorId: 'Doctor', mrId: 'MR', products: 'Products', 'kit-product': 'Kit product', 'kit-custom': 'Custom value', 'kit-volume': 'Kit volume', 'kit-quantity': 'Kit quantity', lancets: 'Lancets', applicators: 'Applicators', tray: 'Tray', shipping: 'Shipping', 'other-name': 'Recipient name', 'other-phone': 'Recipient phone', 'other-line1': 'Address line 1', 'other-country': 'Country', 'other-state': 'State', 'other-city': 'City', 'other-pincode': 'Pincode', attachments: 'Attachments' };
 const Err = ({ id, text }) => (text ? <p className="kits-error" id={id} role="alert">{text}</p> : null);
@@ -99,7 +100,7 @@ function Summary({ order: initialOrder }) {
         <div className="kits-saved__meta">
           <span className="kits-saved__meta-date">Ordered {date(order.date)}</span>
           <span className="kits-pill kits-pill--status" data-testid="kits-summary-status">{order.status}</span>
-          <span className="kits-pill kits-pill--payment">Payment: {paymentStatusLabel(order)}</span>
+          {portal !== 'mr' && <span className="kits-pill kits-pill--payment">Payment: {paymentStatusLabel(order)}</span>}
         </div>
       </div>
       <div className="kits-actions-top">
@@ -119,7 +120,7 @@ function Summary({ order: initialOrder }) {
             <div><dt>Doctor</dt><dd>{doctor?.name || '-'}</dd></div>
             <div><dt>MR</dt><dd>{mr?.name || 'Not selected'}</dd></div>
             <div><dt>Patient</dt><dd>{order.patient?.name || 'Not selected'}</dd></div>
-            <div><dt>Payment status (Accounts ledger)</dt><dd>{paymentStatusLabel(order)}</dd></div>
+            {portal !== 'mr' && <div><dt>Payment status (Accounts ledger)</dt><dd>{paymentStatusLabel(order)}</dd></div>}
           </dl>
           {order.freeKit && !showPricing && <p role="status" className="kits-saved__free-notice"><strong>Free kit</strong> · No charge, invoice or financial contribution. Editing and pricing are permanently locked.</p>}
           {!hasPricedItemsTable && <div className="kits-saved__subsection">
@@ -137,6 +138,7 @@ function Summary({ order: initialOrder }) {
             </dl>
           </div>}
         </section>
+        {portal === 'mr' && <MRSettlementSummary kind="Kit" orderId={order.id} />}
         {showPricing && <section className="admin-panel kits-panel" aria-labelledby="kits-s-pricing">
           <h2 id="kits-s-pricing">Order items and pricing</h2>
           <KitsPricingSummary order={order} showContribution={portal !== 'admin'} />
