@@ -2,10 +2,62 @@
 
 ## Activation and verification boundary
 
-### IT-000005 diagnosis and current preview blocker (2026-12-21)
+### IT-000005 current preview status (2026-12-21)
 
-The authenticated current development preview resolved **IT-000005** to the
-exact saved identity `5b075ba6-6aa7-4027-b535-1bbdcd68cb27`, still **In
+The exact routed development preview was checked again at 07:24 UTC using the
+configured inspection account. Its authenticated `GET` for the reviewed
+IT-000005 identity `5b075ba6-6aa7-4027-b535-1bbdcd68cb27` returned HTTP **200**:
+
+```json
+{
+  "state": "pending",
+  "message": "Box labels are queued; no active preparation lease is recorded. Choose Generate box labels to run one bounded attempt for this order.",
+  "revision": "35cb9410-5129-44e6-b84d-8f1e6402ce15",
+  "preparationAction": "retry"
+}
+```
+
+The authenticated identity was Super Admin, and the protected print-status
+route accepted the request. This is the current source's exact due-job recovery
+response, not the earlier generic pending response. The dialog maps this
+authorized `retry` action to **Generate box labels**; its print-permission gate
+remains in place.
+
+The running API is the managed `artifacts/api-server: API Server` process
+(Uvicorn PID 437, started at 07:23 UTC) and serves the current source: the
+box-label service file predates process start, and the authenticated response
+matches its current recovery branch. It runs with `APP_ENV=development`,
+`EVEXIA_MANAGED_PREVIEW=1` and `EVEXIA_PREVIEW_ONLY=1`; its command uses
+`--lifespan off`. Thus startup schema synchronization and all lifespan workers,
+including the continuous box-label worker, are disabled. A user-approved
+one-order Generate action can still invoke the existing bounded recovery path;
+refreshes alone will not process this pending job.
+
+No Generate/retry action or PDF request was made, so this check does not claim a
+retained PDF exists or that PDF opening was verified. The dialog's visible
+button was not browser-interacted with; the authenticated action response and
+the existing dialog mapping establish that it is eligible to render. No order
+approval or business field was changed.
+
+The reported missing action does not reproduce in this development preview, so
+the requested production comparison was attempted before drawing a cross-
+environment conclusion. This Repl has no active published deployment, and its
+configured `DATABASE_URL` matches managed development only; the read-only
+production database query path reports that this project has no production
+database. No production API request or data/service change was made. Production
+behavior remains unverified. The user explicitly limited this task to
+development, so no production comparison is required for this task.
+
+At inspection, 21 preconfigured release-check workflows were already running;
+they were stopped without starting or restarting the API or portal. Their
+pre-stop execution is not claimed as absent or successful. No tests, builds,
+typechecks, regression checks, release checks, migration, service restart,
+document generation or PDF retrieval was performed for this recheck.
+
+### Earlier IT-000005 preview mismatch (2026-12-21)
+
+An earlier authenticated current development preview resolved **IT-000005** to
+the exact saved identity `5b075ba6-6aa7-4027-b535-1bbdcd68cb27`, still **In
 process**, version **4**. Its current box-label revision
 `35cb9410-5129-44e6-b84d-8f1e6402ce15` was **pending**, due at
 `2026-12-21T05:59:17.609036Z`, with **zero attempts**, no lease, no active
@@ -14,13 +66,13 @@ there is no retained active PDF. The shared database is at
 `0155_allergy_appointment_rejection`.
 
 The authenticated status response was HTTP **200**, `state: "pending"`, with
-the message “Box labels are queued; no active preparation lease is recorded.
-Refresh status to check progress.” It omitted `preparationAction`, so the modal
-could not show the existing authorized one-order retry action. One explicit
-retry POST returned HTTP **200** but left the order and queue unchanged: the
-fresh status and read-only database check still showed zero attempts, no lease
-and no active PDF. No PDF request followed because the status was not ready.
-No approval or order edit was made.
+the earlier message “Box labels are queued; no active preparation lease is
+recorded. Refresh status to check progress.” It omitted `preparationAction`, so
+the modal could not show the existing authorized one-order retry action. One
+explicit retry POST returned HTTP **200** but left the order and queue unchanged:
+the fresh status and read-only database check still showed zero attempts, no
+lease and no active PDF. No PDF request followed because the status was not
+ready. No approval or order edit was made.
 
 The configured API workflow starts with `EVEXIA_PREVIEW_ONLY=1`. Its startup
 log says schema synchronization and background workers are disabled; its
@@ -38,11 +90,12 @@ live-lease/backoff status, worker claim and completion, print authorization,
 and retained-PDF integrity retrieval. These tests do not prove that the
 current preview loaded the revised source or that its worker is running.
 
-**Runtime blocker:** loading the changed API requires an approved service
-restart or service-owner handoff. No restart, migration, deployment or schema
-activation was performed. Until the preview is safely aligned with the current
-source and its worker is enabled, automatic generation and ready-PDF opening
-remain unverified in that preview.
+At that earlier observation, loading the changed API required an approved
+service restart or service-owner handoff. The current preview recheck above
+supersedes that runtime blocker for status/action alignment. Automatic
+background generation remains disabled, and ready-PDF opening remains
+unverified until an authorized user chooses Generate box labels and then opens
+the resulting ready PDF.
 
 At task start, 21 preconfigured release-check workflows were already running
 and were stopped. A captured `release-api-role-urls` log showed an isolated
