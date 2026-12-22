@@ -5,12 +5,17 @@ import ImmDialog from './ImmDialog.jsx';
 const TITLES = {
   'box-labels': 'Box labels', 'bottle-labels': 'Bottle labels',
   'shipping-address': 'Shipping address', 'abroad-letter': 'Abroad letter',
+  instructions: 'Instructions', invoice: 'Invoice',
 };
+// Produced when opened from the saved order, so there is nothing to generate first.
+const ON_DEMAND = ['instructions', 'invoice'];
 const DESCRIPTIONS = {
   'box-labels': 'One saved PDF contains one box-label card per saved suborder.',
   'bottle-labels': 'One saved PDF contains exactly three bottle labels per saved suborder, numbered VIAL 1–3, with its saved allergens and summed extract ml.',
   'shipping-address': 'One saved PDF uses this order’s saved recipient and Invoice Details sender.',
   'abroad-letter': 'One unsigned letter uses saved order names, date, SUB doses and allergens, and saved Invoice Details.',
+  instructions: 'The approved double dilution (DD) instruction sheet.',
+  invoice: 'One unsigned invoice uses this order’s saved details and pricing, and saved Invoice Details.',
 };
 
 export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kind = 'box-labels', canPrint = false, canPrepareHistorical = false }) {
@@ -47,7 +52,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     let timer;
     let polls = 0;
     async function read() {
-      if (needsRefresh.current) return;
+      if (needsRefresh.current || ON_DEMAND.includes(kind)) return;
       if (inFlight.current) { timer = setTimeout(read, 3000); return; }
       const generation = readGeneration.current;
       try {
@@ -152,13 +157,15 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     }
   }
 
-  const ready = status?.state === 'ready';
+  const onDemand = ON_DEMAND.includes(kind);
+  const ready = onDemand || status?.state === 'ready';
   // Only the authenticated status action can permit a write.
   const action = ['prepare', 'retry'].includes(status?.preparationAction) ? status.preparationAction : null;
   const historicalOnly = action === 'prepare' && kind !== 'box-labels' && !canPrepareHistorical;
   const failed = ['failed', 'blocked'].includes(status?.state);
   const showRefresh = !ready && (Boolean(error) || pollingStopped || (status && !action && status.state !== 'pending'));
   const message = busy === 'generate' ? `Generating ${TITLES[kind].toLowerCase()}…`
+    : onDemand ? 'Choose View or Download. To print, use View.'
     : status?.message || (error ? 'Document status is unavailable.' : 'Checking the saved document…');
   const note = !canPrint ? 'Immunotherapy Print / PDF permission is required.'
     : needsRefresh.current && error ? 'The result of the last request is unknown. Nothing was sent again. Choose Refresh before trying again.'
@@ -186,7 +193,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
         setStatus(null); setError('');
         setRefresh((n) => n + 1);
       }}>Refresh</button>}
-      {kind !== 'abroad-letter' && ready && pdfStorageError && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => generate('retry')}>Rebuild saved PDF</button>}
+      {!onDemand && kind !== 'abroad-letter' && ready && pdfStorageError && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => generate('retry')}>Rebuild saved PDF</button>}
       <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Close</button>
     </div>
   </ImmDialog>;

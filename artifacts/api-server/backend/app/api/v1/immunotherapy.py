@@ -46,6 +46,7 @@ router = APIRouter(prefix="/admin/immunotherapy-orders", tags=["immunotherapy"],
         "shipping_address_pdf": "print", "shipping_address_prepare": "print",
         "abroad_letter_status": "print", "abroad_letter_retry": "print",
         "abroad_letter_pdf": "print", "abroad_letter_prepare": "print",
+        "instructions_pdf": "print", "invoice_pdf": "print",
     }, allow_mr=True))])
 MULTIPART = {
     "requestBody": {
@@ -367,3 +368,27 @@ def shipping_address_pdf(record_id: uuid.UUID, actor=Depends(current_identity), 
         "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; sandbox",
     })
+
+
+def _printed(db, actor, record_id, kind):
+    from app.services.immunotherapy_print import current
+    content, number = current(db, actor, record_id, kind=kind)
+    return Response(content, media_type="application/pdf", headers={
+        "Content-Disposition": f'inline; filename="{kind}-{number}.pdf"',
+        "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+    })
+
+
+@router.get("/{record_id}/instructions/pdf", operation_id="openImmunotherapyInstructions",
+            response_class=Response,
+            responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def instructions_pdf(record_id: uuid.UUID, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    return _printed(db, actor, record_id, "instructions")
+
+
+@router.get("/{record_id}/invoice/pdf", operation_id="openImmunotherapyInvoice",
+            response_class=Response,
+            responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}})
+def invoice_pdf(record_id: uuid.UUID, actor=Depends(current_identity), db: Session = Depends(get_db)):
+    return _printed(db, actor, record_id, "invoice")

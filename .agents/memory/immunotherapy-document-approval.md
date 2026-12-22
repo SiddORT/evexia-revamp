@@ -23,3 +23,7 @@ Use fictional variable values, visibly unsigned authorization and nonfunctional
 payment placeholders. The user required source-inspection-only implementation for
 this template setup, with no tests, builds, restarts, migrations or runtime checks;
 do not describe it as runtime-verified.
+
+**Later approval:** the user approved the Settings Instructions (double dilution
+only) and Immunotherapy invoice templates for live use. Invoice HSN and tax
+split are not saved on orders, so never fill them from the sample.
