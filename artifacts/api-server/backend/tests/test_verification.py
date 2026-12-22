@@ -1,9 +1,13 @@
 import hashlib
 import io
+import os
+import socket
 import struct
 import zlib
+from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from PIL import Image
 from pypdf import PdfWriter
 from pypdf.generic import (
@@ -14,6 +18,8 @@ from pypdf.generic import (
 )
 
 from app.core.config import Settings
+from app.services.file_policy import FileError
+from app.services.files import require_verified_upload
 from app.services.stellergo_pdf import _diagnostic_reason
 from app.services.verification import ClamdScanner, validated_extension, verify
 
@@ -358,6 +364,175 @@ def test_clamd_recognizes_typical_found_response(monkeypatch):
     assert ClamdScanner().scan(b"EICAR", settings) == "infected"
     assert bytes(fake_socket.sent).startswith(b"zINSTREAM\0")
     assert max(fake_socket.timeouts) <= 3
+
+
+def test_clamd_connection_drop_during_scan_is_an_error(monkeypatch):
+    class ClosedClamdSocket:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def settimeout(self, timeout):
+            pass
+
+        def sendall(self, data):
+            pass
+
+        def recv(self, size):
+            return b""
+
+    monkeypatch.setattr(
+        "app.services.verification.socket.create_connection",
+        lambda *args, **kwargs: ClosedClamdSocket(),
+    )
+    settings = make_settings(scanner_backend="clamd")
+    assert ClamdScanner().scan(png_bytes(), settings) == "error"
+
+
+def test_clamd_ping_confirms_readiness_without_returning_server_details(monkeypatch):
+    class FakeClamdSocket:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def settimeout(self, timeout):
+            assert timeout <= 3
+
+        def sendall(self, data):
+            assert data == b"zPING\0"
+
+        def recv(self, size):
+            return b"PONG\0"
+
+    monkeypatch.setattr(
+        "app.services.verification.socket.create_connection",
+        lambda *args, **kwargs: FakeClamdSocket(),
+    )
+    settings = make_settings(scanner_backend="clamd", scanner_timeout_seconds=3)
+    assert ClamdScanner().ping(settings) is True
+
+
+def test_clamd_ping_fails_closed_for_non_pong_or_unreachable_endpoint(monkeypatch):
+    class FakeClamdSocket:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def settimeout(self, timeout):
+            pass
+
+        def sendall(self, data):
+            pass
+
+        def recv(self, size):
+            return b"UNKNOWN COMMAND\0"
+
+    monkeypatch.setattr(
+        "app.services.verification.socket.create_connection",
+        lambda *args, **kwargs: FakeClamdSocket(),
+    )
+    settings = make_settings(scanner_backend="clamd")
+    assert ClamdScanner().ping(settings) is False
+
+    def unreachable(*args, **kwargs):
+        raise ConnectionRefusedError("private host and port are not exposed")
+
+    monkeypatch.setattr("app.services.verification.socket.create_connection", unreachable)
+    assert ClamdScanner().ping(settings) is False
+
+
+def test_scanner_health_route_distinguishes_disabled_and_unreachable(monkeypatch):
+    from app.api.v1 import system
+
+    disabled = make_settings(scanner_backend="unavailable")
+    with pytest.raises(HTTPException) as unavailable:
+        system.scanner_readiness(disabled)
+    assert unavailable.value.status_code == 503
+    assert unavailable.value.detail == {
+        "status": "unavailable",
+        "backend": "unavailable",
+    }
+
+    configured = make_settings(scanner_backend="clamd")
+    monkeypatch.setattr(system.ClamdScanner, "ping", lambda self, settings: False)
+    with pytest.raises(HTTPException) as unreachable:
+        system.scanner_readiness(configured)
+    assert unreachable.value.status_code == 503
+    assert unreachable.value.detail == {"status": "unreachable", "backend": "clamd"}
+
+    monkeypatch.setattr(system.ClamdScanner, "ping", lambda self, settings: True)
+    assert system.scanner_readiness(configured) == {
+        "status": "ready",
+        "backend": "clamd",
+    }
+
+
+@pytest.mark.skipif(
+    not os.environ.get("TEST_CLAMD_HOST"),
+    reason="set TEST_CLAMD_HOST/TEST_CLAMD_PORT to an isolated ClamAV test daemon",
+)
+def test_real_clamd_scans_clean_formats_and_rejects_eicar_signature():
+    settings = make_settings(
+        scanner_backend="clamd",
+        clamd_host=os.environ["TEST_CLAMD_HOST"],
+        clamd_port=int(os.environ.get("TEST_CLAMD_PORT", "3310")),
+    )
+    clean_files = [
+        ("clean.png", "image/png", png_bytes()),
+        ("clean.jpg", "image/jpeg", jpeg_bytes()),
+        ("clean.pdf", "application/pdf", pdf_bytes()),
+    ]
+    for filename, media_type, content in clean_files:
+        result = verify(io.BytesIO(content), filename, media_type, settings)
+        assert result.scanner_status == "clean", filename
+
+    eicar = (
+        b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
+    )
+    assert ClamdScanner().scan(eicar, settings) == "infected"
+
+
+def test_unreachable_clamd_scan_is_an_error():
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        unused_port = listener.getsockname()[1]
+    settings = make_settings(
+        scanner_backend="clamd",
+        clamd_host="127.0.0.1",
+        clamd_port=unused_port,
+    )
+    result = verify(
+        io.BytesIO(png_bytes()),
+        "upload.png",
+        "image/png",
+        settings,
+    )
+    assert result.scanner_status == "error"
+
+
+@pytest.mark.parametrize(
+    ("scanner_status", "expected_code", "expected_status"),
+    [
+        ("unavailable", "scanner_unavailable", 503),
+        ("error", "scanner_failed", 503),
+        ("infected", "file_scan_rejected", 415),
+    ],
+)
+def test_nonclean_scan_never_reports_an_upload_as_attached(
+    scanner_status, expected_code, expected_status
+):
+    result = SimpleNamespace(state="quarantined", scanner_status=scanner_status)
+    with pytest.raises(FileError) as error:
+        require_verified_upload(result)
+    assert error.value.code == expected_code
+    assert error.value.status == expected_status
+    assert "quarantined" in error.value.message or "not attached" in error.value.message
 
 
 def test_settings_bound_storage_and_scanner_limits():

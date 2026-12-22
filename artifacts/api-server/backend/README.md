@@ -259,7 +259,8 @@ explicit migration and unchanged local-demo purchasing relationships.
   does not delete external objects; without a coordinated backup this can leave
   orphan objects. Back up and restore metadata and objects together.
 - Public probes are `GET /api/v1/health`, `GET /api/v1/version`,
-  `GET /api/v1/health/readiness`, and the unversioned `GET /api/healthz`.
+  `GET /api/v1/health/readiness`, `GET /api/v1/health/scanner`, and the
+  unversioned `GET /api/healthz`.
   `/api/docs` and `/api/openapi.json` are disabled in production.
 
 ## Authentication and explicit identity operations
@@ -416,6 +417,7 @@ artifact-mounted URLs. The development OpenAPI contract includes:
 | Health | `GET /api/healthz` | Public liveness probe; stable generated `getHealthCheck` API and `HealthStatus` schema. |
 | Health | `GET /api/v1/health`, `GET /api/v1/version` | Public service/version probes. |
 | Health | `GET /api/v1/health/readiness` | Public database/schema readiness probe. |
+| Health | `GET /api/v1/health/scanner` | Scanner-specific `ready`, `unavailable` or `unreachable` evidence; it does not gate general API readiness. |
 | Auth | `POST /api/v1/auth/register` | Disabled; always returns unavailable registration (403). |
 | Auth | `POST /api/v1/auth/login`, `/refresh`, `/logout` | Same-origin session operations. |
 | Auth | `GET /api/v1/auth/me` | Bearer-authenticated identity. |
@@ -498,7 +500,7 @@ These defaults are service behavior, not automatic infrastructure provisioning:
 | `FILE_CONCURRENCY_LIMIT` | 4 | 1–64 active file operations globally across API workers, enforced with PostgreSQL advisory slots. |
 | `FILE_REQUEST_TIMEOUT_SECONDS` | 30 seconds | 1–120 seconds total time to read the raw upload/replacement body. |
 | `SCANNER_BACKEND` | `unavailable` | `clamd` or `unavailable`; fail-closed behavior is intentional. |
-| `CLAMD_HOST`, `CLAMD_PORT` | `127.0.0.1`, 3310 | Trusted host/IP and TCP port 1–65535; operator must provide a reachable, maintained scanner. |
+| `CLAMD_HOST`, `CLAMD_PORT` | `127.0.0.1`, 3310 | Trusted host/IP and TCP port 1–65535; Docker Compose overrides these to its private `clamav:3310` service. |
 | `SCANNER_TIMEOUT_SECONDS` | 10 seconds | 1–30 seconds; scanner call deadline. |
 | `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT_URL` | unset | S3 selected only when explicitly configured; custom endpoint must use HTTPS. |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | unset | Optional explicit Secrets; otherwise the SDK provider credential chain applies. Never store values in `.env.example`. |
@@ -507,13 +509,14 @@ The request-body middleware uses a 1 MiB bound for non-upload requests and the
 configured upload limit for raw upload/replacement paths. Zone review/commit
 allow 2 MiB; Courier, Storage Location, Designation, Headquarter and Product Category review/commit allow 2 MiB plus 64 KiB multipart overhead,
 with a separate extracted-file 2 MiB bound. Unrelated limits are unchanged.
-No clamd service is
-provided by this repository or artifact. `SCANNER_BACKEND=unavailable` is the
-default and there is no production mock scanner setting: injected scanners exist
-only in isolated tests. Without a clean scanner result, an upload is quarantined
-and cannot be downloaded. Do not enable `clamd` until an operator has deployed,
-network-restricted, monitored, and updated a real clamd service and verified its
-connectivity and signature updates.
+`SCANNER_BACKEND=unavailable` remains the development default; Docker Compose
+explicitly selects the private `clamav` service for VPS uploads. Injected
+scanners exist only in isolated tests. Without a clean scanner result, an upload
+is quarantined and cannot be downloaded. See the
+[VPS ClamAV operations guide](../../../docs/vps-clamav-operations.md) for the
+Compose network, signature persistence, health probes, safe diagnostics and
+rebuild procedure. `GET /api/v1/health/scanner` reports scanner-specific
+readiness without changing general API or database/schema readiness.
 
 ## Private file storage lifecycle and recovery
 
@@ -546,13 +549,11 @@ request. Error messages omit adapter exception text, paths and filenames.
 Cleanup preserves the initial error, releases unchanged-state row transactions,
 and invalidates the dedicated lease connection if advisory unlocks fail.
 
-These source changes do not provision storage or scanning. Local storage still
-requires the explicit private root; the default unavailable scanner cannot
-produce verified files. The actual serving configuration and screenshot
-incident were not runtime-verified. No tests were added/edited/run, and no
-builds, regression/release checks, runtime probes, workflows, restarts,
-migrations or deployments were performed for this correction. See the
-[source-only incident findings](../../../docs/kits-orders.md#kits-save-error-investigation).
+Local storage still requires the explicit private root; the default unavailable
+scanner cannot produce verified files. Docker Compose provisions ClamAV for VPS
+uploads, while the Replit development supervisor and its loopback configuration
+remain unchanged. Scanner health is diagnostic and does not gate unrelated API
+or schema readiness.
 
 For operational triage, select only opaque IDs/state/version/timestamps from
 the database; do not select display names, object keys, or file bytes into

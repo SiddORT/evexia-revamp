@@ -57,6 +57,7 @@ OPERATION_IDS = {
     ("get", "/v1/health"): "getHealthStatus",
     ("get", "/v1/version"): "getVersion",
     ("get", "/v1/health/readiness"): "getReadiness",
+    ("get", "/v1/health/scanner"): "getScannerReadiness",
     ("post", "/v1/auth/register"): "register",
     ("post", "/v1/auth/login"): "login",
     ("post", "/v1/auth/refresh"): "refresh",

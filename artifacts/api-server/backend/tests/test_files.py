@@ -4,6 +4,7 @@ import hashlib
 import io
 import logging
 import os
+import socket
 import threading
 from contextlib import contextmanager
 import uuid
@@ -25,6 +26,7 @@ from app.db.file_models import DownloadGrant, FileRecord
 from app.db.models import AuditEvent, AuthSession, MRProfile, Patient, User
 from app.main import app
 from app.services import files as file_service
+from app.services.file_policy import FileError
 from app.services.storage import LocalStorage
 from app.services.verification import verify as real_verify
 
@@ -219,6 +221,15 @@ def pdf_bytes():
     return data.getvalue()
 
 
+def jpeg_bytes():
+    from PIL import Image
+
+    image = Image.new("RGB", (1, 1), color=(30, 60, 90))
+    content = io.BytesIO()
+    image.save(content, format="JPEG")
+    return content.getvalue()
+
+
 def clean_scanner(monkeypatch):
     class Clean:
         def scan(self, content, settings):
@@ -375,6 +386,79 @@ def test_raw_pdf_upload_quarantine_and_real_png_validation(files_env):
     assert malformed.json()["error"]["code"] == "invalid_file"
     assert env["storage"].calls == calls_before_invalid
 
+
+def test_scanner_health_is_separate_from_general_api_health(files_env):
+    env = files_env
+    assert env["api"].get("/api/v1/health").status_code == 200
+    response = env["api"].get("/api/v1/health/scanner")
+    assert response.status_code == 503
+    assert response.json()["detail"] == {
+        "status": "unavailable",
+        "backend": "unavailable",
+    }
+
+
+def test_unreachable_clamd_leaves_upload_quarantined_and_private(files_env):
+    env = files_env
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        unused_port = listener.getsockname()[1]
+    env["settings"].scanner_backend = "clamd"
+    env["settings"].clamd_host = "127.0.0.1"
+    env["settings"].clamd_port = unused_port
+
+    health = env["api"].get("/api/v1/health/scanner")
+    assert health.status_code == 503
+    assert health.json()["detail"] == {"status": "unreachable", "backend": "clamd"}
+    assert env["api"].get("/api/v1/health").status_code == 200
+
+    response = upload(env["api"], env["auth"](env["owner"]), env["patient"].id)
+    assert response.status_code == 201, response.text
+    row = response.json()
+    assert row["state"] == "quarantined"
+    assert row["scanner_status"] == "error"
+    assert env["storage"].exists(
+        next(key for operation, key in env["storage"].calls if operation == "put")
+    )
+    assert env["api"].get(
+        f"/api/v1/files/{row['id']}/download",
+        headers=env["auth"](env["owner"]),
+    ).status_code == 409
+    with pytest.raises(FileError) as error:
+        file_service.require_verified_upload(
+            type("QuarantinedUpload", (), {
+                "state": "quarantined",
+                "scanner_status": "error",
+            })()
+        )
+    assert error.value.status == 503
+    assert error.value.code == "scanner_failed"
+    assert "remains quarantined" in error.value.message
+
+
+@pytest.mark.skipif(
+    not os.environ.get("TEST_CLAMD_HOST"),
+    reason="set TEST_CLAMD_HOST/TEST_CLAMD_PORT to an isolated ClamAV daemon",
+)
+def test_real_clamd_accepts_clean_formats(files_env):
+    env = files_env
+    env["settings"].scanner_backend = "clamd"
+    env["settings"].clamd_host = os.environ["TEST_CLAMD_HOST"]
+    env["settings"].clamd_port = int(os.environ.get("TEST_CLAMD_PORT", "3310"))
+
+    assert env["api"].get("/api/v1/health/scanner").status_code == 200
+    for name, body, media in (
+        ("clean.png", PNG, "image/png"),
+        ("clean.jpg", jpeg_bytes(), "image/jpeg"),
+        ("clean.pdf", pdf_bytes(), "application/pdf"),
+    ):
+        response = upload(
+            env["api"], env["auth"](env["owner"]), env["patient"].id,
+            name=name, body=body, media=media,
+        )
+        assert response.status_code == 201, response.text
+        assert response.json()["state"] == "verified"
+        assert response.json()["scanner_status"] == "clean"
 
 def test_infected_and_scanner_error_outcomes_fail_closed_and_reconcile(files_env, monkeypatch):
     env = files_env

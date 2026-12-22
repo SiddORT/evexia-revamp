@@ -74,9 +74,12 @@ flow; service activation does not retroactively mark them verified.
 
 ## Scope and portability
 
-This configures **this Replit development workspace only**, not the VPS.
+The settings and supervisor in this guide configure **this Replit development
+workspace only**. The Docker Compose VPS scanner is configured separately in
+[the VPS ClamAV operations guide](vps-clamav-operations.md); its Compose settings
+do not change this Replit supervisor or its loopback endpoint.
 Local upload bytes are not a durable external backup and are intentionally absent
 from deployments and Git. Preserve them before replacing or deleting the workspace.
-A later VPS/S3 setup must deliberately configure private storage, a real scanner,
+A VPS/S3 storage migration still requires deliberate private-storage configuration
 and preservation or transfer of existing objects; changing an environment variable
-alone does not move them. Production defaults and Docker Compose are unchanged.
+alone does not move them.

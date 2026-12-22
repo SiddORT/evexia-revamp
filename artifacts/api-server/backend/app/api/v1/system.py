@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.core.development_identity import LOADED_IDENTITY
+from app.core.config import Settings, get_settings
+from app.services.verification import ClamdScanner
 
 router = APIRouter(tags=["system"])
 
@@ -11,6 +13,22 @@ router = APIRouter(tags=["system"])
 @router.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@router.get("/health/scanner")
+def scanner_readiness(settings: Settings = Depends(get_settings)):
+    """Scanner-specific probe; scanner outages do not affect general API readiness."""
+    if settings.scanner_backend != "clamd":
+        raise HTTPException(
+            status_code=503,
+            detail={"status": "unavailable", "backend": settings.scanner_backend},
+        )
+    if not ClamdScanner().ping(settings):
+        raise HTTPException(
+            status_code=503,
+            detail={"status": "unreachable", "backend": "clamd"},
+        )
+    return {"status": "ready", "backend": "clamd"}
 
 
 @router.get("/version")

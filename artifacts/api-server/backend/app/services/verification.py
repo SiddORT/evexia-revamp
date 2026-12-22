@@ -50,6 +50,31 @@ class MalwareScanner(Protocol):
 class ClamdScanner:
     """Use a configured, trusted clamd TCP endpoint with a total operation deadline."""
 
+    def ping(self, settings: Settings) -> bool:
+        """Check that clamd is ready to accept commands without exposing endpoint details."""
+        deadline = time.monotonic() + settings.scanner_timeout_seconds
+        try:
+            with socket.create_connection(
+                (settings.clamd_host, settings.clamd_port),
+                timeout=max(0.001, deadline - time.monotonic()),
+            ) as client:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return False
+                client.settimeout(remaining)
+                client.sendall(b"zPING\0")
+                response = bytearray()
+                while len(response) < 64:
+                    part = client.recv(64 - len(response))
+                    if not part:
+                        break
+                    response.extend(part)
+                    if b"\0" in part or b"\n" in part:
+                        break
+            return bytes(response).strip(b"\0\r\n ") == b"PONG"
+        except (OSError, TimeoutError, ValueError):
+            return False
+
     def scan(self, content: bytes, settings: Settings) -> ScannerStatus:
         timeout = settings.scanner_timeout_seconds
         deadline = time.monotonic() + timeout
