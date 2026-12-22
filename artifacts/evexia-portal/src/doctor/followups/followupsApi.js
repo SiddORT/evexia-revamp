@@ -3,8 +3,17 @@ import { doctorFollowUpsRequest, doctorPatientsRequest } from '../../auth/adminS
 export const FOLLOWUP_MODES = Object.freeze(['Call', 'Physical Checkup']);
 export const FOLLOWUP_TYPES = Object.freeze(['Normal', 'Allergy Test', 'Dosage']);
 export const FOLLOWUP_DOSAGES = Object.freeze(['PD', 'DD', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8']);
-export const FOLLOWUP_STATUSES = Object.freeze(['Scheduled', 'Completed', 'Cancelled']);
+export const FOLLOWUP_STATUSES = Object.freeze(['Scheduled', 'Completed', 'Cancelled', 'Missed']);
 export const PAGE = 25;
+
+const istMinute = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
+/** A Scheduled follow-up whose saved IST date and time have passed. The server re-checks. */
+export const canMarkMissed = (entry, now = new Date()) =>
+  entry.status === 'Scheduled' && `${entry.date} ${entry.time}` < istMinute.format(now);
 
 export const listFollowUps = ({ patientId, mode, type, status, offset = 0, limit = PAGE } = {}, signal) =>
   doctorFollowUpsRequest('', {

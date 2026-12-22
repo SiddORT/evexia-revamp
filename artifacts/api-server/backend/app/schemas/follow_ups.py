@@ -9,7 +9,7 @@ from app.schemas.episodes import meaningful
 FollowUpMode = Literal["Call", "Physical Checkup"]
 FollowUpType = Literal["Normal", "Allergy Test", "Dosage"]
 FollowUpDosage = Literal["PD", "DD", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]
-FollowUpStatus = Literal["Scheduled", "Completed", "Cancelled"]
+FollowUpStatus = Literal["Scheduled", "Completed", "Cancelled", "Missed"]
 
 _TIME_RE = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
 

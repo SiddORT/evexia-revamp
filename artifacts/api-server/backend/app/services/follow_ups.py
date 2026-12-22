@@ -1,5 +1,6 @@
 """Doctor-only patient follow-ups scoped to currently assigned non-deleted patients."""
 import uuid
+from zoneinfo import ZoneInfo
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from app.core.security import utcnow
@@ -222,6 +223,11 @@ def update_status(db, actor, followup_id, body):
         fail()
     patient = patient_scope(db, current, row.patient_id)
     now = utcnow()
+    if body.status == "Missed" and row.status != "Missed":
+        saved = f"{row.followup_date.isoformat()} {row.followup_time}"
+        local_now = now.astimezone(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M")
+        if row.status != "Scheduled" or saved >= local_now:
+            fail("Only a past Scheduled follow-up can be marked missed.", 409, "followup_not_missable")
     row.status = body.status
     row.updated_at = now
     db.add(AuditEvent(

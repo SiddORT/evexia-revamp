@@ -1,0 +1,25 @@
+/* Doctor My Day */
+.myd { display: grid; gap: 18px; min-width: 0; }
+.myd .admin-page-head { margin-bottom: 0; align-items: center; flex-wrap: wrap; gap: 12px 16px; }
+.myd .admin-feedback { margin: 0; }
+.myd-group { display: grid; gap: 10px; min-width: 0; }
+.myd-group > h2 { margin: 0; font-size: 15px; }
+.myd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; align-items: start; }
+.myd-card { display: grid; gap: 10px; padding: 16px; }
+.myd-card h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 14px; }
+.myd-count { min-width: 24px; padding: 1px 8px; border: 1px solid var(--admin-border); border-radius: 999px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--admin-text-soft); }
+.myd-list { list-style: none; margin: 0; padding: 0; }
+.myd-row { display: grid; gap: 4px; min-width: 0; padding: 10px 0; border-top: 1px solid var(--admin-border); overflow-wrap: anywhere; }
+.myd-row__who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; }
+.myd-row__detail, .myd-empty, .myd-note { margin: 0; font-size: 12.5px; color: var(--admin-text-soft); }
+.myd-row__notes { white-space: pre-wrap; }
+.myd-row__end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.drw .myd-row__end .admin-button { min-height: 34px; padding: 0 11px; font-size: 12.5px; }
+.myd-pill { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--admin-border); font-size: 12px; font-weight: 600; }
+.myd-pill--alert { border-color: var(--admin-danger); color: var(--admin-danger); }
+.myd-more { justify-self: start; }
+.drw > .fup-backdrop[hidden] { display: none; }
+.myd-note { margin-top: 10px; }
+.myd-dialog-error { display: grid; gap: 8px; justify-items: start; margin: 12px 0 0; }
+/* The shared heading basis is a width; in the stacked phone layout it would become a height. */
+@media (max-width: 600px) { .myd .admin-page-head { align-items: stretch; } .myd .spot-head > div:first-child { flex: 0 0 auto; } }

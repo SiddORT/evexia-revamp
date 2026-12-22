@@ -148,6 +148,7 @@ DELETE_TABLES: frozenset[str] = frozenset({
     "sales_targets",
     "sales_achievement_history",
     "doctor_follow_ups",
+    "doctor_patient_engagement",
     # Allergy scheduling, clinical results, episodes & Doctor Spotlight
     "allergy_appointment_events",
     "allergy_appointments",

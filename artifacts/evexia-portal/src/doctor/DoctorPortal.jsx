@@ -24,6 +24,7 @@ import DownloadLogs from './DownloadLogs.jsx';
 import Episodes from './episodes/Episodes.jsx';
 import EpisodeList from './episodes/EpisodeList.jsx';
 import FollowUps from './followups/FollowUps.jsx';
+import MyDay from './myday/MyDay.jsx';
 import Patient360 from '../components/patient360/Patient360.jsx';
 import TestimonialEditor from './spotlight/TestimonialEditor.jsx';
 import './spotlight/spotlight.css';
@@ -239,7 +240,7 @@ export default function DoctorPortal() {
         ? <DoctorSettings key={listKey} authorized={authorized} />
         : clean === '/doctor/profile'
         ? <DoctorProfile key={listKey} authorized={authorized} identityKey={listKey} />
-        : <div className="mrw-head"><div><h1 tabIndex={-1}>Dashboard</h1></div></div>}
+        : <MyDay key={listKey} authorized={authorized} />}
     </main>
     </div>
   </Frame>;

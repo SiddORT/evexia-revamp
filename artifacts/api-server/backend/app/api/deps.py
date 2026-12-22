@@ -66,13 +66,15 @@ def _doctor_followup_and_patient_action_allowed(method: str, path: str) -> bool:
     identity = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
     if method == "GET":
         return bool(
-            path == "/api/v1/doctor/follow-ups"
+            path in {"/api/v1/doctor/follow-ups", "/api/v1/doctor/my-day"}
             or re.fullmatch(rf"/api/v1/doctor/patients/{identity}", path)
+            or re.fullmatch(rf"/api/v1/doctor/my-day/patients/{identity}", path)
         )
     if method == "POST":
         return bool(
             path == "/api/v1/doctor/follow-ups"
             or re.fullmatch(rf"/api/v1/doctor/patients/{identity}/status", path)
+            or re.fullmatch(rf"/api/v1/doctor/my-day/patients/{identity}(?:/not-responding)?", path)
         )
     if method == "PATCH":
         return bool(re.fullmatch(rf"/api/v1/doctor/follow-ups/{identity}/status", path))

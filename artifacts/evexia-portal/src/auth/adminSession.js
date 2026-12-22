@@ -506,6 +506,59 @@ export async function doctorPatientStatusRequest(patientId, status) {
   return data;
 }
 
+// Doctor-self My Day transport. Writes are versioned and never replayed here.
+export async function doctorMyDayRequest(path = '', { body, params = {}, signal } = {}) {
+  const writing = body !== undefined;
+  const patient = /^\/patients\/[0-9a-f-]{36}$/i.test(path);
+  const marking = /^\/patients\/[0-9a-f-]{36}\/not-responding$/i.test(path);
+  if (!(writing ? patient || marking : path === '' || patient)) throw new SessionError('Unsupported My Day request.');
+  const epoch = generation, owner = state.user?.id, doctor = state.user?.doctor_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || !doctor || state.user?.id !== owner
+        || state.user?.doctor_id !== doctor || state.user?.identity_kind !== 'doctor'
+        || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  check();
+  const query = new URLSearchParams(params).toString();
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/doctor/my-day${path}${query ? `?${query}` : ''}`, {
+      method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(writing ? { 'Content-Type': 'application/json' } : {}) },
+      ...(writing ? { body: JSON.stringify(body) } : {}),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
+    });
+    data = await response.json();
+  } catch (cause) {
+    if (signal?.aborted) throw cause;
+    if (pending) await pending;
+    check();
+    throw new SessionError(writing ? 'The save could not be confirmed. Reload the dates to check before retrying.'
+      : 'My Day could not be loaded. Check your connection and retry.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'doctor');
+    check();
+    throw Object.assign(new SessionError(
+      response.status === 401 ? 'Session checked. Retry explicitly.'
+        : data?.error?.message || (writing ? 'The change could not be saved.' : 'My Day could not be loaded.'),
+      response.status,
+    ), { code: data?.error?.code });
+  }
+  if (!data || typeof data !== 'object' || (path === '' && (!data.sections || typeof data.today !== 'string'))
+      || (path !== '' && !Number.isSafeInteger(data.version))) {
+    throw new SessionError('My Day returned an unreadable response. Reload before acting.');
+  }
+  return data;
+}
+
 export async function doctorFollowUpsRequest(path = '', { method = 'GET', body, params = {}, signal } = {}) {
   const isStatus = /^\/[0-9a-f-]{36}\/status$/i.test(path);
   const ok = (path === '' && (method === 'GET' || method === 'POST')) || (isStatus && method === 'PATCH');

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Loader2, Plus, RotateCcw, X, XCircle } from 'lucide-react';
+import { CalendarX2, CheckCircle2, Loader2, Plus, RotateCcw, X, XCircle } from 'lucide-react';
 import SearchableControl from '../../components/admin/SearchableControl.jsx';
 import { useAdminDateFormatters } from '../../components/admin/adminPreferences.js';
 import useRemoteChoices from '../spotlight/useRemoteChoices.js';
@@ -8,7 +8,7 @@ import DoctorFilterBar from '../DoctorFilterBar.jsx';
 import AddFollowUpModal from './AddFollowUpModal.jsx';
 import {
   FOLLOWUP_MODES, FOLLOWUP_TYPES, FOLLOWUP_STATUSES, PAGE,
-  listFollowUps, updateFollowUpStatus, searchFollowUpPatients,
+  listFollowUps, updateFollowUpStatus, searchFollowUpPatients, canMarkMissed,
 } from './followupsApi.js';
 import '../spotlight/spotlight.css';
 import './followups.css';
@@ -105,7 +105,7 @@ export default function FollowUps({ authorized }) {
       <div className="admin-page-head spot-head">
         <div>
           <h1 tabIndex={-1}>Follow-ups</h1>
-          <p className="admin-page-head__description">Scheduled follow-ups for your currently assigned patients.</p>
+          <p className="admin-page-head__description">Follow-ups for your currently assigned patients. Missed is shown only when you mark it.</p>
         </div>
         <div className="admin-mr-head-actions mrw-actions">
           <button
@@ -310,6 +310,19 @@ export default function FollowUps({ authorized }) {
                             data-testid={`button-cancel-followup-${entry.id}`}
                           >
                             <XCircle size={16} aria-hidden="true" />
+                          </button>
+                        )}
+                        {canMarkMissed(entry) && (
+                          <button
+                            type="button"
+                            className="admin-button admin-button--secondary drw-icon-btn"
+                            disabled={busyId === entry.id}
+                            title="Mark missed"
+                            aria-label={`Mark follow-up for ${entry.patient.name} missed`}
+                            onClick={() => void changeStatus(entry, 'Missed')}
+                            data-testid={`button-miss-followup-${entry.id}`}
+                          >
+                            <CalendarX2 size={16} aria-hidden="true" />
                           </button>
                         )}
                         {entry.status !== 'Scheduled' && (

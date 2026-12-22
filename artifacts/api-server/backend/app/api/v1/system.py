@@ -126,6 +126,13 @@ def readiness(db: Session = Depends(get_db)):
         # Shipment status CHECK expansion retains all numbering and predecessor
         # probes; accepting this exact successor must not skip capability checks.
         # accounts_ready above also verifies the exact new successor fields.
+        if revisions == ["0158_doctor_my_day"]:
+            from app.services.my_day import ready as my_day_ready
+            my_day_ready(db)
+            revisions = ["0157_best_practice_publication"]
+        if revisions == ["0157_best_practice_publication"]:
+            db.execute(text("SELECT published FROM best_practice_revisions LIMIT 0"))
+            revisions = ["0156_best_practices_library"]
         if revisions in (["0153_adjustment_consumption_edits"], ["0154_pricing_same_date_revisions"], ["0155_allergy_appointment_rejection"], ["0156_best_practices_library"]):
             db.execute(text("SELECT id,adjustment_id,version,actor_id,event_id,created_at,payload_ciphertext FROM inventory_adjustment_revisions LIMIT 0"))
             db.execute(text("SELECT id,consumption_id,version,actor_id,event_id,created_at,payload_ciphertext FROM inventory_manual_consumption_revisions LIMIT 0"))

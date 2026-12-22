@@ -1,7 +1,7 @@
 """Doctor-scoped patient follow-ups with encrypted notes."""
 import uuid
 from datetime import date, datetime
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
@@ -21,7 +21,7 @@ class DoctorFollowUp(Base):
             "notes_ciphertext IS NULL OR notes_ciphertext LIKE 'v1:%'",
             name="ck_doctor_followup_notes_cipher",
         ),
-        CheckConstraint("status IN ('Scheduled','Completed','Cancelled')", name="ck_doctor_followup_status"),
+        CheckConstraint("status IN ('Scheduled','Completed','Cancelled','Missed')", name="ck_doctor_followup_status"),
         Index("ix_doctor_followup_list", "doctor_id", "followup_date", "followup_time", "id"),
         Index("ix_doctor_followup_patient", "doctor_id", "patient_id", "followup_date", "id"),
     )
@@ -37,5 +37,26 @@ class DoctorFollowUp(Base):
     dosage: Mapped[str | None] = mapped_column(String(8), nullable=True)
     notes_ciphertext: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(16), default="Scheduled")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DoctorPatientEngagement(Base):
+    """Dates a Doctor explicitly recorded; nothing here is inferred."""
+    __tablename__ = "doctor_patient_engagement"
+    __table_args__ = (
+        CheckConstraint("version >= 1", name="ck_doctor_engagement_version"),
+        CheckConstraint(
+            "not_responding_at IS NULL OR last_response_date IS NOT NULL",
+            name="ck_doctor_engagement_not_responding",
+        ),
+    )
+    doctor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("doctor_directory.id"), primary_key=True)
+    patient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("patient_directory.id"), primary_key=True)
+    last_response_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    next_dose_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    not_responding_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    updated_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

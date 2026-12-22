@@ -31,7 +31,7 @@
 .fup-col-dosage { width: 78px; white-space: nowrap; }
 .fup-col-notes { width: auto; overflow-wrap: anywhere; white-space: normal; }
 .fup-col-status { width: 108px; white-space: nowrap; }
-.fup-col-actions { width: 116px; text-align: right; white-space: nowrap; }
+.fup-col-actions { width: 150px; text-align: right; white-space: nowrap; }
 
 .fup-patient-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 .fup-it-tag {
@@ -57,6 +57,11 @@
 .fup-status-pill[data-status="Cancelled"] {
   background: color-mix(in srgb, var(--admin-danger) 14%, transparent);
   color: var(--admin-danger);
+}
+
+.fup-status-pill[data-status="Missed"] {
+  background: color-mix(in srgb, var(--admin-warning) 18%, transparent);
+  color: var(--admin-text);
 }
 
 .fup-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
