@@ -147,32 +147,29 @@ export default function SettlementsView({ mode, date, mrIdentity }) {
   const historyBtn = (r) => (canPost || settlementAccess.read) && <button type="button" className="admin-button admin-button--secondary settle-action" onClick={(e) => openHistory(r, e.currentTarget)}
     aria-label={`View transactions for ${r.number}`} data-testid={`button-history-${r.key}`}><History size={15} aria-hidden="true" />{r.transactions.length || r.credits?.length ? `History (${r.transactions.length + (r.credits?.length || 0)})` : 'View transactions'}</button>;
 
-  const paymentFilters = <>
-    <div className="kits-field"><span>Payment status</span><SearchableSelect id="settle-pay-status" label="Payment status" value={draft.payment_status} options={PAY_OPTIONS} onChange={(v) => set({ payment_status: v || 'All' })} placeholder="All payment statuses" viewportMenu /></div>
-    <div className="kits-field"><span>Verification</span><SearchableSelect id="settle-verification" label="Verification" value={draft.verification} options={VERIFICATION_OPTIONS} onChange={(v) => set({ verification: v || 'All' })} placeholder="All verification" viewportMenu /></div>
-  </>;
-  const orderFilters = <>
-    <fieldset aria-describedby={filterError.startsWith('Order') ? 'settle-filter-error' : undefined}><legend>Order date</legend>
+  const paymentStatusFilter = <div className="kits-field"><span>Payment status</span><SearchableSelect id="settle-pay-status" label="Payment status" value={draft.payment_status} options={PAY_OPTIONS} onChange={(v) => set({ payment_status: v || 'All' })} placeholder="All payment statuses" viewportMenu /></div>;
+  const verificationFilter = <div className="kits-field"><span>Verification</span><SearchableSelect id="settle-verification" label="Verification" value={draft.verification} options={VERIFICATION_OPTIONS} onChange={(v) => set({ verification: v || 'All' })} placeholder="All verification" viewportMenu /></div>;
+  const paymentFilters = <>{paymentStatusFilter}{verificationFilter}</>;
+  const orderDateFilter = <fieldset aria-describedby={filterError.startsWith('Order') ? 'settle-filter-error' : undefined}><legend>Order date</legend>
       <label>From<input type="date" value={draft.order_from} max={draft.order_to || undefined} aria-invalid={filterError.startsWith('Order') || undefined} aria-describedby={filterError.startsWith('Order') ? 'settle-filter-error' : undefined} onChange={(e) => set({ order_from: e.target.value })} data-testid="input-order-from" /></label>
       <label>To<input type="date" value={draft.order_to} min={draft.order_from || undefined} onChange={(e) => set({ order_to: e.target.value })} data-testid="input-order-to" /></label>
-    </fieldset>
-    <KitsReferenceSelect kind="doctors" id="settle-doctor" label="Doctor" value={draft.doctor_id} requester={referenceRequester} fieldClass="kits-field settle-ref"
-      historicalPerson={people.doctor} onChange={(v) => set({ doctor_id: v })} onPerson={(p) => setPeople((o) => ({ ...o, doctor: p }))} />
-    <div className="kits-field"><span>Order type</span><SearchableSelect id="settle-kind" label="Order type" value={draft.kind} options={KIND_OPTIONS} onChange={(v) => set({ kind: v || 'All' })} placeholder="All types" viewportMenu /></div>
-    <div className="kits-field"><span>Order status</span><SearchableSelect id="settle-order-status" label="Order status" value={draft.order_status} options={statusOptions} onChange={(v) => set({ order_status: v || 'All' })} placeholder="All order statuses" viewportMenu /></div>
-  </>;
-  const additionalFilters = <>
-    <fieldset aria-describedby={filterError.startsWith('Payment') ? 'settle-filter-error' : undefined}><legend>Payment date</legend>
+    </fieldset>;
+  const doctorFilter = <KitsReferenceSelect kind="doctors" id="settle-doctor" label="Doctor" value={draft.doctor_id} requester={referenceRequester} fieldClass="kits-field settle-ref"
+    historicalPerson={people.doctor} onChange={(v) => set({ doctor_id: v })} onPerson={(p) => setPeople((o) => ({ ...o, doctor: p }))} />;
+  const orderTypeFilter = <div className="kits-field"><span>Order type</span><SearchableSelect id="settle-kind" label="Order type" value={draft.kind} options={KIND_OPTIONS} onChange={(v) => set({ kind: v || 'All' })} placeholder="All types" viewportMenu /></div>;
+  const orderStatusFilter = <div className="kits-field"><span>Order status</span><SearchableSelect id="settle-order-status" label="Order status" value={draft.order_status} options={statusOptions} onChange={(v) => set({ order_status: v || 'All' })} placeholder="All order statuses" viewportMenu /></div>;
+  const orderFilters = <>{orderDateFilter}{doctorFilter}{orderTypeFilter}{orderStatusFilter}</>;
+  const paymentDateFilter = <fieldset aria-describedby={filterError.startsWith('Payment') ? 'settle-filter-error' : undefined}><legend>Payment date</legend>
       <label>From<input type="date" value={draft.payment_from} max={draft.payment_to || undefined} aria-invalid={filterError.startsWith('Payment') || undefined} aria-describedby={filterError.startsWith('Payment') ? 'settle-filter-error' : undefined} onChange={(e) => set({ payment_from: e.target.value })} data-testid="input-payment-from" /></label>
       <label>To<input type="date" value={draft.payment_to} min={draft.payment_from || undefined} onChange={(e) => set({ payment_to: e.target.value })} data-testid="input-payment-to" /></label>
     </fieldset>
-    {canPost
-      ? <div className="kits-field settle-ref"><span>MR</span><output className="settle-fixed" data-testid="text-fixed-mr">{mrIdentity || 'You'}</output></div>
-      : <KitsReferenceSelect kind="mrs" id="settle-mr" label="MR" value={draft.mr_id} requester={referenceRequester} fieldClass="kits-field settle-ref"
-        historicalPerson={people.mr} onChange={(v) => set({ mr_id: v })} onPerson={(p) => setPeople((o) => ({ ...o, mr: p }))} />}
-    <KitsReferenceSelect kind="patients" id="settle-patient" label="Patient" value={draft.patient_id} requester={referenceRequester} fieldClass="kits-field settle-ref"
-      historicalPerson={people.patient} onChange={(v) => set({ patient_id: v })} onPerson={(p) => setPeople((o) => ({ ...o, patient: p }))} />
-  </>;
+  const mrFilter = canPost
+    ? <div className="kits-field settle-ref"><span>MR</span><output className="settle-fixed" data-testid="text-fixed-mr">{mrIdentity || 'You'}</output></div>
+    : <KitsReferenceSelect kind="mrs" id="settle-mr" label="MR" value={draft.mr_id} requester={referenceRequester} fieldClass="kits-field settle-ref"
+      historicalPerson={people.mr} onChange={(v) => set({ mr_id: v })} onPerson={(p) => setPeople((o) => ({ ...o, mr: p }))} />;
+  const patientFilter = <KitsReferenceSelect kind="patients" id="settle-patient" label="Patient" value={draft.patient_id} requester={referenceRequester} fieldClass="kits-field settle-ref"
+    historicalPerson={people.patient} onChange={(v) => set({ patient_id: v })} onPerson={(p) => setPeople((o) => ({ ...o, patient: p }))} />;
+  const additionalFilters = <>{paymentDateFilter}{mrFilter}{patientFilter}</>;
 
   const searchFilter = <div className="settle-search">
     <Search size={15} aria-hidden="true" />
@@ -183,9 +180,7 @@ export default function SettlementsView({ mode, date, mrIdentity }) {
   return <div className="settle">
     <div className="admin-page-head">
       <div><p className="admin-page-head__eyebrow">Accounts</p><h1 tabIndex={-1}>{canPost ? 'Accounts' : 'Settlements'}</h1>
-        <p className="admin-page-head__description">{canPost
-          ? 'Your saved orders, what has been recorded against them and what is still due.'
-          : 'Orders and recorded payments. Super Admin may verify individual recorded entries; only the owning MR records payments.'}</p></div>
+        {canPost && <p className="admin-page-head__description">Your saved orders, what has been recorded against them and what is still due.</p>}</div>
       <div className="settle-top">
         <button ref={refreshRef} type="button" className="admin-button admin-button--secondary" onClick={refresh} aria-disabled={loading} data-testid="button-refresh-settlements"><RefreshCw size={15} aria-hidden="true" />Refresh</button>
         {canPost && <button ref={addRef} type="button" className="admin-button" onClick={() => { setNotice(''); setDialog(true); }} data-testid="button-add-transaction">
@@ -195,7 +190,7 @@ export default function SettlementsView({ mode, date, mrIdentity }) {
 
     {!canPost && <aside className="settle-note" data-testid="text-ledger-note">
       <Wallet size={18} aria-hidden="true" />
-      <p><strong>Ledger starts at zero.</strong> Paid is cash recorded here; Credited is Super Admin credit notes and is never cash; Balance is Total less both. Fully settled orders with any credit show Settled, not Paid; legacy Paid or Partial flags are not treated as payments. Orders without a saved total show Unavailable. Recorded payments cannot be edited or deleted.</p>
+      <p><strong>Recorded cash and credits stay separate.</strong> Paid is cash; Credited is non-cash credit. Balance = Total − Paid − Credited.</p>
     </aside>}
     {notice && <div className="admin-feedback admin-feedback--success" role="status" data-testid="status-settlement-notice">{notice}</div>}
 
@@ -211,14 +206,16 @@ export default function SettlementsView({ mode, date, mrIdentity }) {
       </form>
       : <details ref={filterDisclosure} className="settle-filter-disclosure settle-filter-disclosure--admin">
         <summary data-testid="button-toggle-settlement-filters"><Filter size={15} aria-hidden="true" />Filter records · {filterCount} active<ChevronDown size={15} aria-hidden="true" /></summary>
-        <form className="settle-filters" noValidate onSubmit={apply}>
+        <form className="settle-filters settle-filters--admin" noValidate onSubmit={apply}>
           <div className="kits-field settle-filters__search"><span>Search orders</span>{searchFilter}</div>
-          {paymentFilters}{orderFilters}{additionalFilters}
+          <div className="settle-filters__status-row">{paymentStatusFilter}{verificationFilter}{orderStatusFilter}{orderTypeFilter}</div>
+          <div className="settle-filters__date-row">{orderDateFilter}{paymentDateFilter}</div>
+          <div className="settle-filters__reference-row">{doctorFilter}{mrFilter}{patientFilter}</div>
           <div className="settle-filters__actions">
             <button type="submit" className="admin-button" data-testid="button-apply-settlements">Apply</button>
             <button type="button" className="admin-button admin-button--secondary" onClick={reset} data-testid="button-reset-settlements">Reset</button>
           </div>
-          <p className="settle-sub settle-filters__hint">Date ranges include both ends. Payment date matches recorded payments only, so orders without payments are excluded when it is set.</p>
+          <p className="settle-sub settle-filters__hint">Both date endpoints are included. Payment dates apply only to orders with recorded payments.</p>
         </form>
       </details>}
       {filterError && <p id="settle-filter-error" className="settle-err settle-toolbar__err" role="alert">{filterError}</p>}

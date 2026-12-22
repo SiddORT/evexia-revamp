@@ -224,3 +224,33 @@
 .settle-credit-dialog .settle-history-sum dt { color: var(--admin-text-soft); font-size: .8rem; }
 .settle-history-dialog .settle-history-sum { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 540px) { .settle-history-dialog .settle-history-sum { grid-template-columns: minmax(0, 1fr); } }
+
+/* Admin-only filter hierarchy; MR Accounts keeps its existing toolbar and filter layout. */
+.settle-filters--admin { grid-template-columns: minmax(0, 1fr); }
+.settle-filters--admin .settle-filters__search,
+.settle-filters--admin .settle-filters__status-row,
+.settle-filters--admin .settle-filters__date-row,
+.settle-filters--admin .settle-filters__reference-row,
+.settle-filters--admin .settle-filters__actions,
+.settle-filters--admin .settle-filters__hint { grid-column: 1 / -1; min-width: 0; }
+.settle-filters--admin .settle-filters__search .settle-search { box-sizing: border-box; width: 100%; }
+.settle-filters--admin .settle-filters__status-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; }
+.settle-filters--admin .settle-filters__date-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.settle-filters--admin .settle-filters__reference-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
+.settle-filters--admin .settle-filters__actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; padding-top: 14px; border-top: 1px solid var(--settle-line); }
+.settle-filters--admin .settle-filters__hint { font-size: 12px; line-height: 1.45; }
+.settle-filters--admin fieldset,
+.settle-filters--admin fieldset label { min-width: 0; }
+
+@media (max-width: 1100px) {
+  .settle-filters--admin .settle-filters__status-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settle-filters--admin .settle-filters__reference-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .settle-filters--admin .settle-filters__date-row { grid-template-columns: minmax(0, 1fr); }
+  .settle-filters--admin fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .settle-filters--admin .settle-filters__status-row,
+  .settle-filters--admin .settle-filters__reference-row { grid-template-columns: minmax(0, 1fr); }
+}
