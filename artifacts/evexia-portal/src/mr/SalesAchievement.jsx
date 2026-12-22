@@ -31,22 +31,6 @@ export function AchievementBreakdown({ a, compact = false, testId = 'achievement
 }
 export const signedFill = (p) => (p == null ? 0 : BigInt(p.replace('.', '')) > 10000n ? 100 : Math.max(0, Math.min(100, Number(p))));
 
-export function SalesRules() {
-  return <p className="mrw-notice">The portal-order contribution counts only approved saved orders, including orders progressed to Shipped or Delivered.
-    Legacy Approved and In process mean the same approved stage. Saved MR ownership applies.
-    Drafts, pending submissions, rejected, cancelled/voided, returned and free KIT orders do not count.
-    IT achievement is (saved pre-discount order amount + GST) − 2 × saved discount, using the Admin-confirmed
-    saved financial breakdown. Orders without that evidence remain unavailable; GST and discount are never assumed zero.
-    KIT uses saved Business Parking, without discount deduction or invoice prerequisite.
-    Lupin uses its saved final total, without payment evidence. These three use saved order dates, not approval dates.
-    SPT uses verified allocations by saved payment date, including payments on older orders.
-    Every active credit reduces achievement once: original order dates for IT/KIT/Lupin; issue dates for SPT,
-    independently of payment activity. Reverted credits do not count. Credit-only periods may be negative.
-    Today’s catalogue settings and legacy payment flags never replace saved evidence.
-    Q1: April–June; Q2: July–September; Q3: October–December; Q4: January–March.
-    Quarterly history entered by an administrator (business recorded outside portal orders) adds its net—sales minus returns, which can be negative—to achievement. Order lists, order counts and monthly amounts remain portal-only.</p>;
-}
-
 export function SalesSummary({ report, percentageTestId = 'text-target-percentage' }) {
   const { data, loading, error, refresh } = report;
   if (loading) return <div className="mrw-card" role="status">Loading saved target and achievement components…</div>;
@@ -95,6 +79,7 @@ export default function Targets() {
   const selectedYear = year ?? report.data?.startYear ?? years.data?.currentYear;
   const choices = [...new Set([...(years.data?.items || []), selectedYear].filter((y) => y != null))].sort((a, b) => b - a);
   const data = report.data;
+  const summaryData = report.summaryData;
   const refresh = () => { report.refresh(); years.refresh(); };
   return <div className="mrw-targets">
     <Head eyebrow="Targets" title="Sales Targets & Achievement" text="Your saved April–March target, portal-order achievement and quarterly history adjustment. Read-only.">
@@ -123,36 +108,47 @@ export default function Targets() {
         <button className="admin-button admin-button--secondary" disabled={years.loading || !years.data || yearOffset + 50 >= years.data.total} onClick={() => setYearOffset((n) => n + 50)}>Older years</button>
       </div>}
     </div>
-    <SalesSummary report={report} />
-    {data && <section className="mrw-card" aria-labelledby="mr-sales-orders">
+    <SalesSummary report={{ ...report, data: summaryData,
+      loading: !summaryData && report.loading, error: !summaryData && report.error }} />
+    {summaryData && <section className="mrw-card" aria-labelledby="mr-sales-orders">
       <h2 id="mr-sales-orders">Contributing approved orders</h2>
-      <p className="mrw-notice">Portal orders only. Quarterly history is shown in the achievement breakdown above, not as orders.</p>
-      {data.total === 0 ? <Empty title="No approved portal orders in this period"
-        text={data.hasHistory ? 'Historical Sales and Returns still contribute to the achievement above; history does not create portal orders.'
+      {summaryData.total === 0 ? <Empty title="No approved portal orders in this period"
+        text={summaryData.hasHistory ? 'Historical Sales and Returns still contribute to the achievement above; history does not create portal orders.'
           : 'Pending submissions and drafts are not achievement. Approved portal orders appear here after a refresh.'} />
-        : <><div className="mrw-scroll" role="region" aria-label="Approved order contributions" tabIndex={0}>
+        : <><div className="mrw-target-orders-tools">
+          <div className="mrw-field">
+            <label htmlFor="mr-target-orders-search">Search orders</label>
+            <input id="mr-target-orders-search" type="search" className="mrw-input mrw-target-orders-search"
+              value={report.search} maxLength={100} placeholder="Order number, type, status, or reporting date"
+              onChange={(event) => { report.setSearch(event.target.value); setOffset(0); }}
+              data-testid="input-target-orders-search" />
+          </div>
+        </div>
+        {report.error && <div role="alert"><p>Order results could not be loaded. No filtered rows are shown.</p>
+          <button type="button" className="admin-button admin-button--secondary" onClick={report.refresh}>Retry order search</button></div>}
+        {report.loading && <p role="status">Updating order results…</p>}
+        {data?.filteredTotal === 0 && report.query && report.search.trim() === report.query && <p role="status" data-testid="status-target-orders-no-match">
+          No orders match “{report.query}”. Try a different search.
+        </p>}
+        {data?.items.length > 0 && <div className="mrw-scroll" role="region" aria-label="Approved order contributions" tabIndex={0}>
           <table className="mrw-table mrw-sales-table" role="table">
-            <caption className="mrw-notice">Order contributions to the selected {period === 'all' ? 'full-year' : period} target.
-              {data.target == null || data.target === '0.00' ? ' Percentages are unavailable without a positive active target.' : ''}
-              {' KIT uses Parking; IT requires explicit GST/discount; Lupin uses saved total; SPT uses verified payments less issue-date credits.'}
-              {' SPT reporting date is the latest relevant payment or credit date; each row nets all eligible events in this period.'}
-              {!data.complete ? ' Unavailable contribution amounts mean the period aggregate is incomplete.' : ''}</caption>
-            <thead role="rowgroup"><tr role="row">{['Order number', 'Type', 'Reporting date', 'Status', 'Net achievement amount', 'Target contribution'].map((label) => <th role="columnheader" scope="col" key={label}>{label}</th>)}</tr></thead>
-            <tbody role="rowgroup">{data.items.map((row) => <tr role="row" key={row.key}>
-              {[row.number, row.classification === 'Free kit' ? 'Free kit' : KINDS[row.kind], date(row.date), row.status, row.classification === 'Free kit' ? 'No charge' : salesMoney(row.amount), row.classification === 'Free kit' ? 'Excluded' : row.contribution == null ? 'Unavailable' : `${row.contribution}%`].map((v, i) =>
-                <td role="cell" key={i}><span className="mrw-sales-label" aria-hidden="true">{['Order', 'Type', 'Order date', 'Status', 'Sales', 'Contribution'][i]}</span><span>{v}</span></td>)}
+            <caption className="sr-only">Approved order contributions for the selected period.</caption>
+            <thead role="rowgroup"><tr role="row">{['No.', 'Order number', 'Type', 'Reporting date', 'Status', 'Net achievement amount', 'Target contribution'].map((label) => <th role="columnheader" scope="col" key={label}>{label}</th>)}</tr></thead>
+            <tbody role="rowgroup">{data.items.map((row, index) => <tr role="row" key={row.key}>
+              {[offset + index + 1, row.number, row.classification === 'Free kit' ? 'Free kit' : KINDS[row.kind], date(row.date), row.status, row.classification === 'Free kit' ? 'No charge' : salesMoney(row.amount), row.classification === 'Free kit' ? 'Excluded' : row.contribution == null ? 'Unavailable' : `${row.contribution}%`].map((v, i) =>
+                <td role="cell" key={i}><span className="mrw-sales-label" aria-hidden="true">{['No.', 'Order', 'Type', 'Reporting date', 'Status', 'Sales', 'Contribution'][i]}</span><span>{v}</span></td>)}
             </tr>)}</tbody>
           </table>
-        </div>
-        {!data.items.length && <p role="status">This page is now empty because saved orders changed. Go to the previous page or refresh.</p>}
-        <nav className="mrw-do-orders-pages" aria-label="Contributing orders pagination">
-          <span>{data.items.length ? `${offset + 1}–${offset + data.items.length}` : '0'} of {data.total} orders</span>
+        </div>}
+        {data && data.items.length === 0 && data.filteredTotal > 0 && <p role="status">This page is now empty because saved orders changed. Go to the previous page or refresh.</p>}
+        {data && <nav className="mrw-do-orders-pages" aria-label="Contributing orders pagination">
+          <span>{data.items.length ? `${offset + 1}–${offset + data.items.length}` : '0'} of {data.filteredTotal}{report.query ? ' matching' : ''} orders</span>
           <div className="mrw-actions">
-            <button className="admin-button admin-button--secondary" disabled={offset === 0} onClick={() => setOffset((n) => Math.max(0, n - 25))}>Previous</button>
-            <button className="admin-button admin-button--secondary" disabled={offset + 25 >= data.total} onClick={() => setOffset((n) => n + 25)}>Next</button>
+            <button type="button" className="admin-button admin-button--secondary" disabled={offset === 0} onClick={() => setOffset((n) => Math.max(0, n - data.limit))} data-testid="button-target-orders-previous">Previous</button>
+            <button type="button" className="admin-button admin-button--secondary" disabled={offset + data.limit >= data.filteredTotal} onClick={() => setOffset((n) => n + data.limit)} data-testid="button-target-orders-next">Next</button>
           </div>
-        </nav></>}
+        </nav>}
+        </>}
     </section>}
-    <div className="mrw-card"><h2>How sales are counted</h2><SalesRules /></div>
   </div>;
 }

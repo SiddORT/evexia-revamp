@@ -146,7 +146,7 @@ def years(db, actor, offset=0, limit=50):
     return transaction(db, actor, work)
 
 
-def reporting(db, actor, start_year=None, period="all", offset=0, limit=25):
+def reporting(db, actor, start_year=None, period="all", offset=0, limit=25, search=""):
     def work(current):
         year = start_year if start_year is not None else current_year()
         start, end = bounds(year, period)
@@ -173,6 +173,15 @@ def reporting(db, actor, start_year=None, period="all", offset=0, limit=25):
         history = achievement_history.latest(db, current.mr.id, year)
         components = achievement_history.components(history, period, known)
         combined = Decimal(components["knownSales"])
+        query = search.strip()
+        type_labels = {"IT": "Immunotherapy", "Kit": "Kits & Consumables", "SPT": "SPT", "Lupin": "Lupin"}
+        filtered_items = [item for item in items if not query or any(
+            query.casefold() in value.casefold()
+            for value in (
+                item["number"], item["kind"], type_labels[item["kind"]],
+                item["classification"] or "", item["date"], item["status"],
+            )
+        )]
         return dict(mrId=str(current.mr.id), startYear=year, currentYear=current_year(), period=period,
                     dateFrom=start.isoformat(), dateTo=end.isoformat(), targetState=target_state,
                     target=fmt(target) if target is not None else None,
@@ -182,5 +191,6 @@ def reporting(db, actor, start_year=None, period="all", offset=0, limit=25):
                     complete=complete, unavailableOrders=unavailable,
                     remaining=fmt(max(ZERO, target - combined)) if complete and target is not None else None,
                     percentage=percentage(combined, target) if complete else None,
-                    total=len(items), items=items[offset:offset + limit], offset=offset, limit=limit)
+                    search=query, filteredTotal=len(filtered_items), total=len(items),
+                    items=filtered_items[offset:offset + limit], offset=offset, limit=limit)
     return transaction(db, actor, work)

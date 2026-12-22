@@ -45,6 +45,8 @@ class MRSalesReport(BaseModel):
     remaining: str | None
     percentage: str | None
     items: list[MRSalesOrder]
+    search: str
+    filteredTotal: int
     total: int
     offset: int
     limit: int

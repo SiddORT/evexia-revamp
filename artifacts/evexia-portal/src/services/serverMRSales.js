@@ -51,13 +51,16 @@ export function fiscalBounds(year, period) {
   return { all: [`${y}-04-01`, `${next}-03-31`], Q1: [`${y}-04-01`, `${y}-06-30`],
     Q2: [`${y}-07-01`, `${y}-09-30`], Q3: [`${y}-10-01`, `${y}-12-31`], Q4: [`${next}-01-01`, `${next}-03-31`] }[period];
 }
-export async function getMRSales({ year, period, offset, limit, mrId, signal }) {
-  const page = await mrSalesRequest('', { params: { ...(year == null ? {} : { start_year: year }), period, offset, limit }, signal });
+export async function getMRSales({ year, period, search = '', offset, limit, mrId, signal }) {
+  if (typeof search !== 'string' || search.length > 100) fail();
+  const query = search.trim();
+  const page = await mrSalesRequest('', { params: { ...(year == null ? {} : { start_year: year }), period, search: query, offset, limit }, signal });
   if (!page || page.mrId !== mrId || (year != null && page.startYear !== year)
     || !Number.isInteger(page.startYear) || page.startYear < 1 || page.startYear > 9998
-    || !Number.isInteger(page.currentYear) || page.period !== period
+    || !Number.isInteger(page.currentYear) || page.period !== period || page.search !== query
     || page.offset !== offset || page.limit !== limit || !validCount(page.total) || page.total > 20000
-    || !Array.isArray(page.items) || page.items.length !== Math.min(limit, Math.max(0, page.total - offset))
+    || !validCount(page.filteredTotal) || page.filteredTotal > page.total || (!query && page.filteredTotal !== page.total)
+    || !Array.isArray(page.items) || page.items.length !== Math.min(limit, Math.max(0, page.filteredTotal - offset))
     || !['active', 'missing', 'inactive', 'deleted'].includes(page.targetState)
     || (page.targetState === 'active' ? typeof page.target !== 'string' || !MONEY.test(page.target) : page.target !== null)
     || !targetBreakdownValid(page)

@@ -69,7 +69,8 @@ def years(response: Response, offset: int = Query(0, ge=0, le=10000),
 @router.get("", response_model=MRSalesReport, operation_id="mrSalesAchievement")
 def report(response: Response, start_year: int | None = Query(None, ge=1, le=9998),
            period: Literal["all", "Q1", "Q2", "Q3", "Q4"] = "all",
+           search: str = Query("", max_length=100),
            offset: int = Query(0, ge=0, le=20000), limit: int = Query(25, ge=1, le=100),
            actor=Depends(current_identity), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
-    return service.reporting(db, actor, start_year, period, offset, limit)
+    return service.reporting(db, actor, start_year, period, offset, limit, search)
