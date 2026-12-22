@@ -459,8 +459,9 @@ export default function AllergySchedule({ role }) {
             {confirmState.ambiguous && <p>The update may or may not have been saved. Refresh to reconcile before retrying.</p>}
             <button type="button" className="admin-button admin-button--secondary" disabled={!live || readBusy || confirmState.busy} onClick={refresh} data-testid="button-refresh-reconcile"><RefreshCw size={14} aria-hidden="true" /> Refresh to reconcile</button>
           </div>}
+          {canConfirm && detail.status === 'pending' && Date.parse(detail.scheduled_at) <= Date.now() && <p className="sch-note">The appointment time has passed, so it can no longer be confirmed.</p>}
           {canConfirm && detail.status === 'pending' && <div className="sch-actions">
-            <button type="button" className="admin-button" disabled={!verified || !sorted.some((r) => r.id === detail.id) || confirmState.busy || (confirmState.id === detail.id && confirmState.ambiguous)}
+            <button type="button" className="admin-button" disabled={Date.parse(detail.scheduled_at) <= Date.now() || !verified || !sorted.some((r) => r.id === detail.id) || confirmState.busy || (confirmState.id === detail.id && confirmState.ambiguous)}
               onClick={() => confirmRecord(detail)} data-testid="button-confirm-appointment">
               {confirmState.id === detail.id && confirmState.busy && confirmState.kind === 'confirm' ? 'Confirming…' : 'Confirm'}</button>
             <button type="button" className="admin-button admin-button--danger" disabled={!verified || !sorted.some((r) => r.id === detail.id) || confirmState.busy || (confirmState.id === detail.id && confirmState.ambiguous)}

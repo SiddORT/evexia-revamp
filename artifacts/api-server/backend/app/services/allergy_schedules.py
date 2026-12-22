@@ -272,6 +272,8 @@ def confirm(db, actor, appointment_id, body):
         fail("This appointment was rejected and cannot be confirmed.")
     if row.version != body.expected_version:
         fail("Appointment changed. Refresh before confirming.")
+    if row.scheduled_at <= utcnow():
+        fail("This appointment time has passed, so it can no longer be confirmed.")
     row.status, row.version = "confirmed", 2
     row.confirmed_by, row.confirmed_at = current.user.id, utcnow()
     from app.services.allergy_schedule_mail import intent

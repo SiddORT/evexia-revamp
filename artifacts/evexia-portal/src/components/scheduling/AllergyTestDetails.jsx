@@ -509,12 +509,12 @@ function ParticipantDetails({ role, id, view }) {
           {data.results_available === false ? <p className="sch-meta">Conducted status is unavailable until the results capability is activated.</p>
             : data.conducted ? <p className="sch-ok"><CheckCircle2 size={14} aria-hidden="true" /> Conducted — marked by {ROLE[data.conducted.actor_role] || 'participant'} on {fmt(data.conducted.recorded_at)}.</p>
             : appt.status === 'rejected' ? <p className="sch-meta">Appointment rejected.</p>
-            : appt.status === 'pending' ? <p className="sch-meta">Pending MR confirmation.</p>
+            : appt.status === 'pending' ? <p className="sch-meta">{Date.parse(appt.scheduled_at) <= Date.now() ? 'The appointment time has passed, so it can no longer be confirmed.' : 'Pending MR confirmation.'}</p>
               : <p className="sch-meta">Not yet marked Conducted.</p>}
         </div>
         <div className="sch-actions">
           {role === 'mr' && appt.status === 'pending' && <>
-            <button type="button" className="admin-button" disabled={!live || !!action.busy || !!action.reconcile || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading} onClick={() => run('confirm', `/${id}/confirm`, { expected_version: appt.version }, 'Confirmation saved.')} data-testid="button-confirm-appointment">
+            <button type="button" className="admin-button" disabled={Date.parse(appt.scheduled_at) <= Date.now() || !live || !!action.busy || !!action.reconcile || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading} onClick={() => run('confirm', `/${id}/confirm`, { expected_version: appt.version }, 'Confirmation saved.')} data-testid="button-confirm-appointment">
               {action.busy === 'confirm' ? 'Confirming…' : 'Confirm'}</button>
             <button type="button" className="admin-button admin-button--danger" disabled={!live || !!action.busy || !!action.reconcile || save.busy || !!save.ambiguous || templateLoad.busy || mappingBusy || state.loading}
               onClick={async () => { if (await confirm('Reject this Allergy Test appointment? Rejected appointments cannot be confirmed or record results.', { title: 'Reject appointment', actionLabel: 'Reject', destructive: true })) void run('reject', `/${id}/reject`, { expected_version: appt.version }, 'Appointment rejected.'); }} data-testid="button-reject-appointment">
