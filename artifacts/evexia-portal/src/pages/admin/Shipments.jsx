@@ -121,7 +121,7 @@ function ShipmentsPage() {
     { key: 'mr', label: 'MR', render: (r) => r.mr ?? NA },
     { key: 'patient', label: 'Patient', render: patients },
     { key: 'courier', label: 'Shipment', render: courier },
-    { key: 'status', label: 'Status', render: (r) => <><StatusPill status={r.status} /><span className="shipment-sub">{r.paymentStatus === 'Free kit' ? 'Free kit' : `Legacy pay flag: ${r.paymentStatus ?? 'Unavailable'}`}</span></> },
+    { key: 'status', label: 'Status', render: (r) => <StatusPill status={r.status} /> },
     { key: 'act', label: 'Action', render: (r) => <div className="shipment-actions">{viewBtn(r)}<Actions row={r} onAction={onAction} /></div> },
   ];
 
@@ -164,7 +164,7 @@ function ShipmentsPage() {
                 <div className="shipment-card__head"><div><strong className="shipment-mono">{r.number}</strong><span className="shipment-sub">{fmtDate(r.date)} · {TYPE_LABELS[r.type] || r.type}</span></div><StatusPill status={r.status} /></div>
                 <dl className="shipment-card__facts">
                   <div><dt>Value</dt><dd>{r.paymentStatus === 'Free kit' ? 'Free kit · No charge' : r.value ?? NA}</dd></div>
-                  <div><dt>{r.paymentStatus === 'Free kit' ? 'Classification' : 'Legacy payment flag'}</dt><dd>{r.paymentStatus ?? NA}</dd></div>
+                  {r.paymentStatus === 'Free kit' && <div><dt>Classification</dt><dd>Free kit</dd></div>}
                   <div><dt>Doctor</dt><dd>{r.doctor ?? NA}</dd></div>
                   <div><dt>MR</dt><dd>{r.mr ?? NA}</dd></div>
                   <div><dt>Patient</dt><dd>{patients(r)}</dd></div>
