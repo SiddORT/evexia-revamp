@@ -3,7 +3,7 @@ import SearchableSelect from '../SearchableSelect.jsx';
 import { getAdminDashboardOptions } from '../../../services/serverAdminDashboard.js';
 import { sessionEpoch } from '../../../auth/adminSession.js';
 
-export default function DashboardRemoteSelect({ resource, label, value, onChange, placeholder, owner }) {
+export default function DashboardRemoteSelect({ resource, label, value, onChange, placeholder, owner, showPageCount = true }) {
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(null);
   const [history, setHistory] = useState([]);
@@ -37,7 +37,7 @@ export default function DashboardRemoteSelect({ resource, label, value, onChange
       onChange={(v) => { setSelected(options.find((o) => o.value === v) || null); onChange(v); }} />
     <div className="dash-option-status" aria-live="polite">
       {busy ? 'Loading saved choices…' : error ? <><span>{error.message}</span> <button type="button" onClick={() => setRetry((n) => n + 1)}>Retry choices</button></> : <>
-        <span>{page?.items.length || 0} choices on this page</span>
+        {showPageCount && <span>{page?.items.length || 0} choices on this page</span>}
         {history.length > 0 && <button type="button" onClick={() => {
           setCursor(history[history.length - 1]); setHistory((h) => h.slice(0, -1));
         }}>Previous choices</button>}

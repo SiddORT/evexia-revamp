@@ -108,9 +108,9 @@ function ReportPage({ owner }) {
       <OrderListingFilters masterDisclosure disclosureLabel="Filters" refreshLabel="Refresh report" onRefresh={refresh} onReset={reset} onApply={apply}
         applyTestId="button-apply-dosage-filters" resetTestId="button-reset-dosage-filters"
         search={<label className="kits-field"><span className="kits-listing__search-control"><Search size={16} aria-hidden="true" /><input aria-label="Search" maxLength={200} value={draft.search} onChange={(e) => set('search')(e.target.value)} placeholder="Patient, order, MR or doctor" data-testid="input-dosage-search" /></span></label>}>
-        {field('dash-zones', 'Zone', <DashboardRemoteSelect key={`zones-${resetKey}`} resource="zones" label="Zone" value={draft.zone_id} onChange={set('zone_id')} placeholder="All" owner={owner} />)}
+        {field('dash-zones', 'Zone', <DashboardRemoteSelect key={`zones-${resetKey}`} resource="zones" label="Zone" value={draft.zone_id} onChange={set('zone_id')} placeholder="All" owner={owner} showPageCount={false} />)}
         {field('dosage-next', 'Next Dosage', <SearchableSelect id="dosage-next" label="Next Dosage" value={draft.next_dosage} options={NEXT_DOSES.map((d) => ({ value: d, label: d }))} onChange={set('next_dosage')} placeholder="All" viewportMenu />)}
-        {field('dash-mrs', 'MR', <DashboardRemoteSelect key={`mrs-${resetKey}`} resource="mrs" label="MR" value={draft.mr_id} onChange={set('mr_id')} placeholder="All" owner={owner} />)}
+        {field('dash-mrs', 'MR', <DashboardRemoteSelect key={`mrs-${resetKey}`} resource="mrs" label="MR" value={draft.mr_id} onChange={set('mr_id')} placeholder="All" owner={owner} showPageCount={false} />)}
         <label className="kits-field">Due from<input type="date" value={draft.from_date} max={draft.to_date || undefined} onChange={(e) => set('from_date')(e.target.value)} data-testid="input-from-date" /></label>
         <label className="kits-field">Due to<input type="date" value={draft.to_date} min={draft.from_date || undefined} onChange={(e) => set('to_date')(e.target.value)} data-testid="input-to-date" /></label>
         {dateError && <p className="dosage-error" role="alert">{dateError}</p>}
