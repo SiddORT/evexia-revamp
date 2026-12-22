@@ -268,13 +268,15 @@ def listing(db, actor, *, kind="All", order_from=None, order_to=None,
     for label, start, end in (("Order", order_from, order_to), ("Payment", payment_from, payment_to)):
         if start and end and start > end:
             fail(f"{label}-date From must be on or before To.", 422, "settlement_dates")
+    # Create Credit alone never lists orders that cannot take a credit.
+    payable_only = payable_only or credit_candidates
 
     def work(current, keys):
         if credit_candidates:
             from app.services.credit_notes import protect
             protect(current, "create")
-            if kind != "Lupin":
-                fail("This protected candidate view is for Lupin noncash credits only.", 422, "invalid_request")
+            if kind == "All":
+                fail("Choose one order type to find orders for a noncash credit.", 422, "invalid_request")
         if current.role == "mr" and mr_id and mr_id != current.mr.id:
             fail("The MR filter is fixed to your signed-in identity.", 403, "access_denied")
         candidates = candidate_orders(db, kind=kind, order_from=order_from, order_to=order_to,
@@ -384,14 +386,23 @@ def reconcile(db, actor, key):
 def order_history(db, actor, kind, identity):
     """Retains authorized history access after shipment/lifecycle changes."""
     def work(current, keys):
+        from app.services.capability_policy import readable
+        credit_only = current.role != "mr" and not readable(current, "settlement")
+        if credit_only:
+            from app.services.credit_notes import protect
+            protect(current, "create")
         source, row = owned_order(db, kind, identity)
         saved = source.unseal(keys, "orders", row.id, row.snapshot_ciphertext)
         from app.services.free_kits import protect_financial
         protect_financial(kind, saved)
         receipts = history(db, keys, {kind: [row.id]})
-        return projection(kind, row, saved, receipts[(kind, row.id)],
-                          credits=receipts.credits[(kind, row.id)], mr_scope=current.role == "mr")
-    return transaction(db, actor, work)
+        record = projection(kind, row, saved, receipts[(kind, row.id)],
+                            credits=receipts.credits[(kind, row.id)], mr_scope=current.role == "mr")
+        if credit_only and not record["payable"]:
+            fail("This order cannot take a credit. Settlements view access is required to see its history.",
+                 403, "access_denied")
+        return record
+    return transaction(db, actor, work, resource=("settlement", "credit_note"))
 
 
 def rejected_data(current, keys, rejected):

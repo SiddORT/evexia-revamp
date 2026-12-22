@@ -227,7 +227,8 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
     if (/^\/references\//.test(path)) return canReadResource(user, 'settlement') || canReadResource(user, 'credit_note');
     if (params.credit_candidates) return !writing && hasCapability(user, 'credit_note', 'create');
     if (/\/verify$/.test(path)) return writing && hasCapability(user, 'settlement', 'verify');
-    if (/^\/history\//.test(path)) return !writing && canReadResource(user, 'settlement');
+    if (/^\/history\//.test(path)) return !writing
+      && (canReadResource(user, 'settlement') || hasCapability(user, 'credit_note', 'create'));
     return !writing && path === '' && canReadResource(user, 'settlement');
   }
   const key = RESOURCE_NAMES[resource];

@@ -18710,7 +18710,7 @@ export type ListSettlementsParams = {
   order_status?: ListSettlementsOrderStatus;
   payment_status?: ListSettlementsPaymentStatus;
   payable_only?: boolean;
-  /** Protected Super Admin Lupin noncash credit candidates only. */
+  /** Create Credit candidates for one order type (payable orders only); ordinary cash listings exclude Lupin. */
   credit_candidates?: boolean;
   /**
    * @minimum 0

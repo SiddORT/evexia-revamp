@@ -3,9 +3,11 @@ name: Settlement credit policy
 description: Approved credit-note authority, balance/reversal meaning, numbering and invoice-reference limits.
 ---
 
-Only the protected Super Admin creates and reverts credit notes. Owning MRs see
-read-only evidence in existing Accounts history; ordinary staff/Doctors and
-cross-MR credit visibility are not authorized.
+Saved staff role grants govern credit creation and reversal (this supersedes the
+earlier Super-Admin-only rule). The user confirmed Create Credit is enough on its
+own: no Settlements View needed, but such staff only see orders that can take a
+credit. Owning MRs see read-only evidence; Doctors and cross-MR visibility are
+not authorized.
 
 Active credits reduce unpaid balances, financial exposure and overdue
 obligations, but are never money received and never change saved order

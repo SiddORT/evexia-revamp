@@ -112,7 +112,7 @@ export async function listSettlements(filters, { offset, limit, signal }) {
   for (const r of page.items) {
     validateRecord(r);
     if (keys.has(r.key) || (filters.payable_only && !r.payable)
-      || (filters.credit_candidates ? r.kind !== 'Lupin' : r.kind === 'Lupin')) failure();
+      || (filters.credit_candidates ? r.kind !== filters.kind : r.kind === 'Lupin')) failure();
     keys.add(r.key);
   }
   return page;

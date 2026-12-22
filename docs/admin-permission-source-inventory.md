@@ -45,6 +45,11 @@ attachment/financial redaction, rather than exposing encrypted revision or
 physical-history internals. Dispatch, delivery, return and export do not imply
 each other or general order-edit/approval permission.
 
+Create Credit alone completes a credit without Settlements View: it may list
+payable orders of one type and load a selected payable order's financial history
+(including patients and receipts). It does not open the Settlements page, show
+orders that cannot take a credit, or verify payments.
+
 Credit reconciliation requires a current mutation grant, then checks the saved
 request's exact operation, actor and unchanged payload. An unknown request is
 not interpreted as cancellation. Existing zero-balance reversal, saved invoice

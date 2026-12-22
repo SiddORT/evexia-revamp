@@ -18,7 +18,7 @@ router = APIRouter(prefix="/admin/settlements", tags=["settlements"], dependenci
     Depends(workspace_router({
         "listing": (("settlement", None), ("credit_note", "create")),
         "references": (("settlement", None), ("credit_note", None)),
-        "order_history": (("settlement", None),),
+        "order_history": (("settlement", None), ("credit_note", "create")),
         "verify": (("settlement", "verify"),),
         "credit_listing": (("credit_note", None),),
         "credit_detail": (("credit_note", None),),
@@ -71,7 +71,7 @@ def listing(kind: Literal["All", "IT", "Kit", "SPT", "Lupin"] = "All",
                                   "Delivered", "Returned", "Rejected", "Cancelled"] = "All",
             payment_status: Literal["All", "Unpaid", "Part paid", "Paid", "Unavailable", "Pending pricing"] = "All",
             payable_only: bool = False,
-            credit_candidates: bool = Query(False, description="Protected Super Admin Lupin noncash credit candidates only; ordinary cash listings exclude Lupin."),
+            credit_candidates: bool = Query(False, description="Create Credit candidates for one order type (payable orders only); ordinary cash listings exclude Lupin."),
             offset: int = Query(0, ge=0, le=20000), limit: int = Query(25, ge=1, le=100),
             actor=Depends(current_identity), db: Session = Depends(get_db)):
     return service.listing(db, actor, kind=kind, order_from=order_from, order_to=order_to,

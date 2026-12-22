@@ -184751,13 +184751,13 @@
             }
           },
           {
-            "description": "Protected Super Admin Lupin noncash credit candidates only; ordinary cash listings exclude Lupin.",
+            "description": "Create Credit candidates for one order type (payable orders only); ordinary cash listings exclude Lupin.",
             "in": "query",
             "name": "credit_candidates",
             "required": false,
             "schema": {
               "default": false,
-              "description": "Protected Super Admin Lupin noncash credit candidates only; ordinary cash listings exclude Lupin.",
+              "description": "Create Credit candidates for one order type (payable orders only); ordinary cash listings exclude Lupin.",
               "title": "Credit Candidates",
               "type": "boolean"
             }

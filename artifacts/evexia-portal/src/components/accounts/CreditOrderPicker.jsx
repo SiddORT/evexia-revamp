@@ -7,7 +7,8 @@ import { reportingIdentityGuard } from '../../auth/adminSession.js';
 import { KINDS, inr, listSettlements } from '../../services/serverSettlements.js';
 import CreditNoteDialog from './CreditNoteDialog.jsx';
 
-// Lupin has its own noncash candidate view; it is never part of the cash listing.
+// Every type uses the Create Credit candidate view, so no Settlements access is needed.
+// Lupin is never part of the cash listing.
 const TYPE_OPTIONS = [...KINDS.filter(([value]) => value !== 'All'), ['Lupin', 'Lupin']].map(([value, label]) => ({ value, label }));
 
 /** Finds a saved order that can take a credit, then opens the credit note form. */
@@ -29,7 +30,7 @@ export default function CreditOrderPicker({ date, onClose, onCommitted }) {
   useEffect(() => {
     const controller = new AbortController();
     const guard = reportingIdentityGuard();
-    listSettlements({ kind, search, payable_only: true, credit_candidates: kind === 'Lupin' },
+    listSettlements({ kind, search, payable_only: true, credit_candidates: true },
       { offset: (page - 1) * pageSize, limit: pageSize, signal: controller.signal })
       .then((data) => { guard(); if (!controller.signal.aborted) setResponse({ key, items: data.items, total: data.total }); })
       .catch((err) => {
