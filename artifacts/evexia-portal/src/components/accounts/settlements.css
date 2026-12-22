@@ -253,3 +253,30 @@
   .settle-filters--admin .settle-filters__status-row,
   .settle-filters--admin .settle-filters__reference-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* MR-only filter grid and control height; the Admin filters above are unaffected. */
+.settle-toolbar > :is(.settle-search, .admin-button) { box-sizing: border-box; height: 44px; min-height: 44px; }
+.settle-filters--mr { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.settle-filters--mr > div { display: grid; gap: 12px 16px; align-items: start; min-width: 0; }
+.settle-filters__mr-status { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.settle-filters__mr-people { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.settle-filters__mr-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.settle-filters--mr .kits-field { align-content: start; }
+.settle-filters--mr :is(input[type="date"], .searchable-select__control) { box-sizing: border-box; height: 44px; min-height: 44px; }
+.settle-filters--mr .searchable-select__control input { height: 42px; min-height: 0; }
+.settle-filters--mr .settle-fixed { box-sizing: border-box; min-width: 0; min-height: 44px; overflow-wrap: anywhere; font-size: .85rem; }
+.settle-filters--mr fieldset { min-width: 0; padding: 0; border: 0; border-radius: 0; gap: 12px; }
+.settle-filters--mr legend { padding: 0 0 5px; }
+.settle-filters--mr fieldset label { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; min-width: 0; }
+@media (max-width: 1023px) {
+  .settle-filters__mr-status, .settle-filters__mr-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settle-filters__mr-dates { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .settle-filters--mr fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .settle-filters__mr-status, .settle-filters__mr-people, .settle-filters--mr fieldset { grid-template-columns: minmax(0, 1fr); }
+  /* Keep From and To inputs on one left edge when stacked. */
+  .settle-filters--mr fieldset label { grid-template-columns: 36px minmax(0, 1fr); }
+}
