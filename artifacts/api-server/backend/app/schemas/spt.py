@@ -74,13 +74,13 @@ class SptPatientSnapshot(SptPatient):
     amount: str
 
 
-from app.schemas.order_irn import OrderIRN, ImmIRNCorrectionReceipt
+from app.schemas.order_irn import ImmOrderIRN, ImmIRNCorrectionReceipt
 
 
 class SptRecord(Strict):
     cancellation: dict | None = None
     adminEditable: bool = False
-    irn: OrderIRN | None = None
+    irn: ImmOrderIRN | None = None
     irnCanRecord: bool = False
     irnCanCorrect: bool = False
     draftSavedAt: str | None = None

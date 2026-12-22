@@ -16,7 +16,7 @@ import type { LupinRecordPaymentStatus } from "./lupinRecordPaymentStatus";
 import type { LupinRecordRejection } from "./lupinRecordRejection";
 import type { LupinRecordReviewHistoryItem } from "./lupinRecordReviewHistoryItem";
 import type { LupinRecordStatus } from "./lupinRecordStatus";
-import type { OrderIRN } from "./orderIRN";
+import type { ImmOrderIRN } from "./immOrderIRN";
 
 export interface LupinRecord {
   cancellation?: { [key: string]: unknown } | null;
@@ -31,7 +31,7 @@ export interface LupinRecord {
   doctor: LupinRecordDoctor;
   doctorId: string;
   id: string;
-  irn?: OrderIRN | null;
+  irn?: ImmOrderIRN | null;
   irnCanCorrect?: boolean;
   irnCanRecord?: boolean;
   mr: LupinRecordMr;

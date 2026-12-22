@@ -19291,12 +19291,7 @@ export const ListKitsOrdersResponse = zod.object({
       id: zod.string().uuid(),
       irn: zod
         .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
+          ImmOrderIRNSchema,
           zod.null(),
         ])
         .optional(),
@@ -19909,12 +19904,7 @@ export const CreateKitsOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -20976,12 +20966,7 @@ export const ExportKitsOrdersResponse = zod.object({
       id: zod.string().uuid(),
       irn: zod
         .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
+          ImmOrderIRNSchema,
           zod.null(),
         ])
         .optional(),
@@ -21699,12 +21684,7 @@ export const CommitKitsImportResponse = zod.object({
       id: zod.string().uuid(),
       irn: zod
         .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
+          ImmOrderIRNSchema,
           zod.null(),
         ])
         .optional(),
@@ -22468,12 +22448,7 @@ export const GetKitsOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -22857,12 +22832,7 @@ export const ApproveKitsOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -23448,12 +23418,7 @@ export const UpdateKitsOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -23842,12 +23807,7 @@ export const RejectKitsOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -24238,12 +24198,7 @@ export const ResubmitKitsOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -25032,12 +24987,7 @@ export const ListLupinOrdersResponse = zod.object({
       id: zod.string().uuid(),
       irn: zod
         .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
+          ImmOrderIRNSchema,
           zod.null(),
         ])
         .optional(),
@@ -25186,12 +25136,7 @@ export const CreateLupinOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -25575,12 +25520,7 @@ export const ExportLupinOrdersResponse = zod.object({
       id: zod.string().uuid(),
       irn: zod
         .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
+          ImmOrderIRNSchema,
           zod.null(),
         ])
         .optional(),
@@ -25767,12 +25707,7 @@ export const CommitLupinImportResponse = zod.object({
       id: zod.string().uuid(),
       irn: zod
         .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
+          ImmOrderIRNSchema,
           zod.null(),
         ])
         .optional(),
@@ -26011,12 +25946,7 @@ export const GetLupinOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -26123,12 +26053,7 @@ export const ApproveLupinOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -26270,12 +26195,7 @@ export const UpdateLupinOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -26382,12 +26302,7 @@ export const RejectLupinOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -26496,12 +26411,7 @@ export const ResubmitLupinOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -32906,12 +32816,7 @@ export const SubmitOrderDraftResponse = zod.union([
     id: zod.string().uuid(),
     irn: zod
       .union([
-        zod.object({
-          number: zod.string(),
-          recordVersion: zod.number().int(),
-          recordedAt: zod.string(),
-          recordedBy: zod.string().uuid(),
-        }),
+        ImmOrderIRNSchema,
         zod.null(),
       ])
       .optional(),
@@ -33084,12 +32989,7 @@ export const SubmitOrderDraftResponse = zod.union([
     id: zod.string().uuid(),
     irn: zod
       .union([
-        zod.object({
-          number: zod.string(),
-          recordVersion: zod.number().int(),
-          recordedAt: zod.string(),
-          recordedBy: zod.string().uuid(),
-        }),
+        ImmOrderIRNSchema,
         zod.null(),
       ])
       .optional(),
@@ -33339,12 +33239,7 @@ export const SubmitOrderDraftResponse = zod.union([
     id: zod.string().uuid(),
     irn: zod
       .union([
-        zod.object({
-          number: zod.string(),
-          recordVersion: zod.number().int(),
-          recordedAt: zod.string(),
-          recordedBy: zod.string().uuid(),
-        }),
+        ImmOrderIRNSchema,
         zod.null(),
       ])
       .optional(),
@@ -45201,12 +45096,7 @@ export const ListSptOrdersResponse = zod.object({
       id: zod.string().uuid(),
       irn: zod
         .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
+          ImmOrderIRNSchema,
           zod.null(),
         ])
         .optional(),
@@ -45317,12 +45207,7 @@ export const CreateSptOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -45552,12 +45437,7 @@ export const ExportSptOrdersResponse = zod.object({
       id: zod.string().uuid(),
       irn: zod
         .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
+          ImmOrderIRNSchema,
           zod.null(),
         ])
         .optional(),
@@ -45701,12 +45581,7 @@ export const CommitSptImportResponse = zod.object({
       id: zod.string().uuid(),
       irn: zod
         .union([
-          zod.object({
-            number: zod.string(),
-            recordVersion: zod.number().int(),
-            recordedAt: zod.string(),
-            recordedBy: zod.string().uuid(),
-          }),
+          ImmOrderIRNSchema,
           zod.null(),
         ])
         .optional(),
@@ -45913,12 +45788,7 @@ export const GetSptOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -46000,12 +45870,7 @@ export const ApproveSptOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -46111,12 +45976,7 @@ export const EditSptDraftResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -46196,12 +46056,7 @@ export const RejectSptOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -46285,12 +46140,7 @@ export const ResubmitSptOrderResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -56422,12 +56272,7 @@ export const RecordKitsIRNResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -56680,12 +56525,7 @@ export const RecordLupinIRNResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -56777,12 +56617,7 @@ export const RecordSptIRNResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -57112,12 +56947,7 @@ export const MarkFreeKitResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),
@@ -59265,12 +59095,7 @@ export const SaveKitsBusinessParkingResponse = zod.object({
   id: zod.string().uuid(),
   irn: zod
     .union([
-      zod.object({
-        number: zod.string(),
-        recordVersion: zod.number().int(),
-        recordedAt: zod.string(),
-        recordedBy: zod.string().uuid(),
-      }),
+      ImmOrderIRNSchema,
       zod.null(),
     ])
     .optional(),

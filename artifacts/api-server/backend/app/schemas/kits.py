@@ -142,7 +142,7 @@ class KitsImport(Strict):
     confirmUpdates: bool = False
 
 
-from app.schemas.order_irn import OrderIRN, ImmIRNCorrectionReceipt
+from app.schemas.order_irn import ImmOrderIRN, ImmIRNCorrectionReceipt
 from app.schemas.free_kits import FreeKitEvidence
 
 
@@ -154,7 +154,7 @@ class KitsRecord(KitsInput):
     adminEditable: bool = False
     parkingEditable: bool = False
     freeKit: FreeKitEvidence | None = None
-    irn: OrderIRN | None = None
+    irn: ImmOrderIRN | None = None
     irnCanRecord: bool = False
     irnCanCorrect: bool = False
     ledgerCredited: str | None = Field(default=None, description="Read-only active non-cash credits, independent of legacy flags.")

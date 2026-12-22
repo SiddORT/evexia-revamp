@@ -17217,6 +17217,17 @@
             ],
             "title": "Correctedby"
           },
+          "correctedByName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correctedbyname"
+          },
           "correctionVersion": {
             "anyOf": [
               {
@@ -21875,7 +21886,7 @@
           "irn": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/OrderIRN"
+                "$ref": "#/components/schemas/ImmOrderIRN"
               },
               {
                 "type": "null"
@@ -24593,7 +24604,7 @@
           "irn": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/OrderIRN"
+                "$ref": "#/components/schemas/ImmOrderIRN"
               },
               {
                 "type": "null"
@@ -46206,7 +46217,7 @@
           "irn": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/OrderIRN"
+                "$ref": "#/components/schemas/ImmOrderIRN"
               },
               {
                 "type": "null"
@@ -51908,7 +51919,7 @@
           "irn": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/OrderIRN"
+                "$ref": "#/components/schemas/ImmOrderIRN"
               },
               {
                 "type": "null"
@@ -52310,7 +52321,7 @@
           "irn": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/OrderIRN"
+                "$ref": "#/components/schemas/ImmOrderIRN"
               },
               {
                 "type": "null"
@@ -52619,7 +52630,7 @@
           "irn": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/OrderIRN"
+                "$ref": "#/components/schemas/ImmOrderIRN"
               },
               {
                 "type": "null"

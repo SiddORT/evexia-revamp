@@ -42,7 +42,7 @@ POLICIES = {
 for _kind in ("immunotherapy", "spt", "lupin", "kits"):
     POLICIES[_kind] = (
         f"{_kind}_order", _kind,
-        ("updated", "approved", "rejected", "resubmitted", "cancelled", "irn_recorded"),
+        ("updated", "approved", "rejected", "resubmitted", "cancelled", "irn_recorded", "irn_corrected"),
     )
 POLICIES["kits"] = ("kits_order", "kits", POLICIES["kits"][2] + ("parking_updated",))
 

@@ -55,7 +55,7 @@ class LupinImport(Strict):
     confirmUpdates: bool = False
 
 
-from app.schemas.order_irn import OrderIRN, ImmIRNCorrectionReceipt
+from app.schemas.order_irn import ImmOrderIRN, ImmIRNCorrectionReceipt
 
 
 class LupinRecord(LupinInput):
@@ -63,7 +63,7 @@ class LupinRecord(LupinInput):
     status: LupinStatus = "Confirmed"
     cancellation: dict | None = None
     adminEditable: bool = False
-    irn: OrderIRN | None = None
+    irn: ImmOrderIRN | None = None
     irnCanRecord: bool = False
     irnCanCorrect: bool = False
     reviewHistory: list[dict] = Field(default_factory=list)

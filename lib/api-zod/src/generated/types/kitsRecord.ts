@@ -28,7 +28,7 @@ import type { KitsRecordRejection } from "./kitsRecordRejection";
 import type { KitsRecordReviewHistoryItem } from "./kitsRecordReviewHistoryItem";
 import type { KitsRecordShipping } from "./kitsRecordShipping";
 import type { KitsRecordStatus } from "./kitsRecordStatus";
-import type { OrderIRN } from "./orderIRN";
+import type { ImmOrderIRN } from "./immOrderIRN";
 
 export interface KitsRecord {
   cancellation?: { [key: string]: unknown } | null;
@@ -52,7 +52,7 @@ export interface KitsRecord {
   freeKit?: FreeKitEvidence | null;
   gstEvidence?: GSTEvidence | null;
   id: string;
-  irn?: OrderIRN | null;
+  irn?: ImmOrderIRN | null;
   irnCanCorrect?: boolean;
   irnCanRecord?: boolean;
   kit?: KitsConfiguration;

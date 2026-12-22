@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileKey } from 'lucide-react';
 import ImmDialog from '../immunotherapy/ImmDialog.jsx';
+import { useAdminDateFormatters } from '../admin/adminPreferences.js';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { getSession } from '../../auth/adminSession.js';
 import { setNavigationGuard } from '../../auth/navigationGuard.js';
@@ -49,6 +50,7 @@ export function useOrderIRN(kind, request, onSaved) {
 
 function IRNDialog({ order: initial, owner, kind, request, onClose, onSaved, returnFocusRef }) {
   const { user } = useAdminSession();
+  const { timestamp } = useAdminDateFormatters();
   const [order, setOrder] = useState(initial), [number, setNumber] = useState('');
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState(''), [conflict, setConflict] = useState(false);
@@ -157,6 +159,8 @@ function IRNDialog({ order: initial, owner, kind, request, onClose, onSaved, ret
               data-testid="input-order-irn" onChange={(event) => setNumber(event.target.value)} />
             {number && invalidNumber(number) && <small role="status">Enter 1–256 plain-text characters without controls, line breaks or markup.</small>}
           </div>}
+        {order.irn?.correctedAt && <p className="order-irn-dialog__corrected" data-testid="text-order-irn-corrected">
+          Last corrected by {order.irn.correctedByName || 'Unavailable'} on {timestamp(order.irn.correctedAt)}</p>}
         {error && <p role="alert">{error}</p>}
         {!order.irn && !order.irnCanRecord && <p role="status">This saved order no longer accepts an IRN.</p>}
         {editing && !canCorrect && <p role="status">This order no longer permits IRN correction. Your entered text is preserved.</p>}

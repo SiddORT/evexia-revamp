@@ -122,8 +122,13 @@ The encrypted `irn.corrections` chain retains the preceding number, preceding
 order version and each correction's number, actor, timestamp, version and
 operation identity. Initial `recordedAt`, `recordedBy`, `recordVersion` stay
 unchanged and describe initial recording, not attribution of a later number.
-The Immunotherapy-only `correctedAt`, `correctedBy`, `correctionVersion`
-describe the current corrected number. Prior-number history is not included
+For all four families, `correctedAt`, `correctedBy`, `correctionVersion`
+describe the current corrected number. Responses add a read-only
+`correctedByName` label (never saved), shown in the dialog as **Last corrected
+by … on …**. The listing's Updated details also count a correction. Both follow
+the existing visibility rules: MR and non-approving staff receive no IRN or
+correction fields. Updated details remain the general order updater/date that
+staff with listing access already see, without saying what changed. Prior-number history is not included
 in the authorized IRN transport projection or plaintext audit metadata.
 Ordinary saves/imports preserve the raw IRN authority; fulfillment mutates
 the existing snapshot and leaves this chain intact.

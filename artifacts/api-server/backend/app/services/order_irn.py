@@ -57,7 +57,7 @@ def expose(actor, kind, value):
         if value.get("irn"):
             result["irn"] = {key: value["irn"][key]
                              for key in ("number", "recordedAt", "recordedBy", "recordVersion")}
-        if kind == "immunotherapy" and result.get("irn"):
+        if result.get("irn"):
             for key in ("correctedAt", "correctedBy", "correctionVersion"):
                 if key in value["irn"]:
                     result["irn"][key] = value["irn"][key]

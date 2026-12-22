@@ -4,4 +4,5 @@ export interface ImmOrderIRN extends OrderIRN {
   correctedAt?: string | null;
   correctedBy?: string | null;
   correctionVersion?: number | null;
+  correctedByName?: string | null;
 }

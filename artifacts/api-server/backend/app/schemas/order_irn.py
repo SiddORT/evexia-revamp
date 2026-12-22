@@ -39,6 +39,8 @@ class ImmOrderIRN(OrderIRN):
     correctedAt: str | None = None
     correctedBy: uuid.UUID | None = None
     correctionVersion: int | None = None
+    # Read-only display label, resolved per response and never saved.
+    correctedByName: str | None = None
 
 
 class ImmIRNCorrectionReceipt(BaseModel):

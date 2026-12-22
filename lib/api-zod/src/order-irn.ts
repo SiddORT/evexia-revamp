@@ -9,6 +9,7 @@ export const ImmOrderIRNSchema = z.object({
   correctedAt: z.string().nullable().optional(),
   correctedBy: z.string().uuid().nullable().optional(),
   correctionVersion: z.number().int().nullable().optional(),
+  correctedByName: z.string().nullable().optional(),
 });
 
 export const ImmIRNCorrectionReceiptSchema = z.object({

@@ -3910,11 +3910,12 @@ export interface OrderIRN {
   recordedBy: string;
 }
 
-/** Immunotherapy-only correction attribution; initial recording stays immutable. */
+/** Correction attribution; initial recording stays immutable. */
 export interface ImmOrderIRN extends OrderIRN {
   correctedAt?: string | null;
   correctedBy?: string | null;
   correctionVersion?: number | null;
+  correctedByName?: string | null;
 }
 
 export interface ImmIRNCorrectionReceipt {
@@ -5179,7 +5180,7 @@ export interface KitsRecord {
   freeKit?: FreeKitEvidence | null;
   gstEvidence?: GSTEvidence | null;
   id: string;
-  irn?: OrderIRN | null;
+  irn?: ImmOrderIRN | null;
   irnCanCorrect?: boolean;
   irnCanRecord?: boolean;
   kit?: KitsConfiguration;
@@ -5954,7 +5955,7 @@ export interface LupinRecord {
   doctor: LupinRecordDoctor;
   doctorId: string;
   id: string;
-  irn?: OrderIRN | null;
+  irn?: ImmOrderIRN | null;
   irnCanCorrect?: boolean;
   irnCanRecord?: boolean;
   mr: LupinRecordMr;
@@ -12413,7 +12414,7 @@ export interface SptRecord {
   doctorName: string;
   draftSavedAt?: string | null;
   id: string;
-  irn?: OrderIRN | null;
+  irn?: ImmOrderIRN | null;
   irnCanCorrect?: boolean;
   irnCanRecord?: boolean;
   mr: SptRecordMr;
