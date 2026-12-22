@@ -66,25 +66,28 @@ report summary still reads only committed, direct MR links with no Staff link;
 choice lookup, geography and unsaved selection confer no access. Doctor,
 Patient, order and financial permissions are unchanged.
 
-## Simple MR entry samples and unchanged backups
+## MR entry samples and unchanged backups
 
-New CSV and Excel entry samples use this exact 14-column necessary-fields layout:
+New CSV and Excel entry samples use this exact 18-column layout:
 
-`Employee Code, MR Name, Phone No., Email ID, Zone, Date of Joining,
-Designation, Status, Address Line 1, Landmark, Pincode, City, State, Country`
+`MR Name, Phone No., Dial Country, Email ID, Zone, HQ, Areas, Date of Joining,
+Designation, Payment Limit, Doctor Days Limit, Status, Address Line 1,
+Address Line 2, Pincode, City, State, Country`
 
-Keep the header order. Phone No., Email ID, or both are required. Zone and
-Designation resolve to one active saved catalogue name each. Omitted optional
-fields apply their existing defaults on import: `User ID` is allocated on
-confirmed save, coverage defaults to the entire Zone (no HQ or Areas), no
-Reporting Manager is assigned, `Payment Limit` defaults to `0.00`,
-`Doctor Days Limit` defaults to `0`, `Address Line 2` is blank, and
-`Dial Country` defaults to `IN`.
+Keep the header order. Employee Code is not in the sample; a missing or blank
+Employee Code is assigned from the server-owned MR-### sequence only after
+confirmation. A supplied Employee Code in a compatible older file is retained.
+This is separate from `User ID`, which is also allocated on confirmed save when
+blank. Phone No., Email ID, or both are required. Zone and Designation resolve to
+one active saved catalogue name each. Omitted optional fields apply their existing
+defaults on import: coverage defaults to the selected Zone unless HQ/Areas narrow
+it, no Reporting Manager is assigned, `Payment Limit` defaults to `0.00`,
+`Doctor Days Limit` defaults to `0`, and `Dial Country` defaults to `IN`.
 
-Previously supported 22-column simple entry files, 23/24-column entry files,
-current exports and historical backup schemas remain accepted on import under
-their existing rules. For files that include optional territory or manager
-columns, HQ is optional and must belong to the selected Zone, and Areas are
+Previously supported 14-column sample files, simple entry files, 23/24-column
+entry files, current exports and historical backup schemas remain accepted on
+import under their existing rules. For files that include optional territory or
+manager columns, HQ is optional and must belong to the selected Zone, and Areas are
 optional saved Area names or business codes from that HQ separated by
 semicolons (for example `Central; Riverside` or `MH-001; MH-002`). Blank HQ and
 Areas deliberately cover the entire Zone; a selected HQ with blank Areas covers
@@ -129,7 +132,8 @@ references or new Staff links. Saved manager-name/audit columns remain
 informational; old `required`/`optional` metadata never overrides the fixed
 contact rule.
 
-This 14-column sample simplification used source and diff inspection only. No
+This sample update and confirmed-save code allocation were inspected through
+source and diff only. No
 tests, builds, typechecks, browser/API/runtime probes, regression/release/
 completion-validation commands, workflow/service starts or restarts, migrations,
 activation, deployment, or live imports were performed. Runtime behavior,

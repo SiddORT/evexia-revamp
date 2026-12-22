@@ -678,11 +678,12 @@ def identifiers_available(db, body, exclude_user=None, exclude_record=None):
     if reserved:
         raise MRError("This identifier belongs to protected account history. Choose another identifier.",
                       409, "mr_identifier_reserved")
-    query = select(MRDirectory.id).where(func.lower(MRDirectory.employeeCode) == body.employeeCode.lower())
-    if exclude_record:
-        query = query.where(MRDirectory.id != exclude_record)
-    if db.scalar(query):
-        raise MRError("Employee code is already reserved. Choose a different code.", 409, "mr_employee_duplicate")
+    if body.employeeCode:
+        query = select(MRDirectory.id).where(func.lower(MRDirectory.employeeCode) == body.employeeCode.lower())
+        if exclude_record:
+            query = query.where(MRDirectory.id != exclude_record)
+        if db.scalar(query):
+            raise MRError("Employee code is already reserved. Choose a different code.", 409, "mr_employee_duplicate")
 
 
 @contextmanager

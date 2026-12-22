@@ -105,7 +105,7 @@ LEGACY_SAMPLE_COLUMNS = [
 ]
 LEGACY_SAMPLE_HEADERS = [title for _, title in LEGACY_SAMPLE_COLUMNS]
 SAMPLE_COLUMNS = [
-    ("employeeCode", "Employee Code"), ("name", "MR Name"), ("phone", "Phone No."),
+    ("name", "MR Name"), ("phone", "Phone No."),
     ("dialCountry", "Dial Country"), ("email", "Email ID"),
     ("zoneId", "Zone"), ("hq", "HQ"), ("entryAreas", "Areas"),
     ("dateOfJoining", "Date of Joining"), ("designation_id", "Designation"),
@@ -209,7 +209,8 @@ def parse(data, filename):
         invalid("At least one MR is required.")
     parsed = []
     base_simple = LEGACY_SIMPLE_COLUMNS if "Landmark" in header else SIMPLE_COLUMNS
-    source_columns = (base_simple + [("reportingAdminName", "Reporting Admin")] if simple and "Reporting Admin" in header
+    source_columns = (SAMPLE_COLUMNS if header == SAMPLE_HEADERS else LEGACY_SAMPLE_COLUMNS if header == LEGACY_SAMPLE_HEADERS
+                      else base_simple + [("reportingAdminName", "Reporting Admin")] if simple and "Reporting Admin" in header
                       else base_simple if simple else ENTRY_COLUMNS if entry else COLUMNS)
     for number, cells in enumerate(rows[1:], 2):
         errors = [] if len(cells) == len(header) else ["Row width must match headers."]
@@ -219,6 +220,9 @@ def parse(data, filename):
             if value.startswith("'") and (value[1:].startswith("'") or UNSAFE.match(value[1:])):
                 value = value[1:]
             values[key] = value
+        values.setdefault("employeeCode", "")
+        values.setdefault("userId", "")
+        values.setdefault("reportingManagerId", "")
         if "Assigned Zones JSON" in header and not values["zoneIds"]:
             errors.append("Assigned Zones JSON is required in the multi-zone schema; use a nonempty JSON array.")
         values["contactRequirement"] = (values.get("contactRequirement") or "required").lower()
@@ -368,18 +372,26 @@ def review_state(db, parsed):
                     raise mrs.MRError("Reporting Admin must be 'Super Admin' or blank.", 422, "mr_assignment")
             # Blank User ID means allocation on commit, never during review.
             generated = not values["userId"]
-            body = MRFields(**{**values, "userId": values["userId"] or "pending.mr"})
+            generated_employee_code = not values["employeeCode"]
+            body = MRFields(**{
+                **values,
+                "userId": values["userId"] or "pending.mr",
+                "employeeCode": values["employeeCode"] or "pending.employee.code",
+            })
             if generated:
                 body = body.model_copy(update={"userId": ""})
+            if generated_employee_code:
+                body = body.model_copy(update={"employeeCode": ""})
             mrs.identifiers_available(db, body)
             bodies[record_id] = body
             keys = {value.lower() for value in (body.userId, body.email) if value}
             if identifiers & keys:
                 errors.append("Duplicate account identifier within this file.")
-            if body.employeeCode.lower() in codes:
+            if body.employeeCode and body.employeeCode.lower() in codes:
                 errors.append("Duplicate employee code within this file.")
             identifiers.update(keys)
-            codes.add(body.employeeCode.lower())
+            if body.employeeCode:
+                codes.add(body.employeeCode.lower())
         except ValidationError as exc:
             if any(str(e.get("ctx", {}).get("error", "")) == "Enter either a phone number or an email address."
                    for e in exc.errors()):
@@ -427,7 +439,9 @@ def review_state(db, parsed):
         if body.reportingManagerId:
             manager = batch.get(body.reportingManagerId)
             if manager is not None:
-                label = manager["name"] + " · employee:" + manager["employeeCode"] + " (same file)"
+                reference = ("employee:" + manager["employeeCode"] if manager["employeeCode"]
+                             else "user:" + manager["userId"] if manager["userId"] else "")
+                label = manager["name"] + ((" · " + reference) if reference else "") + " (same file)"
             else:
                 manager = db.get(MRDirectory, body.reportingManagerId)
                 label = manager.name + " · employee:" + manager.employeeCode
@@ -498,9 +512,33 @@ def transfer(db, actor, data, filename, confirm=False, digest=None):
             raise mrs.MRError("Conflicts changed during credential preparation. Nothing imported. Review again.", 409, "mr_import_conflict")
         # Insert users/profiles/rows with manager links temporarily empty, then
         # wire the reviewed graph atomically (same-batch parents may come later).
-        from app.services.master_numbers import reserve_authored
+        from app.services.master_numbers import allocate, reserve_authored
         for body in bodies.values():
             reserve_authored(db, "mr", body.userId)
+            if (re.fullmatch(r"MR-[0-9]+", body.employeeCode, re.IGNORECASE)
+                    and int(body.employeeCode[3:]) <= 9223372036854775807):
+                reserve_authored(db, "mr", body.employeeCode)
+        # Allocate all missing codes before inserting any account. Sequence
+        # values are deliberately non-transactional, so failed imports leave
+        # gaps rather than making an issued number available for reuse.
+        used_codes = {body.employeeCode.lower() for body in bodies.values() if body.employeeCode}
+        for record_id, body in list(bodies.items()):
+            if body.employeeCode:
+                continue
+            for _ in range(64):
+                candidate = allocate(db, "mr")
+                key = candidate.lower()
+                saved = db.scalar(select(MRDirectory.id).where(func.lower(MRDirectory.employeeCode) == key))
+                if not saved and key not in used_codes:
+                    used_codes.add(key)
+                    body = body.model_copy(update={"employeeCode": candidate})
+                    mrs.identifiers_available(db, body)
+                    bodies[record_id] = body
+                    break
+            else:
+                raise mrs.MRError(
+                    "No available employee code could be generated. Nothing was imported; review and retry later.",
+                    503, "mr_unavailable")
         links, credentials = [], []
         for (record_id, body), password in zip(bodies.items(), prepared):
             if time.monotonic() - started > 20:
@@ -553,7 +591,7 @@ def encode(rows, format, audit=False, snapshots=False, entry=False, simple=False
 
 
 def sample(format):
-    values = dict(employeeCode="MR-001", name="Priya Sharma", phone="9876543210",
+    values = dict(name="Priya Sharma", phone="9876543210",
                   dialCountry="IN", email="priya.sharma@example.com",
                   zoneId="West Zone", hq="West HQ", entryAreas="Central Area",
                   dateOfJoining=date.today().isoformat(),
