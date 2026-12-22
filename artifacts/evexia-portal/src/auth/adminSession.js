@@ -602,6 +602,58 @@ export async function mrSalesRequest(path = '', { params = {}, signal } = {}) {
   return data;
 }
 
+// Super Admin Order Details report: listing/options reads and a server-built
+// export. `body` is only the export selection; nothing here writes orders.
+export async function orderDetailsRequest(path = '', { params = {}, body, signal } = {}) {
+  if (!['', '/options', '/export'].includes(path) || (path === '/export') !== (body !== undefined)) {
+    throw new SessionError('Unsupported order details operation.');
+  }
+  const download = path === '/export';
+  const identity = reportingIdentityGuard();
+  const check = () => {
+    signal?.throwIfAborted();
+    identity();
+    if (!isSuperAdminIdentity(state.user) || !token) throw new SessionError('Order Details is restricted to the Super Admin.', 403);
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  check();
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => { if (value !== '' && value != null) search.set(key, String(value)); });
+  const downloadKey = download ? `order-details/${JSON.stringify(body)}` : '';
+  const initiation = download ? (serverInitiations.get(downloadKey) || crypto.randomUUID()) : null;
+  if (download) serverInitiations.set(downloadKey, initiation);
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/admin/order-details${path}${search.size ? `?${search}` : ''}`, {
+      method: download ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(download ? {
+        'Content-Type': 'application/json', 'X-Download-Initiation': initiation, 'X-Evexia-Export-Theme': readAdminTheme(),
+        'X-Evexia-Export-Display': exportPreferenceHeader(captureExportPreferences()),
+      } : {}) },
+      ...(download ? { body: JSON.stringify(body) } : {}),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(90000)]) : AbortSignal.timeout(90000),
+    });
+    data = response.ok && download ? await response.blob() : await response.json();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new SessionError(download ? 'Export failed. No file was released. Retry.' : 'Order details could not be loaded. Retry.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'admin');
+    throw new SessionError(response.status === 401 ? 'Session checked. Retry.'
+      : typeof data?.error?.message === 'string' && (response.status !== 422 || /^(order_details|settlement_)/.test(data.error.code)) ? data.error.message
+        : download ? 'Export failed. No file was released.' : 'Order details could not be loaded. Retry.', response.status);
+  }
+  if (download) {
+    if (!/^[0-9a-f-]{36}$/i.test(response.headers.get('X-Download-Log') || '')) throw new SessionError('Download logging could not be confirmed. No file was released. Retry.');
+    serverDownloads.set(data, identity); serverInitiations.delete(downloadKey);
+  }
+  return data;
+}
+
 // GET-only global reporting. Keep separate from both MR-self requests and the
 // mutation-capable master clients; generation guards cover same-user re-login.
 export async function adminDashboardRequest(path, { params = {}, signal } = {}) {

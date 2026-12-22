@@ -50,6 +50,7 @@ const destinations = [
     ['shipments', 'Shipments'], ['documents', 'Documents'],
     ['activity-logs', 'Sessions & Activity Logs'], ['download-logs', 'Download Logs'],
     ['email-logs', 'Email Logs'], ['mr-outstanding', 'MR Outstanding', 'Reports'],
+    ['reports/order-details', 'Order Details', 'Reports'],
     ['accounts/settlements', 'Settlements', 'Accounts'],
     ['accounts/credit-notes', 'Credit Notes', 'Accounts'],
     ['reports/upcoming-dosage', 'Upcoming Dosage Notifications', 'Reports'],
