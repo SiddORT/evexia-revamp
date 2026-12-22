@@ -77,6 +77,8 @@ def _clauses(model, filters):
         result.append(model.mr_id == filters["mr_id"])
     if filters.get("doctor_id"):
         result.append(model.doctor_id == filters["doctor_id"])
+    if filters.get("doctor_ids") is not None:  # Doctors Report: already-matched doctors.
+        result.append(model.doctor_id.in_(filters["doctor_ids"]))
     # Geography is the order Doctor's current Doctor Master location.
     location = [column == filters[key] for key, column in (
         ("zone_id", DoctorDirectory.zoneId), ("hq_id", DoctorDirectory.hqId),
@@ -232,7 +234,8 @@ def collect(db, keys, filters, annotate=None):
             fail("The report exceeds 20,000 orders. Narrow the order dates or other filters.",
                  422, "order_details_limit")
         rows = db.execute(select(model.id, model.number, model.mr_id, model.date, model.status,
-                                 model.snapshot_ciphertext).where(*clauses).limit(SCAN_LIMIT + 1)).all()
+                                 model.snapshot_ciphertext, model.doctor_id)
+                          .where(*clauses).limit(SCAN_LIMIT + 1)).all()
         if len(rows) > SCAN_LIMIT:
             fail("The report exceeds 20,000 orders. Narrow the filters.", 422, "order_details_limit")
         credits, receipts = _histories(db, keys, kind, model, [row.id for row in rows], budget)
@@ -258,7 +261,7 @@ def collect(db, keys, filters, annotate=None):
             else:
                 unreadable = True
             orders.append(dict(
-                key=f"{kind}:{row.id}", kind=kind, number=str(row.number), date=row.date.isoformat(),
+                key=f"{kind}:{row.id}", kind=kind, doctor_id=row.doctor_id, number=str(row.number), date=row.date.isoformat(),
                 status="In process" if status == "Approved" else status,
                 patients=patients, doctor=doctor, mr=mr, amount=amount,
                 revenue=revenue, paid=paid, due=due, saved=saved,

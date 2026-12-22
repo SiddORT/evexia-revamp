@@ -12,22 +12,32 @@ export default function DataTable({ columns, rows = [], rowKey, rowClassName, ta
       ? <Link className="admin-button admin-button--secondary" href={`/admin/masters/${master.path}/${row.id}`}>View details</Link> : null }];
   }
   if (!loading && !rows.length) return empty;
+  // Consecutive columns sharing `group` get a spanning heading above their own.
+  const grouped = columns.some((column) => column.group);
+  const heading = (column, rowSpan) => <th
+    scope="col"
+    key={column.key}
+    rowSpan={rowSpan}
+    data-col={column.key}
+    data-align={column.align || undefined}
+    className={column.headerClassName || column.className || undefined}
+  >
+    {column.label}
+  </th>;
   return (
     <>
     {loading && <TableLoadingStatus label={loadingLabel} />}
     <div className="admin-table-scroll" role="region" aria-label={label} tabIndex={0}>
       <table className={tableClassName ? `admin-table ${tableClassName}` : 'admin-table'} aria-busy={loading}>
-        <thead><tr>{columns.map((column) => (
-          <th
-            scope="col"
-            key={column.key}
-            data-col={column.key}
-            data-align={column.align || undefined}
-            className={column.headerClassName || column.className || undefined}
-          >
-            {column.label}
-          </th>
-        ))}</tr></thead>
+        <thead>
+          <tr>{columns.map((column, index) => {
+            if (!column.group) return heading(column, grouped ? 2 : undefined);
+            if (columns[index - 1]?.group === column.group) return null;
+            const span = columns.filter((item) => item.group === column.group).length;
+            return <th scope="colgroup" key={`group-${column.group}`} colSpan={span} data-col-group>{column.group}</th>;
+          })}</tr>
+          {grouped && <tr>{columns.filter((column) => column.group).map((column) => heading(column))}</tr>}
+        </thead>
         {loading ? <TableSkeleton columns={columns} rowCount={skeletonRows} /> : <tbody>
           {rows.map((row, index) => {
             const key = rowKey(row);

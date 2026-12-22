@@ -1,0 +1,6 @@
+.drr .odr-table .admin-table { min-width: 1180px; }
+.drr .odr-table .admin-table :is(th, td) { padding-inline: 7px; }
+.drr .odr-table .admin-table :is([data-col="doctor"], [data-col="mr"]) { min-width: 130px; }
+.drr .odr-table .admin-table th[data-col-group] { text-align: center; border-inline: 1px solid var(--admin-border); }
+.drr .odr-table .admin-table :is([data-col="counts-IT"], [data-col="revenue-IT"]) { border-left: 1px solid var(--admin-border); }
+.drr .odr-table .admin-table :is([data-col="counts-total"], [data-col="revenue-total"]) { font-weight: 700; }
