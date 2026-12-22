@@ -52,11 +52,87 @@ function Panel({ title, eyebrow, children, className = '', testId }) {
   </section>;
 }
 
-function Distribution({ title, items, selected, onSelect, kind, emptyText, interactive = true }) {
+function Distribution({ title, items, selected, onSelect, kind, emptyText, interactive = true, variant = 'bars' }) {
   const cleanItems = Array.isArray(items) ? items.filter((item) => item && typeof item.bucket === 'string' && number(item.count) != null) : [];
   const hasInteractiveItems = interactive && cleanItems.some((item) => item.interactive !== false);
   if (!cleanItems.length) return <p className="dsh-empty" role="status">{emptyText}</p>;
   const maximum = Math.max(1, ...cleanItems.map((item) => item.count));
+
+  if (variant === 'donut') {
+    const total = cleanItems.reduce((sum, item) => sum + BigInt(item.count), 0n);
+    const radius = 42;
+    const circumference = 2 * Math.PI * radius;
+    let offset = 0n;
+    return <div className="dsh-distribution dsh-donut-layout" data-testid={`chart-${kind}`}>
+      <div className="dsh-donut">
+        <svg viewBox="0 0 100 100" role="img" className="dsh-donut__svg"
+          aria-label={`${title}. ${total.toLocaleString()} total${total === 0n ? '; all category counts are zero' : ''}. See the category legend for exact counts.`}>
+          <circle cx="50" cy="50" r={radius} className="dsh-donut__base" />
+          {total > 0n && cleanItems.map((item, index) => {
+            const count = BigInt(item.count);
+            const fraction = Number(count * 1000000000n / total) / 1000000000;
+            const segment = <circle key={item.bucket} cx="50" cy="50" r={radius}
+              className={`dsh-donut__segment dsh-tone-${index % 6}`}
+              strokeDasharray={`${fraction * circumference} ${circumference}`}
+              strokeDashoffset={-Number(offset * 1000000000n / total) / 1000000000 * circumference}
+              transform="rotate(-90 50 50)" />;
+            offset += count;
+            return item.count > 0 ? segment : null;
+          })}
+          <text x="50" y="48" textAnchor="middle" className="dsh-donut__total">{total.toLocaleString()}</text>
+          <text x="50" y="61" textAnchor="middle" className="dsh-donut__caption">patients</text>
+        </svg>
+      </div>
+      <ul className="dsh-legend" aria-label={`${title} legend`}>
+        {cleanItems.map((item, index) => {
+          const label = item.label || item.bucket;
+          const rowInteractive = interactive && item.interactive !== false;
+          const content = <><i className={`dsh-legend__swatch dsh-tone-${index % 6}`} aria-hidden="true" />
+            <span className="dsh-legend__label">{label}</span>
+            <strong>{item.count.toLocaleString()}</strong></>;
+          return <li key={item.bucket}>
+            {rowInteractive ? <button type="button" className="dsh-legend__button"
+              aria-label={`${label}: ${item.count.toLocaleString()} patients`}
+              aria-pressed={selected?.kind === kind && selected.bucket === item.bucket}
+              onClick={() => onSelect(kind, item.bucket, label)}
+              data-testid={`button-dashboard-detail-${kind}-${item.bucket}`}>{content}</button>
+              : <span className="dsh-legend__static" data-testid={`text-dashboard-distribution-${kind}-${item.bucket}`}>{content}</span>}
+          </li>;
+        })}
+      </ul>
+      {hasInteractiveItems && <p className="dsh-chart-hint">Select a category to view the assigned patients.</p>}
+    </div>;
+  }
+
+  if (variant === 'trend') {
+    return <div className="dsh-distribution" data-testid={`chart-${kind}`}>
+      {hasInteractiveItems && <p className="dsh-chart-hint">Select a period to view the assigned patients.</p>}
+      <div className="dsh-trend-scroll" role="region" aria-label={`${title} bar chart`} tabIndex={0}>
+        <div className="dsh-trend">
+          {cleanItems.map((item) => {
+            const label = item.label || item.bucket;
+            const rowInteractive = interactive && item.interactive !== false;
+            const style = { '--dsh-bar-height': `${Math.max(2, item.count / maximum * 100)}%` };
+            const content = <>
+              <strong className="dsh-trend__count">{item.count.toLocaleString()}</strong>
+              <span className="dsh-trend__plot" aria-hidden="true"><i style={style} /></span>
+              <span className="dsh-trend__label" title={label}>{label}</span>
+            </>;
+            return <div className="dsh-trend__item" key={item.bucket}>
+              {rowInteractive ? <button type="button" className="dsh-trend__button"
+                aria-label={`${label}: ${item.count.toLocaleString()}`}
+                aria-pressed={selected?.kind === kind && selected.bucket === item.bucket}
+                onClick={() => onSelect(kind, item.bucket, label)}
+                data-testid={`button-dashboard-detail-${kind}-${item.bucket}`}>{content}</button>
+                : <div className="dsh-trend__button dsh-trend__static"
+                  data-testid={`text-dashboard-distribution-${kind}-${item.bucket}`}>{content}</div>}
+            </div>;
+          })}
+        </div>
+      </div>
+    </div>;
+  }
+
   return <div className="dsh-distribution" data-testid={`chart-${kind}`}>
     {hasInteractiveItems && <p className="dsh-chart-hint">Select a row to view the assigned patients.</p>}
     <ul className="dsh-bars" aria-label={title}>
@@ -213,7 +289,7 @@ export default function Dashboard({ authorized = true }) {
       <div className="dsh-grid">
         {coverage.registrations?.available && <Panel title="Patient registrations" eyebrow="New assignments" testId="section-dashboard-registrations">
           <Distribution title="Registrations by period" items={(data.registrations?.current || []).map((row) => ({ ...row, bucket: row.start }))}
-            kind="registrations" selected={selected} onSelect={choose} emptyText="No registration activity is available for this period." />
+            kind="registrations" selected={selected} onSelect={choose} variant="trend" emptyText="No registration activity is available for this period." />
         </Panel>}
 
         {coverage.response?.available && <Panel title="Patient response" eyebrow="Current status" testId="section-dashboard-response">
@@ -225,7 +301,7 @@ export default function Dashboard({ authorized = true }) {
             })}
           </div>}
           <Distribution title="Response status breakdown" items={RESPONSE.map(([bucket, label]) => ({ bucket, label, count: number(data.responseHealth?.[bucket]) })).filter((item) => item.count != null)}
-            kind="response" selected={selected} onSelect={choose} emptyText="Response status counts are not available." />
+            kind="response" selected={selected} onSelect={choose} variant="donut" emptyText="Response status counts are not available." />
         </Panel>}
 
         {coverage.followUps?.available && <Panel title="Follow-up outcomes" eyebrow="Current and previous period" testId="section-dashboard-followups">
@@ -236,7 +312,7 @@ export default function Dashboard({ authorized = true }) {
 
         {coverage.allergyTests?.available && <Panel title="Allergy test activity" eyebrow="Scheduled activity" testId="section-dashboard-allergy-tests">
           <Distribution title="Allergy test activity" items={(data.allergyActivity?.current || []).map((row) => ({ ...row, bucket: row.start }))}
-            kind="allergyTests" selected={selected} onSelect={choose} emptyText="No allergy test activity is available for this period." />
+            kind="allergyTests" selected={selected} onSelect={choose} variant="trend" emptyText="No allergy test activity is available for this period." />
         </Panel>}
 
         {coverage.demographics?.available && <Panel title="Assigned patient profile" eyebrow="Demographics" className="dsh-panel--wide" testId="section-dashboard-demographics">
@@ -249,7 +325,7 @@ export default function Dashboard({ authorized = true }) {
               count: row.count,
               interactive: row.bucket !== 'unknown',
             }))}
-              kind="gender" selected={selected} onSelect={choose} emptyText="Gender data is not available." /></div>
+              kind="gender" selected={selected} onSelect={choose} variant="donut" emptyText="Gender data is not available." /></div>
           </div>
         </Panel>}
 
