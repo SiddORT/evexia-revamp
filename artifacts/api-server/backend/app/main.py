@@ -94,7 +94,11 @@ from app.api.v1.kits import router as kits_router
 from app.api.v1.spt import router as spt_router
 from app.api.v1.lupin import router as lupin_router
 from app.api.v1.shipments import router as shipments_router
-from app.api.v1.upcoming_dosage import router as upcoming_dosage_router
+from app.api.v1.upcoming_dosage import (
+    conversion_router as booster_conversion_router,
+    mr_router as mr_booster_router,
+    router as upcoming_dosage_router,
+)
 from app.api.v1.order_cancellation import router as order_cancellation_router
 from app.services.immunotherapy import ImmError
 from app.api.v1.opening_balances import router as opening_balances_router
@@ -545,6 +549,8 @@ def create_app() -> FastAPI:
     app.include_router(lupin_router, prefix="/api/v1")
     app.include_router(shipments_router, prefix="/api/v1")
     app.include_router(upcoming_dosage_router, prefix="/api/v1")
+    app.include_router(booster_conversion_router, prefix="/api/v1")
+    app.include_router(mr_booster_router, prefix="/api/v1")
     app.include_router(order_cancellation_router, prefix="/api/v1")
     app.include_router(purchase_received_router, prefix="/api/v1")
     app.include_router(inventory_router, prefix="/api/v1")

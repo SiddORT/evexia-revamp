@@ -185,7 +185,9 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const showMRReport = !searching || 'reports mr report'.includes(query);
   const showTransactionReport = !searching || 'reports transaction report payments credit notes'.includes(query);
   const showDoctorsReport = !searching || 'reports doctors report'.includes(query);
-  const showReports = !staff && isSuperAdminIdentity(user) && (showOrderDetails || showDosageReport || showMRReport || showTransactionReport || showDoctorsReport);
+  const showBoosterConversions = !searching || 'reports booster conversions'.includes(query);
+  const showReports = !staff && isSuperAdminIdentity(user)
+    && (showOrderDetails || showDosageReport || showMRReport || showTransactionReport || showDoctorsReport || showBoosterConversions);
   const visibleGroups = MASTER_GROUPS.map((group) => ({
     ...group,
     links: group.links.filter((link) => !staff || staffPathAllowed(link.href, user))
@@ -405,6 +407,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
           </button>}
           <div id="admin-reports-subnav" className="admin-nav__sub" hidden={!showReportsSubnav}>
             {showReports && showDosageReport && <Link href="/admin/reports/upcoming-dosage" className={`admin-nav__item${location === '/admin/reports/upcoming-dosage' ? ' admin-nav__item--active' : ''}`} aria-label="Reports: Upcoming Dosage Notifications" aria-current={location === '/admin/reports/upcoming-dosage' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-reports-upcoming-dosage"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Upcoming Dosage Notifications</span></Link>}
+            {showReports && showBoosterConversions && <Link href="/admin/reports/booster-conversions" className={`admin-nav__item${location === '/admin/reports/booster-conversions' ? ' admin-nav__item--active' : ''}`} aria-label="Reports: Booster Conversions" aria-current={location === '/admin/reports/booster-conversions' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-reports-booster-conversions"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Booster Conversions</span></Link>}
             {showReports && showOrderDetails && <Link href="/admin/reports/order-details" className={`admin-nav__item${location === '/admin/reports/order-details' ? ' admin-nav__item--active' : ''}`} aria-label="Order Details" aria-current={location === '/admin/reports/order-details' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-order-details"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Order Details</span></Link>}
             {showReports && showMRReport && <Link href="/admin/reports/mr-report" className={`admin-nav__item${location === '/admin/reports/mr-report' ? ' admin-nav__item--active' : ''}`} aria-label="MR Report" aria-current={location === '/admin/reports/mr-report' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-mr-report"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">MR Report</span></Link>}
             {showReports && showTransactionReport && <Link href="/admin/reports/transaction-report" className={`admin-nav__item${location === '/admin/reports/transaction-report' ? ' admin-nav__item--active' : ''}`} aria-label="Transaction Report" aria-current={location === '/admin/reports/transaction-report' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-transaction-report"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Transaction Report</span></Link>}

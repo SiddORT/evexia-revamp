@@ -380,6 +380,9 @@ def resubmit(db, actor, identity, body, kind):
             db.add(AuditEvent(actor_id=current.user.id, session_id=current.session_id, action=f"{kind}_resubmitted",
                 resource_type=f"{kind}_order", resource_id=row.id, outcome="success",
                 request_id=db.info.get("request_id"), created_at=row.updated_at))
+            if kind == "immunotherapy":
+                from app.services.upcoming_dosage import end_stops_for_patient
+                end_stops_for_patient(db, current, row.patient_id, row.updated_at)
             db.flush()
             from app.services.order_notifications import emit
             emit(db, keys, kind, row, "order_resubmitted", f"resubmit:{row.version}")

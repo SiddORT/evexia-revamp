@@ -428,6 +428,9 @@ def apply(db, actor, keys, body, record_id=None, expected=None, *, reviewed_quot
         action="immunotherapy_updated" if previous else "immunotherapy_created",
         resource_type="immunotherapy_order", resource_id=row.id, outcome="success",
         request_id=db.info.get("request_id"), created_at=row.updated_at))
+    if previous is None and row.status not in ("Rejected", "Returned", "Cancelled"):
+        from app.services.upcoming_dosage import end_stops_for_patient
+        end_stops_for_patient(db, actor, row.patient_id, row.updated_at)
     db.flush()
     from app.services.order_notifications import placed
     placed(db, keys, "immunotherapy", row, previous, snapshot=data)

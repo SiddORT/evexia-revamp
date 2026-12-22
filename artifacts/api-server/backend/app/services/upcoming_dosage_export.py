@@ -94,3 +94,65 @@ def pdf(items):
         raise ImmError("The PDF could not be prepared in full. Use Excel; no file was prepared.",
                        422, "dosage_report_export") from None
     return output.getvalue()
+
+
+CONVERSION_HEADERS = (
+    "Month", "MR", "Due", "Converted in due month", "Converted later",
+    "Not converted", "Stopped", "Due-month conversion %", "Overall conversion %",
+)
+
+
+def _conversion_rows(items):
+    return [(
+        row["month"], row["mrName"], row["due"], row["convertedDueMonth"],
+        row["convertedLater"], row["notConverted"], row["stopped"],
+        f'{row["dueMonthPercent"]:.1f}%', f'{row["overallPercent"]:.1f}%',
+    ) for row in items]
+
+
+def conversion_xlsx(items):
+    """Excel export for complete month/MR conversion summary rows."""
+    try:
+        return build_uniform_xlsx("Booster Conversions", CONVERSION_HEADERS, _conversion_rows(items))
+    except ValueError:
+        raise ImmError("A saved value cannot be written to Excel. No file was prepared.",
+                       422, "dosage_report_export") from None
+
+
+def conversion_pdf(items):
+    """PDF export keeps all report columns and repeats the header on each page."""
+    fonts = Path(reportlab.__file__).parent / "fonts"
+    for name, filename in ((FONT, "Vera.ttf"), (BOLD, "VeraBd.ttf")):
+        if name not in pdfmetrics.getRegisteredFontNames():
+            pdfmetrics.registerFont(TTFont(name, str(fonts / filename)))
+    supported = pdfmetrics.getFont(FONT).face.charToGlyph
+    body = ParagraphStyle("conversion-body", fontName=FONT, fontSize=7, leading=9, splitLongWords=True)
+    head = ParagraphStyle("conversion-head", parent=body, fontName=BOLD, textColor=colors.white)
+    title = ParagraphStyle("conversion-title", parent=body, fontName=BOLD, fontSize=12, leading=16, spaceAfter=8)
+
+    def cell(value, style=body):
+        text = str(value or "")
+        if any(ord(char) not in supported for char in text):
+            raise ImmError("PDF cannot show a character in saved data. Use Excel; no file was prepared.",
+                           422, "dosage_report_export")
+        return Paragraph(escape(text), style)
+
+    rows = [[cell(value, head) for value in CONVERSION_HEADERS]]
+    rows.extend([[cell(value) for value in row] for row in _conversion_rows(items)])
+    grid = LongTable(rows, colWidths=(48, 90, 35, 85, 62, 60, 45, 82, 82), repeatRows=1)
+    color = colors.HexColor(f"#{EXPORT_THEMES[resolve_export_theme()]}")
+    grid.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), color), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("GRID", (0, 0), (-1, -1), .5, colors.HexColor("#CCCCCC")),
+    ]))
+    output = io.BytesIO()
+    document = SimpleDocTemplate(output, pagesize=landscape(A4), leftMargin=20, rightMargin=20,
+                                 topMargin=24, bottomMargin=24, title="Booster Conversions", author="")
+    try:
+        document.build([cell("Booster Conversion Report", title), grid])
+    except ImmError:
+        raise
+    except Exception:
+        raise ImmError("The PDF could not be prepared in full. Use Excel; no file was prepared.",
+                       422, "dosage_report_export") from None
+    return output.getvalue()

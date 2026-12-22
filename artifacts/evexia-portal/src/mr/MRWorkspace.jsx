@@ -23,6 +23,8 @@ import { UUID } from '../components/scheduling/schedulingUtils.js';
 import AllergySchedule from '../components/scheduling/AllergySchedule.jsx';
 import MRAccountsSettlements from './AccountsSettlements.jsx';
 import PortalBreadcrumbs, { BreadcrumbRecordProvider } from '../components/navigation/PortalBreadcrumbs.jsx';
+import { getBoosterScope } from '../services/boosterReports.js';
+import { MRBoosterConversions, MRBoosterNotifications } from '../pages/admin/BoosterReports.jsx';
 
 const NAV = [['Dashboard', '/mr/home', 'home', LayoutDashboard], ['My Doctors', '/mr/doctors', 'doctors', Stethoscope], ['Orders', '/mr/orders', 'orders'], ['Targets', '/mr/targets', 'targets', Target], ['Accounts', '/mr/accounts', 'accounts'], ['Allergy Tests Schedules', '/mr/allergy-tests', 'allergy-tests', CalendarClock]];
 const dec = (s) => { try { return decodeURIComponent(s); } catch { return ''; } };
@@ -66,6 +68,8 @@ function Routes() {
   if (seg.length === 0 || (a === 'home' && !b)) return <Dashboard />;
   if (a === 'doctors') { if (!b) return <DoctorList />; if (b === 'new' && !c) return <DoctorForm />; if (b === 'import' && !c) return <DoctorImport />; if (!c) return <DoctorDetail key={b} id={b} />; }
   if (a === 'orders') return <LiveOrders />;
+  if (a === 'booster-notifications' && !b) return <MRBoosterNotifications />;
+  if (a === 'booster-conversions' && !b) return <MRBoosterConversions />;
   if (a === 'targets' && !b) return <Targets />;
   if (path.replace(/\/+$/, '') === '/mr/allergy-tests') return <AllergyRoute />;
   if (allergy?.role === 'mr') return <AllergyDetailRoute id={allergy.id} view={allergy.view} />;
@@ -82,6 +86,7 @@ function Shell() {
   const [path, navigate] = useLocation();
   const { flash, setFlash } = useContextFlash();
   const [menu, setMenu] = useState(false);
+  const [boosterTeamAccess, setBoosterTeamAccess] = useState(false);
   const menuRef = useRef(null);
   const btnRef = useRef(null);
   const mainRef = useRef(null);
@@ -102,6 +107,14 @@ function Shell() {
     document.addEventListener('mousedown', down); document.addEventListener('keydown', key);
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
   }, [menu]);
+  useEffect(() => {
+    if (user?.identity_kind !== 'mr' || !user?.mr_id) { setBoosterTeamAccess(false); return undefined; }
+    const controller = new AbortController();
+    getBoosterScope({ signal: controller.signal })
+      .then((data) => setBoosterTeamAccess(Boolean(data.manager && data.team.length > 1)))
+      .catch(() => { if (!controller.signal.aborted) setBoosterTeamAccess(false); });
+    return () => controller.abort();
+  }, [user?.id, user?.identity_kind, user?.mr_id]);
   function signOut() {
     if (interceptNavigation({ kind: 'run', run: signOutNow })) return;
     return signOutNow();
@@ -115,7 +128,10 @@ function Shell() {
   return <div className="admin-shell mrw" data-admin-theme={theme} data-admin-appearance={appearance}>
     <header className="mrw-top"><div className="mrw-top__bar">
       <Link href="/mr/home" className="mrw-brand" aria-label="EVEXIA MR dashboard"><BrandMark /></Link>
-      <nav id="mrw-nav" className="mrw-nav" aria-label="MR navigation">{NAV.map(([l, h, k, Icon]) => k === 'orders' ? <OrdersNavigation key={k} /> : k === 'accounts' ? <AccountsNavigation key={k} /> : <Link key={k} href={h} aria-current={active(k) ? 'page' : undefined} data-testid={`link-nav-${k}`}><Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}</nav>
+      <nav id="mrw-nav" className="mrw-nav" aria-label="MR navigation">{NAV.map(([l, h, k, Icon]) => k === 'orders' ? <OrdersNavigation key={k} /> : k === 'accounts' ? <AccountsNavigation key={k} /> : <Link key={k} href={h} aria-current={active(k) ? 'page' : undefined} data-testid={`link-nav-${k}`}><Icon className="mrw-nav__icon" size={20} aria-hidden="true" /><span>{l}</span></Link>)}
+        {user?.identity_kind === 'mr' && user?.mr_id && <Link href="/mr/booster-notifications" aria-current={path === '/mr/booster-notifications' ? 'page' : undefined} data-testid="link-nav-booster-notifications"><CalendarClock className="mrw-nav__icon" size={20} aria-hidden="true" /><span>Booster Notifications</span></Link>}
+        {boosterTeamAccess && <Link href="/mr/booster-conversions" aria-current={path === '/mr/booster-conversions' ? 'page' : undefined} data-testid="link-nav-booster-conversions"><Target className="mrw-nav__icon" size={20} aria-hidden="true" /><span>Booster Conversions</span></Link>}
+      </nav>
       {user?.identity_kind === 'mr' && user?.mr_id && <NotificationBell key={`${user.id}/mr/${user.mr_id}/${sessionEpoch()}`} portal="mr" />}
       <div className="mrw-profile" ref={menuRef}>
         <button type="button" ref={btnRef} className="mrw-avatar" aria-haspopup="menu" aria-expanded={menu} aria-label={`Profile menu for ${name}. Account ID: ${account}.`} onClick={() => setMenu(!menu)} data-testid="button-profile-menu"><User size={20} aria-hidden="true" /><span className="mrw-profile__identity"><strong>{name}</strong><span>{account}</span></span></button>

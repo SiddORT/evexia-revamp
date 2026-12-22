@@ -800,6 +800,79 @@ export async function upcomingDosageRequest({ params = {}, signal, exportDisplay
   return { blob: data, count: Number(response.headers.get('X-Export-Rows')) };
 }
 
+// Booster reporting transport. Authorization remains server-owned; this client
+// only binds requests to the active portal session and preserves repeated filters.
+export async function boosterRequest(path, { params = {}, method = 'GET', body, signal, binary = false, exportDisplay } = {}) {
+  const allowed = new Set([
+    '/api/v1/admin/reports/upcoming-dosage',
+    '/api/v1/admin/reports/upcoming-dosage/mrs',
+    '/api/v1/admin/reports/booster-conversions',
+    '/api/v1/admin/reports/booster-conversions/drilldown',
+    '/api/v1/mr/booster-notifications',
+    '/api/v1/mr/booster-notifications/scope',
+    '/api/v1/mr/booster-notifications/mrs',
+    '/api/v1/mr/booster-notifications/conversions',
+    '/api/v1/mr/booster-notifications/conversions/drilldown',
+  ]);
+  const stopPath = /^\/api\/v1\/mr\/booster-notifications\/[0-9a-f-]{36}\/stop$/i.test(path);
+  const stop = method === 'POST' && stopPath && body && typeof body === 'object'
+    && /^[0-9a-f-]{36}$/i.test(body.source_order_id || '');
+  const exportPath = path === '/api/v1/admin/reports/upcoming-dosage/export'
+    || path === '/api/v1/admin/reports/booster-conversions/export'
+    || path === '/api/v1/mr/booster-notifications/conversions/export';
+  if (!(method === 'GET' && (allowed.has(path) || exportPath) || stop)
+      || (binary && !(method === 'GET' && exportPath))) {
+    throw new SessionError('Unsupported booster report request.');
+  }
+  const epoch = generation, owner = state.user?.id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || state.user?.id !== owner
+        || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your session changed. Sign in again before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true);
+  check();
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return;
+    (Array.isArray(value) ? value : [value]).forEach((entry) => query.append(key, String(entry)));
+  });
+  let response, data;
+  try {
+    response = await fetch(`${path}${query.size ? `?${query}` : ''}`, {
+      method, credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(binary ? { 'X-Download-Initiation': crypto.randomUUID(), 'X-Evexia-Export-Theme': readAdminTheme(),
+          ...(exportDisplay ? { 'X-Evexia-Export-Display': exportDisplay } : {}) } : {}) },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(90000)]) : AbortSignal.timeout(90000),
+    });
+    data = response.ok && binary ? await response.blob() : await response.json().catch(() => null);
+  } catch (cause) {
+    if (signal?.aborted) throw cause;
+    throw new SessionError('Booster reporting is unavailable. Retry; no missing results have been assumed.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true);
+    throw new SessionError(response.status === 403
+      ? 'This booster reporting action is not available for your current account.'
+      : data?.error?.message || 'Booster reporting is unavailable. Retry explicitly.', response.status);
+  }
+  if (binary) {
+    if (!(data instanceof Blob) || !data.size) throw new SessionError('The export response was empty. No file was released.');
+    if (!/^[0-9a-f-]{36}$/i.test(response.headers.get('X-Download-Log') || '')) throw new SessionError('Download logging could not be confirmed. No file was released.');
+    const guard = reportingIdentityGuard();
+    serverDownloads.set(data, guard);
+    return { blob: data, count: Number(response.headers.get('X-Export-Rows')) };
+  }
+  return data;
+}
+
 // Private template assets intentionally do not use order/patient file transports.
 export async function stellergoRequest(path = '', { body, file, params = {}, signal, image = false, pdf = false, transfer = false } = {}) {
   if (!/^(?:|\/name-suggestions|\/zones|\/languages(?:\/labels)?|\/allergens(?:\/seed(?:\/step)?|\/languages|\/zones|\/export|\/import\/(?:sample|review|commit)|\/[0-9a-f-]{36}(?:\/status|\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {

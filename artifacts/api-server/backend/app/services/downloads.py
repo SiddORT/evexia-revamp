@@ -16,6 +16,7 @@ MODULES = {
     "pricing_rules": "Pricing Rules",
     "shipments": "Shipments",
     "dosage_report": "Upcoming Dosage Notifications",
+    "booster_report": "Booster Conversion Report",
     "in_house_stock": "In-house stock",
     "kits_orders": "Kits & Consumables",
     "spt_orders": "SPT",
@@ -88,6 +89,7 @@ SERVER["private_attachment"] = {"attachment": {"PDF"}, "issuance": {"PDF"}}
 SERVER["pricing_rules"] = {"export": {"CSV"}, "template": {"CSV", "XLSX"}}
 SERVER["order_consumption"] = {"export": {"XLSX"}}
 SERVER["dosage_report"] = {"export": {"XLSX", "PDF"}}
+SERVER["booster_report"] = {"export": {"XLSX", "PDF"}}
 SERVER["manual_adjustment"] = {"export": {"XLSX"}, "template": {"XLSX"}}
 SERVER["order_details"] = {"export": {"CSV", "XLSX", "PDF"}}
 SERVER["mr_report"] = {"export": {"CSV", "XLSX", "PDF"}}
@@ -128,6 +130,14 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
         if not is_super_admin(verified):
             db.rollback()
             raise HTTPException(403, "Download access denied")
+    booster_manager = False
+    if source == "booster_report" and verified.role == "mr" and verified.mr is not None:
+        from app.db.mr_models import MRDirectory
+        booster_manager = db.scalar(select(MRDirectory.id).where(
+            MRDirectory.reportingManagerId == verified.mr.id,
+            MRDirectory.reportingStaffId.is_(None),
+            MRDirectory.deleted_at.is_(None),
+        ).limit(1)) is not None
     if source == "order_consumption":
         from app.services.capability_policy import allowed as capability
         if not capability(verified, "stock_status", "consumption"):
@@ -177,7 +187,7 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
             from app.services.files import get_record
             get_record(db, verified, file_id, "download", readable=True)
             staff_download = True
-    if "admin.access" not in verified.permissions and not mr_private and not mr_doctor and not mr_kits and not staff_download:
+    if "admin.access" not in verified.permissions and not mr_private and not mr_doctor and not mr_kits and not booster_manager and not staff_download:
         action = ("import" if kind in ("sample", "template")
                   else "export" if kind == "export" and provenance == "server_prepared" else None)
         if (resource not in MASTERS or action is None

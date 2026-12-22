@@ -57,6 +57,7 @@ const destinations = [
     ['accounts/settlements', 'Settlements', 'Accounts'],
     ['accounts/credit-notes', 'Credit Notes', 'Accounts'],
     ['reports/upcoming-dosage', 'Upcoming Dosage Notifications', 'Reports'],
+    ['reports/booster-conversions', 'Booster Conversions', 'Reports'],
     ['settings', 'Settings'],
   ].map(([slug, label, group]) => ({ path: `/admin/${slug}`, label, group })),
 ];
@@ -145,7 +146,8 @@ export function breadcrumbTrail(path, data = {}) {
       const parent = { path: '/mr/doctors', label: 'My Doctors', singular: 'Doctor' };
       return [dashboard, segment(parent.label, parent.path), ...childTrail(parent, path.slice(parent.path.length + 1), data, { mrDoctor: true })];
     }
-    const labels = { '/mr/targets': 'Targets', '/mr/accounts': 'Accounts', '/mr/allergy-tests': 'Allergy Tests Schedules', '/mr/settings': 'Settings' };
+    const labels = { '/mr/targets': 'Targets', '/mr/accounts': 'Accounts', '/mr/allergy-tests': 'Allergy Tests Schedules', '/mr/settings': 'Settings',
+      '/mr/booster-notifications': 'Booster Notifications', '/mr/booster-conversions': 'Booster Conversions' };
     return [dashboard, segment(labels[path] || 'Page Unavailable')];
   }
   if (path === '/admin/masters') return [dashboard, segment('Masters')];
