@@ -95,6 +95,7 @@ const ActivityLogs = lazyRoute(() => import('./pages/admin/ActivityLogs.jsx'));
 const DownloadLogs = lazyRoute(() => import('./pages/admin/DownloadLogs.jsx'));
 const EmailLogs = lazyRoute(() => import('./pages/admin/EmailLogs.jsx'));
 const StellergoTemplates = lazyRoute(() => import('./pages/admin/StellergoTemplates.jsx'));
+const BestPractices = lazyRoute(() => import('./pages/admin/BestPractices.jsx'));
 
 // Anonymous patient consent page: plain lazy import (no route activity
 // tracking), outside portal host/session wrappers.
@@ -125,6 +126,7 @@ function App() {
     <PortalHostBoundary><AdminBoundary><RouteLoadingBoundary><Switch>
       <Route path="/" component={PortalSelection} />
       <Route path="/admin" component={Dashboard} />
+      <Route path="/admin/best-practices" component={BestPractices} />
       <Route path="/admin/mr-outstanding" component={MROutstanding} />
       <Route path="/admin/settings" component={AdminSettings} />
       <Route path="/admin/documents" component={Documents} />

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Activity, Boxes, BriefcaseBusiness, Building2, ChevronDown, ClipboardList, FlaskConical, Hash, HeartPulse, History, Layers, Landmark, Languages, LayoutDashboard, LayoutGrid, LogOut, Mail, MapPinned, FileDown, FileMinus, ScrollText, Menu, BadgeIndianRupee, PackageCheck, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, Search, Settings, ShieldCheck, SlidersHorizontal, Stethoscope, Waypoints, Target, Truck, Wallet, Archive, UsersRound, Warehouse, X } from 'lucide-react';
+import { Activity, Boxes, BookOpen, BriefcaseBusiness, Building2, ChevronDown, ClipboardList, FlaskConical, Hash, HeartPulse, History, Layers, Landmark, Languages, LayoutDashboard, LayoutGrid, LogOut, Mail, MapPinned, FileDown, FileMinus, ScrollText, Menu, BadgeIndianRupee, PackageCheck, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, Search, Settings, ShieldCheck, SlidersHorizontal, Stethoscope, Waypoints, Target, Truck, Wallet, Archive, UsersRound, Warehouse, X } from 'lucide-react';
 import BrandMark from '../BrandMark.jsx';
 import { useAdminSession } from '../../auth/AdminBoundary.jsx';
 import { MASTER_CATALOGUE, isStaffIdentity, isSuperAdminIdentity, canReadResource, hasCapability, staffPathAllowed } from '../../auth/capabilities.js';
@@ -178,6 +178,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const showAccounts = (canReadResource(user, 'settlement') || canReadResource(user, 'credit_note')) && (!searching || 'accounts settlements payments transactions credit notes'.includes(query));
   const showPricingRules = canReadResource(user, 'pricing_rule') && (!searching || 'pricing rules rates cutoff selling price'.includes(query));
   const showShipments = canReadResource(user, 'shipment') && (!searching || 'shipments courier tracking delivery'.includes(query));
+  const showBestPractices = hasCapability(user, 'best_practices', 'manage') && (!searching || 'best practices clinical learning library'.includes(query));
   const visibleGroups = MASTER_GROUPS.map((group) => ({
     ...group,
     links: group.links.filter((link) => !staff || staffPathAllowed(link.href, user))
@@ -336,6 +337,9 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
           {showDashboard && <Link href="/admin" className={`admin-nav__item${location === '/admin' ? ' admin-nav__item--active' : ''}`} aria-label="Dashboard" title={isCollapsed ? 'Dashboard' : undefined} aria-current={location === '/admin' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-dashboard">
             <LayoutDashboard size={17} aria-hidden="true" /><span className="admin-nav__label">Dashboard</span>
           </Link>}
+          {showBestPractices && <Link href="/admin/best-practices" className={`admin-nav__item${location === '/admin/best-practices' ? ' admin-nav__item--active' : ''}`} aria-label="Best Practices" title={isCollapsed ? 'Best Practices' : undefined} aria-current={location === '/admin/best-practices' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-best-practices">
+            <BookOpen size={17} aria-hidden="true" /><span className="admin-nav__label">Best Practices</span>
+          </Link>}
           {showMasters && <button type="button" disabled={searching} className={`admin-nav__item${isMastersPath(location) ? ' admin-nav__item--active' : ''}`} aria-label="Masters" title={isCollapsed ? 'Expand Masters' : undefined} aria-expanded={showSubnav} aria-controls="admin-masters-subnav" onClick={() => { if (isCollapsed) { toggleSidebar(); setMastersOpen(true); } else setMastersOpen((open) => !open); }} data-testid="button-toggle-masters">
             <PanelsTopLeft size={17} aria-hidden="true" /><span className="admin-nav__label">Masters</span><ChevronDown size={15} className={`admin-nav__chevron${showSubnav ? ' admin-nav__chevron--open' : ''}`} aria-hidden="true" />
           </button>}
@@ -399,7 +403,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
               <ShieldCheck size={16} aria-hidden="true" /><span className="admin-nav__label">Roles & Permissions</span>
             </Link>}
           </div>
-          {searching && !showDashboard && !showUserManagement && !showMasters && !showInventory && !showOrders && !showPricingRules && !showShipments && !showAccounts && !showInHouse && <p className="admin-nav__empty" role="status" data-testid="status-navigation-empty">No navigation results. Try another search.</p>}
+          {searching && !showDashboard && !showBestPractices && !showUserManagement && !showMasters && !showInventory && !showOrders && !showPricingRules && !showShipments && !showAccounts && !showInHouse && <p className="admin-nav__empty" role="status" data-testid="status-navigation-empty">No navigation results. Try another search.</p>}
         </nav>
         <div className="admin-sidebar__foot">EVEXIA Life Sciences<br />Admin workspace · Preview</div>
       </aside>

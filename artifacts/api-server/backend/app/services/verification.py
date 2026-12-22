@@ -21,6 +21,8 @@ _MIME_EXTENSION = {
     "image/png": "png",
     "image/webp": "webp",
     "application/pdf": "pdf",
+    "video/mp4": "mp4",
+    "video/webm": "webm",
 }
 _CHUNK_SIZE = 1024 * 1024
 _MAX_IMAGE_PIXELS = 20_000_000
@@ -107,7 +109,7 @@ def validated_extension(filename: str) -> str:
     ):
         raise ValueError("Filename must be a plain basename without path/control characters")
     suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-    if suffix not in ("jpg", "jpeg", "png", "pdf", "webp"):
+    if suffix not in ("jpg", "jpeg", "png", "pdf", "webp", "mp4", "webm"):
         raise ValueError("File extension is not allowed")
     return suffix
 
@@ -339,7 +341,50 @@ def _validate_format(data: bytes, extension: str, content_type: str) -> None:
         # the isolated pypdf parser worker.
         if _PDF_ACTIVE_CONTENT_RE.search(_strip_pdf_streams(data)):
             raise ValueError("PDF contains unsupported active or embedded content")
-    _parse_in_isolated_worker(data, extension)
+    elif content_type in ("video/mp4", "video/webm"):
+        _validate_video_container(data, extension)
+    else:
+        _parse_in_isolated_worker(data, extension)
+
+
+def _validate_video_container(data: bytes, extension: str) -> None:
+    """Bounded structural checks for supported passive video containers."""
+    if extension == "mp4":
+        if len(data) < 24:
+            raise ValueError("Video container is incomplete")
+        offset = 0
+        found_ftyp = found_mdat = found_moov = False
+        while offset + 8 <= len(data):
+            size = int.from_bytes(data[offset:offset + 4], "big")
+            kind = data[offset + 4:offset + 8]
+            header = 8
+            if size == 1:
+                if offset + 16 > len(data):
+                    raise ValueError("Video container is malformed")
+                size = int.from_bytes(data[offset + 8:offset + 16], "big")
+                header = 16
+            elif size == 0:
+                size = len(data) - offset
+            if size < header or offset + size > len(data):
+                raise ValueError("Video container is malformed")
+            if offset == 0 and kind != b"ftyp":
+                raise ValueError("Video container signature is invalid")
+            if kind == b"ftyp" and size < 16:
+                raise ValueError("Video container brand data is missing")
+            if kind in (b"moov", b"mdat") and size <= header:
+                raise ValueError("Video container payload is missing")
+            found_ftyp |= kind == b"ftyp"
+            found_mdat |= kind == b"mdat"
+            found_moov |= kind == b"moov"
+            offset += size
+        if offset != len(data) or not (found_ftyp and found_mdat and found_moov):
+            raise ValueError("Video container is incomplete")
+        return
+    if (len(data) < 16 or not data.startswith(b"\x1a\x45\xdf\xa3")
+            or b"\x18\x53\x80\x67" not in data[:4096]
+            or b"\x16\x54\xae\x6b" not in data
+            or b"\x1f\x43\xb6\x75" not in data):
+        raise ValueError("Video container signature is invalid")
 
 
 def _read_bounded(stream: BinaryIO, max_bytes: int) -> tuple[bytes, str]:

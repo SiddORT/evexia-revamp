@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, Link } from 'wouter';
-import { Activity, CalendarCheck2, CalendarClock, ChevronDown, Download, LayoutDashboard, Sparkles, LogOut, Settings, User, Users } from 'lucide-react';
+import { Activity, BookOpen, CalendarCheck2, CalendarClock, ChevronDown, Download, LayoutDashboard, Sparkles, LogOut, Settings, User, Users } from 'lucide-react';
 import BrandMark from '../components/BrandMark.jsx';
 import { getSession, subscribeSession, verifySession, logoutAdmin, sessionEpoch } from '../auth/adminSession.js';
 import { flushActivityBeforeExit, recordPageVisit } from '../activity/activityTracker.js';
@@ -11,6 +11,7 @@ import { Login } from './Entry.jsx';
 import Patients from './Patients.jsx';
 import DoctorSettings from './DoctorSettings.jsx';
 import DoctorProfile from './DoctorProfile.jsx';
+import DoctorBestPractices from './BestPractices.jsx';
 import PatientFormPage from './PatientFormPage.jsx';
 import AllergyTestDetails from '../components/scheduling/AllergyTestDetails.jsx';
 import { allergyDetailRoute } from '../components/scheduling/allergyRoutes.js';
@@ -31,14 +32,14 @@ import '../mr/mrWorkspace.css';
 import './doctor.css';
 import './doctorWorkspace.css';
 
-const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock], ['Episodes', '/doctor/episodes', Activity], ['Follow-ups', '/doctor/follow-ups', CalendarCheck2]];
+const NAV = [['Dashboard', '/doctor/home', LayoutDashboard], ['Patient Master', '/doctor/patients', Users], ['Schedule Allergy Test', '/doctor/allergy-tests', CalendarClock], ['Episodes', '/doctor/episodes', Activity], ['Follow-ups', '/doctor/follow-ups', CalendarCheck2], ['Best Practices', '/doctor/best-practices', BookOpen]];
 const DETAIL = /^\/doctor\/allergy-tests\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(?:results(?:\/review)?|insights))?$/i;
 const PATIENT_360 = /^\/doctor\/patients\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/360$/i;
 const SPOT_T = '/doctor/customer-spotlight/testimonials';
 const SPOT_NEW = `${SPOT_T}/new`;
 const SPOT_S = '/doctor/customer-spotlight/success-stories';
 const SPOT_EDIT = /^\/doctor\/customer-spotlight\/testimonials\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/edit$/i;
-const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', '/doctor/download-logs', '/doctor/episodes', '/doctor/episodes/new', '/doctor/follow-ups', SPOT_T, SPOT_NEW, SPOT_S]);
+const KNOWN = new Set(['/doctor/home', '/doctor/patients', '/doctor/patients/new', '/doctor/allergy-tests', '/doctor/profile', '/doctor/settings', '/doctor/download-logs', '/doctor/episodes', '/doctor/episodes/new', '/doctor/follow-ups', '/doctor/best-practices', SPOT_T, SPOT_NEW, SPOT_S]);
 
 function SpotlightNav({ clean }) {
   const [open, setOpen] = useState(false);
@@ -232,6 +233,8 @@ export default function DoctorPortal() {
             openPdfRecord={testimonialSaved?.owner === spotKey ? testimonialSaved.pdfRecord : null} />
         : clean === SPOT_S
         ? <SuccessStories key={spotKey} />
+        : clean === '/doctor/best-practices'
+        ? <DoctorBestPractices key={listKey} />
         : clean === '/doctor/settings'
         ? <DoctorSettings key={listKey} authorized={authorized} />
         : clean === '/doctor/profile'

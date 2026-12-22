@@ -42,6 +42,10 @@ export const ADMIN_PERMISSION_MODULES = [
       labels: { view: 'View / Preview', download: 'Download PDF' },
       hints: { view: 'Existing authored public reference guides only. Not permission to read business records, private attachments or issue unapproved order documents.' } },
   ] },
+  { key: 'learning-library', label: 'Learning Library', resources: [
+    { key: 'best_practices', label: 'Best Practices', actions: ['manage'],
+      labels: { manage: 'Manage Best Practices' } },
+  ] },
   { key: 'inventory-workflows', label: 'Inventory actions', resources: [
     { key: 'low_stock', label: 'Low Stock Alerts', actions: ['view'],
       hints: { view: 'Reads current actionable shortages only. Does not change thresholds, Cron Jobs, notification settings or purchase orders.' } },
@@ -96,6 +100,7 @@ export const ADMIN_CAPABILITY_PATHS = {
   '/admin/activity-logs': 'activity_log',
   '/admin/download-logs': 'download_log',
   '/admin/email-logs': 'email_log',
+  '/admin/best-practices': 'best_practices',
   '/admin/documents': 'document',
   '/admin/inventory/finished-floor': 'finished_floor',
   '/admin/inventory/low-stock-alerts': 'low_stock',

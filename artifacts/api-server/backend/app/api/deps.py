@@ -79,6 +79,18 @@ def _doctor_followup_and_patient_action_allowed(method: str, path: str) -> bool:
     return False
 
 
+def _doctor_best_practice_request_allowed(method: str, path: str) -> bool:
+    prefix = "/api/v1/doctor/best-practices"
+    identity = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+    return bool(
+        method == "POST" and (
+            re.fullmatch(rf"{prefix}/{identity}/open", path)
+            or re.fullmatch(rf"{prefix}/{identity}/complete", path)
+        )
+        or method == "GET" and re.fullmatch(rf"{prefix}/{identity}/file", path)
+    )
+
+
 def _doctor_allergy_results_allowed(method: str, path: str) -> bool:
     identity = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
     prefix = rf"/api/v1/allergy-tests/{identity}"
@@ -112,6 +124,7 @@ def current_identity(
             ("POST", "/api/v1/admin/reporting/activity"),
             ("GET", "/api/v1/doctor/patients"),
             ("GET", "/api/v1/doctor/profile"),
+            ("GET", "/api/v1/doctor/best-practices"),
             ("POST", "/api/v1/doctor/patients"),
             ("GET", "/api/v1/doctor/patients/language-choices"),
             ("GET", "/api/v1/allergy-tests"),
@@ -136,7 +149,7 @@ def current_identity(
                     request.url.path,
                 )
             )
-        ) and not _doctor_spotlight_request_allowed(request.method, request.url.path) and not _doctor_allergy_results_allowed(request.method, request.url.path) and not _doctor_episode_request_allowed(request.method, request.url.path) and not _doctor_followup_and_patient_action_allowed(request.method, request.url.path):
+        ) and not _doctor_spotlight_request_allowed(request.method, request.url.path) and not _doctor_allergy_results_allowed(request.method, request.url.path) and not _doctor_episode_request_allowed(request.method, request.url.path) and not _doctor_followup_and_patient_action_allowed(request.method, request.url.path) and not _doctor_best_practice_request_allowed(request.method, request.url.path):
             raise HTTPException(403, "Doctor access is limited to the authenticated Doctor workspace.")
         return identity
     except AuthError as exc:

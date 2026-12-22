@@ -22,6 +22,7 @@ _KEY = re.compile(
 _ORDER_KEY = re.compile(
     rf"^(orders|staging)/immunotherapy/({_UUID}|{_IMM_NUMBER})/(prescriptions|box-labels|bottle-labels|shipping-address|abroad-letter|invoices)/({_UUID})\.(jpg|jpeg|png|pdf|webp)$"
 )
+_BEST_PRACTICE_KEY = re.compile(rf"^best-practices/({_UUID})\.(pdf|mp4|webm)$")
 
 
 def immunotherapy_key(order_id, category, document_id, extension="pdf", *, staging=False, order_number=None):
@@ -55,6 +56,8 @@ _CONTENT_TYPES = {
     "png": "image/png",
     "webp": "image/webp",
     "pdf": "application/pdf",
+    "mp4": "video/mp4",
+    "webm": "video/webm",
 }
 _CHUNK_SIZE = 1024 * 1024
 _DIR_FLAGS = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
@@ -112,6 +115,9 @@ def _validate_key(key: str) -> tuple[str, str]:
     if episode:
         # Separate records/namespace: generic file grants never resolve these.
         return episode.group(3), episode.group(2)
+    best_practice = _BEST_PRACTICE_KEY.fullmatch(key) if isinstance(key, str) else None
+    if best_practice:
+        return best_practice.group(2), best_practice.group(1)
     library = re.fullmatch(rf"stellergo/allergens/({_UUID})/photos/({_UUID})\.(jpg|jpeg|png|webp)", key) if isinstance(key, str) else None
     if library:
         return library.group(3), library.group(2)

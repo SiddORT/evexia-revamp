@@ -226,3 +226,4 @@ from app.db import quantity_precision_models as _quantity_precision_models  # no
 from app.db import doctor_release_models as _doctor_release_models  # noqa: E402,F401
 from app.db import immunotherapy_document_models as _immunotherapy_document_models  # noqa: E402,F401
 from app.db import order_cancellation_models as _order_cancellation_models  # noqa: E402,F401
+from app.db import episode_models as _episode_models  # noqa: E402,F401 - includes Best Practices tables

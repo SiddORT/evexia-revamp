@@ -325,6 +325,7 @@ export const staffPathAllowed = (path, user) => {
   if (/^\/admin\/masters\/patients\/[0-9a-f-]{36}\/360$/i.test(path)) return canViewMaster(user, 'patient');
   if (path === '/admin') return true;
   if (path === '/admin/settings') return true; // Personal/browser preferences require no cross-user grant.
+  if (path === '/admin/best-practices') return hasCapability(user, 'best_practices', 'manage');
   if (path === '/admin/masters') return MASTER_CATALOGUE.some(master => canViewMaster(user, master.key));
   if (ADMIN_CAPABILITY_PATHS[path]) return canReadResource(user, ADMIN_CAPABILITY_PATHS[path]);
   if (path === '/admin/masters/import/pricing-rules') return hasCapability(user, 'pricing_rule', 'import');

@@ -21,6 +21,8 @@ def body_limit(method, path, max_upload_bytes):
             return min(max_upload_bytes, 5 * 1024 * 1024)
         if re.fullmatch(r"/api/v1/doctor/episodes/patients/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/images", path):
             return min(max_upload_bytes, 5 * 1024 * 1024)
+        if path == "/api/v1/admin/best-practices/uploads":
+            return min(max_upload_bytes, 100 * 1024 * 1024)
         if path == "/api/v1/doctor/episodes":
             return 32 * 1024
         if (re.fullmatch(r"/api/v1/admin/stellergo/allergens/[0-9a-f-]{36}/photos", path)
@@ -59,7 +61,8 @@ class RequestSizeLimit:
         path = scope["path"]
         is_upload = scope["method"] == "POST" and (
             path == "/api/v1/files" or
-            (path.startswith("/api/v1/files/") and path.endswith("/replacement"))
+            (path.startswith("/api/v1/files/") and path.endswith("/replacement")) or
+            path == "/api/v1/admin/best-practices/uploads"
         )
         limit = body_limit(scope["method"], path, self.max_upload_bytes)
         total = 0

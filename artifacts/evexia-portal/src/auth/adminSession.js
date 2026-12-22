@@ -2894,3 +2894,126 @@ export async function doctorEpisodesRequest(path = '', { body, file, params = {}
   }
   return data;
 }
+
+const BP_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+export async function bestPracticesAdminRequest(path = '', { method, body, file, params = {}, signal, binary = false } = {}) {
+  const validPath = path === '' || path === '/doctor-choices' || path === '/uploads'
+    || new RegExp(`^/${BP_UUID}(?:/(?:activity|archive))?$`, 'i').test(path);
+  const verb = method || (body !== undefined || file ? 'POST' : 'GET');
+  const upload = path === '/uploads' && verb === 'POST' && file instanceof Blob
+    && ['application/pdf', 'video/mp4', 'video/webm'].includes(file.type)
+    && file.size > 0 && file.size <= 100 * 1024 * 1024;
+  const mutation = ['POST', 'PUT'].includes(verb);
+  if (!validPath || !['GET', 'POST', 'PUT'].includes(verb)
+      || (file !== undefined && !upload)
+      || (body !== undefined && (!mutation || file !== undefined || typeof body !== 'object' || body === null))
+      || (mutation && body === undefined && !upload)
+      || (binary && (mutation || path === '/uploads'))) {
+    throw new SessionError('Unsupported Best Practices operation.');
+  }
+  const epoch = generation, owner = state.user?.id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || state.user?.id !== owner || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your session changed. Sign in again before retrying.', 401);
+    }
+    if (!hasCapability(state.user, 'best_practices', 'manage')) {
+      throw new SessionError('Best Practices management permission is not granted.', 403);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  check();
+  const query = new URLSearchParams(params).toString();
+  const url = `/api/v1/admin/best-practices${path}${query ? `?${query}` : ''}`;
+  let response, data;
+  try {
+    response = await sessionFetch(url, {
+      method: verb, credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(file ? { 'Content-Type': file.type } : body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      ...(file ? { body: file } : body !== undefined ? { body: JSON.stringify(body) } : {}),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(file ? 180000 : 30000)]) : AbortSignal.timeout(file ? 180000 : 30000),
+    }, check, verb === 'GET');
+    if (pending) await pending;
+    check();
+    data = response.ok && binary ? await response.blob() : await response.json().catch(() => null);
+  } catch (cause) {
+    check();
+    const error = new SessionError(file
+      ? 'Upload outcome is unknown. Keep the file available and reload Best Practices before uploading again.'
+      : mutation ? 'Save outcome is unknown. Reload Best Practices before submitting again.'
+        : 'Best Practices could not be loaded. Retry explicitly.');
+    error.ambiguous = mutation;
+    throw error;
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'admin');
+    throw new SessionError(response.status === 403 ? 'Best Practices management permission is not granted.'
+      : response.status === 409 ? 'This item changed. Reload it before saving.'
+        : response.status === 413 ? 'File exceeds 100 MiB.'
+          : response.status === 415 ? 'File content could not be verified or malware scanning was unavailable.'
+            : 'Best Practices request failed. Preserve your draft and retry explicitly.', response.status);
+  }
+  if (binary && (!(data instanceof Blob) || data.size === 0
+      || !['application/pdf', 'video/mp4', 'video/webm'].includes(data.type) || data.size > 100 * 1024 * 1024)) {
+    throw new SessionError('Private Best Practices file response was invalid.');
+  }
+  if (!binary && (!data || typeof data !== 'object')) throw new SessionError('Best Practices returned an invalid response.');
+  return data;
+}
+
+export async function doctorBestPracticesRequest(path = '', { method, body, signal, binary = false } = {}) {
+  const match = new RegExp(`^/${BP_UUID}/(open|complete|file)$`, 'i').test(path);
+  const verb = method || (body !== undefined ? 'POST' : 'GET');
+  const isFile = match && path.endsWith('/file') && verb === 'GET' && binary;
+  const isProgress = match && /\/(?:open|complete)$/.test(path) && verb === 'POST' && body === undefined;
+  const listing = path === '' && verb === 'GET' && body === undefined && !binary;
+  if (!(listing || isFile || isProgress)) throw new SessionError('Unsupported Doctor Best Practices operation.');
+  const epoch = generation, owner = state.user?.id, doctor = state.user?.doctor_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || !doctor || state.user?.id !== owner || state.user?.doctor_id !== doctor
+        || state.user?.identity_kind !== 'doctor' || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your Doctor session changed. Verify your session before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  check();
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/doctor/best-practices${path}`, {
+      method: verb, credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}` },
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(isFile ? 60000 : 30000)]) : AbortSignal.timeout(isFile ? 60000 : 30000),
+    });
+    if (pending) await pending;
+    check();
+    data = response.ok && isFile ? await response.blob() : await response.json().catch(() => null);
+  } catch (cause) {
+    if (signal?.aborted) throw cause;
+    check();
+    const error = new SessionError(isProgress
+      ? 'Progress could not be confirmed. Reload Best Practices before retrying.'
+      : 'Best Practices could not be loaded. Retry explicitly.');
+    error.ambiguous = isProgress;
+    throw error;
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'doctor');
+    throw new SessionError(response.status === 403 || response.status === 404
+      ? 'This material is unavailable to your authenticated Doctor identity.'
+      : response.status === 503 ? 'Best Practices is temporarily unavailable. Retry explicitly.'
+        : 'Best Practices request failed. Retry explicitly.', response.status);
+  }
+  if (isFile && (!(data instanceof Blob) || !data.size || data.size > 100 * 1024 * 1024
+      || !['application/pdf', 'video/mp4', 'video/webm'].includes(data.type))) {
+    throw new SessionError('Private Best Practices file response was invalid.');
+  }
+  if (!isFile && (!data || typeof data !== 'object')) throw new SessionError('Best Practices returned an invalid response.');
+  return data;
+}

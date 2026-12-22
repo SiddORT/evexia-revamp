@@ -823,3 +823,26 @@ test('a report for an earlier login cannot be returned to a different identity',
   assert.equal(api.getSession().user.id, nextUser.id);
   await api.logoutAdmin();
 });
+
+test('Best Practices transport permits item edits and activity but rejects unlisted paths', async () => {
+  const id = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
+  const calls = [];
+  const api = await setup(async (url, options) => {
+    if (url.includes('/api/v1/admin/best-practices')) {
+      calls.push({ url, options });
+      return reply({ id, state: 'published', version: 2 });
+    }
+    return reply(url.endsWith('/me') ? user : payload);
+  });
+  await api.loginAdmin(user.email, 'synthetic-password', false);
+  await api.bestPracticesAdminRequest(`/${id}`, { method: 'PUT', body: { expectedVersion: 1 } });
+  await api.bestPracticesAdminRequest(`/${id}/archive`, { method: 'POST', body: { expectedVersion: 2 } });
+  await api.bestPracticesAdminRequest(`/${id}/activity`);
+  await assert.rejects(api.bestPracticesAdminRequest(`/${id}/unexpected`), /Unsupported/);
+  assert.deepEqual(calls.map(({ url, options }) => [url, options.method]), [
+    [`/api/v1/admin/best-practices/${id}`, 'PUT'],
+    [`/api/v1/admin/best-practices/${id}/archive`, 'POST'],
+    [`/api/v1/admin/best-practices/${id}/activity`, 'GET'],
+  ]);
+  await api.logoutAdmin();
+});

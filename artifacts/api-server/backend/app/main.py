@@ -55,6 +55,7 @@ from app.api.v1.patient360 import router as patient360_router
 from app.api.v1.symptoms import router as symptoms_router
 from app.api.v1.spotlight_consent import router as spotlight_consent_router
 from app.api.v1.doctor_profile import router as doctor_profile_router
+from app.api.v1.best_practices import admin_router as best_practices_admin_router, doctor_router as best_practices_doctor_router
 from app.api.v1.allergy_schedules import router as allergy_schedules_router
 from app.services.allergy_schedules import SchedulingUnavailable
 from app.api.v1.product_categories import router as product_categories_router
@@ -518,6 +519,8 @@ def create_app() -> FastAPI:
     app.include_router(symptoms_router, prefix="/api/v1")
     app.include_router(spotlight_consent_router, prefix="/api/v1")
     app.include_router(doctor_profile_router, prefix="/api/v1")
+    app.include_router(best_practices_admin_router, prefix="/api/v1")
+    app.include_router(best_practices_doctor_router, prefix="/api/v1")
     app.include_router(allergy_schedules_router, prefix="/api/v1")
     app.include_router(product_categories_router, prefix="/api/v1")
     app.include_router(opening_balances_router, prefix="/api/v1")
