@@ -559,6 +559,64 @@ export async function doctorMyDayRequest(path = '', { body, params = {}, signal 
   return data;
 }
 
+// GET-only private Doctor Dashboard transport; reporting details have a separate
+// allowlisted endpoint and continue to rely on server-side current assignment.
+export async function doctorDashboardRequest(path = '', { params = {}, signal } = {}) {
+  if (!['', '/details'].includes(path) || !['30d', '3m', '12m'].includes(params.period)
+      || (path === '/details' && (!['registrations', 'response', 'followUps', 'allergyTests', 'age', 'gender'].includes(params.kind)
+        || typeof params.bucket !== 'string' || !params.bucket || params.bucket.length > 40))
+      || (path === '' && (params.kind !== undefined || params.bucket !== undefined))) {
+    throw new SessionError('Unsupported Doctor Dashboard request.');
+  }
+  const epoch = generation, owner = state.user?.id, doctor = state.user?.doctor_id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (epoch !== generation || !owner || !doctor || state.user?.id !== owner
+        || state.user?.doctor_id !== doctor || state.user?.identity_kind !== 'doctor'
+        || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your Doctor session changed. Sign in again before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'doctor');
+  check();
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
+  });
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/doctor/dashboard${path}?${query}`, {
+      credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}` },
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
+    });
+    data = await response.json();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    if (pending) await pending;
+    check();
+    throw new SessionError('Doctor Dashboard could not be loaded. Retry explicitly.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'doctor');
+    check();
+    const message = data?.error?.message || (typeof data?.detail === 'string' ? data.detail : null);
+    throw Object.assign(new SessionError(response.status === 401
+      ? 'Session checked. Retry loading the Doctor Dashboard.'
+      : message || 'Doctor Dashboard could not be loaded. Retry explicitly.', response.status),
+    { code: data?.error?.code });
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)
+      || (path === '' && (!data.period || !data.coverage || !data.summary))
+      || (path === '/details' && (!Array.isArray(data.items) || typeof data.hasMore !== 'boolean'))) {
+    throw new SessionError('Doctor Dashboard returned an unreadable response. Reload before retrying.');
+  }
+  return data;
+}
+
 export async function doctorFollowUpsRequest(path = '', { method = 'GET', body, params = {}, signal } = {}) {
   const isStatus = /^\/[0-9a-f-]{36}\/status$/i.test(path);
   const ok = (path === '' && (method === 'GET' || method === 'POST')) || (isStatus && method === 'PATCH');

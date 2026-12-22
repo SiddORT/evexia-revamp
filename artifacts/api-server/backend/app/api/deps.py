@@ -66,7 +66,8 @@ def _doctor_followup_and_patient_action_allowed(method: str, path: str) -> bool:
     identity = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
     if method == "GET":
         return bool(
-            path in {"/api/v1/doctor/follow-ups", "/api/v1/doctor/my-day"}
+            path in {"/api/v1/doctor/follow-ups", "/api/v1/doctor/my-day",
+                     "/api/v1/doctor/dashboard", "/api/v1/doctor/dashboard/details"}
             or re.fullmatch(rf"/api/v1/doctor/patients/{identity}", path)
             or re.fullmatch(rf"/api/v1/doctor/my-day/patients/{identity}", path)
         )

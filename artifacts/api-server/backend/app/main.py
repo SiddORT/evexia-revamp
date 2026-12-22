@@ -50,6 +50,7 @@ from app.api.v1.patients import router as patients_router
 from app.api.v1.doctor_patients import router as doctor_patients_router
 from app.api.v1.follow_ups import router as follow_ups_router
 from app.api.v1.my_day import router as my_day_router
+from app.api.v1.doctor_dashboard import router as doctor_dashboard_router
 from app.api.v1.spotlight import router as spotlight_router
 from app.api.v1.episodes import router as episodes_router
 from app.api.v1.patient360 import router as patient360_router
@@ -524,6 +525,7 @@ def create_app() -> FastAPI:
     app.include_router(doctor_patients_router, prefix="/api/v1")
     app.include_router(follow_ups_router, prefix="/api/v1")
     app.include_router(my_day_router, prefix="/api/v1")
+    app.include_router(doctor_dashboard_router, prefix="/api/v1")
     app.include_router(spotlight_router, prefix="/api/v1")
     app.include_router(episodes_router, prefix="/api/v1")
     app.include_router(patient360_router, prefix="/api/v1")
