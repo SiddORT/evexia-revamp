@@ -34,6 +34,7 @@ const AccountsSettlements = lazyRoute(() => import('./pages/admin/AccountsSettle
 const MROutstanding = lazyRoute(() => import('./pages/admin/MROutstanding.jsx'));
 const OrderDetailsReport = lazyRoute(() => import('./pages/admin/OrderDetailsReport.jsx'));
 const MRReport = lazyRoute(() => import('./pages/admin/MRReport.jsx'));
+const TransactionReport = lazyRoute(() => import('./pages/admin/TransactionReport.jsx'));
 const AccountsCreditNotes = lazyRoute(() => import('./pages/admin/AccountsCreditNotes.jsx'));
 const CourierPartnerMaster = lazyRoute(() => import('./pages/admin/CourierPartnerMaster.jsx'));
 const MRMaster = lazyRoute(() => import('./pages/admin/MRMaster.jsx'));
@@ -133,6 +134,7 @@ function App() {
       <Route path="/admin/mr-outstanding" component={MROutstanding} />
       <Route path="/admin/reports/order-details" component={OrderDetailsReport} />
       <Route path="/admin/reports/mr-report" component={MRReport} />
+      <Route path="/admin/reports/transaction-report" component={TransactionReport} />
       <Route path="/admin/settings" component={AdminSettings} />
       <Route path="/admin/documents" component={Documents} />
       <Route path="/admin/activity-logs" component={ActivityLogs} />
