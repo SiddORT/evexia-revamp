@@ -838,11 +838,14 @@ test('Best Practices transport permits item edits and activity but rejects unlis
   await api.bestPracticesAdminRequest(`/${id}`, { method: 'PUT', body: { expectedVersion: 1 } });
   await api.bestPracticesAdminRequest(`/${id}/archive`, { method: 'POST', body: { expectedVersion: 2 } });
   await api.bestPracticesAdminRequest(`/${id}/activity`);
+  await api.bestPracticesAdminRequest(`/${id}/history`);
+  await assert.rejects(api.bestPracticesAdminRequest(`/${id}/history`, { method: 'DELETE' }), /Unsupported/);
   await assert.rejects(api.bestPracticesAdminRequest(`/${id}/unexpected`), /Unsupported/);
   assert.deepEqual(calls.map(({ url, options }) => [url, options.method]), [
     [`/api/v1/admin/best-practices/${id}`, 'PUT'],
     [`/api/v1/admin/best-practices/${id}/archive`, 'POST'],
     [`/api/v1/admin/best-practices/${id}/activity`, 'GET'],
+    [`/api/v1/admin/best-practices/${id}/history`, 'GET'],
   ]);
   await api.logoutAdmin();
 });

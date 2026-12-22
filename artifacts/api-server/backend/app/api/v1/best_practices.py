@@ -25,6 +25,13 @@ def private(response: Response):
     response.headers["Referrer-Policy"] = "no-referrer"
 
 
+def _file_response(response: Response, data, content_type):
+    private(response)
+    response.headers["Content-Disposition"] = "inline; filename=\"best-practice-resource\""
+    response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return Response(content=data, media_type=content_type, headers=dict(response.headers))
+
+
 @admin_router.get("", operation_id="listAdminBestPractices")
 def admin_listing(response: Response, actor=Depends(manage), db: Session = Depends(get_db)):
     private(response)
@@ -103,6 +110,21 @@ def item_activity(item_id: uuid.UUID, response: Response, actor=Depends(manage),
     return service.transaction(db, lambda: service.activity(db, actor, item_id))
 
 
+@admin_router.get("/{item_id}/history", operation_id="getBestPracticeHistory")
+def item_history(item_id: uuid.UUID, response: Response, actor=Depends(manage), db: Session = Depends(get_db)):
+    private(response)
+    return service.transaction(db, lambda: service.history(db, actor, item_id))
+
+
+@admin_router.get("/{item_id}/revisions/{revision_id}/file", operation_id="readBestPracticeRevisionFile")
+def revision_file(item_id: uuid.UUID, revision_id: uuid.UUID, response: Response,
+                  actor=Depends(manage), db: Session = Depends(get_db)):
+    settings = get_settings()
+    data, content_type, _name = service.transaction(
+        db, lambda: service.read_admin_file(db, actor, item_id, revision_id, settings))
+    return _file_response(response, data, content_type)
+
+
 @admin_router.post("/{item_id}/archive", operation_id="archiveBestPractice")
 def archive(item_id: uuid.UUID, body: BestPracticeArchive, response: Response,
             actor=Depends(manage), db: Session = Depends(get_db)):
@@ -133,7 +155,4 @@ def file(revision_id: uuid.UUID, response: Response, actor=Depends(doctor), db: 
     settings = get_settings()
     data, content_type, _name = service.transaction(
         db, lambda: service.read_file(db, actor, revision_id, settings))
-    private(response)
-    response.headers["Content-Disposition"] = "inline; filename=\"best-practice-resource\""
-    response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
-    return Response(content=data, media_type=content_type, headers=dict(response.headers))
+    return _file_response(response, data, content_type)

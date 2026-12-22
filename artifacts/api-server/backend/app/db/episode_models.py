@@ -43,6 +43,8 @@ class BestPracticeRevision(Base):
     video_url: Mapped[str | None] = mapped_column(String(2048))
     attachment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("best_practice_attachments.id"))
     audience_all: Mapped[bool] = mapped_column(nullable=False, default=True)
+    # How this revision was saved; NULL for revisions saved before it was recorded.
+    published: Mapped[bool | None] = mapped_column()
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

@@ -24,6 +24,7 @@ from app.schemas.best_practices import BestPracticeSave
 from app.services.auth import revalidate_identity
 from app.services.capability_policy import authorize
 from app.services.file_policy import FileError
+from app.services.record_updates import actor_labels
 from app.services.storage import get_storage
 from app.services.verification import validated_extension, verify
 
@@ -184,7 +185,7 @@ def save(db, actor, body: BestPracticeSave, item_id=None):
     revision = Revision(
         id=uuid.uuid4(), item_id=item.id, number=number, kind=body.kind, title=body.title,
         body=body.body, video_url=video_url, attachment_id=asset.id if asset else None,
-        audience_all=body.audienceAll, created_by=current.user.id,
+        audience_all=body.audienceAll, published=body.publish, created_by=current.user.id,
     )
     db.add(revision)
     if not body.audienceAll:
@@ -208,6 +209,35 @@ def listing_admin(db, actor):
             items.append(_revision_view(db, revision, item, include_targets=True))
     db.commit()
     return {"items": items, "total": len(items)}
+
+
+def history(db, actor, item_id):
+    """Read-only: never moves the current revision or touches Doctor progress."""
+    admin_scope(db, actor)
+    # A shared lock keeps the current marker consistent with a concurrent save.
+    item = db.scalar(select(Item).where(Item.id == item_id).with_for_update(read=True))
+    if not item:
+        fail()
+    revisions = db.scalars(
+        select(Revision).where(Revision.item_id == item.id).order_by(Revision.number.desc())).all()
+    authors = actor_labels(db, {revision.created_by for revision in revisions})
+    items = []
+    for revision in revisions:
+        current = revision.id == item.current_revision_id
+        # Only the current revision has a live state. Earlier ones report how they
+        # were saved; revisions saved before that was recorded stay unknown.
+        if current:
+            state = item.state
+        elif revision.published is None:
+            state = None
+        else:
+            state = "published" if revision.published else "draft"
+        data = _revision_view(db, revision, item, include_targets=True)
+        del data["version"], data["updatedAt"]
+        data.update(state=state, current=current, author=authors.get(revision.created_by))
+        items.append(data)
+    db.commit()
+    return {"itemId": str(item.id), "items": items, "total": len(items)}
 
 
 def archive(db, actor, item_id, expected_version):
@@ -363,8 +393,7 @@ def upload(db, actor, stream, filename, content_type, settings):
             "name": attachment.display_name, "contentType": attachment.content_type, "size": attachment.size}
 
 
-def read_file(db, actor, revision_id, settings):
-    _current, _doctor, revision = _authorized_revision(db, actor, revision_id)
+def _verified_file(db, revision, settings):
     asset = db.get(Attachment, revision.attachment_id) if revision.attachment_id else None
     if not asset or asset.state != "verified" or asset.scanner_status != "clean":
         fail()
@@ -375,7 +404,25 @@ def read_file(db, actor, revision_id, settings):
             raise ValueError()
     except Exception:
         fail("Private file integrity could not be confirmed.", 503, "best_practices_storage")
+    return data, asset.content_type, asset.display_name
+
+
+def read_file(db, actor, revision_id, settings):
+    _current, _doctor, revision = _authorized_revision(db, actor, revision_id)
+    result = _verified_file(db, revision, settings)
     # Recheck the audience after slow storage I/O and before returning bytes.
     _authorized_revision(db, actor, revision_id)
     db.commit()
-    return data, asset.content_type, asset.display_name
+    return result
+
+
+def read_admin_file(db, actor, item_id, revision_id, settings):
+    admin_scope(db, actor)
+    revision = db.scalar(select(Revision).where(Revision.id == revision_id, Revision.item_id == item_id))
+    if not revision:
+        fail()
+    result = _verified_file(db, revision, settings)
+    # Recheck permission after slow storage I/O and before returning bytes.
+    admin_scope(db, actor)
+    db.commit()
+    return result

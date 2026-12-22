@@ -14,6 +14,10 @@ export const archiveBestPractice = (id, expectedVersion) =>
   bestPracticesAdminRequest(`/${id}/archive`, { method: 'POST', body: { expectedVersion } });
 export const bestPracticeActivity = (id, signal) =>
   bestPracticesAdminRequest(`/${id}/activity`, { signal });
+export const bestPracticeHistory = (id, signal) =>
+  bestPracticesAdminRequest(`/${id}/history`, { signal });
+export const readBestPracticeRevisionFile = (id, revisionId, signal) =>
+  bestPracticesAdminRequest(`/${id}/revisions/${revisionId}/file`, { signal, binary: true });
 
 export const listDoctorBestPractices = (signal) =>
   doctorBestPracticesRequest('', { signal });

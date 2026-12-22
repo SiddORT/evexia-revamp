@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Archive, BookOpen, Check, ChevronDown, FileText, Film, Link2, Pencil, Plus, Search, Upload, X } from 'lucide-react';
+import { Activity, Archive, BookOpen, Check, ChevronDown, FileText, Film, History, Link2, Pencil, Plus, Search, Upload, X } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout.jsx';
-import { bestPracticeActivity, createBestPractice, updateBestPractice, archiveBestPractice, listAdminBestPractices, listBestPracticeDoctorChoices, uploadBestPracticeFile } from '../../services/bestPractices.js';
+import { bestPracticeActivity, createBestPractice, updateBestPractice, archiveBestPractice, listAdminBestPractices, listBestPracticeDoctorChoices, bestPracticeHistory, readBestPracticeRevisionFile, uploadBestPracticeFile } from '../../services/bestPractices.js';
 import { usePlatformConfirm } from '../../components/PlatformConfirmation.jsx';
 import './bestPractices.css';
 
@@ -165,6 +165,58 @@ function ActivityPanel({ item, onClose }) {
   </div>;
 }
 
+function RevisionFile({ itemId, revision }) {
+  const [file, setFile] = useState({ status: 'idle', url: '', error: '' });
+  const request = useRef(null);
+  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => () => { if (file.url) URL.revokeObjectURL(file.url); }, [file.url]);
+  async function prepare() {
+    const ctrl = new AbortController();
+    request.current = ctrl;
+    setFile({ status: 'loading', url: '', error: '' });
+    try {
+      const blob = await readBestPracticeRevisionFile(itemId, revision.revisionId, ctrl.signal);
+      if (!ctrl.signal.aborted) setFile({ status: 'ready', url: URL.createObjectURL(blob), error: '' });
+    } catch (e) {
+      if (!ctrl.signal.aborted) setFile({ status: 'idle', url: '', error: e.message || 'Private file could not be opened.' });
+    }
+  }
+  return <div className="bp-revision-file">
+    <span><FileText size={15} aria-hidden="true" /> {revision.attachmentName}</span>
+    {file.status === 'ready'
+      ? <><a href={file.url} target="_blank" rel="noopener noreferrer">Open in a new tab</a><a href={file.url} download={revision.attachmentName}>Download</a></>
+      : <button type="button" className="bp-load-more" disabled={file.status === 'loading'} onClick={() => void prepare()}>{file.status === 'loading' ? 'Loading…' : 'Load file'}</button>}
+    {file.error && <small className="bp-error" role="alert">{file.error}</small>}
+  </div>;
+}
+
+function HistoryPanel({ item, onClose }) {
+  const [state, setState] = useState({ loading: true, error: '', data: null });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setState({ loading: true, error: '', data: null });
+    bestPracticeHistory(item.id, ctrl.signal).then((data) => { if (!ctrl.signal.aborted) setState({ loading: false, error: '', data }); })
+      .catch((e) => { if (!ctrl.signal.aborted) setState({ loading: false, error: e.message || 'History could not be loaded.', data: null }); });
+    return () => ctrl.abort();
+  }, [item.id, attempt]);
+  return <div className="bp-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <section className="bp-dialog bp-history" role="dialog" aria-modal="true" aria-labelledby="bp-history-title">
+      <header><div><span className="bp-kicker">Read-only</span><h2 id="bp-history-title">Revision history</h2><p>{item.title}</p></div><button type="button" className="bp-close" onClick={onClose} aria-label="Close history"><X size={19} /></button></header>
+      {state.loading ? <Skeletons /> : state.error ? <div className="bp-state"><p role="alert">{state.error}</p><button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>
+        : <ol className="bp-revision-list">{state.data.items.map((revision) => <li key={revision.revisionId}>
+          <div className="bp-item-meta"><strong>Revision {revision.revision}</strong>{revision.current && <><i /><span>Current</span></>}<span className={`bp-state-tag bp-state-tag--${revision.state || 'unknown'}`}>{revision.state || 'State not recorded'}</span></div>
+          <div className="bp-item-meta"><span>Saved by {revision.author || 'Unknown author'}</span><i /><span>{timestampLabel(revision.createdAt)}</span><i /><span>{kindName(revision.kind)}</span></div>
+          <h3>{revision.title}</h3>
+          {revision.body && <div className="bp-prose">{revision.body}</div>}
+          {revision.videoUrl && <a className="bp-revision-link" href={revision.videoUrl} target="_blank" rel="noopener noreferrer">{revision.videoUrl}</a>}
+          {revision.attachmentId && <RevisionFile itemId={item.id} revision={revision} />}
+          <div className="bp-revision-audience"><strong>Audience:</strong> {revision.audienceAll ? 'All eligible Doctors' : <>{revision.doctorTargets.length} selected Doctors<ul>{revision.doctorTargets.map((doctor) => <li key={doctor.id}>{doctor.name} · {doctor.doctorNumber || '—'}</li>)}</ul></>}</div>
+        </li>)}</ol>}
+    </section>
+  </div>;
+}
+
 export default function BestPractices() {
   const confirm = usePlatformConfirm();
   const [state, setState] = useState({ status: 'loading', items: [], error: '' });
@@ -173,6 +225,7 @@ export default function BestPractices() {
   const [kindFilter, setKindFilter] = useState('all');
   const [editor, setEditor] = useState(null);
   const [activity, setActivity] = useState(null);
+  const [history, setHistory] = useState(null);
   const [pending, setPending] = useState('');
   const load = useCallback((signal) => listAdminBestPractices(signal), []);
   useEffect(() => {
@@ -202,11 +255,12 @@ export default function BestPractices() {
           <div className="bp-item-list">{filtered.map((item) => <article key={item.id} className="bp-item">
             <div className="bp-item-icon">{item.kind === 'faq' ? <BookOpen /> : item.kind === 'pdf' ? <FileText /> : item.kind === 'video_upload' ? <Film /> : <Link2 />}</div>
             <div className="bp-item-main"><div className="bp-item-title"><h2>{item.title}</h2><span className={`bp-state-tag bp-state-tag--${item.state}`}>{item.state}</span></div><div className="bp-item-meta"><span>{kindName(item.kind)}</span><i /> <span>{item.audienceAll ? 'All eligible Doctors' : `${item.doctorIds?.length || 0} selected Doctors`}</span><i /> <span>Updated {dateLabel(item.updatedAt)}</span></div>{item.body && <p>{item.body.slice(0, 150)}{item.body.length > 150 ? '…' : ''}</p>}</div>
-            <div className="bp-item-actions">{item.state !== 'archived' && <button className="bp-action" type="button" onClick={() => setEditor({ mode: 'edit', item })} aria-label={`Edit ${item.title}`}><Pencil size={16} /><span>Edit</span></button>}{item.state === 'published' && <button className="bp-action" type="button" onClick={() => setActivity(item)} aria-label={`View activity for ${item.title}`}><Activity size={16} /><span>Activity</span></button>}{item.state !== 'archived' && <button disabled={pending === item.id} className="bp-action bp-action--danger" type="button" onClick={() => void archive(item)} aria-label={`Archive ${item.title}`}><Archive size={16} /><span>{pending === item.id ? 'Archiving' : 'Archive'}</span></button>}</div>
+            <div className="bp-item-actions">{item.state !== 'archived' && <button className="bp-action" type="button" onClick={() => setEditor({ mode: 'edit', item })} aria-label={`Edit ${item.title}`}><Pencil size={16} /><span>Edit</span></button>}<button className="bp-action" type="button" onClick={() => setHistory(item)} aria-label={`View history for ${item.title}`}><History size={16} /><span>History</span></button>{item.state === 'published' && <button className="bp-action" type="button" onClick={() => setActivity(item)} aria-label={`View activity for ${item.title}`}><Activity size={16} /><span>Activity</span></button>}{item.state !== 'archived' && <button disabled={pending === item.id} className="bp-action bp-action--danger" type="button" onClick={() => void archive(item)} aria-label={`Archive ${item.title}`}><Archive size={16} /><span>{pending === item.id ? 'Archiving' : 'Archive'}</span></button>}</div>
           </article>)}</div>}
       </section>
       {editor && <ItemEditor key={editor.item?.id || 'new'} item={editor.item} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); setAttempt((n) => n + 1); }} />}
       {activity && <ActivityPanel item={activity} onClose={() => setActivity(null)} />}
+      {history && <HistoryPanel item={history} onClose={() => setHistory(null)} />}
     </div>
   </AdminLayout>;
 }

@@ -3004,7 +3004,7 @@ export async function doctorEpisodesRequest(path = '', { body, file, params = {}
 const BP_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 export async function bestPracticesAdminRequest(path = '', { method, body, file, params = {}, signal, binary = false } = {}) {
   const validPath = path === '' || path === '/doctor-choices' || path === '/uploads'
-    || new RegExp(`^/${BP_UUID}(?:/(?:activity|archive))?$`, 'i').test(path);
+    || new RegExp(`^/${BP_UUID}(?:/(?:activity|archive|history|revisions/${BP_UUID}/file))?$`, 'i').test(path);
   const verb = method || (body !== undefined || file ? 'POST' : 'GET');
   const upload = path === '/uploads' && verb === 'POST' && file instanceof Blob
     && ['application/pdf', 'video/mp4', 'video/webm'].includes(file.type)

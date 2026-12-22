@@ -162,6 +162,44 @@ class BestPracticeContracts(unittest.TestCase):
         self.assertEqual(payload["doctorTargets"], [])
         db.scalars.assert_not_called()
 
+    def test_history_is_read_only_and_reports_only_recorded_states(self):
+        now = datetime.now(timezone.utc)
+        author = uuid.uuid4()
+        item = SimpleNamespace(id=uuid.uuid4(), current_revision_id=None, state="archived",
+                               version=4, updated_at=now)
+        revisions = [SimpleNamespace(
+            id=uuid.uuid4(), number=number, published=published, attachment_id=None, video_url=None,
+            audience_all=True, kind="faq", title=f"V{number}", body="Text",
+            created_at=now, created_by=author,
+        ) for number, published in ((4, True), (3, True), (2, False), (1, None))]
+        item.current_revision_id = revisions[0].id
+        db = Mock()
+        db.scalar.return_value = item
+        db.scalars.return_value.all.return_value = revisions
+        with patch.object(best_practices, "admin_scope") as scope, \
+                patch.object(best_practices, "actor_labels", return_value={author: "EVX-1"}):
+            result = best_practices.history(db, object(), item.id)
+        scope.assert_called_once()
+        self.assertEqual([row["state"] for row in result["items"]], ["archived", "published", "draft", None])
+        self.assertEqual([row["current"] for row in result["items"]], [True, False, False, False])
+        self.assertEqual({row["author"] for row in result["items"]}, {"EVX-1"})
+        self.assertEqual((item.current_revision_id, item.state, item.version), (revisions[0].id, "archived", 4))
+        db.add.assert_not_called()
+        db.delete.assert_not_called()
+        db.flush.assert_not_called()
+
+    def test_history_and_revision_file_require_management_permission(self):
+        db, storage = Mock(), Mock()
+        denied = FileError(403, "denied", "Access denied")
+        with patch.object(best_practices, "admin_scope", side_effect=denied), \
+                patch.object(best_practices, "get_storage", return_value=storage):
+            with self.assertRaises(FileError):
+                best_practices.history(db, object(), uuid.uuid4())
+            with self.assertRaises(FileError):
+                best_practices.read_admin_file(db, object(), uuid.uuid4(), uuid.uuid4(), SimpleNamespace())
+        db.scalar.assert_not_called()
+        storage.get.assert_not_called()
+
     def test_unauthorized_private_file_never_reaches_storage(self):
         db = Mock()
         storage = Mock()

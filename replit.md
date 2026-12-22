@@ -1302,3 +1302,12 @@ Ordinary unshipped-order cancellation is prepared as source only. See
 request recovery and reporting boundaries. Its forward cancellation schema is
 operator-only and unapplied; no runtime checks or operational activation were
 authorized. This is not Settings Order Reversal, deletion, reopening or refunds.
+
+## Best Practices revision history
+
+Admins with `best_practices.manage` have a read-only History view per item,
+including each revision's private file. Additive `0157_best_practice_publication`
+records published/draft on new saves; earlier non-current revisions stay "not
+recorded" and are never inferred. It follows `0156_best_practices_library`, and
+the Best Practices code needs both. The declared development schema was not
+advanced by this work.
