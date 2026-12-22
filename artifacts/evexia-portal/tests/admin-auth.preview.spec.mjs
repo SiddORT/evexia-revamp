@@ -166,7 +166,8 @@ test('admin-feedback service failures at refresh and me fail closed and allow an
   await page.route('**/api/v1/auth/refresh', route => route.fulfill({ status: 503, json: {} }));
   // Refresh is requested by protected routes, not by the public login page.
   await page.goto(`${base()}/admin`);
-  await expect(page.getByRole('alert')).toHaveText('The sign-in service is unavailable. Try again later.');
+  await expect(page.getByRole('region', { name: 'Unable to verify access' }))
+    .toContainText('The sign-in service is unavailable. Try again later.');
   await expect(page.getByTestId('button-admin-profile')).toHaveCount(0);
   await page.unroute('**/api/v1/auth/refresh');
   await page.getByRole('button', { name: 'Retry session verification' }).click();
@@ -321,11 +322,13 @@ test('Remember me persistence and two-tab refresh are serialized without token s
   await expect(other.getByTestId('button-admin-profile')).toHaveCount(0);
 });
 
-test('expired refresh redirects without loops and unconfirmed logout offers retry', async ({ page }) => {
+test('expired refresh offers safe login navigation and unconfirmed logout offers retry', async ({ page }) => {
   await login(page);
   await page.route('**/api/v1/auth/refresh', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
   await page.evaluate(async () => (await import('/src/auth/adminSession.js')).verifySession(true));
-  await expect(page).toHaveURL(/\/admin\/login/);
+  await expect(page.getByRole('region', { name: 'Session ended. Please log in again.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Go to login' }).click();
+  await expect(page).toHaveURL(/\/admin\/login\?returnTo=%2Fadmin$/);
   await expect(page.getByTestId('status-auth-message')).toHaveCount(0);
   await page.unroute('**/api/v1/auth/refresh');
   await login(page);
@@ -393,7 +396,7 @@ test('unsaved Patient draft stays mounted but hidden through renewal and transie
   await page.unroute('**/api/v1/auth/refresh');
   await page.route('**/api/v1/auth/refresh', (route) => route.abort());
   await page.evaluate(async () => (await import('/src/auth/adminSession.js')).verifySession(true));
-  await expect(page.getByRole('alert')).toContainText('Unable to reach');
+  await expect(page.getByRole('region', { name: 'Unable to verify access' })).toContainText('Unable to reach');
   await expect(page.getByTestId('portal-loader')).toHaveCount(0);
   await expect(name).toBeHidden();
   await expect(name).toHaveValue('Fictional unsaved renewal draft');
