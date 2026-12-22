@@ -1643,7 +1643,8 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
   if (download) serverInitiations.set(downloadKey, initiation);
   const downloadGuard = reportingIdentityGuard();
   const writing = body !== undefined || file !== undefined;
-  const budget = resource === 'mrs' && path === '/import/commit' ? 150000 : 30000;
+  const budget = (resource === 'mrs' && path === '/import/commit')
+    || (resource === 'doctors' && ['/import/review', '/import/commit'].includes(path)) ? 150000 : 30000;
   const load = () => sessionFetch(`/api/v1/admin/${resource}${path}?${new URLSearchParams(params)}`, {
     method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
     headers: { Authorization: `Bearer ${token}`, ...(download ? { 'X-Download-Initiation': initiation, 'X-Evexia-Export-Theme': readAdminTheme() } : {}), ...(exportDisplay ? { 'X-Evexia-Export-Display': exportDisplay } : {}), ...(writing ? { 'Content-Type': file ? 'application/octet-stream' : 'application/json' } : {}) },
@@ -1659,9 +1660,11 @@ async function masterRequest(resource, path = '', { body, file, params = {}, dow
   } catch (error) {
     check();
     if (error instanceof SessionError) throw error;
-    const failure = new SessionError(writing
-      ? 'Save outcome could not be confirmed. Refresh and inspect records before retrying; the server may have saved it.'
-      : `Unable to load ${resource}. Check your connection and retry.`);
+    const failure = new SessionError(resource === 'doctors' && path === '/import/review'
+      ? 'The file review did not finish. Nothing was saved. Check your connection and retry.'
+      : writing
+        ? 'Save outcome could not be confirmed. Refresh and inspect records before retrying; the server may have saved it.'
+        : `Unable to load ${resource}. Check your connection and retry.`);
     failure.ambiguous = writing && path !== '/import/review';
     throw failure;
   }

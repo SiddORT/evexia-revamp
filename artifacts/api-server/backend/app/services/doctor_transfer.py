@@ -193,6 +193,8 @@ def parse(data, filename):
 
 def review_state(db, parsed, actor):
     reviewed, bodies, snapshot, seen = [], [], [], set()
+    # Each lookup runs many schema probes, and files repeat the same few MRs.
+    managers = {}
     for row in parsed:
         values = dict(row["values"])
         errors = list(row["errors"])
@@ -200,7 +202,18 @@ def review_state(db, parsed, actor):
         try:
             # Exact UUID, user:username, employee:code or unique server name.
             # No browser-local ID conversion or fuzzy name mapping.
-            mr_id = actor.mr.id if actor.role == "mr" else resolve_manager(db, values["mrId"], {})
+            if actor.role == "mr":
+                mr_id = actor.mr.id
+            else:
+                reference = values["mrId"]
+                if reference not in managers:
+                    try:
+                        managers[reference] = resolve_manager(db, reference, {})
+                    except mrs.MRError as exc:
+                        managers[reference] = exc
+                mr_id = managers[reference]
+                if isinstance(mr_id, mrs.MRError):
+                    raise mr_id.with_traceback(None)
             if not mr_id:
                 raise doctors.DoctorError("Assigned MR is required.", 409, "doctor_assignment")
             values["mrId"] = mr_id
