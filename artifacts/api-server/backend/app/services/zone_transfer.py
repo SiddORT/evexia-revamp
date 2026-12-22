@@ -121,7 +121,8 @@ def inert_worksheet_hyperlink(archive, member, root, node, max_columns, context)
     return True
 
 
-def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False, date_columns=()):
+def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False,
+                  allow_implicit_row_coordinates=False, date_columns=()):
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             members = archive.infolist()
@@ -132,6 +133,7 @@ def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False, date
                 invalid()
             cells = 0
             hyperlink_context = {}
+            worksheet_last_rows = {}
             for item in members:
                 if item.flag_bits & 1 or item.file_size > 4 * 1024 * 1024:
                     invalid()
@@ -178,9 +180,19 @@ def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False, date
                                 if not coordinate or column > max_columns or int(coordinate[2]) > MAX_ROWS + 1:
                                     invalid("Workbook cells exceed the 5,000 data-row or column limit.")
                         if tag == "row" and name.startswith("xl/worksheets/"):
-                            number = node.attrib.get("r", "")
-                            if not number.isdigit() or not 1 <= int(number) <= MAX_ROWS + 1:
-                                invalid("Workbook row coordinates exceed the 5,000 data-row limit.")
+                            previous = worksheet_last_rows.get(item.filename, 0)
+                            if "r" not in node.attrib and allow_implicit_row_coordinates:
+                                row_number = previous + 1
+                            else:
+                                number = node.attrib.get("r", "")
+                                if not re.fullmatch(r"[0-9]+", number):
+                                    invalid("Workbook has malformed worksheet row coordinates. Re-save it as .xlsx and try again.")
+                                row_number = int(number)
+                            if row_number < 1 or row_number <= previous:
+                                invalid("Workbook has malformed worksheet row coordinates. Re-save it as .xlsx and try again.")
+                            if row_number > MAX_ROWS + 1:
+                                invalid("Workbook row coordinates exceed the 5,000 data-row limit. Split it into workbooks with 5,000 data rows or fewer.")
+                            worksheet_last_rows[item.filename] = row_number
                         if node.text and len(node.text) > 10000:
                             invalid("Workbook cell or XML text exceeds the limit.")
         book = load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)

@@ -287,6 +287,73 @@ def test_doctor_csv_and_xlsx_parsers_accept_5000_rows_and_reject_5001():
             doctor_transfer.parse(overflow, f"doctors.{format}")
 
 
+def test_doctor_xlsx_review_accepts_implicit_row_coordinates_and_rejects_overflow(client):
+    import zipfile
+
+    api, db, _ = client
+    headers, _, hq, zone = setup(api, db)
+    mr = add_mr(api, headers, mr_fields(hq, zone, coverageScope="zone",
+                                        zoneIds=[zone], hqIds=[], areaIds=[]))["record"]
+    values = {**fields(mr), "mrId": f"user:{mr['userId']}",
+              "zoneName": db.get(Zone, uuid.UUID(zone)).name, "hqName": "",
+              "areaName": "", "dialCode": "+91"}
+    book = Workbook()
+    sheet = book.active
+    sheet.append(doctor_transfer.SIMPLE_HEADERS)
+    sheet.append([str(values.get(key, "")) for key, _ in doctor_transfer.SIMPLE_COLUMNS])
+    buffer = io.BytesIO()
+    book.save(buffer)
+    book.close()
+
+    def rewrite_sheet(data, rewrite):
+        source = zipfile.ZipFile(io.BytesIO(data))
+        output = io.BytesIO()
+        with source, zipfile.ZipFile(output, "w") as target:
+            for item in source.infolist():
+                payload = source.read(item.filename)
+                if item.filename == "xl/worksheets/sheet1.xml":
+                    payload = rewrite(payload.decode()).encode()
+                target.writestr(item, payload)
+        return output.getvalue()
+
+    def in_limit_implicit_row(xml):
+        xml = xml.replace('<row r="2"', "<row", 1)
+        return re.sub(r'<dimension ref="[^"]+"', '<dimension ref="A1:AD3261"', xml, count=1)
+
+    data = rewrite_sheet(buffer.getvalue(), in_limit_implicit_row)
+    reviewed = review(api, headers, data, "doctors.xlsx")
+    assert reviewed.status_code == 200, reviewed.text
+    assert reviewed.json()["valid"] and reviewed.json()["rows"][0]["errors"] == []
+    assert db.scalar(select(func.count()).select_from(DoctorDirectory)) == 0
+
+    formula_book = Workbook()
+    formula_sheet = formula_book.active
+    formula_sheet.append(doctor_transfer.SIMPLE_HEADERS)
+    formula_sheet.append([str(values.get(key, "")) for key, _ in doctor_transfer.SIMPLE_COLUMNS])
+    formula_sheet["A2"] = "=1+1"
+    formula_buffer = io.BytesIO()
+    formula_book.save(formula_buffer)
+    formula_book.close()
+    formula = review(api, headers, formula_buffer.getvalue(), "formula.xlsx")
+    assert formula.status_code == 422 and "formula" in formula.text.lower()
+    assert db.scalar(select(func.count()).select_from(DoctorDirectory)) == 0
+
+    imported = commit(api, headers, data, reviewed.json()["digest"], "doctors.xlsx")
+    assert imported.status_code == 200 and imported.json()["imported"] == 1, imported.text
+    assert db.scalar(select(func.count()).select_from(DoctorDirectory)) == 1
+
+    malformed = rewrite_sheet(buffer.getvalue(), lambda xml: xml.replace(
+        '<row r="2"', '<row r="not-a-row"', 1))
+    denied = review(api, headers, malformed, "malformed.xlsx")
+    assert denied.status_code == 422 and "malformed worksheet row coordinates" in denied.text.lower()
+    assert db.scalar(select(func.count()).select_from(DoctorDirectory)) == 1
+
+    overflow = doctor_transfer.encode([["Over limit"]] * 5001, "xlsx", simple=True)
+    assert review(api, headers, overflow, "overflow.xlsx").status_code == 422
+    assert commit(api, headers, overflow, "0" * 64, "overflow.xlsx").status_code == 422
+    assert db.scalar(select(func.count()).select_from(DoctorDirectory)) == 1
+
+
 def test_migration_constraints_and_empty_directory(client):
     from pathlib import Path
     from alembic.config import Config

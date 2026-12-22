@@ -84,7 +84,10 @@ def invalid(message):
 
 
 def exact_workbook_rows(data):
-    rows = workbook_rows(data, max_columns=len(CURRENT_HEADERS) + len(AUDIT))
+    # OOXML allows a row's r attribute to be omitted; Doctor imports still
+    # validate every explicit cell coordinate and the inferred row bound.
+    rows = workbook_rows(data, max_columns=len(CURRENT_HEADERS) + len(AUDIT),
+                         allow_implicit_row_coordinates=True)
     if not rows:
         return rows
     monetary = {get_column_letter(i + 1): key for i, key in enumerate(rows[0]) if key in ("Payment Limit", "Order Discount")}
