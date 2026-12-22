@@ -1,0 +1,4 @@
+.mrr .odr-table .admin-table { min-width: 1080px; }
+.mrr .odr-table .admin-table :is(th, td) { padding-inline: 8px; }
+.mrr-stack { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.mrr-stack small { opacity: .7; }

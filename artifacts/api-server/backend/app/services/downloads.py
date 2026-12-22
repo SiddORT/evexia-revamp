@@ -37,6 +37,7 @@ MODULES = {
     "po_invoice": "Purchase Orders", "pr_receipt": "Purchase Received",
     "documents": "Documents",
     "order_details": "Order Details",
+    "mr_report": "MR Report",
     "sessions": "Sessions", "activity": "Activity Logs", "private_attachment": "Private Files",
 }
 # Metadata combinations represent actual supported actions, not arbitrary extensions.
@@ -87,6 +88,7 @@ SERVER["order_consumption"] = {"export": {"XLSX"}}
 SERVER["dosage_report"] = {"export": {"XLSX", "PDF"}}
 SERVER["manual_adjustment"] = {"export": {"XLSX"}, "template": {"XLSX"}}
 SERVER["order_details"] = {"export": {"CSV", "XLSX", "PDF"}}
+SERVER["mr_report"] = {"export": {"CSV", "XLSX", "PDF"}}
 
 
 def label(source, kind):
@@ -116,7 +118,7 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
     except AuthError:
         db.rollback()
         raise HTTPException(401, "Authentication required") from None
-    if source in ("stellergo", "manual_adjustment", "dosage_report", "order_details"):
+    if source in ("stellergo", "manual_adjustment", "dosage_report", "order_details", "mr_report"):
         from app.services.capability_policy import is_super_admin
         if not is_super_admin(verified):
             db.rollback()

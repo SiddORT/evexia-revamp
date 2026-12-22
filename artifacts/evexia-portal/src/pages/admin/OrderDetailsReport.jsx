@@ -16,20 +16,35 @@ import '../../components/orders/orderCountSummary.css';
 import './OrderDetailsReport.css';
 
 const EMPTY = { mr_id: '', order_type: '', zone_id: '', hq_id: '', area_id: '', date_from: '', date_to: '', search: '' };
-const TYPES = [['IT', 'Immunotherapy'], ['Kit', 'KIT'], ['SPT', 'SPT'], ['Lupin', 'Lupin']].map(([value, label]) => ({ value, label }));
-const SCOPES = [['all', 'All orders'], ['filtered', 'Filtered result'], ['selected', 'Selected rows']];
-const money = (value) => (value == null ? '—' : value === 'Unavailable' || value === 'Free' ? value : formatINR(value));
-const named = (items) => items.map((item) => ({ value: item.id, label: item.name }));
+export const TYPES = [['IT', 'Immunotherapy'], ['Kit', 'KIT'], ['SPT', 'SPT'], ['Lupin', 'Lupin']].map(([value, label]) => ({ value, label }));
+export const SCOPES = [['all', 'All orders'], ['filtered', 'Filtered result'], ['selected', 'Selected rows']];
+export const money = (value) => (value == null ? '—' : value === 'Unavailable' || value === 'Free' ? value : formatINR(value));
+export const named = (items) => items.map((item) => ({ value: item.id, label: item.name }));
 
-function Person({ value }) {
+export function Person({ value }) {
   if (!value) return 'Unavailable';
   return <span className="odr-person"><span>{value.name || '—'}</span>{value.code && <small>{value.code}</small>}</span>;
 }
 
-function People({ values }) {
+export function People({ values }) {
   if (!values) return 'Unavailable';
   if (!values.length) return '—';
   return values.map((value, index) => <Person key={index} value={value} />);
+}
+
+export function Sections({ details }) {
+  return <>
+    {!details ? <p role="alert">Details unavailable</p> : details.map((section, index) => <section key={index} className="odr-section">
+      <h3>{section.title}</h3>
+      {section.fields.length > 0 && <dl className="odr-facts">{section.fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+      {section.rows.length > 0 && <div className="admin-table-scroll" role="region" aria-label={section.title} tabIndex={0}>
+        <table className="admin-table">
+          <thead><tr>{section.columns.map((column) => <th scope="col" key={column}>{column}</th>)}</tr></thead>
+          <tbody>{section.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody>
+        </table>
+      </div>}
+    </section>)}
+  </>;
 }
 
 function Details({ order, formatDate, onClose }) {
@@ -44,16 +59,7 @@ function Details({ order, formatDate, onClose }) {
       <div><dt>Paid</dt><dd>{money(order.paid)}</dd></div>
       <div><dt>Due</dt><dd>{money(order.due)}</dd></div>
     </dl>
-    {!order.details ? <p role="alert">Details unavailable</p> : order.details.map((section, index) => <section key={index} className="odr-section">
-      <h3>{section.title}</h3>
-      {section.fields.length > 0 && <dl className="odr-facts">{section.fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
-      {section.rows.length > 0 && <div className="admin-table-scroll" role="region" aria-label={section.title} tabIndex={0}>
-        <table className="admin-table">
-          <thead><tr>{section.columns.map((column) => <th scope="col" key={column}>{column}</th>)}</tr></thead>
-          <tbody>{section.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody>
-        </table>
-      </div>}
-    </section>)}
+    <Sections details={order.details} />
   </Dialog>;
 }
 

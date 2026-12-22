@@ -182,7 +182,8 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const showBestPractices = hasCapability(user, 'best_practices', 'manage') && (!searching || 'best practices clinical learning library'.includes(query));
   const showOrderDetails = !searching || 'reports order details'.includes(query);
   const showDosageReport = !searching || 'reports upcoming dosage notifications'.includes(query);
-  const showReports = !staff && isSuperAdminIdentity(user) && (showOrderDetails || showDosageReport);
+  const showMRReport = !searching || 'reports mr report'.includes(query);
+  const showReports = !staff && isSuperAdminIdentity(user) && (showOrderDetails || showDosageReport || showMRReport);
   const visibleGroups = MASTER_GROUPS.map((group) => ({
     ...group,
     links: group.links.filter((link) => !staff || staffPathAllowed(link.href, user))
@@ -403,6 +404,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
           <div id="admin-reports-subnav" className="admin-nav__sub" hidden={!showReportsSubnav}>
             {showReports && showDosageReport && <Link href="/admin/reports/upcoming-dosage" className={`admin-nav__item${location === '/admin/reports/upcoming-dosage' ? ' admin-nav__item--active' : ''}`} aria-label="Reports: Upcoming Dosage Notifications" aria-current={location === '/admin/reports/upcoming-dosage' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-reports-upcoming-dosage"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Upcoming Dosage Notifications</span></Link>}
             {showReports && showOrderDetails && <Link href="/admin/reports/order-details" className={`admin-nav__item${location === '/admin/reports/order-details' ? ' admin-nav__item--active' : ''}`} aria-label="Order Details" aria-current={location === '/admin/reports/order-details' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-order-details"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Order Details</span></Link>}
+            {showReports && showMRReport && <Link href="/admin/reports/mr-report" className={`admin-nav__item${location === '/admin/reports/mr-report' ? ' admin-nav__item--active' : ''}`} aria-label="MR Report" aria-current={location === '/admin/reports/mr-report' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-mr-report"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">MR Report</span></Link>}
           </div>
           {showUserManagement && <button type="button" disabled={searching} className={`admin-nav__item${isUserManagementPath(location) ? ' admin-nav__item--active' : ''}`} aria-label="User Management" title={isCollapsed ? 'Expand User Management' : undefined} aria-expanded={showUserSubnav} aria-controls="admin-user-management-subnav" onClick={() => { if (isCollapsed) { toggleSidebar(); setUserManagementOpen(true); } else setUserManagementOpen((open) => !open); }} data-testid="button-toggle-user-management">
             <UsersRound size={17} aria-hidden="true" /><span className="admin-nav__label">User Management</span><ChevronDown size={15} className={`admin-nav__chevron${showUserSubnav ? ' admin-nav__chevron--open' : ''}`} aria-hidden="true" />

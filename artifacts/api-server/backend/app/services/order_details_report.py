@@ -75,6 +75,8 @@ def _clauses(model, filters):
         result.append(model.date <= filters["date_to"])
     if filters.get("mr_id"):
         result.append(model.mr_id == filters["mr_id"])
+    if filters.get("doctor_id"):
+        result.append(model.doctor_id == filters["doctor_id"])
     # Geography is the order Doctor's current Doctor Master location.
     location = [column == filters[key] for key, column in (
         ("zone_id", DoctorDirectory.zoneId), ("hq_id", DoctorDirectory.hqId),
@@ -210,8 +212,12 @@ def _fill_codes(db, orders):
                 value["code"] = codes.get(identity) or ""
 
 
-def collect(db, keys, filters):
-    """Every matching order, newest first. Never truncates."""
+def collect(db, keys, filters, annotate=None):
+    """Every matching order, newest first. Never truncates.
+
+    `annotate(kind, status, saved, notes, receipts, paid)` may add further facts
+    for another report without changing how orders are matched or totalled.
+    """
     if filters.get("date_from") and filters.get("date_to") and filters["date_from"] > filters["date_to"]:
         fail("From date must be on or before To date.", 422, "order_details_dates")
     budget, scanned, orders, unreadable = _budget(), 0, [], False
@@ -255,7 +261,9 @@ def collect(db, keys, filters):
                 key=f"{kind}:{row.id}", kind=kind, number=str(row.number), date=row.date.isoformat(),
                 status="In process" if status == "Approved" else status,
                 patients=patients, doctor=doctor, mr=mr, amount=amount,
-                revenue=revenue, paid=paid, due=due, saved=saved))
+                revenue=revenue, paid=paid, due=due, saved=saved,
+                **(annotate(kind, status, saved, credits.get(row.id), receipts.get(row.id), paid)
+                   if annotate else {})))
     _fill_codes(db, orders)
     # An unreadable order cannot be matched by name, so a search result over it
     # cannot be claimed complete.
