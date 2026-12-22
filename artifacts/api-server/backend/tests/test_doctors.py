@@ -217,6 +217,56 @@ def test_review_commit_legacy_binding_and_rereview_conflict(client):
     assert commit(api, headers, new, reviewed["digest"]).status_code == 409
 
 
+def test_doctor_review_uses_assigned_mr_validation_not_reporting_manager(client):
+    api, db, _ = client
+    headers, _, hq, zone = setup(api, db)
+    mr = add_mr(api, headers, mr_fields(
+        hq, zone, coverageScope="zone", zoneIds=[zone], hqIds=[], areaIds=[]
+    ))["record"]
+
+    def simple_file(mr_reference):
+        values = {
+            **fields(mr), "mrId": mr_reference, "zoneName": "",
+            "hqName": "", "areaName": "", "dialCode": "+91",
+        }
+        stream = io.StringIO()
+        writer = csv.writer(stream)
+        writer.writerow(doctor_transfer.SIMPLE_HEADERS)
+        writer.writerow([values.get(key, "") for key, _ in doctor_transfer.SIMPLE_COLUMNS])
+        return stream.getvalue().encode()
+
+    # The Doctor transfer schema has no Reporting Manager column. A valid
+    # Doctor row must review successfully without any MR-manager assignment.
+    assert "Reporting Manager" not in doctor_transfer.SIMPLE_HEADERS
+    doctor_file = simple_file("employee:" + mr["employeeCode"])
+    reviewed = review(api, headers, doctor_file)
+    assert reviewed.status_code == 200 and reviewed.json()["valid"], reviewed.text
+    assert reviewed.json()["rows"][0]["errors"] == []
+    assert db.scalar(select(func.count()).select_from(DoctorDirectory)) == 0
+
+    missing_assignment = review(
+        api, headers, simple_file("")
+    ).json()
+    errors = missing_assignment["rows"][0]["errors"]
+    assert not missing_assignment["valid"]
+    assert any("Assigned MR is required" in error for error in errors)
+    assert all("Reporting Manager" not in error for error in errors)
+
+    add_mr(api, headers, {
+        **mr_fields(hq, zone, coverageScope="zone", zoneIds=[zone], hqIds=[], areaIds=[]),
+        "name": mr["name"],
+        "employeeCode": "MR-02", "userId": "second.mr",
+    })
+    ambiguous = review(
+        api, headers, simple_file(mr["name"])
+    ).json()
+    errors = ambiguous["rows"][0]["errors"]
+    assert not ambiguous["valid"]
+    assert any("Assigned MR is missing or ambiguous" in error for error in errors)
+    assert all("Reporting Manager" not in error for error in errors)
+    assert db.scalar(select(func.count()).select_from(DoctorDirectory)) == 0
+
+
 def test_import_atomic_invalid_duplicates_ambiguous_and_exact_xlsx(client):
     api, db, _ = client
     headers, _, mr, _ = setup_doctor(api, db)

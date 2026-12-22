@@ -8,13 +8,14 @@ import io
 import json
 import posixpath
 import re
+import uuid
 import zipfile
 from decimal import Decimal, InvalidOperation
 from defusedxml import ElementTree
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from app.core.config import get_settings
 from app.db.doctor_models import DoctorDirectory as Doctor
 from app.db.mr_models import MRDirectory
@@ -23,7 +24,6 @@ from app.db.zone_models import Zone
 from app.schemas.doctors import DoctorFields
 from app.schemas.rates import display_rate
 from app.services import doctors, mrs
-from app.services.mr_transfer import resolve_manager
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
@@ -191,10 +191,51 @@ def parse(data, filename):
     return parsed
 
 
+def resolve_assigned_mr(db, value):
+    """Resolve a Doctor's Assigned MR without applying MR manager semantics."""
+    if not value:
+        return None
+    if "\0" in value:
+        raise doctors.DoctorError("Assigned MR contains invalid control text.", 422, "doctor_assignment")
+    value = value.lower()
+    explicit = value.startswith(("user:", "employee:"))
+    prefix, term = value.split(":", 1) if explicit else ("", value)
+    query = select(MRDirectory.id).join(
+        MRProfile, MRProfile.id == MRDirectory.id
+    ).join(User, User.id == MRProfile.user_id).where(MRDirectory.deleted_at.is_(None))
+    if prefix == "user":
+        from app.services.account_crypto import index
+        query = query.where(User.username_index == index(db, term))
+    elif prefix == "employee":
+        query = query.where(func.lower(MRDirectory.employeeCode) == term)
+    else:
+        from app.services.account_crypto import index
+        query = query.where(or_(
+            User.username_index == index(db, term),
+            func.lower(MRDirectory.employeeCode) == term,
+            MRDirectory.name_index == mrs.encrypted.crypto().mr_name_index(
+                db.scalar(select(func.lower(term)))),
+        ))
+    choices = set(db.scalars(query))
+    if not explicit:
+        try:
+            existing = db.get(MRDirectory, uuid.UUID(term))
+            if existing and not existing.deleted_at:
+                choices.add(existing.id)
+        except ValueError:
+            pass
+    if len(choices) != 1:
+        raise doctors.DoctorError(
+            "Assigned MR is missing or ambiguous. Use username, employee code or unique name for one existing MR.",
+            409, "doctor_assignment",
+        )
+    return next(iter(choices))
+
+
 def review_state(db, parsed, actor):
     reviewed, bodies, snapshot, seen = [], [], [], set()
     # Each lookup runs many schema probes, and files repeat the same few MRs.
-    managers = {}
+    assignments = {}
     for row in parsed:
         values = dict(row["values"])
         errors = list(row["errors"])
@@ -206,13 +247,13 @@ def review_state(db, parsed, actor):
                 mr_id = actor.mr.id
             else:
                 reference = values["mrId"]
-                if reference not in managers:
+                if reference not in assignments:
                     try:
-                        managers[reference] = resolve_manager(db, reference, {})
-                    except mrs.MRError as exc:
-                        managers[reference] = exc
-                mr_id = managers[reference]
-                if isinstance(mr_id, mrs.MRError):
+                        assignments[reference] = resolve_assigned_mr(db, reference)
+                    except doctors.DoctorError as exc:
+                        assignments[reference] = exc
+                mr_id = assignments[reference]
+                if isinstance(mr_id, doctors.DoctorError):
                     raise mr_id.with_traceback(None)
             if not mr_id:
                 raise doctors.DoctorError("Assigned MR is required.", 409, "doctor_assignment")
