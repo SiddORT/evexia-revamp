@@ -1,6 +1,40 @@
 /* Doctor workspace: reuses mrWorkspace.css; only Doctor-specific additions here. */
 .drw .mrw-nav { flex: 1; }
 @media (max-width: 960px) { .drw .mrw-nav > a { flex: 1 1 0; } }
+
+/* Top navbar as one row: logo, menu, profile. Wider than the bottom-bar breakpoint only. */
+@media (min-width: 961px) {
+  .drw .mrw-top__bar { gap: 16px; }
+  .drw .mrw-nav { min-width: 0; align-items: stretch; justify-content: center; gap: 2px; }
+  .drw .mrw-nav > a,
+  .drw .mrw-nav__orders { box-sizing: border-box; justify-content: center; min-height: 48px; padding: 0 10px; white-space: nowrap; }
+  .drw .mrw-orders-nav { display: flex; }
+  .drw .mrw-orders-subnav { left: auto; right: 0; }
+  .drw .mrw-profile { flex: 0 1 auto; max-width: 220px; }
+  .drw .mrw-avatar { min-height: 48px; padding-block: 4px; }
+  .drw .mrw-profile__identity { gap: 1px; line-height: 1.35; }
+  .drw .mrw-profile__identity > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+
+/* Laptop widths where the text-only row cannot fit: compact icon-over-label items. */
+@media (min-width: 961px) and (max-width: 1239px) {
+  .drw .mrw-top__bar { gap: 10px; padding-inline: 12px; }
+  .drw .mrw-nav { gap: 0; }
+  .drw .mrw-nav > a,
+  .drw .mrw-nav__orders { flex-direction: column; gap: 2px; min-height: 52px; padding: 3px 6px; font-size: 11px; }
+  .drw .mrw-nav__icon { display: block; }
+  /* The arrow stays beside its label, below the icon. */
+  .drw .mrw-nav__orders { display: grid; grid-template-columns: auto auto; align-content: center; justify-items: center; align-items: center; column-gap: 3px; }
+  .drw .mrw-nav__orders > .mrw-nav__icon { grid-column: 1 / -1; }
+  .drw .mrw-profile { max-width: 160px; }
+  .drw .mrw-avatar { min-height: 52px; gap: 6px; padding-inline: 8px; }
+}
+/* Narrow phones: keep the longest words inside their bottom-bar slots. */
+@media (max-width: 420px) {
+  .drw .mrw-nav > a,
+  .drw .mrw-nav__orders { padding-inline: 0; font-size: 10px; letter-spacing: -.02em; }
+  .drw .mrw-nav > a[href$="/follow-ups"] { white-space: nowrap; }
+}
 .drw-menu-error { margin: 6px 0 0; padding: 8px 12px; font-size: 12px; color: var(--admin-danger); }
 .drw-recovery { max-width: 520px; margin: 16px auto; padding: 16px; display: grid; gap: 10px; }
 
