@@ -34,7 +34,7 @@ def inputs(row, saved, details):
 
 def preparation_error(data):
     if data.get("renderer") != RENDERER or data.get("template") != TEMPLATE:
-        return "The saved shipping renderer is unsupported. Retry shipping-address preparation."
+        return "The saved shipping address details are out of date. Choose Retry."
     if data.get("selection") not in ("patient", "doctor"):
         return "Saved Patient-versus-Doctor shipping selection is missing. Review the saved order."
     recipient = data.get("recipient") or {}

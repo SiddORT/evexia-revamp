@@ -293,7 +293,7 @@ def synchronize(db, keys, row, saved, *, retry=False, kind="box-labels", enqueue
         # cannot remain downloadable; explicit retry or revision maintenance queues it.
         if state and state.fingerprint != fingerprint(data):
             supersede(db, state)
-            state.state, state.error = "blocked", "Saved label inputs or renderer changed. Retry preparation explicitly."
+            state.state, state.error = "blocked", "The saved order or company details changed after this document was made. Choose Retry to generate it again."
         return state
     if not state:
         state = ImmLabelState(order_id=row.id, kind=kind, revision=uuid.uuid4(), fingerprint="",
@@ -335,69 +335,86 @@ def company_changed(db, details):
                 replace(db, keys, state, data)
 
 
-def status_view(state, kind="box-labels", *, can_recover=False, explicit_only=False):
+def status_view(state, kind="box-labels", *, can_recover=False):
     if state is None:
         return {"state": "unavailable", "message": "No saved labels have been prepared for this order and document kind.",
                 "revision": None, "preparationAction": None}
     label = {"box-labels": "Box labels", "bottle-labels": "Bottle labels",
              "shipping-address": "Shipping address PDF", "abroad-letter": "Abroad letter PDF"}[kind]
-    ready_message = f"{label} is ready." if kind in ("shipping-address", "abroad-letter") else f"{label} are ready."
-    result = {"state": "pending" if state.state == "leased" else state.state,
-              "message": state.error or (ready_message if state.state == "ready" else
-                                         f"{label} preparation needs attention."),
-              "revision": str(state.revision),
-              "preparationAction": "retry" if state.state in ("failed", "blocked") else None}
-    explicit_only = explicit_only or isinstance(state, BoxLabelState)
+    singular = kind in ("shipping-address", "abroad-letter")
+    view, action = state.state, None
     now = utcnow()
-    if state.state in ("pending", "leased"):
-        live_lease = state.state == "leased" and state.lease_until and state.lease_until > now
-        if live_lease:
-            result["message"] = f"{label} have an active preparation lease. Refresh status after the attempt finishes."
-        elif state.next_attempt and state.next_attempt > now:
-            result["message"] = (f"{label} are waiting until {state.next_attempt.isoformat()} before another attempt is allowed."
-                                  + (" This path requires an explicit attempt; refresh after that time."
-                                    if explicit_only else ""))
-        elif kind == "box-labels":
-            result["message"] = (f"{label} are queued; no active preparation lease is recorded. "
-                                 + ("Choose Generate box labels to run one bounded attempt for this order."
-                                    if can_recover else "Ask an authorized administrator to prepare this approved order."))
-            result["preparationAction"] = "retry" if can_recover else None
-        elif explicit_only:
-            result["message"] = (f"{label} are queued; no active preparation lease is recorded. "
-                                  + ("Choose Generate labels to run one bounded attempt for this order."
-                                     if can_recover else "Ask an authorized administrator to prepare this approved order."))
-            result["preparationAction"] = "retry" if can_recover else None
+    if state.state == "ready":
+        message = f"{label} {'is' if singular else 'are'} ready."
+    elif state.state in ("failed", "blocked"):
+        message = state.error or f"{label} could not be generated."
+        action = "retry"
+    elif state.state == "leased" and state.lease_until and state.lease_until > now:
+        view, message = "pending", f"Generating {label}…"
+    else:
+        # Queued, or an attempt that stopped without finishing. Neither proves
+        # anything is running, so offer the action once backoff allows it.
+        error = state.error or ("The last attempt did not finish." if state.state == "leased" else None)
+        view = "failed" if error else "pending"
+        message = error or f"{label} {'has' if singular else 'have'} not been generated yet."
+        if state.state == "pending" and state.next_attempt and state.next_attempt > now:
+            seconds = int((state.next_attempt - now).total_seconds()) + 1
+            message += f" You can try again in about {seconds} seconds."
         else:
-            # A queued row is not evidence that any worker is currently running.
-            result["message"] = f"{label} are queued; no active preparation lease is recorded. Refresh status to check progress."
-        if state.error:
-            result["message"] = state.error + " " + result["message"]
-    if explicit_only and not can_recover:
-        result["preparationAction"] = None
-    return result
+            action = "retry"
+    if action and not can_recover:
+        action = None
+        message += " Ask an authorized administrator to generate this document."
+    return {"state": view, "message": message, "revision": str(state.revision), "preparationAction": action}
 
 
-def recover_box_once(db, row, kind):
-    """Only an explicit authorized operation may execute predecessor work.
+def recover_once(db, row, kind):
+    """Run one order's one document now; only explicit authorized writes call this.
 
-    No sweep, schema activation or rendering inside a status GET. Explicit
-    bottle attempts first reconcile this order/kind's abandoned write intents.
-    Shipping/letter compatibility is limited to the same explicitly reviewed order;
-    it does not activate a predecessor-wide queue sweep.
-    The normal claim contract retains live leases, backoff and attempt limits.
+    No sweep, schema activation or rendering inside a status GET. The box-only
+    predecessor schema supports box labels, plus the separately reviewed order's
+    documents where its declared kinds are verified. The normal claim contract
+    retains live leases, backoff and attempt limits.
     """
     state_model, _ = document_models(db)
-    from app.services.immunotherapy_document_scope import requested_box_order
-    if kind in ("bottle-labels", "shipping-address", "abroad-letter"):
-        if state_model is BoxLabelState or not requested_box_order(row):
+    if state_model is BoxLabelState:
+        if kind != "box-labels":
             return False
-    elif kind != "box-labels" or state_model is not BoxLabelState:
+    elif kind != "box-labels" and not requested_box_order(row) and list(db.scalars(
+            text("SELECT version_num FROM alembic_version"))) == ["0124_it_order_documents"]:
         return False
     order_id = row.id
     db.commit()  # Release request locks before bounded rendering/private I/O.
     from app.services.immunotherapy_box_worker import process_one
     process_one(order_id, kind=kind)
     return True
+
+
+def saved_pdf_readable(db, state):
+    """True unless the retained PDF is missing or damaged."""
+    _, Object = document_models(db)
+    obj = db.get(Object, state.active_object) if state.active_object else None
+    if not obj or obj.state != "active":
+        return False
+    from app.services.storage import get_storage
+    try:
+        with get_storage(get_settings().model_copy(update={"max_upload_bytes": MAX_PDF_BYTES})).get(obj.key) as source:
+            content = source.read(MAX_PDF_BYTES + 1)
+    except Exception:
+        return False
+    return (len(content), hashlib.sha256(content).hexdigest()) == (obj.size, obj.checksum)
+
+
+def retry_mode(db, keys, row, retry, kind):
+    """An explicit retry rebuilds a ready document only if its saved PDF is unusable.
+
+    Generate can race the background worker; it must not replace a good PDF.
+    """
+    if retry is not True:
+        return bool(retry)
+    State, _ = document_models(db)
+    state = db.scalar(select(State).where(State.order_id == row.id, State.kind == kind))
+    return True if state and state.state == "ready" and saved_pdf_readable(db, state) else "rebuild"
 
 
 def box_status(db, actor, current, row, *, retry=False):
@@ -418,10 +435,9 @@ def box_status(db, actor, current, row, *, retry=False):
             result = status_view(state)
             result["preparationAction"] = None
             if state is None:
-                result["message"] = "This cancelled order has no retained labels. New preparation is not available."
+                result["message"] = "This cancelled order has no saved document, and none can be generated."
         elif not approved(row, saved):
-            result["message"] = ("Qualifying saved approval is missing. Labels require an explicitly approved order; "
-                                 "label preparation does not approve or edit it.")
+            result["message"] = "Approve this order into In process before generating its documents."
         else:
             error = box_prescription_error(db, row, saved, allow_reviewed_sources=historical)
             error = error or preparation_error(inputs(row, saved, company(db)))
@@ -436,21 +452,22 @@ def box_status(db, actor, current, row, *, retry=False):
                 result["message"] = error
             elif copies_missing:
                 result.update(state="unavailable", message=(
-                    "Saved approval is present. Choose Generate box labels to retain verified order-owned prescription copies and prepare the PDF."
+                    "Saved approval is present. Choose Generate to keep verified prescription copies with this order and create the PDF."
                     if can_prepare else "Ask a protected administrator to prepare this historical record."),
                     preparationAction="prepare" if can_prepare else None)
             else:
-                state = synchronize(db, keys, row, saved, retry="rebuild" if retry is True else bool(retry),
+                state = synchronize(db, keys, row, saved, retry=retry_mode(db, keys, row, retry, "box-labels"),
                                     enqueue=bool(retry))
                 result = status_view(state, can_recover=can_prepare)
                 if state is None:
-                    result.update(message=("Saved approval and verified prescriptions are present. Choose Generate box labels."
+                    result.update(state="unavailable",
+                                  message=("Box labels have not been generated yet."
                                            if can_prepare else "Ask a protected administrator to prepare this historical record."),
                                   preparationAction="prepare" if can_prepare else None)
                 elif not can_prepare:
                     result["preparationAction"] = None
     db.commit()
-    if retry and result["state"] == "pending" and recover_box_once(db, row, "box-labels"):
+    if retry and result["state"] in ("pending", "failed") and recover_once(db, row, "box-labels"):
         return status(db, actor, row.id)
     return result
 
@@ -469,11 +486,11 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
         supported = supports_kind(db, kind)
     except (SQLAlchemyError, ImmError):
         db.rollback()
-        return {"state": "blocked", "message": "The required order-document schema or ownership guards could not be read. Ask an administrator to restore the document prerequisites; do not reapprove the order.",
+        return {"state": "blocked", "message": "Documents are unavailable because the database setup could not be read. Ask an administrator to check it. Do not reapprove the order.",
                 "revision": None, "preparationAction": None}
     if not supported:
         db.rollback()
-        return {"state": "blocked", "message": "This document requires its separately activated schema. No schema change or order reapproval was performed.",
+        return {"state": "blocked", "message": "This document is not enabled on this system yet. Ask an administrator.",
                 "revision": None, "preparationAction": None}
     if kind == "box-labels":
         return box_status(db, actor, current, row, retry=retry)
@@ -487,7 +504,7 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
             result = {"state": "unavailable", "message": "This historical order is not enabled for this document kind.",
                       "revision": None, "preparationAction": None}
         elif row.status != "Cancelled" and not approved(row, saved):
-            result = {"state": "blocked", "message": "Qualifying saved approval is missing. Labels require an explicitly approved order; label preparation does not approve or edit it.",
+            result = {"state": "blocked", "message": "Approve this order into In process before generating its documents.",
                       "revision": None, "preparationAction": None}
         elif (kind in ("shipping-address", "abroad-letter") and row.status != "Cancelled"
               and historical and not historical_copies_ready(db, row, saved)):
@@ -498,28 +515,27 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
         elif row.status != "Cancelled" and historical and not historical_copies_ready(db, row, saved):
             result = {"state": "unavailable",
                       "message": ("Saved approval is present. Historical preparation must retain verified order-owned prescription copies before labels can be prepared. "
-                                  + ("Choose Generate bottle labels." if can_prepare else "Ask a protected administrator to prepare this historical record.")),
+                                  + ("Choose Generate." if can_prepare else "Ask a protected administrator to prepare this historical record.")),
                       "revision": None, "preparationAction": "prepare" if can_prepare else None}
         else:
-            state = synchronize(db, keys, row, saved, retry="rebuild" if retry else False,
+            state = synchronize(db, keys, row, saved, retry=retry_mode(db, keys, row, retry, kind),
                                 kind=kind, enqueue=bool(retry))
-            result = status_view(state, kind, can_recover=can_prepare,
-                                 explicit_only=kind in ("bottle-labels", "abroad-letter")
-                                 and requested_box_order(row))
+            result = status_view(state, kind, can_recover=can_prepare)
             if not can_prepare:
                 result["preparationAction"] = None
             if row.status == "Cancelled":
                 result["preparationAction"] = None
                 if state is None:
-                    result["message"] = "This cancelled order has no retained labels. New preparation is not available."
+                    result["message"] = "This cancelled order has no saved document, and none can be generated."
             elif state is None:
                 # E.g. the separate bottle-label path on a supported schema:
                 # reads do not enqueue it, but an explicit operation can.
-                result["preparationAction"] = "prepare" if can_prepare else "retry" if not historical else None
-                result["message"] = ("Saved approval is present; these labels have not been prepared. "
-                                     + ("Choose Generate bottle labels." if can_prepare else
-                                        "Ask a protected administrator to prepare this historical record." if historical else
-                                        "Choose Generate bottle labels."))
+                # "prepare" is the protected historical copy operation only.
+                result["preparationAction"] = "retry" if not historical else "prepare" if can_prepare else None
+                name = {"bottle-labels": "Bottle labels have", "shipping-address": "The shipping address PDF has",
+                        "abroad-letter": "The abroad letter PDF has"}[kind]
+                result["message"] = (f"{name} not been generated yet." if result["preparationAction"] else
+                                     "Ask a protected administrator to prepare this historical record.")
         if row.status != "Cancelled" and result["preparationAction"] is not None:
             # Offering an action is authoritative for the modal. Do not offer
             # preparation/retry when current prescription or bottle inputs
@@ -532,17 +548,6 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
             if prerequisite_error:
                 result.update(state="blocked", message=prerequisite_error, preparationAction=None)
         if kind in ("shipping-address", "abroad-letter"):
-            # Same protected historical preparation as existing labels, but no
-            # source copying or misleading label action in this status path.
-            name = "shipping address" if kind == "shipping-address" else "abroad letter"
-            result["message"] = result["message"].replace("Generate labels", f"Generate {name}")
-            result["message"] = result["message"].replace("Generate bottle labels", f"Generate {name}")
-            result["message"] = result["message"].replace("these labels", f"this {name} PDF").replace("Labels require", "Documents require")
-            if result["preparationAction"] == "prepare" and not historical and not (
-                    current.role == "mr" or is_super_admin(current)):
-                # Print-granted staff retry current scoped work without a new
-                # grant to the protected historical preparation operation.
-                result["preparationAction"] = "retry"
             if row.status != "Cancelled" and allowed_scope(db, row, kind):
                 from app.services.immunotherapy_document_namespace import saved_number
                 try:
@@ -550,7 +555,7 @@ def status(db, actor, order_id, *, retry=False, kind="box-labels"):
                 except ImmError as exc:
                     result.update(state="blocked", message=exc.message, preparationAction=None)
     db.commit()
-    if retry and result["state"] == "pending" and row.status != "Cancelled" and recover_box_once(db, row, kind):
+    if retry and result["state"] in ("pending", "failed") and row.status != "Cancelled" and recover_once(db, row, kind):
         # Reauthorize and reread after I/O; never return a stale ready promise.
         return status(db, actor, order_id, kind=kind)
     return result
@@ -618,7 +623,7 @@ def prepare_it0003(db, actor, order_id, *, kind="box-labels"):
         return find(db, order_id)
     result = prepare_requested(db, access, actor=actor, kind=kind)
     row = access()
-    if recover_box_once(db, row, kind):
+    if recover_once(db, row, kind):
         return status(db, actor, order_id, kind=kind)
     return result
 

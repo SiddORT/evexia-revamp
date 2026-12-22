@@ -36,7 +36,7 @@ def preparation_error(data):
     if (data.get("version") != 1 or data.get("renderer") != RENDERER
             or data.get("template") != TEMPLATE or data.get("confirmation") != CONFIRMATION
             or data.get("registration") != REGISTRATION):
-        return "Saved Abroad letter inputs use an unsupported version. Retry letter preparation."
+        return "The saved abroad letter details are out of date. Choose Retry."
     company = data.get("company") or {}
     if company.get("_error"):
         return "Saved Invoice Details cannot be decrypted. Restore their keys, then retry the Abroad letter."

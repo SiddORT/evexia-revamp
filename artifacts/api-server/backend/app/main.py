@@ -137,15 +137,18 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         import asyncio
-        from app.services.order_notification_worker import run
         stop = asyncio.Event()
-        worker = asyncio.create_task(run(stop), name="order-notification-worker")
-        from app.services.expiry_worker import run as expiry_run
-        expiry_worker = asyncio.create_task(expiry_run(stop), name="allergen-expiry-worker")
-        from app.services.low_stock_worker import run as low_stock_run
-        low_stock_worker = asyncio.create_task(low_stock_run(stop), name="low-stock-worker")
         from app.services.immunotherapy_box_worker import run as box_label_run
-        box_label_worker = asyncio.create_task(box_label_run(stop), name="immunotherapy-box-label-worker")
+        workers = [asyncio.create_task(box_label_run(stop), name="immunotherapy-box-label-worker")]
+        # The development preview may prepare order documents, but never sends
+        # notifications or runs expiry/low-stock work. Production runs them all.
+        if not (settings.app_env == "development" and os.environ.get("EVEXIA_PREVIEW_ONLY") == "1"):
+            from app.services.order_notification_worker import run
+            workers.append(asyncio.create_task(run(stop), name="order-notification-worker"))
+            from app.services.expiry_worker import run as expiry_run
+            workers.append(asyncio.create_task(expiry_run(stop), name="allergen-expiry-worker"))
+            from app.services.low_stock_worker import run as low_stock_run
+            workers.append(asyncio.create_task(low_stock_run(stop), name="low-stock-worker"))
         try:
             yield
         finally:
@@ -153,10 +156,8 @@ def create_app() -> FastAPI:
             # thread after a potentially accepted handoff. Crash recovery marks
             # durable sending leases unknown, never automatically replays them.
             stop.set()
-            await worker
-            await expiry_worker
-            await low_stock_worker
-            await box_label_worker
+            for worker in workers:
+                await worker
 
     app = FastAPI(
         title="EVEXIA API", version="1.0.0", lifespan=lifespan,

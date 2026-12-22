@@ -74,7 +74,7 @@ def _current(db, access, order_id, *, kind):
         if (len(content), digest.hexdigest()) != (size, checksum) or not content.startswith(b"%PDF-"):
             raise ValueError("PDF integrity mismatch")
     except Exception:
-        raise ImmError("The retained label PDF could not be read or verified. Retry preparation; stale or damaged content was not served.",
+        raise ImmError("The saved PDF is missing or damaged, so it was not opened.",
                        503, "imm_label_storage") from None
     # Revalidate ownership/session, configuration and exact revision after I/O.
     identity, current_revision, current_object, *_ = checked()

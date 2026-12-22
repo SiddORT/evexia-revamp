@@ -39,7 +39,7 @@ def claim(db, order_id=None, *, kind=None):
         db.rollback()
         return None
     if state.attempts >= 5:
-        state.state, state.error = "failed", "Background preparation did not finish after five attempts. Retry explicitly."
+        state.state, state.error = "failed", "The PDF could not be generated after five attempts."
         db.commit()
         return None
     try:
@@ -52,7 +52,7 @@ def claim(db, order_id=None, *, kind=None):
                 state.revision = uuid.uuid4()
                 state.input_ciphertext = seal(keys, input_domain(state.kind), state.revision, data)
     except Exception:
-        state.state, state.error = "blocked", "Saved label inputs could not be decrypted. Restore configured keys, then retry preparation."
+        state.state, state.error = "blocked", "The saved document details could not be read. Ask an administrator to check the encryption keys."
         state.lease_token, state.lease_until = None, None
         db.commit()
         return None
@@ -78,7 +78,13 @@ def claim(db, order_id=None, *, kind=None):
 
 def process_one(order_id=None, *, kind=None):
     if kind == "bottle-labels" and order_id is not None:
-        if not reconcile_bottle_writes(order_id):
+        from app.services.immunotherapy_document_scope import requested_box_order
+        with session_factory()() as db:
+            order = db.get(ImmunotherapyOrder, order_id)
+            reviewed = bool(order and requested_box_order(order))
+        # Only the reviewed historical order reconciles earlier writes. Every
+        # other attempt writes a new immutable key, as the worker does.
+        if reviewed and not reconcile_bottle_writes(order_id):
             return False
     if kind == "abroad-letter" and order_id is not None:
         # Scoped predecessor attempts reconcile only their own immutable keys.
@@ -142,7 +148,7 @@ def process_one(order_id=None, *, kind=None):
             if state and state.revision == revision and state.lease_token == token:
                 permanent = isinstance(error, LabelRenderingError)
                 state.state = "blocked" if permanent else "failed" if state.attempts >= 5 else "pending"
-                state.error = str(error) if permanent else "Private PDF rendering or storage failed. Check status and retry explicitly after the retry time."
+                state.error = str(error) if permanent else "The PDF could not be created or saved."
                 state.next_attempt = utcnow() + timedelta(seconds=min(900, 15 * 2 ** state.attempts))
                 state.lease_token, state.lease_until = None, None
             db.commit()
@@ -178,7 +184,7 @@ def reconcile_bottle_writes(order_id, *, kind="bottle-labels"):
             Object.state.in_(("writing", "delete")),
         ).order_by(Object.retry_after).limit(6).with_for_update()))
         if len(objects) > 5:
-            state.error = "Private write reconciliation needs operator attention; no new attempt was started."
+            state.error = "Earlier saves need administrator attention before this can be generated."
             db.commit()
             return False
         try:
@@ -187,7 +193,7 @@ def reconcile_bottle_writes(order_id, *, kind="bottle-labels"):
                 if obj.id == state.active_object:
                     raise ValueError("Active pointer conflicts with unresolved write intent")
                 if obj.retry_after > utcnow():
-                    state.error = "A prior private write is awaiting reconciliation. Refresh status after its lease and cleanup delay."
+                    state.error = "An earlier save is still being cleared. Try again later."
                     db.commit()
                     return False
                 storage.delete(obj.key)
@@ -202,7 +208,7 @@ def reconcile_bottle_writes(order_id, *, kind="bottle-labels"):
             state = db.scalar(select(State).where(
                 State.order_id == order_id, State.kind == kind).with_for_update())
             if state:
-                state.error = "A prior private write could not be reconciled. No new attempt was started; restore private storage access and retry explicitly."
+                state.error = "An earlier save could not be cleared. Ask an administrator to check file storage, then retry."
                 db.commit()
             return False
 

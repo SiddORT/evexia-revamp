@@ -2493,22 +2493,15 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
         ? message.replace(/\blabels\b/g, 'abroad letters').replace(/\blabel\b/g, 'abroad letter')
           .replace(/\bLabel\b/g, 'Abroad letter')
         : message;
-    // Ready Abroad letters offer Open only; failed reads retry that same saved
-    // PDF action, not preparation or a refresh control absent from the dialog.
-    const recoveryWording = kind === 'abroad-letter' && operation === 'pdf'
-      ? wording.replace(/(?:Use|Choose) Refresh status, then (?:choose|try) Open saved PDF again\./g, 'Choose Open again.')
-        .replace(/choose Refresh status/g, 'choose Open again')
-        .replace(/Choose Refresh status/g, 'Choose Open again')
-      : wording;
-    const error = new SessionError(recoveryWording, status);
+    const error = new SessionError(wording, status);
     error.code = code;
     return error;
   };
   const networkFailure = () => failure(writing
-    ? 'The label preparation response was lost or timed out. Its outcome is unknown. Use Refresh status before deciding whether to retry preparation; it was not automatically retried.'
+    ? 'The response was lost or timed out, so the result is unknown. Nothing was sent again.'
     : operation === 'pdf'
-      ? 'The saved PDF could not be received because the connection failed or timed out. Use Refresh status, then choose Open saved PDF again. This does not mean the PDF is missing; no preparation was requested.'
-      : 'Saved label status could not be received because the connection failed or timed out. Check your connection and choose Refresh status to retry. No preparation was requested.',
+      ? 'The saved PDF could not be received because the connection failed or timed out. Try again. The PDF has not been regenerated.'
+      : 'Document status could not be received. Check your connection, then choose Refresh.',
   'label_transport');
   let response;
   try {
@@ -2529,7 +2522,7 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
   if (pending) await pending;
   guard();
   if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
-    throw failure('The label request was redirected instead of reaching the private label service. Restore preview access, then choose Refresh status. No request was automatically retried.',
+    throw failure('The label request was redirected and did not reach the server. Restore access to the app, then try again.',
       'label_redirect', response.status);
   }
   let data;
@@ -2542,8 +2535,8 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
     if (response.ok) {
       if (!(cause instanceof SyntaxError)) throw networkFailure();
       throw failure(writing
-        ? 'The label preparation response is unreadable. Its outcome is unknown. Choose Refresh status before retrying preparation.'
-        : 'The label service returned an unreadable response. Choose Refresh status to retry; this is not a document preparation result.',
+        ? 'The response is unreadable, so the result is unknown. Nothing was sent again.'
+        : 'The server returned an unreadable response. Choose Refresh.',
       'label_response', response.status);
     }
   }
@@ -2552,21 +2545,21 @@ export async function immunotherapyBoxLabelRequest(orderId, operation = '', sign
   if (!response.ok) {
     if (response.status === 401) await verifySession(true, portalOf(state.user));
     if (response.status === 403 && state.user?.identity_kind === 'staff') await verifySession(false, 'admin');
-    throw failure(response.status === 401 ? 'Your session required verification. Sign in if needed, then choose Refresh status; the label request was not retried.'
+    throw failure(response.status === 401 ? 'Your session needed verification. Sign in if needed, then try again.'
       : response.status === 403 ? 'Access to these labels was denied. Your current identity needs permission to print this order.'
       : (typeof data?.error?.message === 'string' && data.error.message)
-        || `The label service returned HTTP ${response.status}. Choose Refresh status; no request was automatically retried.`,
+        || `The server returned HTTP ${response.status}. Try again.`,
     typeof data?.error?.code === 'string' ? data.error.code : 'label_http', response.status);
   }
   if (operation === 'pdf') {
-    if (data.type !== 'application/pdf' || !data.size) throw failure('The retained PDF response is unreadable. Choose Refresh status, then try Open saved PDF again. No preparation was requested.', 'label_response');
+    if (data.type !== 'application/pdf' || !data.size) throw failure('The saved PDF response is unreadable. Try again.', 'label_response');
     serverDownloads.set(data, guard);
   } else if (!['unavailable', 'pending', 'ready', 'failed', 'blocked'].includes(data?.state)
       || typeof data.message !== 'string' || (data.revision !== null && !privateFileId(data.revision))
       || (data.preparationAction != null && !['prepare', 'retry'].includes(data.preparationAction))) {
     throw failure(writing
-      ? 'The label preparation response is unreadable. Its outcome is unknown. Choose Refresh status before retrying preparation.'
-      : 'Label status is unreadable. Choose Refresh status to retry; no preparation was requested.', 'label_response');
+      ? 'The response is unreadable, so the result is unknown. Nothing was sent again.'
+      : 'Document status is unreadable. Choose Refresh.', 'label_response');
   }
   return data;
 }

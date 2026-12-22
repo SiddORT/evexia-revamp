@@ -50,7 +50,7 @@ def inputs(row, saved, _details=None):
 
 def preparation_error(data):
     if data.get("renderer") != RENDERER:
-        return "The saved bottle renderer revision is unsupported. Retry preparation."
+        return "The saved bottle label details are out of date. Choose Retry."
     if not isinstance(data.get("number"), str) or not data["number"].strip():
         return "Saved order number is missing."
     if not isinstance(data.get("batch"), str) or not data["batch"].strip():

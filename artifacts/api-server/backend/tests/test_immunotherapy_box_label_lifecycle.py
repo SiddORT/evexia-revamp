@@ -160,8 +160,7 @@ def test_due_shared_schema_job_offers_authorized_retry(monkeypatch):
 
     assert view["state"] == "pending"
     assert view["preparationAction"] == "retry"
-    assert "no active preparation lease" in view["message"]
-    assert "Generate box labels" in view["message"]
+    assert "not been generated yet" in view["message"]
 
 
 @pytest.mark.parametrize(
@@ -169,10 +168,10 @@ def test_due_shared_schema_job_offers_authorized_retry(monkeypatch):
     [
         (SimpleNamespace(state="leased", lease_until=NOW + timedelta(minutes=1),
                          next_attempt=NOW - timedelta(minutes=1), error=None, revision=REVISION),
-         "active preparation lease"),
+         "Generating"),
         (SimpleNamespace(state="pending", lease_until=None,
                          next_attempt=NOW + timedelta(minutes=1), error=None, revision=REVISION),
-         "waiting until"),
+         "try again in about"),
     ],
 )
 def test_live_lease_and_backoff_never_offer_retry(monkeypatch, state, message_fragment):

@@ -10,9 +10,9 @@ lifespan=auto
 if [ "${EVEXIA_PREVIEW_ONLY:-0}" = 1 ]; then
   # Explicit preview recovery: source was coordinated separately against the
   # existing database. Keep request/authentication gates, but run no schema
-  # synchronizer or lifespan delivery/document/expiry workers.
-  lifespan=off
-  printf '%s\n' 'PREVIEW_ONLY: schema synchronization skipped; background workers disabled.'
+  # synchronizer. The lifespan starts only the Immunotherapy document worker;
+  # delivery, expiry and low-stock workers stay disabled.
+  printf '%s\n' 'PREVIEW_ONLY: schema synchronization skipped; only the Immunotherapy document worker runs.'
 else
   # Refresh generated source integrity metadata without a separate approval.
   python -B "$ROOT/scripts/review-development-schema.py" --refresh

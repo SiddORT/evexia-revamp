@@ -1,5 +1,13 @@
 # Private background Immunotherapy box labels
 
+## Current preview and Generate behaviour (2026-12-22)
+
+This supersedes the dated observations below. With `EVEXIA_PREVIEW_ONLY=1` the
+development API skips schema synchronization and runs only the Immunotherapy
+document worker (all four document kinds); notification, expiry and low-stock
+workers stay disabled. An authorized Generate or Retry also runs that one
+order's one document immediately. A retry never replaces a readable saved PDF.
+
 ## Activation and verification boundary
 
 ### IT-000005 current preview status (2026-12-21)

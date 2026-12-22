@@ -1,14 +1,17 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { immunotherapyBoxLabelRequest, reportingIdentityGuard, serverDownloadGuard } from '../../auth/adminSession.js';
 import ImmDialog from './ImmDialog.jsx';
 
-// Older services reported background work without lease/backoff evidence or an
-// explicit action. Do not turn that response into a write or a promise of progress.
-function legacyBoxPending(value, kind) {
-  return value?.state === 'pending'
-    && value.preparationAction == null
-    && value.message === `${kind === 'bottle-labels' ? 'Bottle' : 'Box'} labels are being prepared in the background.`;
-}
+const TITLES = {
+  'box-labels': 'Box labels', 'bottle-labels': 'Bottle labels',
+  'shipping-address': 'Shipping address', 'abroad-letter': 'Abroad letter',
+};
+const DESCRIPTIONS = {
+  'box-labels': 'One saved PDF contains one box-label card per saved suborder.',
+  'bottle-labels': 'One saved PDF contains exactly three bottle labels per saved suborder, numbered VIAL 1–3, with its saved allergens and summed extract ml.',
+  'shipping-address': 'One saved PDF uses this order’s saved recipient and Invoice Details sender.',
+  'abroad-letter': 'One unsigned letter uses saved order names, date, SUB doses and allergens, and saved Invoice Details.',
+};
 
 export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kind = 'box-labels', canPrint = false, canPrepareHistorical = false }) {
   const [status, setStatus] = useState(null);
@@ -16,6 +19,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
   const [pdfStorageError, setPdfStorageError] = useState(false);
   const [busy, setBusy] = useState('');
   const [refresh, setRefresh] = useState(0);
+  const [pollingStopped, setPollingStopped] = useState(false);
   const alive = useRef(true);
   const opening = useRef(null);
   const urls = useRef(new Set());
@@ -23,33 +27,8 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
   const controller = useRef(null);
   const inFlight = useRef(false);
   const readGeneration = useRef(0);
-  const bottleNeedsRefresh = useRef(false);
-  const bottleExplanationId = useId();
-  const isBottle = kind === 'bottle-labels';
-  const isShipping = kind === 'shipping-address';
-  const isAbroad = kind === 'abroad-letter';
-  const isManaged = isBottle || isShipping || isAbroad;
-  const documentLabel = isAbroad ? 'abroad letter' : isShipping ? 'shipping address' : 'bottle labels';
-  // Only the authenticated status action can permit a write. Missing output,
-  // pending state, order numbers and human-readable messages cannot do so.
-  const bottleAction = ['prepare', 'retry'].includes(status?.preparationAction)
-    ? status.preparationAction : null;
-  const canGenerateBottle = canPrint && bottleAction
-    && (bottleAction !== 'prepare' || canPrepareHistorical)
-    && !bottleNeedsRefresh.current;
-  const bottleExplanation = !canPrint
-    ? `Immunotherapy Print / PDF permission is required to generate ${documentLabel}.`
-    : bottleNeedsRefresh.current
-      ? 'The preparation outcome is unknown. Choose Refresh status before another generation attempt. Nothing will be resent automatically.'
-      : !status
-        ? error
-          ? 'Document status is unavailable. Choose Refresh status; generation requires a confirmed server action.'
-          : 'Waiting for saved document status before generation can be offered.'
-        : bottleAction === 'prepare' && !canPrepareHistorical
-          ? 'Historical preparation requires the protected administrator or owning MR permission.'
-          : !bottleAction
-            ? 'Generation is not currently permitted by the document service. Review the status above for prerequisites, then choose Refresh status. Refreshing never generates documents.'
-            : `Generate ${documentLabel} requests the permitted preparation attempt for this order only.`;
+  // After a lost or failed write, only an explicit Refresh may offer another.
+  const needsRefresh = useRef(false);
 
   useEffect(() => {
     alive.current = true;
@@ -64,23 +43,25 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
   useEffect(() => {
     const abort = new AbortController();
     controller.current = abort;
-    setStatus(null); setError(''); setPdfStorageError(false);
+    setError(''); setPdfStorageError(false); setPollingStopped(false);
     let timer;
     let polls = 0;
     async function read() {
-      if (inFlight.current || (isManaged && bottleNeedsRefresh.current)) return;
+      if (needsRefresh.current) return;
+      if (inFlight.current) { timer = setTimeout(read, 3000); return; }
       const generation = readGeneration.current;
       try {
         guard.current();
         const value = await immunotherapyBoxLabelRequest(order.id, '', abort.signal, kind);
         guard.current();
-        if (abort.signal.aborted || generation !== readGeneration.current || inFlight.current) return;
+        if (abort.signal.aborted) return;
+        if (generation !== readGeneration.current || inFlight.current) { timer = setTimeout(read, 3000); return; }
         setStatus(value); setError('');
-        // Do not suggest that polling itself can execute predecessor jobs.
-        // Also bound passive waiting when a shared worker is unavailable.
-        if (value.state === 'pending' && !legacyBoxPending(value, kind)
-          && value.preparationAction !== 'retry' && ++polls < 20) {
-          timer = setTimeout(read, 3000);
+        // Reads never generate. Follow background work and automatic retries,
+        // quickly for a minute and then slowly for about ten more.
+        if (['pending', 'failed'].includes(value.state)) {
+          if (++polls < 80) timer = setTimeout(read, polls < 20 ? 3000 : 10000);
+          else setPollingStopped(true);
         }
       } catch (cause) {
         if (!abort.signal.aborted && generation === readGeneration.current && !inFlight.current) { setStatus(null); setError(cause.message); }
@@ -90,18 +71,11 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     return () => { abort.abort(); clearTimeout(timer); };
   }, [order.id, refresh, kind]);
 
-  async function retry(operation) {
-    if (inFlight.current) return;
-    if (isManaged) {
-      // Retain the separate existing rebuild path for a confirmed storage
-      // error on other ready output; Abroad letters only open retained output.
-      const rebuilding = !isAbroad && status?.state === 'ready' && pdfStorageError && operation === 'retry' && canPrint;
-      if (bottleNeedsRefresh.current || (!rebuilding
-        && (status?.state === 'ready' || !canGenerateBottle || operation !== bottleAction))) return;
-    }
+  async function generate(operation) {
+    if (inFlight.current || needsRefresh.current || !canPrint) return;
     inFlight.current = true;
     readGeneration.current += 1;
-    setBusy(operation); setError(''); setPdfStorageError(false);
+    setBusy('generate'); setError(''); setPdfStorageError(false);
     try {
       guard.current();
       const value = await immunotherapyBoxLabelRequest(order.id, operation, controller.current?.signal, kind);
@@ -109,10 +83,10 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
       if (alive.current) { setStatus(value); setRefresh((n) => n + 1); }
     } catch (cause) {
       if (alive.current) {
-        if (isManaged) bottleNeedsRefresh.current = true;
-        setStatus(null); setError(cause.message);
         // A lost response has an unknown outcome. Only a fresh read may offer
         // another write; never silently repeat the mutation.
+        needsRefresh.current = true;
+        setStatus(null); setError(cause.message);
       }
     } finally {
       inFlight.current = false;
@@ -120,27 +94,41 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     }
   }
 
-  async function openPDF() {
+  // View and Download read the saved PDF only; neither generates it.
+  async function openPDF(download = false) {
     if (inFlight.current) return;
     setError(''); setPdfStorageError(false);
-    // A trusted click opens the window before any asynchronous request. No
-    // untrusted HTML, permanent URL or patient data is placed in that tab.
-    const tab = window.open('about:blank', '_blank');
-    if (!tab) { setError(`Your browser blocked the PDF window. Allow pop-ups for this app, then choose ${isAbroad ? 'Open' : 'Open saved PDF'} again.`); return; }
-    tab.opener = null;
-    opening.current = tab;
+    let tab = null;
+    if (!download) {
+      // A trusted click opens the window before any asynchronous request. No
+      // untrusted HTML, permanent URL or patient data is placed in that tab.
+      tab = window.open('about:blank', '_blank');
+      if (!tab) { setError('Your browser blocked the PDF window. Allow pop-ups for this app, then choose View again.'); return; }
+      tab.opener = null;
+      opening.current = tab;
+    }
     inFlight.current = true;
     readGeneration.current += 1;
-    setBusy('pdf');
+    setBusy(download ? 'download' : 'view');
     try {
       guard.current();
       const blob = await immunotherapyBoxLabelRequest(order.id, 'pdf', controller.current?.signal, kind);
       const identity = serverDownloadGuard(blob);
       guard.current(); identity();
-      if (!alive.current || tab.closed) { tab.close(); return; }
+      if (!alive.current || tab?.closed) { tab?.close(); return; }
       const url = URL.createObjectURL(blob);
-      urls.current.add(url);
       identity(); guard.current();
+      if (download) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${kind}-${order.number}.pdf`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        return;
+      }
+      urls.current.add(url);
       tab.location.replace(url);
       // Keep this private viewer tied to the same authenticated identity.
       const watch = setInterval(() => {
@@ -151,7 +139,7 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
       }, 1000);
       opening.current = null;
     } catch (cause) {
-      if (!tab.closed) tab.close();
+      if (tab && !tab.closed) tab.close();
       opening.current = null;
       if (alive.current) {
         setError(cause.message);
@@ -164,43 +152,41 @@ export default function ImmBoxLabelsDialog({ order, returnFocusRef, onClose, kin
     }
   }
 
-  return <ImmDialog title={isAbroad ? 'Abroad letter' : isShipping ? 'Shipping address' : isBottle ? 'Bottle labels' : 'Box labels'} eyebrow={`Order ${order.number}`}
+  const ready = status?.state === 'ready';
+  // Only the authenticated status action can permit a write.
+  const action = ['prepare', 'retry'].includes(status?.preparationAction) ? status.preparationAction : null;
+  const historicalOnly = action === 'prepare' && kind !== 'box-labels' && !canPrepareHistorical;
+  const failed = ['failed', 'blocked'].includes(status?.state);
+  const showRefresh = !ready && (Boolean(error) || pollingStopped || (status && !action && status.state !== 'pending'));
+  const message = busy === 'generate' ? `Generating ${TITLES[kind].toLowerCase()}…`
+    : status?.message || (error ? 'Document status is unavailable.' : 'Checking the saved document…');
+  const note = !canPrint ? 'Immunotherapy Print / PDF permission is required.'
+    : needsRefresh.current && error ? 'The result of the last request is unknown. Nothing was sent again. Choose Refresh before trying again.'
+      : historicalOnly ? 'Only a protected administrator or the owning MR can prepare this historical record.'
+        : '';
+
+  return <ImmDialog title={TITLES[kind]} eyebrow={`Order ${order.number}`}
     className="imm-dialog--sm imm-document-dialog" returnFocusRef={returnFocusRef} onClose={onClose}
-    description={isAbroad
-      ? 'One retained unsigned letter uses saved order names, date, SUB doses and allergens, and saved Invoice Details. Choose Open to view the saved PDF in a new tab and download it using the browser PDF viewer. Opening never generates or replaces the letter.'
-      : isShipping
-      ? 'One saved PDF uses this order’s saved recipient and Invoice Details sender. Open saved PDF opens it in a new tab without regenerating it.'
-      : isBottle
-      ? 'One saved PDF contains exactly three bottle labels per saved suborder, numbered VIAL 1–3, with its saved allergens and summed extract ml. Opening it does not regenerate it.'
-      : 'One saved PDF contains one box-label card per saved suborder. Opening it does not regenerate it.'}>
-    <p id={bottleExplanationId} role="status" aria-live="polite">{['prepare', 'retry'].includes(busy)
-      ? 'Document preparation was requested. Waiting for the server response…'
-      : legacyBoxPending(status, kind)
-        ? 'The label service reports pending labels, but has not supplied a generation action or confirmed an active attempt. Choose Refresh status. If this continues, ask an administrator to align this preview’s label service with the current generation version. Refreshing status does not generate labels.'
-        : status?.message || (error ? 'Document status is unavailable.' : 'Loading saved document status…')}</p>
+    description={DESCRIPTIONS[kind]}>
+    <p role="status" aria-live="polite">{message}</p>
     {error && <p className="imm-errors" role="alert">{error}</p>}
-    {isManaged && status?.state !== 'ready' && <p id={`${bottleExplanationId}-generation`} aria-live="polite">{['prepare', 'retry'].includes(busy)
-      ? 'Waiting for the generation response. Another request cannot be started.'
-      : bottleExplanation}</p>}
+    {note && <p>{note}</p>}
     <div className="admin-dialog__actions">
-      {status?.state === 'ready' && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={openPDF}>{busy === 'pdf' ? 'Opening…' : isAbroad ? 'Open' : 'Open saved PDF'}</button>}
-      {kind === 'box-labels' && ['prepare', 'retry'].includes(status?.preparationAction) && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => retry(status.preparationAction)}>{busy === 'prepare' || busy === 'retry' ? 'Generating…' : ['failed', 'blocked'].includes(status.state) ? 'Retry box-label generation' : 'Generate box labels'}</button>}
-      {isManaged && status?.state !== 'ready' && <button type="button" className="admin-button"
-        aria-describedby={`${bottleExplanationId} ${bottleExplanationId}-generation`}
-        disabled={Boolean(busy) || !canGenerateBottle} onClick={() => retry(bottleAction)}>
-        {busy === 'prepare' || busy === 'retry' ? 'Generating…'
-          : isAbroad && bottleAction === 'retry' ? 'Retry abroad-letter generation' : `Generate ${documentLabel}`}
+      {ready && <>
+        <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => openPDF()}>{busy === 'view' ? 'Opening…' : 'View'}</button>
+        <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint} onClick={() => openPDF(true)}>{busy === 'download' ? 'Downloading…' : 'Download'}</button>
+      </>}
+      {!ready && (action || busy === 'generate') && <button type="button" className="admin-button" disabled={Boolean(busy) || !canPrint || historicalOnly} onClick={() => generate(action)}>
+        {busy === 'generate' ? 'Generating…' : failed ? 'Retry' : 'Generate'}
       </button>}
-      {!(isAbroad && status?.state === 'ready') && (isManaged || error || status) && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => {
+      {showRefresh && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => {
         if (inFlight.current) return;
-        if (isManaged) {
-          bottleNeedsRefresh.current = false;
-          readGeneration.current += 1;
-          setStatus(null); setError('');
-        }
+        needsRefresh.current = false;
+        readGeneration.current += 1;
+        setStatus(null); setError('');
         setRefresh((n) => n + 1);
-      }}>Refresh status</button>}
-      {!isAbroad && status?.state === 'ready' && pdfStorageError && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint || bottleNeedsRefresh.current} onClick={() => retry('retry')}>Rebuild saved PDF</button>}
+      }}>Refresh</button>}
+      {kind !== 'abroad-letter' && ready && pdfStorageError && <button type="button" className="admin-button admin-button--secondary" disabled={Boolean(busy) || !canPrint} onClick={() => generate('retry')}>Rebuild saved PDF</button>}
       <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>Close</button>
     </div>
   </ImmDialog>;
