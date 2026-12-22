@@ -201,6 +201,7 @@
 .mrd-head h1 { margin: 0; font-size: 20px; line-height: 1.2; }
 .mrd-head__who { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: var(--admin-text-soft); }
 .mrd-head__who strong { color: var(--admin-text); }
+.mrd-head__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .mrd-new { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .mrd-head .mrd-controls, .mrd-head__full { grid-column: 1 / -1; }
 .mrd-years { display: flex; gap: 8px; align-items: end; }
@@ -273,6 +274,7 @@
 @media (max-width: 900px) { .mrd-split { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
   .mrd-head { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 0; }
+  .mrd-head__actions { justify-content: flex-start; }
   .mrd-tabs { margin: 0 -12px; padding: 0 4px; }
   .mrd-tabs button { flex: 1 0 auto; padding: 0 10px; }
   .mrd-rsum__go { margin-left: 0; flex: 1 1 100%; justify-content: center; }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { ArrowRight, BadgeIndianRupee, ChevronDown, CircleSlash, ClipboardList, Clock3, FilePlus2, Loader, PackageCheck, Receipt, RefreshCw, SlidersHorizontal, Stethoscope, Target, Truck, Undo2, UserRound, Wallet, Scale } from 'lucide-react';
+import { ArrowRight, BadgeIndianRupee, ChevronDown, CircleSlash, ClipboardList, Clock3, Loader, PackageCheck, Receipt, RefreshCw, SlidersHorizontal, Stethoscope, Truck, Undo2, UserRound, Wallet, Scale } from 'lucide-react';
 import { useAdminSession } from '../auth/AdminBoundary.jsx';
 import { mrDisplayIdentity } from '../auth/displayIdentity.js';
 import { fiscalBounds, salesMoney } from '../services/serverMRSales.js';
@@ -8,7 +8,6 @@ import { Empty, useDate } from './common.jsx';
 import { useMRDashboard } from './useMRDashboard.js';
 import { useSalesYears } from './useSalesAchievement.js';
 import { AchievementBreakdown } from './SalesAchievement.jsx';
-import ActionStrip from './ActionStrip.jsx';
 import { useDoctorPayments, useFinancialRestrictions, useSavedOrderRefresh } from './useDashboardFeeds.js';
 import FinancialRestrictions, { RestrictionSummary } from './FinancialRestrictions.jsx';
 import DoctorPayments from './DoctorPayments.jsx';
@@ -132,18 +131,14 @@ export default function Dashboard() {
         <h1 id="mrw-greet" tabIndex={-1} data-testid="heading-mr-page">Hi, {user?.display_name?.trim() || 'there'}</h1>
         <p className="mrd-head__who" data-testid="text-mr-identity"><strong>{id.name}</strong><span>{id.account}</span></p>
       </div>
-      <ActionStrip label="Dashboard actions">
-        <Link href="/mr/doctors" className="admin-button admin-button--secondary" data-testid="link-shortcut-doctors"><Stethoscope size={15} aria-hidden="true" />Doctors</Link>
-        <Link href="/mr/targets" className="admin-button admin-button--secondary" data-testid="link-shortcut-targets"><Target size={15} aria-hidden="true" />Targets</Link>
-        <Link href="/mr/accounts" className="admin-button admin-button--secondary" data-testid="link-shortcut-payment"><Wallet size={15} aria-hidden="true" />Accounts</Link>
+      <div className="mrd-head__actions" role="group" aria-label="Dashboard controls">
         <button type="button" className="admin-button admin-button--secondary mrd-refresh" onClick={refresh} disabled={report.loading} data-testid="button-dashboard-refresh">
           <RefreshCw size={15} aria-hidden="true" /> Refresh</button>
         <button type="button" className="admin-button admin-button--secondary mrw-filter-toggle" onClick={() => setFiltersOpen((value) => !value)}
           aria-expanded={filtersOpen} aria-controls="mrd-filters" data-testid="button-toggle-dashboard-filters">
           <SlidersHorizontal size={15} aria-hidden="true" />Filters<ChevronDown size={15} aria-hidden="true" />
         </button>
-        <Link href="/mr/orders/immunotherapy/new" className="admin-button mrd-new" data-testid="link-shortcut-order"><FilePlus2 size={15} aria-hidden="true" />New order</Link>
-      </ActionStrip>
+      </div>
       <div id="mrd-filters" className="mrd-controls mrw-card mrd-filter-panel" hidden={!filtersOpen} role="region" aria-label="Dashboard filters">
         <div className="mrw-field"><label htmlFor="dashboard-year">Financial year</label><SearchableSelect id="dashboard-year" label="Financial year"
           value={selectedYear != null ? String(selectedYear) : ''} options={choices.map((y) => ({ value: String(y), label: `${y}–${y + 1}` }))}
