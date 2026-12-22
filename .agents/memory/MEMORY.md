@@ -179,3 +179,4 @@
 - [Category tag policy](category-tag-policy.md) — shared spellings only after successful saves; explicit new terminology, comma-separated Tags in Allergen Category transfers, no fuzzy correction.
 - [Operator handoff inputs](operator-handoff-inputs.md) — use no-edit blocks and independently confirmed incident baselines; preserve target continuity and sanitized evidence.
 - [Docker runtime comparisons](docker-runtime-comparisons.md) — inspect/create can materialize defaults; normalize only reviewed equivalents and pin never-started prepared containers.
+- [Merged migration activation](merged-migration-activation.md) — sync can say READY with a merged feature's tables missing; update revision allowlists before advancing.
