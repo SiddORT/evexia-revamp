@@ -24,7 +24,7 @@ from app.services.product_category_transfer import encode
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
-MAX_BYTES, MAX_ROWS, MAX_MEMBERS, EXPORT_LIMIT = 2 * 1024 * 1024, 1000, 500, 1000
+MAX_BYTES, MAX_ROWS, MAX_MEMBERS, EXPORT_LIMIT = 2 * 1024 * 1024, 5000, 500, 1000
 HEADERS = ["Allergen Category ID", "Allergen Category Name", "Dosage",
            "Allergen 1 ID", "Allergen 1 Name", "Allergen 2 ID", "Allergen 2 Name",
            "Allergen 3 ID", "Allergen 3 Name", "Total MRP", "Effective From", "Status"]
@@ -81,7 +81,7 @@ def parse(data, filename):
             rows = []
             for cells in csv.reader(io.StringIO(data.decode("utf-8-sig"), newline=""), strict=True):
                 if len(rows) >= MAX_ROWS + 1 or len(cells) > 14 or any(len(c) > 10000 for c in cells):
-                    invalid("Limit: 1,000 data rows, 14 columns and 10,000 characters per cell. Split the file.")
+                    invalid("Limit: 5,000 data rows, 14 columns and 10,000 characters per cell. Split the file.")
                 rows.append(cells)
         except (UnicodeError, csv.Error):
             invalid("Use UTF-8 CSV with well-formed quoted cells.")

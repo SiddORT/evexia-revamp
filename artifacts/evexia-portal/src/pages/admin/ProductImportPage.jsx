@@ -125,7 +125,7 @@ export default function ProductImportPage() {
       <section className="excel-import__card" aria-labelledby="product-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span><div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
         <h2 id="product-upload-title">Upload &amp; review</h2>
-        <p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB, 500 products, and 1,000 member rows).</p>
+        <p>Upload a UTF-8 CSV or Excel (.xlsx) file, up to 2 MiB. Max 5,000 data rows per file; max 500 products.</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span><input ref={picker} aria-label="Product recipe CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit' || blocked} onChange={(e) => replaceFile(e.target.files?.[0] || null)} /></label>
         <button type="button" className="admin-button" disabled={!file || Boolean(pending) || blocked} onClick={() => run('review')}>{pending === 'review' ? 'Reviewing…' : 'Upload & review'}</button>
       </section>

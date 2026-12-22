@@ -153,7 +153,7 @@ export default function SalesTargetImportPage() {
                 <li><strong>Financial year:</strong> Start Year 1–9998; End Year must be Start Year + 1.</li>
                 <li><strong>Quarterly amounts:</strong> Non-negative, up to 999,999,999,999.99 (max 2 decimals).</li>
                 <li><strong>Status &amp; duplicates:</strong> Active or Inactive. Duplicate MR and financial-year pairs (including inactive) are rejected.</li>
-                <li><strong>File safety:</strong> No .xls, .xlsm, formulas, macros, external links, or encrypted files. Split above 1,000 rows.</li>
+                <li><strong>File safety:</strong> No .xls, .xlsm, formulas, macros, external links, or encrypted files. Max 5,000 data rows per file.</li>
               </ul>
             </div>
           </details>
@@ -168,7 +168,7 @@ export default function SalesTargetImportPage() {
           <span className="excel-import__number">02</span>
           <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
           <h2 id="excel-upload-title">Upload &amp; review</h2>
-          <p>Upload a UTF-8 CSV or Excel (.xlsx) file (max 2 MiB, 1,000 rows).</p>
+          <p>Upload a UTF-8 CSV or Excel (.xlsx) file, up to 2 MiB. Max 5,000 data rows per file.</p>
           <label className="excel-import__picker">
             <FileSpreadsheet size={19} aria-hidden="true" /><span>{file ? file.name : 'Choose CSV or Excel file'}</span>
             <input ref={picker} aria-label="Sales Target CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

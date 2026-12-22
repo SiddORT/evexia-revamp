@@ -204,7 +204,10 @@ export async function readExcelRows(file) {
     .map((item) => [...item.getElementsByTagNameNS('*', 't')].map((part) => part.textContent).join('')) : [];
   const sheet = xml(await archive.read(path));
   const nodes = [...sheet.getElementsByTagNameNS('*', 'row')];
-  if (nodes.length > 1001) throw new Error('Review at most 1,000 rows at a time.');
+  if (nodes.length > 5001 || nodes.some((row) => {
+    const number = Number(row.getAttribute('r'));
+    return Number.isInteger(number) && number > 5001;
+  })) throw new Error('Max 5,000 data rows per file.');
   const rows = nodes.map((row, index) => {
     const cells = [];
     for (const cell of row.getElementsByTagNameNS('*', 'c')) {

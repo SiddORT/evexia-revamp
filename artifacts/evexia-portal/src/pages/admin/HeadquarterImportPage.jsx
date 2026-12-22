@@ -127,7 +127,7 @@ export default function HeadquarterImportPage() {
       <section className="excel-import__card" aria-labelledby="excel-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span>
         <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
-        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 rows).</p>
+        <h2 id="excel-upload-title">Upload &amp; review</h2><p>Upload a UTF-8 CSV or Excel (.xlsx) file, up to 2 MiB. Max 5,000 data rows per file.</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span><input ref={picker} aria-label="Headquarter CSV or Excel file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={pending === 'commit'} onChange={(event) => replaceFile(event.target.files?.[0] || null)} data-testid="input-headquarter-import" /></label>
         <button type="button" className="admin-button" disabled={!file || Boolean(pending) || uncertain} onClick={() => run('review')}>{pending === 'review' ? 'Reviewing…' : pending === 'commit' ? 'Importing…' : 'Upload & review'}</button>
       </section>

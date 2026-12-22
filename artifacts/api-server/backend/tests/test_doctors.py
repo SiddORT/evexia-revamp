@@ -274,6 +274,19 @@ def test_limits_bad_files_denials_and_unknown_fields(client):
         assert api.get(BASE + path, headers=denied).status_code == 403
 
 
+def test_doctor_csv_and_xlsx_parsers_accept_5000_rows_and_reject_5001():
+    from app.services import doctors
+
+    row = ["Boundary Doctor"]
+    accepted_rows = [row] * 5000
+    for format in ("csv", "xlsx"):
+        data = doctor_transfer.encode(accepted_rows, format, simple=True)
+        assert len(doctor_transfer.parse(data, f"doctors.{format}")) == 5000
+        overflow = doctor_transfer.encode(accepted_rows + [row], format, simple=True)
+        with pytest.raises(doctors.DoctorError, match="5,000"):
+            doctor_transfer.parse(overflow, f"doctors.{format}")
+
+
 def test_migration_constraints_and_empty_directory(client):
     from pathlib import Path
     from alembic.config import Config

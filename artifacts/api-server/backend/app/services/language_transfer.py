@@ -21,7 +21,7 @@ from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
 MAX_BYTES = 2 * 1024 * 1024
-MAX_ROWS = 1000
+MAX_ROWS = 5000
 EXPORT_LIMIT = 1000
 HEADERS = ["Language Name", "Status", "Created By", "Created At", "Updated By", "Updated At"]
 SAMPLE_HEADERS = HEADERS[:2]
@@ -65,7 +65,7 @@ def parse(data, filename):
                 if not rows and len(cells) > 6 and not any(len(cell) > 10000 for cell in cells):
                     header_failure([cell.strip() for cell in cells])
                 if len(rows) >= MAX_ROWS + 1 or len(cells) > 6 or any(len(cell) > 10000 for cell in cells):
-                    invalid("CSV exceeds 1,000 records, six columns or cell limits.")
+                    invalid("CSV exceeds 5,000 data rows, six columns or cell limits.")
                 rows.append(cells)
         except (UnicodeError, csv.Error):
             invalid("Use valid UTF-8 CSV with well-formed quoted cells.")

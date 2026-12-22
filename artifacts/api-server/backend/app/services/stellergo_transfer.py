@@ -26,7 +26,8 @@ from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
 MAX_BYTES = 2 * 1024 * 1024
-MAX_ROWS = 1000
+MAX_ROWS = 5000
+EXPORT_LIMIT = 1000
 HEADERS = ["Entry Reference", "Library Name", "Status", "Languages JSON", "Zones JSON"]
 SIMPLE_HEADERS = ["Library Name", "Status", "Languages", "Zones"]
 MEDIA = {"csv": "text/csv; charset=utf-8",
@@ -63,7 +64,7 @@ def parse(data, filename):
             rows = []
             for row in csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True):
                 if len(rows) >= MAX_ROWS + 1 or len(row) not in (len(SIMPLE_HEADERS), len(HEADERS)) or any(len(c) > 10000 for c in row):
-                    fail("Use four sample columns (or five legacy columns), at most 1,000 entries and at most 10,000 characters per cell.")
+                    fail("Use four sample columns (or five legacy columns), at most 5,000 data rows and at most 10,000 characters per cell.")
                 rows.append(row)
         elif filename.lower().endswith(".xlsx"):
             # The shared inert parser rejects formulas, external targets, macros
@@ -418,8 +419,8 @@ def export(db, actor, query, language_id, status, zone_id, format):
         StellergoAllergen.snapshot["status"].astext.label("status"),
         StellergoAllergen.snapshot["zone_ids"].label("zone_ids")).where(
         *library.filters(query, language_id, status, zone_id)).order_by(
-            StellergoAllergen.name, StellergoAllergen.id).limit(MAX_ROWS + 1)))
-    if len(entries) > MAX_ROWS:
+            StellergoAllergen.name, StellergoAllergen.id).limit(EXPORT_LIMIT + 1)))
+    if len(entries) > EXPORT_LIMIT:
         fail("More than 1,000 entries match. Narrow the filters; no partial file was exported.", 413)
     language_ids = {key for entry in entries for key in entry.texts}
     zone_ids = {key for entry in entries for key in (entry.zone_ids or [])}

@@ -19,7 +19,7 @@ from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 from app.services.record_updates import export_update
 
-MAX_BYTES, MAX_ROWS, EXPORT_LIMIT = 2 * 1024 * 1024, 1000, 5000
+MAX_BYTES, MAX_ROWS, EXPORT_LIMIT = 2 * 1024 * 1024, 5000, 5000
 LEGACY_COLUMNS = [
     ("code", "Patient ID"), ("name", "Patient Name"), ("gender", "Gender"), ("phone", "Phone No."),
     ("email", "Email ID"), ("dateOfBirth", "Date of Birth"), ("doctorId", "Doctor ID"),
@@ -60,7 +60,7 @@ def parse(data, filename):
             rows = []
             for cells in csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True):
                 if len(rows) >= MAX_ROWS + 1 or len(cells) > len(CURRENT) or any(len(v) > 10000 for v in cells):
-                    invalid("Maximum 1,000 records and 10,000 characters per cell.")
+                    invalid("Maximum 5,000 data rows and 10,000 characters per cell.")
                 rows.append(cells)
         except (UnicodeError, csv.Error):
             invalid("Use well-formed UTF-8 CSV.")

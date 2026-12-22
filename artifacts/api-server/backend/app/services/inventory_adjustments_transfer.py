@@ -19,7 +19,7 @@ from app.services.import_review import outcome, review_stamp
 from app.services.zones import ZoneError, label
 
 MAX_BYTES = 2 * 1024 * 1024
-MAX_ROWS = 1000
+MAX_ROWS = 5000
 
 EXPORT_HEADERS = [
     "Sr No", "Created At", "Allergen", "Concentration", "Direction", "Quantity", "Unit",

@@ -28,7 +28,8 @@ SAMPLE_HEADERS = ["Financial Start Year", "Financial End Year", "Doctor ID", "Do
                   "Doctor Registration Number", "Opening Balance", "Status"]
 HEADERS = ["Financial Start Year", "Financial End Year", "Doctor Registration Number", "Opening Balance", "Status",
            "Created By", "Created At", "Updated By", "Updated At"]
-MAX_BYTES, MAX_ROWS, EXPORT_LIMIT = 2 * 1024 * 1024, 1000, 5000
+MAX_BYTES, MAX_ROWS, EXPORT_LIMIT = 2 * 1024 * 1024, 5000, 5000
+SAMPLE_DOCTOR_LIMIT = 1000
 
 
 def invalid(message):
@@ -87,7 +88,7 @@ def parse(data, filename):
             rows = []
             for row in csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True):
                 if len(rows) >= MAX_ROWS + 1 or len(row) > 9 or any(len(c) > 10000 for c in row):
-                    invalid("Limit: 1,000 records, nine columns, 10,000 characters per cell.")
+                    invalid("Limit: 5,000 data rows, nine columns and 10,000 characters per cell.")
                 rows.append(row)
         except (UnicodeError, csv.Error):
             invalid("Use valid UTF-8 CSV with well-formed quoted cells.")
@@ -255,11 +256,11 @@ def sample(db, actor, format):
             select(Doctor.id, Doctor.doctorNumber, Doctor.name_ciphertext, Doctor.registrationNumber)
             .where(Doctor.deleted_at.is_(None), Doctor.status == "active")
             .order_by(func.lower(Doctor.doctorNumber), Doctor.doctorNumber, Doctor.id)
-            .limit(MAX_ROWS + 1)
+            .limit(SAMPLE_DOCTOR_LIMIT + 1)
         ).all())
-        if len(doctors) > MAX_ROWS:
+        if len(doctors) > SAMPLE_DOCTOR_LIMIT:
             raise balances.OpeningBalanceError(
-                "More than 1,000 active doctors exist; split opening balance uploads to at most 1,000 rows per file.",
+                "More than 1,000 active doctors exist; the opening balance sample cannot include them all.",
                 422,
                 "opening_balance_sample_limit",
             )

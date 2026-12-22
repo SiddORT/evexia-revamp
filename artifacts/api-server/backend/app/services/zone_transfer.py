@@ -23,7 +23,7 @@ from app.services import zones
 from app.services.import_review import eligible, outcome, review_stamp
 
 MAX_BYTES = 2 * 1024 * 1024
-MAX_ROWS = 1000
+MAX_ROWS = 5000
 EXPORT_LIMIT = 1000
 HEADERS = ["Zone Name", "Status", "Created By", "Created At", "Updated By", "Updated At"]
 UNSAFE = re.compile(r"^[\s\x00-\x1f]*[=+\-@]")
@@ -168,7 +168,7 @@ def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False, date
                         if tag == "c":
                             cells += 1
                             if cells > max_columns * (MAX_ROWS + 1):
-                                invalid("Workbook exceeds the bounded cell limit.")
+                                    invalid("Workbook exceeds the bounded cell limit (5,000 data rows maximum).")
                             if name.startswith("xl/worksheets/"):
                                 coordinate = re.fullmatch(r"([A-Z]{1,2})([1-9][0-9]{0,3})", node.attrib.get("r", ""))
                                 column = 0
@@ -176,11 +176,11 @@ def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False, date
                                     for character in coordinate[1]:
                                         column = column * 26 + ord(character) - ord("A") + 1
                                 if not coordinate or column > max_columns or int(coordinate[2]) > MAX_ROWS + 1:
-                                    invalid("Workbook cell coordinates exceed the row/column bounds.")
+                                    invalid("Workbook cells exceed the 5,000 data-row or column limit.")
                         if tag == "row" and name.startswith("xl/worksheets/"):
                             number = node.attrib.get("r", "")
                             if not number.isdigit() or not 1 <= int(number) <= MAX_ROWS + 1:
-                                invalid("Workbook row coordinates exceed the limit.")
+                                invalid("Workbook row coordinates exceed the 5,000 data-row limit.")
                         if node.text and len(node.text) > 10000:
                             invalid("Workbook cell or XML text exceeds the limit.")
         book = load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)
@@ -189,7 +189,7 @@ def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False, date
                 invalid("Use exactly one worksheet.")
             sheet = book.worksheets[0]
             if (sheet.max_row or 0) > MAX_ROWS + 1 or (sheet.max_column or 0) > max_columns:
-                invalid("Workbook exceeds the record or column bound.")
+                invalid("Workbook exceeds the 5,000 data-row or column limit.")
             # Do not trust an understated producer-controlled dimension to hide
             # rows/cells. Coordinates were bounded independently above.
             sheet.reset_dimensions()
@@ -197,7 +197,7 @@ def workbook_rows(data, max_columns=6, *, allow_worksheet_hyperlinks=False, date
             rows = []
             for row_index, row in enumerate(sheet.iter_rows()):
                 if len(rows) >= MAX_ROWS + 1:
-                    invalid("Import is limited to 1,000 records.")
+                    invalid("Import is limited to 5,000 data rows per file.")
                 values = []
                 for col_index, cell in enumerate(row):
                     if cell.data_type == "f":
@@ -247,7 +247,7 @@ def parse(data, filename):
                 if not rows and len(row) > 6 and not any(len(cell) > 10000 for cell in row):
                     header_failure([cell.strip() for cell in row])
                 if len(rows) >= MAX_ROWS + 1 or len(row) > 6 or any(len(cell) > 10000 for cell in row):
-                    invalid("CSV exceeds 1,000 records, six columns or cell limits.")
+                    invalid("CSV exceeds 5,000 data rows, six columns or cell limits.")
                 rows.append(row)
         except (UnicodeError, csv.Error):
             invalid("CSV must be valid UTF-8 with well-formed quoted cells.")

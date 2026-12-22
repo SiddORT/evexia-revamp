@@ -30,7 +30,7 @@ from app.services import mrs
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
-MAX_BYTES, MAX_ROWS, EXPORT_LIMIT = 2 * 1024 * 1024, 1000, 5000
+MAX_BYTES, MAX_ROWS, EXPORT_LIMIT = 2 * 1024 * 1024, 5000, 5000
 COLUMNS = [
     ("employeeCode", "Employee Code"), ("name", "MR Name"), ("phone", "Phone No."),
     ("userId", "User ID"), ("email", "Email ID"), ("contactRequirement", "Contact Requirement"),
@@ -172,7 +172,7 @@ def parse(data, filename):
             rows = []
             for cells in csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True):
                 if len(rows) >= MAX_ROWS + 1 or len(cells) > len(EXPORT_HEADERS + AUDIT) or any(len(cell) > 10000 for cell in cells):
-                    invalid(f"CSV exceeds 1,000 rows, {len(EXPORT_HEADERS + AUDIT)} columns or 10,000 characters per cell.")
+                    invalid(f"CSV exceeds 5,000 data rows, {len(EXPORT_HEADERS + AUDIT)} columns or 10,000 characters per cell.")
                 rows.append(cells)
         except (UnicodeError, csv.Error):
             invalid("Use well-formed UTF-8 CSV.")

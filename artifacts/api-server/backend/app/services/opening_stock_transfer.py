@@ -21,7 +21,9 @@ from app.services.allergens import AllergenError, CONCENTRATION_VALUE
 from app.services.purchase_received_crypto import PRError
 
 MAX_BYTES = 2 * 1024 * 1024
-MAX_ROWS = 1000
+MAX_ROWS = 5000
+SAMPLE_ALLERGEN_LIMIT = 1000
+EXPORT_LIMIT = 1000
 LEGACY_HEADERS = ["Source ID", "Row ID", "Item type", "Item ID", "Item name", "Unit", "Quantity",
            "Unit rate", "Storage location ID", "Storage location name", "Recorded date", "Location guidance"]
 HEADERS = LEGACY_HEADERS + ["Expiry date"]
@@ -67,7 +69,7 @@ def parse(data, filename):
         try:
             for row in csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True):
                 if len(rows) > MAX_ROWS or len(row) > len(HEADERS) or any(len(v) > 10000 for v in row):
-                    invalid("CSV exceeds 1000 catalogue rows, 13 columns or 10000 characters per cell.")
+                    invalid("CSV exceeds 5,000 data rows, 13 columns or 10,000 characters per cell.")
                 rows.append(row)
         except (UnicodeError, csv.Error):
             invalid("Use well-formed UTF-8 CSV.")
@@ -261,11 +263,11 @@ def sample(db, actor, format):
                 AllergenProduct.concentration,
                 AllergenProduct.id,
             )
-            .limit(MAX_ROWS + 1)
+            .limit(SAMPLE_ALLERGEN_LIMIT + 1)
         ))
-        if len(allergens) > MAX_ROWS:
+        if len(allergens) > SAMPLE_ALLERGEN_LIMIT:
             raise PRError(
-                f"More than {MAX_ROWS} active allergens; cannot generate a partial opening stock sample.",
+                f"More than {SAMPLE_ALLERGEN_LIMIT} active allergens; cannot generate a partial opening stock sample.",
                 422,
                 "opening_sample_limit",
             )
@@ -305,7 +307,7 @@ def sample(db, actor, format):
 def export(db, actor, query, format, category_id=None, allergen_ids=None):
     def work(_, crypto):
         rows, _ = service.matching(db, crypto, query, category_id, allergen_ids)
-        if len(rows) > MAX_ROWS:
+        if len(rows) > EXPORT_LIMIT:
             raise PRError("More than 1000 matching openings; narrow the search. No partial export returned.", 422, "opening_export_limit")
         return encoded([SIMPLE_HEADERS] + [[r["itemKind"], r["productName"],
             format_export_concentration(r.get("concentration")),

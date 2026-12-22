@@ -160,7 +160,7 @@ function PricingImport() {
       <section className="excel-import__card" aria-labelledby="pricing-upload-title" aria-busy={Boolean(pending)}>
         <span className="excel-import__number">02</span><div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
         <h2 id="pricing-upload-title">Upload &amp; review</h2>
-        <p>Upload a UTF-8 CSV (with or without BOM) or Excel (.xlsx) file (up to 2 MiB, 1,000 rows, and 500 distinct allergens).</p>
+        <p>Upload a UTF-8 CSV (with or without BOM) or Excel (.xlsx) file, up to 2 MiB. Max 5,000 data rows per file; max 500 distinct allergens.</p>
         <label className="excel-import__picker"><FileSpreadsheet size={19} aria-hidden="true" /><span>{file?.name || 'Choose CSV or Excel file'}</span>
           <input ref={picker} type="file" aria-label="Pricing Rules CSV or Excel file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             disabled={locked} onChange={(event) => replaceFile(event.target.files?.[0] || null)} /></label>

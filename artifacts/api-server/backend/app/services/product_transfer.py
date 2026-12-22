@@ -23,8 +23,9 @@ from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
 MAX_BYTES = 2 * 1024 * 1024
-MAX_ROWS = 1000
+MAX_ROWS = 5000
 MAX_PRODUCTS = 500
+EXPORT_MEMBER_ROWS = 1000
 HEADERS = ["Product Name", "MRP", "Selling Price", "Status", "Allergen ID", "Allergen Name", "Quantity"]
 EXPORT_HEADERS = HEADERS + ["Recipe Format"]
 SIMPLE_HEADERS = ["Product Name", "MRP", "Selling Price", "Status", "Allergen Name", "Quantity"]
@@ -81,7 +82,7 @@ def parse(data, filename):
             rows = []
             for row in csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True):
                 if len(rows) >= MAX_ROWS + 1 or len(row) > 8 or any(len(c) > 10000 for c in row):
-                    invalid("Use at most 1,000 member rows, eight columns and 10,000 characters per cell.")
+                    invalid("Use at most 5,000 data rows, eight columns and 10,000 characters per cell.")
                 rows.append(row)
         except (UnicodeError, csv.Error):
             invalid("Use valid UTF-8 CSV with well-formed quoted cells.")
@@ -116,7 +117,7 @@ def parse(data, filename):
         reviewed.append(row)
         groups.setdefault(products.normalized(name_text(row["name"])), []).append(row)
     if len(groups) > MAX_PRODUCTS:
-        invalid("Import is limited to 500 products and 1,000 total member rows.")
+        invalid("Import is limited to 500 products and 5,000 total member rows.")
     return reviewed, groups
 
 
@@ -221,7 +222,7 @@ def sample(format):
 def export(db, actor, query, status, format, category_id=None, allergen_ids=None):
     def work(_, crypto):
         matches, _ = products.matching_products(db, crypto, query, status, category_id, allergen_ids)
-        if len(matches) > MAX_PRODUCTS or sum(len(p["members"]) for p in matches) > MAX_ROWS:
+        if len(matches) > MAX_PRODUCTS or sum(len(p["members"]) for p in matches) > EXPORT_MEMBER_ROWS:
             raise PRError("Export exceeds 500 products or 1,000 member rows. Narrow the search or filters; no partial file is returned.", 422, "product_export_limit")
         rows = [SIMPLE_HEADERS]
         for product in matches:

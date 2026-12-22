@@ -4,6 +4,7 @@ import io
 import json
 import re
 import uuid
+import pytest
 from datetime import date
 
 from openpyxl import load_workbook
@@ -96,6 +97,25 @@ def assert_clean_rows(rows: list[list[str]], label: str, *, expect_single_exampl
     joined = "\n".join(",".join(r) for r in rows)
     assert not UUID_RE.search(joined), f"{label} leaked a UUID:\n{joined}"
     assert not BOILERPLATE_RE.search(joined), f"{label} leaked boilerplate/prefix:\n{joined}"
+
+
+def test_raised_import_row_limit_keeps_separate_product_and_export_caps():
+    from app.services.purchase_received_crypto import PRError
+
+    assert product_transfer.MAX_ROWS == 5000
+    assert product_transfer.MAX_PRODUCTS == 500
+    assert product_transfer.EXPORT_MEMBER_ROWS == 1000
+    assert pricing_transfer.MAX_MEMBERS == 500
+    assert pricing_transfer.EXPORT_LIMIT == 1000
+    assert opening_stock_transfer.EXPORT_LIMIT == 1000
+    assert opening_stock_transfer.SAMPLE_ALLERGEN_LIMIT == 1000
+    assert sales_target_transfer.MAX_ROWS == 5000
+
+    products = [[f"Boundary product {index}", "100", "90", "active", "Allergen", "1"]
+                for index in range(product_transfer.MAX_PRODUCTS + 1)]
+    data = product_transfer.encode([product_transfer.SIMPLE_HEADERS, *products], "csv")
+    with pytest.raises(PRError, match="500 products"):
+        product_transfer.parse(data, "products.csv")
 
 
 def test_all_static_master_samples_clean_csv_and_xlsx():
@@ -327,7 +347,7 @@ def test_opening_balance_sample_populates_active_doctors_and_imports(client, mon
 
     # 4. More than 1,000 active doctors returns a clear error instead of a partial list
     with monkeypatch.context() as mp:
-        mp.setattr(opening_balance_transfer, "MAX_ROWS", 1)
+        mp.setattr(opening_balance_transfer, "SAMPLE_DOCTOR_LIMIT", 1)
         res = api.get("/api/v1/admin/opening-balances/sample?format=csv", headers=headers)
         assert res.status_code == 422, res.text
         assert res.json()["error"]["code"] == "opening_balance_sample_limit"
@@ -788,7 +808,7 @@ def test_opening_stock_sample_populates_active_allergens_and_roundtrips(client, 
     assert created["postedCount"] == 2
 
     # 4. Reject clearly when active allergens exceed the 1,000-row import limit (no partial file)
-    monkeypatch.setattr(opening_stock_transfer, "MAX_ROWS", 2)
+    monkeypatch.setattr(opening_stock_transfer, "SAMPLE_ALLERGEN_LIMIT", 2)
     for fmt in ("csv", "xlsx"):
         limit_res = api.get(f"/api/v1/admin/opening-stock/sample?format={fmt}", headers=headers)
         assert limit_res.status_code == 422, limit_res.text

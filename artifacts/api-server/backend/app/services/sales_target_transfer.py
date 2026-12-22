@@ -23,7 +23,7 @@ from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
 MAX_BYTES = 2 * 1024 * 1024
-MAX_ROWS = 1000
+MAX_ROWS = 5000
 EXPORT_LIMIT = 5000
 FIELDS = ("employeeCode", "startYear", "endYear", *QUARTERS, "status")
 HEADERS = ["Employee Code", "Start Year", "End Year", "Q1", "Q2", "Q3", "Q4", "Status",
@@ -81,7 +81,7 @@ def parse(data, filename):
             rows = []
             for row in csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True):
                 if len(rows) >= MAX_ROWS + 1 or len(row) > 12 or any(len(cell) > 10000 for cell in row):
-                    invalid("CSV exceeds 1,000 records, 12 columns or 10,000 characters per cell.")
+                    invalid("CSV exceeds 5,000 data rows, 12 columns or 10,000 characters per cell.")
                 rows.append(row)
         except (UnicodeError, csv.Error):
             invalid("Use valid UTF-8 CSV with well-formed quoted cells.")

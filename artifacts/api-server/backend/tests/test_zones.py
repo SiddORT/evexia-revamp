@@ -2,6 +2,7 @@
 import io
 import uuid
 import zipfile
+import csv
 
 import pytest
 from openpyxl import Workbook, load_workbook
@@ -9,7 +10,7 @@ from sqlalchemy import func, select
 
 from app.db.models import AuditEvent
 from app.db.zone_models import Zone
-from app.services.zone_transfer import parse, MAX_BYTES
+from app.services.zone_transfer import parse, MAX_BYTES, MAX_ROWS
 from app.services.zones import ZoneError
 from test_sessions import client, create_user, login
 from test_reporting import admin_headers
@@ -279,7 +280,7 @@ def test_xlsx_bom_invalid_and_limits(client):
                        (workbook([["Zone Name", "Status"], ["=1+1", "Active"]]), "zones.xlsx")):
         assert review(api, headers, data, name).status_code == 422
     assert review(api, headers, b"x" * (MAX_BYTES + 1)).status_code == 413
-    assert review(api, headers, b"Zone Name,Status\n" + b"Zone,Active\n" * 1001).status_code == 422
+    assert review(api, headers, b"Zone Name,Status\n" + b"Zone,Active\n" * 5001).status_code == 422
     hostile = io.BytesIO()
     with zipfile.ZipFile(hostile, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("xl/sharedStrings.xml", "x" * (9 * 1024 * 1024))
@@ -319,3 +320,52 @@ def test_workbook_rejects_macros_links_entities_coordinates_and_does_not_trust_d
     for data in cases:
         with pytest.raises(ZoneError):
             parse(data, "zones.xlsx")
+
+
+def test_import_accepts_5000_csv_and_xlsx_rows_and_rejects_5001_without_writes(client):
+    api, db, _ = client
+    headers, _ = admin_headers(api, db)
+    assert MAX_ROWS == 5000
+
+    csv_buffer = io.StringIO()
+    writer = csv.writer(csv_buffer)
+    writer.writerow(["Zone Name", "Status"])
+    writer.writerows([[f"CSV Limit {index}", "active"] for index in range(MAX_ROWS)])
+    csv_data = csv_buffer.getvalue().encode()
+    reviewed = review(api, headers, csv_data)
+    assert reviewed.status_code == 200, reviewed.text
+    report = reviewed.json()
+    assert report["valid"] and len(report["rows"]) == MAX_ROWS
+    assert db.scalar(select(func.count()).select_from(Zone)) == 0
+    committed = commit(api, headers, csv_data, report["digest"])
+    assert committed.status_code == 200 and committed.json()["imported"] == MAX_ROWS
+    assert db.scalar(select(func.count()).select_from(Zone)) == MAX_ROWS
+
+    xlsx_rows = [["Zone Name", "Status"]] + [
+        [f"XLSX Limit {index}", "active"] for index in range(MAX_ROWS)
+    ]
+    xlsx_data = workbook(xlsx_rows)
+    reviewed_xlsx = review(api, headers, xlsx_data, "zones.xlsx")
+    assert reviewed_xlsx.status_code == 200, reviewed_xlsx.text
+    assert reviewed_xlsx.json()["valid"] and len(reviewed_xlsx.json()["rows"]) == MAX_ROWS
+
+    too_many_csv = csv_buffer.getvalue() + "CSV Overflow,active\n"
+    response = review(api, headers, too_many_csv.encode())
+    assert response.status_code == 422 and "5,000" in response.text
+    rejected_commit = commit(api, headers, too_many_csv.encode(), "0" * 64)
+    assert rejected_commit.status_code == 422 and "5,000" in rejected_commit.text
+
+    too_many_xlsx = workbook(xlsx_rows + [["XLSX Overflow", "active"]])
+    rejected_xlsx = review(api, headers, too_many_xlsx, "zones.xlsx")
+    assert rejected_xlsx.status_code == 422 and "5,000" in rejected_xlsx.text
+
+    formatted_blank = Workbook()
+    formatted_blank.active.append(["Zone Name", "Status"])
+    formatted_blank.active.append(["Within range", "active"])
+    formatted_blank.active.row_dimensions[MAX_ROWS + 2].height = 18
+    blank_output = io.BytesIO()
+    formatted_blank.save(blank_output)
+    formatted_blank.close()
+    rejected_blank = review(api, headers, blank_output.getvalue(), "zones.xlsx")
+    assert rejected_blank.status_code == 422 and "5,000" in rejected_blank.text
+    assert db.scalar(select(func.count()).select_from(Zone)) == MAX_ROWS

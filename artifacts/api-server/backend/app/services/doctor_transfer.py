@@ -27,7 +27,7 @@ from app.services.mr_transfer import resolve_manager
 from app.services.zone_transfer import workbook_rows, safe_text, UNSAFE
 from app.services.zones import ZoneError
 
-MAX_BYTES, MAX_ROWS, EXPORT_LIMIT = 2 * 1024 * 1024, 1000, 5000
+MAX_BYTES, MAX_ROWS, EXPORT_LIMIT = 2 * 1024 * 1024, 5000, 5000
 COLUMNS = [
     ("name", "Doctor Name"), ("phone", "Phone"), ("dialCode", "Dial Code"), ("dialCountry", "Dial Country"),
     ("alternatePhone", "Alternate Phone"), ("email", "Email"), ("contactRequirement", "Contact Requirement"),
@@ -124,7 +124,7 @@ def parse(data, filename):
             rows = []
             for cells in csv.reader(io.StringIO(data.decode("utf-8-sig")), strict=True):
                 if len(rows) >= MAX_ROWS + 1 or len(cells) > len(CURRENT_HEADERS) + len(AUDIT) or any(len(v) > 10000 for v in cells):
-                    invalid("File exceeds 1,000 records, the supported column count or 10,000 characters per cell.")
+                    invalid("File exceeds 5,000 data rows, the supported column count or 10,000 characters per cell.")
                 rows.append(cells)
         except (UnicodeError, csv.Error):
             invalid("Use well-formed UTF-8 CSV.")

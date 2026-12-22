@@ -196,7 +196,7 @@ export default function OpeningStockImportPage() {
             <span className="excel-import__number">02</span>
             <div className="excel-import__icon"><Upload size={23} aria-hidden="true" /></div>
             <h2 id="excel-upload-title">Upload &amp; review</h2>
-            <p>Upload a UTF-8 CSV or Excel (.xlsx) file (up to 2 MiB and 1,000 catalogue rows). Untouched, zero-quantity, and already-imported rows are skipped.</p>
+            <p>Upload a UTF-8 CSV or Excel (.xlsx) file, up to 2 MiB. Max 5,000 data rows per file. Untouched, zero-quantity, and already-imported rows are skipped.</p>
             <label className="excel-import__picker" htmlFor="os-file">
               <FileSpreadsheet size={19} aria-hidden="true" />
               <span>{file ? file.name : 'Choose CSV or Excel file'}</span>

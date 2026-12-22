@@ -9,7 +9,7 @@ import { BASE } from './shared.jsx';
 
 const LIB = `${BASE}/allergens`;
 const MAX_BYTES = 2 * 1024 * 1024;
-const MAX_ENTRIES = 1000;
+const MAX_ENTRIES = 5000;
 const COLUMNS = ['Library Name', 'Status', 'Languages', 'Zones'];
 
 function fileError(f) {
@@ -180,7 +180,7 @@ export default function LibraryImport() {
         {notice && <div className="admin-feedback" role="status" data-testid="status-import-notice">{notice}</div>}
 
         <section className="stg-section">
-          <header><h2>File format</h2><span className="stg-meta">CSV or XLSX · up to 2 MiB · up to {MAX_ENTRIES} entries · 4 columns</span></header>
+          <header><h2>File format</h2><span className="stg-meta">CSV or XLSX · up to 2 MiB · max {MAX_ENTRIES.toLocaleString()} data rows per file · 4 columns</span></header>
           <div className="stg-section__body">
             <ol className="stg-import-cols" data-testid="list-import-columns">
               {COLUMNS.map((c) => <li key={c}><strong>{c}</strong></li>)}
