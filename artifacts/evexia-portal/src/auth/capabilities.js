@@ -157,9 +157,8 @@ export const workflowAllowed = (user, resource, path = '', { body, method, file,
       && ASSIGNABLE_KEYS.some(key => key.startsWith(`${match[1]}.`) && !key.endsWith('.cancel')
         && hasCapability(user, match[1], key.split('.')[1])));
   }
-  if ((['immunotherapy-orders', 'spt-orders', 'kits-orders', 'lupin-orders'].includes(resource)
-      && /^\/[0-9a-f-]{36}\/irn$/i.test(path))
-      || (resource === 'immunotherapy-orders' && /^\/[0-9a-f-]{36}\/irn\/correct$/i.test(path))) {
+  if (['immunotherapy-orders', 'spt-orders', 'kits-orders', 'lupin-orders'].includes(resource)
+      && /^\/[0-9a-f-]{36}\/irn(?:\/correct)?$/i.test(path)) {
     return body !== undefined && file === undefined && (method === undefined || method === 'POST')
       && (['kits-orders', 'lupin-orders'].includes(resource) ? isSuperAdminIdentity(user)
         : isSuperAdminIdentity(user) || (isStaffIdentity(user) && hasCapability(user, RESOURCE_NAMES[resource], 'edit')));

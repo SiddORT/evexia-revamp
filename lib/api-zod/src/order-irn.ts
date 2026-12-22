@@ -26,3 +26,12 @@ export const CorrectImmunotherapyIRNBody = z.object({
 }).strict();
 
 export const CorrectImmunotherapyIRNParams = z.object({ record_id: z.string().uuid() });
+
+export const CorrectKitsIRNBody = CorrectImmunotherapyIRNBody;
+export const CorrectKitsIRNParams = CorrectImmunotherapyIRNParams;
+
+export const CorrectSptIRNBody = CorrectImmunotherapyIRNBody;
+export const CorrectSptIRNParams = CorrectImmunotherapyIRNParams;
+
+export const CorrectLupinIRNBody = CorrectImmunotherapyIRNBody;
+export const CorrectLupinIRNParams = CorrectImmunotherapyIRNParams;

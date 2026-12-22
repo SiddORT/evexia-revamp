@@ -142,7 +142,7 @@ class KitsImport(Strict):
     confirmUpdates: bool = False
 
 
-from app.schemas.order_irn import OrderIRN
+from app.schemas.order_irn import OrderIRN, ImmIRNCorrectionReceipt
 from app.schemas.free_kits import FreeKitEvidence
 
 
@@ -156,6 +156,7 @@ class KitsRecord(KitsInput):
     freeKit: FreeKitEvidence | None = None
     irn: OrderIRN | None = None
     irnCanRecord: bool = False
+    irnCanCorrect: bool = False
     ledgerCredited: str | None = Field(default=None, description="Read-only active non-cash credits, independent of legacy flags.")
     ledgerPaid: str | None = Field(default=None, description="Read-only received money, independent of credits.")
     financialContribution: KitsContribution | None = None
@@ -183,6 +184,10 @@ class KitsRecord(KitsInput):
     billing: dict
     recipient: dict
     attachments: list[dict]
+
+
+class KitsIRNCorrectionRecord(KitsRecord):
+    irnCorrection: ImmIRNCorrectionReceipt
 
 
 class KitsPage(Strict):

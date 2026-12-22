@@ -6,13 +6,12 @@ protected Super Admin-only; SPT/Immunotherapy use the existing Edit grant.
 MR identities receive neither this capability nor the saved metadata.
 Non-approving staff receive no IRN value or actor/time evidence.
 
-The compact **IRN Number** dialog has one required labelled input, Save,
-Close and close-icon controls, using the portal's existing modal and theme.
-After recording, the row action becomes **View IRN** and the saved-order
-summary shows **IRN Number**. The value is read-only, separate from the
-server-owned **Invoice number**. No invoice is issued or verified by saving.
-The only correction exception is the protected Immunotherapy flow below;
-Kits, SPT and Lupin remain record-once.
+The compact **IRN Number** dialog shows the order number, one heading and the
+value or input, using the portal's existing modal and theme. After recording,
+the row action is **View or edit IRN** while correction is allowed, otherwise
+**View IRN**. The IRN stays separate from the server-owned **Invoice number**.
+No invoice is issued or verified by saving. All four families may correct a
+saved IRN until the order first ships (see below).
 
 ## Saved contract and authorization
 
@@ -88,15 +87,16 @@ PO/PR documents remain unchanged.
 Live sales invoice generation/viewing/printing/download, IRNs on issued
 invoices, provider integration, QR codes and tax submission are deferred.
 
-## Immunotherapy-only correction before shipping
+## Correction before first shipment
 
-The Admin Immunotherapy dialog offers **Edit** only with the existing
-Edit/approval authority and the server's `irnCanCorrect: true`. The prefilled
+Each family's dialog offers **Edit** only with the same authority that may add
+an IRN and the server's `irnCanCorrect: true`. The prefilled
 input has **Save** and **Cancel**. Cancel sends nothing; unchanged trimmed
 text disables Save and is independently rejected without a correction event.
-Kits, SPT and Lupin do not gain this capability or endpoint.
+Kits, SPT and Lupin follow the same rules as Immunotherapy, and additionally
+treat their recorded order-cancellation shipment evidence as a veto.
 
-`POST /api/v1/admin/immunotherapy-orders/{record_id}/irn/correct` accepts
+`POST /api/v1/admin/{family}-orders/{record_id}/irn/correct` accepts
 `ImmIRNCorrectionInput`: `number`, `expected_version`, `idempotencyKey`.
 It uses the same required trimmed 1–256 plain-text validation as recording.
 No clearing, provider checks, invoice issuance or new permissions are enabled.
@@ -116,7 +116,7 @@ policy/financial/identity locks as approval and shipment, plus `SELECT FOR
 UPDATE` on the order. A shipment or another saved change committed since the
 editor opened rejects the correction. The only business mutation is IRN
 metadata, the normal order version/updater/time, encrypted retry state and
-one metadata-only `immunotherapy_irn_corrected` audit event.
+one metadata-only `{family}_irn_corrected` audit event.
 
 The encrypted `irn.corrections` chain retains the preceding number, preceding
 order version and each correction's number, actor, timestamp, version and
@@ -147,20 +147,17 @@ cannot submit or consume the original operation. Confirmed saves update the
 dialog from the response and use the existing listing invalidation and
 saved-summary read paths.
 
-### Source-only delivery restriction
+### Verification
 
-This correction change was inspected in source and diffs only. No regression
-or release checks, tests, builds, typechecks, browser/runtime probes, service
-starts/restarts, migrations, data writes or deployments were executed.
-Runtime behavior is **unverified**. API definitions and affected client/Zod
-contracts were updated narrowly by hand: the normal generation wrapper runs
-typechecks and is prohibited here. Full contract regeneration and runtime
-verification require separate authorization.
+A temporary disposable-database check covered record, correct, retry, stale,
+unchanged, unauthorized and shipped cases for all four families, and a
+stubbed headless-browser check covered the popup. No regression or release
+suites were run.
 
 ## Initial-record delivery evidence and limits
 
 The following describes the earlier initial-record implementation, not
-runtime verification of the correction exception above.
+runtime verification of the correction flow above.
 
 Only source/diff inspection, scoped offline OpenAPI/client source generation
 and generated-source formatting were performed. Existing unrelated contract

@@ -134,7 +134,7 @@ def project(keys, row):
     value = public_snapshot(unseal(keys, "orders", row.id, row.snapshot_ciphertext))
     value["patients"] = resolve_patient_codes(object_session(row), value.get("patients") or [])
     from app.services.order_irn import projection
-    value.update(projection(row, value))
+    value.update(projection(row, value, kind="lupin"))
     value.setdefault("pricingState", "Priced" if value.get("total") is not None else "Unavailable")
     from app.services.order_lifecycle import status
     from app.services.order_approval import eligibility

@@ -19300,6 +19300,7 @@ export const ListKitsOrdersResponse = zod.object({
           zod.null(),
         ])
         .optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(listKitsOrdersResponseItemsItemIrnCanRecordDefault),
@@ -19917,6 +19918,7 @@ export const CreateKitsOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(createKitsOrderResponseIrnCanRecordDefault),
@@ -20983,6 +20985,7 @@ export const ExportKitsOrdersResponse = zod.object({
           zod.null(),
         ])
         .optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(exportKitsOrdersResponseItemsItemIrnCanRecordDefault),
@@ -21705,6 +21708,7 @@ export const CommitKitsImportResponse = zod.object({
           zod.null(),
         ])
         .optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(commitKitsImportResponseOrdersItemIrnCanRecordDefault),
@@ -22473,6 +22477,7 @@ export const GetKitsOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod.boolean().default(getKitsOrderResponseIrnCanRecordDefault),
   kit: zod
     .object({
@@ -22861,6 +22866,7 @@ export const ApproveKitsOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(approveKitsOrderResponseIrnCanRecordDefault),
@@ -23451,6 +23457,7 @@ export const UpdateKitsOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(updateKitsOrderResponseIrnCanRecordDefault),
@@ -23844,6 +23851,7 @@ export const RejectKitsOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(rejectKitsOrderResponseIrnCanRecordDefault),
@@ -24239,6 +24247,7 @@ export const ResubmitKitsOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(resubmitKitsOrderResponseIrnCanRecordDefault),
@@ -25032,6 +25041,7 @@ export const ListLupinOrdersResponse = zod.object({
           zod.null(),
         ])
         .optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(listLupinOrdersResponseItemsItemIrnCanRecordDefault),
@@ -25185,6 +25195,7 @@ export const CreateLupinOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(createLupinOrderResponseIrnCanRecordDefault),
@@ -25573,6 +25584,7 @@ export const ExportLupinOrdersResponse = zod.object({
           zod.null(),
         ])
         .optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(exportLupinOrdersResponseItemsItemIrnCanRecordDefault),
@@ -25764,6 +25776,7 @@ export const CommitLupinImportResponse = zod.object({
           zod.null(),
         ])
         .optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(commitLupinImportResponseOrdersItemIrnCanRecordDefault),
@@ -26007,6 +26020,7 @@ export const GetLupinOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod.boolean().default(getLupinOrderResponseIrnCanRecordDefault),
   mr: zod.record(zod.string(), zod.unknown()),
   mrEditable: zod.boolean().default(getLupinOrderResponseMrEditableDefault),
@@ -26118,6 +26132,7 @@ export const ApproveLupinOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(approveLupinOrderResponseIrnCanRecordDefault),
@@ -26264,6 +26279,7 @@ export const UpdateLupinOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(updateLupinOrderResponseIrnCanRecordDefault),
@@ -26375,6 +26391,7 @@ export const RejectLupinOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(rejectLupinOrderResponseIrnCanRecordDefault),
@@ -26488,6 +26505,7 @@ export const ResubmitLupinOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(resubmitLupinOrderResponseIrnCanRecordDefault),
@@ -32897,6 +32915,7 @@ export const SubmitOrderDraftResponse = zod.union([
         zod.null(),
       ])
       .optional(),
+    irnCanCorrect: zod.boolean().default(false),
     irnCanRecord: zod
       .boolean()
       .default(submitOrderDraftResponseOneIrnCanRecordDefault),
@@ -33074,6 +33093,7 @@ export const SubmitOrderDraftResponse = zod.union([
         zod.null(),
       ])
       .optional(),
+    irnCanCorrect: zod.boolean().default(false),
     irnCanRecord: zod
       .boolean()
       .default(submitOrderDraftResponseTwoIrnCanRecordDefault),
@@ -33328,6 +33348,7 @@ export const SubmitOrderDraftResponse = zod.union([
         zod.null(),
       ])
       .optional(),
+    irnCanCorrect: zod.boolean().default(false),
     irnCanRecord: zod
       .boolean()
       .default(submitOrderDraftResponseThreeIrnCanRecordDefault),
@@ -45189,6 +45210,7 @@ export const ListSptOrdersResponse = zod.object({
           zod.null(),
         ])
         .optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(listSptOrdersResponseItemsItemIrnCanRecordDefault),
@@ -45304,6 +45326,7 @@ export const CreateSptOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(createSptOrderResponseIrnCanRecordDefault),
@@ -45538,6 +45561,7 @@ export const ExportSptOrdersResponse = zod.object({
           zod.null(),
         ])
         .optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(exportSptOrdersResponseItemsItemIrnCanRecordDefault),
@@ -45686,6 +45710,7 @@ export const CommitSptImportResponse = zod.object({
           zod.null(),
         ])
         .optional(),
+      irnCanCorrect: zod.boolean().default(false),
       irnCanRecord: zod
         .boolean()
         .default(commitSptImportResponseOrdersItemIrnCanRecordDefault),
@@ -45897,6 +45922,7 @@ export const GetSptOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod.boolean().default(getSptOrderResponseIrnCanRecordDefault),
   mr: zod.union([zod.record(zod.string(), zod.unknown()), zod.null()]),
   mrEditable: zod.boolean().default(getSptOrderResponseMrEditableDefault),
@@ -45983,6 +46009,7 @@ export const ApproveSptOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(approveSptOrderResponseIrnCanRecordDefault),
@@ -46093,6 +46120,7 @@ export const EditSptDraftResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod.boolean().default(editSptDraftResponseIrnCanRecordDefault),
   mr: zod.union([zod.record(zod.string(), zod.unknown()), zod.null()]),
   mrEditable: zod.boolean().default(editSptDraftResponseMrEditableDefault),
@@ -46177,6 +46205,7 @@ export const RejectSptOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(rejectSptOrderResponseIrnCanRecordDefault),
@@ -46265,6 +46294,7 @@ export const ResubmitSptOrderResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(resubmitSptOrderResponseIrnCanRecordDefault),
@@ -56401,6 +56431,7 @@ export const RecordKitsIRNResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod.boolean().default(recordKitsIRNResponseIrnCanRecordDefault),
   kit: zod
     .object({
@@ -56658,6 +56689,7 @@ export const RecordLupinIRNResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(recordLupinIRNResponseIrnCanRecordDefault),
@@ -56754,6 +56786,7 @@ export const RecordSptIRNResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod.boolean().default(recordSptIRNResponseIrnCanRecordDefault),
   mr: zod.union([zod.record(zod.string(), zod.unknown()), zod.null()]),
   mrEditable: zod.boolean().default(recordSptIRNResponseMrEditableDefault),
@@ -57088,6 +57121,7 @@ export const MarkFreeKitResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod.boolean().default(markFreeKitResponseIrnCanRecordDefault),
   kit: zod
     .object({
@@ -59240,6 +59274,7 @@ export const SaveKitsBusinessParkingResponse = zod.object({
       zod.null(),
     ])
     .optional(),
+  irnCanCorrect: zod.boolean().default(false),
   irnCanRecord: zod
     .boolean()
     .default(saveKitsBusinessParkingResponseIrnCanRecordDefault),

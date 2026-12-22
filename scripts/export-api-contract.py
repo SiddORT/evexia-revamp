@@ -254,7 +254,7 @@ def main() -> None:
                         "/v1/admin/pricing-rules/combinations/saved-categories",
                         "/v1/admin/pricing-rules/combinations/saved-allergens",
                         "/v1/admin/pricing-rules/combinations/export"))
-                    or (args.scope == "order-irns" and path.endswith("/irn") and
+                    or (args.scope == "order-irns" and path.endswith(("/irn", "/irn/correct")) and
                         any(path.startswith(f"/v1/admin/{kind}-orders/") for kind in
                             ("kits", "spt", "lupin", "immunotherapy")))
                     or (args.scope == "unified-drafts" and path == "/v1/admin/order-drafts")
@@ -368,7 +368,8 @@ def main() -> None:
             "MRSalesOrder": ("classification",),
             "MRDashboardRecentOrder": ("classification",),
         } if args.scope == "free-kits" else {
-            name: ("irn", "irnCanRecord") for name in ("KitsRecord", "SptRecord", "LupinRecord", "ImmRecord")
+            name: ("irn", "irnCanRecord", "irnCanCorrect")
+            for name in ("KitsRecord", "SptRecord", "LupinRecord", "ImmRecord")
         } if args.scope == "order-irns" else {
             "DoctorChoice": ("doctorDaysLimit",),
             "DoctorResponse": ("daysLimit",), "MRDoctorRead": ("daysLimit",),

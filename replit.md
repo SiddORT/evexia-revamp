@@ -444,8 +444,9 @@ activation or operational verification.
 
 # Approved order IRNs — save only
 
-Kits & Consumables, SPT, Lupin and Immunotherapy listings now have a record-once
-IRN metadata action for existing family approvers. Kits/Lupin remain protected
+Kits & Consumables, SPT, Lupin and Immunotherapy listings have an IRN metadata
+action for existing family approvers; a saved IRN is editable until the order
+first ships. Kits/Lupin remain protected
 Super Admin-only; MR and non-approving staff receive no saved IRN metadata.
 The existing encrypted order snapshot and actor-bound retry journal hold the
 value; no new ledger or schema migration is introduced. Ordinary edits/imports

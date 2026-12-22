@@ -26,9 +26,10 @@ export function useOrderIRN(kind, request, onSaved) {
   const [selected, setSelected] = useState(null);
   const focus = useRef(null), fallback = useRef(null);
   const permitted = portal !== 'mr' && (['kits', 'lupin'].includes(kind) ? can.protected : can.edit);
+  const savedLabel = (order) => order.irnCanCorrect === true ? 'View or edit IRN' : 'View IRN';
   const describeAction = (order) => permitted && (order.irn || order.irnCanRecord === true) ? {
-    key: 'irn', label: `${order.irn ? 'View IRN' : 'Add IRN number'} for ${order.number}`, menuLabel: order.irn ? 'View IRN' : 'Add IRN', icon: FileKey,
-    title: order.irn ? 'View IRN' : 'Add IRN number', className: 'admin-icon-button order-view-action',
+    key: 'irn', label: `${order.irn ? savedLabel(order) : 'Add IRN number'} for ${order.number}`, menuLabel: order.irn ? savedLabel(order) : 'Add IRN', icon: FileKey,
+    title: order.irn ? savedLabel(order) : 'Add IRN number', className: 'admin-icon-button order-view-action',
     testId: `button-order-irn-${kind}-${order.id}`,
     onSelect: (event) => {
       focus.current = event.currentTarget;
@@ -57,7 +58,7 @@ function IRNDialog({ order: initial, owner, kind, request, onClose, onSaved, ret
   const operation = useRef(null), sending = useRef(false), alive = useRef(true);
   const changedAccount = !owner || user?.id !== owner;
   const locked = busy || uncertain;
-  const canCorrect = kind === 'immunotherapy' && order.irnCanCorrect === true;
+  const canCorrect = order.irnCanCorrect === true;
   useEffect(() => {
     if (locked) return;
     if (editing) input.current?.focus();
@@ -150,12 +151,12 @@ function IRNDialog({ order: initial, owner, kind, request, onClose, onSaved, ret
     returnFocusRef={returnFocusRef} onClose={close} dismissDisabled={locked} testId="dialog-order-irn">
     {changedAccount ? <p role="alert">The signed-in account changed. This account cannot view, send or recover the original IRN operation.</p>
       : <form onSubmit={save}>
-        {order.irn && !editing ? <OrderIRNSummary order={order} /> : <label className="order-irn-dialog__field">
-          <span className="order-irn-dialog__label">IRN Number <span aria-hidden="true">*</span></span>
-          <input ref={input} name="irn-number" required value={number} disabled={locked} data-testid="input-order-irn"
-            onChange={(event) => setNumber(event.target.value)} />
-          {number && invalidNumber(number) && <small role="status">Enter 1–256 plain-text characters without controls, line breaks or markup.</small>}
-        </label>}
+        {order.irn && !editing ? <p className="order-irn-dialog__value" data-testid="text-order-irn">{order.irn.number}</p>
+          : <div className="order-irn-dialog__field">
+            <input ref={input} name="irn-number" aria-label="IRN Number" required value={number} disabled={locked}
+              data-testid="input-order-irn" onChange={(event) => setNumber(event.target.value)} />
+            {number && invalidNumber(number) && <small role="status">Enter 1–256 plain-text characters without controls, line breaks or markup.</small>}
+          </div>}
         {error && <p role="alert">{error}</p>}
         {!order.irn && !order.irnCanRecord && <p role="status">This saved order no longer accepts an IRN.</p>}
         {editing && !canCorrect && <p role="status">This order no longer permits IRN correction. Your entered text is preserved.</p>}

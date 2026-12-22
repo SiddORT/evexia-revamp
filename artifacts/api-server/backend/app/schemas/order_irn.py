@@ -1,4 +1,4 @@
-"""Save-only, record-once external metadata; not an e-invoice contract."""
+"""Manually saved external metadata; not an e-invoice contract."""
 import unicodedata
 import uuid
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -31,7 +31,7 @@ class OrderIRN(BaseModel):
 
 
 class ImmIRNCorrectionInput(OrderIRNInput):
-    """Immunotherapy-only exception; the initial-record endpoint stays record-once."""
+    """Never-shipped correction; the initial-record endpoint stays record-once."""
 
 
 class ImmOrderIRN(OrderIRN):

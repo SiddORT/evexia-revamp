@@ -12,18 +12,16 @@ They are separate from server-owned invoice references.
 
 **How to apply:** Do not infer approval for live invoice generation, viewing,
 printing, download, issuance, IRNs on issued invoices, provider verification,
-correction/clearing, bulk transfer or wider staff/MR permissions from IRN saving.
+clearing, bulk transfer or wider staff/MR permissions from IRN saving.
 
-Immunotherapy has an explicitly approved exception: authorized staff may
-correct a saved IRN only while the approved order has never shipped. Returned
-or reprocessed previously shipped orders do not regain correction rights.
-Missing or contradictory lifecycle evidence cannot authorize a correction.
-Kits, SPT and Lupin remain record-once; clearing, provider verification and
-invoice issuance remain outside this exception.
+All four families may correct a saved IRN, only while the approved order has
+never shipped, under the same permission as adding it. Returned or reprocessed
+previously shipped orders do not regain correction rights. Missing or
+contradictory lifecycle evidence cannot authorize a correction. Clearing,
+provider verification and invoice issuance remain outside this.
 
-**Why:** The user expressly authorized correction on the Admin Immunotherapy
-screen, not wider order editing or correction for the other families.
+**Why:** The user confirmed correction for all four order types until first
+shipment, superseding the earlier record-once rule for Kits, SPT and Lupin.
 
-**How to apply:** Treat this as a narrow saved-metadata exception under existing
-approval/edit authority, not permission to change financial or fulfillment
-facts or expand MR visibility.
+**How to apply:** Treat this as saved-metadata correction only, not permission to
+change financial or fulfillment facts or expand MR visibility.

@@ -5180,6 +5180,7 @@ export interface KitsRecord {
   gstEvidence?: GSTEvidence | null;
   id: string;
   irn?: OrderIRN | null;
+  irnCanCorrect?: boolean;
   irnCanRecord?: boolean;
   kit?: KitsConfiguration;
   /** @maxLength 12 */
@@ -5954,6 +5955,7 @@ export interface LupinRecord {
   doctorId: string;
   id: string;
   irn?: OrderIRN | null;
+  irnCanCorrect?: boolean;
   irnCanRecord?: boolean;
   mr: LupinRecordMr;
   adminEditable?: boolean;
@@ -12412,6 +12414,7 @@ export interface SptRecord {
   draftSavedAt?: string | null;
   id: string;
   irn?: OrderIRN | null;
+  irnCanCorrect?: boolean;
   irnCanRecord?: boolean;
   mr: SptRecordMr;
   adminEditable?: boolean;

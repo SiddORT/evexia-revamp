@@ -214,7 +214,7 @@ def project(keys, row):
     from app.services.order_invoice_references import public_snapshot
     value = public_snapshot(unseal(keys, "orders", row.id, row.snapshot_ciphertext))
     from app.services.order_irn import projection
-    value.update(projection(row, value))
+    value.update(projection(row, value, kind="kits"))
     from app.services.free_kits import is_free
     value["pricingState"] = ("Free kit" if is_free(value) else "Pending pricing" if value.get("pricing") is None
                              else "Needs pricing review" if value.get("pricingNeedsReview") else "Priced")

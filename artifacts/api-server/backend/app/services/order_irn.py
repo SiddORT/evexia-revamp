@@ -1,4 +1,4 @@
-"""Record-once metadata in each family's encrypted snapshot and retry journal."""
+"""IRN metadata in each family's encrypted snapshot and retry journal."""
 import uuid
 from app.core.security import utcnow
 from app.services.capability_policy import allowed, is_super_admin
@@ -30,12 +30,14 @@ def eligible(row, saved):
     return status(row.status) in stages and status(saved.get("status")) == status(row.status)
 
 
-def projection(row, saved, *, kind=None):
+def projection(row, saved, *, kind):
     # Internal projection only. Authorization is re-evaluated before transport.
-    result = {"irnCanRecord": eligible(row, saved) and "irn" not in saved}
-    if kind == "immunotherapy":
-        from app.services.immunotherapy_irn import can_correct
-        result["irnCanCorrect"] = can_correct(row, saved)
+    from app.services.immunotherapy_irn import can_correct
+    result = {"irnCanRecord": eligible(row, saved) and "irn" not in saved,
+              "irnCanCorrect": can_correct(row, saved, kind)}
+    if kind != "immunotherapy" and isinstance(saved.get("irn"), dict):
+        # Retained previous values stay encrypted, out of shipment previews too.
+        result["irn"] = {key: value for key, value in saved["irn"].items() if key != "corrections"}
     return result
 
 
@@ -49,17 +51,16 @@ def expose(actor, kind, value):
               if key not in {"irn", "irnCanRecord", "irnCanCorrect", "irnCorrection"}}
     if {"id", "number", "version", "status"}.issubset(value) and permitted(actor, kind):
         result["irnCanRecord"] = value.get("irnCanRecord", False)
+        result["irnCanCorrect"] = value.get("irnCanCorrect", False)
+        if value.get("irnCorrection"):
+            result["irnCorrection"] = value["irnCorrection"]
         if value.get("irn"):
             result["irn"] = {key: value["irn"][key]
                              for key in ("number", "recordedAt", "recordedBy", "recordVersion")}
-        if kind == "immunotherapy":
-            result["irnCanCorrect"] = value.get("irnCanCorrect", False)
-            if result.get("irn"):
-                for key in ("correctedAt", "correctedBy", "correctionVersion"):
-                    if key in value["irn"]:
-                        result["irn"][key] = value["irn"][key]
-            if value.get("irnCorrection"):
-                result["irnCorrection"] = value["irnCorrection"]
+        if kind == "immunotherapy" and result.get("irn"):
+            for key in ("correctedAt", "correctedBy", "correctionVersion"):
+                if key in value["irn"]:
+                    result["irn"][key] = value["irn"][key]
     return result
 
 
@@ -81,7 +82,7 @@ def record(db, actor, identity, body, kind):
             if row.version != body.expected_version:
                 raise ImmError("The saved order changed. Refresh before recording an IRN.", 409, "order_irn_stale")
             if "irn" in saved:
-                raise ImmError("An IRN is already recorded. Replacement and clearing are not supported.", 409, "order_irn_recorded")
+                raise ImmError("An IRN is already recorded. Use Edit on the saved IRN to change it.", 409, "order_irn_recorded")
             if not eligible(row, saved):
                 raise ImmError("Only a currently approved, valid order accepts an IRN.", 409, "order_irn_ineligible")
             now = utcnow()

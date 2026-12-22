@@ -32,6 +32,7 @@ export interface LupinRecord {
   doctorId: string;
   id: string;
   irn?: OrderIRN | null;
+  irnCanCorrect?: boolean;
   irnCanRecord?: boolean;
   mr: LupinRecordMr;
   adminEditable?: boolean;

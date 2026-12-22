@@ -2012,13 +2012,13 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     : resource === 'shipments'
     ? /^(?:|\/(?:export|couriers)|\/(?:Kit|IT|Lupin|SPT)\/[0-9a-f-]{36}(?:\/(?:ship|delivery|return))?)$/
     : resource === 'spt-orders'
-    ? /^(?:|\/(?:export|patients|import\/(?:review|commit))|\/references\/(?:patients|doctors|mrs)|\/[0-9a-f-]{36}(?:\/(?:edit|approve|reject|resubmit|irn))?)$/i
+    ? /^(?:|\/(?:export|patients|import\/(?:review|commit))|\/references\/(?:patients|doctors|mrs)|\/[0-9a-f-]{36}(?:\/(?:edit|approve|reject|resubmit|irn(?:\/correct)?))?)$/i
     : resource === 'lupin-orders'
-    ? /^(?:|\/(?:export|policy|import\/(?:review|commit))|\/references\/(?:patients|doctors|mrs)|\/attachments\/[0-9a-f-]{36}\/cancel|\/[0-9a-f-]{36}(?:\/(?:edit|approve|reject|resubmit|irn))?)$/i
+    ? /^(?:|\/(?:export|policy|import\/(?:review|commit))|\/references\/(?:patients|doctors|mrs)|\/attachments\/[0-9a-f-]{36}\/cancel|\/[0-9a-f-]{36}(?:\/(?:edit|approve|reject|resubmit|irn(?:\/correct)?))?)$/i
     : resource === 'immunotherapy-orders'
     ? /^(?:|\/(?:export|policy|finished-matches|patient-registration|patient-languages|import\/(?:review|commit))|\/patients\/[0-9a-f-]{36}\/next-dosage|\/references\/(?:patients|doctors|mrs|allergens)|\/[0-9a-f-]{36}(?:\/(?:edit|approve|reject|resubmit|irn(?:\/correct)?))?)$/i
     : resource === 'kits-orders'
-    ? /^(?:|\/(?:gst-evidence|export|policy|patient-registration|patient-languages|import\/(?:review|commit))|\/references\/(?:patients|doctors|mrs|allergens)|\/[0-9a-f-]{36}(?:\/(?:edit|business-parking|approve|reject|resubmit|irn))?)$/i
+    ? /^(?:|\/(?:gst-evidence|export|policy|patient-registration|patient-languages|import\/(?:review|commit))|\/references\/(?:patients|doctors|mrs|allergens)|\/[0-9a-f-]{36}(?:\/(?:edit|business-parking|approve|reject|resubmit|irn(?:\/correct)?))?)$/i
     : resource === 'products'
     ? /^(?:|\/sample|\/export|\/import\/(?:review|commit)|\/references|\/filter-references\/(?:categories|allergens)|\/assemblies(?:\/preview|\/[0-9a-f-]{36})?|\/requests\/[0-9a-f-]{36}|\/[0-9a-f-]{36}(?:\/(?:status|activity|analytics|assemblies))?)$/i
     : resource === 'inventory'
@@ -2030,9 +2030,8 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
     && /^\/[0-9a-f-]{36}\/(?:approve|reject|resubmit)$/i.test(path);
   const lupinDecision = resource === 'lupin-orders'
     && /^\/[0-9a-f-]{36}\/(?:approve|reject)$/i.test(path);
-  const irnWrite = (['immunotherapy-orders', 'kits-orders', 'spt-orders', 'lupin-orders'].includes(resource)
-    && /^\/[0-9a-f-]{36}\/irn$/i.test(path))
-    || (resource === 'immunotherapy-orders' && /^\/[0-9a-f-]{36}\/irn\/correct$/i.test(path));
+  const irnWrite = ['immunotherapy-orders', 'kits-orders', 'spt-orders', 'lupin-orders'].includes(resource)
+    && /^\/[0-9a-f-]{36}\/irn(?:\/correct)?$/i.test(path);
   const eligibilityPreview = ['immunotherapy-orders', 'kits-orders', 'spt-orders', 'lupin-orders'].includes(resource) && path === '/eligibility';
   const orderFinancialRead = ['kits-orders', 'spt-orders', 'lupin-orders'].includes(resource)
     && /^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/financial-review$/i.test(path);
@@ -2290,7 +2289,8 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
       error.terminal = response.status >= 400 && response.status < 500
         && response.headers.get('X-IT-Tariff-Outcome') === 'rejected';
     }
-    if (resource === 'immunotherapy-orders' || (resource === 'order-drafts/immunotherapy' && path.endsWith('/submit'))) {
+    if (resource === 'immunotherapy-orders' || (resource === 'order-drafts/immunotherapy' && path.endsWith('/submit'))
+        || (irnWrite && path.endsWith('/correct'))) {
       error.terminal = response.status >= 400 && response.status < 500
         && response.headers.get('X-Immunotherapy-Outcome') === 'rejected';
     }

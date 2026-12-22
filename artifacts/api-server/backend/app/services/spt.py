@@ -82,7 +82,7 @@ def project(keys, row):
     from app.services.order_invoice_references import public_snapshot
     value = public_snapshot(unseal(keys, "orders", row.id, row.snapshot_ciphertext))
     from app.services.order_irn import projection
-    value.update(projection(row, value))
+    value.update(projection(row, value, kind="spt"))
     value.setdefault("pricingState", "Priced" if value.get("total") is not None else "Unavailable")
     from app.services.order_approval import eligibility
     from app.services.order_lifecycle import status

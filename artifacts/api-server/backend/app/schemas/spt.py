@@ -74,7 +74,7 @@ class SptPatientSnapshot(SptPatient):
     amount: str
 
 
-from app.schemas.order_irn import OrderIRN
+from app.schemas.order_irn import OrderIRN, ImmIRNCorrectionReceipt
 
 
 class SptRecord(Strict):
@@ -82,6 +82,7 @@ class SptRecord(Strict):
     adminEditable: bool = False
     irn: OrderIRN | None = None
     irnCanRecord: bool = False
+    irnCanCorrect: bool = False
     draftSavedAt: str | None = None
     reviewHistory: list[dict] = Field(default_factory=list)
     reviewDecision: str | None = None
@@ -108,6 +109,10 @@ class SptRecord(Strict):
     status: ReadStatus
     total: str | None
     pricingState: str | None = None
+
+
+class SptIRNCorrectionRecord(SptRecord):
+    irnCorrection: ImmIRNCorrectionReceipt
 
 
 class SptPage(Strict):

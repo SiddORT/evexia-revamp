@@ -29,6 +29,7 @@ export interface SptRecord {
   draftSavedAt?: string | null;
   id: string;
   irn?: OrderIRN | null;
+  irnCanCorrect?: boolean;
   irnCanRecord?: boolean;
   mr: SptRecordMr;
   adminEditable?: boolean;

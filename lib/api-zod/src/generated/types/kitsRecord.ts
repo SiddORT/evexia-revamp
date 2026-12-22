@@ -53,6 +53,7 @@ export interface KitsRecord {
   gstEvidence?: GSTEvidence | null;
   id: string;
   irn?: OrderIRN | null;
+  irnCanCorrect?: boolean;
   irnCanRecord?: boolean;
   kit?: KitsConfiguration;
   /** @maxLength 12 */

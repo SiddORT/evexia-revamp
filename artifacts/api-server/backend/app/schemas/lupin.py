@@ -55,7 +55,7 @@ class LupinImport(Strict):
     confirmUpdates: bool = False
 
 
-from app.schemas.order_irn import OrderIRN
+from app.schemas.order_irn import OrderIRN, ImmIRNCorrectionReceipt
 
 
 class LupinRecord(LupinInput):
@@ -65,6 +65,7 @@ class LupinRecord(LupinInput):
     adminEditable: bool = False
     irn: OrderIRN | None = None
     irnCanRecord: bool = False
+    irnCanCorrect: bool = False
     reviewHistory: list[dict] = Field(default_factory=list)
     reviewDecision: str | None = None
     correctionSaved: bool = False
@@ -84,6 +85,10 @@ class LupinRecord(LupinInput):
     total: str | None
     pricingState: str | None = None
     attachments: list[dict]
+
+
+class LupinIRNCorrectionRecord(LupinRecord):
+    irnCorrection: ImmIRNCorrectionReceipt
 
 
 class LupinPage(Strict):
