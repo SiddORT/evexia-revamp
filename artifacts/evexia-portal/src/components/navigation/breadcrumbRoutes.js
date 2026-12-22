@@ -52,6 +52,7 @@ const destinations = [
     ['email-logs', 'Email Logs'], ['mr-outstanding', 'MR Outstanding', 'Reports'],
     ['accounts/settlements', 'Settlements', 'Accounts'],
     ['accounts/credit-notes', 'Credit Notes', 'Accounts'],
+    ['reports/upcoming-dosage', 'Upcoming Dosage Notifications', 'Reports'],
     ['settings', 'Settings'],
   ].map(([slug, label, group]) => ({ path: `/admin/${slug}`, label, group })),
 ];

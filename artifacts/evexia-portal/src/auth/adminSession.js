@@ -644,6 +644,52 @@ export async function adminDashboardRequest(path, { params = {}, signal } = {}) 
   return data;
 }
 
+// Super Admin Upcoming Dosage Notifications report: one read and one file export.
+export async function upcomingDosageRequest({ params = {}, signal, exportDisplay } = {}) {
+  const download = Boolean(params.format);
+  const epoch = generation;
+  const owner = state.user?.id;
+  const check = () => {
+    signal?.throwIfAborted();
+    if (!isSuperAdminIdentity(state.user)) throw new SessionError('This report requires Super Admin access.', 403);
+    if (epoch !== generation || !owner || state.user?.id !== owner || state.status !== 'authenticated' || !token) {
+      throw new SessionError('Your session changed. Sign in again before retrying.', 401);
+    }
+  };
+  if (pending) await pending;
+  else if (state.status === 'authenticated' && Date.now() >= expiresAt) await verifySession(true, 'admin');
+  check();
+  const guard = download ? reportingIdentityGuard() : null;
+  let response, data;
+  try {
+    response = await fetch(`/api/v1/admin/reports/upcoming-dosage${download ? '/export' : ''}?${new URLSearchParams(params)}`, {
+      credentials: 'same-origin', cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}`, ...(download ? {
+        'X-Download-Initiation': crypto.randomUUID(), 'X-Evexia-Export-Theme': readAdminTheme(),
+        'X-Evexia-Export-Display': exportDisplay,
+      } : {}) },
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(90000)]) : AbortSignal.timeout(90000),
+    });
+    data = response.ok && download ? await response.blob() : await response.json();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new SessionError(download ? 'Export did not complete. No file was released. Retry.' : 'The report could not be loaded. Retry.');
+  }
+  if (pending) await pending;
+  check();
+  if (!response.ok) {
+    if (response.status === 401) await verifySession(true, 'admin');
+    throw new SessionError(data?.error?.message || (response.status === 403 ? 'This report requires Super Admin access.'
+      : download ? 'Export failed. No file was released. Retry.' : 'The report could not be loaded. Retry.'), response.status);
+  }
+  if (!download) return data;
+  if (!/^[0-9a-f-]{36}$/i.test(response.headers.get('X-Download-Log') || '')) {
+    throw new SessionError('Download logging could not be confirmed. No file was released. Retry.');
+  }
+  serverDownloads.set(data, guard);
+  return { blob: data, count: Number(response.headers.get('X-Export-Rows')) };
+}
+
 // Private template assets intentionally do not use order/patient file transports.
 export async function stellergoRequest(path = '', { body, file, params = {}, signal, image = false, pdf = false, transfer = false } = {}) {
   if (!/^(?:|\/name-suggestions|\/zones|\/languages(?:\/labels)?|\/allergens(?:\/seed(?:\/step)?|\/languages|\/zones|\/export|\/import\/(?:sample|review|commit)|\/[0-9a-f-]{36}(?:\/status|\/photos(?:\/[0-9a-f-]{36})?)?)?|\/[0-9a-f-]{36}(?:\/photos(?:\/[0-9a-f-]{36})?|\/versions\/[1-9][0-9]{0,8}\/pdf(?:\/failure)?)?)$/.test(path)) {

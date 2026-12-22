@@ -1,0 +1,27 @@
+.dosage-report, .dosage-report .admin-panel { min-width: 0; max-width: 100%; }
+.dosage-denied { padding: 32px; }
+.dosage-error { color: #a33a3a; font-size: .8rem; margin: 4px 0 0; }
+.dosage-sub, .dosage-fact { display: block; }
+.dosage-sub { opacity: .72; font-size: .78rem; }
+.dosage-fact > span:first-child { opacity: .65; font-size: .78rem; }
+.dosage-report .admin-table.dosage-table { table-layout: fixed; width: 100%; min-width: 940px; }
+.dosage-report .admin-table.dosage-table :is(th, td) { padding: 9px 8px; vertical-align: top; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.dosage-report .admin-table.dosage-table :is(th, td)[data-col="serial"] { width: 58px; text-align: center; }
+.dosage-report .admin-table.dosage-table :is(th, td)[data-col="patient"] { width: 17%; }
+.dosage-report .admin-table.dosage-table :is(th, td)[data-col="last"] { width: 32%; }
+.dosage-report .admin-table.dosage-table :is(th, td)[data-col="status"] { width: 19%; }
+.dosage-report .admin-table.dosage-table :is(th, td)[data-col="payment"] { width: 12%; }
+@media (max-width: 767px) {
+  .dosage-report .admin-table.dosage-table { display: block; min-width: 0; }
+  .dosage-report .dosage-table thead { display: none; }
+  .dosage-report .dosage-table :is(tbody, tr) { display: block; }
+  .dosage-report .dosage-table tr { border-top: 1px solid var(--line); padding: 8px 4px; }
+  .dosage-report .admin-table.dosage-table td[data-col] { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; width: auto; border: 0; padding: 4px 8px; text-align: left; }
+  .dosage-report .dosage-table td::before { color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; }
+  .dosage-report .dosage-table td[data-col="serial"]::before { content: "Sr. No."; }
+  .dosage-report .dosage-table td[data-col="patient"]::before { content: "Patient"; }
+  .dosage-report .dosage-table td[data-col="last"]::before { content: "Last dosage"; }
+  .dosage-report .dosage-table td[data-col="status"]::before { content: "Order status"; }
+  .dosage-report .dosage-table td[data-col="payment"]::before { content: "Payment"; }
+  .dosage-report .dosage-table td[data-col="next"]::before { content: "Next dosage"; }
+}

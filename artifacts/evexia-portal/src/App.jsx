@@ -29,6 +29,7 @@ import ZoneMaster from './pages/admin/ZoneMaster.jsx';
 const PricingRules = lazyRoute(() => import('./pages/admin/PricingRules.jsx'));
 const PricingRuleFormPage = lazyRoute(() => import('./pages/admin/PricingRuleFormPage.jsx'));
 const Shipments = lazyRoute(() => import('./pages/admin/Shipments.jsx'));
+const UpcomingDosageReport = lazyRoute(() => import('./pages/admin/UpcomingDosageReport.jsx'));
 const AccountsSettlements = lazyRoute(() => import('./pages/admin/AccountsSettlements.jsx'));
 const MROutstanding = lazyRoute(() => import('./pages/admin/MROutstanding.jsx'));
 const AccountsCreditNotes = lazyRoute(() => import('./pages/admin/AccountsCreditNotes.jsx'));
@@ -196,6 +197,7 @@ function App() {
       <Route path="/admin/pricing-rules/new">{() => <PricingRuleFormPage key="new" />}</Route>
       <Route path="/admin/pricing-rules/:id/edit">{(params) => <PricingRuleFormPage key={params.id} id={params.id} />}</Route>
       <Route path="/admin/shipments" component={Shipments} />
+      <Route path="/admin/reports/upcoming-dosage" component={UpcomingDosageReport} />
       <Route path="/admin/accounts/settlements" component={AccountsSettlements} />
       <Route path="/admin/accounts/credit-notes" component={AccountsCreditNotes} />
       <Route path="/admin/masters/courier-partners" component={CourierPartnerMaster} />

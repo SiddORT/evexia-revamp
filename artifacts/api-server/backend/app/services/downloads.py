@@ -15,6 +15,7 @@ MODULES = {
     "stellergo": "Stellergo Kit Test",
     "pricing_rules": "Pricing Rules",
     "shipments": "Shipments",
+    "dosage_report": "Upcoming Dosage Notifications",
     "in_house_stock": "In-house stock",
     "kits_orders": "Kits & Consumables",
     "spt_orders": "SPT",
@@ -82,6 +83,7 @@ SERVER["opening_balance"] = {"export": {"CSV", "XLSX"}, "template": {"CSV", "XLS
 SERVER["private_attachment"] = {"attachment": {"PDF"}, "issuance": {"PDF"}}
 SERVER["pricing_rules"] = {"export": {"CSV"}, "template": {"CSV", "XLSX"}}
 SERVER["order_consumption"] = {"export": {"XLSX"}}
+SERVER["dosage_report"] = {"export": {"XLSX", "PDF"}}
 SERVER["manual_adjustment"] = {"export": {"XLSX"}, "template": {"XLSX"}}
 
 
@@ -112,7 +114,7 @@ def record(db, identity, initiation_id, source, kind, format, provenance="server
     except AuthError:
         db.rollback()
         raise HTTPException(401, "Authentication required") from None
-    if source in ("stellergo", "manual_adjustment"):
+    if source in ("stellergo", "manual_adjustment", "dosage_report"):
         from app.services.capability_policy import is_super_admin
         if not is_super_admin(verified):
             db.rollback()

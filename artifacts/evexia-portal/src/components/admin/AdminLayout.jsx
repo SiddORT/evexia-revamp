@@ -134,6 +134,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const [ordersOpen, setOrdersOpen] = useState(isOrdersPath(location));
   const [accountsOpen, setAccountsOpen] = useState(location.startsWith('/admin/accounts/'));
   const [userManagementOpen, setUserManagementOpen] = useState(isUserManagementPath(location));
+  const [reportsOpen, setReportsOpen] = useState(location.startsWith('/admin/reports/'));
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [compact, setCompact] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
@@ -179,6 +180,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const showPricingRules = canReadResource(user, 'pricing_rule') && (!searching || 'pricing rules rates cutoff selling price'.includes(query));
   const showShipments = canReadResource(user, 'shipment') && (!searching || 'shipments courier tracking delivery'.includes(query));
   const showBestPractices = hasCapability(user, 'best_practices', 'manage') && (!searching || 'best practices clinical learning library'.includes(query));
+  const showReports = !staff && isSuperAdminIdentity(user) && (!searching || 'reports upcoming dosage notifications'.includes(query));
   const visibleGroups = MASTER_GROUPS.map((group) => ({
     ...group,
     links: group.links.filter((link) => !staff || staffPathAllowed(link.href, user))
@@ -190,6 +192,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
   const showInventorySubnav = showInventory && !isCollapsed && (searching || inventoryOpen);
   const showOrdersSubnav = showOrders && !isCollapsed && (searching || ordersOpen);
   const showAccountsSubnav = showAccounts && !isCollapsed && (searching || accountsOpen);
+  const showReportsSubnav = showReports && !isCollapsed && (searching || reportsOpen);
 
   function clearSearch() {
     setSearch('');
@@ -247,6 +250,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
     if (location.startsWith('/admin/inventory')) setInventoryOpen(true);
     if (isOrdersPath(location)) setOrdersOpen(true);
     if (location.startsWith('/admin/accounts/')) setAccountsOpen(true);
+    if (location.startsWith('/admin/reports/')) setReportsOpen(true);
     if (isUserManagementPath(location)) setUserManagementOpen(true);
   }, [location]);
 
@@ -267,7 +271,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
       const targetTop = itemTopInNav - (nav.clientHeight - itemRect.height) / 2;
       nav.scrollTop = Math.max(0, Math.min(targetTop, nav.scrollHeight - nav.clientHeight));
     }
-  }, [location, compact, drawerOpen, isCollapsed, searching, showSubnav, showInventorySubnav, showOrdersSubnav, showAccountsSubnav, showUserSubnav]);
+  }, [location, compact, drawerOpen, isCollapsed, searching, showSubnav, showInventorySubnav, showOrdersSubnav, showAccountsSubnav, showReportsSubnav, showUserSubnav]);
 
   useEffect(() => {
     if (searchExpanded) searchRef.current?.focus();
@@ -391,6 +395,12 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
             {showAccounts && canReadResource(user, 'settlement') && <Link href="/admin/accounts/settlements" className={`admin-nav__item${location === '/admin/accounts/settlements' ? ' admin-nav__item--active' : ''}`} aria-label="Accounts: Settlements" aria-current={location === '/admin/accounts/settlements' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-accounts-settlements"><Wallet size={16} aria-hidden="true" /><span className="admin-nav__label">Settlements</span></Link>}
             {showAccounts && canReadResource(user, 'credit_note') && <Link href="/admin/accounts/credit-notes" className={`admin-nav__item${location === '/admin/accounts/credit-notes' ? ' admin-nav__item--active' : ''}`} aria-label="Accounts: Credit Notes" aria-current={location === '/admin/accounts/credit-notes' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-accounts-credit-notes"><FileMinus size={16} aria-hidden="true" /><span className="admin-nav__label">Credit Notes</span></Link>}
           </div>
+          {showReports && <button type="button" disabled={searching} className={`admin-nav__item${location.startsWith('/admin/reports/') ? ' admin-nav__item--active' : ''}`} aria-label="Reports" title={isCollapsed ? 'Expand Reports' : undefined} aria-expanded={showReportsSubnav} aria-controls="admin-reports-subnav" onClick={() => { if (isCollapsed) { toggleSidebar(); setReportsOpen(true); } else setReportsOpen((open) => !open); }} data-testid="button-toggle-reports">
+            <FileDown size={17} aria-hidden="true" /><span className="admin-nav__label">Reports</span><ChevronDown size={15} className={`admin-nav__chevron${showReportsSubnav ? ' admin-nav__chevron--open' : ''}`} aria-hidden="true" />
+          </button>}
+          <div id="admin-reports-subnav" className="admin-nav__sub" hidden={!showReportsSubnav}>
+            {showReports && <Link href="/admin/reports/upcoming-dosage" className={`admin-nav__item${location === '/admin/reports/upcoming-dosage' ? ' admin-nav__item--active' : ''}`} aria-label="Reports: Upcoming Dosage Notifications" aria-current={location === '/admin/reports/upcoming-dosage' ? 'page' : undefined} onClick={() => closeDrawer(false)} data-testid="link-admin-reports-upcoming-dosage"><ClipboardList size={16} aria-hidden="true" /><span className="admin-nav__label">Upcoming Dosage Notifications</span></Link>}
+          </div>
           {showUserManagement && <button type="button" disabled={searching} className={`admin-nav__item${isUserManagementPath(location) ? ' admin-nav__item--active' : ''}`} aria-label="User Management" title={isCollapsed ? 'Expand User Management' : undefined} aria-expanded={showUserSubnav} aria-controls="admin-user-management-subnav" onClick={() => { if (isCollapsed) { toggleSidebar(); setUserManagementOpen(true); } else setUserManagementOpen((open) => !open); }} data-testid="button-toggle-user-management">
             <UsersRound size={17} aria-hidden="true" /><span className="admin-nav__label">User Management</span><ChevronDown size={15} className={`admin-nav__chevron${showUserSubnav ? ' admin-nav__chevron--open' : ''}`} aria-hidden="true" />
           </button>}
@@ -403,7 +413,7 @@ export function AdminShell({ title: fallbackTitle, breadcrumb: fallbackBreadcrum
               <ShieldCheck size={16} aria-hidden="true" /><span className="admin-nav__label">Roles & Permissions</span>
             </Link>}
           </div>
-          {searching && !showDashboard && !showBestPractices && !showUserManagement && !showMasters && !showInventory && !showOrders && !showPricingRules && !showShipments && !showAccounts && !showInHouse && <p className="admin-nav__empty" role="status" data-testid="status-navigation-empty">No navigation results. Try another search.</p>}
+          {searching && !showDashboard && !showBestPractices && !showUserManagement && !showMasters && !showInventory && !showOrders && !showPricingRules && !showShipments && !showAccounts && !showReports && !showInHouse && <p className="admin-nav__empty" role="status" data-testid="status-navigation-empty">No navigation results. Try another search.</p>}
         </nav>
         <div className="admin-sidebar__foot">EVEXIA Life Sciences<br />Admin workspace · Preview</div>
       </aside>
