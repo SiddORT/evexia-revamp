@@ -193,9 +193,8 @@ html:has(.admin-settings-layout), body:has(.admin-settings-layout) { min-width: 
 .admin-settings-nav__link:hover { background: var(--admin-state-hover); color: var(--admin-text); }
 .admin-settings-nav__link[aria-current="page"] { background: var(--admin-sidebar-active-bg); color: var(--admin-sidebar-active); }
 .admin-settings-nav__link svg { flex: none; }
-.admin-settings-nav__text { display: grid; gap: 2px; min-width: 0; }
+.admin-settings-nav__text { min-width: 0; }
 .admin-settings-nav__text strong { font-size: 13px; }
-.admin-settings-nav__text small { font-size: 11px; line-height: 1.35; }
 .admin-settings-nav__empty { margin: 0; padding: 10px 12px; font-size: 12px; color: var(--admin-text-soft); border: 1px dashed var(--admin-border); border-radius: 9px; }
 .admin-settings-nav__empty button { margin-left: 6px; border: 0; background: none; color: var(--admin-accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
 .admin-settings-body { min-width: 0; }

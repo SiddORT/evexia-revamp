@@ -56,19 +56,19 @@ export default function FreeKitSettings() {
     try {
       const value = checked(await request('/free-kit-settings', { body: pending.current }));
       if (value.confirmedRequest !== pending.current.idempotencyKey) { const cause = new Error('The settings save could not be confirmed. Retry unchanged.'); cause.ambiguous = true; throw cause; }
-      setSaved(value); pending.current = null; setUncertain(false); setNotice('Free kit limits saved. Existing marks and consumed slots are unchanged.');
+      setSaved(value); pending.current = null; setUncertain(false); setNotice('Free kit limits saved.');
     } catch (cause) {
       const unknown = Boolean(cause.ambiguous) || !cause.status || cause.status >= 500;
       setUncertain(unknown); setError(cause.message);
       if (!unknown) pending.current = null;
     } finally { sending.current = false; setBusy(false); }
   }
+  const differs = Boolean(saved?.configured) && ['mr', 'doctor'].some((key) =>
+    draft[`${key}Cap`] !== String(saved.caps[`${key}Cap`]) || draft[`${key}Period`] !== saved.caps[`${key}Period`]);
   return <section className="admin-panel admin-settings__section free-kit-settings" aria-labelledby="free-kit-settings-heading">
     <h2 id="free-kit-settings-heading">Free KIT Order Limits</h2>
-    <p className="free-kit-settings__intro">Set independent free-order limits for each MR and Doctor. Both limits must allow the order.</p>
-    {saved && <p className="free-kit-settings__saved" role="status">{saved.configured
-      ? `Saved revision ${saved.version}: Per MR ${saved.caps.mrCap} / ${saved.caps.mrPeriod === 'month' ? 'Month' : 'Financial year'}; Per Doctor ${saved.caps.doctorCap} / ${saved.caps.doctorPeriod === 'month' ? 'Month' : 'Financial year'}.`
-      : 'Not configured. Free marking is blocked until both caps and periods are explicitly saved.'}</p>}
+    {saved && !saved.configured && <p className="free-kit-settings__saved" role="status">Not configured. Free marking is blocked until limits are saved.</p>}
+    {differs && <p className="free-kit-settings__saved" role="status">{`Saved limits: Per MR ${saved.caps.mrCap} / ${saved.caps.mrPeriod === 'month' ? 'Month' : 'Financial year'}; Per Doctor ${saved.caps.doctorCap} / ${saved.caps.doctorPeriod === 'month' ? 'Month' : 'Financial year'}.`}</p>}
     <form onSubmit={save}>
       <fieldset className="free-kit-settings__fieldset" disabled={!can.edit || busy || uncertain || !saved}><legend className="free-kit-settings__sr-only">Independent order-count caps</legend>
         <div className="free-kit-settings__grid">{[['mr', 'Per MR'], ['doctor', 'Per Doctor']].map(([key, label]) => <div className="free-kit-settings__card" key={key}>
@@ -91,10 +91,7 @@ export default function FreeKitSettings() {
           </div>
         </div>)}</div>
       </fieldset>
-      <p id="free-kit-limits-help" className="free-kit-settings__help">Zero blocks free orders; both limits are required. Financial years run April–March; calendar months use Asia/Kolkata.</p>
-      <details className="free-kit-settings__guidance"><summary>How limits are counted</summary>
-        <p>Every permanent mark consumes one slot in each applicable period, even after rejection. Lowering a cap never rewrites history or refunds slots.</p>
-      </details>
+      <p id="free-kit-limits-help" className="free-kit-settings__help">0 blocks free orders. Financial year: April–March.</p>
       {error && <p className="free-kit-settings__feedback free-kit-settings__feedback--error" role="alert">{error}</p>}
       {notice && <p className="free-kit-settings__feedback" role="status">{notice}</p>}
       <div className="free-kit-settings__actions">

@@ -63,10 +63,10 @@ export default function AdminSettings() {
         </div>
         {query.trim() && <p className="admin-settings-nav__help" role="status">{matches.length} {matches.length === 1 ? 'category' : 'categories'} found. Current settings stay visible.</p>}
         <ul className="admin-settings-nav__list">
-          {matches.map(({ id, label, Icon, description }) => <li key={id}>
+          {matches.map(({ id, label, Icon }) => <li key={id}>
             <a href={hrefFor(id)} className="admin-settings-nav__link" aria-current={id === activeId ? 'page' : undefined} aria-controls="settings-panel" aria-label={label} title={label} onClick={(e) => go(e, id)} data-testid={`link-settings-${id}`}>
               <Icon size={18} aria-hidden="true" />
-              <span className="admin-settings-nav__text"><strong>{label}</strong><small>{description}</small></span>
+              <span className="admin-settings-nav__text"><strong>{label}</strong></span>
             </a>
           </li>)}
         </ul>
