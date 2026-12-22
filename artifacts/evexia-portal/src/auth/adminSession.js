@@ -2085,7 +2085,7 @@ export async function purchaseOrderRequest(path = '', { body, params = {}, signa
   }
   const settlementVerification = resource === 'settlements' && /^\/transactions\/[0-9a-f-]{36}\/verify$/.test(path);
   const creditOperation = resource === 'settlements' && /^\/credit-(?:notes|requests)(?:\/|$)/.test(path);
-  const creditMutation = creditOperation && (path === '/credit-notes' || path.endsWith('/revert'));
+  const creditMutation = creditOperation && ((path === '/credit-notes' && writing) || path.endsWith('/revert'));
   if (resource === 'pricing-rules' && !pricingTransfer && (file !== undefined || download || method !== undefined
     || writing !== (combinationStatus || ['/combinations/generate', '/combinations/save', '/combinations/bulk-generate', '/combinations/bulk-save'].includes(path)))) {
     throw new SessionError('Unsupported Pricing Rules configuration operation.');

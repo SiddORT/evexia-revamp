@@ -24,8 +24,7 @@
 .settle-filters fieldset { border: 1px solid var(--settle-line); border-radius: 10px; padding: 6px 10px 10px; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .settle-filters legend { font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); color: var(--portal-filter-label-color, var(--settle-soft)); text-transform: none; padding: 0 4px; }
 .settle-filters fieldset label { display: grid; gap: 4px; font-size: var(--portal-filter-label-size, 12px); font-weight: var(--portal-filter-label-weight, 600); line-height: var(--portal-filter-label-line-height, 1.4); color: var(--portal-filter-label-color, var(--settle-soft)); text-transform: none; }
-.settle-filters .kits-field > :is(label, span:first-child),
-.credit-filters .kits-field > :is(label, span:first-child) {
+.settle-filters .kits-field > :is(label, span:first-child) {
   margin: 0;
   color: var(--portal-filter-label-color, var(--settle-soft));
   font-size: var(--portal-filter-label-size, 12px);
@@ -210,11 +209,11 @@
   .settle-dialog--payment .settle-payment-toolbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .settle-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.credit-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; align-items: end; padding: 0.75rem 0; }
-.credit-filters__actions { display: flex; gap: 0.5rem; }
 .credit-notes .settle-table-wrap { display: block; max-width: 100%; }
-.credit-notes .credit-filters { padding: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
-.credit-filters__actions { flex-wrap: wrap; }
+.credit-picker { display: grid; gap: 12px; min-width: 0; margin-top: 14px; }
+.credit-picker__filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; align-items: end; }
+.credit-picker .settle-search svg { flex: none; }
+.credit-picker .settle-search input { width: 100%; padding: 9px 0; border: 0; background: transparent; }
 .settle-credit-dialog .kits-field { display: grid; gap: 5px; min-width: 0; }
 .settle-credit-dialog .kits-field input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 9px 11px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-text); font: inherit; }
 .settle-credit-dialog .kits-field input[aria-invalid="true"] { border-color: var(--admin-danger); }
