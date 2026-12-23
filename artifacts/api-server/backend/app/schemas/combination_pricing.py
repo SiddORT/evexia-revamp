@@ -243,6 +243,7 @@ class CombinationBulkScope(Strict):
     dosages: list[Dosage] = Field(min_length=1, max_length=10)
     size: int = Field(strict=True, ge=1, le=3)
     allergenType: AllergenType = "both"
+    categoryRule: bool = False
 
     @model_validator(mode="after")
     def explicit_selection(self):

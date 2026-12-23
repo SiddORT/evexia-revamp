@@ -223,6 +223,21 @@ def selected_scope(db, body):
     if ([c.id for c in cats] != body.categoryIds
             or any(c.deleted_at or c.status != "active" or is_dilution_category(c.name) for c in cats)):
         fail("A selected category is no longer eligible. Review the complete selection and reload.")
+    if body.categoryRule:
+        cat_key = category_member_key(body.size, body.allergenType)
+        total_rules = len(cats) * len(body.dosages)
+        if total_rules > MAX_ROWS:
+            fail(f"The selected category/dosage pairs exceed {MAX_ROWS} rules. Narrow the scope; no partial batch is allowed.", "bound", 422)
+        groups, summaries, evidence = {}, [], []
+        for category in cats:
+            for dosage in body.dosages:
+                groups[f"{category.id}:{dosage}:{cat_key}"] = []
+            summaries.append(dict(categoryId=str(category.id), categoryName=category.name,
+                                  eligibleMembers=0, ruleCount=len(body.dosages), skipped=False,
+                                  categoryMapped=True))
+            evidence.append([str(category.id), category.version, category.name, category.status])
+        return {c.id: c for c in cats}, groups, digest(
+            ["selected-category-rule", body.dosages, body.size, body.allergenType, evidence]), summaries
     rows = list(db.scalars(select(Allergen).where(
         Allergen.category_id.in_(body.categoryIds), Allergen.deleted_at.is_(None), Allergen.status == "active",
         ~Allergen.id.in_(select(ImmunotherapyDilutionMaterial.product_id)))

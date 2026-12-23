@@ -137,6 +137,7 @@ async function validatedGeneration(body, signal) {
     || page.categories.some((c) => {
       if (!c || !uuid(c.categoryId) || typeof c.categoryName !== 'string' || !c.categoryName.trim()
         || !integer(c.eligibleMembers) || c.eligibleMembers > 500 || !integer(c.ruleCount)) return true;
+      if (body.categoryRule && c.eligibleMembers !== 0) return true;
       const exactCount = c.eligibleMembers < body.size ? 0 : body.size === 1 ? c.eligibleMembers
         : body.size === 2 ? c.eligibleMembers * (c.eligibleMembers - 1) / 2
           : c.eligibleMembers * (c.eligibleMembers - 1) * (c.eligibleMembers - 2) / 6;
@@ -161,6 +162,7 @@ async function validatedGeneration(body, signal) {
         const cat = all ? page.categories.find((c) => c.categoryId === parts[0]) : page.categories[0];
         return !cat?.categoryMapped;
       }
+      if (body.categoryRule) return true;
       const ids = tail.split(',');
       return ids.length !== body.size || ids.some((id) => !uuid(id)) || memberKey(ids) !== tail
         || new Set(ids).size !== body.size || (body.allergenIds && ids.some((id) => !body.allergenIds.includes(id)));
@@ -174,7 +176,7 @@ async function validatedGeneration(body, signal) {
       || !Array.isArray(row.members) || !page.scopeKeys.includes(row.key)) malformed();
     if (row.members.length === 0) {
       if (!category.categoryMapped || scopeKeyFromKey(body, row.categoryId, expectedCategoryKey, row.dosage) !== row.key) malformed();
-    } else if (row.members.length !== body.size
+    } else if (body.categoryRule || row.members.length !== body.size
       || scopeKey(body, row.categoryId, row.members.map(member).map((m) => m.id), row.dosage) !== row.key
       || row.members.map((m) => m.id).join(',') !== memberKey(row.members.map((m) => m.id))
       || new Set(row.members.map((m) => m.id)).size !== body.size
@@ -210,7 +212,7 @@ export async function saveCombinationBatch(body, expectedKeys, expectedVersions,
     const key = scopeKeyFromKey(body, row.categoryId, mKey, row.dosage);
     if (row.memberIds.length === 0) {
       if (mKey !== expectedCategoryKey) malformed();
-    } else if (row.memberIds.length !== body.size || (body.size > 1 && row.members.some((m) => !m.mix))
+    } else if (body.categoryRule || row.memberIds.length !== body.size || (body.size > 1 && row.members.some((m) => !m.mix))
       || row.members.some((m) => !matchesType(m, body))
       || (body.allergenIds && row.memberIds.some((id) => !body.allergenIds.includes(id)))) malformed();
     if (!expectedKeys.includes(key)

@@ -16,6 +16,7 @@ export default function PricingCombinationsDrawer({
   typeLabel,
   allCategories,
   singleCategoryMapped,
+  categoryRuleMode = false,
   mode,
   combinationMode,
   onCombinationModeChange,
@@ -157,7 +158,16 @@ export default function PricingCombinationsDrawer({
           </details>
         )}
 
-        {!allCategories && singleCategoryMapped && (
+        {categoryRuleMode && (
+          <div className="pricing-category-fallback-note" role="status">
+            <span className="pricing-category-rule-badge">Category rule</span>
+            <p>
+              Saves 1 category-level rule per selected category and dosage. Exact allergen-specific rules still override this rule for Immunotherapy orders.
+            </p>
+          </div>
+        )}
+
+        {!categoryRuleMode && !allCategories && singleCategoryMapped && (
           <div className="pricing-category-fallback-note" role="status">
             <span className="pricing-category-rule-badge">Category rule</span>
             <p>
@@ -166,7 +176,7 @@ export default function PricingCombinationsDrawer({
           </div>
         )}
 
-        {!allCategories && !singleCategoryMapped && category.status === 'active' && (
+        {!categoryRuleMode && !allCategories && !singleCategoryMapped && category.status === 'active' && (
           <details
             className="pricing-drawer__section"
             open={allergenFilterOpen}
@@ -274,7 +284,7 @@ export default function PricingCombinationsDrawer({
           </details>
         )}
 
-        {!allCategories && !singleCategoryMapped && size > 1 && category.status === 'active' && (
+        {!categoryRuleMode && !allCategories && !singleCategoryMapped && size > 1 && category.status === 'active' && (
           <fieldset className="pricing-entry-modes" disabled={disabled || tariff.blocked}>
             <legend>Pricing mode</legend>
             {['all', 'choose'].map((value) => (

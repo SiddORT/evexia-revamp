@@ -1,4 +1,4 @@
-"""Exact combination priority, then a dated sum of the exact individual MRPs."""
+"""Exact combination priority, then category-level rule, then a dated sum of the exact individual MRPs."""
 import uuid
 from datetime import date
 from decimal import Decimal
@@ -92,6 +92,9 @@ def applicable(db, crypto, category_id, dosage, items, effective_date):
                               effective_date, " + ".join(names[m] for m in members))
     if exact is not None:
         return exact
+    fallback = category_fallback(db, crypto, category_id, dosage, items, effective_date)
+    if fallback is not None:
+        return fallback
     missing_identity = None
     if len(members) > 1:
         individuals = []
@@ -109,9 +112,6 @@ def applicable(db, crypto, category_id, dosage, items, effective_date):
                         totalMrp=f"{total_minor // 100}.{total_minor % 100:02d}")
     else:
         missing_identity = members[0]
-    fallback = category_fallback(db, crypto, category_id, dosage, items, effective_date)
-    if fallback is not None:
-        return fallback
     fail(f"No active individual MRP applies for {names[missing_identity]}, dosage {dosage}, on {effective_date.isoformat()}. Save an applicable individual rate before retrying; your entries are retained.", "missing")
 
 

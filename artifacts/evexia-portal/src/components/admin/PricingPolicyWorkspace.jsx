@@ -55,8 +55,10 @@ export default function PricingPolicyWorkspace({ record }) {
   const [allergenBusy, setAllergenBusy] = useState(false);
   const [allergenError, setAllergenError] = useState('');
   const [allergenRetry, setAllergenRetry] = useState(0);
+  const [ruleTarget, setRuleTarget] = useState(() => (editingCategoryRule ? 'category' : 'allergens'));
+  const isCategoryRuleMode = editing ? editingCategoryRule : ruleTarget === 'category';
   const [combinationMode, setCombinationMode] = useState('all');
-  const mode = editing ? 'exact' : allCategories ? 'all' : size === 1 ? 'individual' : combinationMode;
+  const mode = editing ? 'exact' : (allCategories || isCategoryRuleMode) ? 'all' : size === 1 ? 'individual' : combinationMode;
   const [localError, setLocalError] = useState('');
   const [history, setHistory] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -80,8 +82,9 @@ export default function PricingPolicyWorkspace({ record }) {
       ? {
         categoryScope: 'selected', categoryId: null, dosage: null, size, allergenType: targetType, allergenIds: null,
         categoryIds: categories.map((c) => c.id).sort(), dosages: dosages.map((d) => d.id).sort(),
+        ...(isCategoryRuleMode ? { categoryRule: true } : {}),
       }
-      : editingCategoryRule
+      : isCategoryRuleMode
         ? { categoryId: category.id, dosage, size, allergenType: targetType, allergenIds: null, categoryRule: true }
         : { categoryId: category.id, dosage, size, allergenType: targetType, allergenIds: selection }
     : null;
@@ -114,7 +117,7 @@ export default function PricingPolicyWorkspace({ record }) {
     return () => { sequence.current++; window.removeEventListener('beforeunload', unload); };
   }, []);
   useEffect(() => {
-    if (editing || allCategories || !category || category.status !== 'active') {
+    if (editing || allCategories || isCategoryRuleMode || !category || category.status !== 'active') {
       setAllergens(null); setAllergenBusy(false); return undefined;
     }
     const ctl = new AbortController(); allergenController.current = ctl;
@@ -129,7 +132,7 @@ export default function PricingPolicyWorkspace({ record }) {
       .catch((cause) => { if (!ctl.signal.aborted) setAllergenError(cause.message); })
       .finally(() => { if (!ctl.signal.aborted) setAllergenBusy(false); }), allergenQuery ? 250 : 0);
     return () => { clearTimeout(timer); ctl.abort(); };
-  }, [editing, allCategories, category?.id, category?.status, size, targetType, allergenQuery, allergenOffset, allergenRetry]);
+  }, [editing, allCategories, isCategoryRuleMode, category?.id, category?.status, size, targetType, allergenQuery, allergenOffset, allergenRetry]);
   function changeAllergenView(action) {
     allergenController.current?.abort();
     setAllergenBusy(true); setAllergenError('');
@@ -250,20 +253,24 @@ export default function PricingPolicyWorkspace({ record }) {
   </>;
 
   const scopeStatusMeta = !scopeReady
-    ? 'Select an allergen category and dosage to calculate matching combinations.'
+    ? 'Select an allergen category and dosage to calculate matching rules.'
     : tariff.busy
-      ? 'Calculating matching combinations…'
+      ? 'Calculating matching rules…'
       : tariff.loadError
-        ? 'Could not load combinations for the selected scope.'
-        : singleCategoryMapped
-          ? `Category-mapped fallback rule for ${category.name}.`
-          : allCategories
-            ? `${categories.length} categor${categories.length === 1 ? 'y' : 'ies'} · ${dosages.length} dosage${dosages.length === 1 ? '' : 's'}`
-            : mode === 'choose'
-              ? `Individual pricing · ${chosenCount} combination${chosenCount === 1 ? '' : 's'} selected`
-              : selection === null
-                ? (eligibleCount === null ? 'All eligible allergens included' : `All ${eligibleCount} eligible allergens included`)
-                : `${selection.length} allergen${selection.length === 1 ? '' : 's'} selected`;
+        ? 'Could not load rules for the selected scope.'
+        : isCategoryRuleMode
+          ? allCategories
+            ? `Category-level rule · ${categories.length} categor${categories.length === 1 ? 'y' : 'ies'} · ${dosages.length} dosage${dosages.length === 1 ? '' : 's'}`
+            : `Category-level rule for ${category.name} (${SIZES[size - 1]}${size === 1 ? ` · ${typeLabel}` : ''}).`
+          : singleCategoryMapped
+            ? `Category-mapped fallback rule for ${category.name}.`
+            : allCategories
+              ? `${categories.length} categor${categories.length === 1 ? 'y' : 'ies'} · ${dosages.length} dosage${dosages.length === 1 ? '' : 's'}`
+              : mode === 'choose'
+                ? `Individual pricing · ${chosenCount} combination${chosenCount === 1 ? '' : 's'} selected`
+                : selection === null
+                  ? (eligibleCount === null ? 'All eligible allergens included' : `All ${eligibleCount} eligible allergens included`)
+                  : `${selection.length} allergen${selection.length === 1 ? '' : 's'} selected`;
 
   return <>
     <div className="admin-page-head pricing-page-head"><div>
@@ -302,6 +309,41 @@ export default function PricingPolicyWorkspace({ record }) {
           <div className="pricing-section-head">
             <h2 id="pricing-rule-details">Scope</h2>
           </div>
+          <fieldset className="pricing-entry-modes" disabled={tariff.scopeLocked || selecting || Boolean(scopeSelecting)}>
+            <legend>Rule target</legend>
+            <label>
+              <input
+                type="radio"
+                name="pricing-rule-target"
+                data-testid="radio-pricing-target-allergens"
+                checked={ruleTarget === 'allergens'}
+                onChange={(e) => {
+                  void change(() => {
+                    allergenController.current?.abort();
+                    setRuleTarget('allergens'); setSelection(null); setEligibleCount(null); setCombinationMode('all');
+                    setAllergenQuery(''); setAllergenOffset(0); setAllergenError('');
+                  }, e.target);
+                }}
+              />
+              Specific allergen combinations
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="pricing-rule-target"
+                data-testid="radio-pricing-target-category"
+                checked={ruleTarget === 'category'}
+                onChange={(e) => {
+                  void change(() => {
+                    allergenController.current?.abort();
+                    setRuleTarget('category'); setSelection(null); setEligibleCount(null); setCombinationMode('all');
+                    setAllergenBusy(false); setAllergenError('');
+                  }, e.target);
+                }}
+              />
+              Category-level rule (1 per category &amp; dosage)
+            </label>
+          </fieldset>
           <div className="pricing-combination-controls">
             <div className="mr-form__field pricing-category-field"><label className="mr-form__label" htmlFor="combination-category">Allergen Category</label>
               <PricingMultiSelect id="combination-category" label="Allergen Category" scopeChoices max={500}
@@ -345,8 +387,10 @@ export default function PricingPolicyWorkspace({ record }) {
             <div className="pricing-combinations-bar__info">
               <strong className="pricing-combinations-bar__title">
                 {scopeReady && tariff.currentPage && tariff.page
-                  ? `${scopeTotal} matching combination${scopeTotal === 1 ? '' : 's'}`
-                  : 'Matching combinations'}
+                  ? isCategoryRuleMode
+                    ? `${scopeTotal} category-level rule${scopeTotal === 1 ? '' : 's'}`
+                    : `${scopeTotal} matching combination${scopeTotal === 1 ? '' : 's'}`
+                  : isCategoryRuleMode ? 'Category-level rules' : 'Matching combinations'}
               </strong>
               <span className="pricing-combinations-bar__meta">{scopeStatusMeta}</span>
             </div>
@@ -359,14 +403,21 @@ export default function PricingPolicyWorkspace({ record }) {
               onClick={() => setDrawerOpen(true)}
             >
               <Layers size={15} aria-hidden="true" />
-              <span>View combinations</span>
+              <span>{isCategoryRuleMode ? 'View rules' : 'View combinations'}</span>
               {scopeReady && tariff.currentPage && tariff.page && (
                 <span className="pricing-count-pill" data-testid="button-view-combinations-count">{scopeTotal}</span>
               )}
             </button>
           </div>
 
-          {!allCategories && singleCategoryMapped && <div className="pricing-category-fallback-note" role="status" data-testid="status-allergen-selection">
+          {isCategoryRuleMode && scopeReady && tariff.currentPage && tariff.page && (
+            <div className="pricing-category-fallback-note" role="status" data-testid="status-allergen-selection">
+              <span className="pricing-category-rule-badge">Category rule</span>
+              <p>Saves 1 category-level rule per selected category and dosage ({scopeTotal} rule{scopeTotal === 1 ? '' : 's'}). Exact allergen-specific rules still override this rule when pricing Immunotherapy orders.</p>
+            </div>
+          )}
+
+          {!isCategoryRuleMode && !allCategories && singleCategoryMapped && <div className="pricing-category-fallback-note" role="status" data-testid="status-allergen-selection">
             <span className="pricing-category-rule-badge">Category rule</span>
             <p>No eligible allergens in {category?.name}. This will save a category-mapped pricing rule used as a fallback for Immunotherapy orders.</p>
           </div>}
@@ -429,6 +480,7 @@ export default function PricingPolicyWorkspace({ record }) {
           <p className="pricing-target-summary" role="status" data-testid="pricing-save-summary">
             {category ? <>
               <strong>{category.name}</strong> · {dosageLabel} · {SIZES[size - 1]}{size === 1 && !editing ? ` · ${typeLabel}` : ''}
+              {isCategoryRuleMode && !editing && <> · Category rule</>}
               {tariff.currentPage && <> · <strong>{affectedCount} rule{affectedCount === 1 ? '' : 's'}</strong></>}
               {tariff.draft.effectiveFrom && <> · From {formatAdminDate(tariff.draft.effectiveFrom, prefs) || tariff.draft.effectiveFrom}</>}
               {mode !== 'choose' && commonMrp.trim() && <> · ₹{commonMrp.trim()}</>}
@@ -459,6 +511,7 @@ export default function PricingPolicyWorkspace({ record }) {
         typeLabel={typeLabel}
         allCategories={allCategories}
         singleCategoryMapped={singleCategoryMapped}
+        categoryRuleMode={isCategoryRuleMode}
         mode={mode}
         combinationMode={combinationMode}
         onCombinationModeChange={(value, trigger) => change(() => setCombinationMode(value), trigger)}
